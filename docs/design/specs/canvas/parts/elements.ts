@@ -14,18 +14,18 @@ export type ElementOwner =
   | { kind: "screen"; title: string };
 
 /**
- * Where Inspect finds an element in the source: the element's own line in an
- * HTML template; for an element that a React render made, the line where its
- * owning instance is used; and for a React screen's own element, the
- * screen's source file.
+ * Where Inspect finds an element in the source: the line where its holding
+ * component is used, for every element that a component holds, also slot
+ * content and an element that an HTML template wrote; and the screen's source
+ * file without a line for an element that belongs to the screen. No element
+ * shows its own line.
  */
 export type ElementSource =
-  | { kind: "template"; path: string; line: number }
   | { kind: "invocation"; path: string; line: number }
   | { kind: "screen"; path: string };
 
 /**
- * One element of a depicted view, as its element map names it, with its
+ * One element of a depicted view, as its frame's layers name it, with its
  * measurements on the frame where the reader selects it: its tag, its
  * authored `id` and classes, its owner, its source, and the artboard that
  * shows it selected. The view's Layers tree holds its path and its children.

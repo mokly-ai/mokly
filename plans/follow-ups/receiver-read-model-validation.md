@@ -64,7 +64,7 @@
     - The lenient readers share the version gate of `payload` in `crates/mokly-model/src/readers.rs`.
     - It reads `schemaVersion` with `Value::as_u64`, so it rejects a version written as a decimal, such as `11.0`, with `ReadError::Version`.
     - The version probe of the cloud, `schema_version` in `crates/mkc-mokly-contract/src/json.rs:35`, accepts a decimal or exponent spelling of a non-negative integer of at most 9,007,199,254,740,991.
-    - On 2026-12-04 Cal chose that portable integer rule for element maps only, so the gate of the lenient readers keeps its result.
+    - On 2026-12-04 Cal chose that portable integer rule for element maps only, so the gate of the lenient readers keeps its result. The element maps were removed on 2026-12-11, and since 2026-12-10 the rule also holds for the record positions of an entry detail file, not for the version gate.
     - The Mokly writer writes the integer 11, so only an index from another writer has `schemaVersion` written as `11.0`.
   - One rule gives the answer of the receiver:
     - Only the receiver's own version gates answer HTTP 426 `upload-unsupported-version`.
@@ -310,10 +310,6 @@
     step 1 here adds `mokly-model` as a dependency of that crate. Both add
     `mokly-model` to `mkc-mokly-contract`, so one branch can add it for both,
     or the later one adapts.
-  - [cloud-element-comments-alignment-step.md](./cloud-element-comments-alignment-step.md)
-    owns a clause of the status line of
-    `docs/protocol/cloud/mokly-artifact-compatibility.md`. When step 11
-    removes the receiver clauses of that line, keep that clause.
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md) confirms
     that uploads reuse unchanged detail Blobs. This task checks those reused
     Blobs again against each new index.
@@ -359,17 +355,6 @@
     that lacks a family file or a historical file. Under its option B, steps
     2 to 5 become one core call. Under its option A, steps 3 and 4 get the
     rule, and step 4 drops "Add no rule that the readers do not apply".
-  - [readers-keep-separate-version-gates.md](./readers-keep-separate-version-gates.md)
-    changes the same readers: its option A replaces the version step of
-    `payload` in `crates/mokly-model/src/readers.rs`, through which
-    `index_lenient` and `detail_lenient` read each upload of this task. After
-    A, a document with a wrong version and a payload number out of range,
-    such as `1e400`, gives `ReadError::Version`, not `ReadError::Invalid`.
-    This task answers HTTP 400 for every rejection of the content check,
-    whatever `ReadError` the core reader gives. Only the receiver's own
-    version gates answer HTTP 426. So A changes no answer of an upload. The
-    completion case of step 8 checks that a content-check
-    `ReadError::Version` keeps HTTP 400.
   - [version-failure-card-offers-only-reload.md](./version-failure-card-offers-only-reload.md)
     shares a cause: until this task lands, an upload with an older entry
     detail version is stored and shows the version failure card, whose only

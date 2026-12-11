@@ -60,7 +60,7 @@ function menuFields(args: MenuArgs): readonly VariantField[] {
  * The Layers tree of a frame that holds the error document, as Mokly writes
  * it in place of a story that could not render: its box, then the title,
  * the paragraph with the tag in code, the Reason label, and the reason. The
- * rows name the document's own classes, which the element map reads, and
+ * rows name the document's own classes, which the element layers report, and
  * the box stands closed, because it holds no component.
  */
 const ERROR_LAYERS: readonly LayerNode[] = [

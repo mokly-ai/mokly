@@ -33,9 +33,9 @@ function OwnerChip({ owner }: { owner: ElementOwner }) {
 }
 
 /**
- * Where the source has the element: its own line in an HTML template; the
- * line where its owning instance is used, after the component's name, for an
- * element that a React render made; or the screen's source file.
+ * Where the source has the element: the line where its holding component is
+ * used, after the component's name, or the screen's source file without a
+ * line for an element that belongs to the screen.
  */
 function SourceLine({
   owner,

@@ -2,38 +2,38 @@
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 5, finding 604.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 5, finding 604. Updated on 2026-12-11 on the branch `calummoore/pr-add-new-index-export-json-files-fi1o`, when the frame's element layers replaced the element maps and their read.
 - **Location:**
   - `packages/viewer/src/previews/request.ts:140-156`, `pageRequest`, whose consumer at line 151 passes the transport's response to `fetchJson`.
   - `packages/viewer/src/catalogue/sources.ts:77`, where `fetchJson` takes the requested URL when `response.url` is empty.
-  - `packages/viewer/src/catalogue/catalogue_response.ts:13`, `readCatalogueResponse`, the one helper of every transport read, and `:49`, `sameResponseUrl`, which rejects an empty final URL for maps and documents.
-  - `packages/viewer/src/previews/README.md:42-50`, which describes the helper.
-  - `packages/viewer/docs/api/README.md:73-78`, the transport section of the API guide.
-  - `docs/protocol/mokly-shell-fences.md:88-92`, the rule of the section "Host Transport".
+  - `packages/viewer/src/catalogue/catalogue_response.ts:13`, `readCatalogueResponse`, the one helper of every transport read, and `:49`, `sameResponseUrl`, which rejects an empty final URL for the documents, through `fetchDocument` at `packages/viewer/src/previews/presentation.ts:192`.
+  - `packages/viewer/src/previews/README.md:44-49`, which describes the helper.
+  - `packages/viewer/docs/api/README.md:53-72`, the section `ViewerTransport` of the API guide.
+  - `docs/protocol/mokly-shell-fences.md:94-98`, the rule of the section "Host Transport".
 - **Reason:** Only a host transport that builds its own `Response` meets the gap, no host in the repository does, and B changes the shared read helper that two other open items also change.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Host transport:** the optional `transport` prop of `MoklyViewer`. It carries the viewer's own reads of element maps, comparison documents, and previous versions, and it returns their `Response`.
+  - **Host transport:** the optional `transport` prop of `MoklyViewer`. It carries the viewer's own reads of comparison documents and previous versions, and it returns their `Response`.
   - **Preview metadata:** the JSON file `previews/{path}/index.json` of a removed page or document in the comparison generation.
   - **Final URL:** the `url` of a `Response`, the address after each redirect.
 - **Background:**
   - A host transport returns a `Response`. A `Response` that the host builds itself, with `new Response(...)`, has an empty `url`.
   - The section "Host Transport" of `docs/protocol/mokly-shell-fences.md` says that the viewer checks a response from the transport as it checks the response of its own fetch, the final URL included. Its decision says that the checks stay in the viewer, so that a transport cannot weaken them.
-  - The element map reader rejects an empty final URL. The test case "missing final URL" in `packages/viewer/tests/element_map_fetch.test.ts:79` pins it. The comparison and previous-version documents reject it in `sameResponseUrl` too.
+  - The comparison and previous-version documents reject an empty final URL in `sameResponseUrl` (`catalogue_response.ts:49-68`), which `fetchDocument` calls at `presentation.ts:192`. Until 2026-12-11 the element map reader rejected it too, with the exact requested URL. Then the frame's element layers replaced the element maps.
   - The viewer sends the preview metadata through the transport with the kind `previous-version`. Its consumer then calls `fetchJson`, which reads `new URL(response.url || url.href)`.
-  - The fetch rule of the shell fences accepts a redirect of the metadata inside the catalogue origin. A map needs its exact requested URL.
-  - The transport section of the API guide gives the final URL rule only for element maps. It does not tell a host that a `Response` which the transport builds has an empty `url`, which the map and document reads reject.
-- **Problem:** For preview metadata, a transport response with an empty `url` counts as the requested URL, so its origin check always passes. The viewer's own fetch always gives a final URL, so only a transport can skip this check, against the transport decision. The three read kinds then check the final URL in three ways.
-- **Impact if no action:** A host transport that builds its own `Response` gets preview metadata accepted with no final URL check, while maps and documents of the same transport fail. A host developer reads in the API guide of one final URL rule only.
+  - The fetch rule of the shell fences accepts a redirect of the metadata inside the catalogue origin. A document accepts only the paths that `snapshotResponsePaths` gives for its request.
+  - The section `ViewerTransport` of the API guide says that the viewer applies the same response checks to transport reads and to its own requests. It gives no final URL rule, and it does not tell a host that a `Response` which the transport builds has an empty `url`, which the document reads reject.
+- **Problem:** For preview metadata, a transport response with an empty `url` counts as the requested URL, so its origin check always passes. The viewer's own fetch always gives a final URL, so only a transport can skip this check, against the transport decision. The documents and the preview metadata then check the final URL in two ways.
+- **Impact if no action:** A host transport that builds its own `Response` gets preview metadata accepted with no final URL check, while documents of the same transport fail. A host developer finds no final URL rule in the API guide.
 - **Root question:** How does every read through the host transport get the final URL check of its kind, with no way to skip it?
 - **Options:**
-  - **A.** In the metadata consumer of `pageRequest`, reject a response with an empty `url` before `fetchJson` reads it, as the map and document reads do. Add the case to the transport test "removed preview metadata rejects an invalid response" in `packages/viewer/tests/document_previews.test.ts:74`. Effort: Small.
-  - **B.** Give `readCatalogueResponse` one final URL check for every read, before its consumer runs: the exact URL for a map, the provider-normalized paths for a document, and the same origin for metadata. No reader can then skip or weaken the check. The helper must take the rule from each caller, not from the read kind, because the metadata and the documents of a previous version share the kind `previous-version`. Add the metadata case as in A. Add the check to the helper's text in `packages/viewer/src/previews/README.md`, and give the final URL rule of each read kind in the transport section of `packages/viewer/docs/api/README.md`, with the note that a `Response` which the transport builds needs its `url`. Effort: Medium.
+  - **A.** In the metadata consumer of `pageRequest`, reject a response with an empty `url` before `fetchJson` reads it, as the document reads do. Add the case to the transport test "removed preview metadata rejects an invalid response" in `packages/viewer/tests/document_previews.test.ts:74`. Effort: Small.
+  - **B.** Give `readCatalogueResponse` one final URL check for every read, before its consumer runs: the provider-normalized paths for a document, and the same origin for metadata. No reader can then skip or weaken the check. The helper must take the rule from each caller, not from the read kind, because the metadata and the documents of a previous version share the kind `previous-version`. Add the metadata case as in A. Add the check to the helper's text in `packages/viewer/src/previews/README.md`, and give the final URL rule of each read in the section `ViewerTransport` of `packages/viewer/docs/api/README.md`, with the note that a `Response` which the transport builds needs its `url`. Effort: Medium.
   - **C.** Make `fetchJson` reject an empty final URL for every JSON read, the index and the details included. It also changes reads that never meet a transport, and each test fake that omits `url` must then set it. Effort: Small.
   - **D.** In `readCatalogueResponse`, inside its `try` and before any consumer runs, fail every read whose response has no final URL that parses. Each consumer keeps the rule of its kind, and the fallback of `fetchJson` never meets a transport response again. Add the metadata case of A, and the check to the helper's text in `packages/viewer/src/previews/README.md`. Cost: a later reader that skips the rule of its kind still passes, because only the missing URL is covered. Effort: Small.
-  - **E.** Give the metadata the exact final URL rule of a map, with `sameResponseUrl(response.url, request.endpoint)` in its consumer, or the exact rule in B. State the rule in `docs/protocol/mokly-removed-previews.md`. Cost: a stricter validation that also applies without a transport. A redirect of the metadata inside the origin, which the fetch rule accepts today, then fails. It needs the user. Effort: Small.
+  - **E.** Give the metadata the exact final URL rule, with `sameResponseUrl(response.url, request.endpoint)` in its consumer, or the exact rule in B. State the rule in `docs/protocol/mokly-removed-previews.md`. Cost: a stricter validation that also applies without a transport. A redirect of the metadata inside the origin, which the fetch rule accepts today, then fails. It needs the user. Effort: Small.
 - **Left out:** None. E holds the stricter exact rule, which needs the user.
 - **Wider fix:** B. The one helper of every transport read applies a final URL rule that no reader can skip, so it also holds for a later reader with no check or with a fallback.
 - **Previous examples:** `plans/follow-ups/direct-fetch-readers-leave-bodies-open.md` records another difference between `fetchJson` and the shared response helper.

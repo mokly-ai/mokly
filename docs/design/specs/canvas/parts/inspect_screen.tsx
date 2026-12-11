@@ -37,8 +37,8 @@ export interface ScreenInspectState<Id extends string> {
   frames?: readonly SelectionFrame[] | undefined;
   /**
    * Why the element details of the listed frame are not ready, if they are
-   * not: they load while its runtime check runs, or the selected instance's
-   * frame gives none.
+   * not: they load while the viewer lists its layers, or the selected
+   * instance's frame gives none.
    */
   elementDetails?: ElementDetailsStatus | undefined;
   /**

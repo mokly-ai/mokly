@@ -53,6 +53,5 @@
   - `plans/follow-ups/index-parse-copies-titles.md`: the same code. Its option C changes the strings of the public `Screen` type, and option B here changes its views, so one branch should change the type once.
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model` beside the contract `ViewAxes`.
   - `plans/follow-ups/receiver-buffered-decode-lint.md`: the same class and the same file, receiver memory from one crafted upload in `crates/mkc-mokly-contract/src/index_document.rs`. Commit `4c94c4d61` fixed the repeated view pairs here and the version probe there. Its option C adds a lint against buffered decodes. B here gives the views of a screen a type without repeats, so the fixes do not overlap.
-  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same code. That task gives each view of `Screen.views` its `documentKey`, and option B here changes the type of that field. So the later of the two keeps a document key for each view pair.
 - **Recommendation:** B. It removes repeats in the one type that every reader uses, without the Large content check.
 - **Action:** fix after merge, apply B, because it changes a public type of `crates/mkc-mokly-contract` and its callers, and the removal in `screens::current` covers both readers today.

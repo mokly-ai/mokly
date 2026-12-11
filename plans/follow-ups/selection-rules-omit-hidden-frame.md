@@ -31,16 +31,14 @@
     On a variant set, each of these two clears leaves the instance's frame
     selected (`docs/protocol/mokly-viewer-selection-presentation.md:84-90`).
   - The element selection page clears an element selection when its frame is
-    replaced, when its frame's usage stops being ready, when the frame's map
-    is not available, and when a runtime check of its frame fails
-    (`docs/protocol/mokly-viewer-element-selection.md:139-144`). Under Cal's
-    answer E of 2026-12-04 to
-    [the item `control-preview-map-has-no-address.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/control-preview-map-has-no-address.md),
-    which Milestone 7 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) built, the frame's map
-    is the map of a saved view's document key, or the map at a control
-    preview's path under its render id. Milestone 25 of
-    [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-25-rust-core-answers-of-2026-12-04) adds that definition to the section "Reads"
-    of `docs/protocol/mokly-element-map.md`.
+    replaced, when its frame's usage stops being ready, when its frame has no
+    element details, and when a list of the frame's element layers no longer
+    holds its element
+    (`docs/protocol/mokly-viewer-element-selection.md:139-143`). The frame
+    reports its element layers itself, for a saved view and for a control
+    preview alike. Before 2026-12-11 the viewer read an element map file for
+    each frame instead, and the clear rules named a missing map and a failed
+    runtime check.
   - In the product, the reducer of the canvas selection clears a selection
     whose frame no longer shows
     (`packages/viewer/src/shell/canvas_selection.ts:153-154` (in `reconciled`)). A frame stops
@@ -91,8 +89,9 @@
     the same rule text. Cal chose option E there, with the path of its
     option A, on 2026-12-04, so the paragraph that clears an element
     selection names the frame's map. Milestone 7 of
-    [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) built E and deleted that item. This item
-    adds a rule to that paragraph. Neither answer depends on the other.
+    [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) built E and deleted that item. Since 2026-12-11 that paragraph names the
+    frame's element details, not a map. This item adds a rule to that
+    paragraph. Neither answer depends on the other.
   - [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md),
     deleted on 2026-12-08: the same reducer. That item asked whether a
     selection in Inspect points at the instance or at one copy, when one

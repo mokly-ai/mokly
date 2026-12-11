@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope that the check of finding 3 of review round 1 found.
+- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope that the check of finding 3 of review round 1 found. Updated on 2026-12-11 on the branch `calummoore/pr-add-new-index-export-json-files-fi1o`, when the frame's element layers replaced the element maps and their read.
 - **Location:** `packages/viewer/src/catalogue/sources.ts:71-88` (`fetchJson`, which throws at line 84). `packages/viewer/src/shell/comparison_request.ts:55-62` (`requestComparison`, which throws at line 60). `packages/app/src/viewer/catalogue-source.web.ts:100-113` (`readJson`, which throws at lines 109-110) and lines 200-210 (`viewerTransport`, which repeats a read after a 401 at line 204). `packages/viewer/src/catalogue/catalogue_response.ts` (`readCatalogueResponse`).
 - **Reason:** The code predates the branch that found it, outside the files of that branch, whose fix covered only the readers of `readCatalogueResponse`.
 
@@ -13,8 +13,8 @@
   - **Host transport:** the optional function that a host gives the viewer to fetch the files that the viewer reads itself.
 - **Background:**
   - A `Response` holds its body as a stream. Until a reader reads the stream to its end or cancels it, the stream can keep its connection or its producer active.
-  - The branch that found this problem fixes it, in the same pull request, for the readers of `readCatalogueResponse` in `packages/viewer/src/catalogue/catalogue_response.ts`. Under its call of 2026-12-05, that function takes the reader's consumer, and it cancels an unread body when the consumer returns or throws. The element map read, the snapshot read, and the preview metadata read move onto it.
-  - `readCatalogueResponse` sends each read to the host transport by its read kind, when the host gives a transport (`catalogue_response.ts:13-31`, and the kinds of `ViewerRead` at `packages/viewer/src/host/types.ts:142-146`). `fetchJson` also reads the index, the details, and the deployment file (`sources.ts:97`, line 143, and line 158). These reads have no read kind, and they must not go to the transport.
+  - The branch that found this problem fixes it, in the same pull request, for the readers of `readCatalogueResponse` in `packages/viewer/src/catalogue/catalogue_response.ts`. Under its call of 2026-12-05, that function takes the reader's consumer, and it cancels an unread body when the consumer returns or throws. The element map read of that time, the snapshot read, and the preview metadata read move onto it. On 2026-12-11 the frame's element layers replaced the element maps, so the snapshot read and the preview metadata read stay on it.
+  - `readCatalogueResponse` sends each read to the host transport by its read kind, when the host gives a transport (`catalogue_response.ts:13-31`, and the kinds of `ViewerRead` at `packages/viewer/src/host/types.ts:162-167`). `fetchJson` also reads the index, the details, and the deployment file (`sources.ts:97`, line 143, and line 158). These reads have no read kind, and they must not go to the transport.
   - Four readers call Fetch directly and leave the body of a rejected answer open:
     - `fetchJson` throws `DeliveryFetchError` for a status that is not OK, another origin, or another content type (`sources.ts:79-84`).
     - `requestComparison` throws for a status that is not OK (`comparison_request.ts:60`). It reads the empty body only for an OK answer (line 62).

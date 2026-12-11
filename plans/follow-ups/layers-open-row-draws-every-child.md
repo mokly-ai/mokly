@@ -5,7 +5,7 @@
 - **Added:** 2026-12-09, from the branch
   `calummoore/element-inspection-layers-tree-m19-igr2`, finding 2 of the
   benchmark of the Layers tree in Milestone 19 of the element inspection plan.
-- **Location:** `packages/viewer/src/shell/layers_rows.ts:138-173`
+- **Location:** `packages/viewer/src/shell/layers_rows.ts:139-175`
   (`layersRows`, which lists every row under an open row) and
   `packages/ui/src/layers-tree/layers-rows.tsx:161-210`, which draws each
   listed row as an `li` of the `role="tree"` list.
@@ -16,9 +16,10 @@
   - **Layers tree:** the tree at the top of Inspect that lists the
     components, elements, and slots of one frame's page
     (`docs/protocol/mokly-viewer-layers.md`).
-  - **Map rows and tree rows:** the elements of a view's element map, and the
-    rows of the tree, which are the elements plus a row for each component
-    region and each slot region.
+  - **Map rows and tree rows:** the elements under `body` of a view, one row
+    each in the element map file that the build wrote until 2026-12-11, now
+    one element layer each, and the rows of the tree, which are the elements
+    plus a row for each component region and each slot region.
   - **Default depth:** the open rows of a tree with nothing selected: each
     element row and slot row that holds a component stands open, so the paths
     down to the outermost components show.
@@ -30,8 +31,9 @@
   - **Windowing:** a list that draws only the rows in and near its view.
 - **Background:**
   - The design call of 2026-12-02 in "The Layers tree" of the element
-    inspection plan draws the rows under open rows only, because a map can
-    hold up to 1,000,000 rows (`docs/protocol/mokly-element-map-validity.md:68`).
+    inspection plan draws the rows under open rows only, because a frame's
+    layer list can hold up to 1,000,000 layers, as the map could before it
+    (`docs/protocol/mokly-frame-elements.md:100`).
     The tree has no windowing, so an open row draws all of its children.
   - Measured on 2026-12-09, with the product code of commit `5bd7f6f26`. On
     the example's 934 views (build of

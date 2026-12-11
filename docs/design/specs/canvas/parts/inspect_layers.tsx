@@ -65,7 +65,7 @@ export function screenPickerFrames(): readonly SelectionFrame[] {
 /**
  * The Layers tree at the top of Inspect: the tree of the frame that holds
  * the selection, else of the shown frames, whose head names the frame. Its
- * rows follow the frame's element map, or, where the frame gives no element
+ * rows follow the frame's element layers, or, where the frame gives no element
  * details, its component rows alone. The wide panel draws the separator
  * under the tree, where the reader may have dragged it; the Inspect sheet of
  * a phone has none.

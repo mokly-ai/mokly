@@ -35,7 +35,9 @@
   - **Cover check:** `covers` in the same file. For each part of a box that
     another element could hide, it reads the browser's hit stack at the
     part's centre with `document.elementsFromPoint`.
-  - **Map rows:** the elements of a view's element map, one row each.
+  - **Map rows:** the elements under `body` of a view, one row each in the
+    element map file that the build wrote until 2026-12-11. Since then the
+    frame reports the same elements as element layers, one layer each.
   - **Long task:** a main-thread task of 50 ms or more, which the browser's
     Long Tasks API reports. The page cannot paint during it.
 - **Background:**
@@ -49,7 +51,7 @@
     `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`
     and served with
     `npx mokly serve --config examples/basic/mokly.config.json --port 4951 --no-watch --sidecars 2`.
-    Each run loads the entry, presses Inspect, and clicks element 149,
+    Each run loads the entry, presses Inspect, and clicks map element 149,
     `span.mbk-shot-action`, on the Desktop · Light frame. Each time runs from
     the click's `pointerup` to the first frame with the marked row in view.
   - First run, load average 2 to 8, median of 5 runs after 1 warm-up run: on

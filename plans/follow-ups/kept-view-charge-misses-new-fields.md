@@ -141,10 +141,6 @@
     `plans/follow-ups/capture-route-store-order-and-charge.md`: hand-written
     charges of the comparison capture's bound, which option D could also
     derive. Neither item waits for this one.
-  - `plans/follow-ups/layout-test-checks-copied-slot-costs.md`: the same
-    class, a hand-written charge that can drift from its type, there the
-    fixed slot costs of the lookup memory budget. The two wider fixes differ.
-    Neither item waits for the other.
   - `plans/follow-ups/kept-views-skip-identity-interner.md`: the same
     `ImmutableView` fields. Its option A changes the type of `observation`, so
     the charge in `reuse_weight.rs` reads the rules through that type, and

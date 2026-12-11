@@ -3,21 +3,21 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding check of finding 84 of review round 1 of Milestone 5, outside the scope. Review round 2 found the gap again as finding 89.
-- **Location:** `packages/frame/src/probe/inspection.ts:38-53` (`measure`), `packages/frame/src/probe/box_budget.ts:1-11`, `packages/frame/src/probe/elements.ts:116-120` (the element list's calls, for option B), `packages/frame/tests/probe_elements.test.ts:152-195`, `packages/frame/tests/probe_element_pick.test.ts:87-95`, `tests/probe_schema.test.ts:228-233`
+- **Location:** `packages/frame/src/probe/inspection.ts:38-53` (`measure`), `packages/frame/src/probe/box_budget.ts:1-11`, `packages/frame/src/probe/element_requests.ts:22-26` (the element list's calls, for option B), `packages/frame/tests/probe_elements.test.ts:124-169`, `packages/frame/tests/probe_element_pick.test.ts:87-95`, `tests/probe_schema.test.ts:228-233`
 - **Reason:** The remaining test gap is older than the branch that found it.
 
 - **Terms:**
   - **Instance list:** the boxes of every range of every component instance in one frame, which `runtime.__list()` returns and `measure` in `inspection.ts` builds.
-  - **Element list:** the boxes of the listed element numbers, which `runtime.__listElements` returns and `list` in `packages/frame/src/probe/elements.ts` builds.
+  - **Element list:** the boxes of the listed elements, named by their session ids, which `runtime.__listElements` returns and `list` in `packages/frame/src/probe/element_requests.ts` builds.
   - **Boundary pair:** two test cases at one limit. A result exactly at the limit passes, and a result one box over it fails with `limit`.
-  - **Element pick:** the mode started by `pickElements(true)`. The frame reports the numbered element under a click and stops its default action.
+  - **Element pick:** the mode started by `pickElements(true)`. The frame reports the session id of the element under a click and stops its default action.
   - **Explicit instance list:** the measurement from a host `list` request or a `highlight` request that enables highlight or instance pick.
 - **Background:**
   - `docs/protocol/mokly-frame-probe-wire.md:94-100` allows at most 64 boxes for each range and 8,192 boxes for each list. A larger result fails with `limit`, and the frame never cuts a list short.
   - `measure` (`inspection.ts:38-53`) makes one budget for each list at line 41. For each range, it checks the range at line 47 and adds its boxes to the total at line 48.
   - `box_budget.ts` holds both checks. `checkBoxEntry` throws `limit` above 64 boxes (lines 1-3). `boxListBudget` returns a counter that throws `limit` when the total passes 8,192 (lines 5-11).
-  - The element list calls the same two functions (`elements.ts:116` and `elements.ts:119-120`). The review fixes of 2026-12-02 moved both lists to these shared functions.
-  - The element list has a boundary pair: the test "an element list accepts 1,024 numbers with 8,192 boxes and rejects the next box" (`packages/frame/tests/probe_elements.test.ts:152-195`). In it, 128 elements hold 64 boxes each and the others none, and the list returns 8,192 boxes. Then one more element gets one box, and the list fails with `limit`.
+  - The element list calls the same two functions (`element_requests.ts:22` and `element_requests.ts:25-26`). The review fixes of 2026-12-02 moved both lists to these shared functions.
+  - The element list has a boundary pair: the test "an element list accepts 1,024 session ids with 8,192 boxes and rejects the next box" (`packages/frame/tests/probe_elements.test.ts:124-169`). In it, 128 elements hold 64 boxes each and the others none, and the list returns 8,192 boxes. Then one more element gets one box, and the list fails with `limit`.
   - The boxes of that pair are 1 by 1 pixel, 8 pixels apart in a row and 4 pixels apart between rows, so that no box covers another and the cover check stays fast. In a scratch run on 2026-12-02, the pair took about 0.19 s.
   - The test "element picking continues when the instance list exceeds 8,192 boxes" (`packages/frame/tests/probe_element_pick.test.ts:87-95`) checks an explicit instance list with one key and 8,193 boxes. It catches a dropped total check by requiring `limit`.
   - The wire test at `tests/probe_schema.test.ts:228-233` uses 128 and 129 ranges of 64 boxes. It checks the host's `boundaries` decoder at `packages/frame/src/probe/frame_messages.ts:127`. Its `validBoundaries` check applies the total at line 75.
@@ -29,8 +29,8 @@
   - `packages/frame/tests/probe_runtime.test.ts` has 285 lines. The repository gate caps a changed TypeScript file at 300 lines.
   - On 2026-12-02 the second review of the same branch found this gap again, with the severity Medium. Its finding check removed it as a repeat of this item, because the gap is older than the diff. The diff only moved the total check into `box_budget.ts`, which made the gap smaller: a change of 8,192 to 8,191 there fails the element pair.
   - Before the element pick regression, both a dropped total and a budget for each instance passed all 57 frame tests that ran from source in the review check.
-  - On 2026-12-02 Cal chose option D for finding 81. During an element pick, an instance box limit gives hover and click `key: null` and `boxes: []`. The frame suppresses the `limit` event (`docs/protocol/mokly-frame-elements.md:159-161`). Explicit instance lists still call `measure` with both checks, so option B can combine them.
-  - On 2026-12-03 Cal chose that a version 6 list reply that passes the message cap of 262,144 bytes comes in parts. The section "List Parts" of `docs/protocol/mokly-frame-probe-wire-v6.md` states the rule. Both lists keep their total of 8,192 boxes, so each pair of this item keeps its limit.
+  - On 2026-12-02 Cal chose option D for finding 81. During an element pick, an instance box limit gives hover and click `key: null` and `boxes: []`. The frame suppresses the `limit` event (`docs/protocol/mokly-frame-elements.md:233-235`). Explicit instance lists still call `measure` with both checks, so option B can combine them.
+  - On 2026-12-03 Cal chose that a version 6 list reply that passes the message cap of 262,144 bytes comes in parts. Version 7 keeps that rule for the instance list and the element list. The section "List Parts" of `docs/protocol/mokly-frame-probe-wire-v6.md` states the rule. Both lists keep their total of 8,192 boxes, so each pair of this item keeps its limit.
 - **Problem:** "Element picking continues when the instance list exceeds 8,192 boxes" covers rejection for one key, and the built-probe test above covers acceptance of 8,192 boxes for one key. No runtime test checks the total across keys.
 - **Impact if no action:** A budget for each instance can let a list with multiple keys return more than 8,192 boxes and pass the gate.
 - **Root question:** How does the gate catch a change that moves the instance list's 8,192-box total in either direction?

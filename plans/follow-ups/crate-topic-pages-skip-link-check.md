@@ -14,7 +14,7 @@
   `crates/mokly-graph/workers.md`, `crates/mokly-server/background.md`,
   `crates/mokly-server/code.md`, `crates/mokly-server/delivery.md`,
   `crates/mokly-html/prepared-roots.md`, `crates/mokly-html/serialization.md`,
-  `crates/mokly-model/element-maps.md`, the package topic page
+  the package topic page
   `packages/viewer/code.md`, the package changelogs
   `packages/frame/CHANGELOG.md`, `packages/model/CHANGELOG.md`,
   `packages/ui/CHANGELOG.md`, and `packages/viewer/CHANGELOG.md`, which option
@@ -40,7 +40,9 @@
     `rendering.md`, and `workers.md`. `crates/mokly-server` has
     `background.md`, `code.md`, and `delivery.md`. `crates/mokly-html` has
     `prepared-roots.md` and `serialization.md`, since 2026-12-04.
-    `crates/mokly-model` has `element-maps.md`, also since 2026-12-04.
+    `crates/mokly-model` had `element-maps.md` from 2026-12-04 until
+    2026-12-11, when the change that replaced the element maps with the
+    frame's element layers removed it.
   - Outside `crates/`, `packages/viewer/code.md` is the topic page that
     `packages/viewer/README.md` links for more entry points of the viewer. It holds links into
     `packages/viewer/src/shell/`, also one to an anchor of
@@ -104,7 +106,7 @@
     change. That option waits for the answer here.
   - [markdown-check-lacks-pr-39-rules.md](markdown-check-lacks-pr-39-rules.md): the same test file. Its options B, C, and D add stricter rules to `tests/markdown_links.test.ts`, and B here adds the files that those rules then read. Both items wait for the user, who can answer them together.
   - [shell-readme-length.md](shell-readme-length.md): the same cause. Its options split `packages/viewer/src/shell/README.md`, and the link check reads a split page only when the page is named `README.md`. B and C here both cover such a page.
-  - [key-code-names-have-no-existence-check.md](key-code-names-have-no-existence-check.md): the same test file and the same pages. Its option B checks the Key Code lists of each `README.md`, and topic pages hold Key Code lists too, such as `crates/mokly-model/element-maps.md` and `crates/mokly-graph/rendering.md`. That check reaches them only when it reads the pages that B or C here selects.
+  - [key-code-names-have-no-existence-check.md](key-code-names-have-no-existence-check.md): the same test file and the same pages. Its option B checks the Key Code lists of each `README.md`, and topic pages hold Key Code lists too, such as `crates/mokly-graph/rendering.md`. That check reaches them only when it reads the pages that B or C here selects.
 - **Recommendation:** B. One path rule covers every topic page of a crate
   or a package, and the pages pass today.
 - **Action:** decide after merge, because B adds files to the link check, a

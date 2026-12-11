@@ -15,10 +15,8 @@
   - `crates/mokly-server/src/backend_render.rs:214`, the `deliver` closure
     of `GraphDocuments::render`, which takes the `Arc<Artifact>` of the
     render.
-  - `crates/mokly-server/src/backend.rs:152-154`, `Documents::generated`,
-    which passes `GraphDocuments::document_file` as that closure, and
-    `:155-160`, `Documents::element_map`, which uses the same `render` and
-    needs only the verdict.
+  - `crates/mokly-server/src/backend.rs:147-149`, `Documents::generated`,
+    which passes `GraphDocuments::document_file` as that closure.
   - `crates/mokly-server/src/background_read.rs:77`, `Miss::complete`, and
     `:113`, `GraphDocuments::read_background`, the two background callers of
     `Renders::settle`. They need only the verdict.
@@ -58,12 +56,12 @@
 - **Background:**
   - With a host origin, a document that fails the probe check is a failed
     render of its view: the view gets `unavailable` usage, the build state
-    lists it as failed, and its document and element map requests answer 500. Cal chose this on 2026-12-10, and
+    lists it as failed, and its document requests answer 500. Cal chose this on 2026-12-10, and
     `docs/protocol/mokly-serve-host.md`, section "Frame Probe", states it.
   - So `Renders::settle` runs the probe check for every hosted render: a
-    background lookup, a background miss, an element map request, and a
-    document request. Background renders and element map requests need only
-    the verdict. A document request also needs the HTML with the probe.
+    background lookup, a background miss, and a document request.
+    Background renders need only the verdict. A document request also needs
+    the HTML with the probe.
   - `frame_probe::inject` builds that HTML. It runs `check` first, at
     `frame_probe.rs:77`. Then it clones the tree, walks it in `links`, and
     walks it again in `head` to add the probe. On `main` at `8066064e9`,
@@ -88,7 +86,7 @@
     its verdict, and passes the bytes to delivery, so `document_file` does
     not run `inject` again. The `deliver` closure of `render` then takes
     those bytes as well as the artifact. Callers that need only a verdict
-    keep `check`: the element map request and the two background callers.
+    keep `check`: the two background callers.
     `preview_document` does not settle, so it keeps `document_file` with
     `inject`. Add a Serve test that a hosted document request still answers
     the probed bytes and still records a refusal. The change stays in

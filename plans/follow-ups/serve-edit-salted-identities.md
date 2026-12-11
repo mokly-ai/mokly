@@ -371,7 +371,6 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records text problems of this item that a later branch fixes. Neither
     item waits for the other.
-  - [serve-map-404-outlives-undo.md](./serve-map-404-outlives-undo.md): the same keys. That item asks how long the viewer keeps a 404 of a saved map in Serve, where a document key can leave the index and come back after an undo. A view whose key uses the salt here gets a new key after an undo, so stable keys make that item matter for more views.
 - **Recommendation:** B. No option is clearly best until a count shows work
   that only the salt repeats. Since #485, code reading finds one possible loss
   across a restart: the browser cannot reuse comparison files under a new root.

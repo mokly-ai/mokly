@@ -6,15 +6,15 @@
   `calummoore/element-inspection-element-selection-ui-2bh9`, review round 1:
   the first new problem of the check of finding 104, with option F of that
   check, which is option B here.
-  Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`, whose protocol edits moved the cited lines.
+  Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`, whose protocol edits moved the cited lines. Updated on 2026-12-11 on the branch `calummoore/pr-add-new-index-export-json-files-fi1o`, when the frame's element layers replaced the element maps and their runtime check: the case of a failed element check is gone.
 - **Location:**
   - `packages/viewer/src/shell/use_canvas_clicks.ts:48-81`, the frame event
     listener of `useCanvasClicks`: the record `click` at lines 48-50, the
     restore at a `navigation` event at lines 52-57, the reset at each `click`
     event at line 59, and the new record at line 74.
-  - `packages/frame/src/probe/runtime.ts:146-174`, `activate`, which sends the
-    `click` event only under the condition at lines 169-170, and the
-    `navigation` event at line 172. Line 273 sets `active` while the frame's
+  - `packages/frame/src/probe/runtime.ts:153-180`, `activate`, which sends the
+    `click` event only under the condition at lines 175-176, and the
+    `navigation` event at line 178. Line 277 sets `active` while the frame's
     highlight mode is not `off`.
   - The test of the record in
     `packages/viewer/tests/canvas_element_clicks.test.tsx`, "a navigation takes
@@ -43,9 +43,6 @@
     under `docs/protocol/mokly-frame-link-navigation.md`.
   - **Highlight mode:** the frame mode that `highlight(keys, mode)` sets:
     `off`, `highlight`, or `pick`.
-  - **Element check:** the runtime check that a frame's element map still
-    matches its page, in the section "Runtime Check" of
-    `docs/protocol/mokly-frame-elements.md`.
 - **Background:**
   - In Inspect, an unmodified click on a link selects, and the link does not
     follow. A modified or a middle click on a marked link selects nothing and
@@ -53,7 +50,7 @@
     click follows its link. The section "Clicks By Tab" of
     `docs/protocol/mokly-viewer-selection-canvas.md` states these rules.
   - For a click that follows a link, the probe sends a `click` event and then
-    a `navigation` event, in one call (`runtime.ts:169-172`).
+    a `navigation` event, in one call (`runtime.ts:175-178`).
   - `useCanvasClicks` drops the record at each `click` event, and sets a new
     one when that click selects. At a `navigation` event of the record's
     session, it restores the record's selection and drops the record. So a
@@ -61,21 +58,23 @@
   - A host's instance pick sets the highlight mode `pick` in every tab
     (`packages/viewer/src/shell/frame_inspection_controller.ts:242`). A host's
     element pick sets mode `off` and turns on the frame's element pick
-    (`packages/viewer/src/viewer/host_bridge_element_pick.ts:141` and
-    `:167-185`). In Inspect and in
+    (`packages/viewer/src/viewer/host_bridge_element_pick.ts:136` and
+    `:156-173`). In Inspect and in
     Changes, Highlight components sets `pick`, and a host's instance highlight
     sets `highlight`. While the Browse tab shows, both of these keep the frames
     in mode `off`. In a mode other than `off`, the probe reports only the hits
     on a highlighted component.
   - The probe sends the `click` event only when the hit names an instance key,
-    or, while the highlight mode is `off`, an element. It sends the
+    or, while the highlight mode is `off`, an element. Since 2026-12-11 a
+    click on any element with a layer names that element by its session id,
+    so in mode `off` each link click sends a `click` event. It sends the
     `navigation` event in every case.
-  - So a link's navigation comes with no `click` event in two cases. One is a
-    link outside every component while the frame's element check fails, for
-    example after the page added elements in the Browse tab. The other is a
-    link outside every highlighted component while a highlight mode is on:
-    in the Browse tab only during a host's instance pick, and in Inspect and
-    Changes also under Highlight components or a host's instance highlight.
+  - So a link's navigation comes with no `click` event in one case: a link
+    outside every highlighted component while a highlight mode is on. That
+    holds in the Browse tab only during a host's instance pick, and in
+    Inspect and Changes also under Highlight components or a host's instance
+    highlight. Until 2026-12-11 a link outside every component while the
+    frame's element check failed was a second case.
   - Commit `62ee35652` of the branch that found this problem recorded the
     rule of the record as a design call of 2026-12-08 in
     [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md): "A navigation restores only the selection
@@ -84,8 +83,8 @@
     keeps the call.
 - **Problem:** A navigation that no `click` event comes before still restores
   the selection from before an earlier Inspect click. For example, the reader
-  selects the Toolbar in Inspect, opens the Browse tab, and follows a link
-  outside every component on a frame whose element check failed. The
+  selects the Toolbar in Inspect, opens the Browse tab while a host runs an
+  instance pick, and follows a link outside every highlighted component. The
   navigation restores the selection from before the Toolbar click, which
   breaks the rule that a selection made in Inspect stays while the Browse
   tab shows.
@@ -97,8 +96,8 @@
 - **Options:**
   - **A.** Restore only while the canvas is in Inspect. A navigation in the
     Browse tab or in Changes then keeps the selection. Cost: in Inspect, a
-    modified click on such a link on a frame whose check failed still sends
-    no `click` event, so its navigation still restores the record of an
+    modified click on a link outside every highlighted component under
+    Highlight components still sends no `click` event, so its navigation still restores the record of an
     earlier click. Effort: Small.
   - **B.** Do A, and pair the record with the next event of its frame only:
     any other event of the record's session drops it. Add a case with a
@@ -113,11 +112,11 @@
   - **C.** Let the probe send a `click` event for every activation that it
     lets navigate, also with no instance key and no element, so that each
     navigation follows its own click. Cost: it changes when the frame sends a
-    message, the version 6 click event, and the rule of
-    `docs/protocol/mokly-frame-elements.md:97-100`, so only Cal, the
+    message, the version 7 click event, and the rule of
+    `docs/protocol/mokly-frame-elements.md:178-181`, so only Cal, the
     maintainer who answers the decisions of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md),
     can answer it. It also needs a probe build, a check of the probe's script
-    budget (`docs/protocol/mokly-frame-probe.md:99-108`), and new contract
+    budget (`docs/protocol/mokly-frame-probe.md:102-110`), and new contract
     fixtures. Effort: Medium.
 - **Left out:**
   - A navigation event that names its click. It changes a frame message, as C
@@ -146,14 +145,14 @@
     and C here changes when the probe sends a `click` event. If both items
     take a probe change, one probe change can serve both. Neither item waits
     for the other.
-  - The same cause, without an open item: before the runtime check passes,
-    a click outside every component sends no event (`runtime.ts:169-170`).
-    For that click, Cal chose option A of
+  - The same cause, before 2026-12-11: before the runtime check passed, a
+    click outside every component sent no event. For that click, Cal chose option A of
     [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md)
     on 2026-12-04: Inspect shows that element details are loading. He did
     not choose its option E, which changed the version 6 click event, as C
     here does. Milestone 19 of the element inspection plan built the last
-    part of A on 2026-12-09 and deleted the item.
+    part of A on 2026-12-09 and deleted the item. Since 2026-12-11 no
+    runtime check exists, and such a click names its element.
   - `plans/follow-ups/changes-click-on-gated-set-untested.md`: the same code.
     Its **Location** names `use_canvas_clicks.ts:58-80`, the listener that B
     changes. Neither item waits for the other.

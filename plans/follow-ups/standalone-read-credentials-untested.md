@@ -1,0 +1,37 @@
+# Standalone read credentials have no test
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the new problems of the check of finding 155 of review round 2, with option D of that check. One of them, the untested override of the standalone shell, was outside the scope of that review. Rewritten on 2026-12-11 on the branch `calummoore/pr-add-new-index-export-json-files-fi1o`, when the frame's element layers replaced the element maps. That change removed the map reads, the `credentials` prop of the frame registry, and its derivation in `packages/viewer/src/shell/store.tsx`, so the second owner of the map read mode is gone. The untested override stays. The item had the name `map-read-credentials-have-two-owners.md` before.
+- **Location:** `packages/viewer/src/standalone/shell.tsx:138-141` (the read environment of the standalone shell, inside `ReadyShell`). `packages/viewer/src/standalone/data_source.ts:29-37` (`ownOriginFetch`). `packages/viewer/tests/standalone_transport.test.ts:121-128` (the test of `ownOriginFetch`). `packages/viewer/src/previews/presentation.ts:185`, `packages/viewer/src/previews/request.ts:150` and `:169` (the reads that ask for `omit`).
+- **Reason:** Behaviour does not change, and the test costs the same to add later.
+
+- **Source:** Review.
+- **Category:** Test gap.
+- **Terms:**
+  - **Read environment:** the `ComparisonEnvironment` that the shell gives its own reads of comparison documents and previous versions. Its `fetch` sends each read. `ComparisonEnvironment` extends `CatalogueReadEnvironment` of `packages/viewer/src/catalogue/catalogue_response.ts:6-10`.
+  - **Standalone shell:** the viewer page that `mokly serve` and a static build serve from their own origin.
+  - **Host transport:** the optional `transport` prop of `@mokly/viewer`. The viewer passes its reads of kind `comparison` and `previous-version` to it, and the host chooses their credentials.
+- **Background:**
+  - The shell fetch rules say that an embedded viewer omits credentials on its own reads, and that the standalone shell sends `same-origin` credentials (`docs/protocol/mokly-shell-fences.md`, sections "Fetch And Fences" and "Host Transport"). The user chose `same-origin` for the standalone shell on 2026-11-12, for private preview proxies.
+  - The read environment of the standalone shell wraps `win.fetch` and sets `credentials: "same-origin"` on every read (`standalone/shell.tsx:140-141`). Its comment at line 139 names `ownOriginFetch`, but it does not call that function. It is a second copy of the rule of `ownOriginFetch` (`data_source.ts:34-37`), with the input type `RequestInfo | URL` of `CatalogueReadEnvironment` in place of the `URL` of `JsonFetch` (`packages/viewer/src/catalogue/sources.ts:49`).
+  - The previous-version reads ask for `omit` (`packages/viewer/src/previews/request.ts:150` and `:169`). The comparison document read of pinned delivery asks for `omit` too (`packages/viewer/src/previews/presentation.ts:185`). In the standalone shell, the override replaces each `omit` with `same-origin`, so these reads send the cookie of the origin.
+  - The test "every standalone read sends the cookie of the stub's origin" (`standalone_transport.test.ts:121-128`) calls only `ownOriginFetch`, with the index URL and `credentials: "omit"`, and checks that the read sends `same-origin`. The reads of the index, the details, and the deployment file have their own tests at lines 48, 68, and 104 of the same file. No Node test reads through the read environment of `standalone/shell.tsx`. The tests of `packages/viewer/tests/standalone_shell.test.tsx` give the shell a fetch that never settles, so they render only its loading state.
+  - Until 2026-12-11 the standalone shell also read element maps with `same-origin`, through a mode that the store derived. The element layers of the frame replaced the maps, so that read is gone.
+- **Problem:** No Node test pins the override of the standalone read environment. At review time on 2026-12-08, all 968 viewer Node tests still passed with the override removed. Nothing in the code at the branch head adds a test of it.
+- **Impact if no action:** A change of the standalone read environment can drop `same-origin` from the comparison and previous-version reads of the standalone shell with no test failing. Behind a private preview proxy, those reads then fail after the page loads.
+- **Root question:** Which test pins the credentials of the standalone shell's own comparison and previous-version reads?
+- **Options:**
+  - **A.** Move the read environment of `ReadyShell` into a named function, such as `standaloneComparisonEnvironment(win, index)`, and add a Node test that records `init.credentials` for a read that asks for `omit`. Behaviour does not change. Cost: one new export of the standalone source. Effort: Small.
+  - **B.** Give `ownOriginFetch` the input type `RequestInfo | URL`, use it as the `fetch` of the read environment, and add the test of A. The standalone rule then has one copy. Cost: `ownOriginFetch` calls `win.fetch`, whose type `StandaloneWindow.fetch` is the URL-only `JsonFetch` (`data_source.ts:25`), so that field must widen to `RequestInfo | URL` too. The change reaches the callers of `ownOriginFetch` at `data_source.ts:48` and `:59` and `packages/viewer/src/standalone/live_source.ts:26`, and the `fakeWindow` helper of `packages/viewer/tests/standalone_transport.test.ts`, whose fetch reads `url.href` and `url.pathname`. It also needs the same test as A. Effort: Small.
+- **Left out:**
+  - One typed table of the credentials of each read kind for each host. It is a test for a class, so it needs the user, and `plans/follow-ups/transport-test-per-read-kind.md` already asks that question as its option B.
+  - Change nothing: it fails the goal.
+  - Remove the override and let each read ask for its own mode, because the previous-version reads and the pinned comparison read ask for `omit`, which breaks the user's decision of 2026-11-12 in the standalone shell.
+- **Wider fix:** B. One copy of the standalone rule, with a test, removes the second copy and the gap.
+- **Previous examples:** Until 2026-12-11 the map reads had a second owner of the same mode: `packages/viewer/src/shell/store.tsx` passed `credentials={context.embedded ? "omit" : "same-origin"}` to the frame registry, and only the embedded `omit` took effect. The element layers change removed it.
+- **Related:**
+  - `plans/follow-ups/viewer-credential-rule.md`: the same rule. Its option C gives each host one credential mode in the fetch of the host, which B here starts for the standalone shell. Neither item waits for the other.
+  - `plans/follow-ups/transport-test-per-read-kind.md`: the same class of test. Its option B, a table typed by read kind for the cloud transport, is the cloud twin of the left-out table here. One answer can cover both.
+- **Recommendation:** B. One place holds the standalone mode, and the new test pins it, with no change of behaviour.
+- **Action:** fix after merge, apply B, because behaviour does not change and the test costs the same later.

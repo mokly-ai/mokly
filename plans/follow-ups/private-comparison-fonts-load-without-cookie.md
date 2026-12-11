@@ -12,10 +12,10 @@
 - **Source:** Implementation.
 - **Category:** Product bug.
 - **Terms:**
-  - **Host transport:** the optional `transport` prop of `MoklyViewer`. It carries the viewer's own reads of element maps, comparison documents, and previous versions, and it returns their `Response`. Mokly Cloud passes one for private catalogues, so that those reads send the catalogue cookie.
+  - **Host transport:** the optional `transport` prop of `MoklyViewer`. It carries the viewer's own reads of comparison documents and previous versions, and it returns their `Response`. Mokly Cloud passes one for private catalogues, so that those reads send the catalogue cookie.
   - **Private catalogue:** a Mokly Cloud publication that only signed-in members can read. The catalogue origin checks a cookie on each read.
 - **Background:**
-  - Since the element inspection branch, Mokly Cloud reads the documents of a private comparison, the previous versions, and the element maps through the host transport, so the reads send the catalogue cookie. Private comparisons and previous versions then work in the embedded viewer, as public ones do.
+  - Since the element inspection branch, Mokly Cloud reads the documents of a private comparison, and the previous versions through the host transport, so the reads send the catalogue cookie. Private comparisons and previous versions then work in the embedded viewer, as public ones do.
   - The package presents comparison and previous-version documents in script-disabled `srcdoc` frames at the app origin. Such a document loads its web fonts from the catalogue in CORS mode without the cookie, so a private catalogue refuses those font reads.
   - `docs/protocol/cloud/viewer.md`, section "Private Artifact Limit", states this one limit. It also says that Cloud must not patch the package, replace the global `fetch`, deep-import internals, or expose private files.
   - The standalone shell sends same-origin cookies, but it needs a cookie in its own browser store.

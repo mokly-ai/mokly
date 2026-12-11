@@ -101,7 +101,6 @@
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same passage. Every option there moves the depth text at `crates/mokly-model/README.md:143`, which D here replaces. Its options A, B and C move it into a sibling page, and its D moves the depth limit of the privacy walk into a doc comment. The branch that lands second edits the moved sentence. Neither item waits for the other.
   - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): the same file under its option B. That item replaces the private error helper of `crates/mokly-model/src/public_privacy.rs`, in the file whose `validate` function this item edits. The branch that lands second adapts. Neither item waits for the other.
   - [upload-misses-family-files.md](./upload-misses-family-files.md): the same code. That item reads each upload with `readers::index_lenient`, so the 128-level limit of the walk applies to those reads too, as it does for the receiver item above. Neither item waits for the other.
-  - [readers-keep-separate-version-gates.md](./readers-keep-separate-version-gates.md): the same function. Its option A replaces the version check of `payload`, which runs right before the privacy walk that the options here change. Whichever item lands second keeps that order. Neither item waits for the other.
 - **Recommendation:** D. One decoder limit accepts every record that Mokly
   writes, bounds the work, and needs no key names. B keeps a second limit
   whose reason is gone. The walk no longer recurses, its node limit bounds

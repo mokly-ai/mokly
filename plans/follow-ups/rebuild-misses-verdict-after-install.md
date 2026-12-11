@@ -74,7 +74,9 @@
     host origin, it checks the probe first. A refusal writes `unavailable`
     usage and the failure. Cal also asked that a background pass, a document
     request, an element map request, and a rebuild that reuses a view each
-    give one result for a refused hosted view.
+    give one result for a refused hosted view. Serve has no element map
+    request since 2026-12-11, when the frame's element layers replaced the
+    element maps.
   - The usage of a route follows its newest probe verdict. A refusal after
     `ready` writes `unavailable`, and `Renders::settle` records the route and
     wakes the completion queue, which publishes it again.

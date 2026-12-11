@@ -229,10 +229,8 @@
     - `page-write-window-head-of-line.md` and
       `conductive-cloud-build-time-check.md`, which measures the parallel page
       writes of #639 in `crates/mokly-static/src/assembly_views.rs` that
-      options B to D change. Two weak links: `terminal-interrupt-names-no-restores.md`
-      names the queued reads of `Reads::run`, at `assembly_views.rs:80-90`, and
-      option E of `base-captures-keep-unused-element-maps.md` adds map builds
-      to `Reads::run` on the workers of this window.
+      options B to D change. A weak link: `terminal-interrupt-names-no-restores.md`
+      names the queued reads of `Reads::run`, at `assembly_views.rs:80-90`.
     - `asset-copies-retain-payloads.md` and
       `css-evidence-skips-frame-documents.md`. Both change the scan of
       `EmbeddedDocuments`: option C there makes one shared function for the

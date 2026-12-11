@@ -2,8 +2,8 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Updated on 2026-12-01 after the decision on the host transport. Rewritten on 2026-12-02 in the index 11 branch and after round 2 of `calummoore/comparison-copies-by-reference-nvrk`: the user decided the credential rule on 2026-11-12, so the item no longer needs a decision. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the **Related** link to the deleted item of the private comparison overlay went, because that overlay is gone.
-- **Location:** `packages/viewer/README.md:218-219`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md` (Fetch And Fences and Host Transport), `docs/protocol/mokly-comparison-panes.md` (Presentation), `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `fetchDocument` in `packages/viewer/src/previews/presentation.ts`, and `renewPreview` in `packages/viewer/src/previews/request.ts`.
+- **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Updated on 2026-12-01 after the decision on the host transport. Rewritten on 2026-12-02 in the index 11 branch and after round 2 of `calummoore/comparison-copies-by-reference-nvrk`: the user decided the credential rule on 2026-11-12, so the item no longer needs a decision. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the **Related** link to the deleted item of the private comparison overlay went, because that overlay is gone. Updated on 2026-12-11 on the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: the element map reads are gone, and the README line moved.
+- **Location:** `packages/viewer/README.md:217-218`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md` (Fetch And Fences and Host Transport), `docs/protocol/mokly-comparison-panes.md` (Presentation), `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `fetchDocument` in `packages/viewer/src/previews/presentation.ts`, and `renewPreview` in `packages/viewer/src/previews/request.ts`.
 - **Reason:** Each line to fix is an unchanged line of the branch that found it.
 
 - **Source:** Review.
@@ -39,20 +39,17 @@
     - An embedded viewer reads a URL index and its details with `omit`, at
       `packages/viewer/src/catalogue/sources.ts:76`. It also uses `omit` for
       pinned pane documents by default, through `fetchDocument`.
-  - On 2026-12-01 Cal chose an optional host transport for element maps,
-    comparison documents, and previous versions. The host chooses the
-    credentials for those reads. The "Host Transport" section of
-    `docs/protocol/mokly-shell-fences.md` gives the rule. The viewer now
-    reads element maps, through `fetchElementMap` in
-    `packages/viewer/src/catalogue/element_map_fetch.ts`. Without a
-    transport, an embedded viewer reads a map with `omit`. The standalone
-    shell reads a map with `same-origin`
-    (`packages/viewer/src/shell/store.tsx:182`).
+  - On 2026-12-01 Cal chose an optional host transport for the reads that
+    the viewer makes itself. The host chooses the credentials for those
+    reads. The "Host Transport" section of
+    `docs/protocol/mokly-shell-fences.md` gives the rule. Since 2026-12-11
+    the transport carries comparison documents and previous versions only,
+    because the frame's element layers replaced the element maps.
   - So the standalone shell sends `same-origin` in Serve and in a static
     build: with the index, the details, the deployment file, the live
-    routes, the Serve selection and its renewal, the element maps, and the
-    pane and preview documents.
-  - `packages/viewer/README.md:218-219` says that the viewer "reads no
+    routes, the Serve selection and its renewal, and the pane and preview
+    documents.
+  - `packages/viewer/README.md:217-218` says that the viewer "reads no
     cookie, and uses no ambient credential".
   - `renewPreview` asks for `omit`. The standalone shell sends `same-origin`,
     as `packages/viewer/src/previews/README.md` now states.
@@ -65,7 +62,7 @@
     `crates/mokly-server/src/security.rs:27-42`. A proxy can still need its
     own cookie. Viewer code itself reads no cookies, as the viewer contract
     states.
-- **Problem:** `packages/viewer/README.md:218-219` promises no ambient
+- **Problem:** `packages/viewer/README.md:217-218` promises no ambient
   credential. The comment above `fetchJson` also says the request has no
   credentials. The standalone shell sends `same-origin` with every read.
 - **Impact if no action:** A reader of the README trusts a promise that the
@@ -74,7 +71,7 @@
 - **Root question:** How do the viewer README and doc comment describe the
   credentials that each viewer request sends?
 - **Options:**
-  - **A.** Correct the README and comment. In `packages/viewer/README.md:218-219`, say
+  - **A.** Correct the README and comment. In `packages/viewer/README.md:217-218`, say
     that the standalone shell sends same-origin credentials with every read,
     in Serve and in a static build. The embedded viewer omits them by default.
     A host transport chooses the credentials of its reads.
@@ -92,7 +89,7 @@
     decision of 2026-11-12. A private preview proxy then rejects every read
     of the standalone shell after the page loads. Effort: Medium.
   - **C.** Do A, and give each host one credential mode that its fetch applies to every request. Effort: Medium.
-    - The standalone fetches keep same-origin. The embedded fetch at `environment.ts:50` and the default fetch of `fetchJson` at `sources.ts:74` set `omit`.
+    - The standalone fetches keep same-origin. The embedded fetch at `environment.ts:51` and the default fetch of `fetchJson` at `sources.ts:74` set `omit`.
     - Remove the request-site modes at `sources.ts:76`, `request.ts:169`, `presentation.ts:185`, and `comparison_request.ts:58` and `:101`. Send the live render and the expiry HEAD of `live_source.ts:52-77` through `ownOriginFetch`.
     - Move the mode checks of `removed_preview_renewal.test.tsx:112-118`, `comparison_request.test.ts:28` and `sources.test.ts:108-110` to tests of each host's fetch.
     - No request changes, so the protocol pages stay as they are.
@@ -134,12 +131,11 @@
     the `omit` mode of `packages/viewer/src/previews/presentation.ts:185` into
     the fetch of the embedded host.
   - [direct-fetch-readers-leave-bodies-open.md](./direct-fetch-readers-leave-bodies-open.md): the same readers. `fetchJson` and `requestComparison` leave the body of a rejected answer open. Neither answer depends on the other.
-  - [map-read-credentials-have-two-owners.md](./map-read-credentials-have-two-owners.md):
-    the same rule. Its option D removes the store's mode at
-    `packages/viewer/src/shell/store.tsx:182`, which **Background** here
-    cites, and keeps the standalone `same-origin` rule in the read
-    environment of the standalone shell. The change that applies D updates
-    the pointer here. Neither item waits for the other.
+  - [standalone-read-credentials-untested.md](./standalone-read-credentials-untested.md):
+    the same rule. Its option B makes `ownOriginFetch` the fetch of the
+    standalone read environment at
+    `packages/viewer/src/standalone/shell.tsx:138-141`, which C here also
+    touches. Neither item waits for the other.
 - **Recommendation:** The index 11 branch proposed C on 2026-12-02 to
   centralize the rule. The #667 review proposed A on 2026-12-02 to correct
   the docs and comment without changing request sites. Both apply the

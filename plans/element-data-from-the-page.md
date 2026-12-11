@@ -337,6 +337,15 @@ element shows the same source as a React element.
   that a preview keeps outside the budget, not map bytes. Reason: no map bytes
   remain, and the preview store item still covers the tree and names that
   status line in its done-when field.
+- 2026-12-11, ui implementor call: the Invoice state of
+  `design/canvas/elements/outside` stays, and its pay button now shows
+  Invoice's source file without a line, as Welcome's heading shows Welcome's
+  file. Reason: the state still shows a screen without components, whose
+  Layers tree lists element rows alone and whose chip names the screen.
+- 2026-12-11, ui implementor call: the design mockups name the frame's element
+  layers, not element maps or the runtime check, in their comments. Reason:
+  Milestone 5 removed the maps, and the comments then described a removed
+  source.
 
 Contract owners:
 
@@ -444,12 +453,12 @@ Decision 3 A drops the element's own source line. The design mockups that
 show an HTML template line change to the source of an element without its
 own line.
 
-- [ ] Update the Inspect Selection mockups under `docs/design/specs/canvas/`
+- [x] Update the Inspect Selection mockups under `docs/design/specs/canvas/`
       that show an element's template line, such as the Invoice element.
-- [ ] Update `docs/protocol/mokly-shell-design-catalogue.md`, which says that
+- [x] Update `docs/protocol/mokly-shell-design-catalogue.md`, which says that
       an Invoice element shows its own template line.
-- [ ] Run the design mockup check that `docs/design/README.md` gives.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Run the design mockup check that `docs/design/README.md` gives.
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
 
 ## Milestone 7: Drop element lines in Inspect
@@ -467,8 +476,11 @@ Depends on: 3, 6
 
 Depends on: 5
 
-- [ ] Update or delete each follow-up item under `plans/follow-ups/` that
+- [x] Update or delete each follow-up item under `plans/follow-ups/` that
       names element maps, the runtime check, or `ElementRef`.
+
+The classification, the item check report, and the searches of this
+milestone are under `.context/m8-follow-ups/`.
 
 ## Milestone 9: Verification, commit, review, and pull request
 

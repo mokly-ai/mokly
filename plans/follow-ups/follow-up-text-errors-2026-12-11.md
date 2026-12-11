@@ -2,8 +2,8 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-11, from the finding checks of the review of the branch `calummoore/agents-fh6g`, which listed both problems outside its scope.
-- **Location:** `plans/follow-ups/follow-up-text-errors-2026-12-08.md:11` and `:128`. `plans/follow-ups/private-comparison-overlay-leftovers.md:6`, `:21`, `:29-30`, `:33-35`, `:39`, `:41`, `:43`, and `:45`.
+- **Added:** 2026-12-11, from the finding checks of the review of the branch `calummoore/agents-fh6g`, which listed both problems outside its scope. Updated on 2026-12-11 on the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: that branch rewrote `map-read-credentials-have-two-owners.md` as `standalone-read-credentials-untested.md`, removed its **Related** entry from `private-comparison-overlay-leftovers.md`, and moved the README pointers of `viewer-credential-rule.md` to the current lines.
+- **Location:** `plans/follow-ups/follow-up-text-errors-2026-12-08.md:11` and `:127`. `plans/follow-ups/private-comparison-overlay-leftovers.md:6`, `:21`, `:29-30`, `:33-35`, `:39`, `:41`, and `:44`.
 - **Reason:** Both problems were already on `origin/main` before that branch, and its review scope was its own diff.
 
 - **Source:** Review.
@@ -11,15 +11,15 @@
 - **Terms:**
   - **Line pointer:** a `path:line` reference in a follow-up item.
 - **Background:**
-  - `follow-up-text-errors-2026-12-08.md:11` and `:128` cite `design-copies-of-package-parts.md:71` for the **Done when** of that item. On 2026-12-11 that item has 69 lines, and its **Done when** is line 69.
+  - `follow-up-text-errors-2026-12-08.md:11` and `:127` cite `design-copies-of-package-parts.md:71` for the **Done when** of that item. On 2026-12-11 that item has 69 lines, and its **Done when** is line 69.
   - `private-comparison-overlay-leftovers.md` lists eight items that still describe a removed overlay or cite moved lines. Its **Location**, at line 6, and its **Problem**, at line 29, include `viewer-credential-rule.md`, because that item once cited `packages/viewer/README.md:203-204`.
-  - On 2026-12-11, `viewer-credential-rule.md:6`, `:55`, `:68`, and `:77` cite `packages/viewer/README.md:218-219`, where the sentence "reads no cookie, and uses no ambient credential" is. So that entry is already fixed.
-  - The count "eight" of `private-comparison-overlay-leftovers.md` is at its lines 21, 30, 33, 35, 39, and 45. "Seven items" is at line 34. The list of items is at line 41. Its **Related** entry for `map-read-credentials-have-two-owners.md`, at line 43, says that its option A "updates the README pointers" of `viewer-credential-rule.md`.
+  - On 2026-12-11, `viewer-credential-rule.md:6`, `:52`, `:65`, and `:74` cite `packages/viewer/README.md:217-218`, where the sentence "reads no cookie, and uses no ambient credential" is. So that entry is already fixed.
+  - The count "eight" of `private-comparison-overlay-leftovers.md` is at its lines 21, 30, 33, 35, 39, and 44. "Seven items" is at line 34. The list of items is at line 41.
 - **Problem:** Both items give line pointers that the files at the head contradict. The second one also lists work that is already done.
 - **Impact if no action:** A branch that fixes these items edits the wrong line, or fixes a pointer that is already right.
 - **Root question:** How do these two items point at the text that they mean, and list only the work that remains?
 - **Options:**
-  - **A.** Change `design-copies-of-package-parts.md:71` to `:69` in both places of `follow-up-text-errors-2026-12-08.md`. In `private-comparison-overlay-leftovers.md`, remove the `viewer-credential-rule.md` entry from the **Location** and the **Problem**, change each "eight" to "seven" and "seven items" to "six items", remove the item from the list at line 41, and remove the README part of the **Related** entry at line 43. Effort: Small.
+  - **A.** Change `design-copies-of-package-parts.md:71` to `:69` in both places of `follow-up-text-errors-2026-12-08.md`. In `private-comparison-overlay-leftovers.md`, remove the `viewer-credential-rule.md` entry from the **Location** and the **Problem**, change each "eight" to "seven" and "seven items" to "six items", and remove the item from the list at line 41. Effort: Small.
 - **Left out:** Only one direct fix is real. The shared pointer form is the open question of `follow-up-protocol-pointers-by-section.md`.
 - **Wider fix:** None in this item. Option J of `follow-up-protocol-pointers-by-section.md` names the slot or quotes the words beside each pointer into another item, and it waits for the user.
 - **Previous examples:** `follow-up-line-references-drift.md` records 125 pointers that #789 moved.

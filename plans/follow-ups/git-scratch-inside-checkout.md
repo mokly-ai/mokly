@@ -192,9 +192,6 @@
   - `plans/follow-ups/publish-directory-hint-misleads-system-services.md`: E
     here refuses with the hint that that item rewrites, so the quote in E
     must follow its answer.
-  - `plans/follow-ups/lookup-heap-test-misses-small-tables.md`: a shared
-    approach. Its option E adds a `disallowed-*` rule to the same new root
-    `clippy.toml`, and each needs the approval of a lint.
 - **Recommendation:** D. The cache check that already runs before every
   extraction confines both Git writers in every command, with no new root,
   check, or refusal.
