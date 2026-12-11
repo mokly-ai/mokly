@@ -156,6 +156,14 @@ test("a standalone shell keeps the right panel's chosen width, bounded, until a 
   // A narrower shell keeps the chosen width, which shows within the bound.
   standalone.store.setPanelMaximum(300);
   assert.equal(standalone.state().panelWidth, 360);
+  // A request or a save at the bound keeps the wider choice.
+  standalone.store.setPanelWidth(316);
+  standalone.store.persistPanelWidth(300);
+  assert.equal(standalone.state().panelWidth, 360);
+  assert.equal(saved.get("mokly:panel-width:v1"), "360");
+  // A request below the bound replaces it.
+  standalone.store.setPanelWidth(280);
+  assert.equal(standalone.state().panelWidth, 280);
   standalone.store.resetPanelWidth();
   assert.equal(standalone.state().panelWidth, undefined);
   assert.equal(saved.has("mokly:panel-width:v1"), false);

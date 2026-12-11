@@ -9,5 +9,5 @@
 - **Background:** The right panel now keeps its chosen width and shows it within the current bound. The catalogue still writes a narrower bound back into its chosen width.
 - **Problem:** After the window narrows and widens again, the catalogue stays at the narrow width.
 - **Impact if no action:** A reader resizes the catalogue again after each narrow window.
-- **Task:** Use one chosen-width model for both panels: keep each chosen width and bound only the shown width. Build it with the rule of `panels-can-cover-the-canvas.md` when that item is answered.
+- **Task:** Use one chosen-width model for both panels: keep each chosen width and bound only the shown width. A request or a save that reaches the shown bound keeps a wider chosen width, as `keptWidth` of `packages/viewer/src/shell/store_panel_width.ts` does for the right panel (round 2, finding 8). Build it with the rule of `panels-can-cover-the-canvas.md` when that item is answered.
 - **Related:** `plans/follow-ups/panels-can-cover-the-canvas.md`: the same width code.

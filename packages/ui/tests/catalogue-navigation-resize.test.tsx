@@ -55,6 +55,7 @@ test("the separator names its range and the column's width", () => {
   assert.deepEqual(
     Object.fromEntries(
       [
+        "aria-controls",
         "aria-orientation",
         "aria-valuemax",
         "aria-valuemin",
@@ -67,6 +68,8 @@ test("the separator names its range and the column's width", () => {
       ].map((name) => [name, handle.getAttribute(name)]),
     ),
     {
+      // The separator names the column that it resizes.
+      "aria-controls": "root-mb-nav",
       "aria-orientation": "vertical",
       "aria-valuemax": "400",
       "aria-valuemin": "192",

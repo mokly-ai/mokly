@@ -125,6 +125,7 @@ export function EntryRightPanel({
           ]}
         />
       }
+      id={identifier("mb-panel")}
       label="Panel"
       noun="panel"
       ref={elements?.panel}

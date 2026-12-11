@@ -207,6 +207,7 @@ export function CatalogueNavigation({
       {filter?.view === "changes" && base ? <ChangesBase base={base} /> : null}
       <ResizeHandle
         actions={{ onResizing, onWidth, onWidthCommit, onWidthReset }}
+        controls={id}
         maximum={maximumWidth}
         operable={operable}
         startingWidth={startingWidth}

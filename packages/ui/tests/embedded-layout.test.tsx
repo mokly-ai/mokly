@@ -209,12 +209,14 @@ test("with the catalogue's sheet, the rail host floats with its slots, and the d
       },
       dock: <div data-dock="" />,
       navigationWidth: 260,
+      panelWidth: 330,
       slots: { railStart: "Above", sidePanel: { content: "Side", width: 200 } },
     }),
   );
   const root = container.firstElementChild as HTMLElement;
   assert.equal(root.getAttribute("data-canvas-layout"), "");
   assert.equal(root.style.getPropertyValue("--mbk-nav-width"), "260px");
+  assert.equal(root.style.getPropertyValue("--mbk-panel-width"), "330px");
   const rail = container.querySelector(".mokly-rail-host");
   assertSameElement(
     rail?.parentElement?.parentElement,

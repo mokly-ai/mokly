@@ -396,7 +396,9 @@ scroll its content. A `head`, such as the right panel's tabs, stands above
 the body and stays while the body scrolls. With `resize`, the right panel
 draws a separator on its left edge with the drag, the keys, and the double
 click of the catalogue's separator, and the host states the width as
-`--mbk-panel-width`; the sheet draws no separator. A panel at the left edge
+`--mbk-panel-width`; the sheet draws no separator. The separator names the
+panel, whose `id` the host can give, through `aria-controls`, and bounds
+that leave no range draw it as the picture of its grip. A panel at the left edge
 ignores `resize`, because the catalogue draws its own separator. A drag
 keeps a width only when it changed the width, and a separator that unmounts
 or turns static during a drag ends it.

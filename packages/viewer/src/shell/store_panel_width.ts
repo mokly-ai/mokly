@@ -33,6 +33,22 @@ function boundedWidth(value: number, maximum: number): number {
 }
 
 /**
+ * The width that a request keeps: the requested width within the shown
+ * bound, or the chosen width when the request reaches the bound and the
+ * chosen width is wider, so a temporary bound never replaces the choice.
+ */
+function keptWidth(
+  chosen: number | undefined,
+  requested: number,
+  maximum: number,
+): number {
+  const bounded = boundedWidth(requested, maximum);
+  return chosen !== undefined && bounded >= maximum && chosen > bounded
+    ? chosen
+    : bounded;
+}
+
+/**
  * The stored width within the panel's range, or none when it is absent or
  * is not a number. The shell's width bounds only the width that shows.
  */
@@ -56,8 +72,11 @@ export function panelWidthActions(input: {
   return {
     persistPanelWidth(value) {
       if (input.embedded) return;
-      const maximum = input.stateRef.current.panelMaximum;
-      persist(PANEL_WIDTH_STORAGE_KEY, String(boundedWidth(value, maximum)));
+      const { panelMaximum, panelWidth } = input.stateRef.current;
+      persist(
+        PANEL_WIDTH_STORAGE_KEY,
+        String(keptWidth(panelWidth, value, panelMaximum)),
+      );
     },
     resetPanelWidth() {
       if (!input.embedded) forget(PANEL_WIDTH_STORAGE_KEY);
@@ -77,7 +96,11 @@ export function panelWidthActions(input: {
     },
     setPanelWidth(value) {
       input.setState((current) => {
-        const panelWidth = boundedWidth(value, current.panelMaximum);
+        const panelWidth = keptWidth(
+          current.panelWidth,
+          value,
+          current.panelMaximum,
+        );
         return current.panelWidth === panelWidth
           ? current
           : { ...current, panelWidth };

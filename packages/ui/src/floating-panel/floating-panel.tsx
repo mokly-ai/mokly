@@ -16,7 +16,13 @@
  * does not draw.
  */
 
-import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import {
+  useId,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import { CanvasIcon } from "../icons/canvas-icons.js";
 
@@ -98,6 +104,7 @@ function SheetClose({
 export function FloatingPanel({
   children,
   head,
+  id,
   interactive = true,
   label,
   noun,
@@ -114,6 +121,11 @@ export function FloatingPanel({
    * place while the body scrolls.
    */
   head?: ReactNode;
+  /**
+   * The panel's id, unique in the document, which the resize separator
+   * names. Without it the panel takes a generated id.
+   */
+  id?: string | undefined;
   /**
    * Whether the sheet's grabber and close control are buttons, as they are
    * by default. A static depiction that runs no script sets `false`, which
@@ -150,6 +162,8 @@ export function FloatingPanel({
 }) {
   const [dragHeight, setDragHeight] = useState<number>();
   const resizable = resize !== undefined && side === "right";
+  const generatedId = useId();
+  const panelId = id ?? generatedId;
   const style: CSSProperties | undefined =
     dragHeight === undefined ? undefined : { height: `${dragHeight}px` };
   return (
@@ -161,6 +175,7 @@ export function FloatingPanel({
       data-sheet-dragging={dragHeight === undefined ? undefined : ""}
       data-sheet-expanded={sheet.expanded ? "" : undefined}
       data-sheet-open={sheet.open ? "" : undefined}
+      id={panelId}
       ref={ref}
       style={style}
     >
@@ -191,6 +206,7 @@ export function FloatingPanel({
       {resizable ? (
         <PanelResize
           actions={resize}
+          controls={panelId}
           edge="left"
           label={`Resize ${noun}`}
           maximum={resize.maximum}

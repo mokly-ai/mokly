@@ -21,9 +21,14 @@ const SHEET: FloatingPanelSheet = {
 const PRIMARY = { button: 0, isPrimary: true, pointerId: 3 };
 
 /** A right panel, 312px wide by default, whose separator records each report into `calls`. */
-function rightPanel(calls: unknown[][], interactive = true, width = 312) {
+function rightPanel(
+  calls: unknown[][],
+  interactive = true,
+  width = 312,
+  maximum = 480,
+) {
   const resize: FloatingPanelResize = {
-    maximum: 480,
+    maximum,
     minimum: 240,
     onResizing: (resizing) => calls.push(["resizing", resizing]),
     onWidth: (width) => calls.push(["width", width]),
@@ -64,6 +69,12 @@ test("the right panel's separator names its range, and a move to the left widens
     ),
     ["240", "480", "312", "mbk-panel-resize mbk-reset"],
   );
+  // The separator names the panel that it resizes.
+  assert.equal(
+    handle.getAttribute("aria-controls"),
+    screen.getByRole("region", { name: "Panel" }).id,
+  );
+  assert.notEqual(handle.getAttribute("aria-controls"), "");
   for (const key of ["ArrowLeft", "ArrowRight", "Home", "End"])
     fireEvent.keyDown(handle, { key });
   Object.assign(handle, {
@@ -94,8 +105,11 @@ test("the right panel's separator names its range, and a move to the left widens
   ]);
 });
 
-test("a static right panel draws the picture of its grip, and a panel without resize draws none", () => {
+test("a static right panel, or one whose bounds leave no range, draws the picture of its grip, and a panel without resize draws none", () => {
   const { container, rerender } = render(rightPanel([], false));
+  assert.equal(screen.queryByRole("separator"), null);
+  // A shell too narrow for the panel's range: the minimum is the maximum.
+  rerender(rightPanel([], true, 240, 240));
   assert.equal(screen.queryByRole("separator"), null);
   assert.equal(
     container

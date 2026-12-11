@@ -21,12 +21,15 @@ export const STARTING_WIDTH = 252;
  */
 export function ResizeHandle({
   actions,
+  controls,
   maximum,
   operable,
   startingWidth = STARTING_WIDTH,
   width,
 }: {
   actions: ResizeActions;
+  /** The id of the column. */
+  controls: string;
   /** The widest column, in pixels. */
   maximum: number;
   /** Whether the separator is a control, or only the picture of its grip. */
@@ -39,6 +42,7 @@ export function ResizeHandle({
   return (
     <PanelResize
       actions={actions}
+      controls={controls}
       edge="right"
       label="Resize navigation panel"
       maximum={maximum}

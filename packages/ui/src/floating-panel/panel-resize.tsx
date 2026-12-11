@@ -40,11 +40,13 @@ export type ResizeEdge = "left" | "right";
  * The separator. A drag with the primary pointer captures it and resizes the
  * panel continuously, as `usePanelDrag` gives; Left and Right move the edge by 16px, Home and End
  * choose the narrowest and the widest panel, and a double click restores the
- * starting width. A panel that is not operable draws only the picture of
- * its grip.
+ * starting width. A panel that is not operable, or whose bounds leave no
+ * range, draws only the picture of its grip. The separator names the panel
+ * that it resizes through `aria-controls`.
  */
 export function PanelResize({
   actions,
+  controls,
   edge,
   label,
   maximum,
@@ -55,6 +57,8 @@ export function PanelResize({
   width,
 }: {
   actions: ResizeActions;
+  /** The id of the panel that the separator resizes. */
+  controls: string;
   edge: ResizeEdge;
   /** The separator's accessible name. */
   label: string;
@@ -74,21 +78,25 @@ export function PanelResize({
   // The sign of a move to the right: a right edge follows the pointer, and
   // a left edge widens the panel as it moves to the left.
   const direction = edge === "right" ? 1 : -1;
+  // Bounds that leave no range, such as in a narrow embedded viewer, make
+  // the separator a picture, because no key or drag could change the width.
+  const resizable = operable && maximum > minimum;
   const dragHandlers = usePanelDrag({
     actions,
     direction,
     maximum,
     minimum,
-    operable,
+    operable: resizable,
     width,
   });
   const className = `mbk-${part}-resize mbk-reset`;
   const mark = { [`data-mokly-${part}-resize`]: "" };
 
-  if (!operable)
+  if (!resizable)
     return <div aria-hidden="true" className={className} {...mark} />;
   return (
     <div
+      aria-controls={controls}
       aria-label={label}
       aria-orientation="vertical"
       aria-valuemax={maximum}
