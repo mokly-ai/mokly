@@ -146,6 +146,13 @@ Design calls of 2026-12-09 from the mockups, each mine:
   - Lists are dense tables with a header row: an initials avatar, the email or the workspace name in semibold, muted secondary text, plan badges, right-aligned tabular numbers, and relative last-active times with the exact date in the title. The search field has a leading glyph.
   - A detail page opens with a header: a large avatar or workspace mark, the name, its secondary line, and badges for the plan and the subscription state. A strip of key facts follows. Sections are cards with headers.
   - The shell keeps the full page of decision 5. The rail gains a section label and the signed-in operator at its foot. The content is centred at up to 1200px, with more space between sections.
+- From the redesign mockups, 2026-12-11, each my call:
+  - Builds of the last 30 days are ranked bars, one per result, largest first, with Published in the accent and the rest in neutral ink, each with its count and share. A stacked bar was dropped, because it needs five new chart colours, and ranked bars read as well. The success rate is published builds divided by published, failed, and timed-out builds.
+  - Tile values use the sans figures, and tables and axes use tabular figures, as the `dataviz` skill says.
+  - Storage is a tile, not a row of the billing card. The overview has no stat strip, because each tile's second line holds its related total.
+  - The daily history table shows the 14 newest stored days. The charts show all 90.
+  - The storage tile's trend needs the stored bytes of each day, so each history row of the API gains `storedBytes`. The daily table already stores it.
+  - The rail keeps its "Operator" label.
 - Replaced on 2026-12-10 by decision 5: the section is a full-screen page on desktop, not the settings dialog frame. The link back to Mokly opens `/dashboard`, as Close did.
 
 Design calls of 2026-12-09 from the documentation milestone, each mine:
@@ -335,22 +342,30 @@ Depends on: none
 
 Redraw the operator section with the visual design of decision 6. Keep the data, the states, and the copy of each page, apart from the new tile, chart, and header labels.
 
-- [ ] Add the shared metric tile, sparkline, bar chart, line chart, and stacked bar components, and the list table and detail header compositions.
-- [ ] Redraw the overview, the users list and detail, and the workspaces list and detail, with every state, desktop and phone, light and dark.
-- [ ] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test the changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the mockups show.
+- [x] Add the shared metric tile, sparkline, bar chart, line chart, and stacked bar components, and the list table and detail header compositions.
+- [x] Redraw the overview, the users list and detail, and the workspaces list and detail, with every state, desktop and phone, light and dark.
+- [x] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test the changed pages.
+- [x] Update the design and the TODOs of this plan for each problem that the mockups show.
+
+Screenshots are in `.context/operator-section/mockups-v3/`.
 
 ## Milestone 6E: Operator visual design documentation
 
 Depends on: 6D
 
-- [ ] Replace the "tables and no charts" rule in `operator-section.md` with the overview's tiles, trends, and history table, and add the new compositions to `folio-chrome.md` or a split page.
+- [ ] Replace the "tables and no charts" rule in `operator-section.md` with the overview's tiles, trends, build results, success rate, and the 14-day history table, and state `storedBytes` in the history. Add the tile, card, list table, detail header, rail foot, and chart rules to `folio-chrome.md` or a split page. Add the `icon` prop of the design input to the shared-controls doc.
 
-## Milestone 6F: Operator visual design screens
+## Milestone 6F: Stored bytes in the operator history
+
+Depends on: none
+
+- [ ] Add `storedBytes` to each row of the operator overview history, from the stored daily counts. Regenerate the OpenAPI document and the app client, and update the tests.
+
+## Milestone 6G: Operator visual design screens
 
 Tags: ui
 
-Depends on: 6D
+Depends on: 6D, 6F
 
 - [ ] Build the new components and screens in `packages/app`, as the mockups draw them, with their tests and screenshots.
 

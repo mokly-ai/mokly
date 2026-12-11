@@ -6,6 +6,7 @@ import {
   unmatchedUserSearch,
 } from "../../../fixtures/operator-records";
 import type { OperatorUserRow } from "../../../fixtures/operator-records";
+import { RecordCell, RecordMark, RelativeDay } from "../dashboard/record-cells";
 
 import type { ListCopy } from "./list-pane";
 import { ListPane } from "./list-pane";
@@ -13,27 +14,49 @@ import { ListPane } from "./list-pane";
 /** The catalogue entry of the user detail, which every row opens. */
 export const userDetailPath = "product/operator/users/detail";
 
-/** How many workspaces an account belongs to, as a row says it. */
-function workspaceCount(count: number): string {
-  return count + (count === 1 ? " workspace" : " workspaces");
-}
+/** The users table's columns. */
+const columns = [
+  { key: "user", label: "User" },
+  { key: "workspaces", label: "Workspaces", numeric: true },
+  { key: "joined", label: "Joined" },
+  { key: "active", label: "Last active" },
+] as const;
 
 /**
- * One account as its row reads: the address, then its GitHub login, its
- * workspaces and the day it joined, and the day it was last active at the
- * row's end, or Not recorded where Mokly has no such day.
+ * One account as its row reads: its initials, its address in semibold over
+ * its GitHub login, its workspaces, the day it joined, and when it was last
+ * active as a relative time with the exact day as its tooltip.
  */
 function userRow(user: OperatorUserRow) {
   return {
     id: user.id,
-    title: user.email,
-    detail: [
-      ...(user.github === undefined ? [] : [user.github]),
-      workspaceCount(user.workspaces),
-      "Joined " + user.joined,
-    ].join(" · "),
-    meta: "Active: " + (user.active ?? notRecorded),
     to: userDetailPath,
+    cells: {
+      user: (
+        <RecordCell
+          mark={
+            <RecordMark
+              kind="person"
+              text={user.email}
+              size={32}
+              instance={"operator-user-" + user.id}
+            />
+          }
+          title={user.email}
+          {...(user.github === undefined
+            ? {}
+            : { detail: user.github, mono: true })}
+        />
+      ),
+      workspaces: String(user.workspaces),
+      joined: user.joined,
+      active:
+        user.active === undefined ? (
+          <RelativeDay text={notRecorded} />
+        ) : (
+          <RelativeDay text={user.active.ago} date={user.active.date} />
+        ),
+    },
   };
 }
 
@@ -46,6 +69,8 @@ const users: ListCopy = {
   none: "No users yet.",
   loading: "Loading users",
   failed: "Users couldn’t load",
+  layout: "users",
+  columns,
   rows: operatorUsers.map(userRow),
 };
 

@@ -2,8 +2,7 @@
    viewer, such as the operator section. On a pointer viewport, a 48px bar
    across the window holds the wordmark, the section's name and, at its end,
    the way back to the product; beneath it, the section's rail and the content
-   beside it, which takes the rest of the window up to the product content
-   width. Below the 768px breakpoint the page is one column under the bar.
+   beside it, centred in the rest of the window up to 1200px. Below the 768px breakpoint the page is one column under the bar.
    The bar and the rail are surfaces; the content sits on the page background,
    so its panels and tables keep their own frames. */
 .fo-page {
@@ -63,17 +62,32 @@
   grid-template-columns: var(--mk-layout-rail) minmax(0, 1fr);
   flex: 1;
 }
-/* The rail keeps its places in view while the content scrolls. Its current
-   place takes the signal-soft fill with the signal-deep ink, as the settings
-   rail's does. */
+/* The rail keeps its places and its foot in view while the content scrolls.
+   Its label is the uppercase group label, and its current place takes the
+   signal-soft fill with the signal-deep ink, as the settings rail's does. */
 .fo-page-rail {
-  padding: var(--mk-space-5) var(--mk-space-3);
   background: var(--mk-color-surface-muted);
   border-right: 1px solid var(--mk-color-border);
 }
-.fo-page-rail > .fo-nav {
+.fo-page-rail-inner {
   position: sticky;
-  top: calc(var(--mk-layout-topbar) + var(--mk-space-5));
+  top: var(--mk-layout-topbar);
+  display: flex;
+  flex-direction: column;
+  gap: var(--mk-space-5);
+  height: calc(100vh - var(--mk-layout-topbar));
+  padding: var(--mk-space-5) var(--mk-space-3);
+  box-sizing: border-box;
+}
+.fo-page-rail .fo-nav-group > .fo-group-label {
+  font-family: var(--mk-font-mono);
+  font-weight: var(--mk-font-medium);
+  letter-spacing: 0.06em;
+}
+.fo-page-rail-foot {
+  margin-top: auto;
+  padding: var(--mk-space-3) var(--mk-space-2) 0;
+  border-top: 1px solid var(--mk-color-border);
 }
 .fo-page-rail .fo-nav-item {
   color: var(--mk-color-text-secondary);
@@ -95,20 +109,33 @@
 }
 .fo-page-main {
   min-width: 0;
-  padding: var(--mk-space-6) var(--mk-layout-gutter-desktop) var(--mk-space-16);
+  padding: var(--mk-space-8) var(--mk-layout-gutter-desktop) var(--mk-space-16);
 }
+/* 1200px is the operator page's measure: wide enough for its tables and
+   charts, and centred so a wide window keeps both margins. */
 .fo-page-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--mk-space-6);
-  max-width: var(--mk-layout-content-max);
+  gap: var(--mk-space-8);
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.fo-page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mk-space-1);
 }
 .fo-page-title {
-  font-size: var(--mk-type-pane-title-size);
-  line-height: var(--mk-type-pane-title-line);
+  font-size: var(--mk-type-page-title-size);
+  line-height: var(--mk-type-page-title-line);
   font-weight: var(--mk-font-semibold);
-  letter-spacing: -0.018em;
+  letter-spacing: -0.02em;
+}
+.fo-page-lede {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
 }
 @media (max-width: 767px) {
   .fo-page-bar {
@@ -131,4 +158,16 @@
   .fo-page-main {
     padding: var(--mk-space-5) var(--mk-layout-gutter-mobile) var(--mk-space-16);
   }
+  .fo-page-content {
+    gap: var(--mk-space-6);
+  }
+}
+
+/* The signed-in operator's avatar takes a hairline ring, because its soft
+   fill is the rail's own surface. */
+.fo-page-reader-mark {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-pill);
 }

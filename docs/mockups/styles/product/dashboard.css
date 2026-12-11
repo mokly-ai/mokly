@@ -1,0 +1,245 @@
+/* The operator dashboard parts: the metric tiles, the stat strip, the titled
+   cards with their figures and facts, and the grids the overview lays them
+   out on. `detail.css` holds the record cells and a record's page head. Cards and tiles are surfaces
+   with a hairline, the product radius and the small shadow, on the page
+   background; values use the sans figures, and columns tabular ones. */
+
+.fo-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mk-space-6);
+}
+.fo-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mk-space-4);
+}
+.fo-dashboard-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mk-space-4);
+}
+.fo-dashboard-split {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--mk-space-4);
+}
+
+.fo-tile,
+.fo-card,
+.fo-stats {
+  background: var(--mk-color-surface);
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-medium);
+  box-shadow: var(--mk-shadow-small);
+}
+
+/* A tile: label, figure, change, an optional line, and the trend at its foot. */
+.fo-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mk-space-1);
+  min-width: 0;
+  padding: var(--mk-space-4) var(--mk-space-5) var(--mk-space-4);
+}
+.fo-tile-label {
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-weight: var(--mk-font-medium);
+}
+.fo-tile-value {
+  margin-top: var(--mk-space-1);
+  color: var(--mk-color-text);
+  font-size: var(--mk-type-heading2-size);
+  line-height: var(--mk-type-heading2-line);
+  font-weight: var(--mk-font-semibold);
+  letter-spacing: -0.03em;
+}
+.fo-tile-change,
+.fo-tile-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mk-space-1);
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+.fo-tile-detail {
+  color: var(--mk-color-text-muted);
+}
+.fo-tile-glyph {
+  flex: none;
+  fill: currentColor;
+}
+.fo-tile .fo-sparkline {
+  margin-top: auto;
+  padding-top: var(--mk-space-3);
+  box-sizing: content-box;
+}
+
+/* Key facts side by side, divided by hairlines. */
+.fo-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  margin: 0;
+  overflow: hidden;
+}
+.fo-stat {
+  display: grid;
+  gap: 2px;
+  padding: var(--mk-space-4) var(--mk-space-5);
+  border-left: 1px solid var(--mk-color-border);
+  margin-left: -1px;
+}
+.fo-stat dt {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+.fo-stat dd {
+  margin: 0;
+  color: var(--mk-color-text);
+  font-size: var(--mk-type-ui-title-size);
+  line-height: var(--mk-type-ui-title-line);
+  font-weight: var(--mk-font-semibold);
+}
+
+/* A titled card. */
+.fo-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.fo-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--mk-space-4);
+  padding: var(--mk-space-4) var(--mk-space-5) 0;
+}
+.fo-card-heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.fo-card-title {
+  font-size: var(--mk-type-ui-title-size);
+  line-height: var(--mk-type-ui-title-line);
+  font-weight: var(--mk-font-semibold);
+  letter-spacing: -0.006em;
+}
+.fo-card-meta {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+.fo-card-aside {
+  flex: none;
+  text-align: right;
+}
+.fo-card-figure {
+  display: grid;
+  justify-items: end;
+}
+.fo-card-figure-value {
+  font-size: var(--mk-type-pane-title-size);
+  line-height: var(--mk-type-pane-title-line);
+  font-weight: var(--mk-font-semibold);
+  letter-spacing: -0.02em;
+}
+.fo-card-figure-caption {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+.fo-card-body {
+  flex: 1;
+  padding: var(--mk-space-5);
+}
+.fo-card-flush {
+  padding: var(--mk-space-4) 0 0;
+}
+.fo-card-note {
+  display: grid;
+  place-items: center;
+  min-height: 9rem;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  text-align: center;
+}
+.fo-card-flush > .fo-card-note {
+  padding: 0 var(--mk-space-5) var(--mk-space-5);
+}
+.fo-card-facts {
+  display: grid;
+  margin: 0;
+}
+.fo-card-facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-4);
+  min-height: 40px;
+}
+.fo-card-facts > div + div {
+  border-top: 1px solid var(--mk-color-border);
+}
+.fo-card-facts dt {
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+}
+.fo-card-facts dd {
+  margin: 0;
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-weight: var(--mk-font-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
+  .fo-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fo-dashboard-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .fo-dashboard {
+    gap: var(--mk-space-5);
+  }
+  /* Two tiles side by side while each has room for its figure, and one
+     beneath the other when enlarged text needs the width. */
+  .fo-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: var(--mk-space-3);
+  }
+  .fo-tile {
+    padding: var(--mk-space-3) var(--mk-space-4);
+  }
+  .fo-tile-value {
+    font-size: var(--mk-type-heading3-size);
+    line-height: var(--mk-type-heading3-line);
+  }
+  .fo-dashboard-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fo-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fo-card-head {
+    padding: var(--mk-space-4) var(--mk-space-4) 0;
+  }
+  .fo-card-body {
+    padding: var(--mk-space-4);
+  }
+  .fo-card-flush {
+    padding: var(--mk-space-3) 0 0;
+  }
+  .fo-card-note {
+    min-height: 6rem;
+  }
+}

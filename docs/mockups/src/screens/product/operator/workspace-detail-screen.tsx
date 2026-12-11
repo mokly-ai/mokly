@@ -1,140 +1,130 @@
+import type { ReactNode } from "react";
+
 import type { Viewport } from "@mokly/mokly";
 
+import { Badge } from "../../../entries/design/badge.mockup";
 import {
   operatorNewWorkspace,
   operatorWorkspace,
 } from "../../../fixtures/operator-workspace";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
-import { Pending, Section } from "../page-parts";
+import { DetailHeader } from "../dashboard/detail-header";
+import { RecordMark } from "../dashboard/record-cells";
+import { StatStrip } from "../dashboard/stat-strip";
+import { ExternalLink, Pending } from "../page-parts";
+import { TextBar } from "../placeholders";
 
-import type { RecordColumn } from "./parts";
-import { Counts, NoneYet, RecordList, RecordTable } from "./parts";
+import { PlanBadge } from "./record-badges";
+import { MarkPlaceholder, largeMark } from "./record-placeholders";
 import { ReadFailed, RecordUnavailable } from "./record-states";
 import { OperatorSurface, operatorPath } from "./surface";
-import { userDetailPath } from "./users-screen";
 import { WorkspaceActivity } from "./workspace-activity";
+import { WorkspacePeople } from "./workspace-people";
 import { workspaceDetailPath } from "./workspaces-screen";
 
 /**
- * The workspace's plan facts. A Team workspace adds its subscription and its
- * seats; a free one has neither. While the workspace is read, the facts take
- * the free form, the most common one.
+ * The workspace's key facts. A Team workspace adds the seats its
+ * subscription bills; a free one has none. While the workspace is read, the
+ * facts take the Team form, whose labels are the most the strip holds.
  */
-function planFacts(state: ScreenState) {
-  if (state === "default")
+function facts(state: ScreenState) {
+  if (state === "empty")
     return [
-      ["Address", operatorWorkspace.slug],
-      ["Plan", operatorWorkspace.plan],
-      ["Subscription", operatorWorkspace.subscription],
-      ["Editor seats", operatorWorkspace.editors],
-      ["Collaborator seats", operatorWorkspace.collaborators],
-      ["Created", operatorWorkspace.created],
+      ["Members", "1"],
+      ["Projects", "0"],
+      ["Created", operatorNewWorkspace.created],
     ] as const;
   return [
-    ["Address", operatorNewWorkspace.slug],
-    ["Plan", operatorNewWorkspace.plan],
-    ["Created", operatorNewWorkspace.created],
+    ["Members", String(operatorWorkspace.members.length)],
+    ["Projects", String(operatorWorkspace.projects.length)],
+    ["Editor seats", operatorWorkspace.editors],
+    ["Collaborator seats", operatorWorkspace.collaborators],
+    ["Created", operatorWorkspace.created],
   ] as const;
 }
 
-/** Each member's address and role, each row opening that account. */
-function members(state: ScreenState) {
-  const people =
-    state === "default"
-      ? operatorWorkspace.members
-      : [operatorNewWorkspace.owner];
-  return people.map((person) => ({
-    id: person.id,
-    title: person.email,
-    meta: person.role,
-    to: userDetailPath,
-  }));
+/** The plan and, for a paid plan, the subscription's state with a dot. */
+function Badges({ state }: { state: ScreenState }) {
+  if (state === "loading") return <TextBar width="9em" />;
+  if (state === "empty")
+    return (
+      <PlanBadge plan={operatorNewWorkspace.plan} instance="operator-plan" />
+    );
+  return (
+    <>
+      <PlanBadge plan={operatorWorkspace.plan} instance="operator-plan" />
+      <Badge
+        moklyInstance="operator-subscription"
+        label={operatorWorkspace.subscription}
+        tone="success"
+        dot
+      />
+    </>
+  );
 }
 
-/** The projects table's columns: no project opens, so it is a table. */
-const projectColumns: readonly RecordColumn[] = [
-  { key: "name", label: "Project", flex: 1 },
-  { key: "detail", label: "Repository", flex: 2, muted: true },
-  { key: "published", label: "Last publication", flex: 1, muted: true },
-];
-
 /**
- * One workspace: its name as the first heading over its plan facts, with the
- * customer in the Stripe Dashboard below a paid plan's, then its members and
- * its GitHub accounts, its projects, and its recent builds and publications.
- * A project shows only its record, never what it published.
+ * One workspace: its mark, its name as the page's heading over its address
+ * in mono, its plan and subscription badges, and the customer in the Stripe
+ * Dashboard for a paid plan; then its key facts, its members and GitHub
+ * accounts, and its projects, builds and publications. A project shows its
+ * record only, never what it published. While the workspace is read, its
+ * name is a bar that holds the read's name for screen readers.
  */
-function WorkspaceRecord({ state }: { state: ScreenState }) {
+function WorkspaceRecord({
+  state,
+  viewport,
+  name,
+}: {
+  state: ScreenState;
+  viewport: Viewport;
+  name?: ReactNode;
+}) {
   const waiting = state === "loading";
-  const paid = state === "default";
-  const fresh = state === "empty";
+  const record = state === "empty" ? operatorNewWorkspace : operatorWorkspace;
   return (
-    <div className="fo-stack">
-      <Section
-        title={
-          waiting
-            ? { bar: "8em" }
-            : paid
-              ? operatorWorkspace.name
-              : operatorNewWorkspace.name
-        }
-      >
-        <Counts
-          rows={planFacts(state)}
-          {...(paid
-            ? {
-                link: {
-                  label: "Customer",
-                  text: "Stripe Dashboard",
-                  to: operatorWorkspace.stripe,
-                },
-              }
-            : {})}
-          waiting={waiting}
-        />
-      </Section>
-      <div className="fo-two-columns">
-        <Section title="Members">
-          <RecordList
-            label="Members"
-            instance="operator-workspace-members"
-            rows={members(state)}
-            waiting={waiting}
-          />
-        </Section>
-        <Section title="GitHub accounts">
-          {fresh ? (
-            <NoneYet>No GitHub accounts yet.</NoneYet>
+    <>
+      <DetailHeader
+        {...(viewport === "desktop"
+          ? { crumb: { to: operatorPath("workspaces"), label: "Workspaces" } }
+          : {})}
+        mark={
+          waiting ? (
+            <MarkPlaceholder kind="workspace" />
           ) : (
-            <RecordList
-              label="GitHub accounts"
-              instance="operator-workspace-github"
-              rows={operatorWorkspace.installations.map((account) => ({
-                id: account.id,
-                title: account.name,
-                meta: account.kind,
-              }))}
-              waiting={waiting}
+            <RecordMark
+              kind="workspace"
+              text={record.name}
+              size={largeMark}
+              instance="operator-workspace-mark"
             />
-          )}
-        </Section>
-      </div>
-      <Section title="Projects">
-        {fresh ? (
-          <NoneYet>No projects yet.</NoneYet>
-        ) : (
-          <RecordTable
-            label="Projects"
-            instance="operator-workspace-projects"
-            columns={projectColumns}
-            rows={operatorWorkspace.projects}
-            waiting={waiting}
-          />
-        )}
-      </Section>
+          )
+        }
+        name={name ?? record.name}
+        detail={
+          waiting ? (
+            <TextBar width="6em" />
+          ) : (
+            <span className="fo-mono">{record.slug}</span>
+          )
+        }
+        badges={<Badges state={state} />}
+        {...(state === "default"
+          ? {
+              aside: (
+                <ExternalLink
+                  to={operatorWorkspace.stripe}
+                  label="Stripe Dashboard"
+                />
+              ),
+            }
+          : {})}
+      />
+      <StatStrip label="Workspace" stats={facts(state)} waiting={waiting} />
+      <WorkspacePeople state={state} />
       <WorkspaceActivity state={state} />
-    </div>
+    </>
   );
 }
 
@@ -152,13 +142,26 @@ function WorkspaceDetailPane({
     <OperatorSurface
       pane="workspaces"
       viewport={viewport}
-      title="Workspace"
+      {...(state === "error" || state === "not-found"
+        ? { title: "Workspace" }
+        : {})}
       screen={stateScreenPath(workspaceDetailPath, state)}
       back={{ to: operatorPath("workspaces"), label: "Workspaces" }}
     >
       {state === "loading" ? (
         <Pending label="Loading this workspace" labelMode="screen-reader-only">
-          <WorkspaceRecord state={state} />
+          {(name) => (
+            <WorkspaceRecord
+              state={state}
+              viewport={viewport}
+              name={
+                <>
+                  <TextBar width="8em" />
+                  {name}
+                </>
+              }
+            />
+          )}
         </Pending>
       ) : state === "not-found" ? (
         <RecordUnavailable
@@ -171,7 +174,7 @@ function WorkspaceDetailPane({
           retry={workspaceDetailPath}
         />
       ) : (
-        <WorkspaceRecord state={state} />
+        <WorkspaceRecord state={state} viewport={viewport} />
       )}
     </OperatorSurface>
   );

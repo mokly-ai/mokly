@@ -1,27 +1,27 @@
 import type { Viewport } from "@mokly/mokly";
 
-import type { OperatorTotals } from "../../../fixtures/operator";
 import {
-  historyColumns,
+  newestCount,
   operatorFreshTotals,
-  operatorHistory,
   operatorTotals,
-  stripeDashboard,
 } from "../../../fixtures/operator";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
-import { Pending, Section } from "../page-parts";
+import { MetricTile } from "../dashboard/metric-tile";
+import { Pending } from "../page-parts";
+import { TextBar } from "../placeholders";
 
-import { Counts, NoneYet, RecordList, RecordTable } from "./parts";
+import { OverviewHistory } from "./overview-history";
+import { overviewTiles } from "./overview-model";
+import { OverviewTrends } from "./overview-trends";
+import { OverviewUsage } from "./overview-usage";
+import { RecordList } from "./parts";
 import { ReadFailed } from "./record-states";
 import { OperatorSurface, operatorPath, operatorPanes } from "./surface";
 
-/** The columns a phone keeps: the day and the three that change daily. */
-const phoneColumns = 4;
-
 /**
  * On a phone the overview is also the section's index, as the settings index
- * is, because the layer has no rail: one row for each list. Where each row
+ * is, because the page has no rail: one row for each list. Where each row
  * leads is known before any read, so the rows stay outside the wait.
  */
 function PhoneIndex() {
@@ -40,80 +40,35 @@ function PhoneIndex() {
   );
 }
 
-/** The daily history, newest first, or the line before the first count. */
-function History({
-  viewport,
-  state,
-}: {
-  viewport: Viewport;
-  state: ScreenState;
-}) {
-  const columns = historyColumns
-    .slice(0, viewport === "mobile" ? phoneColumns : historyColumns.length)
-    .map((column) => ({
-      ...column,
-      ...(column.key === "day" ? { muted: true } : { align: "right" as const }),
-    }));
+/**
+ * The overview: four tiles of the totals with their trends, the trends of
+ * sign-ups and active users, the builds and the billing,
+ * then the exact daily history. A fresh environment draws its totals with no
+ * change or trend, and each history card says that nothing is counted yet.
+ */
+function Overview({ state }: { state: ScreenState }) {
+  const waiting = state === "loading";
+  const stored = state !== "empty";
+  const totals = stored ? operatorTotals : operatorFreshTotals;
   return (
-    <Section title="Daily history">
-      {state === "empty" ? (
-        <NoneYet>No daily counts yet.</NoneYet>
-      ) : (
-        <RecordTable
-          label="Daily history"
-          instance="operator-history"
-          columns={columns}
-          rows={operatorHistory.map((day) => ({ id: day.day, ...day }))}
-          waiting={state === "loading"}
-        />
-      )}
-    </Section>
+    <div className="fo-dashboard">
+      <div className="fo-tiles">
+        {overviewTiles(totals, stored).map((tile) => (
+          <MetricTile key={tile.label} {...tile} waiting={waiting} />
+        ))}
+      </div>
+      <OverviewTrends stored={stored} waiting={waiting} />
+      <OverviewUsage totals={totals} waiting={waiting} />
+      <OverviewHistory stored={stored} waiting={waiting} />
+    </div>
   );
 }
 
-/**
- * The totals now, in two pairs of sections, then the daily history. Revenue
- * stays in Stripe, so the billing section's last row links its Dashboard.
- */
-function Overview({
-  viewport,
-  state,
-}: {
-  viewport: Viewport;
-  state: ScreenState;
-}) {
-  const totals: OperatorTotals =
-    state === "empty" ? operatorFreshTotals : operatorTotals;
-  const waiting = state === "loading";
-  return (
-    <div className="fo-stack">
-      <div className="fo-two-columns">
-        <Section title="People">
-          <Counts rows={totals.people} waiting={waiting} />
-        </Section>
-        <Section title="Workspaces">
-          <Counts rows={totals.workspaces} waiting={waiting} />
-        </Section>
-      </div>
-      <div className="fo-two-columns">
-        <Section title="Builds, 30 days">
-          <Counts rows={totals.builds} waiting={waiting} />
-        </Section>
-        <Section title="Billing and storage">
-          <Counts
-            rows={totals.billing}
-            link={{
-              label: "Revenue",
-              text: "Stripe Dashboard",
-              to: stripeDashboard,
-            }}
-            waiting={waiting}
-          />
-        </Section>
-      </div>
-      <History viewport={viewport} state={state} />
-    </div>
-  );
+/** The header's line: the newest stored day, which the read supplies. */
+function lede(state: ScreenState) {
+  if (state === "loading") return <TextBar width="12em" />;
+  if (state === "default") return "Last daily count " + newestCount;
+  return undefined;
 }
 
 function OverviewPane({
@@ -123,28 +78,28 @@ function OverviewPane({
   viewport: Viewport;
   state: ScreenState;
 }) {
+  const line = lede(state);
   return (
     <OperatorSurface
       pane="overview"
       viewport={viewport}
       title="Overview"
+      {...(line === undefined ? {} : { lede: line })}
       screen={stateScreenPath(operatorPath("overview"), state)}
     >
-      <div className="fo-stack">
-        {viewport === "mobile" && <PhoneIndex />}
-        {state === "loading" ? (
-          <Pending label="Loading the overview" labelMode="screen-reader-only">
-            <Overview viewport={viewport} state={state} />
-          </Pending>
-        ) : state === "error" ? (
-          <ReadFailed
-            title="Overview couldn’t load"
-            retry={operatorPath("overview")}
-          />
-        ) : (
-          <Overview viewport={viewport} state={state} />
-        )}
-      </div>
+      {viewport === "mobile" && <PhoneIndex />}
+      {state === "loading" ? (
+        <Pending label="Loading the overview" labelMode="screen-reader-only">
+          <Overview state={state} />
+        </Pending>
+      ) : state === "error" ? (
+        <ReadFailed
+          title="Overview couldn’t load"
+          retry={operatorPath("overview")}
+        />
+      ) : (
+        <Overview state={state} />
+      )}
     </OperatorSurface>
   );
 }

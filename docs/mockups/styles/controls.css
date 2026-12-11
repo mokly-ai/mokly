@@ -215,3 +215,8 @@ li:has(> .content-list-row > :is(.row-link, .row-choice):focus-visible) {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* The glyph at a field's start, such as a search field's, in the muted ink. */
+.fo-input-glyph {
+  display: inline-flex;
+  color: var(--mk-color-text-muted);
+}

@@ -1,174 +1,124 @@
+import { lastDays, newestDay } from "./operator-history";
+
 /**
- * The operator section's overview: the totals Mokly Cloud counts now and the
- * daily counts its maintenance job stores. Mockup data only. Every count is
- * written here, already formatted, because the running screen reads each one
- * from the overview operation and formats it once.
+ * The operator section's overview: the totals Mokly Cloud counts when the
+ * overview is read, on 15 Sep 2026, beside the stored daily history of
+ * `operator-history.ts`. Mockup data only. The totals of the day continue the
+ * newest stored day, so the tiles, the charts and the history table agree.
  */
 
-/** One labelled count, as a fact row shows it. */
-export type OperatorCount = readonly [label: string, value: string];
+/** How a build ended, in the order the builds bar draws its parts. */
+export const buildResults = [
+  { key: "published", label: "Published" },
+  { key: "superseded", label: "Superseded" },
+  { key: "timedOut", label: "Timed out" },
+  { key: "failed", label: "Failed" },
+  { key: "cancelled", label: "Cancelled" },
+] as const;
 
-/** The overview's four groups of totals. */
-export type OperatorTotals = Record<
-  "people" | "workspaces" | "builds" | "billing",
-  readonly OperatorCount[]
->;
+export type BuildResult = (typeof buildResults)[number]["key"];
 
-/** The totals of each overview section, in the order the section lists them. */
-export const operatorTotals: OperatorTotals = {
-  people: [
-    ["Users", "1,284"],
-    ["Sign-ups, 7 days", "37"],
-    ["Sign-ups, 30 days", "142"],
-    ["Active, 30 days", "611"],
-    ["Active, 90 days", "903"],
-  ],
-  workspaces: [
-    ["Free", "402"],
-    ["Team", "58"],
-    ["Projects", "731"],
-    ["Publications", "18,204"],
-  ],
+/** Every count the overview shows besides the history. */
+export interface OverviewTotals {
+  users: number;
+  activeThirty: number;
+  activeNinety: number;
+  signUpsThirty: number;
+  free: number;
+  team: number;
+  projects: number;
+  publications: number;
+  /** The stored blob bytes, in tenths of a gigabyte. */
+  storage: number;
+  subscriptions: number;
+  editorSeats: number;
+  collaboratorSeats: number;
   /** Builds that ended in the last 30 days, by how each ended. */
-  builds: [
-    ["Published", "3,912"],
-    ["Failed", "287"],
-    ["Timed out", "14"],
-    ["Cancelled", "96"],
-    ["Superseded", "641"],
-  ],
-  billing: [
-    ["Subscriptions", "58"],
-    ["Editor seats", "214"],
-    ["Collaborator seats", "97"],
-    ["Storage", "412.6 GB"],
-  ],
+  builds: Record<BuildResult, number>;
+}
+
+/**
+ * The 30 days' builds split by result. The shares are fixed per thousand, and
+ * Published takes what rounding leaves, so the parts sum to the whole.
+ */
+function splitBuilds(total: number): Record<BuildResult, number> {
+  const part = (perMille: number) => Math.round((total * perMille) / 1000);
+  const rest = {
+    superseded: part(129),
+    timedOut: part(3),
+    failed: part(58),
+    cancelled: part(20),
+  };
+  const taken = Object.values(rest).reduce((sum, count) => sum + count, 0);
+  return { published: total - taken, ...rest };
+}
+
+/** What 15 Sep has added so far, which no stored day holds yet. */
+const today = { signUps: 6, publications: 133, storage: 16 };
+
+/** The overview read on 15 Sep, a day after its newest stored day. */
+export const operatorTotals: OverviewTotals = {
+  users: newestDay.users + today.signUps,
+  activeThirty: newestDay.active + 3,
+  activeNinety: Math.round(((newestDay.users + today.signUps) * 703) / 1000),
+  signUpsThirty: lastDays("signUps", 29) + today.signUps,
+  free: 402,
+  team: 58,
+  projects: newestDay.projects + 2,
+  publications: newestDay.publications + today.publications,
+  storage: newestDay.storage + today.storage,
+  subscriptions: 58,
+  editorSeats: 214,
+  collaboratorSeats: 97,
+  builds: splitBuilds(lastDays("builds", 30)),
 };
 
 /**
  * A fresh environment on the day it opens: the operator's own account and
  * nothing else, before the daily job has counted once.
  */
-export const operatorFreshTotals: OperatorTotals = {
-  people: [
-    ["Users", "1"],
-    ["Sign-ups, 7 days", "1"],
-    ["Sign-ups, 30 days", "1"],
-    ["Active, 30 days", "1"],
-    ["Active, 90 days", "1"],
-  ],
-  workspaces: [
-    ["Free", "0"],
-    ["Team", "0"],
-    ["Projects", "0"],
-    ["Publications", "0"],
-  ],
-  builds: [
-    ["Published", "0"],
-    ["Failed", "0"],
-    ["Timed out", "0"],
-    ["Cancelled", "0"],
-    ["Superseded", "0"],
-  ],
-  billing: [
-    ["Subscriptions", "0"],
-    ["Editor seats", "0"],
-    ["Collaborator seats", "0"],
-    ["Storage", "0 B"],
-  ],
+export const operatorFreshTotals: OverviewTotals = {
+  users: 1,
+  activeThirty: 1,
+  activeNinety: 1,
+  signUpsThirty: 1,
+  free: 0,
+  team: 0,
+  projects: 0,
+  publications: 0,
+  storage: 0,
+  subscriptions: 0,
+  editorSeats: 0,
+  collaboratorSeats: 0,
+  builds: {
+    published: 0,
+    superseded: 0,
+    timedOut: 0,
+    failed: 0,
+    cancelled: 0,
+  },
 };
 
 /** The Stripe Dashboard, where revenue is read. */
 export const stripeDashboard = "https://dashboard.stripe.com/";
 
+/** The newest stored day, with its year, as the overview's header says it. */
+export const newestCount = newestDay.day + " 2026";
+
 /**
- * The daily-history columns, with the share of the width each takes. Sign-ups
- * and builds count that day; every other column is the total at the end of
- * the day. A phone keeps the first four.
+ * The daily-history columns. Sign-ups and builds count that day; every other
+ * column is the total at the end of the day. A phone keeps the first four.
  */
 export const historyColumns = [
-  { key: "day", label: "Day", flex: 1 },
-  { key: "users", label: "Users", flex: 1 },
-  { key: "signUps", label: "Sign-ups", flex: 1 },
-  { key: "builds", label: "Builds", flex: 1 },
-  { key: "active", label: "30-day active", flex: 1.4 },
-  { key: "workspaces", label: "Workspaces", flex: 1.3 },
-  { key: "projects", label: "Projects", flex: 1.1 },
-  { key: "publications", label: "Publications", flex: 1.4 },
+  { key: "day", label: "Day" },
+  { key: "users", label: "Users" },
+  { key: "signUps", label: "Sign-ups" },
+  { key: "builds", label: "Builds" },
+  { key: "active", label: "30-day active" },
+  { key: "workspaces", label: "Workspaces" },
+  { key: "projects", label: "Projects" },
+  { key: "publications", label: "Publications" },
 ] as const;
 
-export type HistoryKey = (typeof historyColumns)[number]["key"];
-
-/** The newest seven days the job counted, newest first. */
-export const operatorHistory: readonly Record<HistoryKey, string>[] = [
-  {
-    day: "15 Sep",
-    users: "1,284",
-    signUps: "6",
-    builds: "151",
-    active: "611",
-    workspaces: "460",
-    projects: "731",
-    publications: "18,204",
-  },
-  {
-    day: "14 Sep",
-    users: "1,278",
-    signUps: "9",
-    builds: "174",
-    active: "607",
-    workspaces: "459",
-    projects: "729",
-    publications: "18,071",
-  },
-  {
-    day: "13 Sep",
-    users: "1,269",
-    signUps: "3",
-    builds: "42",
-    active: "598",
-    workspaces: "457",
-    projects: "726",
-    publications: "17,925",
-  },
-  {
-    day: "12 Sep",
-    users: "1,266",
-    signUps: "2",
-    builds: "38",
-    active: "596",
-    workspaces: "457",
-    projects: "725",
-    publications: "17,889",
-  },
-  {
-    day: "11 Sep",
-    users: "1,264",
-    signUps: "7",
-    builds: "163",
-    active: "595",
-    workspaces: "456",
-    projects: "724",
-    publications: "17,853",
-  },
-  {
-    day: "10 Sep",
-    users: "1,257",
-    signUps: "5",
-    builds: "158",
-    active: "590",
-    workspaces: "454",
-    projects: "721",
-    publications: "17,712",
-  },
-  {
-    day: "9 Sep",
-    users: "1,252",
-    signUps: "5",
-    builds: "149",
-    active: "588",
-    workspaces: "453",
-    projects: "719",
-    publications: "17,580",
-  },
-];
+/** How many of the newest stored days the history table lists. */
+export const historyRows = 14;

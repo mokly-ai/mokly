@@ -5,34 +5,59 @@ import {
   unmatchedWorkspaceSearch,
 } from "../../../fixtures/operator-records";
 import type { OperatorWorkspaceRow } from "../../../fixtures/operator-records";
+import { RecordCell, RecordMark } from "../dashboard/record-cells";
 
 import type { ListCopy } from "./list-pane";
 import { ListPane } from "./list-pane";
+import { PlanBadge } from "./record-badges";
 
 /** The catalogue entry of the workspace detail, which every row opens. */
 export const workspaceDetailPath = "product/operator/workspaces/detail";
 
-/** A count and its noun, singular for one. */
-function count(value: number, noun: string): string {
-  return value + " " + noun + (value === 1 ? "" : "s");
-}
+/** The workspaces table's columns. */
+const columns = [
+  { key: "workspace", label: "Workspace" },
+  { key: "plan", label: "Plan" },
+  { key: "members", label: "Members", numeric: true },
+  { key: "projects", label: "Projects", numeric: true },
+  { key: "created", label: "Created" },
+] as const;
 
 /**
- * One workspace as its row reads: the name, then its address, its members,
- * its projects and the day it was created, and its plan at the row's end.
+ * One workspace as its row reads: its mark, its name in semibold over its
+ * address in mono, its plan, its members and projects, and the day it was
+ * created.
  */
 function workspaceRow(workspace: OperatorWorkspaceRow) {
   return {
     id: workspace.id,
-    title: workspace.name,
-    detail: [
-      workspace.slug,
-      count(workspace.members, "member"),
-      count(workspace.projects, "project"),
-      "Created " + workspace.created,
-    ].join(" · "),
-    meta: workspace.plan,
     to: workspaceDetailPath,
+    cells: {
+      workspace: (
+        <RecordCell
+          mark={
+            <RecordMark
+              kind="workspace"
+              text={workspace.name}
+              size={32}
+              instance={"operator-workspace-" + workspace.id}
+            />
+          }
+          title={workspace.name}
+          detail={workspace.slug}
+          mono
+        />
+      ),
+      plan: (
+        <PlanBadge
+          plan={workspace.plan}
+          instance={"operator-plan-" + workspace.id}
+        />
+      ),
+      members: String(workspace.members),
+      projects: String(workspace.projects),
+      created: workspace.created,
+    },
   };
 }
 
@@ -45,6 +70,8 @@ const workspaces: ListCopy = {
   none: "No workspaces yet.",
   loading: "Loading workspaces",
   failed: "Workspaces couldn’t load",
+  layout: "workspaces",
+  columns,
   rows: operatorWorkspaces.map(workspaceRow),
 };
 

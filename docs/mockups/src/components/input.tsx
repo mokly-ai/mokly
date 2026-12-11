@@ -3,6 +3,7 @@ import { useSharedUiTheme } from "@firna/ui/theme";
 import type { ReactNode } from "react";
 
 import { fieldRefusals } from "../fixtures/product-states";
+import { Icon } from "../screens/product/icons";
 import { TextBar } from "../screens/product/placeholders";
 
 import { componentInput, componentMetadata } from "./metadata";
@@ -66,6 +67,12 @@ export const inputInput = componentInput({
       error: { type: "string" },
       disabled: { type: "boolean" },
       /**
+       * A glyph at the field's start that says what the field does, such as
+       * the search glyph of a list's search field. It is decorative, because
+       * the label names the field.
+       */
+      icon: { enum: ["search"] },
+      /**
        * The field's waiting form while a read runs: its label and its own
        * frame, read only, holding a bar where its value would be, or the
        * `hold` slot, the wait's name where this field is the place that
@@ -118,6 +125,7 @@ export const inputInput = componentInput({
       waiting,
       labelWaits,
       hold,
+      icon,
     },
     { viewport },
   ) => {
@@ -171,7 +179,17 @@ export const inputInput = componentInput({
         editable={!disabled && !waits}
         aria-disabled={Boolean(disabled)}
         tabIndex={disabled || waits ? -1 : 0}
-        {...(waits ? { prefixIcon: () => holding } : {})}
+        {...(waits
+          ? { prefixIcon: () => holding }
+          : icon === "search"
+            ? {
+                prefixIcon: () => (
+                  <span className="fo-input-glyph" aria-hidden="true">
+                    <Icon name="search" size={16} />
+                  </span>
+                ),
+              }
+            : {})}
         {...(named ? { "aria-describedby": name + "-waiting" } : {})}
         {...(labelWaiting ? { "aria-labelledby": labelId } : {})}
         error={waits ? undefined : error}

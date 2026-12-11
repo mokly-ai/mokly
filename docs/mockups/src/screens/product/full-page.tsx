@@ -33,9 +33,15 @@ function BackLink({ link }: { link: PageLink }) {
  * is one column under a 48px bar that holds the way back and the wordmark, and
  * the rail's places are rows of the section's first page.
  *
- * The page owns the document's skip link, its `main` landmark and its one
- * `h1`, the page's title, which heads the content. The bar and the rail stay
- * outside `main`.
+ * The content is centred in the space beside the rail, up to 1200px wide, so
+ * tables and charts take the window's width without long lines on a wide
+ * screen. The rail holds the section's navigation and, at its foot, who is
+ * signed in.
+ *
+ * The page owns the document's skip link and its `main` landmark. With a
+ * `title`, it draws the page's one `h1` and an optional muted line beneath
+ * it; without one, the content draws its own header with the `h1`, as a
+ * record's page does. The bar and the rail stay outside `main`.
  */
 export function FullPage({
   viewport,
@@ -44,7 +50,9 @@ export function FullPage({
   home,
   back,
   rail,
+  railFoot,
   title,
+  lede,
   children,
 }: {
   viewport: Viewport;
@@ -58,13 +66,25 @@ export function FullPage({
   back?: PageLink;
   /** The section's navigation, a `nav` landmark the caller names. */
   rail: ReactNode;
-  title: string;
+  /** What the rail's foot holds, such as who is signed in. */
+  railFoot?: ReactNode;
+  /** The page's heading; leave it out where the content draws its own. */
+  title?: string;
+  /** A muted line under the title. */
+  lede?: ReactNode;
   children: ReactNode;
 }) {
   const content = (
     <main id="main" className="fo-page-main">
       <div className="fo-page-content">
-        <h1 className="fo-page-title">{title}</h1>
+        {title === undefined ? null : (
+          <header className="fo-page-head">
+            <h1 className="fo-page-title">{title}</h1>
+            {lede === undefined ? null : (
+              <div className="fo-page-lede">{lede}</div>
+            )}
+          </header>
+        )}
         {children}
       </div>
     </main>
@@ -84,7 +104,14 @@ export function FullPage({
             <BackLink link={home} />
           </header>
           <div className="fo-page-frame">
-            <div className="fo-page-rail">{rail}</div>
+            <div className="fo-page-rail">
+              <div className="fo-page-rail-inner">
+                {rail}
+                {railFoot === undefined ? null : (
+                  <div className="fo-page-rail-foot">{railFoot}</div>
+                )}
+              </div>
+            </div>
             {content}
           </div>
         </>

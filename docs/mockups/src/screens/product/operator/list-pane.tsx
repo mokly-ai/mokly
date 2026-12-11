@@ -2,10 +2,11 @@ import type { Viewport } from "@mokly/mokly";
 
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
+import { ListTable } from "../dashboard/list-table";
+import type { ListColumn, ListLayout, ListRow } from "../dashboard/list-table";
 import { Action, Pending, StateMessage } from "../page-parts";
 
-import type { RecordRow } from "./parts";
-import { NextPage, NoneYet, RecordList, SearchField } from "./parts";
+import { NextPage, NoneYet, SearchField } from "./parts";
 import { ReadFailed } from "./record-states";
 import type { OperatorPaneId } from "./surface";
 import { OperatorSurface, operatorPath } from "./surface";
@@ -26,7 +27,10 @@ export interface ListCopy {
   loading: string;
   /** The failed read's title. */
   failed: string;
-  rows: readonly RecordRow[];
+  /** The table's layout, its columns and its first page of rows. */
+  layout: ListLayout;
+  columns: readonly ListColumn[];
+  rows: readonly ListRow[];
 }
 
 /**
@@ -68,9 +72,10 @@ function List({ copy, state }: { copy: ListCopy; state: ListState }) {
         <NoneYet>{copy.none}</NoneYet>
       ) : (
         <>
-          <RecordList
+          <ListTable
             label={copy.title}
-            instance={"operator-" + copy.pane}
+            layout={copy.layout}
+            columns={copy.columns}
             rows={copy.rows}
             waiting={waiting}
           />

@@ -1,0 +1,206 @@
+/* The operator charts: a time chart's frame with its axis and gridlines, its
+   columns and its line, the sparkline of a metric tile, and ranked bars of
+   the parts of a whole. The marks follow the dataviz rules: thin columns with 2px
+   of surface between them and rounded tops, a 2px line over a 10% wash, an
+   8px dot in a 2px ring of the surface, and solid hairline gridlines. Text
+   always takes the text roles; only marks take the series colours. */
+
+/* The frame: value labels in a column at the left, the plot, and the days
+   beneath it. Its height includes the day labels, so nothing scrolls. */
+.fo-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 168px auto;
+  column-gap: var(--mk-space-3);
+}
+.fo-chart-y {
+  position: relative;
+  min-width: 2.25em;
+}
+.fo-chart-tick,
+.fo-chart-x {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-label-size);
+  line-height: var(--mk-type-ui-label-line);
+  font-variant-numeric: tabular-nums;
+}
+.fo-chart-tick {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+.fo-chart-plot {
+  position: relative;
+}
+.fo-chart-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--mk-color-border);
+}
+.fo-chart-x {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--mk-space-2);
+}
+/* A day's label, or its bar while the read runs, shrinks with the row. */
+.fo-chart-x > span {
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Columns grow from the baseline, never wider than 24px. */
+.fo-chart-columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.fo-chart-column {
+  flex: 1 1 0;
+  max-width: 24px;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--mk-color-signal) 62%, transparent);
+}
+.fo-chart-column-current {
+  background: var(--mk-color-signal);
+}
+
+/* The line and its wash, which the plot stretches; the stroke keeps 2px. */
+.fo-chart-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fo-chart-stroke {
+  fill: none;
+  stroke: var(--mk-color-signal);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.fo-chart-area {
+  fill: var(--mk-color-signal);
+  fill-opacity: 0.1;
+}
+.fo-chart-dot,
+.fo-sparkline-dot {
+  position: absolute;
+  left: 100%;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--mk-radius-pill);
+  background: var(--mk-color-signal);
+  box-shadow: 0 0 0 2px var(--mk-color-surface);
+  transform: translate(-50%, -50%);
+}
+
+/* A tile's trend: one quiet line in the de-emphasis ink, its newest day in
+   the accent. */
+.fo-sparkline {
+  position: relative;
+  display: block;
+  height: 36px;
+  margin-top: var(--mk-space-3);
+  margin-right: 4px;
+}
+.fo-sparkline svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fo-sparkline-stroke {
+  fill: none;
+  stroke: var(--mk-color-text-muted);
+  stroke-opacity: 0.55;
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+}
+
+/* One whole as ranked bars: a row per part with its name, a 6px bar on a
+   track of the muted surface, its count and its share. The emphasised part
+   takes the accent and the others the neutral ink. */
+.fo-parts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fo-part {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 3.5rem 3rem;
+  align-items: center;
+  gap: var(--mk-space-3);
+  min-height: 36px;
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+}
+.fo-part + .fo-part {
+  border-top: 1px solid var(--mk-color-border);
+}
+.fo-part-label {
+  color: var(--mk-color-text-secondary);
+}
+.fo-part-track {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--mk-radius-pill);
+  background: var(--mk-color-surface-muted);
+}
+.fo-part-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: var(--mk-radius-pill);
+  background: var(--mk-color-text-muted);
+}
+.fo-part-emphasis {
+  background: var(--mk-color-signal);
+}
+.fo-part-count {
+  font-weight: var(--mk-font-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.fo-part-share {
+  color: var(--mk-color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@media (max-width: 767px) {
+  .fo-chart {
+    grid-template-rows: 144px auto;
+  }
+  /* A phone sets each part's name and figures on one line and its bar
+     beneath, so the row keeps the screen's width at any text size. */
+  .fo-part {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "label count share"
+      "track track track";
+    row-gap: var(--mk-space-1);
+    padding-block: var(--mk-space-2);
+  }
+  .fo-part-label {
+    grid-area: label;
+  }
+  .fo-part-count {
+    grid-area: count;
+  }
+  .fo-part-share {
+    grid-area: share;
+  }
+  .fo-part-track {
+    grid-area: track;
+  }
+}

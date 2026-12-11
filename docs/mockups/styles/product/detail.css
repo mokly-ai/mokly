@@ -1,0 +1,123 @@
+/* A record's parts: the record cell of a table, with its mark beside its name
+   and a muted line, and the head of a record's page, with its crumb, its
+   large mark, its name, its line, its badges and the cards beneath it. */
+
+/* A record: its mark beside its name and a muted line. */
+.fo-record {
+  display: flex;
+  align-items: center;
+  gap: var(--mk-space-3);
+  min-width: 0;
+}
+.fo-record-copy {
+  display: grid;
+  min-width: 0;
+}
+.fo-record-title {
+  overflow: hidden;
+  color: var(--mk-color-text);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-weight: var(--mk-font-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fo-record-detail {
+  overflow: hidden;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fo-record-detail-mono,
+.fo-mono {
+  font-family: var(--mk-font-mono);
+  font-size: 0.6875rem;
+}
+.fo-muted {
+  color: var(--mk-color-text-muted);
+}
+
+/* A record's page head. */
+.fo-detail-head {
+  display: grid;
+  gap: var(--mk-space-3);
+}
+.fo-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  justify-self: start;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  text-decoration: none;
+}
+.fo-crumb:hover {
+  color: var(--mk-color-text);
+  text-decoration: underline;
+}
+.fo-detail-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mk-space-4);
+}
+.fo-detail-mark,
+.fo-detail-mark-wait {
+  display: inline-flex;
+  flex: none;
+}
+.fo-detail-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 12rem;
+  gap: var(--mk-space-1);
+  min-width: 0;
+}
+.fo-detail-name {
+  font-size: var(--mk-type-heading3-size);
+  line-height: var(--mk-type-heading3-line);
+  font-weight: var(--mk-font-semibold);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.fo-detail-line {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+}
+.fo-detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mk-space-2);
+  margin-top: var(--mk-space-1);
+}
+.fo-detail-aside {
+  align-self: flex-start;
+}
+
+/* Cards that hold lists sit side by side on a wide page. */
+.fo-detail-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mk-space-4);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .fo-detail-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Strong names in a table row: a project's, and a GitHub account's login. */
+.fo-strong {
+  font-weight: var(--mk-font-semibold);
+}
+.fo-mono-strong {
+  font-family: var(--mk-font-mono);
+  font-size: 0.75rem;
+  font-weight: var(--mk-font-medium);
+}

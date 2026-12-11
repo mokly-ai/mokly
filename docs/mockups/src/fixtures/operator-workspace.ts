@@ -56,7 +56,7 @@ const recentPublications = [
     reference: pullRequest.number,
     commit: pullRequest.sha,
     result: "Ready",
-    time: pullRequest.published.replace("Published ", ""),
+    time: "15 Sep, 16:04",
   },
   ...history.map((record) => ({
     id: record.sha,
@@ -87,14 +87,16 @@ export const operatorWorkspace = {
     {
       id: workspace.projects[0].id,
       name: workspace.projects[0].name,
-      detail: workspace.projects[0].repository + " · " + sample.visibility,
-      published: publication.published,
+      repository: workspace.projects[0].repository,
+      visibility: sample.visibility,
+      published: publication.time,
     },
     {
       id: workspace.projects[1].id,
       name: workspace.projects[1].name,
-      detail: workspace.projects[1].repository + " · Public",
-      published: "Published 14 Sep",
+      repository: workspace.projects[1].repository,
+      visibility: "Public",
+      published: "14 Sep, 11:05",
     },
   ],
   installations: githubAccounts.map((account) => ({

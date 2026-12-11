@@ -1,7 +1,11 @@
 @import "account.css";
 @import "builds.css";
+@import "charts.css";
+@import "dashboard.css";
+@import "detail.css";
 @import "entry.css";
 @import "full-page.css";
+@import "list-table.css";
 @import "records.css";
 @import "recovery.css";
 @import "settings.css";

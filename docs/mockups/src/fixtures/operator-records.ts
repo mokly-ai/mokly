@@ -22,8 +22,11 @@ export interface OperatorUserRow {
   /** The GitHub login, when the account connected GitHub. */
   github?: string;
   joined: string;
-  /** The last day the account was active; absent when none is recorded. */
-  active?: string;
+  /**
+   * The last day the account was active, as a relative time and as its
+   * exact date; absent when none is recorded.
+   */
+  active?: { ago: string; date: string };
   workspaces: number;
 }
 
@@ -33,7 +36,7 @@ export const operatorUsers: readonly OperatorUserRow[] = [
     id: "riley",
     email: membership.inviting,
     joined: "15 Sep 2026",
-    active: "15 Sep",
+    active: { ago: "Today", date: "15 Sep 2026" },
     workspaces: 0,
   },
   {
@@ -48,7 +51,7 @@ export const operatorUsers: readonly OperatorUserRow[] = [
     email: unnamedMember.email,
     github: "jmccallister",
     joined: "28 Aug 2026",
-    active: "11 Sep",
+    active: { ago: "4 days ago", date: "11 Sep 2026" },
     workspaces: 1,
   },
   {
@@ -56,7 +59,7 @@ export const operatorUsers: readonly OperatorUserRow[] = [
     email: "priya@northwind.example",
     github: "priyanair",
     joined: "19 Aug 2026",
-    active: "14 Sep",
+    active: { ago: "Yesterday", date: "14 Sep 2026" },
     workspaces: 1,
   },
   {
@@ -64,7 +67,7 @@ export const operatorUsers: readonly OperatorUserRow[] = [
     email: "alex@example.com",
     github: "alexrivera",
     joined: "4 Mar 2026",
-    active: "15 Sep",
+    active: { ago: "2 days ago", date: "13 Sep 2026" },
     workspaces: 1,
   },
   {
@@ -72,7 +75,7 @@ export const operatorUsers: readonly OperatorUserRow[] = [
     email: sample.viewer.email,
     github: githubAccounts[1].name,
     joined: "2 Mar 2026",
-    active: "15 Sep",
+    active: { ago: "Today", date: "15 Sep 2026" },
     workspaces: 2,
   },
 ];

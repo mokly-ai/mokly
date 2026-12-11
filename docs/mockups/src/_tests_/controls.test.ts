@@ -166,6 +166,13 @@ test("the adoption preserves existing registration schemas, controls and saved v
     optional: true,
   });
   delete field.propSchema.properties.labelWaits;
+  // The glyph at the start of a list's search field, such as the operator
+  // section's.
+  assert.deepEqual(field.propSchema.properties.icon, {
+    schema: { kind: "enum", values: ["search"] },
+    optional: true,
+  });
+  delete field.propSchema.properties.icon;
   assert.deepEqual(field.slots, ["hold"]);
   delete field.slots;
   assert.deepEqual(field.variants.pop(), {
