@@ -1,8 +1,8 @@
 # Agents panel
 
-Status: Active. On branch `calummoore/adding-agents-panel-plan-brrd`, no pull
-request yet. The work ends with two pull requests into `main` (decision
-3400 A). The first, Milestone 22, merges the code with every agent switch off
+Status: Active. [PR #855](https://github.com/mokly-ai/mokly/pull/855) is
+open, the first of the two pull requests into `main` that end the work
+(decision 3400 A). The first, Milestone 22, merges the code with every agent switch off
 and keeps this plan. The last, Milestone 67, comes after the live proof of
 Milestone 17 and deletes this plan, as the `plans` skill says. Cal approved the plan on 2026-12-02 ("impl the
 plan"), and set the v1 direction on 2026-12-04 (decision 180). Milestone 30
@@ -11067,7 +11067,7 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
     `MKC_PRODUCTION_APP_CONFIG` has a `branchSandboxes` member. Both enable
     `github`, `billing` and `builds`. PR previews keep `agentLogins` on, as
     `infra/helm/mokly-cloud/environments/preview-pr.yaml` sets it.
-- [ ] Open the pull request into `main`. Its description gives the decisions
+- [x] Open the pull request into `main`. Its description gives the decisions
       and the design calls of this plan with their dates, says that the plan
       stays until the last pull request, and lists the follow-up items that
       the change adds. Its squash title is
@@ -11088,6 +11088,9 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
     `showPanel()` to each object that you write as a `MoklyViewerHandle`,
     such as a test double or a proxy.
   ```
+
+  [PR #855](https://github.com/mokly-ai/mokly/pull/855) opened on 2026-12-11,
+  ready for review, at `0f2d4e042`.
 
 - [ ] After the merge, watch the Foundation run and the Deploy run of `main`:
   - [ ] The Foundation run creates `mkc-{environment}-secret-keys`,
