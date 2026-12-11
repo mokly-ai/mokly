@@ -26,6 +26,7 @@ use mkc_publications::retention::{PublicationRetention, RetentionWorker};
 use mkc_publications::transaction::StoreTransactions;
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime::SystemRuntime;
+use mkc_test_support::server_start::pass_server_start_allowance;
 use unimock::{MockFn, Unimock, matching};
 use url::Url;
 use uuid::Uuid;
@@ -116,14 +117,14 @@ fn published_package_and_fixture_reach_isolated_catalogue_hosts() {
     let (database, _schema) = isolated_database(&database);
     let script =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/cloud/smoke_publications.py");
-    let output = Command::new("timeout")
+    let mut command = Command::new("timeout");
+    command
         .arg("600s")
         .arg("python3")
         .arg(script)
         .arg(env::current_exe().unwrap())
-        .env("MKC_TEST_DATABASE_URL", database)
-        .output()
-        .unwrap();
+        .env("MKC_TEST_DATABASE_URL", database);
+    let output = pass_server_start_allowance(&mut command).output().unwrap();
     let report = format!(
         "{}{}",
         String::from_utf8_lossy(&output.stdout),

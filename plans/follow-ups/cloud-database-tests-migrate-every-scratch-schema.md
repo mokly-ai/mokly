@@ -26,7 +26,7 @@
 - **Wider fix:** B.
 - **Previous examples:** None found.
 - **Related:**
-  - [preview-plan-smoke-start-wait-too-short.md](./preview-plan-smoke-start-wait-too-short.md): the same likely cause and a shared fix. Each API smoke there starts a server process that runs `migrate` and waits for the lock `739217004` behind the migrations here, and its option B builds on option B here.
+  - [CI test timing](../../docs/protocol/ci-test-timing.md#assertion-rule): the API smoke tests allow 60 seconds for each server start. Each start runs `migrate` and waits for lock `739217004` behind these migrations. Option B here reduces the time that the other tests hold the lock.
   - [supersession-lock-order-test-flakes.md](./supersession-lock-order-test-flakes.md): that flaky test uses the setup in the same `crates/mkc-store-pg/src/_tests_/build_pg/support.rs`, and the per-test migrations add the load under which it failed.
 - **Recommendation:** A, while the job stays off the critical path. Choose B when this job sets the CI wall time.
 - **Action:** fix after merge, apply A, because the user chose A on 2026-11-26, so a later branch applies that answer and closes the item.
