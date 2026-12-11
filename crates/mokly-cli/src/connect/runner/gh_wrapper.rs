@@ -89,8 +89,9 @@ impl GhWrapper for SystemGhWrapper {
     }
 }
 
-/// The folder of the wrapper inside the run folder.
-fn wrapper_folder(folder: &Path) -> PathBuf {
+/// The folder of the wrapper inside the run folder `folder`. The environment
+/// file puts this folder first on `PATH`.
+pub fn wrapper_folder(folder: &Path) -> PathBuf {
     folder.join("bin")
 }
 
@@ -159,7 +160,3 @@ fn private_file(path: &Path, contents: &[u8], mode: u32) -> io::Result<()> {
     file.set_permissions(Permissions::from_mode(mode))?;
     file.write_all(contents)
 }
-
-#[cfg(test)]
-#[path = "_tests_/gh_wrapper_tests.rs"]
-mod gh_wrapper_tests;

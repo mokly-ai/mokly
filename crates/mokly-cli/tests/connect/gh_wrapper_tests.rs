@@ -2,24 +2,17 @@
 //! real `gh`, and its environment file puts it first on `PATH`.
 
 use std::ffi::{OsStr, OsString};
-use std::fs::{self, Permissions};
+use std::fs;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
+use mokly_cli::connect::runner::gh_wrapper::{
+    GhWrapper, GhWrapperError, SystemGhWrapper, wrapper_folder,
+};
 use tempfile::TempDir;
 
-use super::{GhWrapper, GhWrapperError, SystemGhWrapper, wrapper_folder};
-
-/// Make a folder with a real `gh` that the program lookup accepts.
-fn real_gh(root: &Path, name: &str) -> PathBuf {
-    let folder = root.join(name);
-    fs::create_dir(&folder).unwrap();
-    let gh = folder.join("gh");
-    fs::write(&gh, "").unwrap();
-    fs::set_permissions(&gh, Permissions::from_mode(0o700)).unwrap();
-    folder
-}
+use super::gh;
 
 fn run_folder(root: &Path) -> PathBuf {
     let folder = root.join("run");
@@ -39,10 +32,11 @@ fn mode(path: &Path) -> u32 {
 }
 
 #[test]
-fn gh_wrapper_puts_a_wrapper_of_the_real_gh_first_on_path_with_private_modes() {
+fn connect_gh_wrapper_puts_a_wrapper_of_the_real_gh_first_on_path_with_private_modes() {
     let root = TempDir::new().unwrap();
     let root = root.path();
-    let tools = real_gh(root, "it's tools");
+    let tools = root.join("it's tools");
+    gh::install(&tools, 0);
     let folder = run_folder(root);
     let path = OsString::from(format!(
         "{}/empty:{}:/usr/bin",
@@ -83,7 +77,7 @@ fn gh_wrapper_puts_a_wrapper_of_the_real_gh_first_on_path_with_private_modes() {
 }
 
 #[test]
-fn gh_wrapper_writes_nothing_when_path_holds_no_real_gh() {
+fn connect_gh_wrapper_writes_nothing_when_path_holds_no_real_gh() {
     let root = TempDir::new().unwrap();
     let folder = run_folder(root.path());
     let path = OsString::from(format!("{}:/nonexistent", root.path().display()));
@@ -95,9 +89,10 @@ fn gh_wrapper_writes_nothing_when_path_holds_no_real_gh() {
 }
 
 #[test]
-fn gh_wrapper_refuses_a_path_or_a_run_folder_that_the_environment_file_cannot_hold() {
+fn connect_gh_wrapper_refuses_a_path_or_a_run_folder_that_the_environment_file_cannot_hold() {
     let root = TempDir::new().unwrap();
-    let tools = real_gh(root.path(), "tools");
+    let tools = root.path().join("tools");
+    gh::install(&tools, 0);
     let folder = run_folder(root.path());
     let with = |tail: &[u8]| {
         let mut path = tools.as_os_str().to_owned();

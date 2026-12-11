@@ -4,6 +4,7 @@ use std::env;
 use std::io;
 use std::process::Command;
 
+use mokly_cli::connect::runner::gh_helper::NO_GITHUB_TOKEN;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -14,7 +15,7 @@ use super::process_path::{Tool, child_path_entries};
 const MARKER: &str = "inherited-login-marker";
 
 #[test]
-fn connect_gh_helper_outside_a_turn_runs_gh_with_no_github_login_and_its_exit_status() {
+fn connect_gh_helper_outside_a_turn_gives_gh_no_credential_and_passes_its_exit_status() {
     let home = TempDir::new().unwrap();
     let real = gh::install(&home.path().join("bin"), 7);
     let path = env::join_paths(child_path_entries(home.path(), None, &[Tool::Python])).unwrap();
@@ -24,6 +25,8 @@ fn connect_gh_helper_outside_a_turn_runs_gh_with_no_github_login_and_its_exit_st
         .env("PATH", path)
         .env("GH_TOKEN", MARKER)
         .env("GITHUB_TOKEN", MARKER)
+        .env("GH_ENTERPRISE_TOKEN", MARKER)
+        .env("GITHUB_ENTERPRISE_TOKEN", MARKER)
         .args(["connect", "--runner-helper", "gh"])
         .arg(&real)
         .args(["first argument", "it's \"second\""])
@@ -41,8 +44,10 @@ fn connect_gh_helper_outside_a_turn_runs_gh_with_no_github_login_and_its_exit_st
         serde_json::from_slice::<Value>(&output.stdout).unwrap(),
         json!({
             "args": ["first argument", "it's \"second\""],
-            "GH_TOKEN": null,
+            "GH_TOKEN": NO_GITHUB_TOKEN,
             "GITHUB_TOKEN": null,
+            "GH_ENTERPRISE_TOKEN": NO_GITHUB_TOKEN,
+            "GITHUB_ENTERPRISE_TOKEN": null,
         })
     );
 }

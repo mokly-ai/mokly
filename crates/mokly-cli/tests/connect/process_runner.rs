@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use http::{Method, Request, Response, StatusCode};
 use hyper::body::Incoming;
 use hyper::service::service_fn;
+use mokly_cli::connect::runner::gh_helper::NO_GITHUB_TOKEN;
 use mokly_link::host::HostLink;
 use runner_core::protocol::turn_events::TurnEndState;
 use runner_core::protocol::turns::Agent;
@@ -181,6 +182,8 @@ fn assert_gh(record: &Value, wrapper: &Path, run_folder: &Path) {
             "args": ["first argument", "it's \"second\""],
             "GH_TOKEN": GITHUB_TOKEN,
             "GITHUB_TOKEN": null,
+            "GH_ENTERPRISE_TOKEN": NO_GITHUB_TOKEN,
+            "GITHUB_ENTERPRISE_TOKEN": null,
         })
     );
     let files = regular_files(run_folder);

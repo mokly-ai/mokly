@@ -175,21 +175,39 @@ The stub of that turn calls both helpers of the real binary, and `gh` by name
 with two arguments. A fake real `gh` sits in the stub folder. It comes from
 [`connect/gh.rs`](./connect/gh.rs) and
 [`connect/fixtures/gh.py`](./connect/fixtures/gh.py), and it prints its
-arguments and its `GH_TOKEN` and `GITHUB_TOKEN`. The test checks that Claude
-finds the wrapper folder of the run folder first on its `PATH`, and then the
-filtered `PATH`. It checks that `gh` gets the arguments unchanged and the
-token of the turn in `GH_TOKEN`, that the fake gateway gets one request from
+arguments and its `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` and
+`GITHUB_ENTERPRISE_TOKEN`. The test checks that Claude finds the wrapper
+folder of the run folder first on its `PATH`, and then the filtered `PATH`. It
+checks that `gh` gets the arguments unchanged, the token of the turn in
+`GH_TOKEN`, and `NO_GITHUB_TOKEN`, a value that is no credential, in
+`GH_ENTERPRISE_TOKEN`. It checks that the fake gateway gets one request from
 Git and one from `gh`, each with the turn token, and that no file of the run
 folder holds the GitHub token. The stub also records the fixed origin from the
 `mokly` server entry. The test checks that serve answers on that origin, and
 that serve refuses a `Host` that is not a loopback name. The test then stops
 the binary with `SIGTERM`.
 [`connect/gh_helper_tests.rs`](./connect/gh_helper_tests.rs) runs the `gh`
-helper of the real binary outside a turn, with `GH_TOKEN` and `GITHUB_TOKEN`
-set and no runner variables. It checks that the fake `gh` gets neither
-variable and the arguments unchanged, and that the helper exits with the
-status of the fake `gh`. It also checks that the helper prints one error line
-and exits with status 1 when the real `gh` cannot start.
+helper of the real binary outside a turn, with the four GitHub login variables
+set and no runner variables. It checks that the fake `gh` gets
+`NO_GITHUB_TOKEN` in `GH_TOKEN` and `GH_ENTERPRISE_TOKEN`, none of the
+inherited values, and the arguments unchanged. It checks that the helper exits
+with the status of the fake `gh`. It also checks that the helper prints one
+error line and exits with status 1 when the real `gh` cannot start.
+[`connect/process_gh_warning_tests.rs`](./connect/process_gh_warning_tests.rs)
+runs the real binary with an absolute `PATH` entry that holds a line feed,
+which the environment file of the wrapper cannot hold. It checks that the run
+folder stays, that a turn finishes, that Claude gets the `PATH` of the command
+with no wrapper folder, and that stderr holds the `gh helper` warning once.
+
+[`connect/gh_wrapper_tests.rs`](./connect/gh_wrapper_tests.rs) writes the
+`gh` wrapper into a temporary run folder through `SystemGhWrapper`. It checks
+the exact wrapper script and `PATH` line, the private modes, and that the
+writer writes nothing with no real `gh`. It also checks that the writer
+refuses a `PATH` or a run folder that the environment file cannot hold.
+[`connect/mcp_entry_tests.rs`](./connect/mcp_entry_tests.rs) writes the MCP
+file through `SystemMcpFile`. It checks that each entry names the given
+executable, and that its arguments parse, with the grammar of the binary, as
+the `mcp` command.
 
 [`connect/process_shutdown_tests.rs`](./connect/process_shutdown_tests.rs)
 runs the real binary while a Claude stub that ignores `SIGTERM` holds a turn

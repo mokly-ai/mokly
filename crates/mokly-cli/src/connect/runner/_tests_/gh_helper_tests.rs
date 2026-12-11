@@ -1,46 +1,57 @@
-//! The `gh` helper removes each inherited GitHub login and gives the real
-//! `gh` only a turn token that it can use, with the caller's arguments.
+//! The `gh` helper gives the real `gh` the token of the turn or a value that is
+//! no credential, never an inherited login, with the caller's arguments.
 
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 
 use runner_core::protocol::sensitive::SensitiveString;
 
-use super::command;
+use super::{NO_GITHUB_TOKEN, command};
 
 #[test]
-fn gh_gets_only_a_visible_turn_token_and_no_inherited_github_login() {
+fn gh_gets_the_turn_token_or_a_value_that_is_no_credential_and_no_inherited_login() {
+    assert_ne!(
+        NO_GITHUB_TOKEN, "",
+        "gh reads an empty token variable as unset, and then a saved login"
+    );
     let program = OsStr::new("/usr/local/bin/gh");
     let arguments = [
         OsString::from("pr"),
         OsString::from("create --title 'It''s done'"),
     ];
     for (case, token, expected_token) in [
-        ("no turn", None, None),
+        ("no turn", None, NO_GITHUB_TOKEN),
         (
             "turn token",
             Some("fixture-github-token"),
-            Some("fixture-github-token"),
+            "fixture-github-token",
         ),
-        ("empty token", Some(""), None),
-        ("token with a space", Some("fixture github-token"), None),
+        ("empty token", Some(""), NO_GITHUB_TOKEN),
+        (
+            "token with a space",
+            Some("fixture github-token"),
+            NO_GITHUB_TOKEN,
+        ),
         (
             "token with a line feed",
             Some("fixture-github-token\n"),
-            None,
+            NO_GITHUB_TOKEN,
         ),
         (
             "token that is not ASCII",
             Some("fixture-github-tokén"),
-            None,
+            NO_GITHUB_TOKEN,
         ),
     ] {
         let token = token.map(SensitiveString::new);
         let command = command(program, &arguments, token.as_ref());
         let environment: BTreeMap<_, _> = command.get_envs().collect();
         let expected = BTreeMap::from([
-            (OsStr::new("GH_ENTERPRISE_TOKEN"), None),
-            (OsStr::new("GH_TOKEN"), expected_token.map(OsStr::new)),
+            (
+                OsStr::new("GH_ENTERPRISE_TOKEN"),
+                Some(OsStr::new(NO_GITHUB_TOKEN)),
+            ),
+            (OsStr::new("GH_TOKEN"), Some(OsStr::new(expected_token))),
             (OsStr::new("GITHUB_ENTERPRISE_TOKEN"), None),
             (OsStr::new("GITHUB_TOKEN"), None),
         ]);

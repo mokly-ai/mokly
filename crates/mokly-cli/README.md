@@ -1061,12 +1061,17 @@ changed.
   `mokly_platform::programs::find` and writes the wrapper script and the
   environment file with private modes. It refuses a `PATH` or a run folder that
   the environment file cannot hold, with a `GhWrapperError` that `prepare`
-  turns into a warning.
+  turns into a warning. Its `wrapper_folder` gives the folder of the wrapper in
+  the run folder.
   [`gh_helper.rs`](./src/connect/runner/gh_helper.rs) defines `run`, which asks
   for the token of the turn with
-  `runner_core::git_credentials::socket::request_from_environment`, removes the
-  GitHub login variables, sets `GH_TOKEN` to a usable token, and replaces the
-  process with the real `gh` through `exec`.
+  `runner_core::git_credentials::socket::request_from_environment`, and replaces
+  the process with the real `gh` through `exec`. `gh` gets the token of the turn
+  in `GH_TOKEN` when the token is usable, and else `NO_GITHUB_TOKEN`, a value
+  that is no credential. It always gets `NO_GITHUB_TOKEN` in
+  `GH_ENTERPRISE_TOKEN`. `gh` takes the credential of a call from these two
+  variables before a saved login, so a saved login is never the credential of
+  a call. `run` removes `GITHUB_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`.
   [`channel.rs`](./src/connect/runner/channel.rs) defines `ChannelSlot`, which
   holds the newest unclaimed runner channel, and `LinkConnector`, the runner's
   `Connector`. Its transport prints the `agent` line from the first `hello`.
@@ -1076,6 +1081,7 @@ changed.
   arguments, with the real `gh` and the arguments of the call after `GH_ARGS`.
   [`mcp.rs`](./src/connect/runner/mcp.rs) defines `McpFile` and
   `SystemMcpFile`, which writes the `mokly` entry with `MOKLY_SERVE_ORIGIN`.
+  `MOKLY_SERVER` is the name of that entry.
 - [`src/warnings.rs`](./src/warnings.rs) defines `WarningLayer`, which writes
   each WARN and ERROR event with a message of a `runner_` or `mokly_` target
   through a `Warnings` writer. `connect` and `mcp` install it.
