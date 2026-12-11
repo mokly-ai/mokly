@@ -125,6 +125,12 @@ Calls of 2026-12-10, by the agent:
   reuses that input, so the task waits until the split ends.
 - The archived `mokly-ai/mokly-cloud` is deleted on the day of the cut, after
   a mirror backup. Until then, GitHub can still restore it.
+- The public repository starts under the temporary name
+  `mokly-ai/mokly-public-temp` and takes the name `mokly-ai/mokly` at the
+  switch, as Cal proposed on 2026-12-11. Its CI and settings are proven
+  before the switch, and the npm trusted publisher keeps working because it
+  names the repository `mokly-ai/mokly`. Its history may hold more than one
+  copy commit.
 
 ## Milestone 1: Documentation and protocol
 
@@ -246,16 +252,27 @@ Depends on: every other milestone
 ## Post-merge follow-up (non-blocking)
 
 The split runbook of Milestone 1 gives each step with its check. Do the steps
-in this order. Between the rename and the public import commit, no Mokly
-change merges anywhere, so that no code flows from private to public.
+in this order. The public repository is set up under a temporary name first,
+so that the switch itself is three quick steps. From the final copy to the
+last rename, no Mokly change merges anywhere, so that no code flows from
+private to public.
 
+- [ ] Create the public `mokly-ai/mokly-public-temp`. Copy the public paths
+      into it with the split script of Milestone 7, as one commit.
+- [ ] Set it up: the `npm`, `desktop-release`, and site environments and
+      secrets, the branch protection, the labels, and Release Please with a
+      bootstrap commit. Leave the npm release job off until the switch.
+- [ ] Run its CI on GitHub and fix each failure in this repository. Then
+      copy again.
 - [ ] Set `MKC_LEGACY_REPOSITORY_ID` to the ID of this repository and apply
       the trust change, so that Google Cloud trusts both names.
-- [ ] Cal deletes the archived `mokly-ai/mokly-cloud`.
-- [ ] Rename this repository to `mokly-ai/mokly-cloud` and make it private.
-- [ ] Create the public `mokly-ai/mokly` with one import commit of the public
-      paths. Set up npm trusted publishing, Release Please with a bootstrap
-      commit, and the desktop release and site environments.
+- [ ] Cal deletes the archived `mokly-ai/mokly-cloud`, after a mirror
+      backup.
+- [ ] Freeze Mokly merges. Copy the public paths a last time.
+- [ ] Make this repository private, and rename it to `mokly-ai/mokly-cloud`.
+- [ ] Rename `mokly-ai/mokly-public-temp` to `mokly-ai/mokly`. Check that the
+      npm trusted publisher, which names `mokly-ai/mokly`, `release.yml`, and
+      the `npm` environment, publishes from it. Turn on the release job.
 - [ ] In the private repository, delete the public paths, add the pin, the
       Cargo git dependencies, the checkout of the pinned commit in CI and in
       the Dockerfiles, and the pin bot.
