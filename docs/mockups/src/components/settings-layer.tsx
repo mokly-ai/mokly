@@ -38,7 +38,7 @@ export const settingsLayerInput = componentInput({
       props: { label: "Settings" },
       slots: {
         bar: <span className="fo-layer-back">Settings</span>,
-        header: <span className="fo-dialog-title">Publishing tokens</span>,
+        header: <span className="fo-dialog-title">Project API keys</span>,
         children: (
           <div className="fo-stack">
             <Body color="muted">GitHub Actions · mkc_2600…</Body>

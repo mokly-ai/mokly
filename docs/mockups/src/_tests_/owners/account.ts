@@ -84,10 +84,8 @@ export const accountOwners = {
     region: "panelled",
     files: ["screens/account/desktop-entry-screen.tsx"],
   },
-  // The desktop app's window draws its own entry, and the browser draws the
-  // connect page that hands the window its grant. Each is a module of its own:
-  // the entry writes both of its labels, and the connect page every label of
-  // its states, the refused request's way back included.
+  // The desktop app's window draws its own entry, a module of its own that
+  // writes both of its labels.
   "product/account/sign-in/desktop": {
     region: "panelled",
     files: ["screens/account/desktop-entry-screen.tsx"],
@@ -103,20 +101,6 @@ export const accountOwners = {
   "product/account/sign-up/desktop/waiting": {
     region: "panelled",
     files: ["screens/account/desktop-entry-screen.tsx"],
-  },
-  "product/account/connect-desktop": {
-    region: "panelled",
-    files: ["screens/account/connect-desktop-screen.tsx"],
-  },
-  "product/account/connect-desktop/opened": {
-    region: "panelled",
-    files: ["screens/account/connect-desktop-screen.tsx"],
-  },
-  // The same page while the session read runs: its own module writes both
-  // controls' labels and the read's name.
-  "product/account/connect-desktop/session-loading": {
-    region: "panelled",
-    files: ["screens/account/connect-desktop-screen.tsx"],
   },
   "product/account/magic-link": {
     region: "panelled",

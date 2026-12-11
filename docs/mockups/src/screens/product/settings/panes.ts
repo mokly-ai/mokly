@@ -10,6 +10,20 @@ export const panes = [
     summary: "Your name, email and GitHub connection",
   },
   {
+    id: "personal-keys",
+    title: "Personal API keys",
+    section: "You",
+    icon: "tokens",
+    summary: "Keys that act as you",
+  },
+  {
+    id: "signed-in-apps",
+    title: "Signed-in apps",
+    section: "You",
+    icon: "private",
+    summary: "The CLI and apps you allowed",
+  },
+  {
     id: "workspace",
     title: "Workspace",
     section: "Workspace",
@@ -45,11 +59,11 @@ export const panes = [
     summary: "Name, repository and visibility",
   },
   {
-    id: "tokens",
-    title: "Publishing tokens",
+    id: "project-keys",
+    title: "Project API keys",
     section: "Project",
     icon: "tokens",
-    summary: "Tokens that publish this project",
+    summary: "Keys that act for this project",
   },
   {
     id: "access",

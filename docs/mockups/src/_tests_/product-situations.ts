@@ -1,6 +1,7 @@
 import type { productStates } from "./product-families";
 import type { ProductSituation } from "./product-situation";
 import { accountEntrySituations } from "./situations/account-entry";
+import { accountSettingsSituations } from "./situations/account-settings";
 import { billingSituations } from "./situations/billing";
 import { buildSituations } from "./situations/build";
 import { memberRemovalSituations } from "./situations/member-removal";
@@ -16,6 +17,7 @@ import { workspaceSettingsSituations } from "./situations/workspace-settings";
 export const productSituations = [
   ...onboardingSituations,
   ...accountEntrySituations,
+  ...accountSettingsSituations,
   ...workspaceSettingsSituations,
   ...memberSituations,
   ...billingSituations,
@@ -42,6 +44,12 @@ export const repeatedStates = [
     state: "empty",
     reason:
       "the step is drawn only while the workspace has nothing bound, which is the canonical drawing, so there is no emptier one for it to show",
+  },
+  {
+    screen: "product/account/oauth-code",
+    state: "loading",
+    reason:
+      "the code page reads nothing, because the code arrives in its address, so it has no pending situation distinct from its canonical drawing",
   },
   {
     screen: "product/recovery/not-found",

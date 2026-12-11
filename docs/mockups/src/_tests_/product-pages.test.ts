@@ -110,7 +110,15 @@ test("the account family leaves for the public site only where the contract allo
     "product/account/install-app/error",
     "product/account/choose-repository/one-account",
   ]);
-  const loggedOut = new Set(["sign-in", "sign-up", "magic-link", "callback"]);
+  // The code page reads nothing, the session included, so its header names
+  // nobody and its wordmark leaves for the site, as a logged-out page's does.
+  const loggedOut = new Set([
+    "sign-in",
+    "sign-up",
+    "magic-link",
+    "callback",
+    "oauth-code",
+  ]);
   // A variant is a situation of the screen it hangs under, so whether the
   // wordmark leaves for the site is the owning screen's answer and not the
   // situation's: sign in refused a GitHub connect is still logged out.

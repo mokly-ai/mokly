@@ -47,7 +47,7 @@ export function MemberRowPlaceholder({
 }
 
 /**
- * A note row, such as a token, an invitation or a GitHub account: the title
+ * A note row, such as an API key, an invitation or a GitHub account: the title
  * with what the head shows beside it, one bar for each line beneath it, and
  * the row's control at the end of the row or under its lines.
  */

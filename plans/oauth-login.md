@@ -1,0 +1,527 @@
+# OAuth login and scoped API keys
+
+Status: Active. On branch `calummoore/add-login-cli-browser-bnbo`, no pull
+request yet. The pull request that completes the work deletes this plan, as
+the `plans` skill says.
+
+Today `mokly publish` needs an endpoint and an `mkc_` project token, which a
+project admin creates in the app and a person copies into the shell. The app
+shows no endpoint. The desktop app signs in through the browser with its own
+desktop grant, which returns a session cookie.
+
+This change adds an OAuth 2.1 authorization server to Mokly Cloud for known
+clients only. `mokly login` opens the approval page in the browser, and the
+CLI receives an access token and a refresh token that act as the user,
+limited by scopes. The desktop app moves from its desktop grant to the same
+OAuth server. Project tokens become project API keys, and people can also
+create personal API keys. Browser sessions, OAuth tokens and API keys pass
+one check point in the API, which checks the scope of the credential and then
+the role of the user, so the cloud has one credential and scope system. The
+change does not add third-party clients, client self-registration, OpenID
+Connect, or a consent screen for unknown apps. The web app keeps its
+`HttpOnly` session cookie.
+
+Contract owners:
+
+- [Catalogue upload v3](../docs/protocol/mokly-upload.md), for the CLI.
+- [Terminal help](../docs/protocol/mokly-terminal-help.md).
+- [Package boundary](../docs/architecture/package-boundary.md).
+- [Authentication and sessions](../docs/protocol/cloud/auth-sessions.md).
+- [Authentication callbacks](../docs/protocol/cloud/auth-callbacks.md).
+- [Desktop sign-in](../docs/protocol/cloud/desktop-sign-in.md) and
+  [Desktop application](../docs/protocol/cloud/desktop-app.md).
+- [Live channel](../docs/protocol/cloud/live-channel.md).
+- [Platform model](../docs/protocol/cloud/platform-model.md).
+- [REST API](../docs/protocol/cloud/rest-api.md) and its reason catalogue.
+- [Settings dialog](../docs/protocol/cloud/settings-dialog.md) and
+  [Product copy](../docs/protocol/cloud/product-copy.md).
+- The guides under `docs/guides/cli` and `docs/guides/ci`.
+
+Replaced ways:
+
+- Project tokens → project API keys. Consumers: the `project_tokens` table
+  and its store code in `mkc-store-pg`, `crates/mkc-api/src/platform/tokens.rs`,
+  the routes `/v1/projects/{projectId}/tokens`, the upload credential parser
+  in `crates/mkc-publications/src/upload_authorization.rs`, the tokens pane of
+  the settings dialog in `packages/app`, the tokens mockups under
+  `docs/mockups/src/screens/product/settings/tokens-*.tsx`, the preview seed,
+  the platform docs and the CI guides. Moved in Milestones 4 and 7. Deleted in
+  Milestone 4 for the backend and Milestone 7 for the pane.
+- Desktop grants → OAuth with the known client `mokly-desktop`. Consumers:
+  `crates/mkc-api/src/desktop_grant_*.rs`,
+  `crates/mkc-api/src/contract/account/desktop_grant.rs`, the desktop grant
+  code of `mkc-auth` and `mkc-store-pg` and its table, the
+  `/connect/desktop` page and the desktop landing in `packages/app`,
+  `packages/desktop/src/handoff.ts`, the connect-desktop mockup, the desktop
+  sign-in tests, and the docs that the contract owners list. Moved in
+  Milestone 9. Deleted in Milestone 10.
+- The desktop session cookie with `SameSite=None` → bearer tokens on the
+  desktop. Consumers: the cookie code of `mkc-api`, the CORS credential rule
+  for the desktop origin, and `auth-sessions.md`. Deleted in Milestone 10.
+
+## Decisions
+
+Cal answered these in the brainstorm of this workspace. Its notes are in
+`.context/cli-browser-login/`. The item numbers are the numbers of the
+brainstorm.
+
+1. **How the CLI gets the right to publish.** 2026-12-10. Chosen: **D**, an
+   OAuth server in Mokly Cloud, with the CLI as a standard OAuth client.
+   Rejected: **A**, a project token per computer, because only admins could
+   log in and the token outlives its owner. **B**, our own personal CLI login,
+   because a standard server serves more clients. **C**, a browser approval
+   for each publish, because scripts cannot use it.
+2. **What one login may do.** 2026-12-11. Chosen: **G**, Cal's option: the
+   login acts as the user, limited by scopes, and the cloud and API keys use
+   the same login and scopes, so there is one system. Rejected: logins for
+   one project (**A**, **B**, **C**, **F**), every project with `publish`
+   only (**D**), and account scopes without one shared system (**E**).
+3. **A browser on another machine.** 2026-12-11. Chosen: **B**, the loopback
+   redirect plus a pasted code. Rejected: **A**, loopback only, because remote
+   machines get no login. **C**, the device grant, because a phishing link
+   can make a person approve an attacker's CLI.
+4. **Where the CLI keeps a login.** 2026-12-11. Chosen: **B**, the Keychain
+   on macOS and the Credential Manager on Windows, with a file of mode `0600`
+   on Linux and when the store refuses. Rejected: **A**, the file only, and
+   **C**, a memory-only helper process.
+5. **How `mokly login` finds the server.** 2026-12-11. Chosen: **B**, the CLI
+   uses `https://api.mokly.ai` when no `--endpoint` or `MOKLY_ENDPOINT` is
+   set. Rejected: **A**, a required endpoint, and **C**, a field in
+   `mokly.config.json`.
+6. **Which apps log in.** 2026-12-10. Chosen: **B**, Mokly's own known
+   clients in a list. This plan adds `mokly-cli` and `mokly-desktop`.
+   Rejected: **A**, the CLI only, and **C**, self-registered third-party
+   clients.
+7. **Build or adopt the server.** 2026-12-11. Chosen: **A**, our own code in
+   `mkc-auth` and `mkc-api`. Rejected: **B**, Ory Hydra, and **C**, a hosted
+   provider, because each adds infrastructure for the few parts that known
+   clients need.
+8. **A CI token command.** 2026-12-11. Chosen: **A**, none. A token in
+   `MOKLY_TOKEN` always wins, and CI sets an API key there. Rejected: **B**,
+   `mokly login --print-token`.
+9. **What "the same login in the cloud" covers.** 2026-12-11. Chosen: **B**:
+   one scope model for every credential, and the desktop app becomes a known
+   OAuth client in place of its desktop grant. The web app keeps cookies.
+   Rejected: **A**, the desktop app keeps its grant, and **C**, tokens in the
+   web app too, because page scripts could read them.
+10. **API key owners.** 2026-12-11. Chosen: **C**, one key system with two
+    owners. A personal key acts as its user. A project key acts for one
+    project. Today's project tokens become project keys with `publish`.
+    Rejected: **A**, scoped project tokens only, and **B**, personal keys
+    only, because CI then breaks when a person leaves.
+11. **The first scopes.** 2026-12-11. Chosen: **B**, a read and a write scope
+    for each area. Rejected: **A**, three broad scopes, and **C**, `publish`
+    and `read` only.
+12. **How long a login lasts.** 2026-12-11. Chosen: **A** with Cal's limit:
+    the refresh token ends after 30 days without use, and every login ends at
+    the latest 12 months after **Allow**. Rejected: **C**, no end, and **F**,
+    a fixed 30-day end.
+
+## Design
+
+Each item is my call of 2026-12-11 unless it says otherwise.
+
+### Scopes and the check point
+
+- **One check point.** `ApiDispatcher::authenticated` in
+  `crates/mkc-api/src/dispatch.rs` resolves every credential to one identity:
+  the user, or the project of a project key, the credential kind, and its
+  scopes. Each route names exactly one scope in an exhaustive `match`, so a
+  new route cannot compile without one. A credential without that scope gets
+  403 `scope-missing`. The role checks of the services stay as they are.
+  Reason: the API already has one place that resolves the caller.
+- **The scope list.** `account:read`, `account:write`, `workspaces:read`,
+  `workspaces:write`, `members:read`, `members:write`, `projects:read`,
+  `projects:write`, `publications:read`, `publish`, `builds:read`,
+  `builds:write`, `reviews:read`, `reviews:write`, `github:read`,
+  `github:write`, `billing:read`, `billing:write`, `keys:read`, `keys:write`.
+  `publish` covers the plan, blob and completion routes. Milestone 3 maps
+  every route of `docs/api/openapi.json` and records the table in the scope
+  protocol doc. Reason: decision 11 B, with the areas of the current routes.
+- **Credential-only routes.** The auth exchanges, `/v1/session`, the OAuth
+  routes and the anonymous routes name no scope, because they are not reached
+  through a scope.
+- **What each credential holds.** A browser session holds every scope. An
+  OAuth login holds the scopes that the person approved, within the scopes
+  that its client may ask for. A personal key holds the scopes chosen at
+  creation, except `keys:write`. A project key may hold only `publish`,
+  `publications:read`, `projects:read`, `builds:read` and `builds:write`, for
+  its own project. Reason: a token never creates tokens, so a leaked key
+  cannot make itself permanent.
+- **No CSRF for bearer credentials.** A request with `Authorization: Bearer`
+  needs no CSRF token and no admitted Origin, because the browser never sends
+  it by itself. A request that carries both a cookie and a bearer is refused
+  with 400 `validation-failed`.
+
+### OAuth server
+
+- **Known clients** are a static list in `mkc-auth`, not a table, because no
+  route registers clients:
+  - `mokly-cli`: redirect `http://127.0.0.1:{any port}/callback`, as RFC 8252
+    allows, or the app page `/oauth/code`. It may ask for every scope except
+    `keys:write`.
+  - `mokly-desktop`: redirect `mokly://auth/desktop/callback`. It may ask for
+    every scope, because the desktop app is the full product.
+- **Routes.** The discovery document `GET /.well-known/oauth-authorization-server`
+  on the API origin (RFC 8414). The approval page `/oauth/authorize` on the
+  app origin. `POST /v1/oauth/authorizations` with the session and its CSRF
+  token issues a code after **Allow**. `POST /v1/oauth/token` accepts the
+  `authorization_code` and `refresh_token` grants, form-encoded, for public
+  clients with PKCE `S256` only. `POST /v1/oauth/revoke` follows RFC 7009.
+  Errors use the OAuth error shape on the token and revoke routes.
+- **Codes** are single use, expire after 5 minutes, and bind the user, the
+  client, the redirect URI, the challenge and the scopes, as desktop grants
+  do now. The API stores only their SHA-256.
+- **Tokens.** An access token is `mka_` plus 64 lowercase hex digits and
+  lasts 1 hour. A refresh token is `mkr_` plus 64 lowercase hex digits. The
+  API stores only SHA-256 digests. Opaque tokens, not JWTs, so a revoke takes
+  effect at once and the API keeps one hashing rule for every secret.
+- **Logins.** Each approval creates one login: user, client, scopes, device
+  label, creation time, last use, the 12-month end, and the revoke time. Each
+  refresh rotates the refresh token. A refresh token used a second time
+  revokes the login. A refresh token unused for 30 days, and every token of a
+  login past its 12-month end, are refused (decision 12). A lost membership
+  takes effect through the role checks at once.
+- **The device label** is a name that the CLI sends. It is a label in lists
+  only, never proof of anything.
+- **Rate limits.** The authorization, token and revoke routes use the
+  persistent windows of `crates/mkc-store-pg/src/rate_limit.rs`: 20 attempts
+  for each peer IP in 60 seconds, as desktop grants have now.
+- **Pruning.** The authentication pruning job removes codes and logins on
+  the magic-link retention after their end.
+
+### API keys
+
+- One `api_keys` table replaces `project_tokens`. A key has a name, an owner
+  that is a user or a project, scopes, an optional list of projects for a
+  personal key, an optional end, creation and last-use times, and a revoke
+  time. Keys keep the `mkc_` format, so the migration moves each project
+  token in place with the scope `publish` and no end.
+- Any signed-in user creates personal keys for themselves under
+  `/v1/account/api-keys`. Project admins create project keys under
+  `/v1/projects/{projectId}/api-keys`, which replaces `/tokens`. Both need
+  `keys:write`, so only a browser session or the desktop app creates keys.
+- The creator picks the end: 30, 90 or 365 days, or none. The default is 90
+  days.
+- The upload routes resolve `mkc_`, `mka_` and `mkb_` bearers through the
+  check point. Build grants keep their own table and scope, because a build
+  sandbox is not a user.
+
+### The CLI
+
+- A new MIT crate, `mokly-login`, holds the discovery client, PKCE, the
+  loopback listener, the token client, the refresh, and the store. It names
+  no cloud code, so a self-hosted receiver can run any OAuth server that
+  serves the discovery document.
+- `mokly login` reads `--endpoint` or `MOKLY_ENDPOINT`, or else
+  `https://api.mokly.ai`, and reads the discovery document from that origin.
+  It asks for `projects:read`, `publications:read` and `publish` by default,
+  and `--scope` asks for others. It opens the browser with the loopback
+  redirect. When no browser can open, or with `--no-browser`, it prints the
+  address with the `/oauth/code` redirect and reads the pasted code without
+  echo (decision 3).
+- `mokly logout` revokes the login on the server and deletes it locally.
+  `mokly login --status` prints the account, the receiver, the scopes and the
+  end of the login, never a secret.
+- The store keeps one entry for each receiver origin. It uses the `keyring`
+  crate with only its `apple-native` and `windows-native` features. Linux
+  always uses the file `mokly/credentials.json` in the user's config folder,
+  mode `0600`, written atomically. Reason: decision 4 B, and the Linux secret
+  service backend adds a D-Bus library against the native runtime floors.
+  The `dependencies` skill checks the crate before it lands.
+- `publish` takes its credential in this order: `--token`, `MOKLY_TOKEN`,
+  then the stored login for the receiver. It ignores the stored login when
+  `CI` is set. A stored login refreshes before the build, so a long build
+  does not end in a refused upload.
+- With a stored login, a personal key or a project key, `publish` no longer
+  needs the full Plan URL. It sends the repository identity and the config
+  path of the checkout to `GET /v1/publish-targets`, which answers with the
+  projects that this credential may publish to. One match is used. Several
+  matches need `--project {slug}`. A full Plan URL in `--endpoint` still
+  works, so self-hosted receivers and existing CI keep working.
+- With no credential, `publish` fails as today, and its line adds
+  `Run mokly login`. It never opens a browser by itself.
+- The redactor also gets every stored token. No child process receives one.
+
+### The desktop app
+
+- The entry screen keeps **Continue in browser**. The browser opens
+  `/oauth/authorize` for the client `mokly-desktop`, which replaces
+  `/connect/desktop`. The `mokly://` return carries the code, and the landing
+  exchanges it with the verifier at `POST /v1/oauth/token`.
+- The shell's main process keeps the refresh token with Electron
+  `safeStorage` and refreshes it. The renderer holds the access token in
+  memory only and gets it through the preload bridge. The app's API client
+  sends `Authorization: Bearer` on the desktop and the cookie on the web.
+- The live channel accepts a bearer from the desktop as a second
+  `Sec-WebSocket-Protocol` value, `mokly.bearer.{token}`, beside
+  `mokly.live.v1`, and it answers with `mokly.live.v1` only. Reason: a
+  browser socket cannot set `Authorization`, and a query credential would
+  reach access logs.
+- CORS keeps credentials for the app origin. The desktop origin gets CORS
+  without credentials, because it sends bearer tokens.
+
+### Calls from the mockups
+
+The mockups of Milestone 1 raised these questions. Each item is my call of
+2026-12-11, unless it says that it waits for Cal.
+
+- **The end of the CLI flow.** After **Allow**, the browser leaves the app
+  for the CLI's loopback listener. The listener answers with its own small
+  page that sends the person back to the terminal. The app draws no done
+  state for the CLI. The desktop client keeps its done state. Reason: the
+  CLI then needs no cloud address, and it works with any OAuth server.
+  Rejected: a redirect from the listener back to the app, and a Mokly-only
+  discovery field, because each ties `mokly-login` to Mokly Cloud.
+- **Refusals reach the client.** The approval page sends each request error
+  back to a valid redirect, as RFC 6749 says. It shows its invalid state only
+  for an unknown client or an unknown redirect. A quiet **Cancel** returns
+  `access_denied`. Reason: a waiting CLI then stops at once and can say why.
+- **The device label stays out of the approval page.** The page shows only
+  facts that the server knows: the account, the client and the scopes. The
+  device label shows only in Signed-in apps, as the design above says.
+  Reason: a client chooses its label, so a phishing link could show the
+  person's own computer name where the person decides.
+- **The desktop app sends a device label,** the computer's name, so that a
+  person can tell two computers apart in Signed-in apps.
+- **The projects of a personal key** use the Firna `ComboboxMultiSelect`,
+  registered in the catalogue and in `shared-controls.md`. Reason: it scales
+  to large workspaces, and the app can use the same control. Rejected: one
+  switch for each project, which gets long, and one project only, which drops
+  the limit to several projects.
+- **The current sign-in.** Signed-in apps marks the login of the calling
+  credential as **This app**. Revoking it warns that this app signs out. The
+  API returns a `current` flag on the login of the calling token.
+- **What leads the CLI project page.** Waits for Cal: item 13.
+- **The legal text names publishing tokens.** Waits for Cal: item 14.
+
+## Milestone 1: Mockups
+
+Tags: mockup
+
+Depends on: none
+
+Draw every screen that changes, in the cloud mockup catalogue under
+`docs/mockups`, with a mobile and a web variant each.
+
+- [x] Add the approval page `/oauth/authorize` under
+      `docs/mockups/src/entries/product/account/`: the confirmation with the
+      account, the client name, the device label and the scopes, with
+      **Allow** and **Use another account**; the done state that sends the
+      person back to the terminal or the app; and the invalid request.
+- [x] Add the code page `/oauth/code`, which shows the code to paste into the
+      terminal, with a copy action.
+- [x] Replace the connect-desktop mockup with the approval page for the
+      client `mokly-desktop`. Keep the desktop entry screen and update its
+      browser step.
+- [x] Replace the tokens pane of the settings dialog with the project API
+      keys pane: the list, the create form with name, scopes and end, the key
+      shown once, and the revoke confirmation.
+- [x] Add the personal API keys pane to the account settings: the list, the
+      create form with name, scopes, projects and end, the key shown once,
+      and the revoke confirmation.
+- [x] Add the signed-in apps pane to the account settings: each login with
+      its client, device label, scopes, last use and **Revoke**.
+- [x] Update the project-created and CLI setup screens so that a CLI project
+      shows `npx mokly login` and then `npx mokly publish`.
+- [x] Update the desktop sign-in flow and add a CLI login flow under
+      `docs/mockups/src/entries/flows/`, from existing screen components only.
+- [x] Run the check that `docs/mockups/README.md` gives. Smoke-test the
+      changed pages.
+- [x] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+- [x] Remove the CLI done state from the approval page. Keep the done state
+      of the desktop client.
+- [x] Add **Cancel** to the approval page.
+- [x] Remove the device label row from both approval pages. Keep it in
+      Signed-in apps.
+- [x] Register the Firna `ComboboxMultiSelect` in the catalogue, and draw
+      the projects of a personal key with it.
+- [x] Mark the current sign-in in Signed-in apps, and add the warning to its
+      revoke confirmation.
+- [ ] Draw the CLI project page as item 13 decides.
+- [x] Run the mockup check again. Smoke-test the changed pages.
+
+## Milestone 2: Documentation and protocol
+
+Depends on: 1
+
+State the requirements and the decisions of this plan in the docs, each with
+a status line that links the milestone that builds it.
+
+- [ ] Write `docs/protocol/mokly-login.md`: the public client contract of the
+      MIT CLI. Discovery, PKCE, the loopback and pasted-code returns, the
+      token and revoke calls, the store, the credential order of `publish`,
+      the default receiver, the publish-target lookup, and the listener's own
+      page after **Allow**.
+- [ ] Update `docs/protocol/mokly-upload.md` "CLI" for the credential order,
+      the default receiver and the lookup. Update
+      `docs/protocol/mokly-terminal-help.md` for `login` and `logout`.
+- [ ] Update the credentials row of `docs/architecture/package-boundary.md`.
+- [ ] Write `docs/protocol/cloud/oauth-server.md`: known clients, codes,
+      tokens, logins, rotation, ends, revoke, discovery, rate limits, and the
+      error returns with **Cancel**.
+- [ ] Add the `ComboboxMultiSelect` to `docs/protocol/cloud/shared-controls.md`.
+- [ ] Write `docs/protocol/cloud/scopes.md`: the scope list, the table of
+      every route and its scope, what each credential holds, and the check
+      order.
+- [ ] Write `docs/protocol/cloud/api-keys.md` and update
+      `docs/protocol/cloud/platform-model.md` for the key entity, the OAuth
+      login entity, and the removal of project tokens and desktop grants.
+- [ ] Update `auth-sessions.md`, `auth-callbacks.md`, `desktop-sign-in.md`,
+      `desktop-app.md` and `live-channel.md` for bearer credentials, the
+      desktop client and the socket protocol value.
+- [ ] Add the new refusal reasons to `docs/protocol/cloud/rest-api.md`.
+- [ ] Update `docs/protocol/cloud/settings-dialog.md` and its mockup pages
+      for the two key panes and the signed-in apps pane.
+- [ ] Write `docs/guides/cli/login.md`. Update `docs/guides/cli/publish.md`,
+      `docs/guides/cli/options-and-exit-status.md`,
+      `docs/guides/ci/project-tokens.md` and `docs/guides/ci/publish-from-ci.md`
+      for API keys and the login.
+
+## Milestone 3: Scopes at the check point
+
+Depends on: 2
+
+Resolve every credential to one identity with scopes, and map every route to
+one scope. Sessions hold every scope, so no behaviour changes yet.
+
+- [ ] Add the scope type to `mkc-auth` and the identity with its credential
+      kind and scopes.
+- [ ] Map every route to its scope in one exhaustive `match` in `mkc-api`.
+- [ ] Check the scope in `ApiDispatcher::authenticated` before the services
+      run. Add `scope-missing` to the error mapping and the OpenAPI document.
+- [ ] Add tests for a refused scope and for a session that passes every
+      route.
+
+## Milestone 4: API keys
+
+Depends on: 3
+
+Replace project tokens with API keys of two owners.
+
+- [ ] Add the migration that creates `api_keys`, moves each project token
+      with the scope `publish`, and drops `project_tokens`. Its `down.sql`
+      reverses it.
+- [ ] Add the personal key routes under `/v1/account/api-keys` and the
+      project key routes under `/v1/projects/{projectId}/api-keys`. Delete
+      the `/tokens` routes.
+- [ ] Resolve `mkc_` keys at the check point, the upload routes included,
+      and delete the separate project-token parser.
+- [ ] Add `GET /v1/publish-targets`.
+- [ ] Regenerate the OpenAPI document and the app client with
+      `cargo xtask openapi`. Update the preview seed.
+- [ ] Add the store, route and upload tests for both owners, the scope
+      limits and the end of a key.
+
+## Milestone 5: OAuth server
+
+Depends on: 3
+
+Add the authorization server for the known clients.
+
+- [ ] Add the known clients, codes, logins and token rules to `mkc-auth`.
+- [ ] Add the migration for codes and logins to `mkc-db`, with its
+      `down.sql`, and the store code to `mkc-store-pg`.
+- [ ] Add the discovery document, `POST /v1/oauth/authorizations`,
+      `POST /v1/oauth/token` and `POST /v1/oauth/revoke`, with the rate
+      windows.
+- [ ] Resolve `mka_` access tokens at the check point.
+- [ ] Add the signed-in apps routes: list and revoke the logins of the user,
+      with the `current` flag on the login of the calling token.
+- [ ] Add the pruning of codes and logins to the authentication pruning job.
+- [ ] Add tests for each grant, rotation, reuse, the 30-day and 12-month
+      ends, revoke, a wrong verifier, a wrong redirect and a scope beyond the
+      client.
+
+## Milestone 6: Bearer on the live channel and CORS
+
+Depends on: 5
+
+- [ ] Accept `mokly.bearer.{token}` on the live channel upgrade and answer
+      with `mokly.live.v1`.
+- [ ] Give the desktop origin CORS without credentials, and keep
+      credentials for the app origin.
+- [ ] Add the upgrade and CORS tests.
+
+## Milestone 7: Cloud screens
+
+Tags: ui
+
+Depends on: 1, 4, 5
+
+Build the screens of Milestone 1 in `packages/app`.
+
+- [ ] Build the approval page with **Cancel** and the error returns, and the
+      code page.
+- [ ] Replace the tokens pane with the project API keys pane, and delete the
+      tokens pane.
+- [ ] Add the personal API keys pane with the projects multi-select, and the
+      signed-in apps pane with the current sign-in.
+- [ ] Update the project-created and CLI setup screens.
+- [ ] Add the screen tests and the browser specs of the approval flow.
+
+## Milestone 8: The CLI login
+
+Depends on: 2, 5
+
+- [ ] Run the `dependencies` skill for `keyring`. Check the shared-library
+      list of each binary against the native runtime floors.
+- [ ] Add the `mokly-login` crate: discovery, PKCE, the loopback listener,
+      the pasted code, the token client, the refresh and the store.
+- [ ] Add `mokly login`, `mokly logout` and `mokly login --status` to
+      `mokly-cli`, with the terminal help.
+- [ ] Give `publish` the credential order, the default receiver, the
+      refresh before the build, the publish-target lookup and `--project`.
+- [ ] Give the redactor every stored token.
+- [ ] Add tests against a local double of the OAuth routes. Smoke-test a
+      login and a publish against the local cloud stack.
+
+## Milestone 9: The desktop app on OAuth
+
+Depends on: 5, 6, 7
+
+- [ ] Send the entry screen's browser step to `/oauth/authorize` for
+      `mokly-desktop`, and exchange the code in the landing.
+- [ ] Send the computer's name as the device label.
+- [ ] Keep the refresh token in the shell's main process with `safeStorage`,
+      refresh it, and give the access token to the renderer through the
+      preload bridge.
+- [ ] Send `Authorization: Bearer` from the app's API client on the desktop,
+      and the bearer protocol value on the live channel.
+- [ ] Update the desktop tests and smoke-test a desktop sign-in.
+
+## Milestone 10: Remove desktop grants and the desktop cookie
+
+Depends on: 9
+
+- [ ] Delete the desktop grant routes, code, store code and tests, with a
+      migration that drops their table and a `down.sql` that restores it.
+- [ ] Delete `/connect/desktop`, the desktop grant landing and the
+      `SameSite=None` cookie rule.
+- [ ] Remove the status lines that link Milestones 3 to 10.
+
+## Milestone 11: Verification, commit, review, and pull request
+
+Depends on: every other milestone
+
+- [ ] Run the targeted tests, both typechecks and the complete gate named in
+      `AGENTS.md`.
+- [ ] Commit with Conventional Commits and push the branch.
+- [ ] Review the complete local diff against `origin/main` with the
+      `implementation-review` skill after the push. Report the findings,
+      then apply the fix rule: fix the `fix now` findings, record follow-up
+      items under `plans/follow-ups/` for the rest, re-review once, and
+      report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+      plan".
+- [ ] Open the pull request as the `finish-work` skill says. Its
+      description into `main` starts with the `Needs an answer before
+merge` section. It also gives the decisions and the design calls of
+      this plan with their dates, a permalink to this plan, and the
+      follow-up items that the change adds.
+
+## Post-merge follow-up (non-blocking)
+
+- [ ] Log in and publish with the released CLI against production.
+- [ ] Sign in with a released desktop build on macOS and Linux.

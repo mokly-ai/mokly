@@ -25,12 +25,14 @@ test("the pane registry groups account, workspace and project settings", () => {
     panes.map((pane) => [pane.section, pane.id]),
     [
       ["You", "account"],
+      ["You", "personal-keys"],
+      ["You", "signed-in-apps"],
       ["Workspace", "workspace"],
       ["Workspace", "github"],
       ["Workspace", "members"],
       ["Workspace", "billing"],
       ["Project", "project"],
-      ["Project", "tokens"],
+      ["Project", "project-keys"],
       ["Project", "access"],
       ["Project", "danger"],
     ],
@@ -41,15 +43,15 @@ test("the pane registry groups account, workspace and project settings", () => {
 test("each pane is registered once and shares one component across viewports", async () => {
   const entries = await loadCatalogue();
   assert.deepEqual(settingsRegistryViolations(entries), []);
-  assert.equal(settingsSurfaces.length, 10);
+  assert.equal(settingsSurfaces.length, 12);
   const screen = entries.find(
-    (entry) => entry.path === "product/settings/tokens",
+    (entry) => entry.path === "product/settings/project-keys",
   );
   assert.ok(screen?.kind === "screen");
   assert.ok(
     settingsRegistryViolations(
       entries.map((entry) =>
-        entry.path === "product/settings/tokens" &&
+        entry.path === "product/settings/project-keys" &&
         entry.kind === "screen" &&
         "render" in entry
           ? {
@@ -64,7 +66,9 @@ test("each pane is registered once and shares one component across viewports", a
             }
           : entry,
       ),
-    ).includes("dialog and layer share one component: product/settings/tokens"),
+    ).includes(
+      "dialog and layer share one component: product/settings/project-keys",
+    ),
   );
   assert.ok(
     settingsRegistryViolations(

@@ -33,25 +33,34 @@ export const accountEntrySituations = [
     parent: "product/account/sign-up/desktop",
     states: ["default"],
   },
-  // The connect page once Open Mokly has handed the grant to the app.
-  {
-    path: "product/account/connect-desktop/opened",
-    family: "account",
-    screen: "connect-desktop",
-    name: "opened",
-    states: ["default"],
-  },
-  // The connect page while the session read runs. The page already draws its
+  // The approval page while the session read runs. The page already draws its
   // four variants, so the wait is a screen beside it, and its controls wait
   // disabled.
   {
-    path: "product/account/connect-desktop/session-loading",
+    path: "product/account/oauth-authorize/session-loading",
     family: "account",
-    screen: "connect-desktop",
+    screen: "oauth-authorize",
     name: "session-loading",
     sibling: true,
     states: ["default"],
     pending: true,
+  },
+  // The approval page for the desktop app, which replaces the connect page,
+  // and the same page once Allow has handed the code to the app.
+  {
+    path: "product/account/oauth-authorize/desktop",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "desktop",
+    states: ["default"],
+  },
+  {
+    path: "product/account/oauth-authorize/desktop/done",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "done",
+    parent: "product/account/oauth-authorize/desktop",
+    states: ["default"],
   },
   // Continue with GitHub's write on each entry screen, a screen beside it
   // like the other GitHub situations.

@@ -21,12 +21,6 @@ export const members = [
 
 export const roles = ["Reviewer", "Member", "Admin"] as const;
 
-export const token = {
-  name: "GitHub Actions",
-  prefix: "mkc_2600…",
-  detail: "Created 14 Sep · last used 15 Sep",
-} as const;
-
 /**
  * The GitHub accounts Mokly Team connects, one installation of the App each:
  * the GitHub organization the team's repositories live in, then a personal

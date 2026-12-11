@@ -12,6 +12,7 @@ export default defineScreen({
     "docs/protocol/cloud/product-mockups.md",
   ],
   tags: ["product", "folio", "account", "callback", "pending"],
+  useCasePaths: ["flows/product-desktop-sign-in"],
   render: (_props, { viewport }) => (
     <CallbackPendingScreen viewport={viewport} />
   ),

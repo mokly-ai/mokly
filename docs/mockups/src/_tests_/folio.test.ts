@@ -73,6 +73,7 @@ test("Canvas screens have permanent ids and folders, with all registered control
       "content-list",
       "header",
       "input",
+      "multi-select",
       "options-list",
       "page-frame",
       "panel",

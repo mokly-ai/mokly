@@ -78,47 +78,42 @@ export const projectOwners = {
     region: "pane",
     files: ["settings/scope-wait.tsx"],
   },
-  "product/settings/tokens": {
+  // The project API keys pane replaces the publishing tokens pane. The
+  // application draws it in the milestone that builds the pane, so each
+  // drawing names the module that will answer for it.
+  "product/settings/project-keys": {
     region: "pane",
-    files: ["settings/panes/tokens-pane.tsx", ...shared],
+    pending: "settings/panes/project-keys-pane.tsx",
   },
-  // Naming a token and taking its secret are one modal, because the reader is
+  // Naming a key and taking its secret are one modal, because the reader is
   // still inside the operation they started. The reveal and the browser that
   // would not copy it are two drawings of that modal's second half.
-  "product/settings/tokens/create": {
+  // A member reads the same rows with no control, from the same module.
+  "product/settings/project-keys/member": {
     region: "pane",
-    files: [
-      "settings/panes/tokens-pane.tsx",
-      "settings/panes/tokens-create.tsx",
-    ],
+    pending: "settings/panes/project-keys-pane.tsx",
   },
-  "product/settings/tokens/create/reveal": {
+  "product/settings/project-keys/create": {
     region: "pane",
-    files: [
-      "settings/panes/tokens-pane.tsx",
-      "settings/panes/tokens-create.tsx",
-    ],
+    pending: "settings/panes/project-keys-create.tsx",
   },
-  "product/settings/tokens/create/copy": {
+  "product/settings/project-keys/create/reveal": {
     region: "pane",
-    files: [
-      "settings/panes/tokens-pane.tsx",
-      "settings/panes/tokens-create.tsx",
-    ],
+    pending: "settings/panes/project-keys-create.tsx",
+  },
+  "product/settings/project-keys/create/copy": {
+    region: "pane",
+    pending: "settings/panes/project-keys-create.tsx",
   },
   // Revoking is asked over the row it belongs to, reached from that row's own
-  // three-dot menu. The menu's rows are the pane's; the pane region is read on
-  // the desktop page, where the menu draws no button of its own.
-  "product/settings/tokens/revoke": {
+  // three-dot menu, whose rows are the pane's.
+  "product/settings/project-keys/revoke": {
     region: "pane",
-    files: [
-      "settings/panes/tokens-pane.tsx",
-      "settings/panes/tokens-revoke.tsx",
-    ],
+    pending: "settings/panes/project-keys-revoke.tsx",
   },
-  "product/settings/tokens/revoke/menu": {
+  "product/settings/project-keys/revoke/menu": {
     region: "pane",
-    files: ["settings/panes/tokens-pane.tsx"],
+    pending: "settings/panes/project-keys-pane.tsx",
   },
   "product/settings/access": {
     region: "pane",

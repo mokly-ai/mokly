@@ -194,7 +194,7 @@ test("the settings index and the rail list the GitHub accounts pane after the Wo
     rail.main,
     (element) => attribute(element, "class") === "fo-nav-item",
   ).map(label);
-  assert.deepEqual(entries.slice(1, 5), [
+  assert.deepEqual(entries.slice(3, 7), [
     "Workspace",
     "GitHub accounts",
     "Members",
@@ -207,12 +207,14 @@ test("the settings index and the rail list the GitHub accounts pane after the Wo
       .filter((path) => path?.startsWith("product/settings/")),
     [
       "product/settings/account",
+      "product/settings/personal-keys",
+      "product/settings/signed-in-apps",
       "product/settings/workspace",
       "product/settings/github",
       "product/settings/members",
       "product/settings/billing",
       "product/settings/project",
-      "product/settings/tokens",
+      "product/settings/project-keys",
       "product/settings/access",
       "product/settings/danger",
     ],

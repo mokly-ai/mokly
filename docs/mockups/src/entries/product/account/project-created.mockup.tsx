@@ -43,15 +43,16 @@ export default defineScreen({
       slug: "empty",
       title: "Project created \u00b7 Empty",
       description:
-        "Project created \u2014 nothing is publishing, so the CI setup guide leads and Open project follows. Static controls depict the documented action; no live writes occur.",
+        "Project created \u2014 a project that publishes with the CLI, with nothing publishing yet: the two commands to run in a terminal, npx mokly login and then npx mokly publish, which name no address because the CLI uses Mokly's own, then the CI setup guide, which leads, and Open project. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "empty"],
+      useCasePaths: ["flows/product-cli-login"],
       props: { state: "empty" },
     },
     {
       slug: "loading",
       title: "Project created \u00b7 Loading",
       description:
-        "The project and its default branch loading: the title as a bar of its line height, the four facts with their values as bars, and two control placeholders. Static controls depict the documented action; no live writes occur.",
+        "The project and its default branch loading: the title as a bar of its line height, the four facts with their values as bars, the commands' box with a bar for each line, and two control placeholders. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "loading"],
       props: { state: "loading" },
     },

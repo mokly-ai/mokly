@@ -5,7 +5,8 @@
  * leaves.
  */
 
-import { sample, token } from "../fixtures/product";
+import { clients, newKeyNames } from "../fixtures/api-keys";
+import { sample } from "../fixtures/product";
 import { membership, profile, slugEdits } from "../fixtures/product-states";
 
 /**
@@ -55,19 +56,27 @@ export const writes = [
     fields: [["delete-confirmation", sample.project]],
   },
   {
-    resting: "tokens/create",
-    running: "tokens/create/loading",
-    control: "Create token",
+    resting: "project-keys/create",
+    running: "project-keys/create/loading",
+    control: "Create key",
     working: "Creating…",
-    heard: "Creating token…",
-    fields: [["token-name", token.name]],
+    heard: "Creating key…",
+    fields: [["key-name", newKeyNames.project]],
   },
   {
-    resting: "tokens/revoke",
-    running: "tokens/revoke/loading",
-    control: "Revoke token",
+    resting: "project-keys/revoke",
+    running: "project-keys/revoke/loading",
+    control: "Revoke key",
     working: "Revoking…",
-    heard: "Revoking token…",
+    heard: "Revoking key…",
+    fields: [],
+  },
+  {
+    resting: "signed-in-apps/revoke",
+    running: "signed-in-apps/revoke/loading",
+    control: "Revoke " + clients.cli,
+    working: "Revoking…",
+    heard: "Revoking " + clients.cli + "…",
     fields: [],
   },
   {

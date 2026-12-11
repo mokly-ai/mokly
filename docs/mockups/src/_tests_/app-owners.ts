@@ -14,10 +14,12 @@ import type { Owner } from "./app-regions";
 import { callbackLandingPages } from "./callback-landings";
 import { catalogueRoot, screenView } from "./catalogue-paths";
 import { accountOwners } from "./owners/account";
+import { accountSettingsOwners } from "./owners/account-settings";
 import { billingOwners } from "./owners/billing";
 import { buildOwners } from "./owners/build";
 import { memberRemovalOwners } from "./owners/member-removal";
 import { memberOwners } from "./owners/members";
+import { oauthOwners } from "./owners/oauth";
 import { projectOwners } from "./owners/project";
 import { viewerPanelOwners } from "./owners/viewer-panels";
 import { viewerStageOwners } from "./owners/viewer-stage";
@@ -29,6 +31,8 @@ export const repository = resolve(catalogueRoot, "../..");
 
 const owners = {
   ...accountOwners,
+  ...oauthOwners,
+  ...accountSettingsOwners,
   ...workspaceOwners,
   ...memberOwners,
   ...billingOwners,

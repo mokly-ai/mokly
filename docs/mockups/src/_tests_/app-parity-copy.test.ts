@@ -23,7 +23,6 @@ const causeHomes: Record<
   busy: { file: "api/form-error.ts", quoted: true },
   permission: { file: "api/form-error.ts", quoted: true },
   duplicate: { file: "api/form-error.ts", quoted: true },
-  clipboard: { file: "settings/panes/tokens-create.tsx", quoted: true },
   planRequired: { file: "api/form-error.ts", quoted: true },
   closedPullRequest: { file: "api/form-error.ts", quoted: true },
   buildsUnavailable: { file: "api/labels.ts", quoted: true },
@@ -54,7 +53,7 @@ const fieldHomes: Record<
   { file: string; quoted: boolean }
 > = {
   email: { file: "screens/account/entry-screen.tsx", quoted: true },
-  tokenName: { file: "api/form-error.ts", quoted: true },
+  keyName: { file: "api/form-error.ts", quoted: true },
   password: { file: "api/form-error.ts", quoted: true },
 };
 

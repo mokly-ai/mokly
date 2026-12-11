@@ -112,7 +112,6 @@ export const failureReference = "9f1c7d2e-58ab-4c60-9d31-0b7a4e6c81f2";
 export const causes = {
   busy: "Mokly is busy. Try again in a moment.",
   permission: "You don’t have permission to do that.",
-  clipboard: "Copying didn’t work here. Select the token above and copy it.",
   duplicate: "This repository already has a project.",
   planRequired: "Private projects are on Team.",
   /** A build request for a pull request that closed, which gets no new build. */
@@ -140,9 +139,9 @@ export const fieldRefusals = {
   email: "Enter a complete email address.",
   /**
    * A form that declares no sentence of its own draws the shared one, put on
-   * the field the form named for the refusal.
+   * the field the form named for the refusal: an API key's name.
    */
-  tokenName: "Check the values and try again.",
+  keyName: "Check the values and try again.",
   /**
    * What sign in's Password field says when the API refused the password: the
    * shared sentence of that refusal, on the field the section names for it.
@@ -265,6 +264,3 @@ export const billing = {
   publicProjects: "Projects are public on the free plan.",
   publicVisibility: "Public",
 } as const;
-
-/** A deliberately nonfunctional, one-time example; never a credential. */
-export const exampleToken = "mkc_example_not_a_credential";

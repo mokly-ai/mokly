@@ -30,16 +30,25 @@ test("each product screen keeps its states and situations within four variants",
   assert.deepEqual(byId.get("product/account/sign-in/desktop"), [
     "product/account/sign-in/desktop/waiting",
   ]);
-  assert.deepEqual(byId.get("product/account/connect-desktop"), [
-    "product/account/connect-desktop/empty",
-    "product/account/connect-desktop/loading",
-    "product/account/connect-desktop/error",
-    "product/account/connect-desktop/opened",
+  // The CLI's loopback listener answers after Allow, so the approval page
+  // draws no done state of its own for the CLI.
+  assert.deepEqual(byId.get("product/account/oauth-authorize"), [
+    "product/account/oauth-authorize/empty",
+    "product/account/oauth-authorize/loading",
+    "product/account/oauth-authorize/error",
   ]);
   assert.deepEqual(
-    byId.get("product/account/connect-desktop/session-loading"),
+    byId.get("product/account/oauth-authorize/session-loading"),
     [],
   );
+  assert.deepEqual(byId.get("product/account/oauth-authorize/desktop"), [
+    "product/account/oauth-authorize/desktop/done",
+  ]);
+  assert.deepEqual(byId.get("product/account/oauth-code"), [
+    "product/account/oauth-code/empty",
+    "product/account/oauth-code/loading",
+    "product/account/oauth-code/error",
+  ]);
   // Each window drawing of a GitHub action is its screen's fourth variant,
   // while the screen's other situations stay screens beside it.
   assert.deepEqual(byId.get("product/settings/account"), [
@@ -72,11 +81,36 @@ test("each product screen keeps its states and situations within four variants",
     byId.get("product/account/invitation-accept/open-error"),
     [],
   );
-  assert.deepEqual(byId.get("product/settings/tokens/create"), [
-    "product/settings/tokens/create/loading",
-    "product/settings/tokens/create/error",
-    "product/settings/tokens/create/reveal",
-    "product/settings/tokens/create/copy",
+  // Only a project admin makes or revokes a key, so a member's reading of
+  // the pane is its fourth variant.
+  assert.deepEqual(byId.get("product/settings/project-keys"), [
+    "product/settings/project-keys/empty",
+    "product/settings/project-keys/loading",
+    "product/settings/project-keys/error",
+    "product/settings/project-keys/member",
+  ]);
+  assert.deepEqual(byId.get("product/settings/project-keys/create"), [
+    "product/settings/project-keys/create/loading",
+    "product/settings/project-keys/create/error",
+    "product/settings/project-keys/create/reveal",
+    "product/settings/project-keys/create/copy",
+  ]);
+  assert.deepEqual(byId.get("product/settings/personal-keys/create"), [
+    "product/settings/personal-keys/create/projects",
+    "product/settings/personal-keys/create/reveal",
+  ]);
+  // The desktop app's window draws the pane with its own sign-in marked, and
+  // revoking that sign-in is a drawing of the revoke confirmation.
+  assert.deepEqual(byId.get("product/settings/signed-in-apps"), [
+    "product/settings/signed-in-apps/empty",
+    "product/settings/signed-in-apps/loading",
+    "product/settings/signed-in-apps/error",
+    "product/settings/signed-in-apps/desktop",
+  ]);
+  assert.deepEqual(byId.get("product/settings/signed-in-apps/revoke"), [
+    "product/settings/signed-in-apps/revoke/loading",
+    "product/settings/signed-in-apps/revoke/menu",
+    "product/settings/signed-in-apps/revoke/current",
   ]);
   assert.deepEqual(byId.get("product/settings/workspace/slug-recovery"), [
     "product/settings/workspace/slug-recovery/error",

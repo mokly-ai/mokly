@@ -81,7 +81,7 @@ test("static documents carry the React Native Web atomic stylesheet", () => {
 
 test("static documents keep the theme boundary inside the wrapper and emit Firna CSS first", () => {
   for (const [path, viewport, scheme, palette] of [
-    ["product/settings/tokens", "desktop", "light", undefined],
+    ["product/settings/project-keys", "desktop", "light", undefined],
     ["product/viewer/standalone", "mobile", "dark", undefined],
     ["design/tokens", "mobile", "dark", undefined],
     [
@@ -146,7 +146,7 @@ test("product documents include the Folio area stylesheets", () => {
 });
 
 test("settings documents reuse the same product stylesheets", () => {
-  const path = "product/settings/tokens";
+  const path = "product/settings/project-keys";
   const { head, body } = generated(path, "desktop");
   assert.ok(
     head.includes(

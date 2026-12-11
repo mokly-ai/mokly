@@ -3,7 +3,9 @@
  * and in every view the catalogue draws them, as the application does. A
  * protocol doc names each glyph: `product-mockups-account-desktop.md` for the
  * desktop app's sign-in actions and the GitHub and billing actions of its
- * window, and `product-mockups-viewer.md` for Set up publishing.
+ * window, and `product-mockups-viewer.md` for Set up publishing. The desktop
+ * app's Allow and Cancel on the approval page open the app, so they carry
+ * the glyph too, while the CLI's go to its own listener and carry none.
  */
 
 import assert from "node:assert/strict";
@@ -24,11 +26,7 @@ const outbound = {
     "product/account/sign-in/desktop/waiting",
     "product/account/sign-up/desktop/waiting",
   ],
-  "Open Mokly": [
-    "product/account/connect-desktop",
-    "product/account/connect-desktop/opened",
-    "product/account/connect-desktop/session-loading",
-  ],
+  "Open Mokly": ["product/account/oauth-authorize/desktop/done"],
   "Set up publishing": [
     "product/viewer/share/empty",
     "product/viewer/standalone/empty",
@@ -102,4 +100,23 @@ test("in the desktop app's window each GitHub and Stripe action trades its own g
         label + " on " + page,
       );
   }
+});
+
+test("the desktop app's Allow and Cancel leave the browser, and the CLI's do not", () => {
+  const none = everyView.map((view) => view.replace("external", "none"));
+  const approval = {
+    "product/account/oauth-authorize": none,
+    "product/account/oauth-authorize/desktop": everyView,
+    "product/account/oauth-authorize/session-loading": none,
+  };
+  assert.deepEqual(drawnGlyphs("Allow"), approval);
+  // Other surfaces draw a Cancel of their own, so only the approval pages'
+  // drawings of it are read here.
+  const cancel = drawnGlyphs("Cancel");
+  assert.deepEqual(
+    Object.fromEntries(
+      Object.keys(approval).map((page) => [page, cancel[page]]),
+    ),
+    approval,
+  );
 });

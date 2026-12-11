@@ -41,31 +41,31 @@ This is the screen authoring guide for the [Mockup catalogue](./README.md).
 5. Build, check, test, typecheck and lint, then open every changed generated
    page from disk and every changed flow through Serve.
 
-The entry shape, from `src/entries/product/settings/tokens/index.mockup.tsx`,
-shortened to its first variant:
+The entry shape, from `src/entries/product/settings/project-keys/index.mockup.tsx`,
+shortened to its first variant and with its descriptions shortened:
 
 ```tsx
 import { defineScreen } from "@mokly/mokly";
 
 import {
-  SettingsTokensEmptyScreen,
-  SettingsTokensErrorScreen,
-  SettingsTokensLoadingScreen,
-  SettingsTokensScreen,
-} from "../../../../screens/product/settings/tokens-pane";
+  SettingsProjectKeysEmptyScreen,
+  SettingsProjectKeysErrorScreen,
+  SettingsProjectKeysLoadingScreen,
+  SettingsProjectKeysScreen,
+} from "../../../../screens/product/settings/project-keys-pane";
 
 /** The named screen component that each state draws. */
 const screens = {
-  default: SettingsTokensScreen,
-  empty: SettingsTokensEmptyScreen,
-  loading: SettingsTokensLoadingScreen,
-  error: SettingsTokensErrorScreen,
+  default: SettingsProjectKeysScreen,
+  empty: SettingsProjectKeysEmptyScreen,
+  loading: SettingsProjectKeysLoadingScreen,
+  error: SettingsProjectKeysErrorScreen,
 };
 
 export default defineScreen({
-  title: "Publishing tokens",
+  title: "Project API keys",
   description:
-    "Publishing tokens — default scenario. Static controls depict the documented action; no live writes occur.",
+    "Project API keys — the keys that act for this project. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/settings-dialog.md",
@@ -85,9 +85,9 @@ export default defineScreen({
   variants: [
     {
       slug: "empty",
-      title: "Publishing tokens · Empty",
+      title: "Project API keys · Empty",
       description:
-        "Publishing tokens — empty scenario. Static controls depict the documented action; no live writes occur.",
+        "Project API keys — a project with no key: one line and Create key. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "settings", "empty"],
       props: { state: "empty" },
     },

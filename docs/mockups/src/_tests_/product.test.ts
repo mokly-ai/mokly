@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { exampleToken } from "../fixtures/product-states";
+import { exampleCode, exampleKey } from "../fixtures/api-keys";
 
 import { catalogueEntries } from "./catalogue-index";
 import { screenFile } from "./catalogue-paths";
@@ -87,7 +87,7 @@ test("every standard product screen owns canonical, empty, loading and error sta
   );
 });
 
-test("all 299 inventory pages render both widths and schemes with their stable identity", () => {
+test("all 323 inventory pages render both widths and schemes with their stable identity", () => {
   let rendered = 0;
   for (const { path: id, state } of inventoryPages())
     for (const view of ["mobile", "desktop"] as const)
@@ -103,14 +103,23 @@ test("all 299 inventory pages render both widths and schemes with their stable i
         if ((state === "loading" || state === "pending") && !repeats)
           assert.ok(html.includes('aria-busy="true"'), id);
         assert.equal(
-          html.includes(exampleToken),
-          id === "product/settings/tokens/create/reveal" ||
-            id === "product/settings/tokens/create/copy",
+          html.includes(exampleKey),
+          id === "product/settings/project-keys/create/reveal" ||
+            id === "product/settings/project-keys/create/copy" ||
+            id === "product/settings/personal-keys/create/reveal",
           id + " secret boundary",
+        );
+        // The one-use code shows only where the code page holds one: never
+        // on the approval page that issued it.
+        assert.equal(
+          html.includes(exampleCode),
+          id.startsWith("product/account/oauth-code") &&
+            id !== "product/account/oauth-code/empty",
+          id + " code boundary",
         );
         rendered += 1;
       }
-  assert.equal(rendered / 4, 299);
+  assert.equal(rendered / 4, 323);
 });
 
 test("a state child that repeats its canonical drawing says why", () => {

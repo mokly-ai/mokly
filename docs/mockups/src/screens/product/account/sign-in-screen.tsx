@@ -90,12 +90,12 @@ export function SignInMacAppScreen(_props: { viewport: Viewport }) {
   );
 }
 
-/** The desktop app's window: one action that opens the connect page. */
+/** The desktop app's window: one action that opens the approval page. */
 export function SignInDesktopScreen(_props: { viewport: Viewport }) {
   return <DesktopEntryPage mode="sign-in" state="default" />;
 }
 
-/** The same window while the connect page is open in the browser. */
+/** The same window while the approval page is open in the browser. */
 export function SignInDesktopWaitingScreen(_props: { viewport: Viewport }) {
   return <DesktopEntryPage mode="sign-in" state="waiting" />;
 }

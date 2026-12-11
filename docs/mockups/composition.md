@@ -99,9 +99,12 @@ The install step's and the GitHub accounts pane's single drawings are declared
 siblings the same way, so that the desktop app's window drawing of each, like
 the account pane's, is that screen's fourth variant, `desktop`: its GitHub
 action keeps its label, carries the external glyph and opens the same page on
-the web. The connect page, `product/account/connect-desktop`, is a standard
-screen whose fourth variant, `opened`, draws the page once **Open Mokly** has
-handed the grant to the app.
+the web. The approval page, `product/account/oauth-authorize`, is a standard
+screen with no done state for the CLI, because the CLI's loopback listener
+answers after **Allow** or **Cancel** with a page of its own. Its session wait
+and its drawing for the desktop app, `desktop`, with its `done` variant, are
+screens beside it. The code page, `product/account/oauth-code`, repeats its
+canonical drawing for Loading, because the code arrives in its address.
 `product/viewer/pull-request` owns its folder the same way, with the closed,
 fork and Team pull request cards beside it. The refused publishing card is a screen
 beside `product/viewer/standalone/publish`, which already holds four variants;
@@ -109,8 +112,8 @@ it and the build card compose one control-with-guide fragment,
 `src/screens/product/viewer/control-guide.tsx`. A confirmation or
 reveal a settings pane opens over itself is drawn the same way:
 `product/settings/project/visibility` carries both role-specific free-plan refusals as
-variants, `product/settings/tokens/create` carries naming a token through to
-`product/settings/tokens/create/copy`, `product/settings/tokens/revoke` carries the row menu, and
+variants, `product/settings/project-keys/create` carries naming a key through to
+`product/settings/project-keys/create/copy`, `product/settings/project-keys/revoke` carries the row menu, and
 `product/settings/members/remove` and `product/settings/github/remove` carry
 losing access. Recovery repeats its canonical
 drawing for Empty, Loading and Error because an unmatched route reads no
@@ -120,12 +123,16 @@ product data. `src/_tests_/product-situations.ts` declares every one of them,
 the count live there and in no prose. Each source module default-exports one
 screen, whose one render draws a named screen component. A screen with
 variants selects each state's component from the `state` prop that the
-variant sets. The three product flows
+variant sets. The five product flows
 reuse these owning screens. Onboarding includes the sign-in email and ends on
 the new project's viewer while its default branch's first build runs. The
 invitation flow starts at the members pane and includes the invitation email,
-sign-in and acceptance handoff. Fixture lifecycle snapshots and the
-nonfunctional token example are documented in
+sign-in and acceptance handoff. The desktop sign-in flow goes from the
+window's entry through the approval page for the desktop app to the window's
+landing. The CLI sign-in flow goes from the commands of a project that
+publishes with the CLI to the approval page, and ends at the code page for a
+CLI on another computer. Fixture
+lifecycle snapshots and the nonfunctional key example are documented in
 [Fixtures](./src/fixtures/README.md).
 
 The shared sign-in callback is the deliberate exception to the four-state
@@ -161,7 +168,11 @@ title names the operation. Their reader started the flow signed in, so their
 header names the reader.
 `src/_tests_/callback.test.ts` holds the landings' checks, and
 `src/_tests_/desktop-sign-in.test.ts` those of the desktop app's sign-in: the
-window's entry, the connect page and where the window's landing leads.
+window's entry, the approval page for the desktop app and where the window's
+landing leads. `src/_tests_/oauth-authorize.test.ts` holds those of the
+approval page for the CLI and of the code page, and
+`src/_tests_/api-keys.test.ts` those of the two API key panes and the
+Signed-in apps pane.
 
 `design/settings-dialog`, `design/settings-layer` and `design/panel` are the
 registered overlay frames: the desktop rail-and-pane settings dialog, the mobile
@@ -251,8 +262,9 @@ The design captures and before/after sheets live in
 `.context/mockups-smoke/contact-sheets/firna-adoption/`.
 
 `textarea`, `segmented`, `switch`, `options-list`, `selector`,
-`responsive-menu`, `content-list`, `skeleton` and `table` wrap public Firna
-exports. `selector` is the closed `DropdownSelector` a reader opens, with
+`multi-select`, `responsive-menu`, `content-list`, `skeleton` and `table` wrap
+public Firna exports. `multi-select` is the `ComboboxMultiSelect` a reader
+picks several choices with, each chosen value a chip. `selector` is the closed `DropdownSelector` a reader opens, with
 chosen, placeholder, disabled and waiting variants at the input's viewport
 density, and it takes its choices flat or in titled sections; `options-list`
 is the surface it opens. `skeleton` draws the placeholder forms of a wait as

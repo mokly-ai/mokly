@@ -4,7 +4,7 @@ import { productRun, productSchemes, productViewports } from "./product-runs";
 import { settingsDocumentViolations } from "./settings-document-policy";
 
 /**
- * A token row's actions behind its three-dot trigger: the popover on desktop,
+ * A key row's actions behind its three-dot trigger: the popover on desktop,
  * the sheet on mobile and the revoke confirmation, and the settings overlay
  * policy's rejection of a damaged row menu.
  */
@@ -14,8 +14,7 @@ for (const viewport of productViewports)
     const { url, label, size } = productRun(viewport, scheme);
 
     test(
-      "a token row keeps its own actions behind one three-dot trigger: " +
-        label,
+      "a key row keeps its own actions behind one three-dot trigger: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
         // The mobile sheet leaves the layer beneath it hidden from assistive
@@ -25,13 +24,13 @@ for (const viewport of productViewports)
           exact: true,
           includeHidden: viewport === "mobile",
         });
-        await page.goto(url("product/settings/tokens"));
+        await page.goto(url("product/settings/project-keys"));
         await expect(trigger).toBeVisible();
         await expect(trigger).toHaveAttribute("aria-haspopup", "menu");
         await expect(trigger).toHaveAttribute("aria-expanded", "false");
         await expect(trigger).toHaveText("");
         await expect(page.getByRole("menu")).toHaveCount(0);
-        await page.goto(url("product/settings/tokens/revoke/menu"));
+        await page.goto(url("product/settings/project-keys/revoke/menu"));
         await expect(trigger).toHaveAttribute("aria-expanded", "true");
         const menu = page.getByRole("menu", {
           name: "Actions for GitHub Actions",
@@ -68,14 +67,14 @@ for (const viewport of productViewports)
           expect(Math.round(sheet.width)).toBe(size.width);
         }
         expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
-        await page.goto(url("product/settings/tokens/revoke"));
+        await page.goto(url("product/settings/project-keys/revoke"));
         await expect(
           page.getByText("Revoke GitHub Actions?", { exact: true }),
         ).toBeVisible();
         await expect(
-          page.getByRole("button", { name: "Revoke token", exact: true }),
+          page.getByRole("button", { name: "Revoke key", exact: true }),
         ).toBeEnabled();
-        await page.goto(url("product/settings/tokens/revoke/loading"));
+        await page.goto(url("product/settings/project-keys/revoke/loading"));
         // The working control refuses a second press through its busy state
         // and keeps focus, as Write in progress in `folio-chrome.md` defines.
         await expect(
@@ -89,7 +88,7 @@ for (const viewport of productViewports)
       "the settings overlay policy rejects a damaged row menu: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("product/settings/tokens/revoke/menu"));
+        await page.goto(url("product/settings/project-keys/revoke/menu"));
         // Each damage finds the open menu by its name: the popover in its row
         // on desktop, and the sheet in the modal layer on mobile.
         const damaged = async (damage: () => void) => {

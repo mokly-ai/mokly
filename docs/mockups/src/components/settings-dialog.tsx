@@ -60,7 +60,7 @@ export const settingsDialogInput = componentInput({
               <span className="fo-group-label">Project</span>
               <div className="fo-nav">
                 <span className="fo-nav-item">
-                  <span className="fo-nav-label">Publishing tokens</span>
+                  <span className="fo-nav-label">Project API keys</span>
                 </span>
               </div>
             </div>

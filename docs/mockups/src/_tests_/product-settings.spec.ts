@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-import { exampleToken } from "../fixtures/product-states";
+import { exampleKey, projectKeys } from "../fixtures/api-keys";
 
 import { productRun, productSchemes, productViewports } from "./product-runs";
 import { settingsDocumentViolations } from "./settings-document-policy";
 
 /**
  * The settings dialog over its blank stage, the one heading of each pane, the
- * confirmations over a pane with the token secret shown once, and the members
- * pane. The token row's menu is checked in `product-row-menu.spec.ts`.
+ * confirmations over a pane with a key's secret shown once, and the members
+ * pane. A key row's menu is checked in `product-row-menu.spec.ts`.
  */
 
 for (const viewport of productViewports)
@@ -33,11 +33,11 @@ for (const viewport of productViewports)
           await expect(stage.locator("a, button, main, h1")).toHaveCount(0);
           await page
             .getByRole("navigation", { name: "Settings sections" })
-            .getByRole("link", { name: "Publishing tokens", exact: true })
+            .getByRole("link", { name: "Project API keys", exact: true })
             .click();
           await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
             "data-mkc-screen",
-            "product/settings/tokens",
+            "product/settings/project-keys",
           );
         } else {
           await expect(page.locator("[role=dialog]")).toHaveCount(0);
@@ -51,12 +51,12 @@ for (const viewport of productViewports)
           );
           await page
             .locator(".content-list-row")
-            .filter({ hasText: "Publishing tokens" })
+            .filter({ hasText: "Project API keys" })
             .getByRole("link")
             .click();
           await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
             "data-mkc-screen",
-            "product/settings/tokens",
+            "product/settings/project-keys",
           );
         }
       },
@@ -69,12 +69,14 @@ for (const viewport of productViewports)
         for (const [pane, heading] of [
           ["sections", "Settings"],
           ["account", "Account"],
+          ["personal-keys", "Personal API keys"],
+          ["signed-in-apps", "Signed-in apps"],
           ["workspace", "Workspace"],
           ["github", "GitHub accounts"],
           ["members", "Members"],
           ["billing", "Billing"],
           ["project", "Project"],
-          ["tokens", "Publishing tokens"],
+          ["project-keys", "Project API keys"],
           ["access", "Access"],
           ["danger", "Delete project"],
         ] as const) {
@@ -118,23 +120,28 @@ for (const viewport of productViewports)
         await expect(page.locator("[role=dialog]")).toHaveCount(frames + 1);
         expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
         // The list itself never holds the secret; only the modal that made it.
-        await page.goto(url("product/settings/tokens"));
+        await page.goto(url("product/settings/project-keys"));
         await expect(
-          page.getByText("mkc_2600…", { exact: true }),
+          page.getByText(projectKeys[0].prefix, { exact: true }),
         ).toBeVisible();
-        for (const state of ["", "empty", "loading", "error"]) {
-          await page.goto(
-            url("product/settings/tokens" + (state ? "/" + state : "")),
+        for (const pane of ["project-keys", "personal-keys"])
+          for (const state of ["", "empty", "loading", "error"]) {
+            await page.goto(
+              url("product/settings/" + pane + (state ? "/" + state : "")),
+            );
+            await expect(
+              page.getByText(exampleKey, { exact: true }),
+            ).toHaveCount(0);
+          }
+        for (const path of [
+          "project-keys/create/reveal",
+          "project-keys/create/copy",
+          "personal-keys/create/reveal",
+        ]) {
+          await page.goto(url("product/settings/" + path));
+          await expect(page.getByText(exampleKey, { exact: true })).toHaveCount(
+            1,
           );
-          await expect(
-            page.getByText(exampleToken, { exact: true }),
-          ).toHaveCount(0);
-        }
-        for (const state of ["reveal", "copy"]) {
-          await page.goto(url("product/settings/tokens/create/" + state));
-          await expect(
-            page.getByText(exampleToken, { exact: true }),
-          ).toHaveCount(1);
           expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
         }
       },

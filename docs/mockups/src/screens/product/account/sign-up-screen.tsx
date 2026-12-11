@@ -36,12 +36,12 @@ export function SignUpAddressRefusedScreen(_props: { viewport: Viewport }) {
   return <EntryPage mode="sign-up" situation="address-refused" />;
 }
 
-/** The desktop app's window: one action that opens the connect page. */
+/** The desktop app's window: one action that opens the approval page. */
 export function SignUpDesktopScreen(_props: { viewport: Viewport }) {
   return <DesktopEntryPage mode="sign-up" state="default" />;
 }
 
-/** The same window while the connect page is open in the browser. */
+/** The same window while the approval page is open in the browser. */
 export function SignUpDesktopWaitingScreen(_props: { viewport: Viewport }) {
   return <DesktopEntryPage mode="sign-up" state="waiting" />;
 }

@@ -1,0 +1,114 @@
+/**
+ * The scopes a Mokly credential holds, the areas of the product they read and
+ * change, and the words a person reads for them. The approval page, the API
+ * key panes and the signed-in apps pane say what a credential holds area by
+ * area in these words, never by the scope names.
+ */
+
+/** Every scope, in the order of the scope list. */
+export const scopes = [
+  "account:read",
+  "account:write",
+  "workspaces:read",
+  "workspaces:write",
+  "members:read",
+  "members:write",
+  "projects:read",
+  "projects:write",
+  "publications:read",
+  "publish",
+  "builds:read",
+  "builds:write",
+  "reviews:read",
+  "reviews:write",
+  "github:read",
+  "github:write",
+  "billing:read",
+  "billing:write",
+  "keys:read",
+  "keys:write",
+] as const;
+
+export type Scope = (typeof scopes)[number];
+
+/**
+ * One area of the product: the scope that reads it and the scope that changes
+ * it. Publishing is the one change of publications, so holding it reads as
+ * publishing rather than writing.
+ */
+export type Area = { label: string; read: Scope; write: Scope };
+
+/** Every area, in the order of the scope list. */
+export const areas = [
+  { label: "Account", read: "account:read", write: "account:write" },
+  { label: "Workspaces", read: "workspaces:read", write: "workspaces:write" },
+  { label: "Members", read: "members:read", write: "members:write" },
+  { label: "Projects", read: "projects:read", write: "projects:write" },
+  { label: "Publications", read: "publications:read", write: "publish" },
+  { label: "Builds", read: "builds:read", write: "builds:write" },
+  { label: "Reviews", read: "reviews:read", write: "reviews:write" },
+  { label: "GitHub", read: "github:read", write: "github:write" },
+  { label: "Billing", read: "billing:read", write: "billing:write" },
+  { label: "API keys", read: "keys:read", write: "keys:write" },
+] as const satisfies readonly Area[];
+
+/** What a credential may do in one area. */
+export type Level = "none" | "read" | "write" | "both";
+
+/** The level that a set of scopes gives one area. */
+export function levelOf(area: Area, held: readonly Scope[]): Level {
+  const reads = held.includes(area.read);
+  const writes = held.includes(area.write);
+  return reads && writes ? "both" : reads ? "read" : writes ? "write" : "none";
+}
+
+/** The words of one level of one area, as a choice and in a summary. */
+export function levelWords(area: Area, level: Level): string {
+  const publishes = area.write === "publish";
+  switch (level) {
+    case "none":
+      return "No access";
+    case "read":
+      return "Read";
+    case "write":
+      return publishes ? "Publish" : "Write";
+    case "both":
+      return publishes ? "Read and publish" : "Read and write";
+  }
+}
+
+/**
+ * The levels a creator chooses from for one area, within the scopes the key
+ * may hold. A change without reading is offered only as publishing, the one
+ * change that a key for CI holds alone.
+ */
+export function levelChoices(area: Area, allowed: readonly Scope[]): Level[] {
+  const reads = allowed.includes(area.read);
+  const writes = allowed.includes(area.write);
+  return [
+    "none",
+    ...(reads ? (["read"] as const) : []),
+    ...(writes && area.write === "publish" ? (["write"] as const) : []),
+    ...(reads && writes ? (["both"] as const) : []),
+  ];
+}
+
+/** What a credential that holds every scope may do. */
+export const everything = "Everything you can do in Mokly";
+
+/**
+ * What a credential holds: one line for each area it reaches, in the words of
+ * its level, or one line for a credential that holds every scope.
+ */
+export function accessLines(
+  held: readonly Scope[],
+  within: readonly Area[] = areas,
+): string[] {
+  if (scopes.every((scope) => held.includes(scope))) return [everything];
+  return within.flatMap((area) => {
+    const level = levelOf(area, held);
+    return level === "none"
+      ? []
+      : [area.label + ": " + levelWords(area, level).toLowerCase()];
+  });
+}

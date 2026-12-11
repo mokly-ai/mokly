@@ -1,4 +1,5 @@
 import { Button } from "../entries/design/button.mockup";
+import { copyRefused } from "../fixtures/api-keys";
 import { causes, failureReference } from "../fixtures/product-states";
 
 import { ErrorReference } from "./error-reference";
@@ -98,12 +99,12 @@ export const writeFailureInput = componentInput({
     {
       slug: "unreferenced",
       title: "Raised in the browser",
-      props: { cause: causes.clipboard },
+      props: { cause: copyRefused.key },
       slots: {
         control: (
           <Button
             moklyInstance="write-failure-unreferenced"
-            label="Copy token"
+            label="Copy key"
             tone="primary"
             size="md"
           />

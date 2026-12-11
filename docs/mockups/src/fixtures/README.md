@@ -157,11 +157,6 @@ generator emits; only the content differs.
   failure raised in the browser carries no reference at all.
 - The access pane shows inherited workspace rights and an explicit project
   grant. A grant cannot reduce inherited rights.
-- `mkc_example_not_a_credential` is a deliberately nonfunctional example,
-  revealed only by the tokens pane's reveal: the reveal variant and the
-  copy-refused variant, where the secret has to stay on screen because the
-  browser would not take it. Lists contain `mkc_2600…`
-  metadata. No empty, loading or error state reproduces the revealed value.
 - `profile` is Cal's own account, read by the account pane.
 - `billing` is what the Billing pane reads: the catalogue's seat prices, the
   seats this workspace uses and the dates a subscription reports. The
@@ -192,3 +187,37 @@ Live controls consume API permissions and counts; these fixtures stay here.
 The comment and approval fixtures were removed in Milestone 11C with their
 screens and return with the deferred review phase; their sources remain at
 commit `4948fe2`.
+
+`scopes.ts` holds every scope a credential can hold, in the order of the scope
+list, and the ten areas that group them: each area's read scope and its write
+scope, which for publications is `publish`. `levelChoices` gives the levels a
+create form offers for one area within what that kind of key may hold, and
+`accessLines` says what a credential holds, one line for each area it
+reaches, or `everything` for a credential that holds every scope.
+
+`api-keys.ts` supplies the API key panes, the signed-in apps pane and the OAuth
+pages:
+
+- `projectKeys` are Mokly Cloud's keys. The first, GitHub Actions, came from
+  the project's publishing token, so it holds `publish` alone and never
+  expires. `personalKeys` are Cal's own: one for every project, and one
+  limited to Mokly Site. `newKeyNames` are the names the create drawings type.
+- `projectKeyScopes`, `personalKeyScopes` and `cliScopes` are what a project
+  key may hold, what a personal key may hold and what the Mokly CLI asks for
+  by default.
+- `logins` are Cal's signed-in apps: the Mokly CLI and the Mokly app on his
+  laptop, and the Mokly CLI on a server that signed in with a pasted code.
+  The Mokly app's sign-in is `current`, which the API answers when the app
+  asks with its token, so the window's drawing marks it. `devices` are the
+  device labels the clients send, each the computer's name, which name a row
+  and prove nothing.
+- `exampleKey`, `mkc_example_not_a_credential`, is a deliberately
+  nonfunctional example, revealed only by the key panes' reveals: the project
+  key's reveal and copy-refused variants and the personal key's reveal. Lists
+  show only a prefix, such as `mkc_2600…`. No empty, loading or error state
+  reproduces the revealed value. `exampleCode` is the nonfunctional sign-in
+  code that only the code page holds.
+- `copyRefused` holds what a copy the browser refused says beside its control,
+  for a key and for a code. It joins `causes` in `product-states.ts` when the
+  application first writes it, because every sentence there is the
+  application's own.

@@ -11,7 +11,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { githubAccounts, sample, token, workspace } from "../fixtures/product";
+import { logins, personalKeys, projectKeys } from "../fixtures/api-keys";
+import { githubAccounts, sample, workspace } from "../fixtures/product";
 import { billing, membership } from "../fixtures/product-states";
 
 import type { Viewport } from "./catalogue-paths";
@@ -110,14 +111,35 @@ const waits = [
     hidden: [billing.plan, billing.total, billing.renews, "Manage billing"],
   },
   {
-    wait: "product/settings/tokens/loading",
-    heard: ["Loading publishing tokens…", "screen-reader-only"],
+    wait: "product/settings/project-keys/loading",
+    heard: ["Loading project API keys…", "screen-reader-only"],
     headings: [""],
     rows: 1,
     disabled: [],
-    placeholders: 3,
+    // Only a list with a key shows Create key, and the row's menu is its own.
+    placeholders: 2,
     fields: 0,
-    hidden: [token.name, token.prefix, "Active", "Create token"],
+    hidden: [projectKeys[0].name, projectKeys[0].prefix, "Create key"],
+  },
+  {
+    wait: "product/settings/personal-keys/loading",
+    heard: ["Loading personal API keys…", "screen-reader-only"],
+    headings: [""],
+    rows: 1,
+    disabled: [],
+    placeholders: 2,
+    fields: 0,
+    hidden: [personalKeys[0].name, personalKeys[0].prefix, "Create key"],
+  },
+  {
+    wait: "product/settings/signed-in-apps/loading",
+    heard: ["Loading signed-in apps…", "screen-reader-only"],
+    headings: [],
+    rows: 1,
+    disabled: [],
+    placeholders: 1,
+    fields: 0,
+    hidden: [logins[0].client, logins[0].device, logins[0].used],
   },
   {
     wait: "product/settings/access/loading",

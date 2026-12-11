@@ -1469,92 +1469,92 @@
   },
   {
     "oldId": "settings-tokens",
-    "path": "product/settings/tokens",
+    "path": "product/settings/project-keys",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/product/settings/project-keys/index.mockup.tsx"
   },
   {
     "oldId": "settings-tokens-empty",
-    "path": "product/settings/tokens/empty",
+    "path": "product/settings/project-keys/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/index.mockup.tsx",
-    "parent": "product/settings/tokens",
+    "module": "docs/mockups/src/entries/product/settings/project-keys/index.mockup.tsx",
+    "parent": "product/settings/project-keys",
     "slug": "empty"
   },
   {
     "oldId": "settings-tokens-loading",
-    "path": "product/settings/tokens/loading",
+    "path": "product/settings/project-keys/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/index.mockup.tsx",
-    "parent": "product/settings/tokens",
+    "module": "docs/mockups/src/entries/product/settings/project-keys/index.mockup.tsx",
+    "parent": "product/settings/project-keys",
     "slug": "loading"
   },
   {
     "oldId": "settings-tokens-error",
-    "path": "product/settings/tokens/error",
+    "path": "product/settings/project-keys/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/index.mockup.tsx",
-    "parent": "product/settings/tokens",
+    "module": "docs/mockups/src/entries/product/settings/project-keys/index.mockup.tsx",
+    "parent": "product/settings/project-keys",
     "slug": "error"
   },
   {
     "oldId": "settings-tokens-create",
-    "path": "product/settings/tokens/create",
+    "path": "product/settings/project-keys/create",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/create.mockup.tsx"
+    "module": "docs/mockups/src/entries/product/settings/project-keys/create.mockup.tsx"
   },
   {
     "oldId": "settings-tokens-create-loading",
-    "path": "product/settings/tokens/create/loading",
+    "path": "product/settings/project-keys/create/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/create.mockup.tsx",
-    "parent": "product/settings/tokens/create",
+    "module": "docs/mockups/src/entries/product/settings/project-keys/create.mockup.tsx",
+    "parent": "product/settings/project-keys/create",
     "slug": "loading"
   },
   {
     "oldId": "settings-tokens-create-error",
-    "path": "product/settings/tokens/create/error",
+    "path": "product/settings/project-keys/create/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/create.mockup.tsx",
-    "parent": "product/settings/tokens/create",
+    "module": "docs/mockups/src/entries/product/settings/project-keys/create.mockup.tsx",
+    "parent": "product/settings/project-keys/create",
     "slug": "error"
   },
   {
     "oldId": "settings-tokens-reveal",
-    "path": "product/settings/tokens/create/reveal",
+    "path": "product/settings/project-keys/create/reveal",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/create.mockup.tsx",
-    "parent": "product/settings/tokens/create",
+    "module": "docs/mockups/src/entries/product/settings/project-keys/create.mockup.tsx",
+    "parent": "product/settings/project-keys/create",
     "slug": "reveal"
   },
   {
     "oldId": "settings-tokens-copy",
-    "path": "product/settings/tokens/create/copy",
+    "path": "product/settings/project-keys/create/copy",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/create.mockup.tsx",
-    "parent": "product/settings/tokens/create",
+    "module": "docs/mockups/src/entries/product/settings/project-keys/create.mockup.tsx",
+    "parent": "product/settings/project-keys/create",
     "slug": "copy"
   },
   {
     "oldId": "settings-tokens-revoke",
-    "path": "product/settings/tokens/revoke",
+    "path": "product/settings/project-keys/revoke",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/revoke.mockup.tsx"
+    "module": "docs/mockups/src/entries/product/settings/project-keys/revoke.mockup.tsx"
   },
   {
     "oldId": "settings-tokens-revoke-loading",
-    "path": "product/settings/tokens/revoke/loading",
+    "path": "product/settings/project-keys/revoke/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/revoke.mockup.tsx",
-    "parent": "product/settings/tokens/revoke",
+    "module": "docs/mockups/src/entries/product/settings/project-keys/revoke.mockup.tsx",
+    "parent": "product/settings/project-keys/revoke",
     "slug": "loading"
   },
   {
     "oldId": "settings-tokens-menu",
-    "path": "product/settings/tokens/revoke/menu",
+    "path": "product/settings/project-keys/revoke/menu",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/tokens/revoke.mockup.tsx",
-    "parent": "product/settings/tokens/revoke",
+    "module": "docs/mockups/src/entries/product/settings/project-keys/revoke.mockup.tsx",
+    "parent": "product/settings/project-keys/revoke",
     "slug": "menu"
   },
   {

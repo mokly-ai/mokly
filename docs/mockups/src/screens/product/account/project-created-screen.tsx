@@ -11,7 +11,7 @@ import {
 } from "../../../fixtures/product-states";
 import { site } from "../../../fixtures/site";
 import { Action, Facts, SiteLink, StateMessage } from "../page-parts";
-import { ControlPlaceholder, factPlaceholder } from "../placeholders";
+import { ControlPlaceholder, factPlaceholder, TextBar } from "../placeholders";
 
 import { AccountShell } from "./account-shell";
 
@@ -47,13 +47,38 @@ function ProjectFacts({ waits, builds }: { waits: boolean; builds: boolean }) {
 }
 
 /**
+ * The two commands that publish a project from a terminal: sign in, then
+ * publish. The CLI uses Mokly's own address unless it is given another, so
+ * neither command needs one. Only a project that publishes with the CLI shows
+ * them, so while the project is read, the box holds a bar for each line.
+ */
+function CliCommands({ waits }: { waits: boolean }) {
+  return waits ? (
+    <div className="fo-note fo-wait-lines">
+      <TextBar className="fo-note-detail" width="12em" />
+      <TextBar className="mono-value" width="11em" />
+      <TextBar className="mono-value" width="12em" />
+    </div>
+  ) : (
+    <div className="fo-note">
+      <span className="fo-note-detail">Publish from your terminal</span>
+      <code className="mono-value">npx mokly login</code>
+      <code className="mono-value">npx mokly publish</code>
+    </div>
+  );
+}
+
+/**
  * The finished project: what it publishes from, and the way into it. The route
  * resolves one project and returns a reader who cannot open it to `/dashboard`,
  * and reads the default branch's row. When creation scheduled the branch's
  * first build, Open project leads to the viewer where it runs and the CI guide
- * stays the other way; when nothing is publishing, the guide leads. While the
- * project and its branch are read, the facts wait and the branch decides which
- * controls there are, so two placeholders hold their boxes.
+ * stays the other way; when nothing is publishing, which is a project that
+ * publishes with the CLI, the two commands come first and the guide leads the
+ * controls. While the project and its branch are read, the facts wait and the
+ * branch decides whether the commands show and which controls there are, so
+ * the commands' box holds bars and two placeholders hold the controls' boxes,
+ * the layout of the project that publishes with the CLI.
  */
 function ProjectCreatedBody({ state }: { state: ScreenState }) {
   if (state === "error")
@@ -79,26 +104,32 @@ function ProjectCreatedBody({ state }: { state: ScreenState }) {
     <>
       <ProjectFacts waits={state === "loading"} builds={state !== "empty"} />
       {state === "loading" ? (
-        <div className="fo-account-actions">
-          <ControlPlaceholder />
-          <ControlPlaceholder />
-        </div>
+        <>
+          <CliCommands waits />
+          <div className="fo-account-actions">
+            <ControlPlaceholder />
+            <ControlPlaceholder />
+          </div>
+        </>
       ) : state === "empty" ? (
-        <div className="fo-account-actions">
-          <Action
-            instance="project-created-guide"
-            label="Publish from CI"
-            tone="primary"
-            icon="external"
-            block
-          />
-          <Action
-            label="Open project"
-            to="product/viewer/standalone/empty"
-            tone="secondary"
-            block
-          />
-        </div>
+        <>
+          <CliCommands waits={false} />
+          <div className="fo-account-actions">
+            <Action
+              instance="project-created-guide"
+              label="Publish from CI"
+              tone="primary"
+              icon="external"
+              block
+            />
+            <Action
+              label="Open project"
+              to="product/viewer/standalone/empty"
+              tone="secondary"
+              block
+            />
+          </div>
+        </>
       ) : (
         <div className="fo-account-actions">
           <Action

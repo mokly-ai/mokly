@@ -63,9 +63,9 @@ test("browse a settings pane on the canvas in both schemes", async ({
   await expect(desktop.locator(".fo-stage-canvas")).toBeVisible();
   await expect(desktop.locator('[role="dialog"]')).toBeVisible();
   await desktop
-    .getByRole("link", { name: "Publishing tokens", exact: true })
+    .getByRole("link", { name: "Project API keys", exact: true })
     .click();
-  await expect(page).toHaveURL(screenUrl("product/settings/tokens"));
+  await expect(page).toHaveURL(screenUrl("product/settings/project-keys"));
   expect(errors).toEqual([]);
 });
 
@@ -76,11 +76,13 @@ test("every settings pane is reachable from the dialog rail", async ({
   await page.goto(screenUrl("product/settings/account"));
   mkdirSync(screenshots, { recursive: true });
   for (const [label, pane] of [
+    ["Personal API keys", "personal-keys"],
+    ["Signed-in apps", "signed-in-apps"],
     ["Workspace", "workspace"],
     ["Members", "members"],
     ["Billing", "billing"],
     ["Project", "project"],
-    ["Publishing tokens", "tokens"],
+    ["Project API keys", "project-keys"],
     ["Access", "access"],
     ["Delete project", "danger"],
     ["Account", "account"],

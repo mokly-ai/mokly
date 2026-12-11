@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { copyRefused } from "../fixtures/api-keys";
 import {
   billing,
   causes,
@@ -141,9 +142,9 @@ const refusals: DrawnRefusal[] = [
     resting: "Continue with email",
     password: { kept: previewPassword.typed },
   },
-  // The connect page's grant request. Use another account sent nothing, but
-  // it is a link here, so it is not read back as a resting button.
-  { ...refusedSave, id: "product/account/connect-desktop/error" },
+  // The approval page's authorization request. Use another account sent
+  // nothing, but it is a link here, so it is not read back as a resting button.
+  { ...refusedSave, id: "product/account/oauth-authorize/error" },
   { ...refusedSave, id: "product/settings/account/error" },
   { ...refusedSave, id: "product/settings/danger/error" },
   { ...refusedSave, id: "product/settings/project/error" },
@@ -159,9 +160,15 @@ const refusals: DrawnRefusal[] = [
   // Raised in the browser and never sent, so there is no reference to quote
   // and no request to send again: the control keeps its own label.
   {
-    id: "product/settings/tokens/create/copy",
-    cause: causes.clipboard,
-    back: "Copy token",
+    id: "product/settings/project-keys/create/copy",
+    cause: copyRefused.key,
+    back: "Copy key",
+    reference: false,
+  },
+  {
+    id: "product/account/oauth-code/error",
+    cause: copyRefused.code,
+    back: "Copy code",
     reference: false,
   },
   // A build card's Try again refused for a pull request that closed: the same
