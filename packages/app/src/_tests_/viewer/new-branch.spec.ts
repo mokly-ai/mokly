@@ -44,7 +44,7 @@ test("New branch's + opens the dialog, whose Start from list picks the start bra
   await test.step("at the address of an agent branch's publication the pill says the publication's state, and the + stands beside it", async () => {
     // The stage shows that publication, not the live screens of the branch.
     await expect(page.getByTestId("viewer-publication")).toHaveAccessibleName(
-      /^main, Ready · [^,]+, [0-9a-f]{7}$/,
+      /^main, Ready, [0-9a-f]{7}$/,
     );
     await expect(plus).toHaveAttribute("aria-haspopup", "dialog");
   });
