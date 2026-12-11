@@ -27,8 +27,9 @@
   - **Listing helper:** `skills/plans/scripts/follow-ups.sh`, which lists the
     open items with their Kind and does not read their Action.
 - **Background:**
-  - Mokly uses the shared skills of `futex-ai/skills`, as `AGENTS.md:15-19`
-    says. When this item was added, the installed `plans` skill equalled
+  - Mokly uses the shared skills of `Firna-AI/skills`, as the intro of
+    `AGENTS.md` says. GitHub redirects the old name `futex-ai/skills` to it.
+    When this item was added, the installed `plans` skill equalled
     that repository at commit `f846559`. Later on 2026-10-30 the installed
     skills moved to commit `2bfecb3`, and then to commit `53aad7c`, which
     adds the priority score. At `53aad7c` the template still has the same

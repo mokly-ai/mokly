@@ -76,8 +76,8 @@
   - The stale-reference search of the `git-commit` skill covers removals and
     renames only. No rule of the `plans` skill makes a writer find each
     pointer into a page again when the page gains or loses lines.
-  - No test may assert the words of a protocol page, under the repository
-    rules of `AGENTS.md`.
+  - No test may assert the words of a protocol page, under the `testing`
+    skill.
   - On 2026-12-01, the protocol `grep` command of the **Location** found 801
     line pointers into protocol pages, in 291 items. On 2026-12-05 the same
     command found 1,206, in 391 items. On 2026-12-08, on the smaller
@@ -264,9 +264,10 @@
   - **I.** Do E and G in one change: section links for doc rules and symbols
     for code, in follow-up items and in the live content of plans. Effort:
     Small.
+  - **J.** Do I, and extend its rule to pointers into other follow-up items. Such a pointer names the slot and the option, or quotes the opening words, beside the line or in its place. Cost: it changes the shared item template, so the user decides. Added on 2026-12-11 from the review of the branch `calummoore/agents-fh6g`, where one change moved pointers in five items: `follow-up-text-errors-2026-12-03.md`, `follow-up-text-errors-2026-12-08.md`, `follow-up-text-errors-2026-12-09-index-types.md`, `skills-repository-name.md`, and `follow-up-line-references-drift.md`. [follow-up-text-errors-2026-12-11.md](./follow-up-text-errors-2026-12-11.md) records two more such pointers. Effort: Small.
 - **Left out:**
   - A test that resolves each line pointer: the `testing` skill gives plans
-    no test apart from the link check, the repository rules forbid a test
+    no test apart from the link check, the `testing` skill forbids a test
     that asserts the words of a protocol page, and a test cannot tell a
     moved target from a line that still exists.
   - Change nothing: the next status line moves the pointers again.

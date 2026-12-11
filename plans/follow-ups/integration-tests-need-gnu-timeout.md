@@ -36,7 +36,7 @@
     - The nonzero-exit test `system_runner_leaves_nonzero_status_checks_to_the_caller` lets its child print one line to each stream and exit with code 7. It also waits 5 seconds, at line 87.
     - The late-child test `system_runner_kills_a_late_child_and_keeps_its_output` lets its child print one line to each stream and sleep 10 seconds, at line 44. Its 1-second limit at line 106 must expire.
     - The late-child test then checks the lines that the child printed before the limit. So the child must start and print within 1 second.
-    - The `deterministic-tests` skill requires at least 10 seconds for an expected-state wait. A limit that a test expects to expire can stay short, when the test asserts no elapsed time.
+    - The `testing` skill's `references/deterministic-tests.md` requires at least 10 seconds for an expected-state wait. A limit that a test expects to expire can stay short, when the test asserts no elapsed time.
     - The short limit of the late-child test is therefore allowed by itself. The concern is the start and the output that the test requires before the limit.
     - Impact: on a slow or loaded machine, these tests can fail although the runner is correct. Such a failure looks like a runner defect.
     - **A.** Raise the limits of the drain and nonzero-exit tests from 5 to 10 seconds. A passing run takes the same time. The late-child test keeps its 1-second limit. Effort: Small.

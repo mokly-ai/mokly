@@ -46,7 +46,7 @@
   - **D.** Generate the counts at the five places from the shard file, the delivery modes of `.github/workflows/ci.yml`, and `xtask/src/remote/plan.rs`, and add a drift check of the generated text to the gate. The docs keep the numbers. This adds a generator and a new check, and a new check needs the user. Effort: Medium.
 - **Left out:**
   - Deleting the item alone. The copies would stay with no record.
-  - A test that compares the doc words with the shard file. The repository rules let no test assert the words of a protocol page, and D is the drift check that the `testing` skill allows.
+  - A test that compares the doc words with the shard file. The `testing` skill gives a protocol page no test, and D is the drift check that the `testing` skill allows.
 - **Wider fix:** None. The `documentation` skill already says that each fact lives in one place and that other docs link to it. C applies that rule here.
 - **Previous examples:**
   - The review of pull request #547 found "12 now" in the Testbox doc while the totals gave 17.

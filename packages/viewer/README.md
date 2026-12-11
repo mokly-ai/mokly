@@ -233,24 +233,25 @@ requires authentication.
 
 ## Responsibilities
 
-`@mokly/viewer` owns the readers of the catalogue index, the entry detail
-files, and the element maps, with their version gates, and the decoder of a
-detail file. It also owns the delivery fences of each file, the shell state,
-and the browser entry. It manages selection, navigation, comparison,
-inspection, instance and element matching, and preview frames.
-`@mokly/ui` owns every element and every style rule of the Browse shell.
-`@mokly/frame` owns the frame adapter types, the built-in frame adapters and
-their shared event core, and the frame probe script that runs inside published
-pages. The viewer re-exports the public adapters and frame types.
-`@mokly/model` owns the path and link
-grammar, the current document paths, the route and the id grammar of temporary
-renders, the directory names, the element map rules that the frame probe also
-checks, and the generated types of the Rust model crate.
-The viewer imports them from that package, and `@mokly/viewer/data` re-exports
-the ones that it lists. The viewer's containers read the shell state and
-render the package components with props and callbacks, so the viewer renders
-no element of its own. The containers reach measured and focused
-elements through package refs. A root context shares those refs across the shell.
+`@mokly/viewer` owns the readers of the catalogue index, the entry detail files,
+and the element maps, with their version gates, and the decoder of a detail file.
+It also owns the delivery fences of each file, the shell state, and the browser
+entry. It manages selection, navigation, comparison, inspection, instance and
+element matching, and preview frames. `@mokly/ui` owns every element and every
+style rule of the Browse shell. `@mokly/frame` owns the frame adapter types, the
+built-in frame adapters and their shared event core, and the frame probe script
+that runs inside published pages. The viewer re-exports the public adapters and
+frame types. `@mokly/model` owns the path and link grammar, the current document
+paths, the route and the id grammar of temporary renders, the directory names,
+the element map rules that the frame probe also checks, and the generated types
+of the Rust model crate. The viewer imports them from that package, and
+`@mokly/viewer/data` re-exports the ones that it lists. The viewer's containers
+read the store, the contexts, and the frames, and render package components with
+props and callbacks. A container never passes the store down. A lint keeps
+intrinsic JSX elements out of `src/`, as the [shell README](./src/shell/README.md)
+says, so the viewer renders only package components, fragments, providers, and
+portals. The containers reach measured and focused elements
+through package refs. A root context shares those refs across the shell.
 Comparison and appearance state reach package components through props.
 The viewer makes no analytics or discovery requests and reads no cookies.
 Consumer code never enters the browser through the viewer.

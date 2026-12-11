@@ -3784,7 +3784,7 @@ Cal can reverse each one.
   differs from the saved limit, and the field owns a `validation-failed`
   refusal, as the other settings forms do. A value that the app's resource
   hook stores with `set` now ends each read in flight, so the saved pool stays
-  on screen. Reason: option B of `plans/follow-ups/resource-set-loses-to-older-read.md`,
+  on screen. Reason: option B of [`plans/follow-ups/resource-set-loses-to-older-read.md`](https://github.com/mokly-ai/mokly/blob/416dbb94c62291c9772605c8d73d73dc457df5a7/plans/follow-ups/resource-set-loses-to-older-read.md?plain=1#L19),
   which this branch fixes and deletes.
 - An owner can type the overage limit in the usual forms of a whole amount: a
   leading `$`, commas between groups of three digits, and a final `.00`. Other

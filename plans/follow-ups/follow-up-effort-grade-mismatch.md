@@ -117,8 +117,8 @@
     the cap of five. One pull request to the skills repository can carry both.
     Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
-    the same class as the effort fix of `viewer-credential-rule.md` there, and
-    that item adds two reverse links here.
+    the same class, mismatches between the effort grade and the recommended
+    option. That item adds two reverse links here.
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
     the same class, a wrong grade on the first line, and the same template and
     script. Its option C changes the **Action** placeholder of the template,

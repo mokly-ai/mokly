@@ -41,7 +41,7 @@
   - A date and no decider: the date adds history, and only the decider tells an agent that a person made the choice. B or C is better on every point.
   - A separate history page for the dates: it gives the dated record a second home, which the rule forbids.
   - A link from the page to the plan or the follow-up item in place of the date: a plan is deleted when its work merges, and the branch that applies an item deletes the item, so the link breaks.
-  - A repository check of the chosen shape: a new check is a gate change, which needs the user, and no test asserts the words of a protocol page.
+  - A repository check of the chosen shape. A new gate check needs the user's approval. The `testing` skill's "What never gets a test" excludes protocol prose.
 - **Wider fix:** Each option. Each makes the `documentation` skill exact, which stops the class on every page.
 - **Previous examples:** `plans/follow-ups/cloud-build-pages-name-code.md`, added on 2026-12-01, found the same class in `docs/protocol/cloud/cloud-build-sandbox.md:24`. On 2026-12-04 a change of the element inspection work made that item keep the date.
 - **Related:**

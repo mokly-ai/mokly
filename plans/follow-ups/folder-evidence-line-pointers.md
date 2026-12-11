@@ -51,7 +51,7 @@
   `plans/follow-ups/capture-totals-use-extra-handoff.md:6`,
   `plans/follow-ups/default-sidecar-count.md:9`, lines 24, 221, and 246,
   `plans/follow-ups/sidecar-limit-named-core-count.md:11`, lines 21, 38, and
-  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:72` and line 73,
+  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:71` and line 72,
   `plans/follow-ups/rich-width-source-stream.md:9` and line 26,
   `plans/follow-ups/compact-payload-doubled-blocks.md:14`,
   `plans/follow-ups/core-rss-retained-free-pages.md:8`,
@@ -260,7 +260,7 @@
     branch head:
     - `default-sidecar-count.md` lines 9, 24, 221, and 246,
       `sidecar-limit-named-core-count.md` lines 11, 21, 38, and 47, and
-      `follow-up-text-errors-2026-12-03.md` line 73 cite line 77 for
+      `follow-up-text-errors-2026-12-03.md` line 72 cite line 77 for
       `Environment.cores`, which `std::thread::available_parallelism()`
       sets. Line 77 held a closing brace. The field was set at line 100 at
       that branch head. The lifeline change of 2026-12-08 moved it to
@@ -532,7 +532,7 @@
     lines 11, 12, 50, and 55 here. One branch can fix both items and read
     each of these two items once. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same pointers. Its lines 72 and 73 cite `render_runtime.rs:138-140`
+    the same pointers. Its lines 71 and 72 cite `render_runtime.rs:138-140`
     and `entry.rs:77`, which the **Location** here holds, and its option B
     also corrects those pointers. One branch can fix both.
   - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):

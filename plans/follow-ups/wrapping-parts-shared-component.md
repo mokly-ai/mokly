@@ -175,7 +175,7 @@
       stays whole, a name with a hyphen does not break at the hyphen, and a
       name wider than the line wraps inside the panel, at 312px and 284px.
     - Make `WrappingPath` of the Canvas mockups render the same component, as
-      `AGENTS.md` asks for a shared component that `@mokly/ui` provides. Its
+      `docs/protocol/mokly-design-components.md:32-36` asks for each artboard part that a package component provides. Its
       seven call sites in **Location** then draw the new parts, the
       Selection source line of the mockups included.
       Delete `.cv-path-part` and the copied chip rule at
@@ -289,6 +289,7 @@
     `docs/design/design-canvas-changes.css` and
     `docs/design/design-library/inspector/metadata-row.css`. Use the form
     that item settles. Neither item waits for the other.
+  - [design-component-rule-has-two-copies.md](./design-component-rule-has-two-copies.md): the same rule. Its option A moves the README copies of the rule that this item applies. Neither item waits for the other.
 - **Recommendation:** C. One component and one browser test then hold both
   halves of the rule for the card, the path chip, the source line, and the
   mockups.

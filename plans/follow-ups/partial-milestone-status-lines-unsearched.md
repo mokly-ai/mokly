@@ -25,7 +25,7 @@
   - **C.** Add the rule to the section "Status lines" of the shared `documentation` skill: when you narrow or remove one status line, search `docs/` and every `README.md` for each other line that links the same milestone or follow-up item, and narrow each one. Cost: it also covers the partial fix of a follow-up item, but it puts a commit rule in the skill that leaves the choice of the commit to the `plans` skill. Effort: Small.
 - **Left out:**
   - A rule for the docs brief of a delegated docs agent: B binds each commit that narrows a line, whoever wrote its brief, so B is better on every point.
-  - A test that compares status lines with the ticks of the plan: it breaks a requirement that stays, the repository rule that no test asserts the words of a protocol page, and a tick cannot tell which part of a page is built.
+  - A test that compares status lines with the ticks of the plan. The `testing` skill's "What never gets a test" excludes protocol prose and plans. A tick also cannot tell which part of a page is built.
   - A plan TODO that narrows the lines when the missing part lands: the lines stay wrong until then, so it fails the goal. The completing commit already searches for them.
 - **Wider fix:** B. It stops the class for each milestone that several branches build.
 - **Previous examples:** The case of 2026-12-09 in the **Background**. Commit `3daf0c46d` narrowed the lines of `agent-usage.md` and `model-gateway.md` under a Milestone 46 TODO that named both pages, so it was a planned narrowing, not a missed one. None found before.

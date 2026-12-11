@@ -299,8 +299,8 @@
   - A "gated" column in the Version Boundary table of
     `mokly-artifact-compatibility.md:96-107`. It adds another copy of the
     list.
-  - A test that compares the pages. The repository rules forbid a test that
-    asserts the words of a protocol page.
+  - A test that compares the pages. The `testing` skill gives a protocol page
+    no test.
   - A generated record of the index version for the app and the mockups. The
     index gate constant already is one source, and a generated file adds a
     second.

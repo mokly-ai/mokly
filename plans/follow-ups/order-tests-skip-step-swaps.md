@@ -12,7 +12,7 @@
 - **Terms:**
   - **Break check:** the step of "Prove that each test can fail" that changes the code under test to a wrong form on purpose, to see the test fail.
   - **Restart force stop:** `EmbeddedRunner::force_stop_agents_for_restart`. It kills each agent process of a runner start that stopped early, and it waits for each exit.
-  - **Shared skills repository:** `Firna-AI/skills`, which holds the agent skills, such as `testing`. The section "Shared skills" of `AGENTS.md`, at lines 44 to 63, tells agents when to read each skill. It names `deterministic-tests`, which at commit `435da4b` is the reference `skills/testing/references/deterministic-tests.md` of the `testing` skill.
+  - **Shared skills repository:** `Firna-AI/skills`, which holds the agent skills, such as `testing`. Until 2026-12-10, the section "Shared skills" of `AGENTS.md` told agents when to read each skill. It named `deterministic-tests`, which at commit `435da4b` is the reference `skills/testing/references/deterministic-tests.md` of the `testing` skill.
 - **Background:**
   - `mokly connect` runs an embedded agent runner, and it starts the runner again after each early stop.
   - `docs/protocol/mokly-connect-agents.md:43-49` states three steps in order: the `agent runner stopped` warning, the kill of each agent process of the stopped runner, and the restart delay. The delay starts only after each of these processes has exited.
@@ -42,7 +42,7 @@
   - `plans/follow-ups/removal-proof-each-requirement.md`: the same kind of cause in the same skill. A break proof covers only part of what the test must catch: one requirement of a removed test there, one pair of steps here. Its fix changes `skills/testing/references/removing-tests.md`, so one skills branch can carry both rules.
   - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: a weak link, the same supervisor code and the same ordered restart rule. Its options B and D change `supervisor.rs:156-165`. Its recommended option C changes only agent-runner, not this file. Its option B adds a step to the restart rule, so a test of the new order needs the break of option B here.
   - `plans/follow-ups/threaded-test-waits-without-exit.md`: a weak link. It also asks the user for a change to the shared `testing` skill, in `skills/testing/references/deterministic-tests.md`. It shares no file and no cause with this item. One skills branch can carry both answers.
-  - `plans/follow-ups/agents-md-names-a-retired-skill.md`, a weak link: its fix renames the `deterministic-tests` entry of `AGENTS.md`, which the **Terms** here copy with its line range.
+  - [ci-timing-names-a-removed-skill.md](./ci-timing-names-a-removed-skill.md): a weak link. It updates other references to the retired skill to point to the evidence methods of the `testing` skill. Neither item waits for the other.
   - [contract-violation-table-test.md](./contract-violation-table-test.md): the same option and a shared tool. Its option E adds a scoped `cargo-mutants` suite to the gate, which can run on the changed lines of a branch, as option D here does. One decision and one suite can serve both. Neither item waits for the other.
 - **Recommendation:** B. It puts the missing break where an author reads before a test of an order, and it adds no gate.
 - **Action:** ask the user, because B changes the shared `testing` skill, a rule in force for every repository of the owner of the skills.

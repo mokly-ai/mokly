@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from the review of pull request #705 on the branch `calummoore/process-answers-rules-references-matrix-lxlr`, the wider fix of its round 1 finding 4.
-- **Location:** The 128 Markdown files that link into `https://github.com/mokly-ai/mokly-cloud`, `plans/README.md:29-32`, and the section "Repository rules" of `AGENTS.md`.
+- **Location:** The 128 Markdown files that link into `https://github.com/mokly-ai/mokly-cloud`, and the section "Repository rules" of `AGENTS.md`.
 - **Reason:** The fix adds a writing rule, and the user chooses its home: this repository or the shared skills.
 
 - **Terms:**
@@ -12,7 +12,7 @@
   - This repository is public. Its plans, follow-up items, and runbooks keep links into the old repository as history: pull requests, commits, and permalinks to deleted files.
   - `gh repo view mokly-ai/mokly-cloud --json visibility,isArchived` gives `PRIVATE` and `true`. `docs/ops/repository-cutover.md:3` calls it "the private repository".
   - On 2026-12-04, a request without a GitHub session for a file permalink into the old repository returned HTTP 404. A reader without access to the `mokly-ai` organization cannot tell a private link from a broken one.
-  - `plans/README.md:29-32` introduces the old repository and its archived plans. It does not say that the repository is private. A reader who opens a follow-up item or a runbook directly does not see that page.
+  - Until 2026-12-10, the plan index `plans/README.md` introduced the old repository and its archived plans. It did not say that the repository is private. A user decision of 2026-12-10 deleted the index, as the `plans` skill says. `docs/ops/repository-cutover.md:3-4` still introduces the old repository. A reader who opens a follow-up item or another runbook directly does not see that page.
   - #705 marked one link. Decision 2 of `plans/loading-states-match-content.md` names "the old private `mokly-ai/mokly-cloud` repository" next to its permalink, and says in words what the linked item held.
 - **Problem:** On 2026-12-04, before this item, `git grep -l 'github.com/mokly-ai/mokly-cloud' -- '*.md'` listed 128 files, and `git grep -n` with the same pattern listed 164 lines:
   - 114 follow-up items under `plans/follow-ups/`.
@@ -20,23 +20,23 @@
   - 7 runbooks: `docs/ops/deploy.md`, `docs/ops/mokly-release-cutover.md`, `docs/ops/preview-verification.md`, `docs/ops/preview.md`, `docs/ops/production.md`, `docs/ops/publish-smoke.md`, and `docs/ops/repository-retirement.md`.
   - 3 other docs: `docs/product-direction.md`, `docs/protocol/cloud/mokly-fixture-regeneration.md`, and `infra/tests/fixtures/README.md`.
   - None of the 164 lines says that the repository is private.
+  - On 2026-12-10, after the change that deleted `plans/README.md` and `plans/privacy-retention-alignment.md`, the same commands listed 128 files and 169 lines.
 - **Impact if no action:** A public reader meets HTTP 404 and cannot tell whether the link is broken. Each new link into a private source repeats the problem.
 - **Root question:** How does a reader of a public page know that a link needs access to a private repository?
 - **Options:**
-  - **A.** Add one sentence to `plans/README.md`, where it introduces the old repository: the repository is private and archived, and its links need access to the `mokly-ai` organization. It reaches only a reader who starts at the plans index. Effort: Small.
-  - **B.** Mark each of the 164 lines as private, as #705 did for one link. It reaches every reader of every page. Effort: Medium.
+  - **B.** Mark each of these lines as private, 169 on 2026-12-10, as #705 did for one link. It reaches every reader of every page. Effort: Medium.
   - **C.** B, and add a rule to `AGENTS.md` under "Repository rules": a link into a private repository names the repository as private, and the page makes sense without the link. Effort: Medium.
   - **D.** B, and add the same rule to the shared `documentation` skill of `Firna-AI/skills` instead, so that it reaches every repository. A change of the shared skills makes it. Effort: Medium.
   - **E.** Add a check to `tests/markdown_links.test.ts` that fails on a line that links into a private repository and does not say so. It is a new gate, so it needs the user's approval. Effort: Small.
   - **F.** Publish a reviewed extract of each linked record beside its link. It needs the user's approval to publish material of the private archive. Effort: Large.
   - **G.** Make the old repository public, after an audit of its whole history for secrets and personal data. Only the owner can do it, and nobody can undo it. Effort: Large.
-- **Left out:** Remove the links, because the `plans` skill forbids a change to the words of history, and the moved plans and items need the links.
+- **Left out:**
+  - Remove the links, because the `plans` skill forbids a change to the words of history, and the moved plans and items need the links.
+  - The former option A: one sentence in the plan index `plans/README.md`, where the index introduced the old repository. A user decision of 2026-12-10 deleted the index. The other options keep their letters.
 - **Wider fix:** D. The rule covers each new link to any private source, in every repository. E detects the class instead, and needs a new gate.
 - **Previous examples:** Decision 2 of `plans/loading-states-match-content.md`, before #705 named the old repository as private.
 - **Related:**
   - `plans/follow-ups/runbooks-state-manual-settings-as-live.md`: the same question about the home of a new writing rule. One change of the shared skills can hold both rules.
-  - `plans/follow-ups/agent-rules-pass-their-length-target.md`: options that conflict. Its option B moves each rule for one area out of `AGENTS.md`, and option C here adds a rule to `AGENTS.md`.
   - `plans/follow-ups/repository-cutover-after-merge.md`: its task 3 deletes or moves `docs/ops/repository-cutover.md`, whose line 3 is evidence here, and `docs/ops/repository-retirement.md`, one of the 7 runbooks above.
-  - [plan-index-drifts-from-plan-status.md](./plan-index-drifts-from-plan-status.md): a weak link, the same file. Both items touch `plans/README.md`. Option A here adds a sentence to the paragraph at `plans/README.md:29-32` that introduces the old repository, and option B there writes the lists of that file with a script, so it must keep this paragraph outside the generated lists. Neither item waits for the other.
-- **Recommendation:** D. B fixes the 164 lines of today for every reader, and the rule is not specific to this repository, so its home is the shared `documentation` skill.
+- **Recommendation:** D. B fixes the lines of today for every reader, and the rule is not specific to this repository, so its home is the shared `documentation` skill.
 - **Action:** decide after merge, because the rule has two homes with real trade-offs: C applies at once but only to this repository, and D reaches every repository but waits for a change of the shared skills.

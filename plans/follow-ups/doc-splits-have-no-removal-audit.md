@@ -3,9 +3,9 @@
 - **Severity:** Low (estimate). **Effort:** Small (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the review of the branch `calummoore/reland-follow-ups`, finding 7. The closed PR #39 approved the rule as part of its finding D2.
-- **Location:** `docs/protocol/cloud/README.md:1-16` and the review focus of `AGENTS.md`, lines 227-255, which hold no such rule.
+- **Location:** `docs/protocol/cloud/README.md:1-16` and the section `## Review focus` of `AGENTS.md`, which hold no such rule.
 - **Reason:** The rule changes only how a review checks a move of text between documents, so it costs the same after a later merge as now.
-- **Checked:** 2026-11-17, in this repository after the cloud moved in. The decision is still open. Neither `docs/protocol/README.md`, `docs/protocol/cloud/README.md`, `docs/implementation-review-prompt.md` nor the review focus of the merged `AGENTS.md` holds a split audit.
+- **Checked:** 2026-12-11, in the merged tree. The decision is still open. The protocol indexes at `docs/protocol/README.md` and `docs/protocol/cloud/README.md` have no split audit. The review focus of `AGENTS.md` and the `implementation-review` skill also have no split audit.
 - **Source:** Review.
 - **Category:** Process.
 
@@ -17,8 +17,9 @@
   - On 2026-10-12 the user approved its option B: restore the rules, and add a split-audit rule.
   - The closed PR #39 put the rule in a "Split Audit" section of `docs/protocol/cloud/README.md` and in the review focus of `AGENTS.md`. It also added a matching check to `docs/implementation-review-prompt.md`.
   - Its final review added a refinement on 2026-10-15, in commit `babe4a3f`. The audit names the commit that it covers, and a later commit that removes or rewords text on `main` needs a fresh audit.
-  - PR #41 deleted `docs/implementation-review-prompt.md` from the old cloud `main` in commit `871b09ad` on 2026-10-15, because the shared skills now hold the review procedure. The privacy retention change later recreated it as a read-only review prompt. It holds no split audit.
+  - PR #41 deleted `docs/implementation-review-prompt.md` from the old cloud `main` in commit `871b09ad` on 2026-10-15, because the shared skills now hold the review procedure. The privacy retention change later recreated it as a read-only review prompt, with no split audit. A user decision of 2026-12-10 deleted it again, in the change that pointed `AGENTS.md` at the shared skills. The `implementation-review` skill holds the review procedure, and it holds no split audit either.
   - On 2026-11-17 the cloud moved into this repository, and the two `AGENTS.md` files became one. Neither `docs/protocol/cloud/README.md` nor the review focus of the merged `AGENTS.md` holds the rule. The Mokly protocol index, `docs/protocol/README.md`, does not hold it either.
+  - On 2026-12-10, `AGENTS.md` moved to the template of the shared `agents-md` skill. That skill keeps `AGENTS.md` for the rules that only this repository needs. Its `## Review focus` section names the areas that a review of this repository checks. A rule for every repository belongs in a shared skill, as option C says.
   - The `git-commit` skill already requires that a change preserves the content of `origin/main`. It asks for no sentence-by-sentence list for a document split.
 - **Problem:** No rule asks a change that moves text between documents to account for each sentence that it removes from `main`. A split can therefore drop a requirement without a signal.
 - **Impact if no action:** The next document split can drop a requirement again, and only a later audit finds it.
@@ -50,7 +51,6 @@
   - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md) and [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): the same kind of change. Options B and E of the upgrade guide item and options A and B of the Storybook guide item move guide text word for word into new guides, a move between documents that must keep every rule. Neither item waits for this one.
   - [skills-repository-name.md](./skills-repository-name.md): the same fix. Its option A corrects the name of the skills repository in follow-up items, and option B of `follow-up-text-errors-2026-12-03.md` adds the name in option C here to that list. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md): it records the wrong name of the skills repository in option C here, which a later branch fixes. Neither item waits for the other.
-  - [agent-rules-pass-their-length-target.md](./agent-rules-pass-their-length-target.md): options that interact. Its option B moves rules out of `AGENTS.md`, which has 260 lines on 2026-12-09, and option B here adds a rule to its review focus. The branch that lands second places the rule where the first leaves the review focus. Neither item waits for the other.
   - [no-check-flags-breaking-migration-sql.md](./no-check-flags-breaking-migration-sql.md): a weak link, the same section. Its option A adds a rule to the review focus of `AGENTS.md`, where B here adds one too. Neither item waits for the other.
-- **Recommendation:** B. It puts the audit where reviewers already look, with the text that the user approved on 2026-10-12. C best protects the codebase, because every repository then gets the rule.
+- **Recommendation:** B. It puts the audit where reviewers already look, with the text that the user approved on 2026-10-12. Under the `agents-md` skill, B fits only as a review focus of this repository, and C is the home of the same rule for every repository. C best protects the codebase, because every repository then gets the rule.
 - **Action:** decide after merge, because B adds a rule to `AGENTS.md`, content that the user merged, and no answer of the user covers that rule now: the answer of 2026-10-26 re-landed only the code fixes of PR #39.

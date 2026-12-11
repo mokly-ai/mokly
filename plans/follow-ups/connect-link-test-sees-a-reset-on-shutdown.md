@@ -16,7 +16,7 @@
 - **Options:**
   - **A.** Make the API wait until each link's close frame is flushed before it closes the listener, so the machine always reads code 1001. Effort: Small.
   - **B.** Let the fixture accept a reset after the shutdown starts as the end of the link, and keep the close frame as the expected case. Effort: Small.
-  - **C.** Drive the shutdown from an explicit signal that the fixture awaits after the close frame, as the `deterministic-tests` skill asks. Effort: Medium.
+  - **C.** Drive the shutdown from an explicit signal that the fixture awaits after the close frame, as the `testing` skill's `references/deterministic-tests.md` describes. Effort: Medium.
 - **Left out:** A retry of the test, because a retry hides the race.
 - **Wider fix:** C, because an explicit signal removes the order race from every link test.
 - **Previous examples:** The same failure in CI run 48219627854 of pull request #794, which the branch `calummoore/agents-panel-m46-mokly-credit-holds-mjjo` first recorded in an item of its own, now merged into this one.

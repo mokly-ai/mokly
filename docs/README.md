@@ -49,9 +49,7 @@ and the operational runbooks:
   consumer's CI, with its runner, REST and viewer sub-contracts.
 - Implementation review — the shared `implementation-review` skill runs the
   final review of each change. `AGENTS.md` lists this repository's
-  [review focus](../AGENTS.md#review-focus). Reviews that use the
-  [implementation review prompt](./implementation-review-prompt.md) follow its
-  read-only, report-only instructions.
+  [review focus](../AGENTS.md#review-focus).
 - [Product specification](./protocol/cloud/product-navigation.md) — the product
   routes, their resolution and the navigation shell, with
   [accounts and roles](./protocol/cloud/product-accounts-and-roles.md), the

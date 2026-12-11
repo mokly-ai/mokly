@@ -20,7 +20,7 @@
   - **C.** Name `returning` in the row's own cell. Cost: the canonical column then names another page, and the whole table pads again. Effort: Small.
   - **D.** Restore the cell and name the page nowhere. Cost: no doc mentions the drawing of Back. Effort: Small.
 - **Left out:** Drawing Back on the canonical page, because a new account has no back link.
-- **Wider fix:** None, because a check of the table against the drawings would test the words of a protocol page, which the repository rules forbid.
+- **Wider fix:** None, because a check of the table against the drawings would test the words of a protocol page, which the `testing` skill forbids.
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/workspace-step-back-can-loop.md`: its options D and E change the Back condition that A copies.
