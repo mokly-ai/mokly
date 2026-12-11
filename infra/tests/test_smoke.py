@@ -11,6 +11,12 @@ class SmokeTests(SmokeTransport):
         results = self.check()
         self.assertEqual(len(results), 14)
         self.assertTrue(all(item["passed"] for item in results))
+        bearer_preflights = {
+            (path, headers["origin"])
+            for path, headers in self.requests
+            if "authorization" in headers.get("access-control-request-headers", "").split(",")
+        }
+        self.assertEqual(bearer_preflights, {("/v1/health", APP), ("/v1/health", DESKTOP)})
 
     def test_enabled_desktop_catalogue_policy_is_accepted(self):
         self.check()
@@ -43,12 +49,18 @@ class SmokeTests(SmokeTransport):
             self.check()
 
     def test_preflights_require_the_credentialed_post_and_content_type_grant(self):
-        for key in self.preflight_headers:
-            original = self.preflight_headers[key]
-            self.preflight_headers[key] = "wrong"
-            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "CORS mismatch.*OPTIONS"):
-                self.check()
-            self.preflight_headers[key] = original
+        for path, headers in self.preflight_headers.items():
+            for key in headers:
+                original = headers[key]
+                headers[key] = "wrong"
+                with self.subTest(path=path, key=key), self.assertRaisesRegex(ValueError, "CORS mismatch.*OPTIONS"):
+                    self.check()
+                headers[key] = original
+
+    def test_api_preflights_reject_a_missing_authorization_grant(self):
+        self.preflight_headers["/v1/health"]["Access-Control-Allow-Headers"] = "content-type,x-csrf-token,x-request-id"
+        with self.assertRaisesRegex(ValueError, "API CORS mismatch.*OPTIONS.*authorization"):
+            self.check()
 
     def test_unsigned_billing_webhook_contract_is_accepted(self):
         results = self.check()

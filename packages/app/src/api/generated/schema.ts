@@ -863,7 +863,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Open a project WebSocket for a signed-in member. */
+        /** Open a WebSocket for a project member or an authorized project key. */
         get: operations["openLiveChannel"];
         put?: never;
         post?: never;
@@ -4793,12 +4793,9 @@ export interface operations {
     openLiveChannel: {
         parameters: {
             query?: never;
-            header: {
-                /**
-                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
-                 *     required on browser mutations including public authentication. Missing or other origins are refused.
-                 */
-                Origin: string;
+            header?: {
+                /** @description Required with a session cookie. Use the configured app origin or mokly-app://desktop when MKC_DESKTOP_CLIENT is true. */
+                Origin?: string;
             };
             path: {
                 projectId: string;
@@ -4810,6 +4807,8 @@ export interface operations {
             /** @description Switching Protocols. The WebSocket sends ServerMessage objects in text frames. */
             101: {
                 headers: {
+                    /** @description mokly.live.v1 when the client offers it. */
+                    "Sec-WebSocket-Protocol"?: string;
                     [name: string]: unknown;
                 };
                 content?: never;

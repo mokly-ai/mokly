@@ -6,9 +6,12 @@ use std::sync::Arc;
 use std::task::Poll;
 use std::time::Duration;
 
+use mkc_domain::ids::TokenId;
 use mkc_live_interface::error::Error;
 use tokio::time::advance;
+use uuid::Uuid;
 
+use crate::connection::Subscriber;
 use crate::hub::LiveHub;
 use crate::memory::MemoryRelay;
 use crate::outbound::Outbound;
@@ -24,11 +27,17 @@ async fn a_notice_reaches_every_socket_of_its_project() {
     let mut first = hub.register(PROJECT, USER).unwrap();
     let mut second = hub.register(PROJECT, USER).unwrap();
     let mut other = hub.register(OTHER_PROJECT, USER).unwrap();
+    let key = Subscriber::ProjectKey(TokenId(Uuid::from_u128(17)));
+    let mut project_key = hub.register_subscriber(PROJECT, key).unwrap();
 
     relay.inject_notice(notice(PROJECT, 17));
 
+    assert_eq!(first.user_id(), Some(USER));
+    assert_eq!(project_key.subscriber(), key);
+    assert_eq!(project_key.user_id(), None);
     assert_eq!(receive(&mut first).await, notice_message(17));
     assert_eq!(receive(&mut second).await, notice_message(17));
+    assert_eq!(receive(&mut project_key).await, notice_message(17));
     assert_eq!(poll_receive(&mut other).await, Poll::Pending);
 }
 

@@ -1,7 +1,5 @@
 # Scopes
 
-Status: No bearer opens the live channel yet. [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) adds bearer access to the live channel.
-
 Every request that carries a credential acts as one identity with scopes. A
 browser session, an [OAuth login](./oauth-server.md#logins) and an
 [API key](./api-keys.md) pass one check point in the API. The check point

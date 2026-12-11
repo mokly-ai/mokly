@@ -4896,7 +4896,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Open a project WebSocket for a signed-in member.",
+        "summary": "Open a WebSocket for a project member or an authorized project key.",
         "operationId": "openLiveChannel",
         "parameters": [
           {
@@ -4911,8 +4911,8 @@
           {
             "name": "Origin",
             "in": "header",
-            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "description": "Required with a session cookie. Use the configured app origin or mokly-app://desktop when MKC_DESKTOP_CLIENT is true.",
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -4921,7 +4921,15 @@
         ],
         "responses": {
           "101": {
-            "description": "Switching Protocols. The WebSocket sends ServerMessage objects in text frames."
+            "description": "Switching Protocols. The WebSocket sends ServerMessage objects in text frames.",
+            "headers": {
+              "Sec-WebSocket-Protocol": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "mokly.live.v1 when the client offers it."
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/ErrorResponse"
@@ -4940,6 +4948,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "liveBearer": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -11663,6 +11679,12 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Link token from the connect exchange. Accepted only by the link upgrade."
+      },
+      "liveBearer": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Sec-WebSocket-Protocol",
+        "description": "Offer mokly.bearer.{token} beside mokly.live.v1. Use an OAuth access token or API key with projects:read."
       },
       "oauthAccessToken": {
         "type": "http",

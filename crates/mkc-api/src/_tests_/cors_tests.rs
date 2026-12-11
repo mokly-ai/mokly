@@ -50,7 +50,7 @@ async fn cors_admission_matches_the_flag_and_never_reflects_a_third_origin() {
                     .header(header::ACCESS_CONTROL_REQUEST_METHOD, "POST")
                     .header(
                         header::ACCESS_CONTROL_REQUEST_HEADERS,
-                        "content-type,x-csrf-token",
+                        "authorization,content-type,x-csrf-token",
                     )
                     .body(Body::empty())
                     .unwrap();
@@ -72,6 +72,21 @@ async fn cors_admission_matches_the_flag_and_never_reflects_a_third_origin() {
                         "true"
                     );
                 }
+                let allows_authorization = admitted
+                    && response
+                        .headers()
+                        .get(header::ACCESS_CONTROL_ALLOW_HEADERS)
+                        .and_then(|value| value.to_str().ok())
+                        .is_some_and(|value| {
+                            value
+                                .split(',')
+                                .any(|name| name.trim().eq_ignore_ascii_case("authorization"))
+                        });
+                assert_eq!(
+                    allows_authorization,
+                    admitted && method == Method::OPTIONS,
+                    "{method} from {origin} with desktop={desktop}"
+                );
                 assert!(
                     response
                         .headers()

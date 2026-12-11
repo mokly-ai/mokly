@@ -61,6 +61,13 @@ impl Modify for Metadata {
             ),
         );
         components.add_security_scheme(
+            "liveBearer",
+            SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::with_description(
+                "Sec-WebSocket-Protocol",
+                "Offer mokly.bearer.{token} beside mokly.live.v1. Use an OAuth access token or API key with projects:read.",
+            ))),
+        );
+        components.add_security_scheme(
             "connectLinkToken",
             SecurityScheme::Http(
                 HttpBuilder::new()
@@ -88,7 +95,7 @@ impl Modify for DeferredOperations {
             };
             let key = operation.accepts_api_key() && !operation.upload();
             let oauth = operation.accepts_oauth_access();
-            if key || oauth {
+            if !operation.live() && (key || oauth) {
                 let security = contract.security.get_or_insert_with(|| {
                     vec![SecurityRequirement::new("session", empty::<String>())]
                 });

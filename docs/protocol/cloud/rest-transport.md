@@ -1,6 +1,6 @@
 # REST Requests And Responses
 
-Status: The API still permits credentials for the desktop origin until [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) removes them.
+Status: The API still permits credentials for the desktop origin until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them.
 
 This is the transport sub-contract of [REST API](./rest-api.md).
 

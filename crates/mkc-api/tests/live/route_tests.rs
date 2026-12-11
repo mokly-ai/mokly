@@ -264,7 +264,13 @@ async fn a_client_event_that_grows_past_the_limit_closes_with_1009() {
     assert_eq!(close_code(close), 1009);
 }
 
-fn assert_refusal(path: &str, status: u16, body: &[u8], expected_status: u16, reason: &str) {
+pub(super) fn assert_refusal(
+    path: &str,
+    status: u16,
+    body: &[u8],
+    expected_status: u16,
+    reason: &str,
+) {
     assert_eq!(status, expected_status, "{path} {reason}");
     validate("GET", path, status, body);
     let body: Value = serde_json::from_slice(body).unwrap();

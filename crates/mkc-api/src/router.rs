@@ -212,6 +212,7 @@ impl RouterFactory {
                     .allow_credentials(true)
                     .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
                     .allow_headers([
+                        header::AUTHORIZATION,
                         header::CONTENT_TYPE,
                         header::HeaderName::from_static("x-csrf-token"),
                         header::HeaderName::from_static("x-request-id"),

@@ -12,14 +12,20 @@ use tokio::sync::broadcast;
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, Interval, MissedTickBehavior, interval_at};
 
-use crate::connection::{ClientEventKind, Connection};
+use crate::connection::{ClientEventKind, Connection, Subscriber};
 use crate::state::State;
 use crate::tick::TICK_INTERVAL;
 
 /// The live channel service used by the API route.
 pub trait LiveHub: Send + Sync {
-    /// Register a socket after the route authorizes its account and project.
-    fn register(&self, project: ProjectId, user: UserId) -> Result<Connection>;
+    /// Register a socket for an authorized user of the project.
+    fn register(&self, project: ProjectId, user: UserId) -> Result<Connection> {
+        self.register_subscriber(project, Subscriber::User(user))
+    }
+
+    /// Register a socket after the route authorizes its subscriber for the project.
+    fn register_subscriber(&self, project: ProjectId, subscriber: Subscriber)
+    -> Result<Connection>;
 
     /// Stop admitting sockets and signal close code 1001 to every socket.
     fn shutdown(&self);
@@ -63,7 +69,11 @@ impl ReplicaHub {
 }
 
 impl LiveHub for ReplicaHub {
-    fn register(&self, project: ProjectId, user: UserId) -> Result<Connection> {
+    fn register_subscriber(
+        &self,
+        project: ProjectId,
+        subscriber: Subscriber,
+    ) -> Result<Connection> {
         let (id, outbound) = self
             .state
             .lock()
@@ -71,7 +81,7 @@ impl LiveHub for ReplicaHub {
         Ok(Connection::new(
             id,
             project,
-            user,
+            subscriber,
             Arc::clone(&self.state),
             outbound,
             self.event_kinds,

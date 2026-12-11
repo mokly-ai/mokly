@@ -86,8 +86,16 @@ def valid_upgrade(version, headers):
 class SmokeTransport(unittest.TestCase):
     def setUp(self):
         self.allowed_origins = {APP, DESKTOP}
-        self.preflight_headers = {"Access-Control-Allow-Methods": "GET,HEAD,POST",
-                                  "Access-Control-Allow-Headers": "content-type"}
+        self.preflight_headers = {
+            "/v1/health": {
+                "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE",
+                "Access-Control-Allow-Headers": "authorization,content-type,x-csrf-token,x-request-id",
+            },
+            "/": {
+                "Access-Control-Allow-Methods": "GET,HEAD,POST",
+                "Access-Control-Allow-Headers": "content-type,x-request-id",
+            },
+        }
         self.responses = {
             "/v1/health": [200, {"Content-Type": "application/json", "Cache-Control": "no-store",
                 "Access-Control-Allow-Origin": APP, "Access-Control-Allow-Credentials": "true",
@@ -152,7 +160,7 @@ class SmokeTransport(unittest.TestCase):
                     if origin in owner.allowed_origins:
                         headers["Access-Control-Allow-Origin"] = origin
                 if preflight:
-                    headers.update(owner.preflight_headers)
+                    headers.update(owner.preflight_headers[self.path])
                 self.send(200 if preflight else status, headers, body)
 
             def do_POST(self):
@@ -188,9 +196,9 @@ class SmokeTransport(unittest.TestCase):
                         and parsed.path == "/" else parsed.path)
                 return super().get(f"http://127.0.0.1:{port}" + path, origin)
 
-            def options(self, url, origin):
+            def options(self, url, origin, requested_headers="content-type"):
                 path = smoke.urlsplit(url).path
-                return super().options(f"http://127.0.0.1:{port}" + path, origin)
+                return super().options(f"http://127.0.0.1:{port}" + path, origin, requested_headers)
 
             def resolve(self, _):
                 return super().resolve("localhost")

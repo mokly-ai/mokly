@@ -25,6 +25,7 @@ use tokio_util::sync::CancellationToken;
 use tungstenite::Message;
 use tungstenite::client::IntoClientRequest;
 use tungstenite::handshake::client::Request;
+use tungstenite::http::header;
 use uuid::Uuid;
 
 use crate::test_server::{BoundListener, ServerThread};
@@ -110,20 +111,47 @@ impl Harness {
     }
 
     pub(super) fn request(&self, project: &str, origin: &str, credential: Option<&str>) -> Request {
-        let mut request = format!("ws://{}/v1/live/projects/{project}", self.address)
-            .into_client_request()
-            .unwrap();
+        let mut request = self.upgrade_request(project);
         let headers = request.headers_mut();
-        headers.insert("origin", origin.parse().unwrap());
-        headers.insert("x-request-id", "live-test".parse().unwrap());
+        headers.insert(header::ORIGIN, origin.parse().unwrap());
         if let Some(credential) = credential {
             headers.insert(
-                "cookie",
+                header::COOKIE,
                 format!("other=fixture; mkc_session={credential}")
                     .parse()
                     .unwrap(),
             );
         }
+        request
+    }
+
+    pub(super) fn bearer_request(
+        &self,
+        project: ProjectId,
+        credential: &str,
+        origin: Option<&str>,
+    ) -> Request {
+        let mut request = self.upgrade_request(&project.to_string());
+        let headers = request.headers_mut();
+        if let Some(origin) = origin {
+            headers.insert(header::ORIGIN, origin.parse().unwrap());
+        }
+        headers.insert(
+            header::SEC_WEBSOCKET_PROTOCOL,
+            format!("mokly.live.v1, mokly.bearer.{credential}")
+                .parse()
+                .unwrap(),
+        );
+        request
+    }
+
+    fn upgrade_request(&self, project: &str) -> Request {
+        let mut request = format!("ws://{}/v1/live/projects/{project}", self.address)
+            .into_client_request()
+            .unwrap();
+        request
+            .headers_mut()
+            .insert("x-request-id", "live-test".parse().unwrap());
         request
     }
 
@@ -137,6 +165,26 @@ impl Harness {
                 .await
                 .unwrap();
         assert_eq!(response.status(), 101);
+        socket
+    }
+
+    pub(super) async fn open_bearer(
+        &self,
+        project: ProjectId,
+        credential: &str,
+        origin: Option<&str>,
+    ) -> WebSocketStream<MaybeTlsStream<TcpStream>> {
+        let (socket, response) = connect_async(self.bearer_request(project, credential, origin))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 101);
+        let protocols: Vec<_> = response
+            .headers()
+            .get_all(header::SEC_WEBSOCKET_PROTOCOL)
+            .iter()
+            .map(|value| value.to_str().unwrap())
+            .collect();
+        assert_eq!(protocols, ["mokly.live.v1"]);
         socket
     }
 

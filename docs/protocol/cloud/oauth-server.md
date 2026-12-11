@@ -1,6 +1,6 @@
 # OAuth Server
 
-Status: The desktop origin still has CORS with credentials. [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) removes them. [Milestone 7](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the approval and code pages.
+Status: [Milestone 7](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the approval and code pages. [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes CORS credentials for the desktop origin.
 
 Mokly Cloud runs an OAuth 2.1 authorization server for its own known clients.
 A login acts as its user, limited by its [scopes](./scopes.md). The server

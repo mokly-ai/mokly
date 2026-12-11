@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use mkc_domain::ids::{ProjectId, UserId};
+use mkc_domain::ids::{ProjectId, TokenId, UserId};
 use mkc_live_interface::error::{ErrorResultExt, Result};
 use mkc_live_interface::messages::ClientEvent;
 use parking_lot::Mutex;
@@ -22,13 +22,22 @@ pub struct ClientEventKind {
     pub coalesce_key: Option<&'static str>,
 }
 
-/// A project socket registered for an authenticated account.
+/// The authorized subscriber of a project socket.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Subscriber {
+    /// A user with access to the project.
+    User(UserId),
+    /// An API key owned by the project.
+    ProjectKey(TokenId),
+}
+
+/// A project socket registered for an authorized subscriber.
 ///
 /// Dropping the handle removes the socket from the hub.
 pub struct Connection {
     id: u64,
     project_id: ProjectId,
-    user_id: UserId,
+    subscriber: Subscriber,
     state: Arc<Mutex<State>>,
     outbound: Arc<OutboundQueue>,
     event_kinds: &'static [ClientEventKind],
@@ -41,7 +50,7 @@ impl Connection {
     pub(super) fn new(
         id: u64,
         project_id: ProjectId,
-        user_id: UserId,
+        subscriber: Subscriber,
         state: Arc<Mutex<State>>,
         outbound: Arc<OutboundQueue>,
         event_kinds: &'static [ClientEventKind],
@@ -49,7 +58,7 @@ impl Connection {
         Self {
             id,
             project_id,
-            user_id,
+            subscriber,
             state,
             outbound,
             event_kinds,
@@ -64,9 +73,17 @@ impl Connection {
         self.project_id
     }
 
-    /// The account that the route authorized for this socket.
-    pub fn user_id(&self) -> UserId {
-        self.user_id
+    /// The subscriber that the route authorized for this socket.
+    pub fn subscriber(&self) -> Subscriber {
+        self.subscriber
+    }
+
+    /// The authorized account when the subscriber is a user.
+    pub fn user_id(&self) -> Option<UserId> {
+        match self.subscriber {
+            Subscriber::User(user) => Some(user),
+            Subscriber::ProjectKey(_) => None,
+        }
     }
 
     /// Accept text from the client, subject to the frame and rate limits.
@@ -88,7 +105,7 @@ impl Connection {
         if !self.rate_limit.admit(Instant::now()) {
             if !self.warned_rate {
                 self.warned_rate = true;
-                tracing::warn!(connection = self.id, project = %self.project_id, user = %self.user_id, "live client exceeded the message rate limit");
+                tracing::warn!(connection = self.id, project = %self.project_id, subscriber = ?self.subscriber, "live client exceeded the message rate limit");
             }
             return Ok(());
         }
@@ -113,7 +130,7 @@ impl Connection {
         }
         if !self.warned_unknown {
             self.warned_unknown = true;
-            tracing::warn!(connection = self.id, project = %self.project_id, user = %self.user_id, "live client sent an unknown or malformed message");
+            tracing::warn!(connection = self.id, project = %self.project_id, subscriber = ?self.subscriber, "live client sent an unknown or malformed message");
         }
         Ok(())
     }

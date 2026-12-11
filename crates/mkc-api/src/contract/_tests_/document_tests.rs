@@ -64,14 +64,29 @@ fn deferred_markers_match_operation_implementation_exactly() {
 }
 
 #[test]
-fn the_live_operation_requires_a_session_and_documents_the_upgrade_and_refusals() {
+fn the_live_operation_documents_cookie_and_bearer_upgrades_and_refusals() {
     let doc = document();
     let operation = &doc["paths"]["/v1/live/projects/{projectId}"]["get"];
     assert_eq!(operation["operationId"], "openLiveChannel");
     assert_eq!(doc["security"], json!([{"session": []}]));
-    assert!(
-        operation.get("security").is_none(),
-        "inherits the session requirement"
+    assert_eq!(
+        operation["security"],
+        json!([{"session": []}, {"liveBearer": []}])
+    );
+    let bearer = &doc["components"]["securitySchemes"]["liveBearer"];
+    assert_eq!(bearer["type"], "apiKey");
+    assert_eq!(bearer["in"], "header");
+    assert_eq!(bearer["name"], "Sec-WebSocket-Protocol");
+    let origin = operation["parameters"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|parameter| parameter["name"] == "Origin")
+        .unwrap();
+    assert_eq!(origin["required"], false);
+    assert_eq!(
+        operation["responses"]["101"]["headers"]["Sec-WebSocket-Protocol"]["schema"]["type"],
+        "string"
     );
     assert!(operation.get("x-deferred").is_none());
     let statuses: BTreeSet<_> = operation["responses"]

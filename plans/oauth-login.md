@@ -503,12 +503,12 @@ Add the authorization server for the known clients.
 
 Depends on: 5
 
-- [ ] Accept `mokly.bearer.{token}` on the live channel upgrade and answer
+- [x] Accept `mokly.bearer.{token}` on the live channel upgrade and answer
       with `mokly.live.v1`.
-- [ ] Allow the `authorization` header in the API's CORS answer for the
+- [x] Allow the `authorization` header in the API's CORS answer for the
       app origin and the desktop origin, with a CORS test.
-- [ ] Add the upgrade and CORS tests.
-- [ ] Move `infra/scripts/smoke.py` and its tests to the CORS answers of
+- [x] Add the upgrade and CORS tests.
+- [x] Move `infra/scripts/smoke.py` and its tests to the CORS answers of
       this milestone.
 - The removal of CORS credentials for the desktop origin moved to
   Milestone 10 on 2026-12-11, my call: the desktop app signs in with its

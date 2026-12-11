@@ -1,6 +1,6 @@
 # Desktop Application
 
-Status: The desktop app still signs in with a desktop grant and a `SameSite=None` session cookie, and the API still gives the desktop origin CORS with credentials. [Milestone 6 of the OAuth login plan](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) gives the desktop origin CORS without credentials, [Milestone 9](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves the desktop app to OAuth, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the desktop grant and the cookie.
+Status: The desktop app still signs in with a desktop grant and a `SameSite=None` session cookie. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves the desktop app to OAuth. [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants, the desktop cookie, and CORS credentials for the desktop origin.
 
 `packages/desktop` is the installed desktop surface of Mokly Cloud: an Electron
 shell that ships the web application's export inside its package, serves it

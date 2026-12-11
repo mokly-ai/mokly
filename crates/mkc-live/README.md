@@ -14,9 +14,11 @@ crate to register authorized project sockets and connect them to a relay.
 ## What This Crate Does
 
 `ReplicaHub` starts a tick task and subscribes to a `LiveRelay`. The API
-registers each socket for its project and account. It passes client text to
-the connection handle and reads the handle for messages and close codes.
-Dropping the handle removes its registration.
+registers each socket for its project and a `Subscriber`. A subscriber is a
+user or a key owned by the project. The API checks the credential and project
+access before registration and while the socket is open. It passes client
+text to the connection handle and reads messages and close codes from the
+handle. Dropping the handle removes its registration.
 
 The `test-support` feature provides `MemoryRelay`. Share one relay across
 test hubs to pass client events and inject notices or gaps.

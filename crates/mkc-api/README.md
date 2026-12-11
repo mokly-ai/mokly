@@ -53,18 +53,22 @@ failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
 Each API operation has one classification in the
 [route scope table](../../docs/protocol/cloud/scope-routes.md). Dispatch
 checks the scope after it verifies the credential and any required CSRF token.
-The dispatcher and upload handlers share the bearer check for API keys and
-OAuth access tokens. Personal keys and OAuth access tokens use the current
-project role of their user. Project keys use only their scopes within their
-project. `GET /v1/publish-targets` finds the plan URLs a
+The dispatcher, upload handlers and live channel share the bearer check for
+API keys and OAuth access tokens. Personal keys and OAuth access tokens use
+the current project role of their user. Project keys use only their scopes
+within their project. `GET /v1/publish-targets` finds the plan URLs a
 credential can publish to for a repository and config path.
-The live channel checks the scope before it checks project membership.
+The live channel checks the scope before it checks project access.
 A credential without the required scope gets 403 `scope-missing`. Browser
 sessions hold every scope. Build upload grants use a separate check on the
 publication upload routes.
 
-`GET /v1/live/projects/{projectId}` opens a project WebSocket for an authorized
-member. The API starts one hub with the Postgres relay when it begins serving.
+`GET /v1/live/projects/{projectId}` opens a WebSocket for a member or a key
+owned by the project. The credential needs `projects:read`. A cookie upgrade
+requires an admitted Origin. A bearer upgrade offers `mokly.bearer.{token}`
+beside `mokly.live.v1`. The server selects `mokly.live.v1` when offered. Open
+sockets recheck the credential and project access every 30 seconds.
+The API starts one hub with the Postgres relay when it begins serving.
 Each replica opens two dedicated relay connections on `MKC_DATABASE_URL`, one
 to listen and one to send.
 [Environments](../../docs/ops/environment.md#workload-settings) counts every
@@ -103,8 +107,9 @@ counting. Unconfigured billing still shows “Billing opens soon”.
 
 `MKC_DESKTOP_CLIENT=true` admits `mokly-app://desktop` beside the public app
 origin for public authentication and authenticated mutations. Both origins
-receive credentialed CORS with an exact echo and `Vary: Origin`. Every other
-origin receives no CORS grant. Every admitted Origin receives the ordinary
+receive credentialed CORS with an exact echo and `Vary: Origin`. API
+preflights for either origin allow `Authorization`. Every other origin
+receives no CORS grant. Every admitted Origin receives the ordinary
 email link on the public app origin. Desktop grant, magic-link, preview and
 GitHub exchanges, session rotation and
 sign-out choose `SameSite=None` for the admitted desktop request and `Lax`
@@ -581,7 +586,7 @@ setting or test detection that selects the fake runner. The
 - [contract/builds.rs](./src/contract/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
 - The project WebSocket operation and message components. [contract/live.rs](./src/contract/live.rs)
 - WebSocket admission, hub and Postgres relay composition, and tracking of upgraded sockets. [live/handler.rs](./src/live/handler.rs)
-- Read-only session and project access checks. [live/access.rs](./src/live/access.rs)
+- Live upgrade authorization and read-only credential and project rechecks. [live/access.rs](./src/live/access.rs)
 - Socket message delivery, keepalive, and close codes. [live/socket.rs](./src/live/socket.rs)
 - `src/contract/deferred/` — request and response types for comment and approval operations that return 503 until implemented.
 - [contract/_tests_/response_validation.rs](./src/contract/_tests_/response_validation.rs) — the shared schema validator for unit and integration HTTP responses.

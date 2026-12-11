@@ -124,15 +124,12 @@ impl Operation {
                 self.scope_requirement(),
                 ScopeRequirement::Required(Scope::KeysWrite)
             )
-            && self != Self::OpenLiveChannel
             && !self.requires_github_session()
     }
 
     /// Whether this operation can succeed with an OAuth access token.
     pub(crate) fn accepts_oauth_access(self) -> bool {
-        self.checks_bearer_scope()
-            && self != Self::OpenLiveChannel
-            && !self.requires_github_session()
+        self.checks_bearer_scope() && !self.requires_github_session()
     }
 
     /// Whether a supplied bearer reaches scope resolution.

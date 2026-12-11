@@ -4,10 +4,12 @@ use std::collections::HashMap;
 use std::future::Future;
 use std::num::NonZeroUsize;
 use std::pin::Pin;
+use std::str;
 use std::sync::Arc;
 
 use axum::extract::ws::WebSocketUpgrade;
 use axum::extract::{FromRequestParts, Request};
+use axum::http::HeaderMap;
 use axum::response::Response;
 use mkc_domain::ids::ProjectId;
 use mkc_live::connection::ClientEventKind;
@@ -24,10 +26,12 @@ use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::live_clock::LiveClock;
 use crate::{request_headers, response};
 
-use super::access::SocketAccess;
+use super::access::{SocketAccess, UpgradeCredential};
 use super::socket::Socket;
 
 const OUTBOUND_CAPACITY: usize = 256;
+const LIVE_PROTOCOL: &str = "mokly.live.v1";
+const BEARER_PREFIX: &[u8] = b"mokly.bearer.";
 
 #[cfg_attr(test, unimock::unimock(api = [LiveHandlerMock]))]
 pub(crate) trait LiveHandler: Send + Sync {
@@ -98,21 +102,18 @@ impl LiveServer {
             .and_then(|id| id.parse().ok())
             .map(ProjectId)
             .ok_or(ApiError::ValidationFailed)?;
-        let origin = request_headers::text(&parts.headers, "origin").map(str::to_owned);
-        let credential = request_headers::session_credential(&parts.headers).map(str::to_owned);
+        let credential = upgrade_credential(&upgrade, &parts.headers)?;
         let access = self.access.clone();
-        let session = tokio::task::spawn_blocking(move || {
-            access.open(project, origin.as_deref(), credential.as_deref())
-        })
-        .await
-        .context("authorize live socket")??;
+        let session = tokio::task::spawn_blocking(move || access.open(project, credential))
+            .await
+            .context("authorize live socket")??;
         if !*self.relay_ready.borrow() {
             return Err(ApiError::OperationUnavailable);
         }
         let token = self.sockets.token();
         let connection = self
             .hub
-            .register(project, session.user)
+            .register_subscriber(project, session.subscriber)
             .context("register live socket")?;
         let socket = Socket {
             session: Arc::new(session),
@@ -121,6 +122,7 @@ impl LiveServer {
             stopping: self.stopping.clone(),
         };
         Ok(upgrade
+            .protocols([LIVE_PROTOCOL])
             .max_frame_size(MAX_CLIENT_MESSAGE_BYTES)
             .max_message_size(MAX_CLIENT_MESSAGE_BYTES)
             .on_upgrade(move |stream| async move {
@@ -128,6 +130,34 @@ impl LiveServer {
                 socket.serve(stream, connection).await;
             }))
     }
+}
+
+fn upgrade_credential(
+    upgrade: &WebSocketUpgrade,
+    headers: &HeaderMap,
+) -> Result<UpgradeCredential> {
+    let cookie = request_headers::session_credential(headers);
+    let mut bearers = upgrade
+        .requested_protocols()
+        .filter_map(|value| value.as_bytes().strip_prefix(BEARER_PREFIX));
+    let Some(bearer) = bearers.next() else {
+        return Ok(UpgradeCredential::Session {
+            origin: request_headers::text(headers, "origin").map(str::to_owned),
+            cookie: cookie.map(str::to_owned),
+        });
+    };
+    if cookie.is_some()
+        || bearers.next().is_some()
+        || !upgrade
+            .requested_protocols()
+            .any(|value| value == LIVE_PROTOCOL)
+    {
+        return Err(ApiError::ValidationFailed);
+    }
+    let bearer = str::from_utf8(bearer)
+        .ok()
+        .ok_or(ApiError::ValidationFailed)?;
+    Ok(UpgradeCredential::Bearer(bearer.to_owned()))
 }
 
 impl LiveHandler for LiveServer {

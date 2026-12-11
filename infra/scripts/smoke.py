@@ -43,11 +43,11 @@ class HttpClient:
             headers["Origin"] = origin
         return self.request(Request(url, headers=headers))
 
-    def options(self, url, origin):
+    def options(self, url, origin, requested_headers="content-type"):
         return self.request(Request(url, method="OPTIONS", headers={
             "User-Agent": USER_AGENT, "Origin": origin,
             "Access-Control-Request-Method": "POST",
-            "Access-Control-Request-Headers": "content-type",
+            "Access-Control-Request-Headers": requested_headers,
         }))
 
     def request(self, request):
@@ -148,6 +148,23 @@ def require(condition, description):
         raise ValueError(description)
 
 
+def api_cors(client, url, app, desktop_client):
+    smoke_admission.cors(client, url, app, desktop_client, "API", 200)
+    origins = (app, smoke_admission.DESKTOP_ORIGIN) if desktop_client else (app,)
+    for origin in origins:
+        response = client.options(url, origin, "authorization")
+        headers = response.headers
+        vary = {name.strip().lower() for name in headers.get("vary", "").split(",")}
+        methods = {name.strip() for name in headers.get("access-control-allow-methods", "").split(",")}
+        allowed = {name.strip().lower() for name in headers.get("access-control-allow-headers", "").split(",")}
+        require(response.status == 200 and
+                headers.get("access-control-allow-origin") == origin and
+                headers.get("access-control-allow-credentials") == "true" and
+                "origin" in vary and "POST" in methods and "authorization" in allowed,
+                f"API CORS mismatch for OPTIONS Origin {origin} requesting authorization "
+                f"with MKC_DESKTOP_CLIENT={str(desktop_client).lower()}")
+
+
 def checks(client, app, api, domain, revision, preview, desktop_client, results):
     def check(name, action):
         try:
@@ -166,8 +183,7 @@ def checks(client, app, api, domain, revision, preview, desktop_client, results)
           isinstance(data.get("version"), str) and bool(data["version"]) and
           data.get("revision") == revision, "API build revision/status mismatch"))
     check("migration-state", lambda: require(data.get("migrations") == "current", "Database migrations are pending"))
-    check("api-cors", lambda: smoke_admission.cors(
-        client, api + "/v1/health", app, desktop_client, "API", 200))
+    check("api-cors", lambda: api_cors(client, api + "/v1/health", app, desktop_client))
     page = client.get(app + "/sign-in")
 
     def app_served():

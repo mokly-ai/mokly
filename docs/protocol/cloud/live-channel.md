@@ -1,7 +1,5 @@
 # Live Channel
 
-Status: The upgrade takes only the session cookie. [Milestone 6 of the OAuth login plan](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) adds the bearer protocol value.
-
 The live channel pushes changes to the app. Each tab shares one WebSocket on
 the API origin per project with active subscribers. A socket carries two
 kinds of traffic. A notice tells the socket that a stored record of its
