@@ -23,8 +23,8 @@
 - **Previous examples:** `LogQuery` in `crates/mkc-api/src/builds/input.rs:63-102` already derives `IntoParams` and parses into the same struct. `crates/mkc-api/src/github/listing_input.rs:9-34` parses the installation list query by hand.
 - **Related:**
   - `plans/follow-ups/follow-up-list-hides-item-choices.md` names this task as an earlier example of work outside the follow-up list.
-  - `plans/follow-ups/connect-exchange-schema-copies-link-rules.md`: the same class for the body of the connect exchange, whose OpenAPI schema copies the rules of the `mokly-link` parser. Its option B compares the schema with the parser, like option B here.
   - `plans/follow-ups/config-path-schema-texts-differ.md`: the same query. It changes the contract schema of the slug suggestion's `configPath` query, `ConfigPath` in `crates/mkc-api/src/contract/parameter_schemas.rs`. Option A here parses the same query into a contract type, so the two fixes touch the same parameter.
+  - `plans/follow-ups/connect-exchange-schema-copies-link-rules.md`: the same class for the body of the connect exchange, whose OpenAPI schema copies the rules of the `mokly-link` parser. Its option B compares the schema with the parser, like option B here.
 - **Recommendation:** A. It follows the precedent of `LogQuery` and removes the dead-code stubs.
 - **Action:** ask the user, because condition 6 holds: the item is about code structure, and the post-merge note of PR #49 chose no design. The first action was "fix after merge, apply A". Its reason was that the change that created the stubs kept the behaviour and left the parser change for later.
 
