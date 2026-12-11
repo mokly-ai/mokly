@@ -1,0 +1,45 @@
+# The `gh` helper error redacts its own words
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m17-live-proof-preparation-9apm`, review round 1, finding 3410.
+- **Location:**
+  - `crates/mokly-cli/src/connect/runner/gh_helper.rs`: `GhHelperError::Start`, whose `#[error]` text is `[mokly-cli/connect] gh could not start: {source}`, and `run`, which returns it.
+  - `crates/mokly-cli/src/entry.rs`: `run_helper`, whose `Helper::Gh` branch turns the error into one `String`, and `helper_error`, which redacts the whole text as one input part (`redactor.redact(&Message::new().input(error)...)`).
+  - `crates/mokly-cli/src/entry.rs:43-46`: the redactor of the helper, built from `MOKLY_TOKEN`, `MOKLY_CONNECT_CODE`, and the `--token` and `--code` values among the arguments of the process (`Redactor::collect` at `crates/mokly-cli/src/redaction/redactor.rs:28-46`). So it also takes those values from the caller's `gh` arguments.
+  - `crates/mokly-cli/src/entry.rs:181-190`: `run_helper` prints a failed build of its Tokio runtime through `helper_error` too.
+  - `crates/mokly-cli/src/connect/runner/gh_wrapper.rs:59-70`: `GhWrapperError::reason`, which gives a `Message` of fixed words for each case.
+  - `crates/mokly-cli/src/connect/own_warnings.rs:28`: `ConnectWarning`, the typed warning lines of `mokly connect`.
+  - `crates/mokly-cli/tests/connect/gh_helper_tests.rs`: `connect_gh_helper_prints_one_error_line_and_fails_when_gh_cannot_start`, the test of the error line.
+  - `docs/protocol/mokly-upload.md`, "Token Exposure", and `docs/protocol/mokly-terminal-errors.md`, "Rich Errors": the rule that Mokly redacts only input and prints its own words unchanged. The status line of `mokly-terminal-errors.md` names this item.
+- **Reason:** Only a failed start of `gh` together with a very short secret shows the defect, and no output carries a secret.
+
+- **Terms:**
+  - **`gh` helper:** the hidden command `mokly connect --runner-helper gh {real gh} {arguments}`. The `gh` wrapper of `mokly connect` runs it for each `gh` call of an agent. It asks the runner for the turn's GitHub token and replaces itself with the real `gh`.
+  - **Fixed copy and input:** the two parts of each terminal line of Mokly. Fixed copy is Mokly's own words. Input is every other text, such as the text of a system error.
+  - **Redaction:** Mokly replaces each match of a secret that overlaps input with `[redacted]`. The secrets are the `--token` and `--code` values and the values of `MOKLY_TOKEN` and `MOKLY_CONNECT_CODE`.
+- **Background:**
+  - The token exposure rule says that a match that overlaps input becomes `[redacted]`, also one that starts in fixed copy, and that fixed copy prints unchanged. So a short value such as `e` changes fixed copy only inside a match that reaches into input (`docs/protocol/mokly-upload.md:125-126`).
+  - The rule chose this in place of whole-line redaction, because a short value garbles fixed copy. It rejected a minimum length, because a short value in input would then print, and whole-word matching, because a value in a URL or a path would then print (`mokly-upload.md:127-128`).
+  - When the real `gh` cannot start, the `gh` helper prints one error line and fails. The line starts with Mokly's own words `[mokly-cli/connect] gh could not start: ` and ends with the system error.
+  - The MCP and the Git credential helpers print the error text of the runner as one input part. That text is input, so those lines are correct. A failed build of the Tokio runtime of `run_helper` prints the system error alone as one input part.
+  - Commit `3a7df65c5` (#790) fixed the same class in the other terminal lines: each line became a `Message` of fixed parts and input parts.
+- **Problem:** The `gh` helper puts its fixed words and the system error into one input part. Redaction then changes Mokly's own words. With `MOKLY_TOKEN=c`, the line was `[mokly-[redacted]li/[redacted]onne[redacted]t] gh [redacted]ould not start: No su[redacted]h file or dire[redacted]tory (os error 2)`. A `--token o` value in the caller's own `gh` arguments has the same effect.
+- **Impact if no action:** A failed `gh` start can print a damaged error label, so the reader cannot read which program failed.
+- **Root question:** How does each error line of the runner helpers keep Mokly's own words unchanged while redaction hides the secrets in its cause?
+- **Options:**
+  - **A.** Build the `gh` error line as a `Message` with the fixed prefix and the system error as input. Extend the error line test with a one-letter secret. Effort: Small.
+  - **B.** Give the helper dispatch a typed error line for each helper failure, as `ConnectWarning` does for the warnings of `mokly connect`. `run_helper` prints the line of each case with fixed words and input apart. It also covers the failed build of the Tokio runtime at `entry.rs:181-190`. The runner text of the MCP and Git helpers stays one input part, so their output does not change. Add a one-letter secret to the error line test. Effort: Medium.
+  - **C.** Give `GhHelperError` a method that returns the `Message` of each case, as `GhWrapperError::reason` does. For `Start`, the fixed words `[mokly-cli/connect] gh could not start: ` and then the system error as input. `run_helper` prints it. Add a one-letter secret to the test. Effort: Small.
+  - **D.** Build the redactor of the `gh` helper without the `--token` and `--code` values of the caller's `gh` arguments, because the line never prints those arguments. It works only with A, B or C, because `MOKLY_TOKEN` still damages a line that is all input. Effort: Small.
+- **Left out:** Printing the error without redaction, because a secret in the system error would then print, against the token exposure rule. A minimum secret length or whole-word matching, because the token exposure rule rejects both. A change of the redactor, because the rule puts the split of fixed copy and input in the message type. A test for the class, because a test that catches every case of the class is blocked without the user.
+- **Wider fix:** B. Each helper failure then has fixed words by its type, so a later helper cannot repeat the defect.
+- **Previous examples:** Commit `3a7df65c5` (#790), the same defect in the other terminal lines. `plans/follow-ups/connect-bundled-serve-line-redacts-own-version.md`, a short secret that changes Mokly's own version in a `mokly connect` line.
+- **Related:**
+  - `plans/follow-ups/connect-bundled-serve-line-redacts-own-version.md`: the same class in another line of `mokly connect`. One branch can fix both. Neither item waits for the other.
+  - `plans/follow-ups/wrapped-gh-still-reads-saved-logins.md`: the same file, `crates/mokly-cli/src/connect/runner/gh_helper.rs`. Its options B and C change `command`, which builds the start of the real `gh`. Options A, B and C here change `GhHelperError` and `run`. One branch can do both. Neither item waits for the other.
+  - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: the same class. Mokly's own words reach the redactor as one input part. Cal, the maintainer, chose its option A on 2026-12-09. A rewrites the definition of input in "Token Exposure", which the **Background** here quotes, and it can move `Fixed` and `fixed!` to a lower crate. `GhHelperError` is in `mokly-cli`, so this item needs no part of A. A branch that lands after A builds the typed line of B with the moved types. Neither item waits for the other.
+  - `plans/follow-ups/cli-failure-error-strings-copy-message-parts.md`: a weak link. It asks whether an `#[error]` text that copies fixed copy should stay. Option B or C here makes the `#[error]` text of `GhHelperError` unused for output.
+- **Recommendation:** B. It gives every helper failure fixed words by its type, and it changes no output of the other helpers.
+- **Action:** fix after merge, apply B, because a product bug with the likelihood Rare that can wait gets fix after merge, also when the fix is Small.
+- **Done when:** The error line of the `gh` helper prints its fixed words unchanged with a one-letter secret, and the status line of `docs/protocol/mokly-terminal-errors.md` no longer names this item.

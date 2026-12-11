@@ -1,5 +1,7 @@
 # GitHub App Requests
 
+Status: In a turn with no GitHub token, `git` can still use a credential helper saved in the sandbox, until [the saved Git helper item](../../../plans/follow-ups/turn-without-grant-keeps-saved-git-helpers.md) clears it. `gh auth status` and `gh auth token --user` still read a saved `gh` login, until [the saved `gh` login item](../../../plans/follow-ups/wrapped-gh-still-reads-saved-logins.md) hides it.
+
 This is the provider request sub-contract of [GitHub App](./github-app.md): the
 requests to GitHub, the installation token cache, and the GitHub access of
 agent branches. [Agent sessions](./agent-sessions.md) owns the agent branches

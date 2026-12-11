@@ -1,6 +1,6 @@
 # Agent Sessions: Sandbox Screens And Tools
 
-Status: The follow-up item [Restart commit count falls after a push](../../../plans/follow-ups/restart-commit-count-falls-after-push.md) adds the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone.
+Status: The follow-up item [Restart commit count falls after a push](../../../plans/follow-ups/restart-commit-count-falls-after-push.md) adds the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone. In a turn with no GitHub token, `git` can still use a credential helper saved in the sandbox, until [the saved Git helper item](../../../plans/follow-ups/turn-without-grant-keeps-saved-git-helpers.md) clears it. `gh auth status` and `gh auth token --user` still read a saved `gh` login, until [the saved `gh` login item](../../../plans/follow-ups/wrapped-gh-still-reads-saved-logins.md) hides it.
 
 This is the sub-contract of [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md)
 for the live screens of a branch's sandbox, `git` and `gh` in it, and its

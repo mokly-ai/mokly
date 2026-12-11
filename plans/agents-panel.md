@@ -2771,11 +2771,11 @@ rule 185, which Cal can reverse. After the code of this plan reaches `main`,
 the first `@mokly/mokly` release with `mokly mcp` gets the branch template
 `mokly-branch-v2`. An operator builds, checks and records v2 as
 `docs/ops/branch-template.md` says, and the proof of Milestone 17 runs on v2.
-Option D splits in two. Its `mokly-cli` unit test, which checks that each MCP
-entry of `connect` names a command of the same binary, is a plain test, and
-this branch adds it. Its check of `mokly mcp --help` in the template
-assertion is stricter release validation. That half stays
-`decide after merge` in
+Option D splits in two. Its `mokly-cli` test, which checks that each MCP
+entry of `connect` names a command of the same binary, is a plain test. This
+branch adds it as an integration test of `mokly-cli`. Its check of
+`mokly mcp --help` in the template assertion is stricter release validation.
+That half stays `decide after merge` in
 `plans/follow-ups/branch-template-check-skips-mokly-mcp.md`. Reason: the
 proof waits for `main` anyway, so B adds only one release and one template
 build. Only v2 makes the session typical for the cost measurement of
@@ -7844,7 +7844,7 @@ the proof.
       wrapper of `mokly connect`, as decision 3403 B says, with tests that
       fail without the wrapper. Branch:
       `calummoore/agents-panel-m17-live-proof-preparation-9apm`.
-- [x] Add a `mokly-cli` unit test that each MCP entry of `connect` names a
+- [x] Add a `mokly-cli` test that each MCP entry of `connect` names a
       command of the same binary, the plain-test half of option D of
       decision 3402. Branch:
       `calummoore/agents-panel-m17-live-proof-preparation-9apm`.
@@ -7855,7 +7855,19 @@ the proof.
 - [ ] Build, check and record `mokly-branch-v2` from that release, as
       `docs/ops/branch-template.md` says. Pin it in
       `infra/e2b/branch/e2b.Dockerfile` and `infra/e2b/branch/e2b.toml`. Run
-      the proof below on v2, and check `gh auth status` in a turn.
+      the proof below on v2. Check `gh` in a turn. It passes when:
+  - `command -v gh` prints the `gh` wrapper in the `bin` folder of the run
+    folder of `mokly connect`.
+  - `gh auth status` names the proof member, with the source `GH_TOKEN`.
+  - `gh pr list --repo mokly-ai/mokly-build-smoke --limit 1` succeeds.
+
+  Then, in the same turn, run one `gh` call without the socket of the
+  runner, as a call outside a turn has none:
+  `env -u AGENT_RUNNER_SOCKET -u AGENT_RUNNER_KEY gh pr list --repo mokly-ai/mokly-build-smoke --limit 1`.
+  It passes when it fails with GitHub's 401. Without a token, the wrapper
+  gives `gh` a fixed value that is not a credential in place of each GitHub
+  token, so no saved login is the credential of the call.
+
 - [ ] Run a branch on `main-preview` with E2B and Claude: make the branch,
       see the live screens, push, and open the pull request on a test
       repository. Only `main-preview` can run the proof, because the chart
@@ -7878,8 +7890,8 @@ the proof.
       decision 180. Cal's answer 1790 D of 2026-12-09 moved this check here
       from Milestone 45.
 
-The investigation report and the runbook of the proof are in
-`.context/agents-panel/m17/`.
+`.context/agents-panel/m17/` holds the investigation report and a dated
+draft of the runbook. The TODOs above hold the pass results.
 
 ## Milestone 18: Usage sink in the agent-runner repository
 

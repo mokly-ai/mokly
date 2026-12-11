@@ -38,5 +38,6 @@
 - **Related:**
   - `plans/follow-ups/partial-milestone-status-lines-unsearched.md`: another change to the shared `plans` skill from the same review. One pull request to the skills repository can carry both.
   - `plans/follow-ups/item-fields-after-added-facts.md`: the same plan decision. That item holds the class of fields that an added option leaves stale, which this branch met when the fix of its review added option J. One pull request to the skills repository can carry both.
+  - `plans/follow-ups/plan-todos-rely-on-ignored-context-files.md`: the same cause. A git-ignored file holds facts that a reader of the committed plan needs. Neither item waits for the other.
 - **Recommendation:** C. One field mapping and one prompt rule bring every dropped approach and its reason into the decision, so the user can bring it back.
 - **Action:** decide after merge, because C changes the shared skills, which the user merged in the `Firna-AI/skills` repository, and no recorded user decision covers the change.
