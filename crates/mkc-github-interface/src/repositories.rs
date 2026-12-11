@@ -1,4 +1,4 @@
-//! GitHub installation, repository and branch read contracts.
+//! GitHub installation, repository, branch and tree read contracts.
 
 use std::result;
 
@@ -126,7 +126,17 @@ where
     })
 }
 
-/// App and installation reads used by onboarding and webhook reconciliation.
+/// The blob paths of one commit's recursive Git tree.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tree {
+    /// Repository-relative paths of the tree's blob entries, in GitHub's order.
+    pub paths: Vec<String>,
+    /// GitHub left entries out because the tree passed its recursive read limit.
+    pub truncated: bool,
+}
+
+/// App and installation reads used by onboarding, webhook reconciliation and
+/// config path detection.
 #[unimock::unimock(api = RepositoriesMock)]
 pub trait Repositories: Send + Sync {
     /// Fetch current installation state with an App JWT.
@@ -135,4 +145,7 @@ pub trait Repositories: Send + Sync {
     fn repositories(&self, installation: i64) -> Result<Vec<Repository>>;
     /// Fetch a branch by name; a deleted branch is `NotFound`.
     fn branch(&self, installation: i64, repository: &str, branch: &str) -> Result<Branch>;
+    /// Fetch the blob paths of a commit's recursive tree. A response past the
+    /// client's response size bound is `ResponseTooLarge`.
+    fn tree(&self, installation: i64, repository: &str, commit: &str) -> Result<Tree>;
 }

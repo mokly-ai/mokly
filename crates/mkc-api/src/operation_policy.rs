@@ -54,7 +54,8 @@ impl Operation {
             | Self::ReceiveGitHubWebhook
             | Self::ListInstallations
             | Self::InstallGitHubApp
-            | Self::ListRepositories => Some(OptionalConfiguration::GitHub),
+            | Self::ListRepositories
+            | Self::ListConfigPaths => Some(OptionalConfiguration::GitHub),
             Self::GetBilling
             | Self::SetAgentOverageLimit
             | Self::StartCheckout

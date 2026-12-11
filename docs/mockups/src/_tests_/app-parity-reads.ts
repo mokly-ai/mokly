@@ -2,7 +2,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { sample } from "../fixtures/product";
-import { denseViewerChrome, previewPassword } from "../fixtures/product-states";
+import {
+  denseViewerChrome,
+  onboarding,
+  previewPassword,
+} from "../fixtures/product-states";
 import { publication } from "../fixtures/publications";
 
 import { ownerOf, repository } from "./app-owners";
@@ -101,9 +105,10 @@ export function source(path: string): string {
 
 /**
  * Fixture values a label may carry, so the literal around them is compared.
- * The publication pill's control draws the short SHA beside the branch, and
- * sign in's password section names the shared account that the configuration
- * answer gives.
+ * The publication pill's control draws the short SHA beside the branch,
+ * sign in's password section names the shared account that the
+ * configuration answer gives, and the repository step offers the config
+ * paths found in the chosen repository.
  */
 const interpolated = [
   "Mokly Cloud",
@@ -122,6 +127,7 @@ const interpolated = [
   denseViewerChrome.email,
   publication.sha,
   previewPassword.account,
+  ...onboarding.configPaths,
 ];
 
 /**

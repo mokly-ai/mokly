@@ -81,7 +81,8 @@ pub(super) fn mint(error: &ProviderError) -> String {
         | ProviderError::NotFound
         | ProviderError::InvalidCode
         | ProviderError::Unavailable
-        | ProviderError::Http { .. } => format!("repository token mint failed: {error}"),
+        | ProviderError::Http { .. }
+        | ProviderError::ResponseTooLarge => format!("repository token mint failed: {error}"),
         ProviderError::RateLimited { .. } => {
             "repository token mint failed: [mkc-github-interface/error] rate limited".to_owned()
         }

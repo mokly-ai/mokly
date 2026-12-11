@@ -1,0 +1,58 @@
+# Control rows are not named by their words
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/determining-mock-path-mfid`, round 2 review, finding 8, "Offered path buttons do not say their purpose". The branch applied the direct fix to the "Also found:" row. This item holds the wider fix that the branch split off, option F of the finding check, and the "Manage" and "Change" rows that the check found outside the scope.
+- **Location:**
+  - `RefGroup` at `packages/app/src/viewer/panels/ref-group.tsx:171-180`: the pattern that the helper shares.
+  - The found-paths row, `AlsoFound` at `packages/app/src/screens/account/config-path-field.tsx:20-49` and `Found` at `docs/mockups/src/screens/product/account/config-path-field.tsx:24-56`: the row that the branch `calummoore/determining-mock-path-mfid` named by hand.
+  - `packages/app/src/settings/panes/member-rows.tsx:46-64` and `docs/mockups/src/screens/product/settings/members-sections.tsx:84-107`: the "Manage" button of each member row.
+  - `Facts` at `packages/app/src/components/page-parts.tsx:260-277` and at `docs/mockups/src/screens/product/page-parts.tsx:177`.
+  - The values of `Facts` that hold a control: the slug facts at `packages/app/src/settings/panes/workspace-pane.tsx:136-154` and `packages/app/src/settings/panes/project-pane.tsx:158-175`, drawn at `docs/mockups/src/screens/product/settings/workspace-form.tsx:84-92` and `docs/mockups/src/screens/product/settings/project-form.tsx:113-121`, the GitHub accounts fact at `packages/app/src/settings/panes/workspace-github.tsx:57-70` and `workspace-pane.tsx:156-165`, and the install step's App fact at `packages/app/src/screens/account/install-suspension.tsx:29-45`.
+- **Reason:** The fix changes settings rows and the shared `Facts` component outside the diff of the branch that found the problem.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **`Action`:** the app's button composition in `packages/app/src/components/action.tsx`. The catalogue has its own `Action` in `docs/mockups/src/screens/product/action.tsx`.
+  - **Group name:** the name of an element with `role="group"`, taken from visible words through `aria-labelledby`. A screen reader says it when focus enters the group.
+  - **Accessible name rule:** the rule at `docs/protocol/cloud/folio-chrome.md:76-82`: a control's accessible name contains the words that it shows, and "a label that is already whole takes no other name".
+  - **`Facts`:** the read-only fact list of the app and the catalogue. It draws each row as a `dt` label and a `dd` value, and takes `rows: readonly (readonly [string, ReactNode])[]`.
+- **Background:**
+  - Some rows hold a control whose visible label says the action but not what it acts on. The words that say it sit beside the control, and nothing ties them to it. WCAG 2.1 success criterion 1.3.1 asks for that relation in code. A reader who moves with Tab skips the words and hears only the label and "button".
+  - `RefGroup` at `ref-group.tsx:171-180` names its row: the `section` takes `role="group"` and `aria-labelledby`, which points at the `id` of its visible label.
+  - On 2026-12-09 the branch `calummoore/determining-mock-path-mfid` named the found-paths row of the repository step by hand. In the app, `AlsoFound` gives its line an id from `useId()`, and the row takes `role="group"` and `aria-labelledby`. `packages/app/src/_tests_/config-paths.spec.ts` finds the buttons through that group.
+  - Cal answered the layout of that row on 2026-12-09. The line reads "Found:", and the row holds every found path as a small secondary button, with the button of the path that the field holds pressed. `docs/protocol/cloud/product-accounts-and-roles.md:109-112` requires it. The catalogue draws it in `Found`, which makes the line's id from the field's name plus `-found`, because the catalogue makes ids from names, as `docs/mockups/src/components/input.tsx` does. The same branch builds the row in the app, so the app's line and group name change from "Also found:" to "Found:".
+  - `Action` takes accessible props only through `ActionSemantics` at `action.tsx:34-48`. A DOM-style prop such as `aria-describedby` is silently dropped, so the name must go on a wrapper.
+  - Each member row of the Members settings pane ends in a quiet `sm` "Manage" button, at `member-rows.tsx:58-63`. The person's name sits in the span `fo-person-name` at `:49-51`, which has no id. The role and Manage share the `.review-inline` span at `:56-64`.
+  - The Workspace and Project panes show the slug as a fact. For an admin, the value holds a quiet `sm` "Change" button, at `workspace-pane.tsx:139-151` and `project-pane.tsx:161-173`.
+  - Other fact values hold controls too. The GitHub accounts fact holds a quiet "Try again" when its read fails and, for an admin, a quiet "Manage" `PaneLink`. The install step's App fact holds a quiet "Try again" when its read fails.
+  - `Facts` cannot tell a value that holds a control from a value of plain text, because each row is a label and a node.
+- **Problem:** Tab reaches one "Manage" button for each member, all with the same name, and nothing ties a button to its person. A fact's "Change", "Manage" or "Try again" is named by its label alone, and nothing ties it to the fact's label. Each row that needs a group name builds it by hand, as `RefGroup` and the "Found:" row do.
+- **Impact if no action:** A screen-reader user cannot tell which person a "Manage" button manages, or what a fact's control acts on. Each new row of this kind repeats the gap or the hand-built fix.
+- **Root question:** How does a reader who reaches a control by Tab learn the visible words that say what the control acts on?
+- **Options:**
+  - **A.** Copy the hand pattern of `RefGroup` into each row: an id on the visible words, and `role="group"` with `aria-labelledby` on the row, in the app and the catalogue. Effort: Small.
+  - **B.** Add one shared helper to the app and the catalogue that makes a row of controls a group named by its visible words, as `RefGroup` does inline. Effort: Medium.
+    - Move the "Found:" row to it.
+    - In each member row, make the existing `.review-inline` span the group, named by an id on the `fo-person-name` span. Only attributes change, so the row's markup keeps its shape.
+    - Give `Facts` a way to mark a value that holds a control, for example a third element of the row. A marked `dd` becomes a group named by an id on its `dt`. Mark the two slug facts, the GitHub accounts fact and the install step's App fact.
+    - Change the catalogue drawings of the same rows, and the catalogue `Facts`. The catalogue draws the GitHub accounts fact in `docs/mockups/src/screens/product/settings/workspace-form.tsx` and the install step's App fact in `docs/mockups/src/screens/product/account/install-app-screen.tsx:41-55`.
+    - Add group checks to the browser specs that reach these rows, such as `config-paths.spec.ts`, `packages/app/src/_tests_/settings/members.spec.ts` and `packages/app/src/_tests_/readable-address-renames.spec.ts`.
+  - **C.** Give each control a longer accessible name through `accessibilityLabel`, such as "Manage Ada Lovelace" or "Change slug". It changes the accessible name rule, which says that a label already whole takes no other name, and the visible label then differs from the name. Effort: Small.
+  - **D.** Show the target in the visible label, such as "Manage Ada Lovelace", "Change slug" or "Use apps/web/mokly.config.json". `docs/protocol/cloud/folio-chrome.md:161-164` already asks a destructive control to name the person or project it acts on. It repeats words that the row already shows, so it changes "Say each thing once" in `docs/protocol/cloud/product-copy.md:37-38` for these rows. A long label makes a narrow row or a long path overflow. It changes the drawings and the copy of each row. Effort: Medium.
+- **Left out:**
+  - An offered-values part of `Field` and the registered `design/input`. It covers only a field that offers values, so it misses the "Manage" and "Change" rows and fails the goal.
+  - `aria-describedby` on each button. `Action` drops it, and B says the words once for the row with no change to `@firna/ui`, so B is better on every point.
+  - A spoken hint through the `accessibilityHint` prop of the package Button. React Native Web 0.21.3 does not render it in a browser, so it fails the goal.
+  - Change nothing. The controls stay without context, which fails the goal.
+- **Wider fix:** B. Every row that uses `Facts` gets its group name from one mark, and every other row has one helper to call in place of a hand-built group.
+- **Previous examples:** `plans/follow-ups/changelog-links-share-names.md`: on the site, the release links share one name, and nothing ties a link to its release. `RefGroup` at `ref-group.tsx:171-180` is the earlier fix of this kind.
+- **Related:**
+  - `plans/follow-ups/long-offered-config-path-overflows.md`: the same row. Its options D, F, G and H change or replace the buttons inside the group that the helper names.
+  - `plans/follow-ups/member-rows-end-in-manage-control.md`: the same "Manage" control. Its recommended option A makes each member row one button named by the person's name, which removes "Manage". Then B here has no member row to name. Check the two fixes together.
+  - `plans/follow-ups/member-row-role-on-phones.md`: the same row markup. Its phone grid selects the role through the `.review-inline` span. B here adds attributes to that span and keeps its place, so the grid does not change.
+  - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: it corrects the stale pointers and facts of this item that the config path branch left. Read it before you work on this item.
+  - `plans/follow-ups/one-found-path-hidden-beside-typed-path.md`: the same "Found:" row. Its options show the row in more cases, so the group that B here names shows for one path too.
+- **Recommendation:** B. It fixes the class with one helper and one `Facts` mark, and needs no protocol change. The finding check chose it as the wider fix in place of the offered-values part of `design/input`, which covers fields only.
+- **Action:** fix after merge, apply B, because it changes settings rows and the shared `Facts` component outside the diff of the branch that found the problem.

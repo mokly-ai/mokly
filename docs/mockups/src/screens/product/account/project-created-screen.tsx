@@ -6,6 +6,7 @@ import type { ScreenState } from "../../../fixtures/product-states";
 import {
   billing,
   failureReference,
+  projectConfig,
   stateScreenPath,
 } from "../../../fixtures/product-states";
 import { site } from "../../../fixtures/site";
@@ -17,8 +18,12 @@ import { AccountShell } from "./account-shell";
 /** The default branch the project's first build publishes. */
 const defaultBranch = builds.setup.reference.name;
 
-/** The facts the finished project is set up from, or their waiting form. */
-function ProjectFacts({ waits }: { waits: boolean }) {
+/**
+ * The facts the finished project is set up from, or their waiting form. A
+ * project that `builds` came from the repository step, and one that cannot
+ * came from the CLI form.
+ */
+function ProjectFacts({ waits, builds }: { waits: boolean; builds: boolean }) {
   return (
     <Facts
       ruled
@@ -33,7 +38,7 @@ function ProjectFacts({ waits }: { waits: boolean }) {
           : [
               ["Address", addresses.project],
               ["Repository", sample.repository],
-              ["Config", <code key="config">{sample.config}</code>],
+              ["Config", <code key="config">{projectConfig(builds)}</code>],
               ["Visibility", billing.publicVisibility],
             ]
       }
@@ -72,7 +77,7 @@ function ProjectCreatedBody({ state }: { state: ScreenState }) {
     );
   return (
     <>
-      <ProjectFacts waits={state === "loading"} />
+      <ProjectFacts waits={state === "loading"} builds={state !== "empty"} />
       {state === "loading" ? (
         <div className="fo-account-actions">
           <ControlPlaceholder />

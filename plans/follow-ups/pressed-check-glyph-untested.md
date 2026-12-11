@@ -1,0 +1,42 @@
+# No test checks the check glyph of a pressed button
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/determining-mock-path-mfid`, round 3 review, finding 18, "No test checks the check glyph of a pressed path". The review recommended B. Its finding check added option C and changed the recommendation and the wider fix to C.
+- **Location:**
+  - `packages/app/src/components/action.tsx:199-201`: the glyph choice of the app `Action`.
+  - `docs/mockups/src/components/button.tsx:176`: the glyph choice of the catalogue `design/button`.
+  - `packages/app/src/_tests_/action-icon-only.test.ts` and `docs/mockups/src/_tests_/button-icon-only.test.ts`: the unit tests of the two wrappers.
+  - `packages/app/src/_tests_/config-paths.spec.ts:61-69` and `docs/mockups/src/_tests_/product-onboarding.spec.ts:176-215`: the screen specs that check only `aria-pressed`.
+- **Reason:** The review of the branch used both of its fix rounds, and the user has not approved a third.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **`Action`:** the app's button composition in `packages/app/src/components/action.tsx`. It renders the `@firna/ui` Button.
+  - **`design/button`:** the registered Button wrapper of the cloud mockups, in `docs/mockups/src/components/button.tsx`.
+  - **Found row:** on the **Choose a repository** step, a group of small buttons under Config path, one for each config path that the step found. The button of the path that the field holds is pressed.
+- **Background:**
+  - The `design/button` rules in `docs/protocol/cloud/shared-control-registrations.md` require a pressed Button to draw the check glyph before its label. A Button with its own `icon` draws that icon in its place.
+  - Each wrapper chooses the glyph in one expression: `icon ? icons[icon] : semantics.pressed ? icons.check : undefined` at `action.tsx:201`, and `icon ? icons[icon] : pressed ? icons.check : undefined` at `button.tsx:176`.
+  - The check is the only visible mark of a pressed toggle. `primaryHoverLift` at `action.tsx:125-134` reads the live press state of the package Button, not the toggle, and the found buttons are `secondary`, so it does not apply to them.
+  - The found row is the only place that uses `pressed` today.
+  - `action-icon-only.test.ts` already renders `Action` to static markup and counts `<svg` elements. `button-icon-only.test.ts` does the same for `buttonInput.render`.
+- **Problem:** The specs check only `aria-pressed`. A change that removes the glyph passes every test.
+- **Impact if no action:** A lost check goes unnoticed, and a pressed button then looks like the others.
+- **Root question:** How does the suite catch a pressed Button that draws no check glyph?
+- **Options:**
+  - **A.** Assert the glyph of the pressed path in `config-paths.spec.ts`. Effort: Small.
+  - **B.** A, plus the mockup spec `product-onboarding.spec.ts` for the default `config-paths` page and its `picked` variant. Effort: Small.
+  - **C.** Add unit tests at both wrappers, beside the icon-only tests. A pressed `Action` and a pressed `buttonInput.render` each draw one glyph before the label. A Button that is not pressed draws none. A pressed Button with an `icon` draws that icon in place of the check. These tests cover every pressed control of either wrapper, and the icon rule too. Node tests cost less CI time than browser specs. Effort: Small.
+- **Left out:**
+  - A screenshot baseline. C is better on every point: it runs faster, does not depend on pixels, and covers both wrappers.
+  - One shared helper for the glyph choice in both wrappers. It removes the copied code but does not detect a lost glyph, so it fails the goal.
+- **Wider fix:** None. The glyph rule lives in one expression in each wrapper, so the tests of C are the direct regression tests of that rule, at the level where it lives. A test of every pressed control on every screen would be a test for the class, which needs the user's approval.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/one-found-path-hidden-beside-typed-path.md`: the same row. Its options change which pages draw a pressed button. C here does not depend on its answer.
+  - `plans/follow-ups/create-project-sends-unseen-found-path.md`: the same row. Its option D changes which path is pressed. C here does not depend on its answer.
+  - `plans/follow-ups/long-offered-config-path-overflows.md`: the same pressed button and glyph. Its option E changes the box of `Action`. The tests of C here count glyphs and do not depend on the box.
+- **Recommendation:** C. The `testing` skill puts each test at the lowest level that fails without the change, and the rule belongs to the two wrappers. The screen specs keep their `aria-pressed` checks, which test which path is pressed.
+- **Action:** fix after merge, apply C, because the review of the branch used both of its fix rounds and the user has not approved a third.

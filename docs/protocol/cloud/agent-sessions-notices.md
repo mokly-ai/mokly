@@ -40,7 +40,7 @@ steps of a sandbox leave no event, because the branch read gives them, and
 each change of them sends the branch's `agent-branch` notice.
 
 Mokly stores the pushes and the pull requests of GitHub, as
-[GitHub App](./github-app.md#event-handlers) says. A stored push or pull
+[GitHub App webhooks](./github-app-webhooks.md#event-handlers) says. A stored push or pull
 request sends an `agent-branch` notice for each agent branch whose read it
 changes. The pull request that
 [Open pull request](./github-app-requests.md#open-pull-request) stores also

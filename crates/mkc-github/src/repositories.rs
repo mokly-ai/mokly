@@ -1,16 +1,39 @@
-//! Installed repository and current branch reconciliation reads.
+//! Installed repository, current branch and commit tree reads.
 
 use mkc_github_interface::error::{Error, Result};
 use mkc_github_interface::http::{Credential, Endpoint, Method, Request};
-use mkc_github_interface::repositories::{Branch, Installation, Repositories, Repository};
+use mkc_github_interface::repositories::{Branch, Installation, Repositories, Repository, Tree};
 use serde::Deserialize;
 
-use crate::client::{GitHub, branch_segment, repository_path};
+use crate::client::{GitHub, branch_segment, object_id, repository_path};
 use crate::response;
 
 #[derive(Deserialize)]
 struct Page {
     repositories: Vec<Repository>,
+}
+
+/// A recursive tree answer, reduced to the fields that the read returns.
+#[derive(Deserialize)]
+struct TreePage {
+    tree: Vec<TreeEntry>,
+    truncated: bool,
+}
+
+#[derive(Deserialize)]
+struct TreeEntry {
+    path: String,
+    #[serde(rename = "type")]
+    kind: EntryKind,
+}
+
+/// The object type of a tree entry; directories and submodules are not blobs.
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum EntryKind {
+    Blob,
+    #[serde(other)]
+    Other,
 }
 
 impl Repositories for GitHub {
@@ -53,5 +76,27 @@ impl Repositories for GitHub {
             format!("{root}/branches/{name}"),
             None,
         )?)
+    }
+
+    fn tree(&self, installation: i64, repository: &str, commit: &str) -> Result<Tree> {
+        if !object_id(commit) {
+            return Err(Error::InvalidRequest);
+        }
+        let root = repository_path(repository)?;
+        let page: TreePage = response::decode(self.installed(
+            installation,
+            Method::Get,
+            format!("{root}/git/trees/{commit}?recursive=1"),
+            None,
+        )?)?;
+        Ok(Tree {
+            paths: page
+                .tree
+                .into_iter()
+                .filter(|entry| matches!(entry.kind, EntryKind::Blob))
+                .map(|entry| entry.path)
+                .collect(),
+            truncated: page.truncated,
+        })
     }
 }

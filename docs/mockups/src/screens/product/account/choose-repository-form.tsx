@@ -14,6 +14,8 @@ import { Action, AddressPreview, Pending, StateMessage } from "../page-parts";
 import { TextBar } from "../placeholders";
 import { projectCreated } from "../setup-destinations";
 
+import { ConfigPathField } from "./config-path-field";
+import type { ConfigPaths } from "./config-path-field";
 import { RepositoryField } from "./repository-field";
 import type { Accounts } from "./repository-field";
 
@@ -27,8 +29,8 @@ export type RepositoryActivity =
 /**
  * The third setup step's body: one field over the repositories the
  * workspace's installations return, whatever their count, then the config
- * path, the project slug with the address it gives, and the one action that
- * creates the project. A list that could not be read says so and offers the
+ * path found in the chosen repository, the project slug with the address it
+ * gives, and the one action that creates the project. A list that could not be read says so and offers the
  * request again. With nothing to choose, no address can be suggested, so the
  * slug waits empty. While the workspace and its repositories are read,
  * `waiting` is the read's name: the Repository field holds it, every other
@@ -42,6 +44,7 @@ export function RepositoryForm({
   accounts,
   open = false,
   slugRefused = false,
+  configPaths = "one",
   activity,
   waiting,
 }: {
@@ -49,6 +52,7 @@ export function RepositoryForm({
   accounts: Accounts;
   open?: boolean;
   slugRefused?: boolean;
+  configPaths?: ConfigPaths;
   activity?: RepositoryActivity;
   waiting?: ReactNode;
 }) {
@@ -75,6 +79,19 @@ export function RepositoryForm({
   const creating = activity === "creating";
   const suggestionError = activity === "suggestion-error";
   const empty = state === "empty";
+  // Config path: the default name while nothing is found or the read runs,
+  // then the first path found, or the one the reader picked.
+  const reading = !empty && configPaths === "reading";
+  const found =
+    configPaths === "several" || configPaths === "picked"
+      ? onboarding.configPaths
+      : [];
+  const configValue =
+    empty || reading
+      ? onboarding.config
+      : configPaths === "picked"
+        ? onboarding.configPaths[2]
+        : onboarding.configPaths[0];
   const slug = empty || suggestionError ? "" : onboarding.projectSlug;
   const create = creating ? (
     <Action label="Creating…" tone="primary" block busy="Creating project" />
@@ -82,13 +99,13 @@ export function RepositoryForm({
     <Action
       label="Create project"
       to={
-        slugRefused || suggestionError || waits
+        slugRefused || suggestionError || waits || reading
           ? undefined
           : projectCreated("available")
       }
       tone="primary"
       block
-      disabled={empty || suggestionError || waits}
+      disabled={empty || suggestionError || waits || reading}
     />
   );
   return (
@@ -103,15 +120,16 @@ export function RepositoryForm({
           readOnly={creating}
         />
       )}
-      <Input
-        moklyInstance="choose-repository-config"
-        label="Config path"
-        name="config-path"
-        type="text"
-        {...(waits
-          ? { waiting: true }
-          : { value: onboarding.config, disabled: creating })}
-      />
+      {waits ? (
+        <ConfigPathField waiting />
+      ) : (
+        <ConfigPathField
+          value={configValue}
+          found={found}
+          reading={reading}
+          disabled={creating}
+        />
+      )}
       <Input
         moklyInstance="choose-repository-slug"
         label="Project slug"

@@ -6,7 +6,7 @@
 )]
 
 use crate::github::input::{Install, InstallationCallback};
-use crate::github::views::{Connection, Installation, Repository};
+use crate::github::views::{ConfigPaths, Connection, Installation, Repository};
 use crate::payload::Page;
 
 use super::super::parameters::{Csrf, Cursor, Limit, Origin};
@@ -160,3 +160,32 @@ fn install_github_app() {}
     ])))
 )]
 fn list_repositories() {}
+
+#[utoipa::path(
+    get,
+    path = "/v1/github/repositories/{repositoryId}/config-paths",
+    operation_id = "listConfigPaths",
+    tag = "GitHub",
+    summary = "List the config paths found in an installed repository.",
+    params(
+        ("repositoryId" = String, Path, format = "uuid"),
+    ),
+    responses(
+        (status = 200, description = "Successful operation.", body = ConfigPaths, content_type = "application/json"),
+        (status = "4XX", response = ErrorResponse),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    extensions(("x-reasons" = json!([
+        reasons::INTERNAL_ERROR,
+        reasons::NOT_FOUND,
+        reasons::OPERATION_UNAVAILABLE,
+        reasons::PAYLOAD_TOO_LARGE,
+        reasons::PERMISSION_DENIED,
+        reasons::RATE_LIMITED,
+        reasons::SESSION_EXPIRED,
+        reasons::UNAUTHENTICATED,
+        reasons::UNAVAILABLE,
+        reasons::VALIDATION_FAILED,
+    ])))
+)]
+fn list_config_paths() {}

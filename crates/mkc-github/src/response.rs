@@ -10,8 +10,6 @@ use thiserror::Error;
 pub(crate) enum ResponseFailure {
     #[error("[mkc-github/response] unexpected HTTP status: {0}")]
     Status(u16),
-    #[error("[mkc-github/response] body exceeds eight MiB")]
-    Oversized,
 }
 
 #[derive(Deserialize)]

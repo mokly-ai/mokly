@@ -16,6 +16,12 @@ const passwordSection = {
   ],
 } as const satisfies Owner;
 
+/** The repository step's drawings that its own module answers for. */
+const repositoryStep = {
+  region: "panelled",
+  files: ["screens/account/choose-repository-screen.tsx"],
+} as const satisfies Owner;
+
 export const accountOwners = {
   "product/account/sign-in": {
     region: "panelled",
@@ -226,24 +232,16 @@ export const accountOwners = {
     region: "panelled",
     files: ["screens/account/connect-screen.tsx"],
   },
-  "product/account/choose-repository": {
-    region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
-  },
+  "product/account/choose-repository": repositoryStep,
   // The select open over its sections, and the flat select of a workspace
   // with one account: the step's own drawings, so its own module answers.
-  "product/account/choose-repository/open": {
-    region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
-  },
-  "product/account/choose-repository/one-account": {
-    region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
-  },
-  "product/account/choose-repository/creating": {
-    region: "panelled",
-    files: ["screens/account/choose-repository-screen.tsx"],
-  },
+  "product/account/choose-repository/open": repositoryStep,
+  "product/account/choose-repository/one-account": repositoryStep,
+  // The offered paths are the repository's own data, so their module,
+  // `config-path-field.tsx`, writes no label to credit.
+  "product/account/choose-repository/config-paths": repositoryStep,
+  "product/account/choose-repository/config-paths/picked": repositoryStep,
+  "product/account/choose-repository/creating": repositoryStep,
   // The CLI form is a route of its own, `/:workspace/-/new/cli`.
   "product/account/choose-repository/cli": {
     region: "panelled",

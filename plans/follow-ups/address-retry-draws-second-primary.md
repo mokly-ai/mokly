@@ -1,0 +1,44 @@
+# The address Try again draws a second primary
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/determining-mock-path-mfid`, round 3 review, finding 17, "The new Body rule covers two primary Try again controls". The review recommended A, which narrows the rule. Its finding check added options D and E, changed the recommendation to B and the wider fix to E. The first final call was `ask the user`, because B changes two controls on `origin/main`. On 2026-12-10 the shared skills changed (skill #126), and the call changed. Under #126 a defect fix is not an override. The second primary **Try again** is a defect against the rule "a screen spends one primary", which was on `origin/main`, and B applies Cal's answer of 2026-12-09 to the account body rule. So the decision test does not hold, and the outcome is a fix. The review had used both of its fix rounds, so the fix waits for the merge.
+- **Location:**
+  - `packages/app/src/screens/account/project-address.tsx:96-103`: the **Try again** of the repository step and of the CLI form, which uses `ProjectAddress` at `packages/app/src/screens/account/cli-form-screen.tsx:194`.
+  - `packages/app/src/screens/account/create-workspace-screen.tsx:209-216`: the **Try again** of the workspace step.
+  - `docs/mockups/src/screens/product/account/choose-repository-form.tsx:159` and `docs/mockups/src/screens/product/account/create-workspace-screen.tsx:137`: the two drawings.
+  - `docs/protocol/cloud/folio-chrome-account.md:48-56`, the Body item of "Account Entry", and `docs/protocol/cloud/shared-control-registrations.md:48-55`, the `design/button` rules.
+- **Reason:** The review of the branch used both of its fix rounds, and the user has not approved a third. If a third fix round on that branch applies B, delete this item there.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Address suggestion:** the read that proposes a free slug for the new workspace or project. When it fails, the form shows a state card "Address couldn’t load" with one **Try again** under the address line.
+  - **State card:** the shared composition `StateMessage` in `packages/app/src/components/page-parts.tsx:199` and `docs/mockups/src/screens/product/page-parts.tsx:131`: a glyph tile, a title, an optional line, one action and an optional **Details** disclosure.
+  - **Body rule:** the rule of the account pages that Cal chose on 2026-12-09: a control that acts on one field or one fact, not on the screen, keeps its own width at `sm`. It is `secondary` when it offers a value and `quiet` when it repeats a read.
+- **Background:**
+  - On 2026-12-09 Cal chose option F of the review question "Small path buttons break the account body rule". One rule in the Body item of `folio-chrome-account.md` and in the `design/button` rules of `shared-control-registrations.md` covers a control that acts on one field or one fact. The reason given was that the rule keeps the layout that `@firna/ui` allows and makes every page agree. Cal rejected an exception in the Body item only, full-width buttons, a free-text combobox, hint text, a closed selector and a radio list.
+  - `shared-control-registrations.md:48-49` says, also on `origin/main`: "A screen spends one `primary` and pairs it with at most one alternative; two filled buttons is two primaries."
+  - The address **Try again** repeats the suggestion read, which fills Project slug and the address under it. So it acts on one field.
+  - In the app and in the catalogue, that **Try again** is `primary` at the default size `lg`, beside the `primary` **Create project** or **Create workspace**. The app shows it on three steps: the repository step, the CLI form and the workspace step.
+  - `origin/main` already drew and built this **Try again** as `primary`, before Cal's answer of 2026-12-09. That drawing broke the one-primary rule, which was on `origin/main` too.
+  - The install step already draws its failed read as a fact with a quiet `sm` **Try again**. `docs/mockups/src/_tests_/workspaces-reads.test.ts:39-50` tests that drawing.
+  - The "Repositories couldn’t load" **Try again** at `packages/app/src/screens/account/choose-repository-screen.tsx:200-208` replaces the whole body, so it is a step action, and the rule does not cover it.
+- **Problem:** The Body rule requires a `quiet` `sm` **Try again** under the address, but the steps draw a `primary` `lg` one. Each of these screens then shows two primaries.
+- **Screenshot:** The picture showed the mockup page `product/account/choose-repository/slug-taken`, its Empty variant. The box marked its primary **Try again**.
+- **Impact if no action:** The docs and three steps disagree. A later change can restyle them, or a later review reports them again.
+- **Root question:** When a read that fills one field fails on an account step, how does its Try again look, so that the rule, the app and the catalogue agree?
+- **Options:**
+  - **A.** Narrow the rule in both docs to a control beside a field or a fact row. A state card keeps its own action. It narrows Cal's choice of 2026-12-09, so it needs the user's answer. Effort: Small.
+  - **B.** Draw both address **Try again** controls `quiet` `sm`: `tone="quiet"` and `size="sm"` in `project-address.tsx` and `create-workspace-screen.tsx` of the app, and in the two drawings. No test asserts the tone of these controls today. Effort: Small.
+  - **C.** Add one shared wrapper for such controls in the app and the catalogue. It works only when an author picks the wrapper. Effort: Medium.
+  - **D.** Show the failure in the address row as "Couldn’t load" with a quiet `sm` **Try again**, the fact pattern of the install step. Delete the state card. Change both app sites, both drawings and the "Address couldn’t load" sentence at `docs/protocol/cloud/product-mockups.md:221`. The row has no **Details** disclosure, so the reader loses the request reference. Effort: Medium.
+  - **E.** Give `StateMessage` an inline form for a failure inside a form body. In that form, the card draws its one action as a quiet `sm` control. Change `packages/app/src/components/page-parts.tsx:199` and `docs/mockups/src/screens/product/page-parts.tsx:131`, and add one sentence to the States item of `folio-chrome-account.md`. A new inline failure then cannot take a step tone. Effort: Medium.
+- **Left out:** Change nothing. The docs and three steps disagree, which fails the goal.
+- **Wider fix:** E. Both drifting controls are actions of a state card, so the card chooses the tone. C works only when an author picks the wrapper.
+- **Previous examples:** `plans/follow-ups/account-pane-drawing-has-two-primaries.md`: two primaries on the Account pane drawings.
+- **Related:**
+  - `plans/follow-ups/suggestion-failure-moves-the-form.md`: the same state card. Its option B shows "Address couldn’t load" with a quiet **Try again** in the address line, close to option D here. Its option B keeps the **Details** disclosure under the line, and D here drops it. Its answer can replace the card that B here restyles. B here does not wait for it.
+  - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: work that waits. Re-anchor after this fix lands.
+- **Recommendation:** B. Cal's answer of 2026-12-09 already covers a control that repeats a read for one field, so B applies it, and it also removes the second primary from each screen. E best protects the codebase, but it is blocked, because it adds a rule to the States item of `folio-chrome-account.md`, a protocol requirement that no user decision covers.
+- **Action:** fix after merge, apply B, because the review of the branch used both of its fix rounds and the user has not approved a third. The user need not choose: the `primary` drawing on `origin/main` breaks the one-primary rule on `origin/main`, and Cal's later answer of 2026-12-09 covers this control, so B fixes a defect and does not override a user choice.

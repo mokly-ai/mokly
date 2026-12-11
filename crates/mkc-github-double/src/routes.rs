@@ -46,6 +46,12 @@ pub fn route(received: &Received, mode: &mut Mode) -> Result<Recording> {
         "/user" => Recorded::User.response()?,
         EMAILS_PATH => emails(mode)?,
         USER_INSTALLATIONS_PATH => Recorded::UserInstallations.response()?,
+        path if path.starts_with("/repos/")
+            && path.contains("/git/trees/")
+            && path.ends_with("?recursive=1") =>
+        {
+            repos::tree(path, mode)?
+        }
         path if path.starts_with("/repos/") && path.contains("/pulls/") => {
             repos::pull_request(path, mode)?
         }
