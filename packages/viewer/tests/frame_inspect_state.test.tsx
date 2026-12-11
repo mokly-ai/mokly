@@ -228,7 +228,7 @@ test("a replaced call that settles late does not release the hold", async (t) =>
   }
 });
 
-test("a mount without inspect takes input when it is ready, and another tab holds no frame", async (t) => {
+test("a mount without inspect takes input when it is ready, and another tab holds only a loading frame", async (t) => {
   registerDom(t);
   const plans = twoPlans();
   const { adapter, mounts } = inspectAdapter(false);
@@ -238,12 +238,17 @@ test("a mount without inspect takes input when it is ready, and another tab hold
     <Frames plans={plans} />,
   );
   try {
+    // A canvas frame's page takes no input in any tab while it loads.
     await act(flush);
-    assert.deepEqual(holds(view.container), ["live plain", "live plain"]);
+    assert.deepEqual(holds(view.container), ["inert marked", "inert marked"]);
     await showInspect(true);
     assert.deepEqual(holds(view.container), ["inert marked", "inert marked"]);
     await settle(() => mounts[0]!.resolve());
     assert.deepEqual(holds(view.container), ["live plain", "inert marked"]);
+    await showInspect(false);
+    assert.deepEqual(holds(view.container), ["live plain", "inert marked"]);
+    await settle(() => mounts[1]!.resolve());
+    assert.deepEqual(holds(view.container), ["live plain", "live plain"]);
   } finally {
     view.unmount();
   }

@@ -2,13 +2,15 @@
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-31-answers-of-2026-12-05): a problem outside the scope of Cal's answer to item 149, older than that change. Option E of item 149 was its fix, and Cal did not choose it on 2026-12-05.
+- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-31-answers-of-2026-12-05): a problem outside the scope of Cal's answer to item 149, older than that change. Option E of item 149 was its fix, and Cal did not choose it on 2026-12-05. Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`, finding 9 of its review: the same window also breaks the canvas input rules in every tab.
 - **Location:**
   - `packages/frame/src/adapters/same_origin_mount.ts`: `watchReplacementDocument` (line 124), its stop when the mount accepts a document (line 208), its only start when the mount starts (line 267), and the `load` listener that adopts a reloaded document (line 253).
   - `packages/frame/src/adapters/same_origin_adapter.ts:51` (each new runtime takes the mount's Inspect state) and lines 78-81 (`inspect`, which applies the state to the current runtime).
   - `packages/frame/src/probe/runtime.ts:258` (the runtime ends at the `pagehide` of its document).
   - `docs/protocol/mokly-frame-adapter-same-origin.md`, section "Document Authentication": the early authentication of a new document and the readiness rule.
-  - `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab": the hold in Inspect.
+  - `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab": the hold in Inspect, and the hold of a loading frame in every tab, which Cal chose on 2026-12-09.
+  - `docs/protocol/mokly-shell-canvas-stage.md`, section "Pan, Zoom And Fit" (the pinch and the wheel over a frame), and `docs/protocol/mokly-shell-canvas-active-frame.md`, section "Which Frame Is Active" (a press makes a frame active). The status lines of both pages name this window and link this item.
+  - `packages/viewer/src/shell/frame_inspect_state.ts`, `useFrameHold`, which holds a frame outside Inspect only while its status is `loading`. A reload keeps the status `ready`.
 - **Reason:** The problem is older than the branch that found it, and each fix changes the readiness rule of same-origin documents or the hold rule, which needs Cal's answer.
 
 - **Source:** Review.
@@ -18,7 +20,9 @@
   - **Reload:** a new document of the assigned resource in the same frame, such as after an unmarked link to the same page.
   - **Commit:** the moment when the frame's new document replaces the old one, before its subresources load and before its `load` event.
   - **Inspect state:** the frame state that `MountedFrame.inspect(on)` turns on and off. It stops the default action and the propagation of each unmodified primary press and click.
-  - **Hold:** the viewer rule that keeps a frame's page from input in Inspect until the frame's mount is ready and the newest `inspect` call of that mount has applied the state.
+  - **Hold:** the viewer rule that keeps a frame's page from input in Inspect until the frame's mount is ready and the newest `inspect` call of that mount has applied the state, and, under Cal's decision of 2026-12-09, in every tab while the frame's mount loads.
+  - **Active frame:** the one canvas frame whose page takes the plain wheel as its own scroll, under the section "Which Frame Is Active" of `docs/protocol/mokly-shell-canvas-active-frame.md`. Over an inactive frame the wheel pans the canvas, and a press makes the frame active.
+  - **Canvas input:** the wheel, the pinch, and the press that the runtime of a frame's document forwards to the canvas.
 - **Background:**
   - On 2026-12-05 Cal chose that a load of another document ends a settled same-origin mount. A load of the assigned resource keeps the mount, and the runtime of the new document takes the mount's Inspect state. The section "Document Authentication" of `docs/protocol/mokly-frame-adapter-same-origin.md` states both rules.
   - The runtime of the accepted document ends at the `pagehide` of that document. So at a reload, the old page loses its stops when it unloads.
@@ -29,9 +33,10 @@
   - The hold does not cover this window. A reload keeps the mount, so the viewer makes no new `inspect` call, and the hold stays released.
   - The section "Document Authentication" says that the adapter authenticates a new document as soon as the host can read it, so that slower subresources cannot delay its host-owned navigation. A reload after the mount settles gets that treatment only at its `load` event.
   - Slow subresources, such as large images or fonts, make the window longer.
-- **Problem:** A reloaded page of the assigned resource gets the Inspect state and the enhancement of its marked links only at its `load` event. Until then, in Inspect, clicks act on the page: links follow and controls toggle.
-- **Impact if no action:** In Inspect, a click on a reloaded page during its load can follow a link or toggle a control in place of a selection. A link that follows leaves the assigned resource, and the mount then ends.
-- **Root question:** How does a reloaded page of the assigned resource keep the Inspect state from its commit on?
+  - The same window has no canvas input, in every tab. A reload keeps the status `ready`, so the loading hold of 2026-12-09 does not cover it either. Until the `load` event, a trackpad pinch over the frame zooms the whole browser page, the plain wheel over an inactive frame scrolls its page and does not pan the canvas, and a press or a move of focus does not make the frame active.
+- **Problem:** A reloaded page of the assigned resource gets the Inspect state and the enhancement of its marked links only at its `load` event. Until then, in Inspect, clicks act on the page: links follow and controls toggle. In every tab, a pinch over the frame zooms the whole browser page until then, the wheel over an inactive frame scrolls its page, and a press does not make it active.
+- **Impact if no action:** In Inspect, a click on a reloaded page during its load can follow a link or toggle a control in place of a selection. A link that follows leaves the assigned resource, and the mount then ends. A pinch during the load leaves a zoomed page with both side panels cut off.
+- **Root question:** How does a reloaded page of the assigned resource keep every input rule of its runtime, the Inspect state and the canvas input, from its commit on?
 - **Shared assumptions:**
   - A load of the assigned resource keeps a settled same-origin mount. Source: Cal's answer of 2026-12-05. It stays.
   - Each new runtime of a mount takes the mount's Inspect state. Source: the first design call of 2026-12-04 of the orchestrator of the frame's Inspect state work. It stays.
@@ -45,6 +50,8 @@
     - The viewer can watch the `pagehide` of a document on its own origin. It cannot watch one on a separate origin, where the mount ends at each later load.
     - It changes the hold rule of the section "Clicks By Tab" of `docs/protocol/mokly-viewer-selection-canvas.md`, which Cal chose on 2026-12-04.
     - The page takes no scrolling and no focus during each reload in Inspect.
+    - To close the canvas input gap, the hold must start at the `pagehide` in every tab. Outside Inspect no `inspect` call comes, so there the hold ends when the next document's runtime starts at its `load` event. A focused frame then loses its focus at each reload, as `canvas-frame-hold-drops-focus.md` describes.
+  - **D.** Keep the readiness rule, and forward only the canvas input from the commit. When the runtime of the accepted document ends at its `pagehide`, the same-origin mount starts its document watch again. When the watch authenticates the reloaded document, it adds only the wheel and gesture forwarding of the mount's subscription. Readiness at `load` still installs inspection and geometry, so the readiness rule stays. It closes the pinch and the wheel, but not the press or the Inspect state. It changes `packages/frame/src/adapters/same_origin_mount.ts`, which then needs a split to stay under the 300-line cap. Effort: Medium.
 - **Left out:**
   - A mount that ends at a reload too, so that the viewer mounts the frame again at its `load`, because the window before the `load` event stays, and Cal chose on 2026-12-05 that a load of the assigned resource keeps the mount.
   - A hold that starts again at each `load` event with a new `inspect` call, because the window ends at the `load` event, so the hold would start too late. Cal did not choose it on 2026-12-05 either.
@@ -54,5 +61,13 @@
 - **Related:**
   - [The item `inspect-protection-during-replacement.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/inspect-protection-during-replacement.md), deleted on 2026-12-08: the same hold. Cal chose its option B on 2026-12-04, and the viewer now builds the hold: in Inspect, a frame's page takes no input until the frame's mount is ready and its newest `inspect` call has applied the Inspect state. The hold stays released during a reload, because a reload keeps the mount. Option C here also starts the hold at the `pagehide` of the frame's document, which changes that rule.
   - `plans/follow-ups/frame-index-path-on-html-stripping-hosts.md`: the same section. Its option A changes which paths document authentication accepts, at `normalizedHtmlPath` in `packages/frame/src/adapters/same_origin_identity.ts:111`, so it decides which loads count as a reload of the assigned resource. Both items change the section "Document Authentication" of `docs/protocol/mokly-frame-adapter-same-origin.md`. No option of either item depends on the other.
+  - [pinch-over-failed-frame-zooms-page.md](./pinch-over-failed-frame-zooms-page.md): the same canvas input rules, for frames without a ready mount outside Inspect. Both items share the status lines of the stage and active frame pages. Neither answer depends on the other.
+  - [canvas-frame-hold-drops-focus.md](./canvas-frame-hold-drops-focus.md): option C here holds a reloading frame, which drops its focus as that item describes. Answer that item first or together.
+  - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): option C puts the same `inert` hold on reloading frames.
+  - [canvas-frame-hold-tied-to-mount.md](./canvas-frame-hold-tied-to-mount.md): option C changes `useFrameHold`, which that item moves into the mount hook. The branch that lands second adapts its change.
+  - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): the same promise of the stage contract and the same stage status line. Neither answer depends on the other.
+  - [held-frame-press-escapes-canvas-rules.md](./held-frame-press-escapes-canvas-rules.md): option C holds more frames, so a stray press over a held frame happens more often.
+  - [canvas-escape-skips-checkbox-inputs.md](./canvas-escape-skips-checkbox-inputs.md) and [canvas-note-frames-skip-dimming.md](./canvas-note-frames-skip-dimming.md) also share the status line in `docs/protocol/mokly-shell-canvas-active-frame.md`. Their fixes can land in any order with this one.
 - **Recommendation:** B, because it puts the stops on the page at its commit, and it gives a reload the early authentication that the page states. B best protects the codebase.
 - **Action:** ask the user, because B changes the readiness rule of `docs/protocol/mokly-frame-adapter-same-origin.md`, a requirement with no recorded decision of Cal for the change.
+- **Done when:** from its commit on, a reloaded page takes the Inspect state and forwards its canvas input, or the viewer holds the frame under C, or Cal accepts the window, and the status lines of `docs/protocol/mokly-shell-canvas-stage.md` and `docs/protocol/mokly-shell-canvas-active-frame.md` no longer name it.
