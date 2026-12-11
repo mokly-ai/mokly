@@ -9,7 +9,6 @@
   - The package's failure block: `AgentFailure` in `packages/ui/src/agent-log/agent-log.tsx`.
   - The drawing: `UnreadablePanel` in `docs/mockups/src/screens/product/viewer/agent-read-screens.tsx`, and its test "the Agent tab's failed read stands in its body as an alert, with Try again and Details" in `docs/mockups/src/_tests_/agent-waits.test.ts`.
   - The app's failed read: `TabError` in `packages/app/src/viewer/agent/states.tsx`.
-  - The status line, line 3 of `docs/protocol/cloud/viewer-chrome-agent.md`, which says that the app draws the failed read "at the top of the body".
 - **Reason:** The structural fix adds a part to `@mokly/ui`, and the branch that found this kept `packages/` out of its scope.
 
 - **Terms:**
@@ -22,12 +21,12 @@
   - So the catalogue's drawing `product/viewer/standalone/agent/unreadable` wraps the failure block in `.fo-agent-tab-failure`, which centres it in the tab's body.
   - The wrapper repeats each declaration of `.mbk-agent-state`: `display: flex`, `flex: 1`, `flex-direction: column`, `justify-content: center`, `min-height: 0`, the inset and `overflow-y: auto`. The package writes the inset as `16px 32px`. The cloud rule writes it as `var(--mk-space-4) var(--mk-space-8)`, which `packages/tokens/src/tokens.ts` sets to 1rem and 2rem.
   - The drawing's test checks the one alert, its title, where Try again leads and Details, and that the wrapper is the body's one child. It checks no layout.
-  - The app's `TabError` draws the failure block at the top of the body today. Milestone 64 of `plans/agents-panel.md` gives the app the failed read centred in the body, and it does not say how. The app already loads the wrapper's rule, so it can take the wrapper and become a second user of the copy.
+  - Since commit `0900f3600` of 2026-12-11, the app's `TabError` also stands in the wrapper `fo-agent-tab-failure`, centred in the body, so the app is a second user of the copy.
 - **Problem:** The wrapper copies the layout of the package's state part. When the package changes that layout, the failed read moves away from the place of the wait and of the tab's other states, and no test fails.
 - **Impact if no action:** A later package change can draw the failed read in another place than the wait, in the drawings and, once the app takes the wrapper, in the app.
 - **Root question:** How does the Agent tab's failed read stand where the state part stands, with one layout that the package owns?
 - **Options:**
-  - **A.** Give `@mokly/ui` a centred failure form: a failure form of `AgentTabState`, or a part that places the failure block in the tab's body with the state part's layout. The drawing and the app use it, and the rule `.fo-agent-tab-failure` goes from `agents-waits.css`, which the app loads too. The app's failed read then stands centred, so the change also removes that part from the status line of `viewer-chrome-agent.md`. Effort: Medium.
+  - **A.** Give `@mokly/ui` a centred failure form: a failure form of `AgentTabState`, or a part that places the failure block in the tab's body with the state part's layout. The drawing and the app use it, and the rule `.fo-agent-tab-failure` goes from `agents-waits.css`, which the app loads too. Both the drawing and the app's `TabError` then use it. Effort: Medium.
   - **B.** Add a test that compares the declarations of `.fo-agent-tab-failure` with those of `.mbk-agent-state` and fails when they differ. The two insets are written in other units, so the test must resolve the tokens before it compares them. It keeps the copy and only reports drift. Effort: Small.
 - **Left out:**
   - Document `.mbk-agent-state` as a host class, so that a cloud sheet may name it or share its rule. It changes the rule of `docs/protocol/mokly-shell-design.md` that every package style is package-owned and no compatibility surface, and A gives the same result without that change.
