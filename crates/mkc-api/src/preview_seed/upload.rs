@@ -4,12 +4,17 @@ use std::io::Cursor;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use mkc_domain::ids::ProjectId;
+use mkc_auth::api_keys::KeyUse;
+use mkc_auth::service::Authenticator;
+use mkc_domain::ids::{ProjectId, TokenId};
 use mkc_file_store_interface::seed::SeedStore;
 use mkc_file_store_interface::seed_name::SeedName;
 use mkc_publications::error;
 use mkc_publications::error::ErrorResultExt;
 use mkc_publications::ingest::{Ingest, Ingested};
+
+use crate::operation::Operation;
+use crate::request_authorization::authorize_api_key;
 
 use super::error::{Error, Failure, Result};
 
@@ -25,6 +30,7 @@ pub(super) trait CatalogueUpload: Send + Sync {
 }
 
 pub(super) struct IngestCatalogueUpload {
+    pub(super) auth: Arc<dyn Authenticator>,
     pub(super) files: Arc<dyn SeedStore>,
     pub(super) ingest: Arc<dyn Ingest>,
 }
@@ -37,14 +43,26 @@ impl CatalogueUpload for IngestCatalogueUpload {
         bearer: &str,
         archive: &[u8],
     ) -> Result<Ingested> {
-        let first = self.attempt(run, project, bearer, archive);
+        let identity = match authorize_api_key(
+            self.auth.as_ref(),
+            Operation::UploadPublication,
+            bearer,
+            KeyUse::Upload,
+        ) {
+            Ok(identity) => identity,
+            Err(error) => return Err(Error::internal_with(error, "authenticate preview API key")),
+        };
+        let key = identity
+            .key_id
+            .ok_or_else(|| Error::internal(Failure::UnexpectedReply))?;
+        let first = self.attempt(run, project, key, archive);
         let result = match first {
             Err(error::Error::Expired) => {
                 tracing::warn!(
                     step = "9 catalogue upload",
                     "upload attempt expired or superseded; start one fresh plan"
                 );
-                self.attempt(run, project, bearer, archive)
+                self.attempt(run, project, key, archive)
             }
             result => result,
         };
@@ -64,10 +82,10 @@ impl IngestCatalogueUpload {
         &self,
         run: &str,
         project: ProjectId,
-        bearer: &str,
+        key: TokenId,
         archive: &[u8],
     ) -> error::Result<Ingested> {
-        let authorization = self.ingest.authorize(project, bearer)?;
+        let authorization = self.ingest.authorize_key(project, key)?;
         let plan = self
             .ingest
             .preflight(authorization.clone(), &mut Cursor::new(archive))?;

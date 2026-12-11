@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use mkc_auth::runtime::hash;
 use mkc_domain::blob::BlobHash;
 use mkc_domain::ids::PublicationId;
 use mkc_store_interface::blob::BlobsMock;
@@ -10,7 +9,6 @@ use mkc_store_interface::publication::{
     Publication, PublicationFailure, PublicationState, PublicationsMock,
 };
 use mkc_store_interface::publication_event::PublicationEventsMock;
-use mkc_store_interface::token::TokensMock;
 use unimock::{Clause, MockFn, Unimock, matching};
 use uuid::Uuid;
 
@@ -21,9 +19,7 @@ use crate::reservation::Completion;
 use crate::stored_index::StoredIndex;
 use crate::upload_authorization::Credential;
 
-use super::support::{
-    PROJECT, PUBLICATION, bearer, project, publication, runtime, token, transactions,
-};
+use super::support::{PROJECT, PUBLICATION, project, publication, runtime, transactions};
 
 const OTHER: PublicationId = PublicationId(Uuid::from_u128(77));
 
@@ -42,9 +38,9 @@ fn finish(queries: impl Clause, attempt: &Publication) -> Result<Ingested> {
         transactions: transactions(Unimock::new(queries)),
         runtime: runtime(),
         policy: Arc::new(Unimock::new(
-            AccessPolicyMock::token
-                .next_call(matching!(_, _, _))
-                .returns(Ok((project(), token()))),
+            AccessPolicyMock::api_key
+                .next_call(matching!(_, _, _, _))
+                .returns(Ok(project())),
         )),
         validator: Arc::new(Unimock::new(())),
         writer: Arc::new(Unimock::new(())),
@@ -52,7 +48,7 @@ fn finish(queries: impl Clause, attempt: &Publication) -> Result<Ingested> {
     };
     let authorization = UploadAuthorization {
         project: PROJECT,
-        credential: Credential::Project(hash(&bearer())),
+        credential: Credential::Key(super::support::KEY),
         build_id: None,
         organization_slug: super::support::organization_slug(),
         project_slug: super::support::project_slug(),
@@ -131,12 +127,6 @@ fn superseded_by_other(attempt: &Publication, closed_here: bool) -> impl Clause 
     )
 }
 
-fn touch_token() -> impl Clause {
-    TokensMock::save_token
-        .next_call(matching!(_))
-        .returns(Ok(()))
-}
-
 #[test]
 fn a_different_ready_publication_closes_the_upload_and_releases_its_files_once() {
     let attempt = upload(PublicationState::Validating, None);
@@ -148,16 +138,8 @@ fn a_different_ready_publication_closes_the_upload_and_releases_its_files_once()
             .next_call(matching!(_))
             .returns(Ok(())),
     );
-    let closed = finish(
-        (superseded_by_other(&attempt, true), release, touch_token()),
-        &attempt,
-    )
-    .unwrap();
-    let already_closed = finish(
-        (superseded_by_other(&attempt, false), touch_token()),
-        &attempt,
-    )
-    .unwrap();
+    let closed = finish((superseded_by_other(&attempt, true), release), &attempt).unwrap();
+    let already_closed = finish(superseded_by_other(&attempt, false), &attempt).unwrap();
     for done in [closed, already_closed] {
         assert_eq!((done.publication.id, done.replay), (OTHER, true));
     }

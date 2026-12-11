@@ -11,7 +11,7 @@ use mkc_file_store_interface::seed::SeedStoreMock;
 use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 
-use crate::action::Action;
+use crate::action::{Action, KeyAction};
 use crate::payload::Reply;
 use crate::platform::error::Error;
 use crate::platform::service::ExecutePlatformMock;
@@ -54,16 +54,16 @@ fn revocation_or_proof_failure_keeps_failed_status_and_returns_failure() {
         ));
         let platform = Unimock::new((
             ExecutePlatformMock
-                .some_call(matching!(Some(_), Action::WorkspaceBySlug(_), _))
+                .some_call(matching!(_, Action::WorkspaceBySlug(_), _))
                 .returns(Ok(workspace())),
             ExecutePlatformMock
-                .some_call(matching!(Some(_), Action::ProjectBySlug(_, _), _))
+                .some_call(matching!(_, Action::ProjectBySlug(_, _), _))
                 .returns(Ok(project())),
             ExecutePlatformMock
-                .some_call(matching!(Some(_), Action::CreateToken(_, _), _))
+                .some_call(matching!(_, Action::ApiKeys(_, KeyAction::Create(_)), _))
                 .returns(Ok(token())),
             ExecutePlatformMock
-                .some_call(matching!(Some(_), Action::RevokeToken(_, _), _))
+                .some_call(matching!(_, Action::ApiKeys(_, KeyAction::Revoke(_)), _))
                 .answers_arc(Arc::new(move |_, _, _, _| {
                     revoked.lock().unwrap().push("revoke".to_owned());
                     if revoke_fails {

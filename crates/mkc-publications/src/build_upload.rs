@@ -86,7 +86,7 @@ impl BuildAuthorization for PublicationIngest {
         }
         Ok(AuthorizedUpload {
             project,
-            token: None,
+            key: None,
             build: Some((grant, build)),
         })
     }
@@ -97,7 +97,7 @@ impl BuildAuthorization for PublicationIngest {
         bearer: &str,
         outcome: UploadOutcome,
     ) -> Result<()> {
-        let Ok(Credential::Build(digest)) = Credential::parse(bearer) else {
+        let Ok(Credential::Build(digest)) = Credential::build(bearer) else {
             return Ok(());
         };
         self.transactions.run(false, &mut |queries| {

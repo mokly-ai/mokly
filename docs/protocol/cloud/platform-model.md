@@ -1,6 +1,6 @@
 # Platform Model
 
-Status: Projects still have project tokens, nobody publishes with a login or a personal key, and desktop grants still exist. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) replaces the tokens with API keys, [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds OAuth codes and logins, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
+Status: Nobody publishes with a login yet, the CLI has no `mokly login`, and desktop grants still exist. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds OAuth codes and logins, [Milestone 8](../../../plans/oauth-login.md#milestone-8-the-cli-login) adds `mokly login`, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
 
 The platform is the account and workspace boundary of the
 [REST API](./rest-api.md). [GitHub App](./github-app.md) defines installation

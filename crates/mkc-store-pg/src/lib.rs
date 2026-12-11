@@ -2,6 +2,7 @@
 
 #![warn(unreachable_pub)]
 
+mod api_key;
 mod auth_prune;
 mod billing_checkout;
 mod billing_customer;
@@ -53,7 +54,6 @@ mod rate_limit;
 mod retry;
 pub mod runtime;
 mod session;
-mod token;
 mod transaction;
 mod user;
 mod viewer;

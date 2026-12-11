@@ -10,7 +10,7 @@ use utoipa::OpenApi;
 use crate::publication_views::AccessGrantView;
 
 use super::bodies::EmptyBody;
-use super::parameters::Csrf;
+use super::parameters::{Csrf, Origin};
 use super::reasons;
 use super::responses::ErrorResponse;
 
@@ -24,10 +24,12 @@ pub(super) struct Doc;
     operation_id = "issueCatalogueGrant",
     tag = "Workspace",
     summary = "Issue one-use access to a retained publication.",
+    description = "Accepts a browser session with Origin and CSRF or a personal API key with `publications:read`.",
     params(
         ("projectId" = String, Path, format = "uuid"),
         ("publicationId" = String, Path, format = "uuid"),
         Csrf,
+        Origin,
     ),
     request_body(content = inline(EmptyBody), content_type = "application/json"),
     responses(

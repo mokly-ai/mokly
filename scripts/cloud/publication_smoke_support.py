@@ -107,8 +107,9 @@ def project_and_token(api, owner, name):
     project, _ = api.call("POST", "/v1/workspaces/" + workspace["id"] + "/projects",
                           {"name": name, "slug": "p-" + suffix, "repositoryId": repository, "configPath": "mokly.config.json"}, owner, 201)
     assert project["visibility"] == "private"
-    token, _ = api.call("POST", "/v1/projects/" + project["id"] + "/tokens", {"name": "Publication smoke"}, owner, 201)
-    return workspace, project, token
+    key, _ = api.call("POST", "/v1/projects/" + project["id"] + "/api-keys",
+                      {"name": "Publication smoke", "scopes": ["publish"]}, owner, 201)
+    return workspace, project, key
 
 
 def read_response_after_send(send_request, read_response):

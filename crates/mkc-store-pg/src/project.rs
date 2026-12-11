@@ -1,6 +1,8 @@
 //! Diesel queries and row mapping for projects.
 
+use diesel::dsl::sql;
 use diesel::prelude::*;
+use diesel::sql_types::Text;
 use mkc_db::schema::platform::projects;
 use mkc_db::schema::slug::project_slugs;
 use mkc_domain::ids::{OrganizationId, ProjectId};
@@ -135,6 +137,22 @@ impl Projects for PgQueries<'_> {
             .execute(self.connection)
             .context("delete projects")?;
         Ok(())
+    }
+
+    fn projects_for_publish(
+        &mut self,
+        repository: &str,
+        config_path: &str,
+    ) -> Result<Vec<Project>> {
+        projects::table
+            .filter(sql::<Text>(r#"lower(repository COLLATE "C")"#).eq(repository))
+            .filter(projects::config_path.eq(config_path))
+            .select(Row::as_select())
+            .load(self.connection)
+            .context("read projects for publish lookup")?
+            .into_iter()
+            .map(Row::dto)
+            .collect()
     }
 
     fn projects(&mut self, organization: OrganizationId) -> Result<Vec<Project>> {

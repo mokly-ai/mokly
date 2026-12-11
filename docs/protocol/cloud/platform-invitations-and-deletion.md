@@ -1,6 +1,6 @@
 # Platform Model: Invitations And Deletion
 
-Status: Projects still have project tokens, and no OAuth login exists yet. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) replaces the tokens with API keys, and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the logins.
+Status: No OAuth login exists yet. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the logins.
 
 This continues [Platform model](./platform-model.md) for workspace
 invitations and for the deletion of projects, workspaces, sessions, OAuth

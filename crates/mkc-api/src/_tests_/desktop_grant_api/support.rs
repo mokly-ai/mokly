@@ -9,7 +9,7 @@ use axum::extract::ConnectInfo;
 use axum::http::Request;
 use chrono::{DateTime, Duration, Utc};
 use mkc_auth::runtime::{RuntimeMock, hash};
-use mkc_auth::service::{AuthService, Identity};
+use mkc_auth::service::{AuthService, SessionIdentity};
 use mkc_config::proxy::TrustedProxies;
 use mkc_domain::client_origins::AdmittedOrigins;
 use mkc_domain::ids::UserId;
@@ -36,9 +36,9 @@ pub(super) fn now() -> DateTime<Utc> {
     "2026-11-06T12:00:00Z".parse().unwrap()
 }
 
-pub(super) fn identity() -> Identity {
+pub(super) fn identity() -> SessionIdentity {
     let user_id = UserId(Uuid::from_u128(7));
-    Identity::for_session(
+    SessionIdentity::for_session(
         Session {
             token_hash: hash("old"),
             user_id,

@@ -14,9 +14,7 @@ use crate::error::Error;
 use crate::ingest::{Ingest, PublicationIngest};
 use crate::policy::AccessPolicyMock;
 
-use super::support::{
-    PROJECT, bearer, bundle, organization_query, project, runtime, token, transactions,
-};
+use super::support::{PROJECT, bundle, organization_query, project, runtime, transactions};
 
 #[test]
 fn rejected_upload_retains_identity_only_for_an_authorized_envelope() {
@@ -66,9 +64,9 @@ fn rejected(scope: &'static str) {
         writer: Arc::new(Unimock::new(())),
         files: Arc::new(Unimock::new(())),
         policy: Arc::new(Unimock::new(
-            AccessPolicyMock::token
-                .each_call(matching!(_, _, _))
-                .answers(&|_, _, _, _| Ok((project(), token()))),
+            AccessPolicyMock::api_key
+                .each_call(matching!(_, _, _, _))
+                .answers(&|_, _, _, _, _| Ok(project())),
         )),
         validator: Arc::new(Unimock::new(
             UploadValidatorMock::validate_with_envelope
@@ -88,7 +86,7 @@ fn rejected(scope: &'static str) {
                 })),
         )),
     };
-    let authorization = ingest.authorize(PROJECT, &bearer()).unwrap();
+    let authorization = ingest.authorize_key(PROJECT, super::support::KEY).unwrap();
     let result = ingest.preflight(authorization, &mut Cursor::new(b"rejected body"));
     assert!(
         matches!(

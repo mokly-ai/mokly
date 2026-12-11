@@ -10,11 +10,13 @@ use mkc_store_interface::store::{Callback, Queries};
 use mkc_store_interface::user::User;
 use subtle::ConstantTimeEq;
 
+use crate::api_keys::KeyUse;
 use crate::error::{Error, ErrorResultExt, Result};
+use crate::identity::Identity;
 use crate::runtime::hash;
 use crate::service::{
-    AuthService, Authenticator, DesktopGrantIssued, Identity, LinkIssued, LinkVerified,
-    PreviewPasswordCheck, SessionIssued,
+    AuthService, Authenticator, DesktopGrantIssued, LinkIssued, LinkVerified, PreviewPasswordCheck,
+    SessionIdentity, SessionIssued,
 };
 use crate::session_policy;
 
@@ -57,7 +59,7 @@ impl Authenticator for AuthService {
 
     fn issue_desktop_grant(
         &self,
-        identity: &Identity,
+        identity: &SessionIdentity,
         challenge: &str,
         return_to: Option<&str>,
         peer: &str,
@@ -75,7 +77,7 @@ impl Authenticator for AuthService {
         self.exchange_desktop(grant, verifier, previous, peer)
     }
 
-    fn authenticate(&self, credential: &str) -> Result<Identity> {
+    fn authenticate(&self, credential: &str) -> Result<SessionIdentity> {
         let now = self.runtime.now();
         let mut output = None;
         self.transact(true, &mut |queries| {
@@ -93,6 +95,10 @@ impl Authenticator for AuthService {
             identity.session.last_seen_at = now;
         }
         Ok(identity)
+    }
+
+    fn authenticate_key(&self, credential: &str, usage: KeyUse) -> Result<Identity> {
+        self.resolve_api_key(credential, usage)
     }
 
     fn rotate(&self, credential: &str) -> Result<SessionIssued> {
@@ -133,7 +139,7 @@ impl Authenticator for AuthService {
 
     fn csrf(
         &self,
-        identity: &Identity,
+        identity: &SessionIdentity,
         origin: Option<&str>,
         token: Option<&str>,
     ) -> Result<ClientOrigin> {
@@ -213,7 +219,7 @@ impl AuthService {
     }
 }
 
-fn resolve(queries: &mut dyn Queries, hash: &str, now: DateTime<Utc>) -> Result<Identity> {
+fn resolve(queries: &mut dyn Queries, hash: &str, now: DateTime<Utc>) -> Result<SessionIdentity> {
     let session = queries
         .session(hash)
         .context("session query")?
@@ -225,5 +231,5 @@ fn resolve(queries: &mut dyn Queries, hash: &str, now: DateTime<Utc>) -> Result<
         .user(session.user_id)
         .context("user query")?
         .ok_or(Error::Unauthenticated)?;
-    Ok(Identity::for_session(session, user))
+    Ok(SessionIdentity::for_session(session, user))
 }

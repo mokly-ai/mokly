@@ -1,9 +1,13 @@
 //! Security schemes and metadata that the OpenAPI derive cannot express.
 
+use std::iter::empty;
+
 use utoipa::Modify;
-use utoipa::openapi::OpenApi;
 use utoipa::openapi::info::LicenseBuilder;
-use utoipa::openapi::security::{ApiKey, ApiKeyValue, HttpAuthScheme, HttpBuilder, SecurityScheme};
+use utoipa::openapi::security::{
+    ApiKey, ApiKeyValue, HttpAuthScheme, HttpBuilder, SecurityRequirement, SecurityScheme,
+};
+use utoipa::openapi::{OpenApi, RefOr, Required};
 
 use crate::operation::Operation;
 
@@ -26,12 +30,23 @@ impl Modify for Metadata {
             SecurityScheme::ApiKey(ApiKey::Cookie(ApiKeyValue::new("mkc_session"))),
         );
         components.add_security_scheme(
-            "projectToken",
+            "buildUploadGrant",
             SecurityScheme::Http(
                 HttpBuilder::new()
                     .scheme(HttpAuthScheme::Bearer)
                     .description(Some(
-                        "Active project publishing token or live build-attempt upload grant; accepted only by the publication upload exchange.",
+                        "Active build-attempt upload grant accepted by the upload exchange.",
+                    ))
+                    .build(),
+            ),
+        );
+        components.add_security_scheme(
+            "apiKey",
+            SecurityScheme::Http(
+                HttpBuilder::new()
+                    .scheme(HttpAuthScheme::Bearer)
+                    .description(Some(
+                        "Personal or project API key with the operation's scope.",
                     ))
                     .build(),
             ),
@@ -62,6 +77,19 @@ impl Modify for DeferredOperations {
             let Ok(operation) = Operation::parse(id) else {
                 continue;
             };
+            if operation.accepts_api_key() && !operation.upload() {
+                let security = contract.security.get_or_insert_with(|| {
+                    vec![SecurityRequirement::new("session", empty::<String>())]
+                });
+                security.push(SecurityRequirement::new("apiKey", empty::<String>()));
+                for parameter in contract.parameters.iter_mut().flatten() {
+                    if let RefOr::T(parameter) = parameter
+                        && matches!(parameter.name.as_str(), "X-CSRF-Token" | "Origin")
+                    {
+                        parameter.required = Required::False;
+                    }
+                }
+            }
             if operation.implemented() {
                 if let Some(extensions) = &mut contract.extensions {
                     extensions.remove("x-deferred");

@@ -1,6 +1,7 @@
 //! Typed command dispatch inside the transaction boundary.
 
 use chrono::{DateTime, Utc};
+use mkc_auth::identity::Actor;
 use mkc_billing::entitlements::Entitlements;
 use mkc_domain::ids::UserId;
 use mkc_publications::build_eligibility::BuildEligibility;
@@ -19,7 +20,7 @@ pub(super) trait Command {
 
 pub(super) struct Execution<'a> {
     pub(super) builds_configured: bool,
-    pub(super) actor: Option<UserId>,
+    pub(super) actor: Actor,
     pub(super) action: &'a Action,
     pub(super) page: Pagination,
     pub(super) id: Uuid,
@@ -27,7 +28,8 @@ pub(super) struct Execution<'a> {
     pub(super) now: DateTime<Utc>,
     pub(super) entitlements: &'a dyn Entitlements,
     pub(super) preview_workspace: Option<&'a PreviewWorkspacePlan>,
-    pub(super) token_secret: Option<String>,
+    pub(super) api_origin: &'a str,
+    pub(super) key_secret: Option<String>,
     pub(super) app_origin: &'a str,
     pub(super) canceled_subscription: Option<String>,
 }
@@ -40,7 +42,7 @@ impl BuildEligibility for Execution<'_> {
 
 impl Execution<'_> {
     pub(super) fn actor(&self) -> Result<UserId> {
-        self.actor.ok_or(Error::Unauthenticated)
+        self.actor.user_id().ok_or(Error::Unauthenticated)
     }
 }
 
@@ -71,9 +73,8 @@ impl Command for Execution<'_> {
             | Action::CreateGrant(..)
             | Action::UpdateGrant(..)
             | Action::RemoveGrant(..) => self.grants(queries),
-            Action::Tokens(_) | Action::CreateToken(..) | Action::RevokeToken(..) => {
-                self.tokens(queries)
-            }
+            Action::ApiKeys(target, action) => self.api_keys(queries, *target, action),
+            Action::PublishTargets(query) => self.publish_targets(queries, query),
         }
     }
 }

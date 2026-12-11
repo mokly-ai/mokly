@@ -7,7 +7,7 @@ use bytes::Bytes;
 use chrono::{DateTime, Utc};
 use mkc_auth::runtime::Runtime;
 use mkc_domain::blob::{BlobHash, BlobKey};
-use mkc_domain::ids::{BuildId, ProjectId, PublicationId};
+use mkc_domain::ids::{BuildId, ProjectId, PublicationId, TokenId};
 use mkc_domain::slug::{ProjectSlug, WorkspaceSlug};
 use mkc_mokly_contract::bundle::UploadValidator;
 use mkc_store_interface::build_state::UploadOutcome;
@@ -48,7 +48,7 @@ impl UploadAuthorization {
     ) -> Self {
         Self {
             project,
-            credential: Credential::Project(String::new()),
+            credential: Credential::Key(TokenId(uuid::Uuid::nil())),
             build_id: None,
             organization_slug,
             project_slug,
@@ -105,7 +105,9 @@ pub struct BlobTarget {
 /// Upload state machine consumed by the HTTP boundary.
 #[unimock::unimock(api = IngestMock)]
 pub trait Ingest: Send + Sync {
-    /// Authenticate without reading or decompressing request bytes.
+    /// Recheck a resolved API key before any upload body is read.
+    fn authorize_key(&self, project: ProjectId, key: TokenId) -> Result<UploadAuthorization>;
+    /// Authenticate a build grant without reading or decompressing request bytes.
     fn authorize(&self, project: ProjectId, bearer: &str) -> Result<UploadAuthorization>;
     /// Authenticate completion, including the consumed grant's own ready retry.
     fn authorize_completion(
@@ -160,8 +162,12 @@ pub struct PublicationIngest {
 }
 
 impl Ingest for PublicationIngest {
+    fn authorize_key(&self, project: ProjectId, key: TokenId) -> Result<UploadAuthorization> {
+        self.authenticate(project, Credential::Key(key), None)
+    }
+
     fn authorize(&self, project: ProjectId, bearer: &str) -> Result<UploadAuthorization> {
-        self.authenticate(project, bearer, None)
+        self.authenticate(project, Credential::build(bearer)?, None)
     }
 
     fn authorize_completion(
@@ -170,7 +176,7 @@ impl Ingest for PublicationIngest {
         bearer: &str,
         upload: PublicationId,
     ) -> Result<UploadAuthorization> {
-        self.authenticate(project, bearer, Some(upload))
+        self.authenticate(project, Credential::build(bearer)?, Some(upload))
     }
 
     fn record_upload_outcome(

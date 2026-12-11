@@ -154,11 +154,25 @@ impl RouterFactory {
                             } else {
                                 None
                             };
+                            let bearer = match request_headers::bearer(&parts.headers) {
+                                Ok(bearer) => bearer.map(str::to_owned),
+                                Err(_) if cookie.is_some() => {
+                                    return response::failure(ApiError::ValidationFailed);
+                                }
+                                Err(_) if route.operation_id.checks_bearer_scope() => {
+                                    return response::failure(ApiError::Unauthenticated);
+                                }
+                                Err(_) => None,
+                            };
+                            if cookie.is_some() && bearer.is_some() {
+                                return response::failure(ApiError::ValidationFailed);
+                            }
                             let request = dispatch::Request {
                                 operation: route.operation_id,
                                 params,
                                 body: bytes.to_vec(),
                                 credential: cookie,
+                                bearer,
                                 csrf: field("x-csrf-token"),
                                 origin: field("origin"),
                                 peer: client_ip.to_string(),

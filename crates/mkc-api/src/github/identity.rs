@@ -1,7 +1,7 @@
 //! Stable GitHub identity matching without email-based account reassignment.
 
 use chrono::{DateTime, Utc};
-use mkc_auth::service::Identity;
+use mkc_auth::service::SessionIdentity;
 use mkc_domain::ids::UserId;
 use mkc_github_interface::repositories::Account;
 use mkc_store_interface::github_identity::GitHubIdentity;
@@ -16,7 +16,7 @@ use super::service::GitHubService;
 pub(super) struct VerifiedUser<'a> {
     pub(super) github: &'a Account,
     pub(super) email: &'a str,
-    pub(super) actor: Option<&'a Identity>,
+    pub(super) actor: Option<&'a SessionIdentity>,
     pub(super) new_id: UserId,
     pub(super) now: DateTime<Utc>,
 }

@@ -63,6 +63,9 @@ pub trait Projects {
     fn save_project(&mut self, value: &Project) -> Result<()>;
     /// Execute the delete project query.
     fn delete_project(&mut self, id: ProjectId) -> Result<()>;
+    /// Find projects matching a canonical repository and exact config path.
+    fn projects_for_publish(&mut self, repository: &str, config_path: &str)
+    -> Result<Vec<Project>>;
     /// Execute the projects query.
     fn projects(&mut self, organization: OrganizationId) -> Result<Vec<Project>>;
 }

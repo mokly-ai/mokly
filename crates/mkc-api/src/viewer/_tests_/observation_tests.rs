@@ -107,7 +107,7 @@ fn history_and_publication_never_read_files_or_recheck_each_row() {
             },
         )
         .unwrap();
-        service.execute(None, action, query).unwrap();
+        service.execute(None.into(), action, query).unwrap();
         assert_eq!(file_reads.load(Ordering::SeqCst), 0, "{read:?}");
         assert_eq!(index_reads.load(Ordering::SeqCst), 0, "{read:?}");
         assert_eq!(transactions.load(Ordering::SeqCst), 1, "{read:?}");

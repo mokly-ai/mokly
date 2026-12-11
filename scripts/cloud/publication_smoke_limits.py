@@ -1,4 +1,4 @@
-"""Socket-level plan admission, disconnected plans and token revocation checks."""
+"""Socket-level plan admission, disconnected plans and key revocation checks."""
 
 from functools import partial
 import socket
@@ -40,27 +40,28 @@ def bounded_admission(api, project, token, files):
 
 
 def revoked_in_flight(api, owner, project, files):
-    token, _ = api.call("POST", "/v1/projects/" + project["id"] + "/tokens", {"name": "Revoke in flight"}, owner, 201)
+    keys_path = "/v1/projects/" + project["id"] + "/api-keys"
+    key, _ = api.call("POST", keys_path, {"name": "Revoke in flight", "scopes": ["publish"]}, owner, 201)
     body = plan_archive(files)
     address = urllib.parse.urlsplit(api.url)
     connection = socket.create_connection((address.hostname, address.port), timeout=10)
     try:
         headers = ("POST /v1/projects/" + project["id"] + "/publications HTTP/1.1\r\n"
-                   "Host: localhost\r\nAuthorization: Bearer " + token["secret"] + "\r\n"
+                   "Host: localhost\r\nAuthorization: Bearer " + key["secret"] + "\r\n"
                    "Content-Type: application/gzip\r\nContent-Length: " + str(len(body)) + "\r\n\r\n")
         connection.sendall(headers.encode())
         deadline = time.monotonic() + 10
         while api.sql("SELECT count(*) FROM publications WHERE project_id='" + project["id"] + "' AND state='uploading'") != "1":
             assert time.monotonic() < deadline
             time.sleep(0.02)
-        api.call("DELETE", "/v1/projects/" + project["id"] + "/tokens/" + token["token"]["id"], session=owner, expected=204)
+        api.call("DELETE", keys_path + "/" + key["key"]["id"], session=owner, expected=204)
         response, response_body = read_response_after_send(
             partial(connection.sendall, body), partial(_raw_response, connection))
         assert response.status == 401, (response.status, response_body)
     finally:
         connection.close()
     assert api.sql("SELECT count(*) FROM publications WHERE project_id='" + project["id"] + "' AND state='ready'") == "0"
-    print("PASS in-flight token revocation rejects a fully validated plan")
+    print("PASS in-flight key revocation rejects a fully validated plan")
 
 
 def _raw_response(connection):

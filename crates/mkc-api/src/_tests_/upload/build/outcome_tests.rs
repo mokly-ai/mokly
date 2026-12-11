@@ -12,7 +12,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::operation::Operation;
 
-use super::super::{reason, send, upload};
+use super::super::{reason, send, upload_without_api_key};
 use super::support::{BEARER, authorization, recorded, request, route_params};
 
 /// One typed service refusal and its HTTP and grant outcomes.
@@ -134,7 +134,7 @@ async fn every_typed_service_rejection_records_its_build_outcome_on_each_route()
                     .insert("content-length", "0".parse().unwrap());
             }
             let (actual, body) = send(
-                &upload(ingest, Unimock::new(())),
+                &upload_without_api_key(ingest, Unimock::new(())),
                 operation,
                 route_params(),
                 request,

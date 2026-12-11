@@ -2,6 +2,7 @@
 
 #![warn(unreachable_pub)]
 
+pub mod api_key;
 pub mod auth_prune;
 pub mod billing_checkout;
 pub mod billing_customer;
@@ -36,9 +37,9 @@ pub mod publication_changes;
 pub mod publication_event;
 pub mod publication_screens;
 pub mod rate_limit;
+pub mod scopes;
 pub mod session;
 pub mod store;
-pub mod token;
 pub mod user;
 pub mod viewer;
 

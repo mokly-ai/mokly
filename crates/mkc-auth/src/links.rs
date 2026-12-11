@@ -10,7 +10,7 @@ use mkc_store_interface::store::Queries;
 
 use crate::error::{Error, ErrorResultExt, Result};
 use crate::runtime::hash;
-use crate::service::{AuthService, Identity, LinkIssued, LinkVerified, SessionIssued};
+use crate::service::{AuthService, LinkIssued, LinkVerified, SessionIdentity, SessionIssued};
 
 const LINK_LIFETIME_MINUTES: u32 = 15;
 
@@ -89,7 +89,7 @@ impl AuthService {
                 .context("save magic link query")?;
             let session =
                 self.replace_session(queries, user.id, &credential, &csrf_token, now, previous)?;
-            output = Some((Identity::for_session(session, user), link.return_to));
+            output = Some((SessionIdentity::for_session(session, user), link.return_to));
             Ok(())
         })?;
         let (identity, return_to) = output.ok_or(Error::Unauthenticated)?;

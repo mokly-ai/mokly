@@ -32,10 +32,10 @@ export type CreateProject = Schemas["CreateProject"];
 export type SlugField = Schemas["SlugField"];
 /** Direct or inherited access to one project. */
 export type ProjectGrant = Schemas["ProjectGrant"];
-/** Publishing token metadata; the secret is returned only once, on creation. */
-export type Token = Schemas["Token"];
-/** A created token and the one-time secret beside it. */
-export type TokenCreated = Schemas["TokenCreated"];
+/** API key metadata. */
+export type ApiKey = Schemas["ApiKey"];
+/** A created key and its one-time secret. */
+export type ApiKeyCreated = Schemas["ApiKeyCreated"];
 /** An installed repository the GitHub App can read. */
 export type Repository = Schemas["Repository"];
 /** A GitHub App installation on one account. */

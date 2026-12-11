@@ -185,6 +185,10 @@ impl Harness {
         self.request_from(method, path, APP)
     }
 
+    pub(super) fn bearer_request(&self, method: Method, path: &str) -> ContractRequest {
+        ContractRequest::new(&self.client, method, format!("{}{path}", self.origin))
+    }
+
     pub(super) fn request_from(&self, method: Method, path: &str, origin: &str) -> ContractRequest {
         ContractRequest::new(&self.client, method, format!("{}{path}", self.origin))
             .header("Origin", origin)

@@ -15,7 +15,7 @@ in a test. It serves no app pages and no publication HTML;
 ## Responsibilities
 
 Serve authenticated accounts, preview sign-in, workspaces, invitations,
-projects, grants, billing, publishing tokens, GitHub App integration,
+projects, grants, billing, API keys, GitHub App integration,
 publication uploads, viewer reads, cloud builds and the connect links of
 branch sandboxes; deliver Changes checks; and derive the OpenAPI document from
 the Rust boundary types.
@@ -26,8 +26,8 @@ the Rust boundary types.
 service, platform actions and publication ingest. It loads the serving
 settings and requires configured preview sign-in before any write. It reads
 the captured catalogue from the run's seed folder. It reads envelope 3 and
-seeds `mokly.config.json`. It always attempts token
-revocation after token creation. After a valid request, it writes the final
+seeds `mokly.config.json`. It always attempts API key
+revocation after creation. After a valid request, it writes the final
 status after success or failure. It writes proof only after publication
 validation and revocation.
 It starts no HTTP server or background worker. The
@@ -53,10 +53,14 @@ failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
 Each API operation has one classification in the
 [route scope table](../../docs/protocol/cloud/scope-routes.md). Dispatch
 checks the scope after it verifies the credential and any required CSRF token.
+The dispatcher and upload handlers share the API key check. Personal keys use
+the current project role of their user. Project keys use only their scopes
+within their project. `GET /v1/publish-targets` finds the plan URLs a
+credential can publish to for a repository and config path.
 The live channel checks the scope before it checks project membership.
 A credential without the required scope gets 403 `scope-missing`. Browser
-sessions hold every scope. The publication upload handlers use their own
-bearer checks.
+sessions hold every scope. Build upload grants use a separate check on the
+publication upload routes.
 
 `GET /v1/live/projects/{projectId}` opens a project WebSocket for an authorized
 member. The API starts one hub with the Postgres relay when it begins serving.
@@ -334,8 +338,9 @@ deletion cancels a live subscription before its transaction.
 
 The publication upload exchange (plan, blob and completion), one-use
 catalogue access grants and the six viewer reads are implemented over
-`mkc-publications`: a failed attempt exposes its typed failure code, an
-expired exact read returns 404, a share URL carries a validated
+`mkc-publications`. An access grant uses the user from a session or a personal
+API key with `publications:read`. A failed attempt exposes its typed failure
+code, an expired exact read returns 404, a share URL carries a validated
 `catalogueScreen`, and an unsupported upload version returns HTTP 426 with the
 message `Update Mokly to a release newer than 0.27.0, then publish again.` PR rows also carry required
 boolean `fork`, from the shared domain repository rule. Foreign or missing
@@ -569,6 +574,7 @@ setting or test detection that selects the fake runner. The
 - [contract/session_cookie.rs](./src/contract/session_cookie.rs) — `SessionCookie`, which points every declared `Set-Cookie` response header at one shared component that states the Origin-dependent `SameSite` rule.
 - [contract/account.rs](./src/contract/account.rs) and [account/desktop_grant.rs](./src/contract/account/desktop_grant.rs) — account contracts, including the preview password exchange, authenticated desktop grant issue and public grant exchange with the inherited session deadline.
 - [contract/metadata.rs](./src/contract/metadata.rs) — derives deferred operation markers from `Operation::implemented()` after the area merges.
+- [contract/api_keys.rs](./src/contract/api_keys.rs) and [contract/publish_targets.rs](./src/contract/publish_targets.rs) — key creation, listing, revocation and publish-target lookup.
 - [contract/builds.rs](./src/contract/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
 - The project WebSocket operation and message components. [contract/live.rs](./src/contract/live.rs)
 - WebSocket admission, hub and Postgres relay composition, and tracking of upgraded sockets. [live/handler.rs](./src/live/handler.rs)

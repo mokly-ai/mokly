@@ -7,15 +7,16 @@ use std::sync::{Arc, Mutex};
 
 use chrono::Utc;
 use mkc_auth::runtime::{SystemRuntime, hash};
+use mkc_auth::scopes::Scope;
 use mkc_mokly_contract::index::INDEX_PATH;
 use mkc_publications::error::{Error, Result};
 use mkc_publications::ingest::{Ingest, Ingested, PublicationIngest};
 use mkc_publications::policy::DatabaseAccessPolicy;
 use mkc_publications::transaction::{QueryWork, StoreTransactions, Transactions};
+use mkc_store_interface::api_key::{ApiKey, KeyOwner};
 use mkc_store_interface::publication::{Publication, PublicationFailure, PublicationState};
 use mkc_store_interface::publication_changes::Changes;
 use mkc_store_interface::store::{Callback, Store};
-use mkc_store_interface::token::Token;
 use unimock::Unimock;
 use uuid::Uuid;
 
@@ -58,9 +59,12 @@ fn complete_after(
 ) -> (Result<Ingested>, Publication, Publication, usize) {
     let project = project(store.as_ref());
     let bearer = format!("mkc_{}", "b".repeat(64));
-    let token = Token {
+    let token = ApiKey {
         id: Uuid::now_v7().into(),
-        project_id: project.id,
+        owner: KeyOwner::Project(project.id),
+        scopes: [Scope::Publish].into_iter().collect(),
+        project_ids: None,
+        expires_at: None,
         name: "Index release".into(),
         prefix: "mkc_bbbb".into(),
         token_hash: hash(&bearer),
@@ -83,7 +87,7 @@ fn complete_after(
     index.size = stored.size;
     store
         .transaction(&mut Callback(&mut |queries| {
-            queries.insert_token(&token)?;
+            queries.insert_api_key(&token)?;
             queries.insert_publication(&upload)?;
             queries.insert_publication(&other)?;
             queries.reserve_blobs(slice::from_ref(&stored))?;
@@ -101,7 +105,7 @@ fn complete_after(
         writer: Arc::new(Unimock::new(())),
         files: Arc::new(Unimock::new(())),
     };
-    let authorization = plain.authorize(project.id, &bearer).unwrap();
+    let authorization = plain.authorize_key(project.id, token.id).unwrap();
     let closing = store.clone();
     let (closed, replacement) = (upload.id, other.id);
     let racing = PublicationIngest {

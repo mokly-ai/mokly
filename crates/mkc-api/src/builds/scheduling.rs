@@ -1,6 +1,7 @@
 //! Installation reference reads precede one serializable scheduling transaction.
 
-use mkc_domain::ids::{ProjectId, UserId};
+use mkc_auth::identity::Actor;
+use mkc_domain::ids::ProjectId;
 use mkc_domain::pull_request::PullRequestRepositories;
 use mkc_domain::values::Plan;
 use mkc_publications::build_eligibility::{BuildAccess, BuildEligibility};
@@ -16,7 +17,7 @@ use crate::error_data::{
 
 use super::input::{Branch as BranchInput, Reference};
 use super::projection;
-use super::reads::{authorize, write_role};
+use super::reads::write_access;
 use super::service::BuildsService;
 use super::views;
 
@@ -40,13 +41,13 @@ impl BuildsService {
 
     pub(super) fn request(
         &self,
-        actor: Option<UserId>,
+        actor: &Actor,
         project: ProjectId,
         reference: Reference,
     ) -> Result<views::Build> {
         let mut access = None;
         self.transact(true, &mut |queries| {
-            authorize(write_role(queries, actor, project)?)?;
+            write_access(queries, actor, project)?;
             access = Some(self.eligible(queries, project)?);
             Ok(())
         })?;
@@ -65,8 +66,7 @@ impl BuildsService {
         self.transact(false, &mut |queries| {
             result = None;
             refusal = None;
-            let role = write_role(queries, actor, project)?;
-            authorize(role)?;
+            write_access(queries, actor, project)?;
             let current = self.eligible(queries, project)?;
             if current.repository.id != access.repository.id
                 || current.installation.id != access.installation.id
@@ -135,7 +135,7 @@ impl BuildsService {
                 .viewer_build(project, id)
                 .context("read scheduled build")?
                 .ok_or(ApiError::NotFound)?;
-            result = Some(projection::build(row, Some(role)));
+            result = Some(projection::build(row, true));
             Ok(())
         })?;
         if let Some(error) = refusal {

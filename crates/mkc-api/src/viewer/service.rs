@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use mkc_domain::ids::UserId;
+use mkc_auth::identity::Actor;
 use mkc_publications::locations::Locations;
 use mkc_publications::stored_index::{StoredIndex, StoredIndexReader};
 use mkc_store_interface::publication::PublicationState;
@@ -20,7 +20,7 @@ use super::snapshot::{ReadSnapshot, Rows, SnapshotReader};
 
 #[unimock::unimock(api = [ViewerMock])]
 pub(crate) trait Viewer: Send + Sync {
-    fn execute(&self, actor: Option<UserId>, action: Action, query: Query) -> Result<Reply>;
+    fn execute(&self, actor: Actor, action: Action, query: Query) -> Result<Reply>;
 }
 
 pub(crate) struct ViewerService {
@@ -30,8 +30,8 @@ pub(crate) struct ViewerService {
 }
 
 impl Viewer for ViewerService {
-    fn execute(&self, actor: Option<UserId>, action: Action, query: Query) -> Result<Reply> {
-        let access: &dyn ProjectAccess = &ProjectReader { actor };
+    fn execute(&self, actor: Actor, action: Action, query: Query) -> Result<Reply> {
+        let access: &dyn ProjectAccess = &ProjectReader { actor: &actor };
         let reader: &dyn ReadSnapshot = &SnapshotReader {
             access,
             action,

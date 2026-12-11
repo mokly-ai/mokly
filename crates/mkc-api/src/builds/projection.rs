@@ -1,6 +1,5 @@
 //! Pure build and bounded log projections from authorized store data.
 
-use mkc_domain::values::Role;
 use mkc_publications::build_log_text::normalize;
 use mkc_store_interface::build_history::{BuildSummary, ViewerBuild};
 use mkc_store_interface::build_log::BuildLogWindow;
@@ -19,10 +18,10 @@ pub(crate) fn summary(row: BuildSummary) -> views::BuildSummary {
     }
 }
 
-pub(super) fn build(row: ViewerBuild, role: Option<Role>) -> views::Build {
+pub(super) fn build(row: ViewerBuild, can_cancel: bool) -> views::Build {
     let value = row.build;
     views::Build {
-        can_cancel: role.is_some_and(|role| role >= Role::Member)
+        can_cancel: can_cancel
             && matches!(value.state, BuildState::Queued | BuildState::Running)
             && value.publication_id.is_none(),
         id: value.id,

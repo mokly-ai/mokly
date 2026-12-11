@@ -115,7 +115,7 @@ pub(super) fn execution_with_entitlements<'a>(
 ) -> Execution<'a> {
     Execution {
         builds_configured: false,
-        actor: Some(USER),
+        actor: Some(USER).into(),
         action,
         page: Pagination {
             cursor: None,
@@ -125,7 +125,8 @@ pub(super) fn execution_with_entitlements<'a>(
         second_id: Uuid::from_u128(11),
         now: now(),
         entitlements,
-        token_secret: None,
+        key_secret: None,
+        api_origin: "https://api.example.com",
         app_origin: "https://app.example.com",
         canceled_subscription: None,
         preview_workspace: None,

@@ -1,15 +1,18 @@
 //! Find or create the fixed sample identities through the HTTP routes' actions.
 
+use mkc_auth::identity::Actor;
+use mkc_auth::scopes::Scope;
 use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
 
-use crate::action::Action;
-use crate::input::{CreateWorkspace, Name};
+use crate::action::{Action, KeyAction, KeyTarget};
+use crate::input::CreateWorkspace;
 use crate::pagination::Pagination;
 use crate::payload::Payload;
+use crate::platform::api_keys::NewKey;
 use crate::platform::error;
 use crate::project_input::{CreateProject, RepositoryProject};
+use crate::views::api_keys::{ApiKeyCreated, KeyEnd};
 use crate::views::projects::ProjectSlugLookupView;
-use crate::views::tokens::TokenCreated;
 use crate::views::workspaces::WorkspaceSlugLookupView;
 
 use super::error::{Error, ErrorResultExt, Failure, Result};
@@ -93,18 +96,21 @@ impl SeedService {
         Ok(found.project.id)
     }
 
-    pub(super) fn token(&self, actor: UserId, project: ProjectId) -> Result<TokenCreated> {
-        let action = Action::CreateToken(
-            project,
-            Name {
+    pub(super) fn key(&self, actor: UserId, project: ProjectId) -> Result<ApiKeyCreated> {
+        let action = Action::ApiKeys(
+            KeyTarget::Project(project),
+            KeyAction::Create(NewKey {
                 name: "Preview seed".to_owned(),
-            },
+                scopes: vec![Scope::Publish],
+                end: KeyEnd::default(),
+                project_ids: None,
+            }),
         );
         match self
             .execute(actor, action)
-            .context("create seed project token")?
+            .context("create seed project API key")?
         {
-            Payload::Token(token) => Ok(token),
+            Payload::ApiKey(key) => Ok(key),
             _ => Err(Error::internal(Failure::UnexpectedReply)),
         }
     }
@@ -113,7 +119,7 @@ impl SeedService {
         Ok(self
             .platform
             .execute(
-                Some(actor),
+                Actor::User(actor),
                 action,
                 Pagination {
                     cursor: None,

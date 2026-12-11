@@ -1,16 +1,16 @@
 //! Effective project access combines inherited and direct grants without escalation.
 
 use mkc_domain::values::{Role, Visibility};
+use mkc_store_interface::api_key::{ApiKeysMock, KeyOwner};
 use mkc_store_interface::grant::{Grant, GrantsMock};
 use mkc_store_interface::member::MembersMock;
 use mkc_store_interface::organization::OrganizationsMock;
 use mkc_store_interface::project::ProjectsMock;
-use mkc_store_interface::token::TokensMock;
 use mkc_store_interface::user::UsersMock;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use crate::action::Action;
+use crate::action::{Action, KeyAction, KeyTarget};
 use crate::input::{Delete, UpdateProject};
 use crate::platform::error::Error;
 use crate::platform::execution::Command;
@@ -67,7 +67,7 @@ fn direct_grants_are_additive_and_never_grant_workspace_access() {
 #[test]
 fn grant_only_admin_reaches_project_administration_but_not_workspace_reads() {
     for action in [
-        Action::Tokens(PROJECT),
+        Action::ApiKeys(KeyTarget::Project(PROJECT), KeyAction::List),
         Action::Grants(PROJECT),
         Action::UpdateProject(
             PROJECT,
@@ -127,10 +127,10 @@ fn grant_only_admin_reaches_project_administration_but_not_workspace_reads() {
             }),
         );
         let mut queries = match &action {
-            Action::Tokens(_) => Unimock::new((
+            Action::ApiKeys(..) => Unimock::new((
                 base,
-                TokensMock::tokens
-                    .next_call(matching!(_))
+                ApiKeysMock::api_keys
+                    .next_call(matching!(KeyOwner::Project(PROJECT)))
                     .returns(Ok(vec![])),
             )),
             Action::Grants(_) => Unimock::new((

@@ -16,6 +16,7 @@ use mkc_domain::ids::{ProjectId, PublicationId};
 use mkc_upload_memory_interface::budget::UploadMemoryReservation;
 
 use crate::error::{ApiError, ApiErrorResultExt, Result};
+use crate::operation::Operation;
 use crate::upload::{StreamingUpload, UploadRequest, uuid};
 use crate::upload_blob_decode;
 use crate::upload_error::UploadError;
@@ -60,7 +61,9 @@ impl BlobReceiver for StreamingUpload {
         })?);
         let (parts, body) = request.into_parts();
         let transport = parts.extensions.get::<Arc<dyn UploadTransport>>().cloned();
-        let authorization = self.authorize(project, &parts, None).await?;
+        let authorization = self
+            .authorize(Operation::UploadPublicationBlob, project, &parts, None)
+            .await?;
         let headers = declared_headers(&parts)?;
         let upload = PublicationId(uuid(&params, "publicationId", || ApiError::NotFound)?);
         let hash = params

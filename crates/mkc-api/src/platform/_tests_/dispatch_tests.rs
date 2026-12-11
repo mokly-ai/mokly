@@ -22,7 +22,7 @@ fn every_implemented_platform_operation_executes_a_handler() {
         ("buildId", Uuid::from_u128(61)),
         ("memberId", Uuid::from_u128(20)),
         ("grantId", Uuid::from_u128(31)),
-        ("tokenId", Uuid::from_u128(41)),
+        ("keyId", Uuid::from_u128(41)),
         ("publicationId", Uuid::from_u128(51)),
     ]
     .into_iter()
@@ -63,7 +63,7 @@ fn every_implemented_platform_operation_executes_a_handler() {
             }
             Endpoint::Platform(action) => {
                 let mut command = execution(&action);
-                command.token_secret = Some(format!("mkc_{}", "a".repeat(64)));
+                command.key_secret = Some(format!("mkc_{}", "a".repeat(64)));
                 let result = command.execute(&mut queries(Some(Role::Owner), &action));
                 assert!(result.is_ok(), "{operation:?}: {result:?}");
             }

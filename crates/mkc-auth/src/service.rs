@@ -10,7 +10,9 @@ use mkc_store_interface::store::Store;
 use mkc_store_interface::user::User;
 use uuid::Uuid;
 
+use crate::api_keys::KeyUse;
 use crate::error::Result;
+use crate::identity::Identity;
 use crate::preview_verifier::PreviewVerifier;
 use crate::runtime::Runtime;
 use crate::scopes::ScopeSet;
@@ -23,33 +25,23 @@ pub struct LinkIssued {
     pub resend_after: DateTime<Utc>,
 }
 
-/// The kind of credential used to authenticate a request.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CredentialKind {
-    /// A browser session cookie.
-    Session,
-}
-
-/// The authenticated caller and the scopes of its credential.
+/// A validated browser session and its user.
 #[derive(Clone, Debug)]
-pub struct Identity {
+pub struct SessionIdentity {
     /// Internal session record; do not serialize the hash.
     pub session: Session,
     /// Verified user record.
     pub user: User,
-    /// The kind of credential that resolved to this identity.
-    pub credential_kind: CredentialKind,
     /// Scopes granted to the credential.
     pub scopes: ScopeSet,
 }
 
-impl Identity {
+impl SessionIdentity {
     /// Build an identity for a validated session, which holds every scope.
     pub fn for_session(session: Session, user: User) -> Self {
         Self {
             session,
             user,
-            credential_kind: CredentialKind::Session,
             scopes: ScopeSet::all(),
         }
     }
@@ -58,7 +50,7 @@ impl Identity {
 /// Session issuance result, delivered as an HttpOnly cookie by the API.
 pub struct SessionIssued {
     /// Session and user identity.
-    pub identity: Identity,
+    pub identity: SessionIdentity,
     /// Credential for the one cookie-setting response.
     pub credential: String,
 }
@@ -128,7 +120,7 @@ pub trait Authenticator: Send + Sync {
     /// Authorize a desktop window from an authenticated browser session.
     fn issue_desktop_grant(
         &self,
-        identity: &Identity,
+        identity: &SessionIdentity,
         challenge: &str,
         return_to: Option<&str>,
         peer: &str,
@@ -142,7 +134,9 @@ pub trait Authenticator: Send + Sync {
         peer: &str,
     ) -> Result<LinkVerified>;
     /// Authenticate, enforce idle/absolute expiry, and update activity.
-    fn authenticate(&self, credential: &str) -> Result<Identity>;
+    fn authenticate(&self, credential: &str) -> Result<SessionIdentity>;
+    /// Authenticate an API key and record activity for the request kind.
+    fn authenticate_key(&self, credential: &str, usage: KeyUse) -> Result<Identity>;
     /// Rotate the session and CSRF token, preserving absolute expiry.
     fn rotate(&self, credential: &str) -> Result<SessionIssued>;
     /// Revoke a session immediately.
@@ -150,7 +144,7 @@ pub trait Authenticator: Send + Sync {
     /// Validate both Origin and a session-bound anti-CSRF token.
     fn csrf(
         &self,
-        identity: &Identity,
+        identity: &SessionIdentity,
         origin: Option<&str>,
         token: Option<&str>,
     ) -> Result<ClientOrigin>;

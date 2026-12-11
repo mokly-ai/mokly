@@ -8,7 +8,7 @@ use mkc_store_interface::user::User;
 use crate::error::{Error, ErrorResultExt, Result};
 use crate::links::admit;
 use crate::runtime::hash;
-use crate::service::{AuthService, Identity, PreviewPasswordCheck, SessionIssued};
+use crate::service::{AuthService, PreviewPasswordCheck, SessionIdentity, SessionIssued};
 
 impl AuthService {
     /// Reuse the configured preview identity without admission or session issuance.
@@ -67,7 +67,7 @@ impl AuthService {
             let user = self.find_or_create_user(queries, email, user_id, now)?;
             let session =
                 self.replace_session(queries, user.id, &credential, &csrf_token, now, previous)?;
-            output = Some(Identity::for_session(session, user));
+            output = Some(SessionIdentity::for_session(session, user));
             Ok(())
         })?;
         Ok(SessionIssued {

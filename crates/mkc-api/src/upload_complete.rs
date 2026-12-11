@@ -10,6 +10,7 @@ use http_body_util::BodyExt;
 use mkc_domain::ids::{ProjectId, PublicationId};
 
 use crate::error::{ApiError, ApiErrorResultExt, Result};
+use crate::operation::Operation;
 use crate::upload::{StreamingUpload, UploadRequest, uuid};
 use crate::upload_error::UploadError;
 use crate::upload_outcome::UploadTransport;
@@ -36,7 +37,14 @@ impl CompletionReceiver for StreamingUpload {
             .get("publicationId")
             .and_then(|value| value.parse().ok())
             .map(PublicationId);
-        let authorization = self.authorize(project, &parts, completion).await?;
+        let authorization = self
+            .authorize(
+                Operation::CompletePublicationUpload,
+                project,
+                &parts,
+                completion,
+            )
+            .await?;
         let declared = parts
             .headers
             .get(header::CONTENT_LENGTH)

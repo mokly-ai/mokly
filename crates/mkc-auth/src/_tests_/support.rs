@@ -13,15 +13,15 @@ use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
 use crate::runtime::{RuntimeMock, hash};
-use crate::service::{AuthService, Identity};
+use crate::service::{AuthService, SessionIdentity};
 
 pub(super) fn now() -> DateTime<Utc> {
     "2026-09-16T12:00:00Z".parse().unwrap()
 }
 
-pub(super) fn identity() -> Identity {
+pub(super) fn identity() -> SessionIdentity {
     let user_id = UserId(Uuid::from_u128(7));
-    Identity::for_session(
+    SessionIdentity::for_session(
         Session {
             token_hash: hash("cookie"),
             user_id,

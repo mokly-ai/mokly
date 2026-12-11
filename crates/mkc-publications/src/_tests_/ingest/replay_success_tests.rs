@@ -2,15 +2,15 @@
 
 use std::io::Cursor;
 
+use mkc_store_interface::api_key::ApiKeysMock;
 use mkc_store_interface::publication::{PublicationFailure, PublicationsMock};
 use mkc_store_interface::publication_event::PublicationEventsMock;
-use mkc_store_interface::token::TokensMock;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::ingest::Ingest;
 
 use super::{authorization, service, validator};
-use crate::tests::support::{PROJECT, PUBLICATION, bundle, publication};
+use crate::tests::support::{KEY, PROJECT, PUBLICATION, bundle, now, publication};
 
 #[test]
 fn ready_replay_plans_an_empty_missing_set_without_storage_calls() {
@@ -32,8 +32,8 @@ fn ready_replay_plans_an_empty_missing_set_without_storage_calls() {
             PublicationsMock::fail_publication
                 .next_call(matching!(&PUBLICATION, PublicationFailure::Superseded))
                 .returns(Ok(true)),
-            TokensMock::save_token
-                .next_call(matching!((token,) if token.last_used_at.is_some()))
+            ApiKeysMock::touch_api_key
+                .next_call(matching!((&KEY, at, cutoff) if *at == now() && *cutoff == now()))
                 .returns(Ok(())),
         )),
         validator(bundle()),

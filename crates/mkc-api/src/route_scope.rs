@@ -64,7 +64,8 @@ impl Operation {
             | Self::ListScreens
             | Self::GetShareLink
             | Self::IssueCatalogueGrant => ScopeRequirement::Required(Scope::PublicationsRead),
-            Self::UploadPublication
+            Self::ListPublishTargets
+            | Self::UploadPublication
             | Self::UploadPublicationBlob
             | Self::CompletePublicationUpload => ScopeRequirement::Required(Scope::Publish),
             Self::GetBuild | Self::ListBuildLog => ScopeRequirement::Required(Scope::BuildsRead),
@@ -93,9 +94,39 @@ impl Operation {
             Self::StartCheckout | Self::OpenBillingPortal => {
                 ScopeRequirement::Required(Scope::BillingWrite)
             }
-            Self::ListTokens => ScopeRequirement::Required(Scope::KeysRead),
-            Self::CreateToken | Self::RevokeToken => ScopeRequirement::Required(Scope::KeysWrite),
+            Self::ListPersonalApiKeys | Self::ListProjectApiKeys => {
+                ScopeRequirement::Required(Scope::KeysRead)
+            }
+            Self::CreatePersonalApiKey
+            | Self::RevokePersonalApiKey
+            | Self::CreateProjectApiKey
+            | Self::RevokeProjectApiKey => ScopeRequirement::Required(Scope::KeysWrite),
         }
+    }
+
+    /// Whether this GitHub setup operation binds its flow to a browser session.
+    pub(crate) fn requires_github_session(self) -> bool {
+        matches!(
+            self,
+            Self::ConnectGitHub | Self::InstallGitHubApp | Self::CompleteGitHubInstallation
+        )
+    }
+
+    /// Whether this operation can succeed with an API key.
+    pub(crate) fn accepts_api_key(self) -> bool {
+        self.checks_bearer_scope()
+            && !matches!(
+                self.scope_requirement(),
+                ScopeRequirement::Required(Scope::KeysWrite)
+            )
+            && self != Self::OpenLiveChannel
+            && !self.requires_github_session()
+    }
+
+    /// Whether a supplied bearer reaches scope resolution.
+    pub(crate) fn checks_bearer_scope(self) -> bool {
+        matches!(self.scope_requirement(), ScopeRequirement::Required(_))
+            || self == Self::GetSession
     }
 
     /// Apply the scope check to a request with a verified credential.

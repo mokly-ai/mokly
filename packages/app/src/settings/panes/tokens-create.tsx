@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { View } from "react-native";
 
-import type { Project, TokenCreated } from "../../api/types";
+import type { Project, ApiKeyCreated } from "../../api/types";
 import { Action } from "../../components/action";
 import { Field } from "../../components/field";
 import { formFailure } from "../../components/form-failure";
@@ -22,7 +22,7 @@ function RevealedToken({
   created,
   onDone,
 }: {
-  created: TokenCreated;
+  created: ApiKeyCreated;
   onDone: () => void;
 }) {
   const [copied, setCopied] = useState<boolean | undefined>(undefined);
@@ -34,7 +34,7 @@ function RevealedToken({
     <>
       <div className="fo-note">
         <div className="fo-note-head">
-          <span className="fo-note-title">{created.token.name}</span>
+          <span className="fo-note-title">{created.key.name}</span>
         </div>
         <code className="fo-secret">{created.secret}</code>
         {writeFailure(
@@ -96,7 +96,7 @@ export function CreateToken({
   onCreated: () => void;
 }) {
   const [name, setName] = useState("");
-  const [created, setCreated] = useState<TokenCreated | undefined>(undefined);
+  const [created, setCreated] = useState<ApiKeyCreated | undefined>(undefined);
   const creation = useWrite(onCreated, name.trim().length > 0);
   const create = useCallback(
     () =>

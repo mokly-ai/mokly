@@ -237,7 +237,7 @@ fn build_plans_preserve_version_size_media_repository_and_config_rejections() {
     assert!(response.contains("upload-too-large"));
     assert!(!response.contains(&attempt.bearer));
     let response = app
-        .request(Method::POST, &path)
+        .bearer_request(Method::POST, &path)
         .bearer_auth(&attempt.bearer)
         .header("content-type", "application/json")
         .body(vec![1])

@@ -44,10 +44,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({ status: "loading" });
   const [owner] = useState(() =>
     createSessionReadOwner({
-      readSession: () =>
-        expectBody((id) =>
+      readSession: async () => {
+        const session = await expectBody((id) =>
           api.GET("/v1/session", { headers: correlationHeader(id) }),
-        ),
+        );
+        if (!("csrfToken" in session)) {
+          throw new Error("The browser session has no CSRF token.");
+        }
+        return session;
+      },
       endSession: async () => {
         await expectData((id) =>
           api.DELETE("/v1/session", {

@@ -97,11 +97,12 @@ fn committed_invitation_sends_the_stored_names_after_commit() {
         entitlements: Arc::new(Unimock::new(())),
         billing: Arc::new(Unimock::new(())),
         app_origin: "https://app.example.com".into(),
+        api_origin: "https://api.example.com".into(),
         preview_workspace: None,
     };
     assert_eq!(
         service
-            .execute(Some(USER), action("new@example.com"), page())
+            .execute(Some(USER).into(), action("new@example.com"), page())
             .unwrap()
             .status,
         201
@@ -134,10 +135,11 @@ fn rejected_invitation_rolls_back_without_sending() {
         entitlements: Arc::new(Unimock::new(())),
         billing: Arc::new(Unimock::new(())),
         app_origin: "https://app.example.com".into(),
+        api_origin: "https://api.example.com".into(),
         preview_workspace: None,
     };
     assert!(matches!(
-        service.execute(Some(USER), action("target@example.com"), page()),
+        service.execute(Some(USER).into(), action("target@example.com"), page()),
         Err(Error::AlreadyMember)
     ));
 }

@@ -79,7 +79,7 @@ class EarlyResponseTests(unittest.TestCase):
 
         api = Mock()
         api.url = url
-        api.call.return_value = ({"secret": "test", "token": {"id": "token"}}, {})
+        api.call.return_value = ({"secret": "test", "key": {"id": "key"}}, {})
         api.sql.side_effect = lambda query: "1" if "state='uploading'" in query else "0"
         with patch("publication_smoke_limits.socket.create_connection", side_effect=small_socket), patch("publication_smoke_limits.plan_archive", return_value=b"x" * (2 * 1024 * 1024)):
             publication_smoke_limits.revoked_in_flight(api, {}, {"id": "project"}, {})
@@ -164,7 +164,7 @@ class EarlyResponseTests(unittest.TestCase):
                 response.getheader.return_value = "no-store"
                 connection.getresponse.return_value = response
                 api = Mock(url="http://localhost")
-                api.call.return_value = ({"secret": "test", "token": {"id": "token"}}, {})
+                api.call.return_value = ({"secret": "test", "key": {"id": "key"}}, {})
                 api.sql.side_effect = lambda query: "1" if "state='uploading'" in query else "0"
 
                 def request():

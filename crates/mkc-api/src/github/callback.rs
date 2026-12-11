@@ -1,7 +1,7 @@
 //! One-use OAuth exchange followed by atomic identity and session issuance.
 
 use mkc_auth::runtime::hash;
-use mkc_auth::service::{Identity, LinkVerified, SessionIssued};
+use mkc_auth::service::{LinkVerified, SessionIdentity, SessionIssued};
 use mkc_auth::session_policy;
 use mkc_domain::validation;
 use mkc_github_interface::identity::OAuthCode;
@@ -19,7 +19,7 @@ use super::service::GitHubService;
 impl GitHubService {
     pub(super) fn finish_callback(
         &self,
-        identity: Option<&Identity>,
+        identity: Option<&SessionIdentity>,
         input: Callback,
         previous: Option<&str>,
         csrf: Option<&str>,
@@ -107,7 +107,7 @@ impl GitHubService {
             queries
                 .insert_session(&session)
                 .context("issue GitHub sign-in session")?;
-            output = Some(Identity::for_session(session, user));
+            output = Some(SessionIdentity::for_session(session, user));
             Ok(())
         })?;
         Ok(LinkVerified {

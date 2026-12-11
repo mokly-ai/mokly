@@ -67,7 +67,7 @@ migrated database:
 
 ```sh
 cargo run -p mkc-api -- migrate
-cargo install diesel_cli --no-default-features --features postgres
+cargo install diesel_cli --version 2.3.13 --locked --no-default-features --features postgres
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test scripts/cloud/db-schema.sh
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables desktop_grants \
@@ -107,7 +107,9 @@ the existing rows are preserved.
 
 - [migrations/](./migrations/) — one `<YYYYMMDDHHMM>_<description>` directory per migration with `up.sql` and `down.sql`; [migration-lock.txt](./migration-lock.txt) records their hashes.
 - [migration.rs](./src/migration.rs) — `MigrationRunner`, which applies the embedded migrations under a Postgres advisory lock so concurrent starts serialize, and `MigrationStatus`, the readiness reader on its own one-connection pool.
-- [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the fifteen table groups of the root `diesel.toml`, each file below the line cap.
+- [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the table groups of the root `diesel.toml`, each file below the line cap.
+- [API key migration](./migrations/202612111530_api_keys/) — copies project tokens into `api_keys` with `publish` and no expiry. Rollback restores project token metadata and keeps migrated credentials active. It revokes finite or non-publishing project keys when it restores them as tokens.
+- [API key schema](./src/schema/api_keys.rs) — the independent `api_keys` group, with one owner per key, scopes and an optional personal project list.
 - [desktop grant schema](./src/schema/desktop_grant.rs) — the independent `desktop_grants` group, generated with the separate `diesel print-schema` command above.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)

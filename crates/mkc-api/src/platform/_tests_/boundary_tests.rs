@@ -2,17 +2,17 @@
 
 use chrono::Duration;
 use mkc_domain::values::{Role, Visibility};
+use mkc_store_interface::api_key::{ApiKeysMock, KeyOwner};
 use mkc_store_interface::github_installation::GitHubInstallationsMock;
 use mkc_store_interface::grant::{Grant, GrantsMock};
 use mkc_store_interface::member::MembersMock;
 use mkc_store_interface::organization::OrganizationsMock;
 use mkc_store_interface::project::ProjectsMock;
-use mkc_store_interface::token::{Token, TokensMock};
 use mkc_store_interface::user::UsersMock;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use crate::action::Action;
+use crate::action::{Action, KeyAction, KeyTarget};
 use crate::input::{Rename, RoleUpdate, Version};
 use crate::payload::Payload;
 use crate::platform::error::Error;
@@ -152,19 +152,19 @@ fn member_ids_from_another_workspace_are_not_found() {
 }
 
 #[test]
-fn grant_and_token_ids_from_another_project_are_not_found() {
-    let id = Uuid::from_u128(21);
+fn grant_and_key_ids_from_another_project_are_not_found() {
+    const ID: Uuid = Uuid::from_u128(21);
     for action in [
         Action::UpdateGrant(
             PROJECT,
-            id.into(),
+            ID.into(),
             RoleUpdate {
                 role: Role::Reviewer,
                 version: 1,
             },
         ),
-        Action::RemoveGrant(PROJECT, id.into(), Version { version: 1 }),
-        Action::RevokeToken(PROJECT, id.into()),
+        Action::RemoveGrant(PROJECT, ID.into(), Version { version: 1 }),
+        Action::ApiKeys(KeyTarget::Project(PROJECT), KeyAction::Revoke(ID.into())),
     ] {
         let base = (
             ProjectsMock::project
@@ -177,21 +177,12 @@ fn grant_and_token_ids_from_another_project_are_not_found() {
                 .next_call(matching!(_))
                 .returns(Ok(vec![])),
         );
-        let mut queries = if matches!(action, Action::RevokeToken(..)) {
+        let mut queries = if matches!(action, Action::ApiKeys(..)) {
             Unimock::new((
                 base,
-                TokensMock::token
-                    .next_call(matching!(_))
-                    .returns(Ok(Some(Token {
-                        id: id.into(),
-                        project_id: Uuid::from_u128(99).into(),
-                        name: "Token".into(),
-                        prefix: "mkc_fixture".into(),
-                        token_hash: "0".repeat(64),
-                        created_at: now(),
-                        last_used_at: None,
-                        revoked_at: None,
-                    }))),
+                ApiKeysMock::revoke_api_key
+                    .next_call(matching!((KeyOwner::Project(PROJECT), key, _) if key.0 == ID))
+                    .returns(Ok(false)),
             ))
         } else {
             Unimock::new((
@@ -199,7 +190,7 @@ fn grant_and_token_ids_from_another_project_are_not_found() {
                 GrantsMock::grant
                     .next_call(matching!(_))
                     .returns(Ok(Some(Grant {
-                        id: id.into(),
+                        id: ID.into(),
                         project_id: Uuid::from_u128(99).into(),
                         user_id: USER,
                         role: Role::Member,
@@ -234,7 +225,7 @@ fn anonymous_read_is_allowed_only_for_public_projects() {
         };
         let action = Action::Project(PROJECT);
         let mut command = execution(&action);
-        command.actor = None;
+        command.actor = None.into();
         let result = command.execute(&mut queries);
         if visibility == Visibility::Public {
             let Payload::Project(view) = result.unwrap().payload else {

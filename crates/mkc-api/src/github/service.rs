@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
-use mkc_auth::service::{Identity, LinkVerified};
+use mkc_auth::service::{LinkVerified, SessionIdentity};
 use mkc_domain::ids::{InstallationId, OrganizationId, RepositoryId, UserId};
 use mkc_github_interface::credentials::Tokens;
 use mkc_github_interface::identity::Identities;
@@ -21,7 +21,7 @@ use super::views::{ConfigPaths, Connection, Installation, Repository};
 pub(crate) trait GitHubIntegration: Send + Sync {
     fn start(
         &self,
-        identity: Option<&Identity>,
+        identity: Option<&SessionIdentity>,
         purpose: FlowPurpose,
         workspace: Option<OrganizationId>,
         installation_id: Option<i64>,
@@ -30,12 +30,12 @@ pub(crate) trait GitHubIntegration: Send + Sync {
     ) -> Result<Connection>;
     fn installation_callback(
         &self,
-        identity: &Identity,
+        identity: &SessionIdentity,
         input: InstallationCallback,
     ) -> Result<Connection>;
     fn callback(
         &self,
-        identity: Option<&Identity>,
+        identity: Option<&SessionIdentity>,
         input: Callback,
         previous: Option<&str>,
         csrf: Option<&str>,
@@ -73,7 +73,7 @@ pub(crate) struct GitHubService {
 impl GitHubIntegration for GitHubService {
     fn start(
         &self,
-        identity: Option<&Identity>,
+        identity: Option<&SessionIdentity>,
         purpose: FlowPurpose,
         workspace: Option<OrganizationId>,
         installation_id: Option<i64>,
@@ -92,7 +92,7 @@ impl GitHubIntegration for GitHubService {
 
     fn installation_callback(
         &self,
-        identity: &Identity,
+        identity: &SessionIdentity,
         input: InstallationCallback,
     ) -> Result<Connection> {
         self.prepare_installation(identity, input)
@@ -100,7 +100,7 @@ impl GitHubIntegration for GitHubService {
 
     fn callback(
         &self,
-        identity: Option<&Identity>,
+        identity: Option<&SessionIdentity>,
         input: Callback,
         previous: Option<&str>,
         csrf: Option<&str>,

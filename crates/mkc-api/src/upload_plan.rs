@@ -20,6 +20,7 @@ use utoipa::ToSchema;
 
 use crate::contract::scalars::{missing_blobs, upload_version};
 use crate::error::{ApiError, ApiErrorResultExt, Result};
+use crate::operation::Operation;
 use crate::upload::{StreamingUpload, UploadRequest, uuid};
 use crate::upload_error::UploadError;
 use crate::upload_outcome::UploadTransport;
@@ -69,6 +70,10 @@ pub(crate) struct PlanUpload {
     pub(crate) expires_at: String,
 }
 
+pub(crate) fn publication_plan_path(project: ProjectId) -> String {
+    format!("/v1/projects/{project}/publications")
+}
+
 /// Render a plan on the API's own origin; `{sha256}` stays a literal placeholder.
 pub(crate) fn plan_response(api_origin: &str, plan: Plan, advertise_gzip: bool) -> PlanResponse {
     let base = format!(
@@ -101,7 +106,9 @@ impl PlanReceiver for StreamingUpload {
         })?);
         let (parts, body) = request.into_parts();
         let transport = parts.extensions.get::<Arc<dyn UploadTransport>>().cloned();
-        let authorization = self.authorize(project, &parts, None).await?;
+        let authorization = self
+            .authorize(Operation::UploadPublication, project, &parts, None)
+            .await?;
         if parts
             .headers
             .get(header::CONTENT_TYPE)

@@ -3,17 +3,17 @@
 use std::sync::Arc;
 
 use mkc_domain::values::Role;
+use mkc_store_interface::api_key::ApiKeysMock;
 use mkc_store_interface::github_installation::GitHubInstallationsMock;
 use mkc_store_interface::github_repository::GitHubRepositoriesMock;
 use mkc_store_interface::grant::{Grant, GrantsMock};
 use mkc_store_interface::project::{ProjectLookup, ProjectsMock};
-use mkc_store_interface::token::{Token, TokensMock};
 use unimock::{Clause, MockFn, matching};
 use uuid::Uuid;
 
 use crate::action::Action;
 
-use super::support::{PROJECT, installation, now, project, repository};
+use super::support::{PROJECT, installation, project, repository};
 
 pub(super) fn queries(action: &Action) -> impl Clause {
     let projects = if matches!(action, Action::CreateProject(..)) {
@@ -39,6 +39,10 @@ pub(super) fn queries(action: &Action) -> impl Clause {
             ProjectsMock::project_slug_claimed
                 .each_call(matching!(_, _))
                 .answers(&|_, _, _| Ok(false))
+                .at_least_times(0),
+            ProjectsMock::projects_for_publish
+                .each_call(matching!(_, _))
+                .answers(&|_, _, _| Ok(vec![]))
                 .at_least_times(0),
             ProjectsMock::projects
                 .each_call(matching!(_))
@@ -88,32 +92,17 @@ pub(super) fn queries(action: &Action) -> impl Clause {
                 .at_least_times(0),
         ),
         (
-            TokensMock::tokens
+            ApiKeysMock::api_keys
                 .each_call(matching!(_))
                 .answers(&|_, _| Ok(vec![]))
                 .at_least_times(0),
-            TokensMock::token
-                .each_call(matching!(_))
-                .answers(&|_, id| {
-                    Ok(Some(Token {
-                        id,
-                        project_id: PROJECT,
-                        name: "Token".into(),
-                        prefix: "mkc_12345678".into(),
-                        token_hash: "0".repeat(64),
-                        created_at: now(),
-                        last_used_at: None,
-                        revoked_at: None,
-                    }))
-                })
-                .at_least_times(0),
-            TokensMock::insert_token
+            ApiKeysMock::insert_api_key
                 .each_call(matching!(_))
                 .answers(&|_, _| Ok(()))
                 .at_least_times(0),
-            TokensMock::save_token
-                .each_call(matching!(_))
-                .answers(&|_, _| Ok(()))
+            ApiKeysMock::revoke_api_key
+                .each_call(matching!(_, _, _))
+                .answers(&|_, _, _, _| Ok(true))
                 .at_least_times(0),
         ),
         (

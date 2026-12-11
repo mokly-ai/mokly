@@ -216,18 +216,19 @@ def smoke(api):
     project, _ = api.call("PATCH", project_path, {"name": "Catalogue", "slug": "mokly", "visibility": "public", "requireApproval": False, "version": 2}, owner)
     retired_project, _ = api.call("GET", "/v1/workspaces/by-slug/acme-renamed/projects/website")
     assert retired_project["canonicalSlug"] == "mokly" and retired_project["canonicalWorkspaceSlug"] == "acme"
-    created, _ = api.call("POST", project_path + "/tokens", {"name": "CI"}, owner, 201)
+    keys_path = project_path + "/api-keys"
+    created, _ = api.call("POST", keys_path, {"name": "CI", "scopes": ["publish"]}, owner, 201)
     secret = created["secret"]
     assert secret.startswith("mkc_") and len(secret) == 68
-    token_id = created["token"]["id"]
-    stored = api.sql("SELECT token_hash FROM project_tokens WHERE id = '" + token_id + "'")
+    key_id = created["key"]["id"]
+    stored = api.sql("SELECT token_hash FROM api_keys WHERE id = '" + key_id + "'")
     assert stored == hashlib.sha256(secret.encode()).hexdigest() and secret != stored
-    tokens, _ = api.call("GET", project_path + "/tokens", session=owner)
-    assert "secret" not in str(tokens) and stored not in str(tokens) and secret not in str(tokens)
-    api.call("DELETE", project_path + "/tokens/" + token_id, session=owner, expected=204)
-    api.call("DELETE", project_path + "/tokens/" + token_id, session=owner, expected=204)
-    tokens, _ = api.call("GET", project_path + "/tokens", session=owner)
-    assert tokens["items"][0]["revoked"]
+    keys, _ = api.call("GET", keys_path, session=owner)
+    assert "secret" not in str(keys) and stored not in str(keys) and secret not in str(keys)
+    api.call("DELETE", keys_path + "/" + key_id, session=owner, expected=204)
+    api.call("DELETE", keys_path + "/" + key_id, session=owner, expected=204)
+    keys, _ = api.call("GET", keys_path, session=owner)
+    assert keys["items"][0]["revokedAt"]
     private_settings = {"name": "Catalogue", "slug": "mokly", "visibility": "private", "requireApproval": False, "version": 3}
     error, _ = api.call("PATCH", project_path, private_settings, owner, 400)
     assert error["error"]["reason"] == "plan-required"
@@ -242,7 +243,7 @@ def smoke(api):
     api.call("PATCH", project_path, settings, owner)
     public, _ = api.call("GET", project_path)
     assert public["canAdmin"] is False
-    api.call("GET", project_path + "/tokens", expected=401)
+    api.call("GET", keys_path, expected=401)
     api.call("PATCH", project_path, dict(settings, visibility="private", version=5), owner)
     api.call("GET", project_path, expected=404)
     api.call("PATCH", project_path, dict(settings, visibility="private", requireApproval=True, version=6), owner, 503)
@@ -258,7 +259,7 @@ def smoke(api):
     assert first["items"][0]["id"] != second["items"][0]["id"]
     api.call("DELETE", project_path, {"confirmationName": "wrong", "version": 6}, owner, 400)
     api.call("DELETE", project_path, {"confirmationName": "Catalogue", "version": 6}, owner, 204)
-    assert api.sql("SELECT count(*) FROM project_tokens WHERE id='" + token_id + "'") == "0"
+    assert api.sql("SELECT count(*) FROM api_keys WHERE id='" + key_id + "'") == "0"
     assert api.sql("SELECT count(*) FROM project_slugs WHERE project_id='" + project["id"] + "'") == "0"
     api.call("GET", project_path, session=owner, expected=404)
     for route in api.registered_routes():
@@ -280,7 +281,7 @@ def smoke(api):
     assert error["error"]["reason"] == "session-expired"
     api.call("DELETE", "/v1/session", session=owner, expected=204)
     api.call("GET", "/v1/session", session=owner, expected=401)
-    print("PASS API smoke: preview and email sign-in, CSRF, roles, invitations, grants, projects, hash-only tokens, pagination, lifecycle, deferred routes, rotation and sign-out")
+    print("PASS API smoke: preview and email sign-in, CSRF, roles, invitations, grants, projects, hash-only keys, pagination, lifecycle, deferred routes, rotation and sign-out")
 
 
 if __name__ == "__main__":

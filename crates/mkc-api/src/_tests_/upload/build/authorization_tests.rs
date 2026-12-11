@@ -11,7 +11,7 @@ use unimock::Unimock;
 
 use crate::operation::Operation;
 
-use super::super::{reason, send, upload};
+use super::super::{reason, send, upload_without_api_key};
 use super::support::{BEARER, Logs, UnreadBody, denied, request, route_params};
 
 #[tokio::test]
@@ -53,7 +53,7 @@ async fn every_build_authorization_refusal_precedes_body_reads_and_keeps_tokens_
             let ingest = denied(operation, error, outcome);
             let polls = Arc::new(AtomicUsize::new(0));
             let (actual, body) = send(
-                &upload(ingest, Unimock::new(())),
+                &upload_without_api_key(ingest, Unimock::new(())),
                 operation,
                 route_params(),
                 request(Body::new(UnreadBody(polls.clone()))),

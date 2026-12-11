@@ -32,22 +32,26 @@ impl ApiDispatcher {
             });
         }
         let (identity, _) = self.authorize_request(&request)?;
-        let identity = identity.ok_or(ApiError::Unauthenticated)?;
+        let actor = identity
+            .as_ref()
+            .and_then(|identity| identity.user())
+            .ok_or(ApiError::Unauthenticated)?
+            .id;
         let workspace = workspace(&request)?;
         match request.operation {
-            Operation::GetBilling => Ok(Reply::ok(Payload::Billing(
-                billing.read(identity.user.id, workspace)?,
-            ))),
+            Operation::GetBilling => {
+                Ok(Reply::ok(Payload::Billing(billing.read(actor, workspace)?)))
+            }
             Operation::StartCheckout => {
                 empty_body(&request.body)?;
                 Ok(Reply::created(Payload::BillingSession(
-                    billing.checkout(identity.user.id, workspace)?,
+                    billing.checkout(actor, workspace)?,
                 )))
             }
             Operation::OpenBillingPortal => {
                 empty_body(&request.body)?;
                 Ok(Reply::created(Payload::BillingSession(
-                    billing.portal(identity.user.id, workspace)?,
+                    billing.portal(actor, workspace)?,
                 )))
             }
             _ => Err(ApiError::OperationUnavailable),

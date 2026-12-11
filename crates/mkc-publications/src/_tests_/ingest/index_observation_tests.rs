@@ -6,12 +6,12 @@ use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_file_store_interface::store::FileStoreMock;
 use mkc_mokly_contract::index::{CatalogueIndex, INDEX_PATH};
 use mkc_mokly_contract::limits::Limits;
+use mkc_store_interface::api_key::ApiKeysMock;
 use mkc_store_interface::blob::{BlobsMock, PublicationFile};
 use mkc_store_interface::publication::{PublicationState, PublicationsMock};
 use mkc_store_interface::publication_changes::{Changes, Counts};
 use mkc_store_interface::publication_event::PublicationEventsMock;
 use mkc_store_interface::publication_screens::{PublicationScreensMock, Scheme, Viewport};
-use mkc_store_interface::token::TokensMock;
 use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
@@ -124,8 +124,8 @@ fn stored_index_counts_and_comparison_screen_selections_are_persisted() {
             PublicationEventsMock::insert_publication_event
                 .next_call(matching!(_))
                 .returns(Ok(())),
-            TokensMock::save_token
-                .next_call(matching!(_))
+            ApiKeysMock::touch_api_key
+                .next_call(matching!(_, _, _))
                 .returns(Ok(())),
         ));
         let ingest = service_with_files(

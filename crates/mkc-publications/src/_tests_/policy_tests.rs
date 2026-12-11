@@ -2,11 +2,11 @@
 
 use mkc_domain::ids::{GrantId, MemberId, ProjectId};
 use mkc_domain::values::{Plan, Role, Visibility};
+use mkc_store_interface::api_key::ApiKeysMock;
 use mkc_store_interface::grant::{Grant, GrantsMock};
 use mkc_store_interface::member::{Member, MembersMock};
 use mkc_store_interface::organization::OrganizationsMock;
 use mkc_store_interface::project::ProjectsMock;
-use mkc_store_interface::token::TokensMock;
 use mkc_store_interface::user::{User, UsersMock};
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
@@ -14,37 +14,37 @@ use uuid::Uuid;
 use crate::error::Error;
 use crate::policy::{AccessPolicy, DatabaseAccessPolicy};
 
-use super::support::{PROJECT, USER, now, organization, project, token};
+use super::support::{KEY, PROJECT, USER, now, organization, project, token};
 
 #[test]
 fn missing_revoked_and_other_project_tokens_are_distinct() {
     let mut queries = Unimock::new(
-        TokensMock::token_by_hash
-            .next_call(matching!("digest"))
+        ApiKeysMock::api_key
+            .next_call(matching!(&KEY))
             .returns(Ok(None)),
     );
     assert!(matches!(
-        DatabaseAccessPolicy.token(&mut queries, PROJECT, "digest"),
+        DatabaseAccessPolicy.api_key(&mut queries, PROJECT, KEY, now()),
         Err(Error::Unauthorized)
     ));
     let mut revoked = token();
     revoked.revoked_at = Some(now());
     let mut queries = Unimock::new(
-        TokensMock::token_by_hash
+        ApiKeysMock::api_key
             .next_call(matching!(_))
             .returns(Ok(Some(revoked))),
     );
     assert!(matches!(
-        DatabaseAccessPolicy.token(&mut queries, PROJECT, "digest"),
+        DatabaseAccessPolicy.api_key(&mut queries, PROJECT, KEY, now()),
         Err(Error::Unauthorized)
     ));
     let mut queries = Unimock::new(
-        TokensMock::token_by_hash
+        ApiKeysMock::api_key
             .next_call(matching!(_))
             .returns(Ok(Some(token()))),
     );
     assert!(matches!(
-        DatabaseAccessPolicy.token(&mut queries, ProjectId(Uuid::from_u128(90)), "digest"),
+        DatabaseAccessPolicy.api_key(&mut queries, ProjectId(Uuid::from_u128(90)), KEY, now()),
         Err(Error::Forbidden)
     ));
 }
@@ -59,8 +59,8 @@ fn upload_policy_enforces_the_private_project_plan_gate() {
         let mut value = project();
         value.visibility = visibility;
         let mut queries = Unimock::new((
-            TokensMock::token_by_hash
-                .next_call(matching!("digest"))
+            ApiKeysMock::api_key
+                .next_call(matching!(&KEY))
                 .returns(Ok(Some(token()))),
             ProjectsMock::project
                 .next_call(matching!(&PROJECT))
@@ -69,7 +69,7 @@ fn upload_policy_enforces_the_private_project_plan_gate() {
                 .next_call(matching!(_))
                 .returns(Ok(Some(organization(plan)))),
         ));
-        let result = DatabaseAccessPolicy.token(&mut queries, PROJECT, "digest");
+        let result = DatabaseAccessPolicy.api_key(&mut queries, PROJECT, KEY, now());
         if allowed {
             assert!(result.is_ok(), "{plan:?} {visibility:?}: {result:?}");
         } else {

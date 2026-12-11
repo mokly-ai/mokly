@@ -123,12 +123,20 @@ pub(crate) enum Operation {
     UpdateProject,
     #[serde(rename = "deleteProject")]
     DeleteProject,
-    #[serde(rename = "listTokens")]
-    ListTokens,
-    #[serde(rename = "createToken")]
-    CreateToken,
-    #[serde(rename = "revokeToken")]
-    RevokeToken,
+    #[serde(rename = "listPersonalApiKeys")]
+    ListPersonalApiKeys,
+    #[serde(rename = "createPersonalApiKey")]
+    CreatePersonalApiKey,
+    #[serde(rename = "revokePersonalApiKey")]
+    RevokePersonalApiKey,
+    #[serde(rename = "listProjectApiKeys")]
+    ListProjectApiKeys,
+    #[serde(rename = "createProjectApiKey")]
+    CreateProjectApiKey,
+    #[serde(rename = "revokeProjectApiKey")]
+    RevokeProjectApiKey,
+    #[serde(rename = "listPublishTargets")]
+    ListPublishTargets,
     #[serde(rename = "listProjectGrants")]
     ListProjectGrants,
     #[serde(rename = "createProjectGrant")]

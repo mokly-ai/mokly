@@ -182,7 +182,7 @@ test("settings waits draw the rail and the pane's own layout", async ({
   read = await openHeld(
     page,
     pane("tokens"),
-    new RegExp(`^/v1/projects/${id}/tokens$`),
+    new RegExp(`^/v1/projects/${id}/api-keys$`),
   );
   await expectTitle(page, "Publishing tokens");
   await expect(heardName(page)).toHaveText("Loading publishing tokens…");

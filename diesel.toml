@@ -6,7 +6,12 @@ filter = { only_tables = ["^users$", "^sessions$", "^magic_links$", "^auth_rate_
 [print_schema.platform]
 file = "crates/mkc-db/src/schema/platform.rs"
 with_docs = true
-filter = { only_tables = ["^organizations$", "^memberships$", "^projects$", "^project_grants$", "^project_tokens$"] }
+filter = { only_tables = ["^organizations$", "^memberships$", "^projects$", "^project_grants$"] }
+
+[print_schema.api_keys]
+file = "crates/mkc-db/src/schema/api_keys.rs"
+with_docs = true
+filter = { only_tables = ["^api_keys$"] }
 
 [print_schema.billing]
 file = "crates/mkc-db/src/schema/billing.rs"

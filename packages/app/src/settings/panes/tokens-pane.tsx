@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import type { ReactNode } from "react";
 
-import type { Project, Token } from "../../api/types";
+import type { Project, ApiKey } from "../../api/types";
 import { Action } from "../../components/action";
 import { StatusBadge } from "../../components/controls";
 import { Pending, Section, StateMessage } from "../../components/page-parts";
@@ -27,7 +27,7 @@ function TokenRow({
   project,
   onRevoked,
 }: {
-  token: Token;
+  token: ApiKey;
   project: Project;
   onRevoked: () => void;
 }) {
@@ -40,8 +40,8 @@ function TokenRow({
           <div className="fo-note-head">
             <span className="fo-note-title">{token.name}</span>
             <StatusBadge
-              label={token.revoked ? "Revoked" : "Active"}
-              tone={token.revoked ? "neutral" : "success"}
+              label={token.revokedAt ? "Revoked" : "Active"}
+              tone={token.revokedAt ? "neutral" : "success"}
               dot
             />
           </div>
@@ -53,7 +53,7 @@ function TokenRow({
               : " · Never used"}
           </span>
         </div>
-        {!token.revoked && project.canAdmin && (
+        {!token.revokedAt && project.canAdmin && (
           <RowMenu
             label={"Actions for " + token.name}
             title={token.name}

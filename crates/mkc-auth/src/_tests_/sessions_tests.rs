@@ -10,9 +10,10 @@ use mkc_store_interface::user::UsersMock;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::error::Error;
+use crate::identity::{CredentialKind, Identity};
 use crate::runtime::hash;
 use crate::scopes::Scope;
-use crate::service::{AuthService, Authenticator, CredentialKind};
+use crate::service::{AuthService, Authenticator};
 
 use super::support::{clock, identity, now, pure, read_service};
 
@@ -51,7 +52,11 @@ fn fresh_session_has_every_scope_without_writing_activity() {
     ));
     let auth = read_service(query, Arc::new(Unimock::new(())), clock());
     let identity = auth.authenticate("cookie").unwrap();
-    assert_eq!(identity.credential_kind, CredentialKind::Session);
+    let identity = Identity::from(identity);
+    assert!(matches!(
+        identity.credential_kind,
+        CredentialKind::Session(_)
+    ));
     for &scope in Scope::ALL {
         assert!(identity.scopes.contains(scope), "session lacks {scope:?}");
     }

@@ -96,10 +96,11 @@ fn subscription_appearing_after_preflight_returns_unavailable() {
         entitlements,
         billing,
         app_origin: "https://app.example.com".into(),
+        api_origin: "https://api.example.com".into(),
         preview_workspace: None,
     };
     let result = service.execute(
-        Some(USER),
+        Some(USER).into(),
         Action::DeleteWorkspace(
             WORKSPACE,
             Delete {

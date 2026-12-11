@@ -1,7 +1,7 @@
 //! Session and workspace checks re-evaluated inside GitHub transactions.
 
 use chrono::{DateTime, Utc};
-use mkc_auth::service::Identity;
+use mkc_auth::service::SessionIdentity;
 use mkc_auth::session_policy;
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_domain::values::Role;
@@ -44,7 +44,7 @@ impl GitHubService {
     pub(super) fn session(
         &self,
         queries: &mut dyn Queries,
-        identity: &Identity,
+        identity: &SessionIdentity,
         now: DateTime<Utc>,
     ) -> Result<()> {
         let session = queries
@@ -64,7 +64,7 @@ impl GitHubService {
         &self,
         queries: &mut dyn Queries,
         flow: &OAuthFlow,
-        identity: Option<&Identity>,
+        identity: Option<&SessionIdentity>,
         now: DateTime<Utc>,
     ) -> Result<()> {
         if let Some(user) = flow.user_id {
@@ -80,7 +80,7 @@ impl GitHubService {
     }
 }
 
-pub(super) fn csrf(identity: &Identity, supplied: Option<&str>) -> Result<()> {
+pub(super) fn csrf(identity: &SessionIdentity, supplied: Option<&str>) -> Result<()> {
     if !supplied.is_some_and(|value| {
         bool::from(
             value

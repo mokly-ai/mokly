@@ -21,8 +21,8 @@ expected_tables = {
         "memberships",
         "projects",
         "project_grants",
-        "project_tokens",
     },
+    "api_keys": {"api_keys"},
     "billing": {
         "billing_customers",
         "billing_subscriptions",

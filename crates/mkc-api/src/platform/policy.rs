@@ -42,7 +42,7 @@ impl Execution<'_> {
         queries: &mut dyn Queries,
         id: ProjectId,
     ) -> Result<(Project, Option<Role>)> {
-        let reader: &dyn ProjectAccess = &ProjectReader { actor: self.actor };
+        let reader: &dyn ProjectAccess = &ProjectReader { actor: &self.actor };
         reader.read(queries, id)
     }
 

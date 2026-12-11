@@ -171,8 +171,9 @@ a publication resource.
 ## Private Access
 
 `POST /v1/projects/{projectId}/publications/{publicationId}/access-grants`
-requires the normal session, an admitted Origin, CSRF token, project read access
-and a ready unexpired publication. It returns an opaque 256-bit grant and its
+requires a user credential with `publications:read`, project read access and a
+ready unexpired publication. A project [API key](./api-keys.md) gets 403
+`permission-denied`, because the grant is bound to a user. It returns an opaque 256-bit grant and its
 exchange URL. Store only the grant SHA-256, publication, user and a 60-second
 expiry; responses are `no-store`. Never put the grant in a query or redirect.
 

@@ -1,6 +1,6 @@
 # mkc-auth
 
-Magic-link, preview, desktop grant and session authentication for Mokly Cloud. The crate
+Magic-link, preview, desktop grant, session and API key authentication for Mokly Cloud. The crate
 owns the sign-in policy: it decides who is admitted, what a link or a session
 means and when it expires. It depends on the `mkc-store-interface` queries,
 the `mkc-email-interface` mailer and `mkc-domain` only; `mkc-api` constructs it,
@@ -10,7 +10,7 @@ maps its outcomes to HTTP and owns the cookie transport. Depend on
 ## Responsibilities
 
 Admit email, preview and desktop sign-in requests, issue and consume single-use credentials,
-manage sessions, verify browser request binding and prune expired
+manage sessions, resolve API keys, verify browser request binding and prune expired
 authentication records.
 
 ## What This Crate Does
@@ -37,6 +37,12 @@ credential and the CSRF token and keeps the absolute expiry; `sign_out`
 revokes at once; `csrf` and `origin` bind browser requests to an admitted
 origin and compare tokens in constant time. `session_policy` shares session
 construction and the expiry boundaries with GitHub sign-in in `mkc-api`.
+
+`authenticate_key` validates the `mkc_` secret and reads the key by its
+digest. It checks revocation and expiry. The resulting identity carries the
+key's scopes and either its user and optional project list or its owning
+project. Requests record use at most once every five minutes. Uploads record
+use in the ingest transaction.
 
 `AuthService::origins` takes the shared `AdmittedOrigins` policy. `origin` and
 `csrf` return the admitted `ClientOrigin`; all other origins fail with
@@ -144,6 +150,7 @@ returns `Option` for absence, and this crate decides what absence means.
 - [preview_verifier.rs](./src/preview_verifier.rs) — `PreviewVerifier` reads the scrypt parameters at startup and checks the password on a blocking worker.
 - [desktop_grant.rs](./src/desktop_grant.rs) — desktop grant issue and exchange, separate persistent peer admission for each endpoint, constant-time challenge comparison under the grant lock, and session replacement with the stored absolute deadline.
 - [desktop_grant_policy.rs](./src/desktop_grant_policy.rs) — desktop credential forms and the unpadded base64url S256 challenge of the verifier's text.
+- [api_keys.rs](./src/api_keys.rs) — API key resolution and throttled activity. [identity.rs](./src/identity.rs) carries resolved credentials and their project limits.
 - [sessions.rs](./src/sessions.rs) — session authentication, rotation and revocation, and the Origin and CSRF checks, which return the admitted `ClientOrigin` and compare tokens in constant time with `subtle::ConstantTimeEq`.
 - [session_policy.rs](./src/session_policy.rs) — `new_session`, `new_session_until`, `expired` and `IDLE_LIFETIME`, the ordinary and inherited session construction paths and the expiry rules shared with GitHub sign-in.
 - [prune.rs](./src/prune.rs) — `Pruner`, `AuthPruner`, `Retention` and `PruneReport`, the batched cleanup behind the `prune` command, bounded by a row limit, a time budget and statement timeouts.

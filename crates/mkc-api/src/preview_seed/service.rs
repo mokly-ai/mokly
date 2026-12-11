@@ -1,4 +1,4 @@
-//! Ordered seed steps with final evidence and unconditional project-token cleanup.
+//! Ordered seed steps with final evidence and unconditional project key cleanup.
 
 use std::sync::Arc;
 
@@ -10,7 +10,7 @@ use mkc_file_store_interface::seed_name::SeedName;
 use mkc_publications::locations::Locations;
 use serde::Serialize;
 
-use crate::action::Action;
+use crate::action::{Action, KeyAction, KeyTarget};
 use crate::platform::service::Platform;
 
 use super::catalogue::SeedCatalogue;
@@ -90,10 +90,10 @@ impl SeedService {
         let archive = self.step("7 catalogue revision", || {
             self.catalogue.read(run, &request.revision)
         })?;
-        let token = self.step("8 project token", || self.token(user.id, project))?;
+        let key = self.step("8 project API key", || self.key(user.id, project))?;
         let result = self
             .step("9 catalogue upload", || {
-                self.uploader.publish(run, project, &token.secret, &archive)
+                self.uploader.publish(run, project, &key.secret, &archive)
             })
             .and_then(|publication| {
                 self.step("10 publication", || {
@@ -106,9 +106,12 @@ impl SeedService {
                     )
                 })
             });
-        let cleanup = self.step("11 revoke token", || {
-            self.execute(user.id, Action::RevokeToken(project, token.token.id))
-                .context("revoke seed project token")?;
+        let cleanup = self.step("11 revoke key", || {
+            self.execute(
+                user.id,
+                Action::ApiKeys(KeyTarget::Project(project), KeyAction::Revoke(key.key.id)),
+            )
+            .context("revoke seed project API key")?;
             Ok(())
         });
         cleanup?;

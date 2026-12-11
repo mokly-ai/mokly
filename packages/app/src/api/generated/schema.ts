@@ -546,25 +546,25 @@ export interface paths {
         patch: operations["updateProject"];
         trace?: never;
     };
-    "/v1/projects/{projectId}/tokens": {
+    "/v1/account/api-keys": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List publishing-token metadata without secrets. */
-        get: operations["listTokens"];
+        /** List personal key metadata. */
+        get: operations["listPersonalApiKeys"];
         put?: never;
-        /** Create a publishing token and reveal it once. */
-        post: operations["createToken"];
+        /** Create a personal key and reveal it once. */
+        post: operations["createPersonalApiKey"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/projects/{projectId}/tokens/{tokenId}": {
+    "/v1/account/api-keys/{keyId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -574,8 +574,60 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke a publishing token. */
-        delete: operations["revokeToken"];
+        /** Revoke a personal key. */
+        delete: operations["revokePersonalApiKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List project key metadata. */
+        get: operations["listProjectApiKeys"];
+        put?: never;
+        /** Create a project key and reveal it once. */
+        post: operations["createProjectApiKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/api-keys/{keyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a project key. */
+        delete: operations["revokeProjectApiKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/publish-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find projects that accept uploads for this repository and config path. */
+        get: operations["listPublishTargets"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -874,7 +926,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Issue one-use access to a retained publication. */
+        /**
+         * Issue one-use access to a retained publication.
+         * @description Accepts a browser session with Origin and CSRF or a personal API key with `publications:read`.
+         */
         post: operations["issueCatalogueGrant"];
         delete?: never;
         options?: never;
@@ -1158,6 +1213,47 @@ export interface components {
             colorScheme: "light" | "dark";
             elementPath?: string;
         };
+        ApiKey: {
+            /**
+             * Format: uuid
+             * @description Opaque API key identifier.
+             */
+            id: string;
+            owner: components["schemas"]["ApiKeyOwner"];
+            name: string;
+            prefix: string;
+            scopes: ("account:read" | "account:write" | "workspaces:read" | "workspaces:write" | "members:read" | "members:write" | "projects:read" | "projects:write" | "publications:read" | "publish" | "builds:read" | "builds:write" | "reviews:read" | "reviews:write" | "github:read" | "github:write" | "billing:read" | "billing:write" | "keys:read" | "keys:write")[];
+            projectIds: string[] | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt: string | null;
+            /** Format: date-time */
+            revokedAt: string | null;
+        };
+        ApiKeyCreated: {
+            key: components["schemas"]["ApiKey"];
+            secret: string;
+        };
+        ApiKeyOwner: {
+            /**
+             * Format: uuid
+             * @description An account identifier.
+             */
+            userId: string;
+            /** @enum {string} */
+            kind: "personal";
+        } | {
+            /**
+             * Format: uuid
+             * @description A project identifier.
+             */
+            projectId: string;
+            /** @enum {string} */
+            kind: "project";
+        };
         Approval: {
             /** Format: uuid */
             id: string;
@@ -1194,6 +1290,10 @@ export interface components {
             targetPublicationId: string | null;
             /** Format: uuid */
             correlationId: string;
+        };
+        BearerSession: {
+            user: components["schemas"]["User"];
+            workspaceIds: string[];
         };
         /**
          * @description The workspace's plan, seat usage and subscription facts, as
@@ -1447,14 +1547,24 @@ export interface components {
             /** @enum {string} */
             role: "admin" | "member" | "reviewer";
         };
+        CreatePersonalApiKey: {
+            name: string;
+            scopes: ("account:read" | "account:write" | "workspaces:read" | "workspaces:write" | "members:read" | "members:write" | "projects:read" | "projects:write" | "publications:read" | "publish" | "builds:read" | "builds:write" | "reviews:read" | "reviews:write" | "github:read" | "github:write" | "billing:read" | "billing:write" | "keys:read")[];
+            /** @default 90-days */
+            expiresIn: components["schemas"]["KeyEnd"];
+            projectIds?: string[];
+        };
         /** @description Create one project with either an installed repository or a CLI identity. */
         CreateProject: components["schemas"]["InstalledProject"] | components["schemas"]["RepositoryProject"];
+        CreateProjectApiKey: {
+            name: string;
+            scopes: ("projects:read" | "publications:read" | "publish" | "builds:read" | "builds:write")[];
+            /** @default 90-days */
+            expiresIn: components["schemas"]["KeyEnd"];
+        };
         CreateThread: {
             anchor: components["schemas"]["Anchor"];
             body: string;
-        };
-        CreateToken: {
-            name: string;
         };
         CreateWorkspace: {
             name: string;
@@ -1681,6 +1791,8 @@ export interface components {
             /** @enum {string} */
             role: "admin" | "member" | "reviewer";
         };
+        /** @enum {string} */
+        KeyEnd: "30-days" | "90-days" | "365-days" | "never";
         MagicLinkRequest: {
             /** Format: email */
             email: string;
@@ -1725,6 +1837,10 @@ export interface components {
              * @description The sequence defined by the notice kind.
              */
             sequence: number;
+        };
+        Page_ApiKey: {
+            items: components["schemas"]["ApiKey"][];
+            nextCursor: string | null;
         };
         Page_AuditEvent: {
             items: components["schemas"]["AuditEvent"][];
@@ -1772,10 +1888,6 @@ export interface components {
         };
         Page_Thread: {
             items: components["schemas"]["Thread"][];
-            nextCursor: string | null;
-        };
-        Page_Token: {
-            items: components["schemas"]["Token"][];
             nextCursor: string | null;
         };
         Page_Workspace: {
@@ -1968,6 +2080,15 @@ export interface components {
             publishedAt: string;
             headSha: string | null;
         };
+        PublishTarget: {
+            workspaceSlug: components["schemas"]["WorkspaceSlug"];
+            projectSlug: components["schemas"]["ProjectSlug"];
+            /** Format: uri */
+            planUrl: string;
+        };
+        PublishTargets: {
+            targets: components["schemas"]["PublishTarget"][];
+        };
         /** @description Ready publication for the requested head and configuration. */
         PublishedBuild: {
             /**
@@ -2135,6 +2256,7 @@ export interface components {
             session: components["schemas"]["Session"];
             returnTo: string;
         };
+        SessionRead: components["schemas"]["Session"] | components["schemas"]["BearerSession"];
         ShareLink: {
             /** Format: uri */
             url: string;
@@ -2196,25 +2318,6 @@ export interface components {
             version: number;
             canResolve: boolean;
             canReply: boolean;
-        };
-        Token: {
-            /**
-             * Format: uuid
-             * @description A publishing token identifier.
-             */
-            id: string;
-            name: string;
-            prefix: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            lastUsedAt: string | null;
-            revoked: boolean;
-        };
-        TokenCreated: {
-            token: components["schemas"]["Token"];
-            /** @description Returned exactly once; never persisted by the browser. */
-            secret: string;
         };
         UpdateAccount: {
             name: string;
@@ -2478,7 +2581,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Session"];
+                    "application/json": components["schemas"]["SessionRead"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
@@ -2770,14 +2873,14 @@ export interface operations {
     updateAccount: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path?: never;
             cookie?: never;
@@ -2979,14 +3082,14 @@ export interface operations {
     disconnectGitHub: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path?: never;
             cookie?: never;
@@ -3041,14 +3144,14 @@ export interface operations {
     disconnectGitHubInstallation: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 installationId: string;
@@ -3238,14 +3341,14 @@ export interface operations {
     createWorkspace: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path?: never;
             cookie?: never;
@@ -3344,14 +3447,14 @@ export interface operations {
     deleteWorkspace: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 workspaceId: string;
@@ -3378,14 +3481,14 @@ export interface operations {
     updateWorkspace: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 workspaceId: string;
@@ -3441,14 +3544,14 @@ export interface operations {
     inviteMember: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 workspaceId: string;
@@ -3477,14 +3580,14 @@ export interface operations {
     removeMember: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 workspaceId: string;
@@ -3512,14 +3615,14 @@ export interface operations {
     updateMember: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 workspaceId: string;
@@ -3549,14 +3652,14 @@ export interface operations {
     acceptInvitation: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 workspaceId: string;
@@ -3634,14 +3737,14 @@ export interface operations {
     createProject: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 workspaceId: string;
@@ -3721,14 +3824,14 @@ export interface operations {
     deleteProject: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 projectId: string;
@@ -3755,14 +3858,14 @@ export interface operations {
     updateProject: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 projectId: string;
@@ -3788,7 +3891,96 @@ export interface operations {
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    listTokens: {
+    listPersonalApiKeys: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ApiKey"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    createPersonalApiKey: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePersonalApiKey"];
+            };
+        };
+        responses: {
+            /** @description Successful operation. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyCreated"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    revokePersonalApiKey: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                keyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful operation. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    listProjectApiKeys: {
         parameters: {
             query?: {
                 cursor?: string;
@@ -3808,14 +4000,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_Token"];
+                    "application/json": components["schemas"]["Page_ApiKey"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    createToken: {
+    createProjectApiKey: {
         parameters: {
             query?: never;
             header: {
@@ -3834,7 +4026,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateToken"];
+                "application/json": components["schemas"]["CreateProjectApiKey"];
             };
         };
         responses: {
@@ -3844,14 +4036,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TokenCreated"];
+                    "application/json": components["schemas"]["ApiKeyCreated"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
         };
     };
-    revokeToken: {
+    revokeProjectApiKey: {
         parameters: {
             query?: never;
             header: {
@@ -3865,7 +4057,7 @@ export interface operations {
             };
             path: {
                 projectId: string;
-                tokenId: string;
+                keyId: string;
             };
             cookie?: never;
         };
@@ -3877,6 +4069,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    listPublishTargets: {
+        parameters: {
+            query: {
+                /** @description Repository identity as host/owner/name. */
+                repository: string;
+                /** @description Repository-relative Mokly config path. */
+                configPath: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching publish targets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishTargets"];
+                };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
@@ -3912,14 +4131,14 @@ export interface operations {
     createProjectGrant: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 projectId: string;
@@ -3948,14 +4167,14 @@ export interface operations {
     removeProjectGrant: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 projectId: string;
@@ -3983,14 +4202,14 @@ export interface operations {
     updateProjectGrant: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 projectId: string;
@@ -4049,14 +4268,14 @@ export interface operations {
     requestBuild: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 projectId: string;
@@ -4138,14 +4357,14 @@ export interface operations {
     cancelBuild: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 projectId: string;
@@ -4466,9 +4685,14 @@ export interface operations {
     issueCatalogueGrant: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
             };
             path: {
                 projectId: string;
@@ -4522,14 +4746,14 @@ export interface operations {
     startCheckout: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 workspaceId: string;
@@ -4558,14 +4782,14 @@ export interface operations {
     openBillingPortal: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 workspaceId: string;
@@ -4657,7 +4881,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /** @description Reuse this UUID when retrying the same command. */
                 "Idempotency-Key": string;
             };
@@ -4712,9 +4936,9 @@ export interface operations {
     resolveThread: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
             };
             path: {
                 threadId: string;
@@ -4745,7 +4969,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /** @description Reuse this UUID when retrying the same command. */
                 "Idempotency-Key": string;
             };
@@ -4776,9 +5000,9 @@ export interface operations {
     deleteComment: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
             };
             path: {
                 commentId: string;
@@ -4809,9 +5033,9 @@ export interface operations {
     editComment: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
             };
             path: {
                 commentId: string;
@@ -4866,7 +5090,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /** @description Reuse this UUID when retrying the same command. */
                 "Idempotency-Key": string;
             };
@@ -4897,9 +5121,9 @@ export interface operations {
     withdrawApproval: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
             };
             path: {
                 reviewId: string;

@@ -2,8 +2,9 @@
 
 use std::sync::Arc;
 
+use mkc_auth::identity::Actor;
 use mkc_auth::runtime::Runtime;
-use mkc_domain::ids::{ProjectId, UserId};
+use mkc_domain::ids::ProjectId;
 use mkc_github_interface::pull_requests::PullRequests;
 use mkc_github_interface::repositories::Repositories;
 use mkc_publications::build_eligibility::BuildEligibility;
@@ -20,7 +21,7 @@ use super::input::Action;
 #[unimock::unimock(api = [BuildsConfiguredMock, ExecuteBuildsMock, SetupBuildMock])]
 pub(crate) trait BuildsApi: Send + Sync {
     fn configured(&self) -> bool;
-    fn execute(&self, actor: Option<UserId>, action: Action, query: &str) -> Result<Reply>;
+    fn execute(&self, actor: Actor, action: Action, query: &str) -> Result<Reply>;
     fn setup(&self, project: ProjectId) -> Result<()>;
 }
 
@@ -46,15 +47,15 @@ impl BuildsApi for BuildsService {
         self.configured
     }
 
-    fn execute(&self, actor: Option<UserId>, action: Action, query: &str) -> Result<Reply> {
+    fn execute(&self, actor: Actor, action: Action, query: &str) -> Result<Reply> {
         match action {
-            Action::History(project) => self.history(actor, project, query),
-            Action::Log(project, build) => self.log(actor, project, build, query),
+            Action::History(project) => self.history(&actor, project, query),
+            Action::Log(project, build) => self.log(&actor, project, build, query),
             Action::Build(project, build) => {
                 if !query.is_empty() {
                     return Err(ApiError::ValidationFailed);
                 }
-                self.build(actor, project, build)
+                self.build(&actor, project, build)
             }
             Action::Request(project, reference) => {
                 if !query.is_empty() {
@@ -62,14 +63,14 @@ impl BuildsApi for BuildsService {
                 }
                 reference.validate()?;
                 Ok(Reply::created(Payload::Build(
-                    self.request(actor, project, reference)?,
+                    self.request(&actor, project, reference)?,
                 )))
             }
             Action::Cancel(project, build) => {
                 if !query.is_empty() {
                     return Err(ApiError::ValidationFailed);
                 }
-                self.cancel(actor, project, build)
+                self.cancel(&actor, project, build)
             }
         }
     }

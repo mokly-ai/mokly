@@ -1,7 +1,5 @@
 # Preview Seed
 
-Status: The seed still creates a project token. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) moves it to a project API key.
-
 This sub-contract of [PR preview environments](./pr-preview-environments.md)
 gives every labelled PR a shared account and a sample project holding the PR's
 own mockups and comparison against `main`. The

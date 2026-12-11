@@ -3,17 +3,22 @@
 use std::collections::{BTreeMap, HashMap};
 
 use mkc_domain::ids::{ProjectId, PublicationId};
+use mkc_domain::repository::RepositoryIdentity;
+use mkc_domain::validation;
 use serde::de::DeserializeOwned;
 use uuid::Uuid;
 
-use crate::action::Action;
+use crate::action::{Action, KeyAction, KeyTarget};
 use crate::builds::input::Action as BuildAction;
 use crate::input::{
     MagicLink, PreviewCredential, SuggestProjectSlug, SuggestWorkspaceSlug, VerifyLink,
 };
 use crate::operation::Operation;
+use crate::platform::api_keys::NewKey;
 use crate::platform::error::{Error, Result};
 use crate::viewer::input::{self, Read};
+use crate::views::api_keys::{CreatePersonalApiKey, CreateProjectApiKey};
+use crate::views::publish_targets::PublishTargetQuery;
 
 #[derive(Debug)]
 pub(crate) enum Endpoint {
@@ -207,13 +212,58 @@ pub(crate) fn action(
         Operation::RemoveProjectGrant => {
             Action::RemoveGrant(id("projectId")?.into(), id("grantId")?.into(), body(bytes)?)
         }
-        Operation::ListTokens => Action::Tokens(id("projectId")?.into()),
-        Operation::CreateToken => Action::CreateToken(id("projectId")?.into(), body(bytes)?),
-        Operation::RevokeToken => {
-            Action::RevokeToken(id("projectId")?.into(), id("tokenId")?.into())
+        Operation::ListPersonalApiKeys => Action::ApiKeys(KeyTarget::Personal, KeyAction::List),
+        Operation::ListProjectApiKeys => {
+            Action::ApiKeys(KeyTarget::Project(id("projectId")?.into()), KeyAction::List)
         }
+        Operation::CreatePersonalApiKey => {
+            let input: CreatePersonalApiKey = body(bytes)?;
+            Action::ApiKeys(
+                KeyTarget::Personal,
+                KeyAction::Create(NewKey {
+                    name: input.name,
+                    scopes: input.scopes,
+                    end: input.expires_in,
+                    project_ids: input.project_ids,
+                }),
+            )
+        }
+        Operation::CreateProjectApiKey => {
+            let input: CreateProjectApiKey = body(bytes)?;
+            Action::ApiKeys(
+                KeyTarget::Project(id("projectId")?.into()),
+                KeyAction::Create(NewKey {
+                    name: input.name,
+                    scopes: input.scopes,
+                    end: input.expires_in,
+                    project_ids: None,
+                }),
+            )
+        }
+        Operation::RevokePersonalApiKey => {
+            Action::ApiKeys(KeyTarget::Personal, KeyAction::Revoke(id("keyId")?.into()))
+        }
+        Operation::RevokeProjectApiKey => Action::ApiKeys(
+            KeyTarget::Project(id("projectId")?.into()),
+            KeyAction::Revoke(id("keyId")?.into()),
+        ),
+        Operation::ListPublishTargets => Action::PublishTargets(publish_target_query(query)?),
         _ => return Err(Error::OperationUnavailable),
     }))
+}
+
+fn publish_target_query(query: &str) -> Result<PublishTargetQuery> {
+    let mut values = query_values(query)?;
+    let repository = values.remove("repository").ok_or(Error::InvalidInput)?;
+    let identity = RepositoryIdentity::parse(&repository).ok_or(Error::InvalidInput)?;
+    let config_path = values.remove("configPath").ok_or(Error::InvalidInput)?;
+    if !validation::config_path(&config_path) || !values.is_empty() {
+        return Err(Error::InvalidInput);
+    }
+    Ok(PublishTargetQuery {
+        repository: identity.canonical(),
+        config_path,
+    })
 }
 
 fn query_values(query: &str) -> Result<BTreeMap<String, String>> {

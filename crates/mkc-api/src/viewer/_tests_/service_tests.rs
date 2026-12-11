@@ -47,7 +47,7 @@ fn denial_rolls_back_and_never_reads_publication_metadata() {
         read: Read::Publication(PUBLICATION),
     };
     assert!(matches!(
-        service.execute(None, action, Query::parse(action, "").unwrap()),
+        service.execute(None.into(), action, Query::parse(action, "").unwrap()),
         Err(Error::NotFound)
     ));
 }
@@ -100,7 +100,7 @@ fn current_only_screen_metadata_is_explicitly_unavailable_until_upstream_release
         )
         .unwrap();
         assert!(matches!(
-            service.execute(None, action, query),
+            service.execute(None.into(), action, query),
             Err(Error::OperationUnavailable)
         ));
     }
@@ -168,7 +168,11 @@ fn artifact_reads_recheck_retention_before_returning_screens() {
             project: PROJECT,
             read: Read::Screens(PUBLICATION),
         };
-        service.execute(None, action, Query::parse(action, "limit=1").unwrap())
+        service.execute(
+            None.into(),
+            action,
+            Query::parse(action, "limit=1").unwrap(),
+        )
     };
     let Payload::Screens(page) = read(false, Some(INDEX_BYTES)).unwrap().payload else {
         panic!("screens response");

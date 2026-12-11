@@ -60,13 +60,22 @@ struct UploadFixture {
 impl Harness {
     pub(super) fn publish(&self, project: ProjectId, repository: &str, sha: &str) -> PublicationId {
         let token = response_json(
-            self.request(Method::POST, &format!("/v1/projects/{project}/tokens"))
-                .json(&json!({"name":"Check delivery smoke"}))
+            self.request(Method::POST, &format!("/v1/projects/{project}/api-keys"))
+                .json(&json!({"name":"Check delivery smoke", "scopes":["publish"]}))
                 .send()
                 .unwrap(),
             201,
         );
-        let secret = token["secret"].as_str().unwrap();
+        self.publish_with_key(project, repository, sha, token["secret"].as_str().unwrap())
+    }
+
+    pub(super) fn publish_with_key(
+        &self,
+        project: ProjectId,
+        repository: &str,
+        sha: &str,
+        secret: &str,
+    ) -> PublicationId {
         let output = Command::new("python3")
             .arg(concat!(
                 env!("CARGO_MANIFEST_DIR"),
@@ -82,7 +91,7 @@ impl Harness {
         );
         let fixture: UploadFixture = serde_json::from_slice(&output.stdout).unwrap();
         let plan = response_json(
-            self.request(
+            self.bearer_request(
                 Method::POST,
                 &format!("/v1/projects/{project}/publications"),
             )
@@ -98,7 +107,7 @@ impl Harness {
             let url = plan["blobUrl"].as_str().unwrap().replace("{sha256}", hash);
             let path = url.strip_prefix(&self.origin).unwrap();
             let response = self
-                .request(Method::PUT, path)
+                .bearer_request(Method::PUT, path)
                 .bearer_auth(secret)
                 .header("Content-Type", "application/octet-stream")
                 .body(fixture.blobs[hash].clone())
@@ -112,7 +121,7 @@ impl Harness {
             .strip_prefix(&self.origin)
             .unwrap();
         let receipt = response_json(
-            self.request(Method::POST, path)
+            self.bearer_request(Method::POST, path)
                 .bearer_auth(secret)
                 .body(Vec::new())
                 .send()

@@ -39,7 +39,7 @@ Secret-bearing records have no serialization derives, and every query trait
 has a unimock API for service unit tests.
 
 The platform traits (`Users`, `Organizations`, `Members`, `Projects`,
-`Grants`, `Tokens`) carry typed current slugs and resolve current or
+`Grants`) carry typed current slugs and resolve current or
 historical slug claims, reporting whether the requested spelling is retired;
 claim-existence reads support suggestions without exposing the owner, and the
 platform still authorizes every resolved UUID. `Organizations::seat_counts`
@@ -240,7 +240,8 @@ service.
 - [connect_socket.rs](./src/connect_socket.rs) and [connect_replica.rs](./src/connect_replica.rs) — `ConnectSockets`, the token lookup, the check read, the screen route read, the versioned claim and release and the status writes of the link listener, with the `TokenLink`, `LinkCheck` and `LinkRoute` records, and `ConnectReplicas`, the replica heartbeat with its internal address, the stale sweep and the end of the links of ended sandboxes.
 - [connect_retention.rs](./src/connect_retention.rs) — `ConnectRetention`, the `prune_connect_codes`, `prune_connect_links` and `prune_connect_replicas` deletes, each taking an explicit cutoff and a `PruneBatch` and returning its delete count.
 - [organization.rs](./src/organization.rs) — `Organizations` with `OrganizationLookup`, the slug-resolved read that reports a retired spelling, and `seat_counts`, the per-kind count of distinct billable users that the billing read and the seat worker share.
-- [project.rs](./src/project.rs), [member.rs](./src/member.rs), [grant.rs](./src/grant.rs) and [token.rs](./src/token.rs) — `Projects` with `ProjectLookup`, `Members`, `Grants` and `Tokens`, the project, membership, direct-grant and publishing-token records that the platform service in `mkc-api` owns.
+- [project.rs](./src/project.rs), [member.rs](./src/member.rs) and [grant.rs](./src/grant.rs) — projects, membership, direct grants and repository/config lookup.
+- [api_key.rs](./src/api_key.rs) and [scopes.rs](./src/scopes.rs) — owned API keys, digest lookup, revocation, activity and the typed scope inventory.
 - [integration.rs](./src/integration.rs) and [github_installation.rs](./src/github_installation.rs) — `Integrations`, the persisted provider account of a user or organization, and `GitHubInstallations` with `InstallationState`.
 - [github_repository.rs](./src/github_repository.rs), [github_refs.rs](./src/github_refs.rs), [github_check.rs](./src/github_check.rs), [github_identity.rs](./src/github_identity.rs) and [github_delivery.rs](./src/github_delivery.rs) — `GitHubRepositories`, `GitHubRefs`, `GitHubChecks`, `GitHubIdentities` and `GitHubDeliveries`: the repository bindings, branch and pull request observations, check identities, OAuth flows and the leased webhook delivery queue; [github_state.rs](./src/github_state.rs) holds their finite persisted states.
 - [blob.rs](./src/blob.rs) — `Blob`, `PublicationFile` and the `Blobs` queries: the batch reservation calls `project_blobs`, `reserve_blobs` and `insert_publication_files`, the exact `blob_by_key` lookup by hash and incarnation, the idempotent incarnation-fenced `mark_blob_stored` confirmation and the `pending_publication_blobs` read of non-durable hashes.

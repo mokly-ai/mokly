@@ -4,7 +4,6 @@ use std::collections::HashSet;
 use std::io::Cursor;
 use std::sync::Arc;
 
-use mkc_auth::runtime::hash;
 use mkc_domain::blob::BlobHash;
 use mkc_mokly_contract::bundle::UploadValidatorMock;
 use mkc_store_interface::blob::BlobsMock;
@@ -18,7 +17,7 @@ use crate::ingest::{Ingest, PublicationIngest, UploadAuthorization};
 use crate::policy::AccessPolicyMock;
 use crate::upload_authorization::Credential;
 
-use super::support::{PROJECT, PUBLICATION, bearer, bundle, project, runtime, token, transactions};
+use super::support::{PROJECT, PUBLICATION, bundle, project, runtime, transactions};
 
 #[test]
 fn elapsed_attempt_deadline_stops_before_writing_more_objects() {
@@ -83,9 +82,9 @@ fn elapsed_attempt_deadline_stops_before_writing_more_objects() {
         transactions: transactions(queries),
         runtime: runtime(),
         policy: Arc::new(Unimock::new(
-            AccessPolicyMock::token
-                .each_call(matching!(_, _, _))
-                .answers(&|_, _, _, _| Ok((project(), token()))),
+            AccessPolicyMock::api_key
+                .each_call(matching!(_, _, _, _))
+                .answers(&|_, _, _, _, _| Ok(project())),
         )),
         validator: Arc::new(Unimock::new(
             UploadValidatorMock::validate_with_envelope
@@ -101,7 +100,7 @@ fn elapsed_attempt_deadline_stops_before_writing_more_objects() {
     };
     let authorization = UploadAuthorization {
         project: PROJECT,
-        credential: Credential::Project(hash(&bearer())),
+        credential: Credential::Key(super::support::KEY),
         build_id: None,
         organization_slug: super::support::organization_slug(),
         project_slug: super::support::project_slug(),

@@ -1,6 +1,6 @@
 # REST API
 
-Status: Only the upload routes take a bearer. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) add the API keys and the OAuth routes, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the desktop grant routes and `desktop-grant-invalid`.
+Status: The API has no OAuth routes and takes no OAuth access token yet, and the live channel takes no bearer yet. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth routes and access tokens, [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) the bearer on the live channel, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the desktop grant routes and `desktop-grant-invalid`.
 
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`,
 and the OAuth discovery document of [OAuth server](./oauth-server.md#discovery).
@@ -208,13 +208,15 @@ The document marks every deferred operation with `x-deferred: true` and omits
 the marker on implemented operations.
 Inaccessible reads return 404 even when the ID exists. Authentication precedes
 private store access. A bearer authenticates every route that names a scope,
-as [Scopes](./scopes.md#the-check-point) defines. The OAuth token and revoke
-routes answer request errors with the error shape of RFC 6749, not this
-envelope, as [OAuth server](./oauth-server.md#tokens) defines. Some reasons carry their own
-HTTP status in place of the status of their code, as the HTTP column of the
-catalogue gives. Every other reason uses the standard status of its code. The
-envelope is the `rpc-error` envelope that [REST transport](./rest-transport.md)
-defines.
+as [Scopes](./scopes.md#the-check-point) defines, except `POST /v1/github/connection`,
+`POST /v1/github/installations` and `POST /v1/github/installations/callback`, which
+take only a session, because their flow sends the browser to GitHub and back. A bearer
+there gets 403 `permission-denied`. The OAuth token and revoke routes answer request
+errors with the error shape of RFC 6749, not this envelope, as
+[OAuth server](./oauth-server.md#tokens) defines. Some reasons carry their own HTTP
+status in place of the status of their code, as the HTTP column of the catalogue gives.
+Every other reason uses the standard status of its code. The envelope is the `rpc-error`
+envelope that [REST transport](./rest-transport.md) defines.
 
 Each operation declares its reasons in Rust, which generates its OpenAPI
 `x-reasons` sequence. Explicit per-operation declarations are retained instead

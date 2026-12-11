@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
+use mkc_auth::service::Authenticator;
 use mkc_config::publications::PublicationSettings;
 use mkc_file_store_interface::seed::SeedStore;
 use mkc_mokly_contract::archive::{GzipTarReader, TarballReader};
@@ -44,6 +45,7 @@ pub(crate) trait PublishingFactory {
         settings: &PublicationSettings,
         app_origin: &str,
         api_origin: &str,
+        auth: Arc<dyn Authenticator>,
         store: Arc<dyn Store>,
         runtime: Arc<dyn Runtime>,
     ) -> Result<Publishing>;
@@ -57,6 +59,7 @@ impl PublishingFactory for SystemPublishingFactory {
         settings: &PublicationSettings,
         app_origin: &str,
         api_origin: &str,
+        auth: Arc<dyn Authenticator>,
         store: Arc<dyn Store>,
         runtime: Arc<dyn Runtime>,
     ) -> Result<Publishing> {
@@ -109,6 +112,7 @@ impl PublishingFactory for SystemPublishingFactory {
             files: indexes.clone(),
         });
         let upload: Arc<dyn UploadHandler> = Arc::new(StreamingUpload {
+            auth,
             ingest: ingest.clone(),
             locations: locations.clone(),
             api_origin: api_origin.to_owned(),

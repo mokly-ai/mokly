@@ -4,6 +4,7 @@ use std::result;
 
 use internal_error::ErrorContract;
 
+use crate::api_key::ApiKeys;
 use crate::billing_checkout::BillingCheckoutSessions;
 use crate::billing_customer::BillingCustomers;
 use crate::billing_delivery::BillingDeliveries;
@@ -40,7 +41,6 @@ use crate::publication_event::PublicationEvents;
 use crate::publication_screens::PublicationScreens;
 use crate::rate_limit::RateLimits;
 use crate::session::Sessions;
-use crate::token::Tokens;
 use crate::user::Users;
 use crate::viewer::ViewerReads;
 
@@ -56,7 +56,7 @@ pub trait Queries:
     + Members
     + Projects
     + Grants
-    + Tokens
+    + ApiKeys
     + MagicLinks
     + DesktopGrants
     + ConnectCodes

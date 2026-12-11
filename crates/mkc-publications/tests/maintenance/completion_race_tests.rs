@@ -8,6 +8,7 @@ use std::time;
 
 use chrono::{Duration, Utc};
 use mkc_auth::runtime::{SystemRuntime, hash};
+use mkc_auth::scopes::Scope;
 use mkc_file_store_interface::store::FileStoreMock;
 use mkc_mokly_contract::index::INDEX_PATH;
 use mkc_publications::error::Result;
@@ -15,10 +16,10 @@ use mkc_publications::ingest::{Ingest, PublicationIngest};
 use mkc_publications::policy::DatabaseAccessPolicy;
 use mkc_publications::stored_index::BoundedStoredIndexReader;
 use mkc_publications::transaction::{QueryWork, StoreTransactions, Transactions};
+use mkc_store_interface::api_key::{ApiKey, KeyOwner};
 use mkc_store_interface::publication::PublicationState;
 use mkc_store_interface::publication_event::EventKind;
 use mkc_store_interface::store::Callback;
-use mkc_store_interface::token::Token;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
@@ -54,9 +55,12 @@ fn overlapping_completions_of_one_upload_publish_it_once_and_keep_its_files() {
     };
     let project = project(store.as_ref());
     let bearer = format!("mkc_{}", "a".repeat(64));
-    let token = Token {
+    let token = ApiKey {
         id: Uuid::now_v7().into(),
-        project_id: project.id,
+        owner: KeyOwner::Project(project.id),
+        scopes: [Scope::Publish].into_iter().collect(),
+        project_ids: None,
+        expires_at: None,
         name: "Completion race".into(),
         prefix: "mkc_aaaa".into(),
         token_hash: hash(&bearer),
@@ -72,7 +76,7 @@ fn overlapping_completions_of_one_upload_publish_it_once_and_keep_its_files() {
     index.path = INDEX_PATH.into();
     store
         .transaction(&mut Callback(&mut |queries| {
-            queries.insert_token(&token)?;
+            queries.insert_api_key(&token)?;
             queries.insert_publication(&upload)?;
             queries.reserve_blobs(slice::from_ref(&stored))?;
             assert!(queries.mark_blob_stored(&stored.key)?);
@@ -104,12 +108,11 @@ fn overlapping_completions_of_one_upload_publish_it_once_and_keep_its_files() {
         let (send, completed) = mpsc::channel();
         for _ in 0..2 {
             let ingest = ingest.clone();
-            let bearer = bearer.clone();
             let send = send.clone();
             let (project_id, upload_id) = (project.id, upload.id);
             thread::spawn(move || {
                 let outcome = ingest
-                    .authorize(project_id, &bearer)
+                    .authorize_key(project_id, token.id)
                     .and_then(|authorization| ingest.complete(authorization, upload_id))
                     .map(|done| (done.publication.id, done.publication.state, done.replay));
                 let _ = send.send(outcome);

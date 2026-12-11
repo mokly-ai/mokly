@@ -19,7 +19,7 @@ fn every_document_operation_dispatches_exactly_when_implemented() {
         "publicationId",
         "memberId",
         "grantId",
-        "tokenId",
+        "keyId",
     ]
     .into_iter()
     .map(|key| {

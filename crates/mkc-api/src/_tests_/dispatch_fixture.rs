@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
 use mkc_auth::runtime::hash;
-use mkc_auth::service::{Authenticator, Identity};
+use mkc_auth::service::{Authenticator, SessionIdentity};
 use mkc_domain::ids::UserId;
 use mkc_store_interface::session::Session;
 use mkc_store_interface::user::User;
@@ -38,10 +38,10 @@ pub(super) fn dispatcher(
 }
 
 /// Create the identity used by authenticated dispatch tests.
-pub(super) fn identity() -> Identity {
+pub(super) fn identity() -> SessionIdentity {
     let now: DateTime<Utc> = "2026-09-27T09:00:00Z".parse().unwrap();
     let user_id = UserId(Uuid::from_u128(7));
-    Identity::for_session(
+    SessionIdentity::for_session(
         Session {
             token_hash: hash("session"),
             user_id,
@@ -89,6 +89,7 @@ pub(super) fn request(
         params: HashMap::new(),
         body,
         credential: Some("session".to_owned()),
+        bearer: None,
         csrf: csrf.map(str::to_owned),
         origin: origin.map(str::to_owned),
         peer: "127.0.0.1".to_owned(),

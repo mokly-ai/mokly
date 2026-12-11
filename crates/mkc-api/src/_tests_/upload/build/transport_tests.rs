@@ -20,7 +20,7 @@ use crate::operation::Operation;
 use crate::upload_error::UploadError;
 use crate::upload_outcome::{AnswerGrant, AnswerOutcome};
 
-use super::super::{PROJECT, reason, send, upload};
+use super::super::{PROJECT, reason, send, upload_without_api_key};
 use super::support::{authorization, recorded, request, route_params};
 
 struct BrokenBody;
@@ -93,7 +93,7 @@ async fn a_disconnected_body_records_nothing_on_all_three_routes() {
                 .insert("content-length", "0".parse().unwrap());
         }
         let (status, body) = send(
-            &upload(ingest, Unimock::new(())),
+            &upload_without_api_key(ingest, Unimock::new(())),
             operation,
             route_params(),
             request,
@@ -110,7 +110,7 @@ async fn an_answered_reception_timeout_records_unavailable() {
         Operation::UploadPublication,
         Operation::UploadPublicationBlob,
     ] {
-        let handler = upload(
+        let handler = upload_without_api_key(
             Unimock::new(recorded(UploadOutcome::Unavailable)),
             Unimock::new(()),
         );

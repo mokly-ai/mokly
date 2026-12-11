@@ -1,5 +1,6 @@
 """Viewer integration smoke using a real API, Postgres and accepted fixture bytes."""
 
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -53,6 +54,35 @@ def provider_observations(api, project):
           ('{repository}', 9, 'Merged viewer', false, true, 'feature', repeat('d',40),
            'main', repeat('b',40), '2026-09-16T02:00:00Z', NULL);
     """)
+
+
+def catalogue_grants(api, owner, reader, project, publication):
+    project_path = "/v1/projects/" + project["id"]
+    grant_path = project_path + "/publications/" + publication["id"] + "/access-grants"
+
+    def issue(key, expected):
+        result, _ = api.call("POST", grant_path, {}, expected=expected,
+                             extra={"Authorization": "Bearer " + key["secret"], "Origin": None})
+        return result
+
+    project_key, _ = api.call("POST", project_path + "/api-keys",
+                             {"name": "Project reader", "scopes": ["publications:read"]}, owner, 201)
+    assert reason(issue(project_key, 403)) == "permission-denied"
+    personal_key, _ = api.call("POST", "/v1/account/api-keys",
+                              {"name": "Personal reader", "scopes": ["publications:read"],
+                               "projectIds": [project["id"]]}, reader, 201)
+    assert reason(issue(personal_key, 404)) == "not-found"
+    reader_id = reader["user"]["id"]
+    api.call("POST", project_path + "/members", {"userId": reader_id, "role": "reviewer"}, owner, 201)
+    excluded_key, _ = api.call("POST", "/v1/account/api-keys",
+                              {"name": "Excluded project", "scopes": ["publications:read"],
+                               "projectIds": []}, reader, 201)
+    assert reason(issue(excluded_key, 404)) == "not-found"
+    grant = issue(personal_key, 201)
+    digest = hashlib.sha256(grant["grant"].encode()).hexdigest()
+    assert api.sql(f"SELECT user_id FROM catalogue_grants WHERE digest='{digest}' "
+                   f"AND publication_id='{publication['id']}'") == reader_id
+    print("PASS catalogue grant uses the personal key's user and checks project access")
 
 
 def smoke(api):
@@ -158,6 +188,7 @@ def smoke(api):
         for query in ["thread=x", "catalogueScreen=missing", "catalogueScreen=start&scheme=dark", "viewport=tablet", "catalogueScreen=start&catalogueScreen=finish"]:
             result, _ = api.call("GET", root + "/share?" + query, session=owner, expected=400)
             assert result["error"]["reason"] == "validation-failed"
+        catalogue_grants(api, owner, outsider, project, original)
         api.call("PATCH", prefix, {"name": project["name"], "slug": project["slug"], "visibility": "public", "requireApproval": False, "version": 2}, owner)
         for path in paths:
             api.call("GET", path)

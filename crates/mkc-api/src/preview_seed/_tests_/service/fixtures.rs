@@ -1,6 +1,7 @@
 //! Typed replies and publications for seed orchestration tests.
 
 use chrono::{DateTime, Utc};
+use mkc_auth::scopes::Scope;
 use mkc_domain::ids::{OrganizationId, ProjectId, PublicationId, TokenId, UserId};
 use mkc_domain::values::{Plan, Role, Visibility};
 use mkc_publications::ingest::Ingested;
@@ -10,8 +11,8 @@ use mkc_store_interface::user::User;
 use uuid::Uuid;
 
 use crate::payload::{Payload, Reply};
+use crate::views::api_keys::{ApiKeyCreated, ApiKeyOwnerView, ApiKeyView};
 use crate::views::projects::{ProjectSlugLookupView, ProjectView};
-use crate::views::tokens::{TokenCreated, TokenView};
 use crate::views::workspaces::{InstallationState, WorkspaceSlugLookupView, WorkspaceView};
 
 pub(super) const HEAD: &str = "1111111111111111111111111111111111111111";
@@ -69,14 +70,20 @@ pub(super) fn project() -> Reply {
 }
 
 pub(super) fn token() -> Reply {
-    Reply::created(Payload::Token(TokenCreated {
-        token: TokenView {
+    Reply::created(Payload::ApiKey(ApiKeyCreated {
+        key: ApiKeyView {
             id: TokenId(Uuid::from_u128(4)),
             name: "Preview seed".to_owned(),
             prefix: "private".to_owned(),
             created_at: now(),
             last_used_at: None,
-            revoked: false,
+            revoked_at: None,
+            owner: ApiKeyOwnerView::Project {
+                project_id: ProjectId(Uuid::from_u128(3)),
+            },
+            project_ids: None,
+            scopes: vec![Scope::Publish],
+            expires_at: None,
         },
         secret: "private bearer".to_owned(),
     }))

@@ -17,11 +17,12 @@ use crate::health::HealthView;
 use crate::publication_views::AccessGrantView;
 use crate::viewer::views::{Branch, Publication, PullRequest, Screen, ShareLink};
 use crate::views::account::{
-    DesktopGrantView, MagicLinkView, SessionIssuedView, SessionView, UserView,
+    BearerSessionView, DesktopGrantView, MagicLinkView, SessionIssuedView, SessionView, UserView,
 };
+use crate::views::api_keys::{ApiKeyCreated, ApiKeyView};
 use crate::views::grants::GrantView;
 use crate::views::projects::{ProjectSlugLookupView, ProjectSlugSuggestionView, ProjectView};
-use crate::views::tokens::{TokenCreated, TokenView};
+use crate::views::publish_targets::PublishTargets;
 use crate::views::workspaces::{
     MemberView, WorkspaceSlugLookupView, WorkspaceSlugSuggestionView, WorkspaceView,
 };
@@ -72,9 +73,11 @@ pub(crate) enum Payload {
     Projects(Page<ProjectView>),
     Grant(GrantView),
     Grants(Page<GrantView>),
-    Token(TokenCreated),
-    Tokens(Page<TokenView>),
+    ApiKey(ApiKeyCreated),
+    ApiKeys(Page<ApiKeyView>),
+    PublishTargets(PublishTargets),
     Session(SessionView),
+    BearerSession(BearerSessionView),
     SessionIssued(SessionIssuedView),
     MagicLink(MagicLinkView),
     DesktopGrant(DesktopGrantView),

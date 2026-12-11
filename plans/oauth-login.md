@@ -345,6 +345,17 @@ planUrl}]}`. `--project` takes `{workspace}/{project}`, or a project slug
   only on a ready commit or a plan replay. On every other route, a key records
   its use at most once every five minutes, as session activity does. Reason:
   the upload rule is on `origin/main`, and this keeps it.
+- **Catalogue access grants.** A grant stays bound to a user. Its issue
+  accepts the session, an OAuth login or a personal key with
+  `publications:read`, and refuses a project key with `permission-denied`.
+  Reason: the desktop app sends a bearer after Milestone 9 and still opens
+  private catalogues.
+- **GitHub setup routes take only a session.** `POST /v1/github/connection`,
+  `POST /v1/github/installations` and `POST /v1/github/installations/callback`
+  tie their flow record to the browser session, because the flow sends the
+  browser to GitHub and back. A bearer gets 403 `permission-denied`, the
+  answer for a valid credential that a route does not accept. Reason:
+  `unauthenticated` means a missing or ended credential.
 - **The reason catalogue test.** `rest-api.md` names `scope-missing` before
   the code does, so the reason catalogue test of `mkc-api` fails until
   Milestone 3 adds the reason. Milestone 3 follows at once.
@@ -450,20 +461,23 @@ Depends on: 3
 
 Replace project tokens with API keys of two owners.
 
-- [ ] Add the migration that creates `api_keys`, moves each project token
+- [x] Add the migration that creates `api_keys`, moves each project token
       with the scope `publish`, and drops `project_tokens`. Its `down.sql`
       reverses it.
-- [ ] Add the personal key routes under `/v1/account/api-keys` and the
+- [x] Add the personal key routes under `/v1/account/api-keys` and the
       project key routes under `/v1/projects/{projectId}/api-keys`. Delete
       the `/tokens` routes.
-- [ ] Resolve `mkc_` keys at the check point, the upload routes included,
+- [x] Resolve `mkc_` keys at the check point, the upload routes included,
       and delete the separate project-token parser.
-- [ ] Add `GET /v1/publish-targets`.
-- [ ] Regenerate the OpenAPI document and the app client with
+- [x] Add `GET /v1/publish-targets`.
+- [x] Regenerate the OpenAPI document and the app client with
       `cargo xtask openapi`. Update the preview seed.
-- [ ] Update `docs/api/README.md` for API keys and bearer credentials.
-- [ ] Add the store, route and upload tests for both owners, the scope
+- [x] Update `docs/api/README.md` for API keys and bearer credentials.
+- [x] Add the store, route and upload tests for both owners, the scope
       limits and the end of a key.
+- [x] Move the cloud smoke scripts and Diesel schema generation to API keys.
+- [x] Allow personal keys to issue catalogue access grants. Test the user
+      binding, project access and project key refusal.
 
 ## Milestone 5: OAuth server
 
@@ -495,6 +509,8 @@ Depends on: 5
       credentials for the app origin.
 - [ ] Add the upgrade and CORS tests.
 - [ ] Move `infra/scripts/smoke.py` and its tests to the new CORS rule.
+- [ ] Allow the `authorization` header in the API's CORS answer for the
+      desktop origin, with a CORS test.
 
 ## Milestone 7: Cloud screens
 

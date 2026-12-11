@@ -1,4 +1,4 @@
-"""Blob and completion status matrix, durable reuse and token revocation mid-exchange."""
+"""Blob and completion status matrix, durable reuse and key revocation mid-exchange."""
 
 import json
 from pathlib import Path
@@ -103,13 +103,15 @@ def reuse(api, project, secret, files, contents):
 
 
 def revoked_mid_exchange(api, owner, project, files):
-    token, _ = api.call("POST", "/v1/projects/" + project["id"] + "/tokens", {"name": "Revoke mid-exchange"}, owner, 201)
+    keys_path = "/v1/projects/" + project["id"] + "/api-keys"
+    key, _ = api.call("POST", keys_path, {"name": "Revoke mid-exchange", "scopes": ["publish"]}, owner, 201)
+    secret = key["secret"]
     changed = identity(files, "e" * 39 + "f")
-    planned = plan(api, project, token["secret"], plan_archive(changed))
-    api.call("DELETE", "/v1/projects/" + project["id"] + "/tokens/" + token["token"]["id"], session=owner, expected=204)
+    planned = plan(api, project, secret, plan_archive(changed))
+    api.call("DELETE", keys_path + "/" + key["key"]["id"], session=owner, expected=204)
     value = planned["missing"][0] if planned["missing"] else digest(changed["index.html"])
     contents = {digest(data): data for data in changed.values()}
-    assert reason(put_blob(api, planned, token["secret"], value, contents[value], 401)) == "upload-unauthorized"
-    status, body = completion(api, planned, token["secret"])
+    assert reason(put_blob(api, planned, secret, value, contents[value], 401)) == "upload-unauthorized"
+    status, body = completion(api, planned, secret)
     assert (status, reason(body)) == (401, "upload-unauthorized")
-    print("PASS token revocation between plan, blob and completion refuses the remaining requests")
+    print("PASS key revocation between plan, blob and completion refuses the remaining requests")

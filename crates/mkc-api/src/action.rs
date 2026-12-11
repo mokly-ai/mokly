@@ -4,6 +4,8 @@ use mkc_domain::ids::{GrantId, MemberId, OrganizationId, ProjectId, TokenId};
 use mkc_domain::slug::{ProjectSlug, WorkspaceSlug};
 
 use crate::input;
+use crate::platform::api_keys::NewKey;
+use crate::views::publish_targets::PublishTargetQuery;
 
 #[derive(Clone, Debug)]
 pub(crate) enum Action {
@@ -31,7 +33,19 @@ pub(crate) enum Action {
     CreateGrant(ProjectId, input::CreateGrant),
     UpdateGrant(ProjectId, GrantId, input::RoleUpdate),
     RemoveGrant(ProjectId, GrantId, input::Version),
-    Tokens(ProjectId),
-    CreateToken(ProjectId, input::Name),
-    RevokeToken(ProjectId, TokenId),
+    ApiKeys(KeyTarget, KeyAction),
+    PublishTargets(PublishTargetQuery),
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum KeyTarget {
+    Personal,
+    Project(ProjectId),
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum KeyAction {
+    List,
+    Create(NewKey),
+    Revoke(TokenId),
 }

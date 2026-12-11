@@ -2,6 +2,7 @@
 
 mod account;
 pub(crate) mod aliases;
+mod api_keys;
 mod approvals;
 mod billing;
 pub(crate) mod bodies;
@@ -27,12 +28,12 @@ mod parameter_schemas;
 mod parameters;
 mod projects;
 mod publications;
+mod publish_targets;
 mod reason_data;
 mod reasons;
 mod responses;
 pub(crate) mod scalars;
 mod session_cookie;
-mod tokens;
 mod uploads;
 mod workspaces;
 

@@ -1,6 +1,9 @@
 //! Member visibility and database pagination precede all build projections.
 
-use mkc_domain::ids::{BuildId, ProjectId, UserId};
+use mkc_auth::identity::Actor;
+use mkc_auth::project_access::can_publish;
+use mkc_auth::scopes::Scope;
+use mkc_domain::ids::{BuildId, ProjectId};
 use mkc_domain::values::Role;
 use mkc_store_interface::build_history::HistoryEntry;
 use mkc_store_interface::store::Queries;
@@ -17,42 +20,46 @@ use super::input::LogQuery;
 use super::projection;
 use super::service::BuildsService;
 
-pub(crate) fn member_role(
-    queries: &mut dyn Queries,
-    actor: Option<UserId>,
-    project: ProjectId,
-) -> Result<Role> {
-    let access: &dyn ProjectAccess = &ProjectReader { actor };
-    let (_, role) = access.read(queries, project)?;
-    role.ok_or(ApiError::NotFound)
+pub(crate) fn can_write(actor: &Actor, role: Option<Role>) -> bool {
+    actor.has_scope(Scope::BuildsWrite) && (actor.owned_project().is_some() || can_publish(role))
 }
 
-pub(crate) fn write_role(
+pub(crate) fn member_access(
     queries: &mut dyn Queries,
-    actor: Option<UserId>,
+    actor: &Actor,
     project: ProjectId,
-) -> Result<Role> {
+) -> Result<bool> {
     let access: &dyn ProjectAccess = &ProjectReader { actor };
-    access
-        .read(queries, project)?
-        .1
-        .ok_or(ApiError::PermissionDenied)
+    let (_, role) = access.read(queries, project)?;
+    if role.is_none() && actor.owned_project().is_none() {
+        return Err(ApiError::NotFound);
+    }
+    Ok(can_write(actor, role))
+}
+
+pub(crate) fn write_access(
+    queries: &mut dyn Queries,
+    actor: &Actor,
+    project: ProjectId,
+) -> Result<()> {
+    let access: &dyn ProjectAccess = &ProjectReader { actor };
+    let (_, role) = access.read(queries, project)?;
+    if actor.owned_project().is_some() {
+        Ok(())
+    } else {
+        authorize(role.ok_or(ApiError::PermissionDenied)?)
+    }
 }
 
 pub(crate) fn authorize(role: Role) -> Result<()> {
-    if role < Role::Member {
+    if !can_publish(Some(role)) {
         return Err(ApiError::PermissionDenied);
     }
     Ok(())
 }
 
 impl BuildsService {
-    pub(super) fn history(
-        &self,
-        actor: Option<UserId>,
-        project: ProjectId,
-        query: &str,
-    ) -> Result<Reply> {
+    pub(super) fn history(&self, actor: &Actor, project: ProjectId, query: &str) -> Result<Reply> {
         let query = Query::parse(
             Action {
                 project,
@@ -75,7 +82,7 @@ impl BuildsService {
                     &query.filter,
                     after,
                     query.limit as i64 + 1,
-                    role.is_some(),
+                    role.is_some() || actor.owned_project().is_some(),
                 )
                 .context("read combined publication and build history")?;
             Ok(())
@@ -91,7 +98,7 @@ impl BuildsService {
                     history::HistoryEntry::publication(publication(&row, &self.locations))
                 }
                 HistoryEntry::Build(row) => {
-                    history::HistoryEntry::build(projection::build(row, role))
+                    history::HistoryEntry::build(projection::build(row, can_write(actor, role)))
                 }
             })
             .collect();
@@ -101,20 +108,15 @@ impl BuildsService {
         })))
     }
 
-    pub(super) fn build(
-        &self,
-        actor: Option<UserId>,
-        project: ProjectId,
-        build: BuildId,
-    ) -> Result<Reply> {
+    pub(super) fn build(&self, actor: &Actor, project: ProjectId, build: BuildId) -> Result<Reply> {
         let mut result = None;
         self.transact(true, &mut |queries| {
-            let role = member_role(queries, actor, project)?;
+            let can_cancel = member_access(queries, actor, project)?;
             let row = queries
                 .viewer_build(project, build)
                 .context("read project build")?
                 .ok_or(ApiError::NotFound)?;
-            result = Some(projection::build(row, Some(role)));
+            result = Some(projection::build(row, can_cancel));
             Ok(())
         })?;
         Ok(Reply::ok(Payload::Build(result.ok_or(ApiError::NotFound)?)))
@@ -122,7 +124,7 @@ impl BuildsService {
 
     pub(super) fn log(
         &self,
-        actor: Option<UserId>,
+        actor: &Actor,
         project: ProjectId,
         build: BuildId,
         query: &str,
@@ -130,7 +132,7 @@ impl BuildsService {
         let query = LogQuery::parse(query)?;
         let mut result = None;
         self.transact(true, &mut |queries| {
-            member_role(queries, actor, project)?;
+            member_access(queries, actor, project)?;
             let window = queries
                 .build_log(project, build, query.after, query.limit)
                 .context("read build log window")?
@@ -145,15 +147,14 @@ impl BuildsService {
 
     pub(super) fn cancel(
         &self,
-        actor: Option<UserId>,
+        actor: &Actor,
         project: ProjectId,
         build: BuildId,
     ) -> Result<Reply> {
         let at = self.runtime.now();
         let mut result = None;
         self.transact(false, &mut |queries| {
-            let role = write_role(queries, actor, project)?;
-            authorize(role)?;
+            write_access(queries, actor, project)?;
             queries
                 .cancel_build(project, build, at)
                 .context("cancel project build")?
@@ -162,7 +163,7 @@ impl BuildsService {
                 .viewer_build(project, build)
                 .context("read cancelled build context")?
                 .ok_or(ApiError::NotFound)?;
-            result = Some(projection::build(row, Some(role)));
+            result = Some(projection::build(row, true));
             Ok(())
         })?;
         Ok(Reply::ok(Payload::Build(result.ok_or(ApiError::NotFound)?)))

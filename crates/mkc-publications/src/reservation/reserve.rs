@@ -56,7 +56,7 @@ impl Reservation for PublicationIngest {
             prepared.existing = None;
             prepared.file_count = candidates.len();
             prepared.distinct_hashes = distinct_hashes;
-            let mut authorized = self.check(queries, authorization, None, now)?;
+            let authorized = self.check(queries, authorization, None, now)?;
             authorized.scope(attempt)?;
             let metadata = authorized.metadata(bundle.manifest())?;
             if !queries
@@ -80,7 +80,7 @@ impl Reservation for PublicationIngest {
                 queries
                     .insert_publication_event(&failed)
                     .context("record replay outcome")?;
-                authorized.touch_token(queries, now)?;
+                authorized.touch_key(queries, now)?;
                 return Ok(());
             }
             reserve_candidates(queries, &groups, now, &mut prepared)?;

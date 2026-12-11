@@ -1,17 +1,17 @@
 //! Pure store-to-resource projections; secrets never cross this boundary.
 
+use mkc_auth::identity::Actor;
 use mkc_domain::values::Role;
 use mkc_store_interface::github_installation::Installation;
 use mkc_store_interface::integration::Integration;
 use mkc_store_interface::member::Member;
 use mkc_store_interface::organization::Organization;
 use mkc_store_interface::project::Project;
-use mkc_store_interface::token::Token;
 use mkc_store_interface::user::User;
 
+use crate::builds::reads::can_write;
 use crate::views::account::UserView;
 use crate::views::projects::{ProjectSlugLookupView, ProjectView};
-use crate::views::tokens::TokenView;
 use crate::views::workspaces;
 use crate::views::workspaces::{MemberStatus, MemberView, WorkspaceSlugLookupView, WorkspaceView};
 
@@ -71,6 +71,7 @@ pub(super) fn project(
     workspace: &Organization,
     role: Option<Role>,
     builds_available: bool,
+    actor: &Actor,
 ) -> ProjectView {
     let publishing_allowed = workspace.plan.allows_publication(project.visibility);
     ProjectView {
@@ -87,9 +88,7 @@ pub(super) fn project(
         publishing_allowed,
         automatic_builds: project.automatic_builds,
         builds_available,
-        can_request_builds: builds_available
-            && publishing_allowed
-            && role.is_some_and(|role| role >= Role::Member),
+        can_request_builds: builds_available && publishing_allowed && can_write(actor, role),
         version: project.version,
     }
 }
@@ -106,16 +105,5 @@ pub(super) fn project_slug_lookup(project: ProjectView) -> ProjectSlugLookupView
         canonical_slug: project.slug.clone(),
         canonical_workspace_slug: project.workspace_slug.clone(),
         project,
-    }
-}
-
-pub(super) fn token(token: Token) -> TokenView {
-    TokenView {
-        id: token.id,
-        name: token.name,
-        prefix: token.prefix,
-        created_at: token.created_at,
-        last_used_at: token.last_used_at,
-        revoked: token.revoked_at.is_some(),
     }
 }

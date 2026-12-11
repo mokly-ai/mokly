@@ -140,9 +140,8 @@ impl Execution<'_> {
             | Action::ProjectBySlug(..)
             | Action::UpdateProject(..)
             | Action::DeleteProject(..)
-            | Action::Tokens(..)
-            | Action::CreateToken(..)
-            | Action::RevokeToken(..) => Err(Error::OperationUnavailable),
+            | Action::ApiKeys(..)
+            | Action::PublishTargets(..) => Err(Error::OperationUnavailable),
         }
     }
 }

@@ -6,8 +6,9 @@ use super::metadata::{DeferredOperations, Metadata};
 use super::responses::ErrorResponse;
 use super::session_cookie::SessionCookie;
 use super::{
-    account, approvals, billing, builds, catalogue_access, comments, configuration, connect,
-    github, grants, health, live, members, projects, publications, tokens, uploads, workspaces,
+    account, api_keys, approvals, billing, builds, catalogue_access, comments, configuration,
+    connect, github, grants, health, live, members, projects, publications, publish_targets,
+    uploads, workspaces,
 };
 
 /// Root metadata for the complete Rust-owned HTTP contract.
@@ -44,7 +45,8 @@ impl OpenApi for ApiDoc {
             workspaces::Doc::openapi(),
             members::Doc::openapi(),
             projects::Doc::openapi(),
-            tokens::Doc::openapi(),
+            api_keys::Doc::openapi(),
+            publish_targets::Doc::openapi(),
             grants::Doc::openapi(),
             builds::Doc::openapi(),
             live::Doc::openapi(),

@@ -169,14 +169,14 @@ export async function createToken(
         credentials: "include",
       });
       const { csrfToken } = (await session.json()) as { csrfToken: string };
-      const answer = await fetch(`${origin}/v1/projects/${id}/tokens`, {
+      const answer = await fetch(`${origin}/v1/projects/${id}/api-keys`, {
         method: "POST",
         credentials: "include",
         headers: {
           "content-type": "application/json",
           "x-csrf-token": csrfToken,
         },
-        body: JSON.stringify({ name: "Browser suite" }),
+        body: JSON.stringify({ name: "Browser suite", scopes: ["publish"] }),
       });
       if (!answer.ok) throw new Error(`token failed: ${answer.status}`);
       return ((await answer.json()) as { secret: string }).secret;

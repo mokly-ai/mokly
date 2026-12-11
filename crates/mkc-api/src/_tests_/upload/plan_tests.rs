@@ -11,7 +11,10 @@ use mkc_publications::ingest::{IngestMock, Plan};
 use serde_json::Value;
 use unimock::{MockFn, Unimock, matching};
 
-use super::{Case, ORIGIN, PROJECT, UPLOAD, authorized, params, reason, request, send, upload};
+use super::{
+    Case, ORIGIN, PROJECT, UPLOAD, authorized, params, reason, request, send, upload,
+    upload_without_api_key,
+};
 use crate::operation::Operation;
 use crate::upload_plan::plan_response;
 
@@ -169,7 +172,7 @@ async fn plan_failures_keep_their_released_statuses() {
 #[tokio::test]
 async fn the_bearer_and_media_type_are_checked_before_the_body() {
     let (status, body) = send(
-        &upload(Unimock::new(()), Unimock::new(())),
+        &upload_without_api_key(Unimock::new(()), Unimock::new(())),
         Operation::UploadPublication,
         params(&[("projectId", PROJECT.0.to_string())]),
         axum::http::Request::builder()

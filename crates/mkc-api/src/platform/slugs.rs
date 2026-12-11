@@ -54,6 +54,9 @@ impl Execution<'_> {
                 )))
             }
             Action::SuggestProjectSlug(workspace, input) => {
+                if self.actor.owned_project().is_some() {
+                    return Err(Error::NotFound);
+                }
                 if !self
                     .workspace_role(queries, *workspace)?
                     .can_create_project()
@@ -81,7 +84,7 @@ impl Execution<'_> {
                     .access(queries, project.id)
                     .context("slug project build availability")?
                     .is_some();
-                let view = projection::project(project, &workspace, role, available);
+                let view = projection::project(project, &workspace, role, available, &self.actor);
                 Ok(Reply::ok(Payload::ProjectSlugLookup(
                     projection::project_slug_lookup(view),
                 )))

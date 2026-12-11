@@ -1,7 +1,7 @@
 # Product API Contract
 
 Rust defines the product-facing REST boundary for accounts, workspaces and
-projects, GitHub integration, publication uploads and viewing, catalogue
+projects, API keys, GitHub integration, publication uploads and viewing, catalogue
 access and billing. `utoipa` derives the
 [OpenAPI 3.1 document](./openapi.json), and the app generates its TypeScript
 client types from that document. The comment and approval paths are deferred
@@ -38,8 +38,36 @@ boundary and owns the error reason catalogue.
   UUID; edit commands carry `version`, and approval commands also carry
   `expectedHeadSha`. [Screen comments](../protocol/cloud/screen-comments.md) and
   [Approvals](../protocol/cloud/approvals.md) own their semantics.
-- Never return token hashes, session credentials or provider tokens in resource
-  DTOs. A publishing token secret appears only in its creation response.
+- Send an API key in `Authorization: Bearer` on operations that declare the
+  `apiKey` scheme. A bearer supplies its own scopes and needs no CSRF token
+  or Origin. A request with both a session cookie and a bearer receives
+  400 `validation-failed`. The upload exchange accepts a publishing key or a
+  build upload grant. [Scopes](../protocol/cloud/scopes.md)
+- Resource responses omit key digests, session credentials and provider
+  tokens. An API key secret appears once in the creation response.
+
+## API Keys
+
+Use `/v1/account/api-keys` for the signed-in user's keys. Use
+`/v1/projects/{projectId}/api-keys` for a project's keys. The route lists
+metadata, creates a key with 201, or revokes a key by ID with 204. A personal
+key uses the current permissions of its user. A project key serves one
+project under its own scopes. [API keys](../protocol/cloud/api-keys.md)
+
+Send `name`, `scopes` and optionally `expiresIn` on creation. The choices
+are `30-days`, `90-days`, `365-days` and `never`. The API defaults to
+`90-days`. A personal key can also specify `projectIds`. Save the returned
+`secret` when the API creates the key. The accompanying `key` contains the
+public prefix and metadata.
+
+An access grant for a catalogue accepts a personal key with
+`publications:read` and binds the grant to the key's user.
+[Private access](../protocol/cloud/catalogue-hosting.md#private-access)
+
+`GET /v1/publish-targets` needs `publish` and takes `repository` and
+`configPath`. It returns the workspace slug, project slug and plan URL of
+each matching project that the credential can publish to.
+[Publish-target lookup](../protocol/mokly-login.md#publish-target-lookup)
 
 ## Generation
 

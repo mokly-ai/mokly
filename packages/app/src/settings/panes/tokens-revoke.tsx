@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 
-import type { Project, Token } from "../../api/types";
+import type { Project, ApiKey } from "../../api/types";
 import { Action } from "../../components/action";
 import { revokeToken } from "../../data/tokens";
 import { SettingsModal } from "../modal";
@@ -17,7 +17,7 @@ export function RevokeToken({
   onClose,
   onRevoked,
 }: {
-  token: Token;
+  token: ApiKey;
   project: Project;
   onClose: () => void;
   onRevoked: () => void;

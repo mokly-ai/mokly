@@ -47,7 +47,7 @@ test("a failed token revoke says so and offers one retry", async ({ page }) => {
   await makeToken(page, "Doomed token");
   await page.getByTestId("token-done").click();
 
-  await failWith(page, "**/v1/projects/*/tokens/*", "DELETE", "unavailable");
+  await failWith(page, "**/v1/projects/*/api-keys/*", "DELETE", "unavailable");
   await chooseRevoke(page, "Doomed token");
   const confirm = page.getByTestId("confirm-revoke");
   await confirm.click();
@@ -117,7 +117,11 @@ test("pressing a destructive control twice sends one write", async ({
   await makeToken(page, "Twice pressed");
   await page.getByTestId("token-done").click();
 
-  const sent = await countRequests(page, "**/v1/projects/*/tokens/*", "DELETE");
+  const sent = await countRequests(
+    page,
+    "**/v1/projects/*/api-keys/*",
+    "DELETE",
+  );
   await chooseRevoke(page, "Twice pressed");
   const confirm = page.getByTestId("confirm-revoke");
   // Two presses in one task, before anything can be disabled in between: the

@@ -121,9 +121,13 @@ impl Operation {
                     | Self::GetProjectBySlug
                     | Self::UpdateProject
                     | Self::DeleteProject
-                    | Self::ListTokens
-                    | Self::CreateToken
-                    | Self::RevokeToken
+                    | Self::ListPersonalApiKeys
+                    | Self::CreatePersonalApiKey
+                    | Self::RevokePersonalApiKey
+                    | Self::ListProjectApiKeys
+                    | Self::CreateProjectApiKey
+                    | Self::RevokeProjectApiKey
+                    | Self::ListPublishTargets
                     | Self::ListProjectGrants
                     | Self::CreateProjectGrant
                     | Self::UpdateProjectGrant

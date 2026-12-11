@@ -158,7 +158,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Session"
+                  "$ref": "#/components/schemas/SessionRead"
                 }
               }
             }
@@ -170,6 +170,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "payload-too-large",
@@ -719,7 +727,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -728,7 +736,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -763,6 +771,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -1137,8 +1153,8 @@
           "internal-error",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "rate-limited",
-          "scope-missing",
           "session-expired",
           "unauthenticated",
           "validation-failed"
@@ -1155,7 +1171,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -1164,7 +1180,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -1182,6 +1198,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -1258,7 +1282,6 @@
           "operation-unavailable",
           "payload-too-large",
           "permission-denied",
-          "scope-missing",
           "session-expired",
           "unauthenticated",
           "validation-failed"
@@ -1286,7 +1309,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -1295,7 +1318,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -1313,6 +1336,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -1383,6 +1414,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "not-found",
@@ -1457,7 +1496,6 @@
           "payload-too-large",
           "permission-denied",
           "rate-limited",
-          "scope-missing",
           "session-expired",
           "unauthenticated",
           "validation-failed"
@@ -1519,6 +1557,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "not-found",
@@ -1567,6 +1613,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "not-found",
@@ -1694,6 +1748,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "payload-too-large",
@@ -1714,7 +1776,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -1723,7 +1785,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -1758,6 +1820,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -1808,6 +1878,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "payload-too-large",
@@ -1853,6 +1931,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "not-found",
@@ -1900,6 +1986,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "not-found",
@@ -1931,7 +2025,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -1940,7 +2034,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -1968,6 +2062,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -2003,7 +2105,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2012,7 +2114,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -2047,6 +2149,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -2118,6 +2228,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "not-found",
@@ -2149,7 +2267,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2158,7 +2276,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -2193,6 +2311,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "already-member",
           "csrf-rejected",
@@ -2237,7 +2363,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2246,7 +2372,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -2274,6 +2400,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -2317,7 +2451,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2326,7 +2460,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -2361,6 +2495,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -2406,7 +2548,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2415,7 +2557,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -2440,6 +2582,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -2500,6 +2650,9 @@
           {},
           {
             "session": []
+          },
+          {
+            "apiKey": []
           }
         ],
         "x-reasons": [
@@ -2568,6 +2721,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "not-found",
@@ -2598,7 +2759,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2607,7 +2768,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -2642,6 +2803,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "duplicate-project",
@@ -2712,6 +2881,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "not-found",
@@ -2764,6 +2941,9 @@
           {},
           {
             "session": []
+          },
+          {
+            "apiKey": []
           }
         ],
         "x-reasons": [
@@ -2796,7 +2976,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2805,7 +2985,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -2833,6 +3013,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -2866,7 +3054,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2875,7 +3063,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -2910,6 +3098,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "builds-unavailable",
           "csrf-rejected",
@@ -2928,13 +3124,202 @@
         ]
       }
     },
-    "/v1/projects/{projectId}/tokens": {
+    "/v1/account/api-keys": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "List personal key metadata.",
+        "operationId": "listPersonalApiKeys",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ApiKey"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-reasons": [
+          "internal-error",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Create a personal key and reveal it once.",
+        "operationId": "createPersonalApiKey",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePersonalApiKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyCreated"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/account/api-keys/{keyId}": {
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Revoke a personal key.",
+        "operationId": "revokePersonalApiKey",
+        "parameters": [
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful operation."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/api-keys": {
       "get": {
         "tags": [
           "Workspace"
         ],
-        "summary": "List publishing-token metadata without secrets.",
-        "operationId": "listTokens",
+        "summary": "List project key metadata.",
+        "operationId": "listProjectApiKeys",
         "parameters": [
           {
             "name": "projectId",
@@ -2971,7 +3356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_Token"
+                  "$ref": "#/components/schemas/Page_ApiKey"
                 }
               }
             }
@@ -2983,6 +3368,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "not-found",
@@ -2998,8 +3391,8 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Create a publishing token and reveal it once.",
-        "operationId": "createToken",
+        "summary": "Create a project key and reveal it once.",
+        "operationId": "createProjectApiKey",
         "parameters": [
           {
             "name": "projectId",
@@ -3034,7 +3427,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateToken"
+                "$ref": "#/components/schemas/CreateProjectApiKey"
               }
             }
           },
@@ -3046,7 +3439,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenCreated"
+                  "$ref": "#/components/schemas/ApiKeyCreated"
                 }
               }
             }
@@ -3071,13 +3464,13 @@
         ]
       }
     },
-    "/v1/projects/{projectId}/tokens/{tokenId}": {
+    "/v1/projects/{projectId}/api-keys/{keyId}": {
       "delete": {
         "tags": [
           "Workspace"
         ],
-        "summary": "Revoke a publishing token.",
-        "operationId": "revokeToken",
+        "summary": "Revoke a project key.",
+        "operationId": "revokeProjectApiKey",
         "parameters": [
           {
             "name": "projectId",
@@ -3089,7 +3482,7 @@
             }
           },
           {
-            "name": "tokenId",
+            "name": "keyId",
             "in": "path",
             "required": true,
             "schema": {
@@ -3134,6 +3527,70 @@
           "not-found",
           "payload-too-large",
           "permission-denied",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/publish-targets": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Find projects that accept uploads for this repository and config path.",
+        "operationId": "listPublishTargets",
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "query",
+            "description": "Repository identity as host/owner/name.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "configPath",
+            "in": "query",
+            "description": "Repository-relative Mokly config path.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching publish targets.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishTargets"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -3196,6 +3653,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "not-found",
@@ -3227,7 +3692,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3236,7 +3701,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -3271,6 +3736,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "already-member",
           "csrf-rejected",
@@ -3315,7 +3788,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3324,7 +3797,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -3352,6 +3825,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -3394,7 +3875,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3403,7 +3884,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -3438,6 +3919,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -3530,6 +4019,9 @@
           {},
           {
             "session": []
+          },
+          {
+            "apiKey": []
           }
         ],
         "x-reasons": [
@@ -3564,7 +4056,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3573,7 +4065,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -3608,6 +4100,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "build-already-active",
           "build-already-published",
@@ -3677,6 +4177,9 @@
           {},
           {
             "session": []
+          },
+          {
+            "apiKey": []
           }
         ],
         "x-reasons": [
@@ -3760,6 +4263,9 @@
           {},
           {
             "session": []
+          },
+          {
+            "apiKey": []
           }
         ],
         "x-reasons": [
@@ -3803,7 +4309,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3812,7 +4318,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -3837,6 +4343,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -3970,6 +4484,9 @@
           {},
           {
             "session": []
+          },
+          {
+            "apiKey": []
           }
         ],
         "x-reasons": [
@@ -4042,6 +4559,9 @@
           {},
           {
             "session": []
+          },
+          {
+            "apiKey": []
           }
         ],
         "x-reasons": [
@@ -4131,6 +4651,9 @@
           {},
           {
             "session": []
+          },
+          {
+            "apiKey": []
           }
         ],
         "x-reasons": [
@@ -4192,13 +4715,17 @@
         },
         "security": [
           {
-            "projectToken": []
+            "apiKey": []
+          },
+          {
+            "buildUploadGrant": []
           }
         ],
         "x-reasons": [
           "internal-error",
           "not-found",
           "validation-failed",
+          "scope-missing",
           "upload-unsupported-version",
           "upload-invalid-bundle",
           "upload-unauthorized",
@@ -4260,6 +4787,9 @@
           {},
           {
             "session": []
+          },
+          {
+            "apiKey": []
           }
         ],
         "x-reasons": [
@@ -4341,6 +4871,9 @@
           {},
           {
             "session": []
+          },
+          {
+            "apiKey": []
           }
         ],
         "x-reasons": [
@@ -4446,6 +4979,9 @@
           {},
           {
             "session": []
+          },
+          {
+            "apiKey": []
           }
         ],
         "x-reasons": [
@@ -4521,13 +5057,17 @@
         },
         "security": [
           {
-            "projectToken": []
+            "apiKey": []
+          },
+          {
+            "buildUploadGrant": []
           }
         ],
         "x-reasons": [
           "internal-error",
           "not-found",
           "validation-failed",
+          "scope-missing",
           "upload-invalid-bundle",
           "upload-unauthorized",
           "upload-forbidden",
@@ -4600,13 +5140,17 @@
         },
         "security": [
           {
-            "projectToken": []
+            "apiKey": []
+          },
+          {
+            "buildUploadGrant": []
           }
         ],
         "x-reasons": [
           "internal-error",
           "not-found",
           "validation-failed",
+          "scope-missing",
           "upload-invalid-bundle",
           "upload-unauthorized",
           "upload-forbidden",
@@ -4625,6 +5169,7 @@
           "Workspace"
         ],
         "summary": "Issue one-use access to a retained publication.",
+        "description": "Accepts a browser session with Origin and CSRF or a personal API key with `publications:read`.",
         "operationId": "issueCatalogueGrant",
         "parameters": [
           {
@@ -4649,9 +5194,19 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
             }
           }
         ],
@@ -4685,6 +5240,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -4735,6 +5298,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "internal-error",
           "not-found",
@@ -4770,7 +5341,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -4779,7 +5350,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -4816,6 +5387,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -4855,7 +5434,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -4864,7 +5443,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -4901,6 +5480,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -5091,6 +5678,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-deferred": true
       }
     },
@@ -5115,7 +5710,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -5159,6 +5754,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-deferred": true
       }
     },
@@ -5198,6 +5801,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-deferred": true
       },
       "patch": {
@@ -5220,7 +5831,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -5254,6 +5865,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-deferred": true
       }
     },
@@ -5278,7 +5897,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -5322,6 +5941,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-deferred": true
       }
     },
@@ -5346,7 +5973,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -5389,6 +6016,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-deferred": true
       },
       "patch": {
@@ -5411,7 +6046,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -5445,6 +6080,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-deferred": true
       }
     },
@@ -5484,6 +6127,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-deferred": true
       }
     },
@@ -5508,7 +6159,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -5552,6 +6203,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-deferred": true
       }
     },
@@ -5585,7 +6244,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -5602,6 +6261,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-deferred": true
       }
     },
@@ -5660,6 +6327,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
         "x-deferred": true
       }
     }
@@ -5741,6 +6416,163 @@
           }
         },
         "additionalProperties": false
+      },
+      "ApiKey": {
+        "type": "object",
+        "required": [
+          "id",
+          "owner",
+          "name",
+          "prefix",
+          "scopes",
+          "projectIds",
+          "expiresAt",
+          "createdAt",
+          "lastUsedAt",
+          "revokedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Opaque API key identifier."
+          },
+          "owner": {
+            "$ref": "#/components/schemas/ApiKeyOwner"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "account:read",
+                "account:write",
+                "workspaces:read",
+                "workspaces:write",
+                "members:read",
+                "members:write",
+                "projects:read",
+                "projects:write",
+                "publications:read",
+                "publish",
+                "builds:read",
+                "builds:write",
+                "reviews:read",
+                "reviews:write",
+                "github:read",
+                "github:write",
+                "billing:read",
+                "billing:write",
+                "keys:read",
+                "keys:write"
+              ]
+            }
+          },
+          "projectIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "description": "A project identifier."
+            }
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApiKeyCreated": {
+        "type": "object",
+        "required": [
+          "key",
+          "secret"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/ApiKey"
+          },
+          "secret": {
+            "type": "string",
+            "pattern": "^mkc_[0-9a-f]{64}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApiKeyOwner": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "userId",
+              "kind"
+            ],
+            "properties": {
+              "userId": {
+                "type": "string",
+                "format": "uuid",
+                "description": "An account identifier."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "personal"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "projectId",
+              "kind"
+            ],
+            "properties": {
+              "projectId": {
+                "type": "string",
+                "format": "uuid",
+                "description": "A project identifier."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "project"
+                ]
+              }
+            }
+          }
+        ]
       },
       "Approval": {
         "type": "object",
@@ -5870,6 +6702,27 @@
           "correlationId": {
             "type": "string",
             "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BearerSession": {
+        "type": "object",
+        "required": [
+          "user",
+          "workspaceIds"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "workspaceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "description": "A workspace identifier."
+            }
           }
         },
         "additionalProperties": false
@@ -6714,6 +7567,58 @@
         },
         "additionalProperties": false
       },
+      "CreatePersonalApiKey": {
+        "type": "object",
+        "required": [
+          "name",
+          "scopes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "account:read",
+                "account:write",
+                "workspaces:read",
+                "workspaces:write",
+                "members:read",
+                "members:write",
+                "projects:read",
+                "projects:write",
+                "publications:read",
+                "publish",
+                "builds:read",
+                "builds:write",
+                "reviews:read",
+                "reviews:write",
+                "github:read",
+                "github:write",
+                "billing:read",
+                "billing:write",
+                "keys:read"
+              ]
+            }
+          },
+          "expiresIn": {
+            "$ref": "#/components/schemas/KeyEnd",
+            "default": "90-days"
+          },
+          "projectIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "description": "A project identifier."
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateProject": {
         "oneOf": [
           {
@@ -6726,6 +7631,36 @@
           }
         ],
         "description": "Create one project with either an installed repository or a CLI identity."
+      },
+      "CreateProjectApiKey": {
+        "type": "object",
+        "required": [
+          "name",
+          "scopes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "projects:read",
+                "publications:read",
+                "publish",
+                "builds:read",
+                "builds:write"
+              ]
+            }
+          },
+          "expiresIn": {
+            "$ref": "#/components/schemas/KeyEnd",
+            "default": "90-days"
+          }
+        },
+        "additionalProperties": false
       },
       "CreateThread": {
         "type": "object",
@@ -6740,20 +7675,6 @@
           "body": {
             "type": "string",
             "maxLength": 5000,
-            "minLength": 1
-          }
-        },
-        "additionalProperties": false
-      },
-      "CreateToken": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 80,
             "minLength": 1
           }
         },
@@ -7605,6 +8526,15 @@
         },
         "additionalProperties": false
       },
+      "KeyEnd": {
+        "type": "string",
+        "enum": [
+          "30-days",
+          "90-days",
+          "365-days",
+          "never"
+        ]
+      },
       "MagicLinkRequest": {
         "type": "object",
         "required": [
@@ -7711,6 +8641,28 @@
             "description": "The sequence defined by the notice kind."
           }
         }
+      },
+      "Page_ApiKey": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKey"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "Page_AuditEvent": {
         "type": "object",
@@ -7965,28 +8917,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Thread"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
-      "Page_Token": {
-        "type": "object",
-        "required": [
-          "items",
-          "nextCursor"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Token"
             }
           },
           "nextCursor": {
@@ -8547,6 +9477,42 @@
         },
         "additionalProperties": false
       },
+      "PublishTarget": {
+        "type": "object",
+        "required": [
+          "workspaceSlug",
+          "projectSlug",
+          "planUrl"
+        ],
+        "properties": {
+          "workspaceSlug": {
+            "$ref": "#/components/schemas/WorkspaceSlug"
+          },
+          "projectSlug": {
+            "$ref": "#/components/schemas/ProjectSlug"
+          },
+          "planUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublishTargets": {
+        "type": "object",
+        "required": [
+          "targets"
+        ],
+        "properties": {
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublishTarget"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "PublishedBuild": {
         "type": "object",
         "description": "Ready publication for the requested head and configuration.",
@@ -9082,6 +10048,16 @@
         },
         "additionalProperties": false
       },
+      "SessionRead": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Session"
+          },
+          {
+            "$ref": "#/components/schemas/BearerSession"
+          }
+        ]
+      },
       "ShareLink": {
         "type": "object",
         "required": [
@@ -9276,63 +10252,6 @@
           },
           "canReply": {
             "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Token": {
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "prefix",
-          "createdAt",
-          "lastUsedAt",
-          "revoked"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "A publishing token identifier."
-          },
-          "name": {
-            "type": "string"
-          },
-          "prefix": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "lastUsedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "revoked": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
-      "TokenCreated": {
-        "type": "object",
-        "required": [
-          "token",
-          "secret"
-        ],
-        "properties": {
-          "token": {
-            "$ref": "#/components/schemas/Token"
-          },
-          "secret": {
-            "type": "string",
-            "description": "Returned exactly once; never persisted by the browser.",
-            "writeOnly": false
           }
         },
         "additionalProperties": false
@@ -9775,15 +10694,20 @@
       }
     },
     "securitySchemes": {
+      "apiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Personal or project API key with the operation's scope."
+      },
+      "buildUploadGrant": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Active build-attempt upload grant accepted by the upload exchange."
+      },
       "connectLinkToken": {
         "type": "http",
         "scheme": "bearer",
         "description": "Link token from the connect exchange. Accepted only by the link upgrade."
-      },
-      "projectToken": {
-        "type": "http",
-        "scheme": "bearer",
-        "description": "Active project publishing token or live build-attempt upload grant; accepted only by the publication upload exchange."
       },
       "session": {
         "type": "apiKey",

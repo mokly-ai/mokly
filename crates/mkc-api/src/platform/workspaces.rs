@@ -222,9 +222,8 @@ impl Execution<'_> {
             | Action::CreateGrant(..)
             | Action::UpdateGrant(..)
             | Action::RemoveGrant(..)
-            | Action::Tokens(..)
-            | Action::CreateToken(..)
-            | Action::RevokeToken(..) => Err(Error::OperationUnavailable),
+            | Action::ApiKeys(..)
+            | Action::PublishTargets(..) => Err(Error::OperationUnavailable),
         }
     }
 }

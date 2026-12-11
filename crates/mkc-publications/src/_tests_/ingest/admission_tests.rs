@@ -20,7 +20,7 @@ use super::{authorization, service};
 use crate::tests::support::{PUBLICATION, bundle};
 
 #[test]
-fn malformed_bearers_never_reach_database_or_body() {
+fn malformed_build_bearers_never_reach_database_or_body() {
     let empty = Arc::new(Unimock::new(()));
     let ingest = PublicationIngest {
         transactions: empty.clone(),
@@ -30,7 +30,7 @@ fn malformed_bearers_never_reach_database_or_body() {
         writer: empty.clone(),
         files: empty,
     };
-    for bearer in ["", "abc", "mkc_a", &format!("mkc_{}", "A".repeat(64))] {
+    for bearer in ["", "abc", "mkb_a", &format!("mkb_{}", "A".repeat(64))] {
         assert!(matches!(
             ingest.authorize(crate::tests::support::PROJECT, bearer),
             Err(Error::Unauthorized)

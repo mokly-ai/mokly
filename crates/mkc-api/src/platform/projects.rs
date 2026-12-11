@@ -17,19 +17,39 @@ impl Execution<'_> {
     pub(super) fn projects(&self, queries: &mut dyn Queries) -> Result<Reply> {
         match self.action {
             Action::Projects(workspace_id) => {
-                self.workspace_role(queries, *workspace_id)?;
+                let candidates = if let Some(id) = self.actor.owned_project() {
+                    vec![
+                        queries
+                            .project(id)
+                            .context("read owned project")?
+                            .filter(|project| project.organization_id == *workspace_id)
+                            .ok_or(Error::NotFound)?,
+                    ]
+                } else {
+                    self.workspace_role(queries, *workspace_id)?;
+                    queries.projects(*workspace_id).context("projects query")?
+                };
                 let workspace = queries
                     .organization(*workspace_id)
                     .context("workspace query")?
                     .ok_or(Error::NotFound)?;
                 let mut projects = Vec::new();
-                for project in queries.projects(*workspace_id).context("projects query")? {
+                for project in candidates {
+                    if !self.actor.permits_project(project.id) {
+                        continue;
+                    }
                     let (project, role) = self.project_access(queries, project.id)?;
                     let available = self
                         .access(queries, project.id)
                         .context("project build availability")?
                         .is_some();
-                    projects.push(projection::project(project, &workspace, role, available));
+                    projects.push(projection::project(
+                        project,
+                        &workspace,
+                        role,
+                        available,
+                        &self.actor,
+                    ));
                 }
                 Ok(Reply::ok(Payload::Projects(
                     self.page.page(projects, |p| p.id.0),
@@ -39,6 +59,9 @@ impl Execution<'_> {
                 Err(Error::OperationUnavailable)
             }
             Action::CreateProject(workspace_id, input) => {
+                if !self.actor.unrestricted_projects() {
+                    return Err(Error::Forbidden);
+                }
                 self.create_project(queries, *workspace_id, input)
             }
             Action::Project(id) => {
@@ -52,7 +75,11 @@ impl Execution<'_> {
                     .context("project build availability")?
                     .is_some();
                 Ok(Reply::ok(Payload::Project(projection::project(
-                    project, &workspace, role, available,
+                    project,
+                    &workspace,
+                    role,
+                    available,
+                    &self.actor,
                 ))))
             }
             Action::UpdateProject(id, input) => {
@@ -110,6 +137,7 @@ impl Execution<'_> {
                     &workspace,
                     Some(Role::Admin),
                     available,
+                    &self.actor,
                 ))))
             }
             Action::DeleteProject(id, input) => {
@@ -140,9 +168,8 @@ impl Execution<'_> {
             | Action::CreateGrant(..)
             | Action::UpdateGrant(..)
             | Action::RemoveGrant(..)
-            | Action::Tokens(..)
-            | Action::CreateToken(..)
-            | Action::RevokeToken(..) => Err(Error::OperationUnavailable),
+            | Action::ApiKeys(..)
+            | Action::PublishTargets(..) => Err(Error::OperationUnavailable),
         }
     }
 }

@@ -6,7 +6,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
-use mkc_auth::service::{Authenticator, AuthenticatorMock, Identity, LinkVerified, SessionIssued};
+use mkc_auth::service::{
+    Authenticator, AuthenticatorMock, LinkVerified, SessionIdentity, SessionIssued,
+};
 use mkc_domain::client_origins::{ClientOrigin, DESKTOP_ORIGIN};
 use mkc_domain::ids::UserId;
 use mkc_store_interface::session::Session;
@@ -166,6 +168,7 @@ fn request(operation: Operation, origin: &str) -> Request {
         params: HashMap::new(),
         body,
         credential: Some("old".into()),
+        bearer: None,
         csrf: Some("csrf".into()),
         origin: Some(origin.into()),
         peer: "127.0.0.1".into(),
@@ -176,10 +179,10 @@ fn request(operation: Operation, origin: &str) -> Request {
     }
 }
 
-fn identity() -> Identity {
+fn identity() -> SessionIdentity {
     let now: DateTime<Utc> = "2026-10-15T12:00:00Z".parse().unwrap();
     let user_id = UserId(Uuid::from_u128(7));
-    Identity::for_session(
+    SessionIdentity::for_session(
         Session {
             token_hash: "hash".into(),
             user_id,

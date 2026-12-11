@@ -1,6 +1,6 @@
 # API Keys
 
-Status: Projects still have publishing tokens under `/v1/projects/{projectId}/tokens`, and no personal key exists yet. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) replaces the tokens with API keys, and [Milestone 7](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the key panes.
+Status: The upload routes do not resolve OAuth access tokens yet, and the settings dialog still has the `tokens` pane and no Personal API keys pane. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth access tokens, and [Milestone 7](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the key panes.
 
 An API key is a lasting bearer credential for scripts and CI. One key system
 has two owners. A personal key acts as its user. A project key acts for one

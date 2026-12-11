@@ -5,8 +5,12 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
+use mkc_auth::api_keys::KeyUse;
+use mkc_auth::identity::{CredentialKind, Identity};
+use mkc_auth::scopes::Scope;
+use mkc_auth::service::{Authenticator, AuthenticatorMock};
 use mkc_domain::blob::{BlobHash, BlobKey};
-use mkc_domain::ids::{ProjectId, PublicationId};
+use mkc_domain::ids::{ProjectId, PublicationId, TokenId};
 use mkc_file_store_interface::seed::SeedStoreMock;
 use mkc_publications::error;
 use mkc_publications::ingest::{BlobTarget, IngestMock, Ingested, Plan, UploadAuthorization};
@@ -16,6 +20,20 @@ use uuid::Uuid;
 
 use crate::preview_seed::error::Error;
 use crate::preview_seed::upload::{CatalogueUpload, IngestCatalogueUpload};
+
+const KEY: TokenId = TokenId(Uuid::from_u128(12));
+
+fn auth() -> Arc<dyn Authenticator> {
+    Arc::new(Unimock::new(
+        AuthenticatorMock::authenticate_key
+            .some_call(matching!("private bearer", KeyUse::Upload))
+            .returns(Ok(Identity {
+                credential_kind: CredentialKind::ProjectApiKey(project()),
+                key_id: Some(KEY),
+                scopes: [Scope::Publish].into_iter().collect(),
+            })),
+    ))
+}
 
 fn now() -> DateTime<Utc> {
     "2026-10-30T12:00:00Z".parse().unwrap()
@@ -71,8 +89,8 @@ fn expired_completion_starts_one_fresh_plan_and_reads_only_missing_blobs() {
     };
     let expected_target = target.clone();
     let ingest = Unimock::new((
-        IngestMock::authorize
-            .each_call(matching!((id, bearer) if *id == project() && *bearer == "private bearer"))
+        IngestMock::authorize_key
+            .each_call(matching!((id, key) if *id == project() && *key == KEY))
             .answers(&|_, _, _| Ok(authorization()))
             .n_times(2),
         IngestMock::preflight.stub(|each| {
@@ -125,6 +143,7 @@ fn expired_completion_starts_one_fresh_plan_and_reads_only_missing_blobs() {
         name.as_str().strip_prefix("seed/run/catalogue/blobs/") == Some(BlobHash::digest(b"catalogue").as_str())))
         .returns(Ok(Some(b"catalogue".to_vec()))));
     let uploader = IngestCatalogueUpload {
+        auth: auth(),
         files: Arc::new(files),
         ingest: Arc::new(ingest),
     };
@@ -138,7 +157,7 @@ fn a_second_expiry_or_another_upload_failure_does_not_restart() {
     for expired in [true, false] {
         let calls = if expired { 2 } else { 1 };
         let ingest = Unimock::new((
-            IngestMock::authorize
+            IngestMock::authorize_key
                 .each_call(matching!(_, _))
                 .answers(&|_, _, _| Ok(authorization()))
                 .n_times(calls),
@@ -154,6 +173,7 @@ fn a_second_expiry_or_another_upload_failure_does_not_restart() {
                 .n_times(calls),
         ));
         let uploader = IngestCatalogueUpload {
+            auth: auth(),
             files: Arc::new(Unimock::new(())),
             ingest: Arc::new(ingest),
         };

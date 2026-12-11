@@ -9,13 +9,15 @@ use crate::desktop_grant_policy::{credential, s256_challenge, valid_challenge};
 use crate::error::{Error, ErrorResultExt, Result};
 use crate::links::admit;
 use crate::runtime::hash;
-use crate::service::{AuthService, DesktopGrantIssued, Identity, LinkVerified, SessionIssued};
+use crate::service::{
+    AuthService, DesktopGrantIssued, LinkVerified, SessionIdentity, SessionIssued,
+};
 use crate::session_policy::{expired, new_session_until};
 
 impl AuthService {
     pub(crate) fn issue_desktop(
         &self,
-        identity: &Identity,
+        identity: &SessionIdentity,
         challenge: &str,
         return_to: Option<&str>,
         peer: &str,
@@ -100,7 +102,10 @@ impl AuthService {
             let session =
                 new_session_until(user.id, &credential, &csrf, now, record.session_expires_at);
             let session = self.save_replacement(queries, session, previous)?;
-            output = Some((Identity::for_session(session, user), record.return_to));
+            output = Some((
+                SessionIdentity::for_session(session, user),
+                record.return_to,
+            ));
             Ok(())
         })?;
         let (identity, return_to) = output.ok_or(Error::InvalidDesktopGrant)?;

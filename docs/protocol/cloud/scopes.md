@@ -1,6 +1,6 @@
 # Scopes
 
-Status: Only browser sessions reach the check point yet, and the upload routes still check their bearer on their own. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) adds the API keys, and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth access tokens.
+Status: OAuth access tokens do not reach the check point yet, and no bearer opens the live channel yet. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth access tokens, and [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) the bearer on the live channel.
 
 Every request that carries a credential acts as one identity with scopes. A
 browser session, an [OAuth login](./oauth-server.md#logins) and an

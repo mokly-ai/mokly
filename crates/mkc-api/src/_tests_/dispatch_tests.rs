@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use mkc_auth::error::Error;
 use mkc_auth::scopes::Scope;
-use mkc_auth::service::{AuthenticatorMock, Identity};
+use mkc_auth::service::{AuthenticatorMock, SessionIdentity};
 use mkc_domain::client_origins::ClientOrigin;
 use rpc_error::RpcError;
 use serde_json::json;
@@ -50,9 +50,9 @@ fn browser_session_reaches_scoped_account_update() {
     let mut dispatcher = account_dispatcher(session);
     dispatcher.platform = Arc::new(Unimock::new(
         ExecutePlatformMock
-            .some_call(matching!((Some(_), Action::Account(_), _)))
+            .some_call(matching!((_, Action::Account(_), _)))
             .answers_arc(Arc::new(move |_, user, _, _| {
-                assert_eq!(user, Some(actor));
+                assert_eq!(user.user_id(), Some(actor));
                 Ok(Reply::ok(Payload::User(UserView {
                     id: actor,
                     name: "Updated".to_owned(),
@@ -70,7 +70,7 @@ fn browser_session_reaches_scoped_account_update() {
     assert_eq!(reply.status, 200);
 }
 
-fn account_dispatcher(credential: Identity) -> ApiDispatcher {
+fn account_dispatcher(credential: SessionIdentity) -> ApiDispatcher {
     let auth = Unimock::new((
         AuthenticatorMock::authenticate
             .each_call(matching!("session"))

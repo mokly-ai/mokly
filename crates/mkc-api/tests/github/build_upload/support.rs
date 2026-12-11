@@ -128,7 +128,7 @@ pub(super) fn catalogue_with(attempt: &Attempt, pull: Option<i64>, patch: &str) 
 }
 
 pub(super) fn plan(app: &Harness, attempt: &Attempt, bytes: Vec<u8>) -> ContractResponse {
-    app.request(
+    app.bearer_request(
         Method::POST,
         &format!("/v1/projects/{}/publications", attempt.project),
     )
@@ -144,7 +144,7 @@ pub(super) fn complete(
     attempt: &Attempt,
     upload: PublicationId,
 ) -> ContractResponse {
-    app.request(
+    app.bearer_request(
         Method::POST,
         &format!(
             "/v1/projects/{}/publication-uploads/{upload}/complete",
@@ -164,7 +164,7 @@ pub(super) fn blob(
     hash: &str,
     bytes: Vec<u8>,
 ) -> ContractResponse {
-    app.request(
+    app.bearer_request(
         Method::PUT,
         &format!(
             "/v1/projects/{}/publication-uploads/{upload}/blobs/{hash}",

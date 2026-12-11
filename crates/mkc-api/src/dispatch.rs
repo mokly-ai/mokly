@@ -3,7 +3,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use mkc_auth::service::{Authenticator, Identity};
+use mkc_auth::identity::Identity;
+use mkc_auth::service::Authenticator;
 use mkc_domain::client_origins::ClientOrigin;
 use mkc_publications::access::CatalogueAccess;
 use mkc_publications::error;
@@ -33,6 +34,7 @@ pub(crate) struct Request {
     pub(crate) params: HashMap<String, String>,
     pub(crate) body: Vec<u8>,
     pub(crate) credential: Option<String>,
+    pub(crate) bearer: Option<String>,
     pub(crate) csrf: Option<String>,
     pub(crate) origin: Option<String>,
     pub(crate) peer: String,
@@ -190,8 +192,12 @@ impl ApiDispatcher {
                 Err(ApiError::internal(PublicReadRouting))
             }
             Endpoint::CatalogueGrant(project, publication) => {
-                let actor = identity.as_ref().ok_or(ApiError::Unauthenticated)?.user.id;
-                let grant = match self.access.grant(actor, project, publication) {
+                let actor = identity.as_ref().ok_or(ApiError::Unauthenticated)?.actor();
+                let user = actor.user_id().ok_or(ApiError::PermissionDenied)?;
+                if !actor.permits_project(project) {
+                    return Err(ApiError::NotFound);
+                }
+                let grant = match self.access.grant(user, project, publication) {
                     Ok(grant) => grant,
                     Err(error::Error::Unauthorized) => return Err(ApiError::Unauthenticated),
                     Err(error::Error::Forbidden) => return Err(ApiError::PermissionDenied),
@@ -203,10 +209,7 @@ impl ApiDispatcher {
                     exchange_url: grant.exchange_url,
                 })))
             }
-            Endpoint::GetSession => Ok(Reply::ok(Payload::Session(
-                self.platform
-                    .session(identity.as_ref().ok_or(ApiError::Unauthenticated)?)?,
-            ))),
+            Endpoint::GetSession => self.read_session(identity.as_ref()),
             Endpoint::SignOut => {
                 self.auth.sign_out(
                     request
@@ -238,26 +241,28 @@ impl ApiDispatcher {
                 })
             }
             Endpoint::Builds(action) => self.builds.execute(
-                identity.map(|Identity { user, .. }| user.id),
+                identity.as_ref().map(Identity::actor).unwrap_or_default(),
                 action,
                 &request.query,
             ),
             Endpoint::Viewer(action) => Ok(self.viewer.execute(
-                identity.map(|Identity { user, .. }| user.id),
+                identity.as_ref().map(Identity::actor).unwrap_or_default(),
                 action,
                 Query::parse(action, &request.query)?,
             )?),
             Endpoint::Platform(action) => {
                 let page = if matches!(
                     action,
-                    Action::SuggestWorkspaceSlug(_) | Action::SuggestProjectSlug(..)
+                    Action::SuggestWorkspaceSlug(_)
+                        | Action::SuggestProjectSlug(..)
+                        | Action::PublishTargets(_)
                 ) {
                     Pagination::parse("")?
                 } else {
                     Pagination::parse(&request.query)?
                 };
                 Ok(self.platform.execute(
-                    identity.map(|Identity { user, .. }| user.id),
+                    identity.as_ref().map(Identity::actor).unwrap_or_default(),
                     action,
                     page,
                 )?)

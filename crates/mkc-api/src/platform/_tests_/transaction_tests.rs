@@ -26,6 +26,7 @@ fn policy_rejection_requests_rollback_and_keeps_its_type() {
         entitlements: Arc::new(Unimock::new(())),
         billing: Arc::new(Unimock::new(())),
         app_origin: "https://app.example.com".into(),
+        api_origin: "https://api.example.com".into(),
         preview_workspace: None,
     };
     assert!(matches!(

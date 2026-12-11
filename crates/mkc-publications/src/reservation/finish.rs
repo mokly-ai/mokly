@@ -70,14 +70,14 @@ impl Completion for PublicationIngest {
                 return Err(Error::Unauthorized);
             }
             let now = self.runtime.now();
-            let mut authorized = self.check(queries, authorization, Some(attempt.id), now)?;
+            let authorized = self.check(queries, authorization, Some(attempt.id), now)?;
             let upload = queries
                 .publication(attempt.id)
                 .context("reread the completing upload")?
                 .ok_or(Error::Expired)?;
             authorized.scope(&upload)?;
             let outcome = completion_outcome::resolve(queries, &upload, now)?;
-            let changes_state = matches!(outcome, Outcome::Supersede(_) | Outcome::Publish);
+            let becomes_ready = matches!(outcome, Outcome::Publish);
             let answer = match outcome {
                 Outcome::Published(publication) => {
                     completion_outcome::ingested(authorization, publication, false)
@@ -126,8 +126,8 @@ impl Completion for PublicationIngest {
                 }
             };
             authorized.consume(queries, answer.publication.id, &|| self.runtime.now())?;
-            if changes_state {
-                authorized.touch_token(queries, now)?;
+            if becomes_ready {
+                authorized.touch_key(queries, now)?;
             }
             result = Some(Ok(answer));
             Ok(())

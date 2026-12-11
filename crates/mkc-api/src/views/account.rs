@@ -30,6 +30,26 @@ pub(crate) struct SessionView {
 
 #[derive(Clone, Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schema(as = BearerSession)]
+pub(crate) struct BearerSessionView {
+    pub(crate) user: UserView,
+    #[schema(inline)]
+    pub(crate) workspace_ids: Vec<OrganizationId>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(untagged)]
+#[expect(
+    dead_code,
+    reason = "The union describes the two typed replies in the HTTP contract."
+)]
+pub(crate) enum SessionRead {
+    Browser(SessionView),
+    Bearer(BearerSessionView),
+}
+
+#[derive(Clone, Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schema(as = SessionIssued)]
 pub(crate) struct SessionIssuedView {
     pub(crate) session: SessionView,

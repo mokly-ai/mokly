@@ -2,7 +2,7 @@
 
 use chrono::Duration;
 use mkc_auth::runtime::hash;
-use mkc_auth::service::Identity;
+use mkc_auth::service::SessionIdentity;
 use mkc_domain::ids::OrganizationId;
 use mkc_domain::validation;
 use mkc_github::security::pkce_challenge;
@@ -29,7 +29,7 @@ enum EntropyFailure {
 impl GitHubService {
     pub(super) fn start_flow(
         &self,
-        identity: Option<&Identity>,
+        identity: Option<&SessionIdentity>,
         purpose: FlowPurpose,
         workspace: Option<OrganizationId>,
         installation_id: Option<i64>,
@@ -118,7 +118,7 @@ impl GitHubService {
 
     pub(super) fn prepare_installation(
         &self,
-        identity: &Identity,
+        identity: &SessionIdentity,
         input: InstallationCallback,
     ) -> Result<Connection> {
         if input.installation_id <= 0 {

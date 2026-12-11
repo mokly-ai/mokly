@@ -1,23 +1,27 @@
 //! Publication authorization on the same query snapshot as each operation.
 
-use mkc_domain::ids::{ProjectId, UserId};
+use chrono::{DateTime, Utc};
+use mkc_auth::project_access::{allows_project, can_publish, project_role};
+use mkc_auth::scopes::Scope;
+use mkc_domain::ids::{ProjectId, TokenId, UserId};
 use mkc_domain::values::Visibility;
+use mkc_store_interface::api_key::KeyOwner;
 use mkc_store_interface::project::Project;
 use mkc_store_interface::store::Queries;
-use mkc_store_interface::token::Token;
 
 use crate::error::{Error, ErrorResultExt, Result};
 
 /// Authorization behavior evaluated inside query-only transactions.
 #[unimock::unimock(api = AccessPolicyMock)]
 pub trait AccessPolicy: Send + Sync {
-    /// Recheck a bearer digest and its immutable project scope.
-    fn token(
+    /// Recheck a resolved API key and current publishing access.
+    fn api_key(
         &self,
         queries: &mut dyn Queries,
         project: ProjectId,
-        digest: &str,
-    ) -> Result<(Project, Token)>;
+        key: TokenId,
+        at: DateTime<Utc>,
+    ) -> Result<Project>;
     /// Require public visibility or an active inherited/direct membership.
     fn read(
         &self,
@@ -31,26 +35,35 @@ pub trait AccessPolicy: Send + Sync {
 pub struct DatabaseAccessPolicy;
 
 impl AccessPolicy for DatabaseAccessPolicy {
-    fn token(
+    fn api_key(
         &self,
         queries: &mut dyn Queries,
         project: ProjectId,
-        digest: &str,
-    ) -> Result<(Project, Token)> {
-        let token = queries
-            .token_by_hash(digest)
-            .context("lookup publication bearer")?
+        key: TokenId,
+        at: DateTime<Utc>,
+    ) -> Result<Project> {
+        let key = queries
+            .api_key(key)
+            .context("read publishing API key")?
+            .filter(|key| key.active_at(at))
             .ok_or(Error::Unauthorized)?;
-        if token.revoked_at.is_some() {
-            return Err(Error::Unauthorized);
-        }
-        if token.project_id != project {
+        if !key.scopes.contains(Scope::Publish)
+            || match key.owner {
+                KeyOwner::Project(owner) => owner != project,
+                KeyOwner::Personal(_) => !allows_project(key.project_ids.as_deref(), project),
+            }
+        {
             return Err(Error::Forbidden);
         }
         let project = queries
             .project(project)
             .context("read bearer project")?
             .ok_or(Error::Unauthorized)?;
+        if let KeyOwner::Personal(user) = key.owner
+            && !can_publish(project_role(queries, &project, user).context("read publishing role")?)
+        {
+            return Err(Error::Forbidden);
+        }
         let organization = queries
             .organization(project.organization_id)
             .context("read publication organization plan")?
@@ -58,7 +71,7 @@ impl AccessPolicy for DatabaseAccessPolicy {
         if !organization.plan.allows_publication(project.visibility) {
             return Err(Error::PlanRequired);
         }
-        Ok((project, token))
+        Ok(project)
     }
 
     fn read(

@@ -1,7 +1,7 @@
 //! GitHub route authentication and strict input dispatch.
 
 use mkc_auth::error::Error;
-use mkc_auth::service::Identity;
+use mkc_auth::service::SessionIdentity;
 use mkc_domain::ids::{InstallationId, RepositoryId};
 
 use mkc_store_interface::github_state::FlowPurpose;
@@ -70,11 +70,13 @@ impl ApiDispatcher {
         }
         let (identity, _) = self.authorize_request(&request)?;
         let identity = identity.ok_or(ApiError::Unauthenticated)?;
+        let actor = identity.user().ok_or(ApiError::Unauthenticated)?.id;
+        let session = || identity.session().ok_or(ApiError::Unauthenticated);
         match request.operation {
             Operation::ConnectGitHub => {
                 let input: Start = body(&request.body)?;
                 Ok(Reply::ok(Payload::GitHubConnection(github.start(
-                    Some(&identity),
+                    Some(session()?),
                     FlowPurpose::Connect,
                     None,
                     None,
@@ -85,7 +87,7 @@ impl ApiDispatcher {
             Operation::InstallGitHubApp => {
                 let input: Install = body(&request.body)?;
                 Ok(Reply::ok(Payload::GitHubConnection(github.start(
-                    Some(&identity),
+                    Some(session()?),
                     FlowPurpose::Install,
                     Some(input.workspace_id),
                     input.installation_id,
@@ -94,27 +96,27 @@ impl ApiDispatcher {
                 )?)))
             }
             Operation::CompleteGitHubInstallation => Ok(Reply::ok(Payload::GitHubConnection(
-                github.installation_callback(&identity, body(&request.body)?)?,
+                github.installation_callback(session()?, body(&request.body)?)?,
             ))),
             Operation::DisconnectGitHub => {
-                github.disconnect(identity.user.id)?;
+                github.disconnect(actor)?;
                 Ok(Reply::empty())
             }
             Operation::DisconnectGitHubInstallation => {
-                github.disconnect_installation(identity.user.id, installation(&request)?)?;
+                github.disconnect_installation(actor, installation(&request)?)?;
                 Ok(Reply::empty())
             }
             Operation::ListInstallations => {
                 let query = InstallationsQuery::parse(&request.query)?;
                 Ok(Reply::ok(Payload::GitHubInstallations(query.page.page(
-                    github.installations(identity.user.id, query.workspace_id)?,
+                    github.installations(actor, query.workspace_id)?,
                     |value| value.id.0,
                 ))))
             }
             Operation::ListRepositories => {
                 let page = Pagination::parse(&request.query)?;
                 Ok(Reply::ok(Payload::GitHubRepositories(page.page(
-                    github.repositories(identity.user.id, installation(&request)?)?,
+                    github.repositories(actor, installation(&request)?)?,
                     |value| value.id.0,
                 ))))
             }
@@ -123,14 +125,17 @@ impl ApiDispatcher {
                     return Err(ApiError::ValidationFailed);
                 }
                 Ok(Reply::ok(Payload::GitHubConfigPaths(
-                    github.config_paths(identity.user.id, repository(&request)?)?,
+                    github.config_paths(actor, repository(&request)?)?,
                 )))
             }
             _ => Err(ApiError::OperationUnavailable),
         }
     }
 
-    fn optional_github_identity(&self, credential: Option<&str>) -> Result<Option<Identity>> {
+    fn optional_github_identity(
+        &self,
+        credential: Option<&str>,
+    ) -> Result<Option<SessionIdentity>> {
         match credential.map(|credential| self.auth.authenticate(credential)) {
             Some(Ok(identity)) => Ok(Some(identity)),
             None | Some(Err(Error::Unauthenticated | Error::SessionExpired)) => Ok(None),

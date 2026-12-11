@@ -9,12 +9,9 @@ use utoipa::openapi::{RefOr, Schema};
 use utoipa::{PartialSchema, ToSchema};
 
 use crate::billing::views::HostedSession;
-use crate::input::{Name, RoleUpdate};
+use crate::input::RoleUpdate;
 
 use super::scalars::project_role;
-
-#[derive(ToSchema)]
-pub(crate) struct CreateToken(#[schema(inline)] Name);
 
 pub(crate) struct UpdateGrant;
 

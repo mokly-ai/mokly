@@ -14,7 +14,11 @@ use std::sync::Arc;
 use axum::body::{Body, to_bytes};
 use axum::extract::Request;
 use axum::http::StatusCode;
-use mkc_domain::ids::{ProjectId, PublicationId};
+use mkc_auth::api_keys::KeyUse;
+use mkc_auth::identity::{CredentialKind, Identity};
+use mkc_auth::scopes::{Scope, ScopeSet};
+use mkc_auth::service::AuthenticatorMock;
+use mkc_domain::ids::{ProjectId, PublicationId, TokenId};
 use mkc_publications::ingest::{IngestMock, UploadAuthorization};
 use mkc_publications::locations::Locations;
 use mkc_upload_memory_interface::budget::UploadMemoryReservation;
@@ -27,6 +31,7 @@ use crate::operation::Operation;
 use crate::upload::{StreamingUpload, UploadHandler};
 
 pub(super) const PROJECT: ProjectId = ProjectId(Uuid::from_u128(1));
+pub(super) const KEY: TokenId = TokenId(Uuid::from_u128(3));
 pub(super) const UPLOAD: PublicationId = PublicationId(Uuid::from_u128(2));
 pub(super) const BEARER: &str =
     "mkc_0000000000000000000000000000000000000000000000000000000000000000";
@@ -42,10 +47,10 @@ impl UploadMemoryReservation for Held {}
 
 /// The bearer resolves to an authorization for the route's project.
 pub(super) fn authorized() -> impl Clause {
-    IngestMock::authorize
+    IngestMock::authorize_key
         .next_call(matching!(_, _))
-        .answers(&|_, project, bearer| {
-            assert_eq!(bearer, BEARER);
+        .answers(&|_, project, key| {
+            assert_eq!(key, KEY);
             Ok(UploadAuthorization::for_tests(
                 project,
                 "acme".parse().unwrap(),
@@ -56,7 +61,16 @@ pub(super) fn authorized() -> impl Clause {
 
 /// Handlers over mocked ingest and memory doubles.
 pub(super) fn upload(ingest: Unimock, memory: Unimock) -> StreamingUpload {
+    upload_with_auth(ingest, memory, Unimock::new(key_authorized()))
+}
+
+pub(super) fn upload_without_api_key(ingest: Unimock, memory: Unimock) -> StreamingUpload {
+    upload_with_auth(ingest, memory, Unimock::new(()))
+}
+
+fn upload_with_auth(ingest: Unimock, memory: Unimock, auth: Unimock) -> StreamingUpload {
     StreamingUpload {
+        auth: Arc::new(auth),
         ingest: Arc::new(ingest),
         locations: Locations {
             app_origin: "https://app.example.com".into(),
@@ -112,4 +126,16 @@ pub(super) async fn send(
 /// The rendered error label.
 pub(super) fn reason(body: &Value) -> &str {
     body["error"]["reason"].as_str().unwrap()
+}
+
+fn key_authorized() -> impl Clause {
+    AuthenticatorMock::authenticate_key
+        .each_call(matching!((value, KeyUse::Upload) if *value == BEARER))
+        .answers_arc(Arc::new(move |_, _, _| {
+            Ok(Identity {
+                credential_kind: CredentialKind::ProjectApiKey(PROJECT),
+                key_id: Some(KEY),
+                scopes: ScopeSet::from_iter([Scope::Publish]),
+            })
+        }))
 }

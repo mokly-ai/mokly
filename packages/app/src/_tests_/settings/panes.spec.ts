@@ -99,7 +99,7 @@ test("every pane opens over the viewer, and the account, access and a failed pan
   });
 
   await test.step("a pane that cannot load keeps the dialog and offers one retry", async () => {
-    await page.route("**/v1/projects/*/tokens", (route) =>
+    await page.route("**/v1/projects/*/api-keys", (route) =>
       route.fulfill({
         status: 503,
         contentType: "application/json",

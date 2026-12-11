@@ -7,9 +7,11 @@ use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::Request;
+use axum::http::StatusCode;
 use axum::http::request::Parts;
-use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
+use mkc_auth::api_keys::KeyUse;
+use mkc_auth::service::Authenticator;
 use mkc_domain::ids::{BuildId, ProjectId, PublicationId};
 use mkc_publications::ingest::{Ingest, Ingested, UploadAuthorization};
 use mkc_publications::locations::Locations;
@@ -22,13 +24,14 @@ use uuid::Uuid;
 use crate::contract::scalars::receipt_state;
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::operation::Operation;
-use crate::response;
+use crate::request_authorization::authorize_api_key;
 use crate::upload_blob::BlobReceiver;
 use crate::upload_complete::CompletionReceiver;
 use crate::upload_error::UploadError;
 use crate::upload_outcome::{AnswerGrant, AnswerOutcome};
 use crate::upload_plan::PlanReceiver;
 use crate::viewer::publication_state::PublicationStateView;
+use crate::{request_headers, response};
 
 #[cfg_attr(test, unimock::unimock(api = [UploadHandlerMock]))]
 pub(crate) trait UploadHandler: Send + Sync {
@@ -42,6 +45,7 @@ pub(crate) trait UploadHandler: Send + Sync {
 
 /// Plan, blob and completion handlers sharing one ingest service.
 pub(crate) struct StreamingUpload {
+    pub(crate) auth: Arc<dyn Authenticator>,
     pub(crate) ingest: Arc<dyn Ingest>,
     pub(crate) locations: Locations,
     /// Exact public API origin that starts plan URLs.
@@ -101,6 +105,7 @@ impl UploadHandler for StreamingUpload {
 pub(crate) trait UploadRequest {
     async fn authorize(
         &self,
+        operation: Operation,
         project: ProjectId,
         parts: &Parts,
         completion: Option<PublicationId>,
@@ -112,36 +117,39 @@ impl UploadRequest for StreamingUpload {
     /// Exactly one `Bearer` header, checked before any body byte is read.
     async fn authorize(
         &self,
+        operation: Operation,
         project: ProjectId,
         parts: &Parts,
         completion: Option<PublicationId>,
     ) -> Result<UploadAuthorization> {
-        if parts.headers.get_all(header::AUTHORIZATION).iter().count() != 1 {
-            return Err(ApiError::Upload(UploadError::Unauthorized));
+        let unauthorized = || ApiError::Upload(UploadError::Unauthorized);
+        let Ok(Some(bearer)) = request_headers::bearer(&parts.headers) else {
+            return Err(unauthorized());
+        };
+        let bearer = bearer.to_owned();
+        if request_headers::session_credential(&parts.headers).is_some() {
+            return Err(ApiError::ValidationFailed);
         }
-        let bearer = parts
-            .headers
-            .get(header::AUTHORIZATION)
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.strip_prefix("Bearer "))
-            .ok_or(ApiError::Upload(UploadError::Unauthorized))?
-            .to_owned();
         let ingest = self.ingest.clone();
-        match tokio::task::spawn_blocking(move || {
-            if let Some(upload) = completion
-                && bearer.starts_with("mkb_")
-            {
-                ingest.authorize_completion(project, &bearer, upload)
+        let auth = self.auth.clone();
+        tokio::task::spawn_blocking(move || {
+            let result = if bearer.starts_with("mkb_") {
+                match completion {
+                    Some(upload) => ingest.authorize_completion(project, &bearer, upload),
+                    None => ingest.authorize(project, &bearer),
+                }
             } else {
-                ingest.authorize(project, &bearer)
+                let identity =
+                    authorize_api_key(auth.as_ref(), operation, &bearer, KeyUse::Upload)?;
+                ingest.authorize_key(project, identity.key_id.ok_or_else(unauthorized)?)
+            };
+            match result {
+                Ok(value) => Ok(value),
+                Err(error) => Err(ApiError::publication(error)),
             }
         })
         .await
         .context("authenticate publication bearer")?
-        {
-            Ok(value) => Ok(value),
-            Err(error) => Err(ApiError::publication(error)),
-        }
     }
 
     /// 201 when this upload created the publication, otherwise 200.

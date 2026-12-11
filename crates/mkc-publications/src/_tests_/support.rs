@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
 use mkc_auth::runtime::{Runtime, RuntimeMock, hash};
+use mkc_auth::scopes::Scope;
 use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_domain::ids::{OrganizationId, ProjectId, PublicationId, TokenId, UserId};
 use mkc_domain::slug::{ProjectSlug, WorkspaceSlug};
@@ -14,13 +15,13 @@ use mkc_mokly_contract::archive::GzipTarReader;
 use mkc_mokly_contract::bundle::{ContractValidator, PlanBundle, UploadValidator};
 use mkc_mokly_contract::inventory::MARKER_PATH;
 use mkc_mokly_contract::limits::Limits;
+use mkc_store_interface::api_key::{ApiKey, KeyOwner};
 use mkc_store_interface::blob::Blob;
 use mkc_store_interface::organization::{Organization, OrganizationsMock};
 use mkc_store_interface::project::Project;
 use mkc_store_interface::publication::{Publication, PublicationMetadata, PublicationState};
 use mkc_store_interface::publication_changes::Changes;
 use mkc_store_interface::publication_event::{EventClaim, PublicationEventsMock};
-use mkc_store_interface::token::Token;
 use mkc_upload_memory::budget::ProcessUploadMemoryBudget;
 use unimock::{Clause, MockFn, Unimock, matching};
 use uuid::Uuid;
@@ -79,10 +80,15 @@ pub(super) fn project_slug() -> ProjectSlug {
     "cloud".parse().unwrap()
 }
 
-pub(super) fn token() -> Token {
-    Token {
-        id: TokenId(Uuid::from_u128(5)),
-        project_id: PROJECT,
+pub(super) const KEY: TokenId = TokenId(Uuid::from_u128(5));
+
+pub(super) fn token() -> ApiKey {
+    ApiKey {
+        id: KEY,
+        owner: KeyOwner::Project(PROJECT),
+        scopes: [Scope::Publish].into_iter().collect(),
+        project_ids: None,
+        expires_at: None,
         name: "CI".into(),
         prefix: "mkc_aaaa".into(),
         token_hash: hash(&bearer()),
@@ -171,7 +177,7 @@ pub(super) fn bundle() -> PlanBundle {
 pub(super) fn reservation_authorization() -> UploadAuthorization {
     UploadAuthorization {
         project: PROJECT,
-        credential: Credential::Project(hash(&bearer())),
+        credential: Credential::Key(KEY),
         build_id: None,
         organization_slug: organization_slug(),
         project_slug: project_slug(),
@@ -183,9 +189,9 @@ pub(super) fn reservation_ingest(transactions: Arc<dyn Transactions>) -> Publica
         transactions,
         runtime: runtime(),
         policy: Arc::new(Unimock::new(
-            AccessPolicyMock::token
-                .each_call(matching!(_, _, _))
-                .answers(&|_, _, _, _| Ok((project(), token()))),
+            AccessPolicyMock::api_key
+                .each_call(matching!(_, _, _, _))
+                .answers(&|_, _, _, _, _| Ok(project())),
         )),
         validator: Arc::new(Unimock::new(())),
         writer: Arc::new(Unimock::new(())),

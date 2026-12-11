@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod api_key_tests;
 mod credential_failure_tests;
 mod desktop_grant_failure_tests;
 mod desktop_grant_tests;

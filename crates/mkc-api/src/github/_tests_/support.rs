@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
 use mkc_auth::runtime::{RuntimeMock, hash};
-use mkc_auth::service::Identity;
+use mkc_auth::service::SessionIdentity;
 use mkc_auth::session_policy;
 use mkc_domain::ids::{InstallationId, OrganizationId, RepositoryId, UserId};
 use mkc_domain::values::Role;
@@ -46,8 +46,8 @@ pub(super) fn github_user() -> Account {
     }
 }
 
-pub(super) fn identity() -> Identity {
-    Identity::for_session(
+pub(super) fn identity() -> SessionIdentity {
+    SessionIdentity::for_session(
         session_policy::new_session(USER, "previous", "csrf", now()),
         user(),
     )

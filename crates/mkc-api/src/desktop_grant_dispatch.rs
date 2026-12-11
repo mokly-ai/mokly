@@ -12,6 +12,9 @@ impl ApiDispatcher {
     /// Authenticate and bind the request before decoding a desktop grant body.
     pub(crate) fn dispatch_desktop_grant(&self, request: Request) -> Result<Reply> {
         if request.operation == Operation::IssueDesktopGrant {
+            if request.bearer.is_some() {
+                return Err(ApiError::ValidationFailed);
+            }
             let identity = self.auth.authenticate(
                 request
                     .credential

@@ -111,7 +111,11 @@ test("a token revoke holds while its write is in flight", async ({ page }) => {
   await makeToken(page, "Slow");
   await page.getByTestId("token-done").click();
 
-  const release = await holdWrite(page, "**/v1/projects/*/tokens/*", "DELETE");
+  const release = await holdWrite(
+    page,
+    "**/v1/projects/*/api-keys/*",
+    "DELETE",
+  );
   await chooseRevoke(page, "Slow");
   await page.getByTestId("confirm-revoke").click();
   await expect(page.getByTestId("confirm-revoke")).toHaveText("Revoking…");

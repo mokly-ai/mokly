@@ -8,7 +8,7 @@
 use utoipa::OpenApi;
 
 use crate::input::{MagicLink, Name, PreviewCredential, VerifyLink};
-use crate::views::account::{MagicLinkView, SessionIssuedView, SessionView, UserView};
+use crate::views::account::{MagicLinkView, SessionIssuedView, SessionRead, SessionView, UserView};
 
 use super::error::Error;
 use super::parameter_schemas::PositiveInteger;
@@ -39,7 +39,7 @@ pub(super) struct Doc;
     tag = "Account",
     summary = "Read the current user and permissions.",
     responses(
-        (status = 200, description = "Successful operation.", body = SessionView, content_type = "application/json"),
+        (status = 200, description = "Successful operation.", body = SessionRead, content_type = "application/json"),
         (status = "4XX", response = ErrorResponse),
         (status = "5XX", response = ErrorResponse),
     ),

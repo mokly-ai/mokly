@@ -72,11 +72,12 @@ impl SeedComposer for SystemSeedComposer {
             sleeper: Arc::new(SystemSleeper),
         });
         Arc::new(SeedService {
-            auth,
+            auth: auth.clone(),
             platform,
             files: files.clone(),
             runtime,
             uploader: Arc::new(IngestCatalogueUpload {
+                auth,
                 files: files.clone(),
                 ingest: publishing.ingest.clone(),
             }),

@@ -16,8 +16,11 @@ pub(crate) fn body(operation: Operation) -> Value {
         Operation::ExchangeDesktopGrant => {
             json!({"grant":"b".repeat(64),"verifier":"a".repeat(64)})
         }
-        Operation::UpdateAccount | Operation::CreateToken => {
+        Operation::UpdateAccount => {
             json!({"name":"Name"})
+        }
+        Operation::CreatePersonalApiKey | Operation::CreateProjectApiKey => {
+            json!({"name":"Name", "scopes":["publish"]})
         }
         Operation::CreateWorkspace => json!({"name":"Name", "slug":"name"}),
         Operation::UpdateWorkspace => json!({"name":"Name", "slug":"name", "version":1}),
@@ -49,7 +52,9 @@ pub(crate) fn body(operation: Operation) -> Value {
 pub(crate) fn query(operation: Operation) -> &'static str {
     match operation {
         Operation::SuggestWorkspaceSlug => "name=Name",
-        Operation::SuggestProjectSlug => "repository=mokly-ai%2Fmokly&configPath=mokly.config.json",
+        Operation::SuggestProjectSlug | Operation::ListPublishTargets => {
+            "repository=mokly-ai%2Fmokly&configPath=mokly.config.json"
+        }
         _ => "",
     }
 }

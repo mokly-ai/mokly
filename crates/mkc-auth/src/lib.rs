@@ -2,12 +2,15 @@
 
 #![warn(unreachable_pub)]
 
+pub mod api_keys;
 mod desktop_grant;
 mod desktop_grant_policy;
 pub mod error;
+pub mod identity;
 mod links;
 mod preview;
 pub mod preview_verifier;
+pub mod project_access;
 pub mod prune;
 pub mod runtime;
 pub mod scopes;

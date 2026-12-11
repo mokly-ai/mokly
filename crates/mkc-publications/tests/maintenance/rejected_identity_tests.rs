@@ -9,6 +9,7 @@ use diesel::prelude::*;
 use diesel::sql_types::Nullable;
 use diesel::sql_types::Text;
 use mkc_auth::runtime::{SystemRuntime, hash};
+use mkc_auth::scopes::Scope;
 use mkc_db::schema::publication_events::publication_events;
 use mkc_github_interface::check::{CheckRunsMock, Conclusion};
 use mkc_mokly_contract::error::{ArtifactKind, Limit, Rejection};
@@ -20,9 +21,9 @@ use mkc_publications::ingest::{Ingest, PublicationIngest};
 use mkc_publications::locations::Locations;
 use mkc_publications::policy::DatabaseAccessPolicy;
 use mkc_publications::transaction::StoreTransactions;
+use mkc_store_interface::api_key::{ApiKey, KeyOwner};
 use mkc_store_interface::publication::PublicationState;
 use mkc_store_interface::store::Callback;
-use mkc_store_interface::token::Token;
 use mkc_store_interface::viewer::HistoryFilter;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
@@ -59,9 +60,12 @@ fn refused(refusal: Refusal) {
     };
     let project = project(store.as_ref());
     let bearer = format!("mkc_{}", "a".repeat(64));
-    let token = Token {
+    let token = ApiKey {
         id: Uuid::now_v7().into(),
-        project_id: project.id,
+        owner: KeyOwner::Project(project.id),
+        scopes: [Scope::Publish].into_iter().collect(),
+        project_ids: None,
+        expires_at: None,
         name: "Refused comparison".into(),
         prefix: "mkc_aaaa".into(),
         token_hash: hash(&bearer),
@@ -70,7 +74,7 @@ fn refused(refusal: Refusal) {
         revoked_at: None,
     };
     store
-        .transaction(&mut Callback(&mut |queries| queries.insert_token(&token)))
+        .transaction(&mut Callback(&mut |queries| queries.insert_api_key(&token)))
         .unwrap();
     let manifest = UploadManifest::parse(
         include_bytes!("../../../mkc-mokly-contract/fixtures/mokly-upload.json"),
@@ -94,7 +98,7 @@ fn refused(refusal: Refusal) {
         writer: empty.clone(),
         files: empty,
     };
-    let authorization = ingest.authorize(project.id, &bearer).unwrap();
+    let authorization = ingest.authorize_key(project.id, token.id).unwrap();
     let result = ingest.preflight(authorization, &mut Cursor::new(PLAN));
     assert!(
         matches!(

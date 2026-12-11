@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use mkc_auth::runtime::hash;
 use mkc_mokly_contract::bundle::{PlanBundle, UploadValidatorMock};
 use unimock::{MockFn, Unimock, matching};
 
@@ -11,7 +10,7 @@ use crate::policy::AccessPolicyMock;
 use crate::stored_index::BoundedStoredIndexReader;
 use crate::upload_authorization::Credential;
 
-use super::support::{PROJECT, bearer, clock, project, runtime, token, transactions};
+use super::support::{KEY, PROJECT, clock, project, runtime, transactions};
 
 mod admission_tests;
 mod blob_tests;
@@ -35,9 +34,9 @@ fn service_with_files(
         transactions: transactions(queries),
         runtime: runtime(),
         policy: Arc::new(Unimock::new(
-            AccessPolicyMock::token
-                .each_call(matching!(_, &PROJECT, _))
-                .answers(&|_, _, _, _| Ok((project(), token()))),
+            AccessPolicyMock::api_key
+                .each_call(matching!(_, &PROJECT, _, _))
+                .answers(&|_, _, _, _, _| Ok(project())),
         )),
         validator: Arc::new(validator),
         writer: Arc::new(writer),
@@ -69,7 +68,7 @@ fn writing(writer: Unimock) -> PublicationIngest {
 fn authorization() -> UploadAuthorization {
     UploadAuthorization {
         project: PROJECT,
-        credential: Credential::Project(hash(&bearer())),
+        credential: Credential::Key(KEY),
         build_id: None,
         organization_slug: super::support::organization_slug(),
         project_slug: super::support::project_slug(),
