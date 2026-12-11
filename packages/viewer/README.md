@@ -209,10 +209,10 @@ the element map rules that the frame probe also checks, and the generated types
 of the Rust model crate. The viewer imports them from that package, and
 `@mokly/viewer/data` re-exports the ones that it lists. The viewer's containers
 read the store, the contexts, and the frames, and render package components with
-props and callbacks. A container never passes the store down. The ESLint rule
-`scripts/eslint/no-viewer-intrinsic-elements.mjs` rejects each intrinsic JSX
-element under `src/`, so the viewer renders only package components, fragments,
-providers, and portals. The containers reach measured and focused elements
+props and callbacks. A container never passes the store down. A lint keeps
+intrinsic JSX elements out of `src/`, as the [shell README](./src/shell/README.md)
+says, so the viewer renders only package components, fragments, providers, and
+portals. The containers reach measured and focused elements
 through package refs. A root context shares those refs across the shell.
 Comparison and appearance state reach package components through props. The
 viewer makes no analytics or discovery request, reads no cookie, and uses no

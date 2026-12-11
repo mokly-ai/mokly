@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-10, from the change that pointed `AGENTS.md` at the shared skills. The user chose the shared `testing` rule over a repository rule for these tests.
 - **Location:**
-  - The requirement: `docs/protocol/mokly-guides.md:205-216`.
+  - The requirement: `docs/protocol/mokly-guides.md:205-217`.
   - The Node tests: `tests/guides_reference.test.ts`, `tests/guides_structure.test.ts`, `tests/guides_copy.test.ts`, `tests/guides_samples.test.ts`, and `tests/guides_versions.test.ts`.
   - Their helpers: `tests/helpers/guides.ts`, `tests/helpers/guides_content.ts`, `tests/helpers/guides_reference.ts`, and `tests/helpers/guide_samples.ts`.
   - The site tests: `apps/site/tests/docs_package.test.ts`, `apps/site/tests/docs_guides.test.ts`, and `apps/site/tests/docs_page_source.test.ts`.
@@ -17,7 +17,7 @@
   - **Guides:** the user guides under `docs/guides/`. They ship in the `@mokly/mokly` npm package, and the site under `apps/site` publishes them.
   - **Reference table:** a hand-written table of a guide that lists a part of the interface, such as an `Option` table of a command or a `Field` table of `mokly.config.json`.
 - **Background:**
-  - `docs/protocol/mokly-guides.md:205-216` makes guide reference content a requirement: each option table, the options page, each `mokly` command line, each configuration field table, and each name imported from `@mokly/mokly` match the shipped interface.
+  - `docs/protocol/mokly-guides.md:205-217` makes guide reference content a requirement: each option table, the options page, each `mokly` command line, each configuration field table, and each name imported from `@mokly/mokly` match the shipped interface.
   - `tests/guides_reference.test.ts` checks these five requirements. It parses the guides as Markdown and TypeScript, and compares them with the built CLI help, the configuration schema, and the package declarations.
   - The other guide tests check the guide tree, the frontmatter, the body elements, the links, the samples, the version literals, and the prose. `tests/guides_copy.test.ts` asserts the guide prose itself: no guide says "not supported", "coming soon", or "roadmap". The site tests check the guides that the site publishes, with their frontmatter and version literals.
   - The `testing` skill puts doc prose and protocol docs under "What never gets a test". It keeps a link check and a drift check of generated files. Its red flags include a test that reads `docs/`. Its removal steps need the user's approval to remove the last test of a requirement.
@@ -28,7 +28,7 @@
 - **Root question:** How do the reference tables of the shipped guides stay true to the CLI, the schema, and the package exports?
 - **Options:**
   - **A.** Keep the tests as they are. Record in `docs/protocol/mokly-guides.md` that the guides are a shipped product artifact, not doc prose. Cost: the tests keep reading docs, against the shared rule that the user chose. Effort: Small.
-  - **B.** Delete the reference tests and the prose test under the removal steps of the `testing` skill, and drop the reference requirement of `docs/protocol/mokly-guides.md:205-216`. Keep the tests that the site build needs. Cost: the reference tables can drift with no signal. Effort: Small.
+  - **B.** Delete the reference tests and the prose test under the removal steps of the `testing` skill, and drop the reference requirement of `docs/protocol/mokly-guides.md:205-217`. Keep the tests that the site build needs. Cost: the reference tables can drift with no signal. Effort: Small.
   - **C.** Generate the `Option` and `Field` tables from the CLI help and the configuration schema with an `xtask` command, commit the output, and check it for drift, as `npm run palette:check` does for the palette. Delete the reference tests that the drift check replaces, and check each other guide test under the removal steps of the `testing` skill. Change the requirement to say that the tables are generated. Cost: a new generator, and a change of the shipped guides. The command-line and the import checks still read guide text, so they need their own answer. Effort: Large.
 - **Left out:** A shared `testing` exception for reference tables of shipped docs. The user chose the shared rule on 2026-12-10 instead of a change of the skill.
 - **Wider fix:** C. Generated reference cannot drift, and the drift check of generated files is a test that the `testing` skill keeps.
