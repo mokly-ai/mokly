@@ -71,7 +71,7 @@ Open. Asked on 2026-12-11. Milestone 6 waits for the answer.
 - **Severity:** Low. **Effort:** Medium.
 - **Source:** Design.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-component-inspector-design.md:195`.
+- **Location:** `docs/protocol/mokly-component-inspector-design.md:196`.
 - **Background:** Inspect shows an element's own source line, such as its
   line in an HTML template. Only the build knows it, and only for elements
   that an HTML screen or an HTML component template wrote. React elements
@@ -224,8 +224,11 @@ Depends on: 1
 
 - [ ] Add the wire version 7 layer list and session ids to the probe and to
       both adapters, with tests.
-- [ ] Remove the runtime check from wire version 7.
-- [ ] Keep the probe within its budget, under the probe budget rule.
+- [ ] Keep the map-based element methods and the runtime check working as a
+      converter for one milestone, so that the viewer keeps working until
+      Milestone 3 moves it. Version 7 sessions offer both sets of methods.
+- [ ] Keep the probe within its budget, under the probe budget rule, and
+      regenerate the cloud contract fixtures, which hold the probe bytes.
 
 ## Milestone 3: Viewer reads layers from the frame
 
@@ -234,6 +237,10 @@ Depends on: 2
 - [ ] Build Layers, Selection, and element events from the frame's layers.
 - [ ] Remove the map fetch, readers, validation, and routes from the viewer
       and the model package.
+- [ ] Delete the converter of Milestone 2: the map-based element methods,
+      the runtime check, and their wire messages in version 7.
+- [ ] Rewrite the passages of `packages/viewer/src/shell/README.md` that
+      describe the map code.
 
 ## Milestone 4: Element descriptions
 
