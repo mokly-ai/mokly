@@ -119,7 +119,7 @@ then the recursive Git tree of that commit, with the installation token. The
 registered Contents permission covers these reads, so detection needs no
 new permission. One tree read covers the whole repository. Code search was
 rejected, because its index can lag and it skips some repositories.
-[REST API](./rest-api.md#config-paths) defines the result of detection.
+[REST config paths](./rest-api-config-paths.md#config-paths) defines the result of detection.
 
 Project creation with `repositoryId` checks the installation's workspace and
 active access, then stores the provider's canonical name and a repository link.

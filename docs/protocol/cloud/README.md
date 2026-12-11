@@ -91,7 +91,8 @@ Change a doc only when a requirement or a decision changes.
   their responses, [transport](./rest-transport.md) the request and response
   rules, limits, pagination, versions and the error envelope, and
   [trusted proxies](./rest-proxies.md) the verified client-IP selection and
-  hop configuration.
+  hop configuration, and [config paths](./rest-api-config-paths.md) the
+  config path read of an installed repository.
 - [Live channel](./live-channel.md) — the WebSocket of each open project:
   authentication, access checks, messages, notices, client events, resync,
   limits, reconnect and close codes.
