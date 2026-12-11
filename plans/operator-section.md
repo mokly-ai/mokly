@@ -389,6 +389,17 @@ Design calls of 2026-12-11 from Milestone 6G, each by its implementor:
 
 Check logs, the deliberate-break runs, the 10-run record and the screenshots are in `.context/operator-section/m6/` (the `g-` files) and `.context/operator-section/app-v3/`.
 
+## Milestone 6H: Compact empty cards
+
+Tags: mockup
+
+Depends on: 6G
+
+A card with no records draws about 200px of space around one line of text, which looks hollow on a record page. My call of 2026-12-11: an empty card draws its one line directly under its header, at the padding of a card row.
+
+- [x] Draw the empty state of every operator card compactly in the shared dashboard stylesheet, which the app also links, and check the app's screens against it.
+- [x] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test the changed pages.
+
 ## Milestone 7: Operator actions
 
 Depends on: 3, and the answers to items 4 to 7

@@ -160,17 +160,21 @@
 .fo-card-flush {
   padding: var(--mk-space-4) 0 0;
 }
+/* A card with nothing to draw says so in one muted line directly under its
+   head, in the height and at the inset of a table row, so an empty card is
+   about as tall as a card with one row. Beside a taller sibling the card
+   keeps the row's height, and the line stays at its top left. */
 .fo-card-note {
-  display: grid;
-  place-items: center;
-  min-height: 9rem;
+  display: flex;
+  align-items: center;
+  min-height: var(--mk-layout-row-min);
+  margin: 0;
   color: var(--mk-color-text-muted);
   font-size: var(--mk-type-ui-size);
   line-height: var(--mk-type-ui-line);
-  text-align: center;
 }
-.fo-card-flush > .fo-card-note {
-  padding: 0 var(--mk-space-5) var(--mk-space-5);
+.fo-card-body:has(> .fo-card-note:only-child) {
+  padding: var(--mk-space-1) var(--mk-space-5) var(--mk-space-2);
 }
 .fo-card-facts {
   display: grid;
@@ -239,7 +243,7 @@
   .fo-card-flush {
     padding: var(--mk-space-3) 0 0;
   }
-  .fo-card-note {
-    min-height: 6rem;
+  .fo-card-body:has(> .fo-card-note:only-child) {
+    padding-inline: var(--mk-space-4);
   }
 }
