@@ -8,7 +8,6 @@ import {
 } from "../src/shell/frame_registry.js";
 
 export const origin = "https://catalogue.test";
-export const documentKey = "a".repeat(64);
 export const readyUsage = {
   status: "ready",
   instances: [],
@@ -77,14 +76,11 @@ export function countedMount(
 export function addFrame(
   registry: ShellFrameRegistry,
   {
-    documentKey: key = documentKey,
     loading,
     mounted = elementMount(),
     usage = readyUsage,
     shown = true,
   }: {
-    /** The saved view's document key, or null for a control preview. */
-    documentKey?: string | null;
     loading?: Promise<MountedFrame>;
     mounted?: MountedFrame;
     usage?: CatalogueUsage;
@@ -103,7 +99,6 @@ export function addFrame(
   const session: ShellFrameSession = {
     controller: new AbortController(),
     element: element as HTMLIFrameElement,
-    ...(key === null ? {} : { documentKey: key }),
     generation: registry.nextGeneration(),
     identity: { entryPath: "home", viewport: "desktop", colorScheme: "light" },
     ...(loading ? {} : { mounted }),

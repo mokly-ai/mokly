@@ -124,19 +124,23 @@ test("same-origin ready evidence starts an active element pick again on its reta
       ),
     )
     .toEqual(["start", "click:mobile", "end:selected"]);
-  const { documentKey, picked } = await page.evaluate(() => ({
-    documentKey: window.evidence.documentKeys.mobile,
+  const { key, picked } = await page.evaluate(() => ({
+    key: window.evidence.instance.key,
     picked: window.evidence.pickedElement,
   }));
-  // The frame lists its layers before any event names an element, so the
-  // session ids follow tree order, and the Action's Visible button, the
-  // page's second element, has the id 2.
+  // The Action's Visible button is the only top element of its region, and
+  // 1495943489 is the own-text digest of "Visible".
   expect(picked).toEqual({
     screenPath: "home",
     viewport: "mobile",
     colorScheme: "light",
-    documentKey,
-    element: 2,
+    owner: { kind: "instance", key, copy: 0 },
+    path: [0],
+    tag: "button",
+    id: null,
+    className: null,
+    text: 1495943489,
+    position: { x: 0, y: 0 },
   });
   expect(await page.evaluate(() => window.evidence.mounts)).toBe(2);
 });

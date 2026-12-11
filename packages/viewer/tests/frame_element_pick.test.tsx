@@ -15,7 +15,7 @@ import {
 import { elementMount } from "./frame_elements_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
 
-test("a host receives listed hover and click references and null when no element can be named", async (t) => {
+test("a host receives listed hover and click descriptions and null when no element can be named", async (t) => {
   const host = await elementHost(t);
   host.update(undefined, true);
   await act(flush);
@@ -25,6 +25,8 @@ test("a host receives listed hover and click references and null when no element
   host.emit({ type: "click", ...hit, element: 1 });
   host.emit({ type: "click", ...hit, element: 2 });
   host.emit({ type: "click", key: null, boxes: [], element: 1 });
+  // Each description waits for its measurement, in the order of the events.
+  await act(flush);
   assert.deepEqual(
     host.hovered.map(({ element }) => element),
     [host.element, null],
@@ -66,6 +68,7 @@ test("concurrent element picks share activation and a click outside an instance 
   assert.deepEqual(calls, ["off", "pick:true"]);
   host.emit({ type: "click", key: null, boxes: [], element: 1 });
   host.emit({ type: "click", key: null, boxes: [], element: 1 });
+  await act(flush);
   assert.deepEqual(host.picks, [
     "start",
     { reason: "selected", element: host.element },
@@ -197,6 +200,7 @@ test("a frame whose later list fails offers no element while the other Current f
   host.emit({ type: "click", key: null, boxes: [], element: 1 }, "mobile");
   assert.deepEqual(host.picks, ["start", { reason: "cancelled" }, "start"]);
   host.emit({ type: "click", key: null, boxes: [], element: 1 });
+  await act(flush);
   assert.deepEqual(host.picks.at(-1), {
     reason: "selected",
     element: host.element,

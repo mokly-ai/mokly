@@ -12,19 +12,13 @@ import { useOptionalShellFrameRegistry } from "../src/shell/frame_registry.js";
 import { useFrameSource } from "../src/shell/frame_source_hook.js";
 import { frameSource } from "../src/shell/stage_sources.js";
 
-/**
- * Mount one real adapter-backed frame into a test-owned registry. With
- * `documentKey`, the frame is a saved view whose elements a host can name, so
- * it can join an element pick.
- */
+/** Mount one real adapter-backed frame into a test-owned registry. */
 export function RegistryHarnessFrame({
-  documentKey,
   entry,
   onEvent,
   usage,
   view,
 }: {
-  documentKey?: string | undefined;
   entry: { path: string; kind: "component" | "screen" };
   onEvent(event: FrameEvent): void;
   usage: CatalogueUsage;
@@ -34,7 +28,6 @@ export function RegistryHarnessFrame({
   const stage = useContext(FrameStageContext);
   const source = frameSource(entry, view);
   const mounted = useMountedShellFrame({
-    documentKey,
     enabled: true,
     layout: { stage },
     identity: {

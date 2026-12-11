@@ -15,48 +15,12 @@ import type {
 } from "./frame_registry.js";
 import { ObsoleteInspection } from "./inspection_work.js";
 
+/** Whether a mounted frame shows the scope of a description. */
 export function matchesFrameElement(
   session: ShellFrameSession,
   reference: ElementRef,
 ): boolean {
-  return Boolean(
-    session.mounted &&
-    matchesFrameScope(session, reference) &&
-    session.documentKey !== undefined &&
-    session.documentKey === reference.documentKey,
-  );
-}
-
-/**
- * The reference of an element of a frame's listed layers, by its session id,
- * or null for a frame without the element or without a saved view's
- * document key.
- */
-export function frameElementRef(
-  session: ShellFrameSession,
-  state: FrameElementState | undefined,
-  element: number | undefined,
-): ElementRef | null {
-  const { documentKey } = session;
-  const { entryPath, viewport, colorScheme, stepIndex } = session.identity;
-  if (
-    element === undefined ||
-    state?.kind !== "ready" ||
-    !state.layers.positions.has(element) ||
-    documentKey === undefined ||
-    !viewport ||
-    !colorScheme
-  )
-    return null;
-  return {
-    screenPath: entryPath,
-    viewport,
-    colorScheme,
-    ...(stepIndex === undefined ? {} : { stepIndex }),
-    documentKey,
-    // The session id names the element in this frame's document only.
-    element,
-  };
+  return Boolean(session.mounted && matchesFrameScope(session, reference));
 }
 
 export function exactElementFrame(

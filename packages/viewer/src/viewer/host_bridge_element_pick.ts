@@ -120,15 +120,10 @@ export class ViewerElementPick {
         captures.some((capture) => !currentFrameCapture(registry, capture))
       )
         throw new ObsoleteInspection();
-      // An element reference names the document key of a saved view.
       const eligible = new Map<ShellFrameSession, ElementMountedFrame>();
       for (const [index, session] of scope.entries()) {
         const state = states[index];
-        if (
-          state?.kind === "ready" &&
-          session.documentKey !== undefined &&
-          validFrameUsage(session)
-        )
+        if (state?.kind === "ready" && validFrameUsage(session))
           eligible.set(session, state.mounted);
       }
       if (!eligible.size) throw new FrameError("unavailable");

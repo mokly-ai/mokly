@@ -202,6 +202,7 @@ export async function renderHostHighlight(
           }}
           onError={() => undefined}
           onSelect={() => undefined}
+          onRelisted={() => undefined}
           onUnavailable={() => undefined}
           presentation={highlight.presentation(session)}
           registry={registry}

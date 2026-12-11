@@ -1,7 +1,5 @@
 # API reference
 
-Status: The viewer still names an element by a document key and its session id, until [Milestone 4 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes `ElementRef` a description.
-
 This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the props, the handle methods, and the package entry points.
 
 ## `<MoklyViewer>`
@@ -19,7 +17,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `onSelectionChange`                  | Receives viewer selection proposals                                                                                                |
 | `slots`                              | Host content for `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`, `railEnd`, `sidePanel`, `stageOverlay`, and `emptyState` |
 | `markers`                            | Host-owned content anchored to component instances or elements                                                                     |
-| `onMarkerChange`                     | Reports each marker as visible, hidden, or unavailable                                                                             |
+| `onMarkerChange`                     | Reports each marker as visible, hidden, or unavailable, and how an element marker matched                                          |
 | `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                      |
 | `onInstanceHover`, `onInstanceClick` | Receive `InstanceEvent` for hover and click with an `element` field                                                                |
 | `onPickStart`, `onPickEnd`           | Report the lifecycle of an instance or element pick                                                                                |
@@ -34,12 +32,14 @@ home body when no entry is selected.
 
 ### Types for element features
 
-Import `ElementRef`, `InstanceEvent`, `ViewerMarker`, `PickTarget`, and `PickEnd`
-as types from `@mokly/viewer`. `ElementRef` describes one element of one view:
-the view's scope, the element's owner region, its path in that region, its
-tag, its `id` and `class`, a digest of its own text, and its position in the
-owner region. The viewer finds the described element in the frame's live
-element layers, as an exact match or a guess. The
+Import `ElementRef`, `ElementOwner`, `ElementMatch`, `InstanceEvent`,
+`ViewerMarker`, `MarkerState`, `PickTarget`, and `PickEnd` as types from
+`@mokly/viewer`. `ElementRef` describes one element of one view: the view's
+scope, the element's owner region, its path in that region, its tag, its `id`
+and `class`, a digest of its own text, and its position in the owner region.
+The viewer finds the described element in the frame's live element layers,
+as an exact match or a guess, and a visible or hidden element marker's
+`MarkerState` gives that `ElementMatch` in `match`. The
 [element references contract](../../../../docs/protocol/mokly-element-references.md#element-reference)
 gives its fields and the
 [match rules](../../../../docs/protocol/mokly-element-references.md#matching).

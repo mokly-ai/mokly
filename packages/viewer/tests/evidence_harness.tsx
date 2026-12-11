@@ -33,7 +33,6 @@ import { viewerShellEnvironment } from "../src/viewer/environment.js";
 
 import { evidenceAdapter } from "./evidence_frame_adapter.js";
 import { EvidenceRuntime } from "./evidence_runtime.js";
-import { heldDocumentKey } from "./held_document_key.js";
 
 export type EvidenceStatus = "ready" | "empty" | "pending" | "unavailable";
 
@@ -50,8 +49,6 @@ export interface EvidenceProbe {
   frames: EvidenceFrames;
   instance: InstanceRef;
   instances: readonly InstanceRef[];
-  /** The document key of each Light view, which an element reference names. */
-  documentKeys: Readonly<Record<EvidenceViewport, string>>;
   events: string[];
   /** The element of the latest pick end that selected an element. */
   pickedElement?: ElementRef;
@@ -114,16 +111,10 @@ export function startEvidenceHarness(
       };
     });
   let revision = 0;
-  const documentKeys = Object.fromEntries(
-    original
-      .filter((view) => view.colorScheme === "light")
-      .map((view) => [view.viewport, heldDocumentKey(view)]),
-  ) as Record<EvidenceViewport, string>;
   const probe: EvidenceRuntimeProbe = {
     frames: emptyFrames,
     instance: instances[0]!,
     instances,
-    documentKeys,
     events: [],
     calls: [],
     mounts: 0,

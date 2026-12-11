@@ -4,13 +4,9 @@ import { test } from "node:test";
 import type { MountedFrame } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
-import { scrollToFrameElement } from "../src/shell/frame_element_inspection.js";
-import { frameElementRef } from "../src/shell/frame_element_targets.js";
-
 import {
   addFrame,
   countedMount,
-  documentKey,
   elementMount,
   elementRegistry,
   layers,
@@ -121,24 +117,6 @@ test("a failed list lists again at the next layers event or the next read moment
     assert.equal((await registry.elements.prepare(session)).kind, "ready");
     assert.equal(counted.lists, 2, moment);
   }
-});
-
-test("a control preview lists its layers but gives and takes no saved element reference", async () => {
-  const { registry } = elementRegistry();
-  const { session } = addFrame(registry, { documentKey: null });
-  const state = await registry.elements.prepare(session);
-  assert.equal(state.kind, "ready");
-  assert.equal(frameElementRef(session, state, 1), null);
-  await assert.rejects(
-    scrollToFrameElement(registry, [session], {
-      screenPath: "home",
-      viewport: "desktop",
-      colorScheme: "light",
-      documentKey,
-      element: 1,
-    }),
-    { code: "missing-instance" },
-  );
 });
 
 test("a mount without every element method lists nothing and is unsupported", async () => {

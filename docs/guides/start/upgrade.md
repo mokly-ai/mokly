@@ -288,10 +288,13 @@ no longer writes element maps, and element inspection needs no extra file.
   `extendTagChecksum`, and `FNV1A_OFFSET_BASIS`, which only the element maps
   used.
 - An `ElementRef` now describes its element: its owner, its path in the
-  owner, its tag, its `id`, its `class`, and a digest of its own text. It no
-  longer holds `documentKey` and `element`. Store the references that the
-  viewer gives you again. A reference from an earlier release matches no
-  element.
+  owner, its tag, its `id`, its `class`, a digest of its own text, and its
+  position in the owner's box. It no longer holds `documentKey` and
+  `element`. Store the references that the viewer gives you again. A
+  reference from an earlier release matches no element.
+- The viewer finds a described element exactly or by a guess. The state of a
+  visible or hidden element marker gives `match`, `"exact"` or `"guess"`.
+  Show a guess to your readers as a guess.
 
 ## Upgrade to frame wire version 6
 

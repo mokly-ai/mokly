@@ -1,6 +1,6 @@
 # Element References
 
-Status: An `ElementRef` still names a document key and an element number, and the viewer matches no description, until [Milestone 4 of the element data plan](../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) builds descriptions and the matcher. An absent instance key still makes `highlightInstances` and `scrollToInstance` reject without the `missing-instance` code, until [the instance rejections item](../../plans/follow-ups/instance-call-rejections-lack-missing-instance.md) gives them the code.
+Status: An absent instance key still makes `highlightInstances` and `scrollToInstance` reject without the `missing-instance` code, until [the instance rejections item](../../plans/follow-ups/instance-call-rejections-lack-missing-instance.md) gives them the code.
 
 An element reference is what a host keeps of a chosen element, such as the
 element of a comment. The reference describes the element. The viewer finds

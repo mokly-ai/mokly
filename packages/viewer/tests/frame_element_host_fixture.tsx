@@ -75,6 +75,29 @@ export function hostMount(list: ElementLayers = fixtureLayers) {
 }
 
 /**
+ * The description of the `main` of `fixtureLayers` in the home screen's
+ * light view of `viewport`: the only top element of the Action's region. A
+ * frame that measures no box for it gives no position.
+ */
+export function mainElement(
+  viewport: "desktop" | "mobile",
+  position: ElementRef["position"] = null,
+): ElementRef {
+  return {
+    screenPath,
+    viewport,
+    colorScheme: "light",
+    owner: { kind: "instance", key: component.key, copy: 0 },
+    path: [0],
+    tag: "main",
+    id: null,
+    className: "  action secondary",
+    text: 2166136261,
+    position,
+  };
+}
+
+/**
  * A viewer of the home screen whose frames mount through the test's mounts.
  * `page` gives the screen's usage and the layers that each default mount
  * lists, and `tab` the tab that the right panel shows.
@@ -109,26 +132,14 @@ export async function elementHost(
       .filter(([request]) => request.snapshotId === undefined)
       .map(([request, file]) => [request.path, file]),
   );
-  const view = home.views.find(({ viewport }) => viewport === "desktop")!;
-  const mobileView = home.views.find(({ viewport }) => viewport === "mobile")!;
   const instance: InstanceRef = {
     screenPath,
     viewport: "desktop",
     colorScheme: "light",
     key: component.key,
   };
-  const element: ElementRef = {
-    screenPath,
-    viewport: "desktop",
-    colorScheme: "light",
-    documentKey: view.documentKey,
-    element: 1,
-  };
-  const mobileElement: ElementRef = {
-    ...element,
-    viewport: "mobile",
-    documentKey: mobileView.documentKey,
-  };
+  const element = mainElement("desktop");
+  const mobileElement = mainElement("mobile");
   const mounts = new Map<string, (event: FrameEvent) => void>();
   const adapter: FrameAdapter = {
     async mount(frame, options) {

@@ -888,9 +888,10 @@ line read it. `frame_layers.ts` holds the table of one list: the layers in
 tree order, the position of each session id, and typed arrays of each
 layer's parent and owner region and of each region's place, which the rules
 walk by position. A session id names an element everywhere else: in the
-frame's events and requests, in the canvas selection, and in a host's
-references. The table checks the rules of the wire that the viewer relies
-on, so a list that breaks one gives no table and counts as a failed list. An
+frame's events and requests, and in the canvas selection. A host keeps a
+description instead, which the viewer matches against the table. The table
+checks the rules of the wire that the viewer relies on, so a list that breaks
+one gives no table and counts as a failed list. An
 instance selection keeps the chosen copy beside its key, as the range id `r-n`
 of one copy, under the
 [instance copies contract](../../../../docs/protocol/mokly-viewer-instance-copies.md#chosen-copy).
@@ -1136,12 +1137,27 @@ and labels, public instance inspection, and instance markers share the scheduler
 of instance targets. Host element markers and element highlights share the
 scheduler of element targets in `frame_element_geometry.ts`, which leaves a
 frame whose last list failed until its next `layers` event.
-`frame_element_targets.ts` checks the reference scope and document key, and
-gives a host the reference of an element: its frame's document key and its
-session id, which names it in that document only.
-`frame_element_inspection.ts` measures an element highlight before the host
-bridge displays it and sends scroll requests to the frame. A list that fails,
-or no longer holds a highlighted element, ends the highlight.
+A host keeps an element by a description, under the
+[element references contract](../../../../docs/protocol/mokly-element-references.md).
+`element_description.ts` gives the parts of a description that a list of the
+layers and the frame's boxes give: the owner region with its copy, the path
+from the owner's top elements, and the place in the owner box. One table for
+each list gives each layer's index among its siblings and each owner's top
+elements. `element_match.ts` matches a description against a list: exact at
+its path, else the best scored layer of the owner region as a guess. A guess
+that places can decide gives a plan that names the elements to measure, and
+decides once their boxes come. `frame_element_descriptions.ts` makes the
+description of an event's element from the layers of the event's moment and
+one measurement of the element and its owner's top elements, and finds the
+elements of a frame's descriptions with one measurement.
+`frame_element_targets.ts` finds the frame of a description's scope.
+`frame_marker_elements.ts` matches each element marker again at each read of
+the frame's element geometry, whose demand holds the elements that the
+matches need. `frame_element_inspection.ts` measures an element highlight
+before the host bridge displays it and sends scroll requests to the frame. A
+list that fails ends the highlight, and each new list of its frames matches
+its descriptions again: the highlight follows the new match, and it clears
+when a description matches no element.
 `copy_scroll.ts` scrolls a frame's page to a chosen copy for a Layers row: by
 key for the first copy and on a frame without listed layers, else by element
 to the copy's first element or to the element beside its listed place. A press on a component row of the Layers tree
@@ -1422,6 +1438,10 @@ frame adapter.
   preparation of an element interaction, and the pick's failed lists.
 - [`frame_layers.ts`](./frame_layers.ts) gives the table of one list of a
   frame's layers, by position in tree order and by session id.
+- [`element_match.ts`](./element_match.ts) matches a host's element
+  description against one list of a frame's layers, and
+  [`element_description.ts`](./element_description.ts) gives the parts of a
+  description that the layers and the boxes give.
 - [`frame_inspect_state.ts`](./frame_inspect_state.ts) gives each mount the
   Inspect state of the shown tab, `useFrameHold` the hold of a frame's page
   in Inspect and while a canvas frame loads, and `useHeldFrameRetry` the focus of a held frame's Try

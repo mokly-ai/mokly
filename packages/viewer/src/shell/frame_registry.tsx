@@ -57,8 +57,6 @@ export interface ShellFrameSession {
   readonly controller: AbortController;
   readonly element: HTMLIFrameElement;
   readonly generation: number;
-  /** The document key of a saved view, which an element reference names. */
-  readonly documentKey?: string;
   appliedUsageRevision?: number;
   identity: ShellFrameIdentity;
   layout?: FrameLayout;

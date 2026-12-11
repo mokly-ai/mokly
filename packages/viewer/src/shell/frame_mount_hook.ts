@@ -42,8 +42,6 @@ import { useHostCleanupMark } from "./host_cleanup.js";
 interface MountedFrameInput {
   adapter?: FrameAdapter;
   enabled: boolean;
-  /** The document key of a saved view, which an element reference names. */
-  documentKey?: string | undefined;
   /** Advances when the frame element is replaced to load changed bytes. */
   generation?: number;
   identity: ShellFrameIdentity;
@@ -136,9 +134,6 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       appliedUsageRevision: 0,
       controller,
       element,
-      ...(input.documentKey === undefined
-        ? {}
-        : { documentKey: input.documentKey }),
       generation: registry.nextGeneration(),
       identity: latestIdentity.current,
       ...(latestLayout.current ? { layout: latestLayout.current } : {}),
@@ -250,7 +245,6 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     hostMark,
     input.adapter,
     input.enabled,
-    input.documentKey,
     input.generation,
     input.source,
     registry,

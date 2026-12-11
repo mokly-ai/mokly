@@ -1,7 +1,5 @@
 # Core concepts
 
-Status: An `ElementRef` still names a document key and the element's session id, until [Milestone 4 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes it a description.
-
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains how the viewer reads a catalogue, what a selection holds, and how a host connects to the viewer.
 
 ## Catalogue sources
@@ -217,6 +215,9 @@ states are as follows.
 - `hidden` when the element matches and no box stays visible.
 - `unavailable` when the viewer cannot match the reference, list the frame's
   element layers, or measure the element.
+
+A `visible` or `hidden` state also gives `match`: `exact`, or `guess` when the
+element changed since the reference was made. Show a guess as a guess.
 
 See the [marker contract](../../../../docs/protocol/mokly-viewer-markers.md)
 and the [element marker rules](../../../../docs/protocol/mokly-viewer-element-host-features.md#markers-highlights-and-scroll).

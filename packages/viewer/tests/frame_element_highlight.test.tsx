@@ -39,7 +39,10 @@ test("element highlight is atomic, replaces an instance highlight, and leaves po
   assert.ok(label("Action · action"));
   await act(async () => {
     await assert.rejects(
-      handle.highlightElements([host.element, { ...host.element, element: 2 }]),
+      handle.highlightElements([
+        host.element,
+        { ...host.element, tag: "aside" },
+      ]),
       { code: "missing-instance" },
     );
   });
@@ -177,7 +180,7 @@ test("an element marker keeps its boxes while an element highlight of its frame 
   await act(() => host.handle().highlightElements([]));
   await settleGeometry();
   const atBox = {
-    states: [{ id: "comment", status: "visible" }],
+    states: [{ id: "comment", status: "visible", match: "exact" }],
     left: "20px",
     top: "30px",
   };

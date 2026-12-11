@@ -19,11 +19,14 @@ import {
 } from "./frame_element_host_fixture.js";
 import { elementMount } from "./frame_elements_fixture.js";
 
-/** The fixture's page after a script added a second element with id 2. */
+/**
+ * The fixture's page after a script added an `aside` with id 2 after the
+ * `main` of the Action's region.
+ */
 const grown: ElementLayers = {
   layers: [
     ...fixtureLayers.layers,
-    { ...fixtureLayers.layers[0]!, element: 2, className: null },
+    { ...fixtureLayers.layers[0]!, element: 2, tag: "aside", className: null },
   ],
   places: [],
 };
@@ -47,7 +50,7 @@ test("a later list that adds a marked element measures it without a geometry eve
   host.update([
     {
       id: "added",
-      element: { ...host.element, element: 2 },
+      element: { ...host.element, path: [1], tag: "aside", className: null },
       content: <span>added</span>,
     },
   ]);
@@ -62,7 +65,7 @@ test("a later list that adds a marked element measures it without a geometry eve
   await settleGeometry();
   assert.deepEqual(measured, [[2]]);
   assert.deepEqual(host.markerStates.at(-1), [
-    { id: "added", status: "visible" },
+    { id: "added", status: "visible", match: "exact" },
   ]);
   assert.ok(host.rendered.getByText("added"));
   assert.deepEqual(host.errors, []);

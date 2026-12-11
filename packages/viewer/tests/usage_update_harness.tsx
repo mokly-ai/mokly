@@ -4,9 +4,8 @@
  * adopts each new usage through `adoptUsage`, which calls the mount's
  * `updateUsage` and keeps the page: a usage update. A host's new `index` or
  * `detail` remounts the viewer instead, so the harness renders the host
- * bridge without `MoklyViewer` and sets each usage itself. A frame with the
- * document key of its saved view lists its layers and can join an element
- * pick. A Mobile frame without one stays outside every element pick.
+ * bridge without `MoklyViewer` and sets each usage itself. Each frame lists
+ * its layers and can join an element pick.
  */
 
 import assert from "node:assert/strict";
@@ -19,7 +18,6 @@ import type { FrameAdapter, FrameEvent, MountedFrame } from "@mokly/frame";
 import type { CatalogueUsage } from "@mokly/model";
 
 import type {
-  ElementRef,
   MoklyViewerHandle,
   MoklyViewerProps,
   PickEnd,
@@ -33,12 +31,12 @@ import { indexFixture, shellModelFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 import {
   fixtureLayers,
+  mainElement,
   screenPath,
   usage,
 } from "./frame_element_host_fixture.js";
 import { elementMount } from "./frame_elements_fixture.js";
 import { RegistryHarnessFrame } from "./frame_registry_harness.js";
-import { heldDocumentKey } from "./held_document_key.js";
 
 /** The revision of the latest ready usage that `readyUpdate` built. */
 let revision = 0;
@@ -96,12 +94,8 @@ export function recordingMount(
 /** The viewport of a frame of the harness. */
 type HarnessViewport = "desktop" | "mobile";
 
-/**
- * The optional Mobile frame: its mount, and whether it has the document key
- * of its saved view, so that it can join an element pick.
- */
+/** The optional Mobile frame: its mount. */
 interface MobileFrame {
-  saved?: boolean;
   mounted: MountedFrame;
 }
 
@@ -129,18 +123,6 @@ export async function usageUpdateHost(
   const view = lightView("desktop");
   const mobileView = lightView("mobile");
   assert.ok(home && view && mobileView);
-  const elementOf = (documentKey: string, viewport: HarnessViewport) =>
-    ({
-      screenPath,
-      viewport,
-      colorScheme: "light",
-      documentKey,
-      element: 1,
-    }) satisfies ElementRef;
-  const documentKey = heldDocumentKey(view);
-  const mobileDocumentKey = mobile?.saved
-    ? heldDocumentKey(mobileView)
-    : undefined;
   const picks: ("start" | PickEnd)[] = [];
   const errors: ViewerError[] = [];
   const events = new Map<string, ((event: FrameEvent) => void) | undefined>();
@@ -179,7 +161,6 @@ export async function usageUpdateHost(
         <FrameStageContext value={stage}>
           <div ref={stage}>
             <RegistryHarnessFrame
-              documentKey={documentKey}
               entry={home!}
               onEvent={() => undefined}
               usage={shown.desktop}
@@ -187,7 +168,6 @@ export async function usageUpdateHost(
             />
             {mobile ? (
               <RegistryHarnessFrame
-                documentKey={mobileDocumentKey}
                 entry={home!}
                 onEvent={() => undefined}
                 usage={shown.mobile}
@@ -213,9 +193,9 @@ export async function usageUpdateHost(
   await act(flush);
   return {
     /** The `main` of the Desktop frame's document, session id 1. */
-    element: elementOf(heldDocumentKey(view), "desktop"),
+    element: mainElement("desktop"),
     /** The `main` of the Mobile frame's document, session id 1. */
-    mobileElement: elementOf(heldDocumentKey(mobileView), "mobile"),
+    mobileElement: mainElement("mobile"),
     errors,
     picks,
     handle: () => {

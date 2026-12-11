@@ -59,7 +59,7 @@ test("a click in another frame of the element pick selects its element while one
   const desktop = recordingMount();
   const mobile = recordingMount();
   const host = await usageUpdateHost(t, desktop.mounted, {
-    mobile: { saved: true, mounted: mobile.mounted },
+    mobile: { mounted: mobile.mounted },
   });
   await act(() => host.handle().startPick("element"));
   // The Desktop frame's next pick start settles only on release.
@@ -72,6 +72,7 @@ test("a click in another frame of the element pick selects its element while one
   host.update(readyUpdate());
   await act(() => restarting);
   host.emit({ type: "click", key: null, boxes: [], element: 1 }, "mobile");
+  await act(flush);
   const whileRestarting = [...host.picks];
   restart.resolve();
   await act(flush);
@@ -180,6 +181,7 @@ test("a late rejection of an ended pick's restart start leaves a newer element p
   const afterRejection = [...host.picks];
   // The newer pick still picks.
   host.emit({ type: "click", key: null, boxes: [], element: 1 });
+  await act(flush);
   assert.deepEqual(afterRejection, ["start", { reason: "cancelled" }, "start"]);
   assert.deepEqual(host.picks, [
     ...afterRejection,
@@ -250,6 +252,7 @@ test("a late start of an older restart keeps the click hold of the newer restart
   newerStart.resolve();
   await act(flush);
   host.emit(click);
+  await act(flush);
   assert.deepEqual(whileNewerStarts, ["start"]);
   assert.deepEqual(host.picks, [
     "start",

@@ -100,7 +100,6 @@ export function useViewFrame(input: ViewFrameInput) {
   const mounted = useMountedShellFrame({
     ...(temporary ? { adapter: previewAdapter } : {}),
     enabled: store.interactive,
-    documentKey,
     generation,
     identity,
     forwardScroll: input.forwardScroll,

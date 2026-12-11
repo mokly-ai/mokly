@@ -142,6 +142,7 @@ test("a click in a frame whose pick starts again after a new list picks nothing 
   restart.resolve();
   await act(flush);
   host.emit(click);
+  await act(flush);
   assert.deepEqual(whileRestarting, ["start"]);
   assert.deepEqual(host.picks, [
     "start",

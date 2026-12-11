@@ -12,6 +12,7 @@ import { HighlightMask } from "@mokly/ui/highlight-mask";
 
 import type { FrameElementHighlight } from "../shell/frame_element_inspection.js";
 import { frameHighlightMask } from "../shell/frame_inspection_mask.js";
+import type { FrameLayers } from "../shell/frame_layers.js";
 import type { ShellFrameRegistry } from "../shell/frame_registry.js";
 import { useShellRoot } from "../shell/root_context.js";
 import { useLabelMeasures } from "../shell/use_label_measures.js";
@@ -26,11 +27,13 @@ import { elementLabels } from "./inspection_labels.js";
 export function ViewerElementHighlight({
   frames,
   onError,
+  onRelisted,
   onUnavailable,
   registry,
 }: {
   frames: readonly FrameElementHighlight[];
   onError(error: unknown): void;
+  onRelisted(): void;
   onUnavailable(): void;
   registry: ShellFrameRegistry;
 }) {
@@ -66,20 +69,16 @@ export function ViewerElementHighlight({
     },
     () => false,
   );
-  // A failed list, or a list without a highlighted element, ends the highlight.
-  const lost = useSyncExternalStore(
+  // A failed list ends the highlight, and each new list matches it again.
+  const listed = useSyncExternalStore(
     registry.elements.subscribe,
-    () =>
-      frames.some(({ session, elements }) => {
-        const state = registry.elements.getState(session);
-        if (state.kind === "unavailable") return state.reason === "list";
-        return (
-          state.kind === "ready" &&
-          [...elements].some((element) => !state.layers.positions.has(element))
-        );
-      }),
-    () => false,
+    () => newLayers(registry, frames),
+    () => undefined,
   );
+  useEffect(() => {
+    if (listed && listed !== "failed") onRelisted();
+  }, [listed, onRelisted]);
+  const lost = listed === "failed";
   const demand = useMemo(
     () => new Map(frames.map(({ session, elements }) => [session, elements])),
     [frames],
@@ -159,4 +158,24 @@ export function ViewerElementHighlight({
       ))}
     </>
   );
+}
+
+/**
+ * `failed` when a frame of the highlight failed its last list, else the
+ * layers of the first frame that listed other layers than the highlight
+ * matched, else none. Each new list gives a new value.
+ */
+function newLayers(
+  registry: ShellFrameRegistry,
+  frames: readonly FrameElementHighlight[],
+): "failed" | FrameLayers | undefined {
+  let listed: FrameLayers | undefined;
+  for (const { session, layers } of frames) {
+    const state = registry.elements.getState(session);
+    if (state.kind === "unavailable" && state.reason === "list")
+      return "failed";
+    if (state.kind === "ready" && state.layers !== layers)
+      listed ??= state.layers;
+  }
+  return listed;
 }

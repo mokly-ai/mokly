@@ -27,7 +27,6 @@ import type {
   EvidenceViewport,
 } from "./evidence_harness.js";
 import { RegistryHarnessFrame } from "./frame_registry_harness.js";
-import { heldDocumentKey } from "./held_document_key.js";
 
 export function EvidenceRuntime({
   home,
@@ -112,7 +111,6 @@ export function EvidenceRuntime({
             style={{ display: "inline-block", height: 300, width: 390 }}
           >
             <RegistryHarnessFrame
-              documentKey={heldDocumentKey(view)}
               entry={home}
               onEvent={() => undefined}
               usage={usages[view.viewport]}

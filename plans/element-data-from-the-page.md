@@ -275,6 +275,51 @@ element shows the same source as a React element.
 - 2026-12-11, non-ui implementor call: the probe budget stays 21,760 bytes,
   though the built probe now takes 20,230 bytes. Reason: the budget rule
   raises the budget for a change that needs room, and it does not lower it.
+- 2026-12-11, non-ui implementor call: the matcher gives a candidate 2
+  points for an equal `id`, 2 for an equal `class`, and 5 for an equal text
+  digest, where null equals null. A path gives 2 points less one for each
+  index that differs, an index that one path lacks included. A place gives 2
+  points within 4 pixels of the stored one on both axes, and 1 within 32. A
+  guess needs 7 points and a lead of 2. Reason: own text tells siblings apart
+  best, so it outweighs the path and the place together, and an item that
+  moved keeps its match over the item that took its place. The minimum is
+  more than the points of an equal place and an equal null `id`, so a removed
+  element does not pass to a sibling with another `class` and text. A lead of
+  2 is the smallest that one place point cannot give.
+- 2026-12-11, non-ui implementor call: a guess measures places only when
+  they can change its result: the candidates within the lead and the place
+  points of the best score, and the owner's top elements. A guess that would
+  measure more than 64 elements scores no places. Reason: one small request,
+  as the frame's cap of 1,024 ids also holds the markers and highlights.
+- 2026-12-11, non-ui implementor call: an exact match needs the element at
+  the path to have the description's owner region. Reason: a path counts the
+  children of every owner, so the element at a path can be slot content of
+  another region with equal details. The references page says only that the
+  path ends on an element.
+- 2026-12-11, non-ui implementor call: a hover or a click that names an
+  element reaches the host after one measurement of the element and its
+  owner's top elements, and the host's events keep the order of the frame's
+  events. The layer fields come from the layers of the event's moment. A
+  measurement that fails, or that would name more than 1,024 elements, gives
+  a null position. Only a listener or an element pick makes a description,
+  and a click ends the pick at its delivery while the same pick is active.
+  Reason: the position needs the measurement, and a later event must not
+  pass an earlier one.
+- 2026-12-11, non-ui implementor call, which replaces the call above that an
+  element highlight ends when a later list no longer holds its element: an
+  element highlight matches its descriptions again after each list of its
+  frames. It follows the new match, and it clears when a description matches
+  no element. An element marker matches again at each read of its frame's
+  element geometry. Reason: the references page says that the viewer matches
+  again after each list.
+- 2026-12-11, non-ui implementor call, which replaces the call above that a
+  control render preview gives and takes no element reference: a control
+  render preview gives and takes descriptions, as it gives and takes instance
+  references. Reason: a description names no document.
+- 2026-12-11, non-ui implementor call: a description whose owner, path, or
+  position does not have its shape, such as a reference of an earlier
+  release, matches no element. Reason: a host passes back what it stored, and
+  the upgrade guide says that such a reference matches no element.
 
 Contract owners:
 
@@ -352,8 +397,11 @@ Depends on: 2
 
 Depends on: 3
 
-- [ ] Replace `ElementRef` with a description, and add the matcher.
-- [ ] Move markers, highlights, scroll, and element events to descriptions.
+- [x] Replace `ElementRef` with a description, and add the matcher.
+- [x] Move markers, highlights, scroll, and element events to descriptions.
+
+The searches and the mutation runs of this milestone are under
+`.context/m4-descriptions/`.
 
 ## Milestone 5: Core stops writing maps
 

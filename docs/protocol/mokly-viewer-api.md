@@ -1,7 +1,5 @@
 # Embeddable Viewer API
 
-Status: `ElementRef` still names an element by a document key and its session id, and `ElementMatch` does not exist, until [Milestone 4 of the element data plan](../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes it a description.
-
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
 behavior and delivery rules.
