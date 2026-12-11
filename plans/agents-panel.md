@@ -6624,6 +6624,95 @@ can reverse each one.
   full text (review finding 2863). Left out: no reply for such a thread, and
   the message in full where it stands, which needs a new form of the thread.
 
+My calls of 2026-12-11 from part 5, Milestone 66, under rule 185 and inside
+decision 2800 A. Cal can reverse each one.
+
+- 2960: tabs that pass the strip's width scroll sideways under a 24px edge
+  fade, with no scroll bar, and the strip scrolls the least distance that
+  shows the selected tab whole when the tab changes, or when the panel opens
+  or changes width, at every panel width and in the phone's sheet. Reason:
+  every tab keeps its whole label and one press, and the head keeps its
+  height. Two host tabs pass the strip's width by about 35px at each width.
+- 2961: the phone's dock names the selected tab alone, a host tab with its
+  `icon` and `label`, and a host tab that is not selected has no control
+  there; the sheet's strip lists every tab. Reason: three 44px targets fit
+  the narrowest phone.
+- 2962: each host tab's `width` and `sheetHeight` apply only while that tab
+  is current, and every host tab follows Inspect's click rules and shows the
+  selection pill. Reason: decision 70 rejected a click rule that the host
+  chooses.
+- 2963: a host tab with a built-in or an earlier tab's `id` is left out,
+  with one console warning for each such `id` in every build: "Mokly viewer:
+  the host tab "{id}" is left out, because an earlier tab of the right panel
+  has this id." Reason: `@mokly/viewer` has no development build, so a
+  warning only in development could not reach the host's developer.
+- 2964: `slots.hostTabs`, a list, replaces `slots.hostTab`. Reason: the host
+  tabs stay in the slot inventory, and the plural name says that it is a
+  list.
+- 2965: the panel's tab is the host's `id` itself, and the strip's element
+  ids carry the `id` escaped by UTF-16 code unit: ASCII letters, digits,
+  `-`, `_` and `.` stay, and each other code unit becomes `%` and four hex
+  digits. Reason: one value with no mapping, and no `id` can throw or break
+  an id reference. Review finding 2980 replaced the first escape,
+  `encodeURIComponent`, which throws on an unmatched surrogate.
+- 2966: each host tab's body keeps the slot name `hostTab`, which the shell
+  keys `hostTab:{id}`. Reason: the set of slot names stays fixed, and the
+  hosts' rules and tests that find the slot keep working.
+- 2967: the viewer drops a left-out tab where it guards the host's slots,
+  and it warns from an effect, once for each `id` while it stays mounted.
+  Reason: one place serves the panel, the dock and `panelTab`, and neither
+  StrictMode nor a new array at each render repeats the warning.
+- 2968: the strip's fade and scroll use script: a scroll listener, a
+  `ResizeObserver` and a CSS mask. Reason: it works in every browser, unlike
+  the drawing's scroll-driven animation and `scroll-initial-target`.
+- 2969: a static depiction runs no script, so its strip draws no fade and
+  opens at its start. Reason: the cloud drawings list at most four tabs,
+  which fit.
+- 2970: the cloud mockups name the Agent tab `agent`, the app's `id`, not
+  `host`. Reason: the package has no `host` value now.
+- 2971: the strip's mask uses `black`, not a hex value. Reason: the palette
+  test forbids hex values in shell stylesheets, and a mask reads only alpha.
+- 2972: the escape of call 2965 writes lower-case hex and also escapes `%`.
+  Reason: one rule for every code unit, so two different ids never give one
+  element id.
+- 2973: the phone case of the strip's browser spec ends with its wheel
+  steps. Reason: a strip that was already at its end would let the earlier
+  checks pass with no scroll.
+- 2974: the spec reads each fade width from the positions of the computed
+  mask's fully opaque stops, and a painted check of each edge (call 2977)
+  says which edge fades. Reason: the width check then does not depend on how
+  a browser writes `calc()`, and the painted check catches a fade on the
+  wrong edge, which the stops alone pass (review finding 2993).
+- 2975: the spec's check that the selected tab shows whole keeps its fixed
+  24px fade value. Reason: the exact fade checks already fail when the
+  stylesheet's width is not 24px.
+- 2895: the strip also reveals the selected tab after a change of its tabs
+  when that tab showed whole before the change and the change moved or cut
+  it, while a reader's scroll that hides the tab holds until the next
+  selection. Reason: a tab that joins in front, such as Changes once an
+  entry's comparison is offered, must not hide the selected tab (review
+  finding 2984). A follow-up item builds it.
+- 2976: the strip spec's helpers and its fade width move to
+  `tests/browser/viewer_panel_strip_helpers.ts`, and `start` stays in the
+  spec. Reason: the spec stays under the 300-line cap, and `start` uses the
+  spec's test setup.
+- 2977: the painted check fills the strip with a colour that no panel uses,
+  shoots a 24px band at each edge in the rows above the labels, with and
+  without the mask, fails when no row is clear, and the spec polls it until
+  it matches. Reason: the bands then hold only that colour, and the poll
+  waits for the page to settle.
+- 2978: the spec checks the open of the sheet as hidden after the close,
+  then shown, scrolled to its end and with the selected tab whole. Reason:
+  each part failed on its own break, and a strip with no box cannot pass
+  the scroll check (review finding 2992).
+- 2979: after the wheel, the spec checks only that the selected tab does not
+  show whole. Reason: that check already needs a strip with a box.
+- 2896: a selected tab wider than the room between the fades does not
+  scroll when its label shows clear, and else the strip centres the label;
+  the 24px fades stay. Reason: on a 320px phone a long host label cannot
+  show whole between two fades, and its label, not its padding, is what the
+  reader reads (review finding 2991). A follow-up item builds it.
+
 My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
 numbered for Cal from 2930. Cal can reverse each one. Calls 2940 and 2941 come
 from the second review of the same day.
@@ -7983,21 +8072,24 @@ Depends on: 13, 36
 Decision 2800 A lets a host name any tab of the right panel and add more than
 one tab of its own. The viewer takes one host tab today (`ViewerSlots.hostTab`).
 
-- [ ] Let `MoklyViewer` take a list of host tabs in place of the one
+- [x] Let `MoklyViewer` take a list of host tabs in place of the one
       `hostTab`, each with its `id`, label, icon, content, width and sheet
       height, listed after Browse, Inspect and Changes in the host's order.
       Keep `panelTab` and `onPanelTabChange` for every tab. Refuse no input:
       a repeated or a built-in `id` gets a development warning and the first
-      tab wins. Move the app's Agent tab to the list.
-- [ ] State on `mokly-viewer-api.md` ("Host Tab") and
+      tab wins. Move the app's Agent tab to the list. Calls 2965 to 2971. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] State on `mokly-viewer-api.md` ("Host Tab") and
       `mokly-viewer-shell-state.md` that a host names the tab through
       `panelTab` and adds its own tabs, by decision 2800 A, in place of the
       decision of 2026-12-03, and on `mokly-shell-device-chrome.md` how the
       compact dock and the strip show several host tabs. Draw the strip and
-      the dock with two host tabs first.
-- [ ] Test two host tabs: their order, their bodies, `panelTab` naming each
+      the dock with two host tabs first. Calls 2960 to 2964. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Test two host tabs: their order, their bodies, `panelTab` naming each
       tab, the event, the widths, the sheet height on a phone, and the warning
-      of a repeated `id`.
+      of a repeated `id`. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 
 ## Milestone 14: Publish to the branch
 

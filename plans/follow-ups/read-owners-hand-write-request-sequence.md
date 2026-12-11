@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from the review of `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`, the wider fix that the branch split off review finding 1402.
-- **Location:** `packages/app/src/settings/panes/billing-watch.ts:62-94` (`useFocusReads`), `packages/app/src/viewer/build-follow.ts:78-83`, `:99-106` and `:141-147` (`followBuild`), `packages/app/src/data/request-sequence.ts`, `packages/app/README.md:240-242` (the data entries).
+- **Location:** `packages/app/src/settings/panes/billing-watch.ts:62-94` (`useFocusReads`), `packages/app/src/viewer/build-follow.ts:78-83`, `:99-106` and `:141-147` (`followBuild`), `packages/app/src/data/request-sequence.ts`, `packages/app/README.md:242-244` (the data entries).
 - **Reason:** The branch fixed the one owner in its diff, `useResource`, and the two other owners are in files that the branch does not change.
 - **Category:** Code structure.
 
@@ -44,5 +44,6 @@
   - `plans/follow-ups/restarted-build-card-mixes-run-output.md`: the same code. Its option E changes `readBuild` and makes `poll` read the build before the log. A here changes the guard of `readBuild`. Neither item waits for the other.
   - `plans/follow-ups/build-poll-three-second-boundary-untested.md` and `plans/follow-ups/full-window-misses-replacement-growth.md`: the same file, `build-follow.ts`, with no shared fix. Neither item waits for the other.
   - `plans/follow-ups/app-reads-have-no-time-limit.md`, shared fix: its option A changes how the build follower drops the answer of a read that a time limit ended, in the same `followBuild`. One branch rebases on the other.
+  - `plans/follow-ups/build-state-return-waits-for-a-running-read.md`, same code: its option E applies the rule that drops a late answer in `followBuild`, which A here moves onto the helper. One branch rebases on the other.
 - **Recommendation:** A. It is the structural wider fix: both owners use the helper that three owners already use, and the existing tests cover the move.
 - **Action:** fix after merge, apply A, because both owners are outside the files that the branch changes.

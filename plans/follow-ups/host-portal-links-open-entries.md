@@ -1,0 +1,34 @@
+# A host's portal link opens a catalogue entry
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a problem outside the scope that the check of review finding 2988 of round 7 found.
+- **Location:**
+  - `packages/viewer/src/shell/store_host_routes.ts:144-156`: `hostClick`, which leaves a click to the host when `inHostSlot` holds, and else takes a plain catalogue link, one whose path is `/` or starts with `/view/` (`:189-191`), and opens its entry.
+  - `packages/viewer/src/shell/root_context.tsx:114-118`: `inHostSlot` treats host content as what lies inside a slot container or the marker layer in the DOM.
+  - `packages/ui/src/embedded-layout/embedded-layout.tsx:202`: the shell's `onClick`, which React's events reach also from a portal that host content draws, because React events follow the React tree.
+  - `docs/protocol/mokly-viewer.md:169-171`: "the shell never reaches into their DOM or event handlers", for every slot; `docs/protocol/mokly-viewer-api.md:192-194`, section "Host Tab": the same rule for a host tab's body.
+- **Reason:** It needs a plain catalogue link in a popover or a menu that host content draws through a portal, and the cloud app's popovers and portals hold no such link today; its account menu links only to the docs and the changelog of the site.
+
+- **Terms:**
+  - **Slot:** a place in the viewer's screen where the host draws its own React content, such as a host tab's body or the top bar's slots.
+  - **Portal:** React content that a component draws in another place of the page, such as a popover at the end of the body.
+- **Background:** The viewer leaves every click in host content to the host, so the shell does not open an entry for a link there. `hostClick` decides this from the DOM: a target inside a slot container is the host's. React passes a click on a portal's content to the handlers of the portal's React parents, so the shell's `onClick` hears it even though the portal's content lies outside the shell in the DOM. The shell itself draws no portal: `packages/viewer/src` and `packages/ui/src` hold no `createPortal`.
+- **Problem:** A link that host content draws through a portal lies in no slot container, so the shell takes its click and opens the entry. A read of the code shows this path; no browser run reproduced it.
+- **Screenshot:** None taken.
+- **Impact if no action:** A host's own link can move the viewer when the host meant to handle it.
+- **Root question:** How does the shell leave every click of host content to the host, also from a portal?
+- **Options:**
+  - **A.** Mark host clicks in the React tree: each slot container calls back for each click that passes through it, and the shell's `onClick` skips those events. It adds a callback prop to `HostSlot` and each part that draws one. Effort: Medium.
+  - **B.** State that a host's portal content must stop its own clicks. Every host must then know the shell's click rule. Effort: Small.
+  - **C.** `hostClick` also leaves to the host each target that the shell's root does not hold in the DOM. Because the shell draws no portal, such a target can only be host content. With option D of `plans/follow-ups/viewer-slot-refs-outlive-tabs.md`, it is one DOM check: a target outside the root, or inside a `[data-mokly-slot]` container within the root, is the host's. A later portal of the shell itself must then mark its content as the shell's. Add a test with a link that a host tab's content draws through a portal into the body. Effort: Small.
+- **Left out:** A check of the slot containers alone, because a portal's content lies outside every slot.
+- **Wider fix:** C. The shell's root, which the shell owns, tells shell content from host content wherever a host's portal draws, with no state.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/viewer-slot-refs-outlive-tabs.md`, same code and options that could conflict: its option E is A here, while its recommended D asks the DOM. C here extends D's check, so the two items land as one DOM check, and A is not needed.
+  - `plans/follow-ups/host-content-cleanup-errors.md`: its recommended B draws each slot's content through portals into slot targets that the package owns, inside the shell's root. Then a host click no longer passes through the slot container in the React tree, which A needs, while C still holds, because the slot targets stay inside the root and a host's own portal stays outside it.
+  - `plans/follow-ups/nav-summary-refs-outlive-folders.md`, weak link. Its option A changes `ElementRefs`, whose `contains()` `inHostSlot` reads today. Neither item waits for the other.
+- **Recommendation:** C. One DOM check at Small effort leaves every host click to the host, and it holds under the host content item's B.
+- **Action:** fix after merge, apply C, because no host draws such a link today, and C builds the slot rule that the pages already state.
+- **Done when:** a press on a catalogue link that host content draws through a portal leaves the viewer on its entry, and `docs/protocol/mokly-viewer.md` and `docs/protocol/mokly-viewer-api.md` lose the part of their status lines that links this item.

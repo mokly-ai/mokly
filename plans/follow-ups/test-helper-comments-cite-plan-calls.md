@@ -69,7 +69,7 @@
       `tests/browser/branch_point_destinations.ts:6-7`, where the citation
       wraps over two lines.
     - Decision 38: `docs/mockups/src/_tests_/responsive.spec.ts:66`.
-      `docs/protocol/mokly-shell-design-focus.md:18` states it.
+      `docs/protocol/mokly-shell-design-focus.md:20` states it.
     - Decision 4 of the cloud theme:
       `docs/mockups/src/_tests_/shared-ui-theme.test.ts:137`.
       `docs/protocol/cloud/site-design.md:90` and

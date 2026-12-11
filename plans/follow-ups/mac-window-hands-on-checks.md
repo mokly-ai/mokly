@@ -20,4 +20,5 @@
   6. Each control of the viewer package's bar takes its press and moves no window: the Mokly mark, the search field with its key hint and tag picker, and, in a narrow window, the Search catalogue and Close search buttons.
 - **Impact if no action:** A fault that only the real macOS window layer shows, such as a drag region that eats a click or buttons off centre, reaches users of the Mac app.
 - **Needs:** A Mac and the packaged app of a commit that holds the viewer bar's drag region of 2026-12-02.
+- **Related:** `plans/follow-ups/layers-tree-assumes-left-to-right.md`: its option B gives the viewer's Browse shell a left-to-right root, which changes how the viewer's top bar meets check 2 in a right-to-left locale. Run check 2 again after that item lands.
 - **Done when:** Each check passes, or each failure has its own follow-up item. When check 4 does not follow the macOS setting, raise a decision, because the requirement in `docs/protocol/cloud/desktop-bundle.md` does not cover it.

@@ -1,5 +1,7 @@
 # Folio Chrome
 
+Status: While only the proposed name of the New branch dialog waits, the branch control stays live inside the top row's waiting region, not in its placeholder form, until [the follow-up item for the name's wait](../../../plans/follow-ups/new-branch-name-wait-names-the-branches.md) decides how each read of that row waits.
+
 The composition rules for Mokly Cloud's product surfaces. Every value here comes
 from [Design tokens](./design-tokens.md); this document says how those values
 are arranged. Controls inside these compositions follow

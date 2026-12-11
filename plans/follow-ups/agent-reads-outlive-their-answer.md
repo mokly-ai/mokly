@@ -32,5 +32,6 @@
   - `plans/follow-ups/agent-log-waits-for-every-page.md`, same code: it changes the follower's log reads. One branch rebases on the other.
   - `plans/follow-ups/app-reads-have-no-time-limit.md`, same slot: a read that never answers holds it. Its option A frees the slot after a limit, and B here frees it after a write. They do not conflict.
   - `plans/follow-ups/agent-tab-and-stage-read-the-branch-twice.md`, same code: its option C needs the split of `agent-follow.ts` of B here.
+  - `plans/follow-ups/build-state-return-waits-for-a-running-read.md`, same code: its option E moves the read slot of the Agent tab's watch onto one read-slot helper for every polled read with a slot. That helper must keep the rule here. One branch rebases on the other.
 - **Recommendation:** B. It frees the slot for every cause of a stale read, with no abort and no new timer.
 - **Action:** fix after merge, apply B, because it needs a split of `agent-follow.ts`, and the reader's own actions already read at once.

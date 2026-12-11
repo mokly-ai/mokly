@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-25, from the branch `calummoore/preview-password-sign-in-jofl`, round 1 review, finding 5, "Password completion redirects after leaving Sign in", with the options and the protocol gap that its check added.
-- **Location:** `packages/app/src/screens/account/preview-password.tsx:41-52` (`submit`), `packages/app/src/screens/account/entry-screen.tsx:77-80` (the Sign up link), `packages/app/src/screens/account/github-callback-screen.tsx:159-161`, `packages/app/src/screens/account/desktop-callback-screen.tsx:102`, `packages/app/src/settings/write.ts:215`, `packages/app/src/navigation/leave-page.ts:74-76`, and `docs/protocol/cloud/folio-chrome.md:111-118`, the composition "Write in progress".
+- **Location:** `packages/app/src/screens/account/preview-password.tsx:41-52` (`submit`), `packages/app/src/screens/account/entry-screen.tsx:77-80` (the Sign up link), `packages/app/src/screens/account/github-callback-screen.tsx:159-161`, `packages/app/src/screens/account/desktop-callback-screen.tsx:102`, `packages/app/src/settings/write.ts:215`, `packages/app/src/navigation/leave-page.ts:74-76`, and `docs/protocol/cloud/folio-chrome.md:113-120`, the composition "Write in progress".
 - **Reason:** The bug needs a reader who leaves Sign in while a password answer is pending, and the fix rule defers a rare Medium product bug.
 - **Category:** Product bug.
 
@@ -19,7 +19,7 @@
   - The email landing and the desktop landing check that their screen is still mounted before they adopt an answer, in `callback-screen.tsx` and `desktop-callback-screen.tsx:102`. The GitHub landing adopts the session and replaces the route with no such check, in `github-callback-screen.tsx:159-161`. That code is unchanged from `origin/main`.
   - `useWrite` calls `done` after a successful write even when its screen is gone, in `write.ts:215`. `useLeavePage` leaves only while its screen is shown, in `leave-page.ts:76`.
   - The entry screens do not read the session. So a session that the app adopts while the reader is on Sign up does not move the reader.
-  - Write in progress, at `folio-chrome.md:115-118`, binds a write to its screen only when it leaves for another site, such as GitHub or Stripe. It says: "It leaves only while its screen is still shown: a reader who followed Back or another link while it ran stays where they went." No sentence covers a write that ends by moving to another route of the app, such as password sign-in.
+  - Write in progress, at `folio-chrome.md:117-120`, binds a write to its screen only when it leaves for another site, such as GitHub or Stripe. It says: "It leaves only while its screen is still shown: a reader who followed Back or another link while it ran stays where they went." No sentence covers a write that ends by moving to another route of the app, such as password sign-in.
 - **Problem:** A reader who presses **Continue as preview@mokly.ai** and then follows Sign up or Back still moves when the answer arrives. The late answer adopts the session and replaces the route over the screen that the reader chose.
 - **Impact if no action:** A slow answer interrupts the reader on another screen and discards what the reader typed there.
 - **Root question:** How can a reader who leaves during password sign-in stay at the destination that the reader chose?

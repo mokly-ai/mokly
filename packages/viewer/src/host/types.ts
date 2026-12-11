@@ -81,11 +81,18 @@ export interface ViewerError {
   /** Version diagnostics for a host's details surface, separate from product copy. */
   details?: string;
 }
-/** `"browse"`, `"inspect"`, `"changes"`, or the `id` of the host tab. */
+/** `"browse"`, `"inspect"`, `"changes"`, or the `id` of a host tab. */
 export type ViewerPanelTab = string;
-/** The host's own tab of the right panel, which the strip lists last. */
+/**
+ * One of the host's own tabs of the right panel, which the strip lists after
+ * Browse, Inspect and Changes, in the host's order.
+ */
 export interface ViewerHostTab {
-  /** The tab's name in `panelTab` and `onPanelTabChange`. */
+  /**
+   * The tab's name in `panelTab` and `onPanelTabChange`. A tab whose `id` is
+   * `browse`, `inspect`, `changes` or an earlier host tab's is left out, with
+   * a console warning.
+   */
   id: string;
   label: string;
   /** The glyph that the compact dock draws before the label. */
@@ -122,8 +129,8 @@ export interface ViewerSlots {
    * section, and in the entry bar of the compact layout.
    */
   statusEnd?: ReactNode;
-  /** One host tab of the right panel, after Browse, Inspect and Changes. */
-  hostTab?: ViewerHostTab;
+  /** The host's tabs of the right panel, after Browse, Inspect and Changes. */
+  hostTabs?: readonly ViewerHostTab[];
   sidePanel?: { content: ReactNode; width: CSSProperties["width"] };
   stageOverlay?: { content: ReactNode; pointerEvents: "none" | "auto" };
   emptyState?: ReactNode;

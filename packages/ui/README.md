@@ -1,5 +1,7 @@
 # @mokly/ui
 
+Status: The panel's tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which [the follow-up item for the strip's reveal](../../plans/follow-ups/panel-strip-reveal-misses-cases.md) fixes. While the host keeps `selected` on one tab, a second arrow key does not move past the next tab, which [the follow-up item for the strip's arrow keys](../../plans/follow-ups/panel-strip-arrow-keys.md) fixes.
+
 `@mokly/ui` holds every element and every stylesheet of the Mokly Browse
 shell: its components, its theme, and its layout. It also holds the named
 palettes of the Mokly design language as typed data. `@mokly/viewer` composes
@@ -212,14 +214,22 @@ and the controls' wording, which the design catalogue shares.
 `TextButton` is the text button of these panels.
 
 `PanelTabs` draws the strip of the right panel's tabs as a tab list: Browse,
-Inspect, Changes, and `host`, the one tab that a host of the panel adds, in
-the order of `tabs`. The host holds the selected tab and receives each choice
-through `onSelect`. The arrow keys, Home, and End move between the tabs and
-select them, and `tabId` and `panelId` give the ids that join each tab to
-its `PanelTabBody`. `selectedRef` receives the selected tab's button, so the
-host can move focus there. A hidden body stays mounted, so its folded
-sections and fields keep their state. `PanelHostTabBody` is the body of the
-`host` tab: it holds the host's content in the `hostTab` container of
+Inspect, Changes, and the tabs that a host of the panel adds, each by an id
+of the host's, in the order of `tabs`. The host holds the selected tab and
+receives each choice through `onSelect`. The arrow keys, Home, and End move
+between the tabs and select them, and `tabId` and `panelId` give the ids that
+join each tab to its body. `selectedRef` receives the selected tab's button,
+so the host can move focus there. Tabs that pass the strip's width scroll
+sideways with no scroll bar, under a 24px fade at each edge past which tabs
+stand, and the strip scrolls the least distance that shows the selected tab
+whole, clear of the fade, when the selected tab changes and when the strip
+shows or changes its width. It does the same after a change of its tabs that
+moves or cuts a selected tab that showed whole, while a reader's scroll that
+hides that tab holds until the next selection. For a selected tab wider than
+the room between the fades, the strip does not scroll while its label shows
+clear, and else it centres the label. A hidden body stays mounted, so its
+folded sections and fields keep their state. `PanelHostTabBody` is the body of one
+of a host's tabs: it holds the host's content in a `hostTab` container of
 `HostSlot`, which carries no reset class, gives that container to `slotRef`,
 and fills the panel's body with it, so the host's content can fill the panel
 and scroll its own parts. Content taller than the panel scrolls the container.
@@ -562,7 +572,7 @@ embedded root's rail host with its slots, floats over it in a
 `navigationWidth` sets the catalogue's width that the canvas's start inset
 follows. The main region is the containing block of a view's right panel and
 entry bar, and a right panel in it sets the canvas's end inset. An embedded
-root's `panelWidth`, such as a host tab's, sets the right panel's width at
+root's `panelWidth`, such as the current host tab's, sets the right panel's width at
 and above the panel step, and 28px less below it, and the end inset follows
 the panel. Without it, the right panel is 312px, or 284px below the step.
 Without `catalogueSheet` the navigation stands in a column. `HomeState` and
@@ -843,7 +853,9 @@ override the desktop layout rules.
 - [`src/panel-tabs/panel-tabs.tsx`](./src/panel-tabs/panel-tabs.tsx) —
   `PanelTabs`, `PanelTabBody`, and `PanelHostTabBody`: the right panel's tab
   list with its keys, or the pictures of its tabs in a static depiction, the
-  body of one tab, and the body of a host's tab with its host slot
+  body of one tab, and the body of a host's tab with its host slot;
+  `strip-scroll.ts` scrolls the strip to the selected tab and marks the edges
+  that fade
 - [`src/agent-tab/agent-tab.tsx`](./src/agent-tab/agent-tab.tsx) —
   `AgentTab` and `AgentTabState`: the Agent tab's column with its head, body
   and foot, and the state of a body without a log
@@ -1073,7 +1085,7 @@ override the desktop layout rules.
   containers it hands to the top bar, and the stage overlay of
   `host-slot.tsx`, and `MarkerLayer`, the host's markers. `HostSlot` of
   `host-slot.tsx` names each slot's container, the Changes tab's
-  `changesStart`, the host tab's `hostTab` and the entry head's `statusEnd`
+  `changesStart`, each host tab's `hostTab` and the entry head's `statusEnd`
   included, and `StatusEnd` draws the last for the entry bar and the section
 - [`src/workspace-layout/workspace-layout.tsx`](./src/workspace-layout/workspace-layout.tsx)
   — `WorkspaceLayout`: the preview on the canvas with the entry bar and the

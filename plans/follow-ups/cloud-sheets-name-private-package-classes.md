@@ -38,5 +38,6 @@
 - **Previous examples:** Review finding 2739 of the agents panel branch.
 - **Related:**
   - `plans/follow-ups/evidence-type-in-package-sheet.md`, weak link, same class: `examples/basic/design-canvas-changes.css:84-112` names the private class `.mbk-comparison-evidence` from a host sheet. That item leaves out a similar lint. Neither waits for the other.
+  - `plans/follow-ups/agent-failed-read-copies-state-layout.md`, the same class: the cloud sheet `agents-waits.css` copies the layout of the package's private state part `.mbk-agent-state` under a cloud class. Option E here does not find that copy, because it names no package class. Neither waits for the other.
 - **Recommendation:** E. Two small checks catch both halves of the class with the existing stylesheet test. G is the only structural option, but it covers one half at a Large cost.
 - **Action:** decide after merge, because the recommended E is a test for the class, which the user's rules reserve for the user, and the only option that is not blocked, G, covers one half at a Large cost, so no option is clearly best.

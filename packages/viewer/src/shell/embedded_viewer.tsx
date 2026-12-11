@@ -7,6 +7,7 @@ import { EmbeddedLayout } from "@mokly/ui/embedded-layout";
 
 import type {
   ViewerEvents,
+  ViewerHostTab,
   ViewerMarker,
   ViewerSlots,
   ViewerTheme,
@@ -14,7 +15,7 @@ import type {
 
 import { ChangesStartProvider } from "./changes_start.js";
 import { ShellFrameMarkerLayer } from "./frame_marker_layer.js";
-import { HostTabProvider, hostTabWidth } from "./host_tab.js";
+import { HostTabsProvider, hostTabWidth } from "./host_tab.js";
 import { useShellFragment, useShellIdentifier } from "./identifier_context.js";
 import { CatalogueNav } from "./nav.js";
 import { useNavigationBounds } from "./nav_resize.js";
@@ -26,6 +27,9 @@ import { useShellBindings } from "./store_interactions.js";
 import { normalizeTheme } from "./theme.js";
 import { TopBar } from "./top_bar.js";
 import { ShellMain } from "./views.js";
+
+/** The host tabs of a host that gives none, the same on each render. */
+const NO_HOST_TABS: readonly ViewerHostTab[] = [];
 
 export interface EmbeddedViewerShellProps {
   inspection?: ReactNode;
@@ -65,16 +69,17 @@ export function EmbeddedViewerShell({
   useNavigationBounds(root);
   useShellBindings(root, store);
   const canvas = useCanvasLayoutParts();
-  // The host's tab reaches the right panel in the main region and the dock.
-  // While the store's tab is the host tab and the host gives one, the right
-  // panel shows it, and the root gives the panel the tab's width.
+  // The host's tabs reach the right panel in the main region and the dock.
+  // While the store's tab is a host tab that the host gives, the right panel
+  // shows it, and the root gives the panel that tab's width.
+  const hostTabs = slots?.hostTabs ?? NO_HOST_TABS;
   return (
-    <HostTabProvider tab={slots?.hostTab}>
+    <HostTabsProvider tabs={hostTabs}>
       <EmbeddedLayout
         announcement={store.state.announcement}
         {...canvas}
         colorScheme={store.state.selection.colorScheme}
-        panelWidth={hostTabWidth(store.state.panelTab, slots?.hostTab)}
+        panelWidth={hostTabWidth(store.state.panelTab, hostTabs)}
         resizing={shellRoot?.resizing}
         slotRef={shellRoot?.elements.slots.ref}
         emptyStateShown={
@@ -110,6 +115,6 @@ export function EmbeddedViewerShell({
         theme={normalizeTheme(theme)}
         topBar={(host) => <TopBar catalogue={store.catalogue} host={host} />}
       />
-    </HostTabProvider>
+    </HostTabsProvider>
   );
 }

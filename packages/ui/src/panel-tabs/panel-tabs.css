@@ -1,16 +1,51 @@
 /* The right panel's tab strip: text tabs that stand on the panel head's
    hairline. The selected tab is ink at 600 over a 2px signal rule, and each
-   label reserves the width of its bold form, so no tab shifts. */
+   label reserves the width of its bold form, so no tab shifts. Tabs that
+   pass the strip's width scroll sideways, with no scroll bar, and never
+   shrink or wrap. The strip reaches 1px down over the head's hairline, so
+   the rule stays inside the strip that clips it. */
 .mbk-panel-tabs {
   display: flex;
   align-self: stretch;
   min-width: 0;
+  margin-bottom: -1px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.mbk-panel-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* An edge past which tabs stand fades out over 24px. The strip marks each
+   such edge as it scrolls and as its width changes, so a strip whose tabs
+   fit draws no fade. The mask reads only the alpha of its colours, so it
+   names no palette colour. */
+.mbk-panel-tabs[data-fade-start] {
+  --mbk-panel-tabs-fade-start: 24px;
+}
+
+.mbk-panel-tabs[data-fade-end] {
+  --mbk-panel-tabs-fade-end: 24px;
+}
+
+.mbk-panel-tabs:is([data-fade-start], [data-fade-end]) {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--mbk-panel-tabs-fade-start, 0px),
+    black calc(100% - var(--mbk-panel-tabs-fade-end, 0px)),
+    transparent
+  );
 }
 
 .mbk-panel-tab {
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex: none;
   padding: 0 10px;
   border: 0;
   background: transparent;
@@ -41,7 +76,7 @@ span.mbk-panel-tab {
 .mbk-panel-tab:is([aria-selected="true"], [aria-current="true"])::after {
   position: absolute;
   right: 10px;
-  bottom: -1px;
+  bottom: 0;
   left: 10px;
   height: 2px;
   border-radius: 2px 2px 0 0;
@@ -49,7 +84,7 @@ span.mbk-panel-tab {
   content: "";
 }
 
-/* The head clips what stands outside it, so the focus glow stands inside
+/* The strip clips what stands outside it, so the focus glow stands inside
    the tab. */
 .mbk-panel-tab:focus-visible {
   box-shadow: var(--mbk-focus-glow-inset);

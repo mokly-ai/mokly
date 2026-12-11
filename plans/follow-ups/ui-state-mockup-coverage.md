@@ -14,7 +14,7 @@
     - `props/loading.tsx:20` and `:77-82`, the state `failed`, which draws `DetailsStage` at `props/parts/stage.tsx:81-86`.
     - `components/usage.tsx:112-117`, the state `failed`, with its details at `components/parts/inspect_default.tsx:66`.
   - `docs/design/specs/library/README.md:3`, the status line that names the stage-failure copies and links this item.
-  - `packages/ui/README.md:361-370`, which names the stage states. `docs/guides/start/upgrade.md` and the section "Public Package Exports" of `docs/protocol/verification-ratchets.md`: the upgrade guide and the audit of a change to the public surface of `@mokly/ui`, which options D and E need.
+  - `packages/ui/README.md:367-376`, which names the stage states. `docs/guides/start/upgrade.md` and the section "Public Package Exports" of `docs/protocol/verification-ratchets.md`: the upgrade guide and the audit of a change to the public surface of `@mokly/ui`, which options D and E need.
 - **Reason:** The recommended C builds the stage failure mockups from the shipped parts, and whether those parts stand in a card waits for the user's answer to [routed-stage-state-has-no-card.md](./routed-stage-state-has-no-card.md).
 
 - **Source:** Review.
@@ -43,7 +43,7 @@
   - **D.** Give the noun of each kind one owner in `@mokly/ui`.
     - Export a map from each of the five entry kinds to its noun from `packages/ui/src/preview-state/preview-state.tsx`, beside `StageFailure`. The package declares the five kinds itself, as `NavigationEntryKind` at `packages/ui/src/catalogue-tree/tree-records.ts:8-9` already does for the catalogue tree.
     - `StageDelivery` and `DetailsCard` read the map, and their own maps go. The design imports it by its repository path, as it imports the package components.
-    - Name the export in `packages/ui/README.md:361-370`.
+    - Name the export in `packages/ui/README.md:367-376`.
     - The viewer test at `packages/viewer/tests/stage_delivery.test.tsx:43-70` keeps the title of each kind, so the change adds no test.
     - The mockups then cannot name a kind differently from the shell again.
     - Cost: one added export of the public `@mokly/ui`. The export ratchet asks no upgrade note for an added name. A new caller can still pass free text to `StageFailure`.

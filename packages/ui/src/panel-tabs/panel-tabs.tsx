@@ -9,21 +9,26 @@
  * In a static depiction that runs no script, the strip is a group named
  * `Panel` whose tabs are pictures of themselves, and the selected one is
  * current. Besides Browse, Inspect and Changes, the strip can list a host's
- * own tab, whose body holds the host's content in a host slot.
+ * own tabs, each of whose bodies holds the host's content in a host slot.
+ * Tabs that pass the strip's width scroll sideways with no scroll bar, under
+ * a fade at each edge past which tabs stand, and never shrink or wrap.
  */
 
-import type { KeyboardEvent, ReactNode, Ref } from "react";
+import { useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
 
 import { HostSlot } from "../embedded-layout/host-slot.js";
+
+import { useStripScroll } from "./strip-scroll.js";
 
 /** A tab of the right panel that the shell fills: Browse, Inspect or Changes. */
 export type PanelTab = "browse" | "changes" | "inspect";
 
 /**
- * A tab that the strip can list: Browse, Inspect, Changes, or `host`, the one
- * that a host adds, whose body holds the host's content.
+ * A tab that the strip can list: Browse, Inspect, Changes, or the id of a
+ * tab that a host adds, whose body holds the host's content. A host's id is
+ * free text, and the host gives each tab an id of its own.
  */
-export type PanelStripTab = PanelTab | "host";
+export type PanelStripTab = string;
 
 /** One tab of the strip: its name and its label. */
 export interface PanelTabItem {
@@ -86,6 +91,79 @@ function StaticTabs({
   );
 }
 
+/**
+ * The strip of a page that runs script: a tab list of tab buttons, which
+ * scrolls sideways to show the selected tab whole.
+ */
+function InteractiveTabs({
+  label,
+  onSelect,
+  panelId,
+  selected,
+  selectedRef,
+  tabId,
+  tabs,
+}: {
+  label: string;
+  onSelect(tab: PanelStripTab): void;
+  panelId(tab: PanelStripTab): string;
+  selected: PanelStripTab;
+  selectedRef?: Ref<HTMLButtonElement> | undefined;
+  tabId(tab: PanelStripTab): string;
+  tabs: readonly PanelTabItem[];
+}) {
+  const strip = useRef<HTMLDivElement>(null);
+  useStripScroll(
+    strip,
+    selected,
+    JSON.stringify(tabs.map(({ id, label: name }) => [id, name])),
+  );
+  const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!KEYS.has(event.key)) return;
+    const index = tabs.findIndex(({ id }) => id === selected);
+    const nextIndex = keyedIndex(event.key, Math.max(index, 0), tabs.length);
+    const next = tabs[nextIndex];
+    if (!next) return;
+    event.preventDefault();
+    onSelect(next.id);
+    // The next tab's button stands at its place in the tab list that heard
+    // the key, whatever its id holds.
+    const buttons =
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    buttons[nextIndex]?.focus();
+  };
+  return (
+    <div
+      aria-label={label}
+      className="mbk-panel-tabs mbk-reset"
+      onKeyDown={keyDown}
+      ref={strip}
+      role="tablist"
+    >
+      {tabs.map((tab) => {
+        const chosen = tab.id === selected;
+        return (
+          <button
+            aria-controls={panelId(tab.id)}
+            aria-selected={chosen}
+            className="mbk-panel-tab mbk-reset"
+            data-panel-tab={tab.id}
+            id={tabId(tab.id)}
+            key={tab.id}
+            onClick={() => onSelect(tab.id)}
+            ref={chosen ? selectedRef : undefined}
+            role="tab"
+            tabIndex={chosen ? 0 : -1}
+            type="button"
+          >
+            <TabLabel label={tab.label} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function PanelTabs({
   interactive = true,
   label = "Panel",
@@ -116,50 +194,18 @@ export function PanelTabs({
   /** The tabs in the strip's order, such as Browse, Inspect, Changes and the host's. */
   tabs: readonly PanelTabItem[];
 }) {
-  if (!interactive)
-    return (
-      <StaticTabs label={label} selected={selected} tabId={tabId} tabs={tabs} />
-    );
-  const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!KEYS.has(event.key)) return;
-    const index = tabs.findIndex(({ id }) => id === selected);
-    const next = tabs[keyedIndex(event.key, Math.max(index, 0), tabs.length)];
-    if (!next) return;
-    event.preventDefault();
-    onSelect(next.id);
-    // The next tab's button stands in the tab list that heard the key.
-    event.currentTarget
-      .querySelector<HTMLButtonElement>(`[data-panel-tab="${next.id}"]`)
-      ?.focus();
-  };
-  return (
-    <div
-      aria-label={label}
-      className="mbk-panel-tabs mbk-reset"
-      onKeyDown={keyDown}
-      role="tablist"
-    >
-      {tabs.map((tab) => {
-        const chosen = tab.id === selected;
-        return (
-          <button
-            aria-controls={panelId(tab.id)}
-            aria-selected={chosen}
-            className="mbk-panel-tab mbk-reset"
-            data-panel-tab={tab.id}
-            id={tabId(tab.id)}
-            key={tab.id}
-            onClick={() => onSelect(tab.id)}
-            ref={chosen ? selectedRef : undefined}
-            role="tab"
-            tabIndex={chosen ? 0 : -1}
-            type="button"
-          >
-            <TabLabel label={tab.label} />
-          </button>
-        );
-      })}
-    </div>
+  return interactive ? (
+    <InteractiveTabs
+      label={label}
+      onSelect={onSelect}
+      panelId={panelId}
+      selected={selected}
+      selectedRef={selectedRef}
+      tabId={tabId}
+      tabs={tabs}
+    />
+  ) : (
+    <StaticTabs label={label} selected={selected} tabId={tabId} tabs={tabs} />
   );
 }
 
@@ -195,9 +241,10 @@ export function PanelTabBody({
 }
 
 /**
- * The body of the host's tab: the tab panel that the `host` tab names, and
- * in it the `hostTab` container of `HostSlot`, which holds the host's
- * content. The container carries no reset class, because the content stays
+ * The body of one of a host's tabs: the tab panel that the tab names, and in
+ * it a `hostTab` container of `HostSlot`, which holds the host's content.
+ * Each host tab has its own body and container, which its tab panel's name
+ * tells apart. The container carries no reset class, because the content stays
  * the host's. The body and the container fill the panel's body, so the
  * host's content can fill the panel and scroll its own parts, and content
  * taller than the panel scrolls the container. A host keeps the body

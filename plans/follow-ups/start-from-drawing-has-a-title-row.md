@@ -4,16 +4,17 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, an open question of the build of Milestone 64 in part 4 of Milestone 13.
 - **Location:**
-  - The drawing of the Start from list at rest: `docs/mockups/src/screens/product/viewer/agent-new-branch-top.tsx` and the `new-branch` entries under `docs/mockups/src/entries/product/viewer/standalone/agent/`.
-  - The app's list: `packages/app/src/viewer/panels/start-from-list.tsx`.
-  - The rule: `docs/protocol/cloud/viewer-chrome-new-branch.md` ("New Branch").
+  - The drawing of the Start from list at rest, `product/viewer/standalone/agent/new-branch/start-from`, a variant of `docs/mockups/src/entries/product/viewer/standalone/agent/new-branch/index.mockup.tsx`. Its title row is the section title of `listRows` at `docs/mockups/src/screens/product/viewer/agent-new-branch-top.tsx:84-92`.
+  - The inventory row of that drawing, `docs/protocol/cloud/product-mockups-viewer-agent.md:84`, which lists the search and then the rows, with no title row.
+  - The app's list: `packages/app/src/viewer/panels/start-from-list.tsx`. "Start from" is its `aria-label` (`:160`), which `DropdownList` of `@firna/ui` 4.0.0 gives only to the list container (`dist/dropdown/DropdownList.js:91`), so the app draws no visible title.
+  - The rule: `docs/protocol/cloud/viewer-chrome-new-branch.md:59-63`, under "The + And The Dialog".
 - **Reason:** The mismatch is visual only, and the choice decides which side of a drawing and product mismatch is right.
 
 - **Terms:**
   - **Start from list:** the list that the New branch dialog's branch control opens, with a search and the branches from which an agent branch can start.
 - **Background:**
-  - Since 2026-12-04, the drawing of the Start from list at rest draws a "Start from" title row above the search.
-  - `viewer-chrome-new-branch.md` lists the search, then the shown branch, the default branch and the other branches, with no title row.
+  - Since commit `8906201c2` of 2026-12-04, the drawing of the Start from list at rest draws a "Start from" title row. Firna's `DropdownList` draws its search region first (`DropdownList.js:110`), so the title stands under the search, above the branch rows.
+  - `viewer-chrome-new-branch.md` lists the search, then the shown branch, the default branch and the other branches, with no title row. The inventory row of the drawing says the same.
   - The app's list follows the rule and has no title row.
 - **Problem:** The drawing at rest and the app differ by the title row, so the drawing shows a row that the reader never sees.
 - **Impact if no action:** A reader of the drawings expects a title row that the product does not draw, and a later change can copy the wrong side.
@@ -22,7 +23,10 @@
   - **A.** Draw the rows flat, with no title row, as the rule and the app have it. Effort: Small.
   - **B.** Give the app and the rule the drawn title row. Effort: Small.
 - **Left out:** Change nothing, because the mismatch stays. Fewer than three approaches are real, because either side changes.
-- **Wider fix:** None, because one row of one list is involved, and the parity tests already compare the drawn names with the app.
+- **Wider fix:** None, because one row of one list is involved. The parity tests cannot find this row: "Start from" is also the app list's `aria-label` and a declared sentence of the drawing `new-branch/reading/failed` (`docs/mockups/src/_tests_/app-sentences.ts:88-91`), so the drawn title matches a name that the app has. A check that compares the drawn rows with the app's rows would be a test for the class, which needs the user.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/new-branch-name-wait-names-the-branches.md`, weak link: it changes the same drawing file, `agent-new-branch-top.tsx`. Neither waits for the other.
+  - `plans/follow-ups/start-from-press-drops-search-focus.md`, weak link: it changes `start-from-list.tsx`, which B here changes. Neither waits for the other.
 - **Recommendation:** A. The rule and the app agree, and the list's search already says what the list is for.
 - **Action:** decide after merge, because the choice decides which side of a drawing and product mismatch is right.

@@ -7,7 +7,7 @@
   - `packages/app/src/viewer/agent/use-viewer-agent.tsx:153-163` (`onStarted`, which carries the reader's screen with `startedQuery`) and `:256-263` (after a start, the app names the Agent tab and calls `showPanel()` once).
   - `packages/viewer/src/viewer/host_bridge_handle.ts:169-174` (`showPanel` opens the panel's sheet only while an entry shows) and `packages/viewer/src/shell/store_host_routes.ts:38`.
   - `packages/viewer/src/shell/right_panel.tsx:158-166`: the package mounts the host tab's content only in an entry's right panel.
-  - `docs/protocol/cloud/viewer-chrome-new-branch.md:79-83`: after Create, the viewer shows the new branch with the reader's screen, and on a phone the sheet opens on the Agent tab once the new branch shows that screen.
+  - `docs/protocol/cloud/viewer-chrome-new-branch.md:81-85`: after Create, the viewer shows the new branch with the reader's screen, and on a phone the sheet opens on the Agent tab once the new branch shows that screen.
   - `docs/protocol/mokly-shell-design.md:155`, on `origin/main`: the right panel shows beside an entry.
   - `docs/protocol/cloud/viewer-address-state.md:143-148`, on `origin/main`: an unknown entry is the package's not-found view, which the host does not reset.
 - **Reason:** The branch built option E, and the wider fix C rewrites a rule of `mokly-shell-design.md` on `origin/main` and needs drawings first.
@@ -31,7 +31,7 @@
   - **B.** Open the first screen in catalogue order, and show the Agent tab there, or the home for an empty catalogue. It needs a package fallback, it changes the same rule, and it can show an unrelated screen. Effort: Medium.
   - **C.** Show the right panel without an entry while the host tab is current, so the Agent tab and the first session show in every view without an entry. No other host has a host tab, so no shipped output changes, but the text of `mokly-shell-design.md:155` changes, and the drawings come first. Effort: Large.
   - **D.** Carry the reader's screen only when the start branch is the shown branch. Otherwise open the new branch's home, as a start from home does. A start from another branch then loses the screen also when that branch has it, which is the usual case. Effort: Small.
-  - **E.** Keep the app's request to open the Agent tab until the tab's content mounts, then name the tab and call `showPanel()`. The package's not-found view stays until the reader picks a screen. Use the same rule for a start from home, in place of call 2769, and change `viewer-chrome-new-branch.md:83` to "once the new branch shows an entry". Effort: Small.
+  - **E.** Keep the app's request to open the Agent tab until the tab's content mounts, then name the tab and call `showPanel()`. The package's not-found view stays until the reader picks a screen. Use the same rule for a start from home, in place of call 2769, and change `viewer-chrome-new-branch.md:85` to "once the new branch shows an entry". Effort: Small.
 - **Left out:** Drop the screen on every start, because it also drops it when the new catalogue has it. The session in the side panel or the empty state, because it breaks decision 30 C. The shown branch's publication on the new branch's stage, because it breaks decision 180, which keeps the stage on the branch that Claude works on. A `showPanel()` that waits in the package, because E gets the same result with no change to the package.
 - **Wider fix:** C. It shows the session in every view without an entry: a missing screen, a start from home and an empty catalogue.
 - **Previous examples:** None found.

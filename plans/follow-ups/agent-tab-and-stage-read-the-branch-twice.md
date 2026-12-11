@@ -7,7 +7,7 @@
   - `packages/app/src/viewer/use-agent-stage.ts:37`, `:67-72` and `:87`, with `packages/app/src/viewer/agent-branch-watch.ts:18-23`: the stage's read of the shown agent branch, its retry and its poll.
   - `packages/app/src/data/agent-watch.ts` and `packages/app/src/data/agent-follow.ts:84`: the Agent tab's watch, which also reads the branch.
   - `packages/app/src/screens/viewer/viewer-screen.tsx:85` and `:183`: the entry that the stage resolves, and the call of `useViewerAgent`.
-  - `docs/protocol/cloud/agent-sessions-notices.md` ("Reads": the tab's poll of 30 seconds, or 3 seconds without a socket) and `docs/protocol/cloud/viewer-chrome-live-stage.md:26-28` (the stage's poll of 60 seconds while the socket is down or no live screens show).
+  - `docs/protocol/cloud/agent-sessions-notices.md` ("Reads": the tab's poll of 30 seconds, or 3 seconds without a socket) and `docs/protocol/cloud/viewer-chrome-live-stage.md:28-30` (the stage's poll of 60 seconds while the socket is down or no live screens show).
 - **Reason:** One reader needs a choice between two documented poll rules, which needs the user.
 
 - **Terms:**
@@ -30,5 +30,7 @@
 - **Related:**
   - `plans/follow-ups/agent-tab-reads-while-hidden.md`, shared fix: its option A pauses the closed tab's full read, and B here pauses its branch read. One change can do both.
   - `plans/follow-ups/agent-reads-outlive-their-answer.md`, same code: its option B splits `agent-follow.ts`, which C here needs. C lands with that split or after it.
+  - `plans/follow-ups/build-state-return-waits-for-a-running-read.md`, same code: its option E moves the stage's branch poll onto one read-slot helper, and its wider fix here changes that poll. One branch rebases on the other.
+  - `plans/follow-ups/app-reads-have-no-time-limit.md`, weak link: its option A gives the agent watch's read slot in `agent-watch.ts` a time limit. One branch rebases on the other.
 - **Recommendation:** C. One read serves both views, and the user picks one poll rule.
 - **Action:** decide after merge, because C needs a choice between the two documented poll rules, which the user makes.

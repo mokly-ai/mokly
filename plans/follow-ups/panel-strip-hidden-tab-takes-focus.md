@@ -1,0 +1,42 @@
+# A hidden selected tab can take focus
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a new problem that the check of review finding 2983 of round 7 found, with option D of that finding, which `plans/follow-ups/panel-strip-reveal-misses-cases.md` held as its option C until it was split off on 2026-12-11, part 5 of the agents panel work (Milestone 66).
+- **Location:**
+  - `packages/viewer/src/shell/workspace_inspection.tsx:131-142`: after an Escape that ends the highlight while a label has focus, in a tab other than Browse, focus moves to the right panel's selected tab. It goes through `focusAfterHighlight` at `packages/viewer/src/shell/workspace_inspection_runtime.ts:211-214`, which calls `focus({ preventScroll: true })`. In the Browse tab, focus goes to the Highlight components switch (`browse: tab === "browse"` at `packages/viewer/src/shell/workspace.tsx:163`).
+  - `packages/viewer/src/shell/workspace_highlight_overlay.tsx:43-49`: after a press on a focused label that then leaves the page, focus moves to the selected tab with `focus({ preventScroll: true })`. The press also selects Inspect, at `packages/viewer/src/shell/workspace_selection_view.tsx:238`.
+  - `packages/viewer/src/shell/right_panel.tsx:154`: `selectedRef={elements?.panelTab}`, which gives these moves the selected tab's button.
+  - `packages/ui/src/panel-tabs/strip-scroll.ts:57-62` and `:74-80`: the strip reveals the selected tab only at a change of the selected tab and at a change of the strip's width.
+  - `packages/ui/src/panel-tabs/panel-tabs.tsx:133`: the key handler focuses the next tab with a plain `focus()`.
+  - `docs/protocol/mokly-component-explorer.md:202-216`: the two focus moves, by the decisions of 2026-12-08 and 2026-12-09, with no reveal.
+  - `docs/protocol/mokly-component-inspector-design.md:42-55` and `packages/ui/README.md:222-230`: the strip's reveal rules, which name no focus trigger.
+- **Reason:** The recommended option adds a reveal trigger that no page states, and the page's rule that a reader's scroll holds until the next selection will be on `main` after the merge.
+
+- **Terms:**
+  - **Strip:** the row of tab controls at the head of the right panel, drawn by `PanelTabs` in `packages/ui/src/panel-tabs/`. It scrolls sideways when its tabs pass its width, under a 24px fade at each edge past which tabs stand.
+  - **Reveal:** the strip's scroll that shows the selected tab whole, clear of the fade.
+  - **Highlight:** the labels that the viewer draws over the canvas's component instances, in every tab. A label can take keyboard focus. Its switch, Highlight components, shows only in the Browse tab.
+- **Background:**
+  - Today the strip reveals the selected tab when the selection changes and when the panel opens or changes width. The pages also state a reveal after a change of the tabs that moves or cuts a selected tab that showed whole, which `plans/follow-ups/panel-strip-reveal-misses-cases.md` builds.
+  - Between these, the reader's own scroll holds, so the reader can scroll the selected tab out of view.
+  - The viewer moves keyboard focus to the selected tab in two places, and each passes `preventScroll: true`, so the browser does not scroll the strip either.
+  - The strip passes its width only with two or more host tabs. The cloud app adds one Agent tab, which fits, so no shipped host meets the problem.
+- **Problem:** Two paths land focus on a tab under a fade or past the strip's edge, and nothing scrolls it into view. First, the reader scrolls the selected tab out of view in a tab other than Browse, and then ends the highlight with Escape while a label has focus. Second, the reader scrolls Inspect out of view while Inspect is selected, and then presses a focused label that leaves the page. In any other tab, that press selects Inspect, and the new selection reveals it. A read of the code shows both paths. No browser run reproduced them.
+- **Screenshot:** None, because no browser run reproduced the problem.
+- **Impact if no action:** A keyboard reader in a strip with several host tabs can lose sight of the focus after an Escape, until a key press selects a tab.
+- **Root question:** Should a tab that takes keyboard focus while it is hidden come into view, and if so, through which trigger?
+- **Options:**
+  - **A.** Change nothing. The reader's scroll holds until the next selection, as the page says, and the focus stays where the reader cannot see it. Effort: Small.
+  - **B.** The strip reveals each tab that takes focus. One `focus` listener on the tab list reveals the focused tab with the strip's own reveal. Every scripted focus of a tab passes `preventScroll: true`, also the key handler's call at `panel-tabs.tsx:133`, because Chromium scrolls inside `focus()` before it fires `focus`, so a listener cannot stop that scroll. The listener skips a focus that comes from a pointer press, because the pressed tab stands under the pointer. State the focus trigger in the strip's paragraph of `docs/protocol/mokly-component-inspector-design.md` and of `packages/ui/README.md`. Add a browser case to the strip's spec, which starts the viewer harness with host tabs at `tests/browser/viewer_panel_strip.spec.ts:57-62`. Select Inspect, scroll it out of view, turn on Highlight components, focus a label, press Escape, and check that the tab shows whole. The focus moves have their cases at `tests/browser/canvas_clicks_by_tab.spec.ts:106-143`, on a page with no host tabs. Effort: Medium.
+  - **C.** Each viewer focus move asks the strip to reveal first. `PanelTabs` gives a reveal function to the host, and the two viewer moves call it before `focus()`. State the reveal of each focus move in the two focus paragraphs of `docs/protocol/mokly-component-explorer.md:202-216`. A focus that the Tab key gives keeps the browser's own scroll. Effort: Medium.
+- **Left out:** Dropping `preventScroll: true` from the viewer's moves, because Chromium then centres the tab, which scrolls farther than the least distance that the page asks for, and it can also scroll the page.
+- **Wider fix:** B. One trigger serves every scripted and keyboard focus of a tab, so a new focus move of the viewer needs no reveal of its own.
+- **Previous examples:** Inspect once scrolled the page during a reveal, which commit `2b77e612c` of 2026-11-30 fixed with a scroll within its own scroller, `scrollToStartWithin` in `packages/viewer/src/shell/scroll_within.ts`.
+- **Related:**
+  - `plans/follow-ups/panel-strip-reveal-misses-cases.md`, the item that this one split off from, and work that waits. B and C use the reveal that its option B rebuilds, which reads no direction, so take this item after that one or in the same branch.
+  - `plans/follow-ups/panel-strip-arrow-keys.md`, same code. It changes the key handler at `panel-tabs.tsx:121-134`, whose `focus()` call B also changes. With B, the listener also reveals each tab that an arrow key focuses.
+  - `plans/follow-ups/widgets-key-from-stored-tab-stop.md`, same code. Its option A replaces the same key handler with a shared roving tab stop helper. Under B here, that helper must focus with `preventScroll: true`.
+  - `plans/follow-ups/panel-strip-clips-forced-colors-focus.md`, weak link. The strip's fade also fades the focus mark of a tab under it, and B ends that case for each focus move.
+- **Recommendation:** B. It keeps each focused tab in view with one listener and no change to the viewer's focus moves.
+- **Action:** decide after merge, because B adds a reveal trigger at the strip's boundary that no page states, and it changes the rule that a reader's scroll holds until the next selection, which will be on `main`.

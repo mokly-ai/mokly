@@ -22,7 +22,8 @@ The [package README](./README.md) describes the public entry points and usage.
   [shell README](./src/shell/README.md#scope) lists, the tab that the store
   holds, what a click on a frame selects in each tab, and the bodies of the
   tabs; `sheets.tsx` holds the panel's sheet and the dock, and `host_tab.tsx`
-  the host's tab and the tab that a host's `panelTab` names
+  the host's tabs, the tab that a host's `panelTab` names and the warning
+  for a host tab that the panel leaves out
 - [`src/shell/store_panel_tab.ts`](./src/shell/store_panel_tab.ts) — the
   right panel's tab in the store: the reader's choice, the tab that a shell
   rule selects, the tab that a host names, and the reports of each change

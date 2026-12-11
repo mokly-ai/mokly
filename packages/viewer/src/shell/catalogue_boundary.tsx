@@ -18,6 +18,7 @@ import type {
 } from "../host/types.js";
 
 import { HostCleanupMark } from "./host_cleanup.js";
+import { hostTabList, useLeftOutWarnings } from "./host_tab.js";
 
 /** The values that the host code of one viewer threw inside its shell. */
 export interface HostErrors {
@@ -150,13 +151,17 @@ function hostRef(
   };
 }
 
-// An absent slot stays absent: the layout shows the empty state only for one.
+/**
+ * The host's slots for the shell. An absent slot stays absent: the layout
+ * shows the empty state only for one. The host tabs keep the first tab of
+ * each `id` that no shell tab has.
+ */
 function hostSlots(slots: ViewerSlots, errors: HostErrors): ViewerSlots {
   const content = (node: ReactNode) => (
     <HostContent mark={errors.mark}>{node}</HostContent>
   );
   const guarded: ViewerSlots = { ...slots };
-  const { hostTab, sidePanel, stageOverlay } = slots;
+  const { hostTabs, sidePanel, stageOverlay } = slots;
   for (const name of [
     "changesStart",
     "emptyState",
@@ -168,12 +173,12 @@ function hostSlots(slots: ViewerSlots, errors: HostErrors): ViewerSlots {
     "topBarStart",
   ] as const)
     if (slots[name] !== undefined) guarded[name] = content(slots[name]);
-  if (hostTab)
-    guarded.hostTab = {
-      ...hostTab,
-      content: content(hostTab.content),
-      icon: content(hostTab.icon),
-    };
+  if (hostTabs)
+    guarded.hostTabs = hostTabList(hostTabs).kept.map((tab) => ({
+      ...tab,
+      content: content(tab.content),
+      icon: content(tab.icon),
+    }));
   if (sidePanel)
     guarded.sidePanel = { ...sidePanel, content: content(sidePanel.content) };
   if (stageOverlay)
@@ -207,6 +212,7 @@ export function useHostProps(
     () => props.slots && hostSlots(props.slots, errors),
     [props.slots, errors],
   );
+  useLeftOutWarnings(props.slots?.hostTabs);
   const markers = useMemo(
     () => props.markers && hostMarkers(props.markers, errors),
     [props.markers, errors],

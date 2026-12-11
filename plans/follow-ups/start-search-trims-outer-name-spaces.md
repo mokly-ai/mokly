@@ -50,6 +50,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/start-search-retries-a-refused-text.md`: the same code, the reads of the Start from search. C here keeps `trim()` and adds a second read of the entered text. B there keeps the search text and changes only the answer to a refused read, so it must then cover that second read too. Neither item waits for the other.
+  - `plans/follow-ups/start-search-reads-after-a-failed-read.md`, same code: its option B starts no search read while the start branch read stays failed. The second read of the entered text that C here adds must follow that rule too. Neither waits for the other.
   - `plans/follow-ups/app-list-reads-drop-later-pages.md`, the same class: the Start from list shows only the first page of 50 and drops its `nextCursor` in silence (`new-branch-state.ts:115`). The problem here needs that drop. A fix of that class for this list would reach the branch, or say that the list stopped. Neither item waits for the other.
   - `plans/follow-ups/api-byte-limits-read-as-characters.md`, a weak link: D changes the text of the `search` parameter in `crates/mkc-api/src/contract/start_branches.rs`, whose schema option B of that item changes. Neither item waits for the other.
 - **Recommendation:** C. It lists a pasted exact name with an outer nonbreaking space, keeps today's match for a stray one, and changes neither the route nor its rule. D best protects the codebase, because it covers a name that the reader types as it looks.

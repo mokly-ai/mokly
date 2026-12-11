@@ -1,0 +1,38 @@
+# An inset focus glow keeps the outside outline
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix B of review finding 2990 of round 8, part 5 of the agents panel work (Milestone 66), split off `plans/follow-ups/panel-strip-clips-forced-colors-focus.md`.
+- **Location:**
+  - `packages/ui/src/reset/reset.css:41`: the token `--mbk-focus-glow-inset`. At `:71-85`: the forced-colors rule, `outline: 2px solid Highlight` with no offset, so the outline stands outside the control.
+  - The seven stylesheets that draw the inset glow: `packages/ui/src/panel-tabs/panel-tabs.css:90`, `packages/ui/src/agent-session-tabs/agent-session-tabs.css:80`, `packages/ui/src/catalogue-tree/catalogue-tree.css:34` and `:88`, `packages/ui/src/agent-log/agent-log.css:14`, `packages/ui/src/catalogue-navigation/catalogue-navigation.css:81` and `:85`, `packages/ui/src/layers-tree/layers-tree.css:172`, and `packages/ui/src/comparison-evidence/comparison-evidence.css:98`.
+  - Two rules draw the glow in their own way. The catalogue row draws it on its `::before` pill and sets `box-shadow: none` on the row (`catalogue-tree.css:83-89`). The shown filter segment adds `--chrome-shadow-soft` after the glow (`catalogue-navigation.css:84-86`).
+  - The two that also inset their forced-colors outline: `layers-tree.css:175-180` and `comparison-evidence.css:118-122`. The inset rule at `catalogue-navigation.css:289-294` serves the resize handle, not the token's users at `:80-86`.
+  - `packages/ui/src/agent-session-tabs/agent-session-tabs.css:13-23`: the session tab list scrolls with `overflow-x: auto` (`:20`), and its tab rule at `:78-81` draws only the inset glow.
+  - The tests that read the token: `packages/ui/tests/palette.test.ts:121`, and `tests/browser/browse_layout.spec.ts:233`, `:250-252` (the row's `::before` glow) and `:254-257` (the row's forced-colors outline).
+  - `packages/ui/README.md:745-758`: the focus paragraph, which names the token and says that a focus rule sets only the shadow.
+  - `docs/protocol/mokly-shell-design-focus.md:19-20`: in forced colors, focus takes a 2px `Highlight` outline.
+- **Reason:** It reaches seven stylesheets, the palette test and a browser spec outside the strip that found it, and each case needs forced colors.
+
+- **Terms:**
+  - **Forced colors:** a browser mode, such as Windows contrast themes, that draws with system colours and drops box shadows.
+  - **Inset glow:** `--mbk-focus-glow-inset`, the focus shadow that the shell draws inside a control's edge, for a control that its container clips.
+- **Background:** The shell shows focus with a glow, a box shadow in the shell accent. A control whose container clips its edge, such as a tab in a scrolling list, draws the inset glow instead. Forced colors drop every shadow, so the reset gives each focused control a 2px `Highlight` outline outside its edge. That outline is not inset with the glow, so a clipping container can cut it.
+- **Problem:** Five of the seven stylesheets that draw the inset glow keep the outside outline: the panel tabs, the agent session tabs, the catalogue tree, the agent log and the catalogue navigation. A Chromium probe with forced colors showed that the right panel's tab strip hides a lone tab's whole outline. The agent session tabs scroll and clip in the same way, so they probably hide it too. Nobody probed them or the other three.
+- **Screenshot:** None, because only the strip was probed, and its own item describes that probe.
+- **Impact if no action:** A keyboard reader in forced colors can lose the focus in any clipped control, and each new control that takes the inset glow can repeat the defect.
+- **Root question:** How does every control that draws its focus inside its edge also draw its forced-colors outline inside?
+- **Options:**
+  - **A.** Inset the forced-colors outline by 2px in each of the five stylesheets, as the Layers tree does. Each new user of the token must remember the same rule. Effort: Small.
+  - **B.** Give the reset one marker for an inset focus, such as a class, that replaces `--mbk-focus-glow-inset`. For a marked control, the reset draws the inset glow and, in forced colors, the outline at `outline-offset: -2px`. Move the seven stylesheets onto it, and drop their own forced-colors rules. The catalogue row keeps its glow on its `::before` pill, and the shown filter segment keeps `--chrome-shadow-soft` after the glow, so each of the two keeps a rule of its own for the glow. Change the palette test, the browser spec lines above and the README's focus paragraph. Probe each control in forced colors first. Effort: Medium.
+  - **C.** Inset the forced-colors outline in the reset for every control. Every clipped control then shows its outline, but an inline link's outline then covers its glyphs, and the focus page must state the new place. `plans/follow-ups/panel-strip-clips-forced-colors-focus.md` gives it as its option D. Effort: Medium.
+- **Left out:** A check that each rule with the inset glow also insets its forced-colors outline, because it is a test for the class, which needs the user's choice, and B prevents the case with no guard.
+- **Wider fix:** B. A control then takes its inset glow and its inset outline from one marker, so no rule can draw the inset glow without the inset outline.
+- **Previous examples:** The Layers tree got its inset outline in commit `f3dadbacb` of 2026-12-09, and the comparison evidence card in commit `a1c740caa` of 2026-12-04, each by hand.
+- **Related:**
+  - `plans/follow-ups/panel-strip-clips-forced-colors-focus.md`, the item that this one split off from. It fixes the strip alone with its option C: an inset outline and a `Highlight` rule for the selected tab. Neither waits for the other. The change that lands second moves the strip's rule onto the shared marker.
+  - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`, weak link. Its option C also replaces copies in component stylesheets with one shared rule in `packages/ui/src/reset/reset.css`, and it edits `catalogue-tree.css` and `comparison-evidence.css`. Neither item waits for the other.
+  - `plans/follow-ups/hover-fill-covers-selected-state.md`, weak link. Its option B adds a rule beside the focus paragraph of `packages/ui/README.md`, which B here rewrites. Neither item waits for the other.
+- **Recommendation:** B. One shared marker ends the class for every clipped control.
+- **Action:** fix after merge, apply B, because it reaches seven stylesheets and two tests outside the strip, and each case needs forced colors.
+- **Done when:** each control that draws the inset glow shows its whole `Highlight` outline in forced colors, and `docs/protocol/mokly-shell-design-focus.md` loses the part of its status line that links this item. If B lands before the strip's item, the same commit also removes the strip's part of that line, which links `plans/follow-ups/panel-strip-clips-forced-colors-focus.md`, and deletes that item.

@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), review finding 23 of its fifth review round.
 - **Location:**
-  - The search and switcher entries: `packages/app/README.md:272` and `:273`.
+  - The search and switcher entries: `packages/app/README.md:274` and `:275`.
   - The `SwitcherPanel` doc comment at `packages/app/src/viewer/panels/switcher.tsx:99-101`, and the `rowKeyAction` doc comment at `packages/app/src/viewer/panels/active-row.ts:115-117`.
   - The rule: `docs/protocol/cloud/viewer-chrome-switcher.md:20-23`.
   - The desktop popup rule: `packages/desktop/src/navigation.ts:25-26` and `:81-84`, and `docs/protocol/cloud/desktop-app.md:129-134`.
@@ -18,7 +18,7 @@
   - The switcher paragraph of `viewer-chrome-switcher.md` owns the rule and names both hosts at lines 20-23: in a browser, Command or Control with Enter opens the active row in a new tab and keeps the panel open, and in the desktop app it acts as a Command-click on the row's link, under the desktop navigation rule.
   - The desktop shell loads a popup to one of its own addresses in its one window. `setWindowOpenHandler` at `navigation.ts:81-84` passes the popup to `navigationTarget`, which loads a desktop address at `:25-26`, and `desktop-app.md:129-134` states that rule. So in the desktop app the row's address replaces the viewer in the same window, and the switcher closes.
   - The comment in the switcher's `open` at `switcher.tsx:161-164` already names both hosts.
-  - `packages/app/README.md:272` says that Meta or Control with Enter opens the active row in a new tab. `:273` says that it opens the active row's address in a new tab and keeps the panel as it is. Neither names a host.
+  - `packages/app/README.md:274` says that Meta or Control with Enter opens the active row in a new tab. `:275` says that it opens the active row's address in a new tab and keeps the panel as it is. Neither names a host.
   - The `SwitcherPanel` doc comment at `switcher.tsx:99-101` and the `rowKeyAction` doc comment at `active-row.ts:115-117` also promise a new tab, with no host. The `SwitcherPanel` comment adds that the press "leaves the panel as it is" (`switcher.tsx:101`).
   - The `documentation` skill gives each behaviour rule one owning page, and a README holds entry points that link it.
 - **Problem:** Two README entries and two code comments promise a new tab for a modified Enter. The entry at `README.md:273` and the `SwitcherPanel` comment also say that the switcher stays as it is. In the desktop app the press loads the row in the same window, and the switcher closes.

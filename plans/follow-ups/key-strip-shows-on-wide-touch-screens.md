@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707). A finding check of its second review round found this problem inside the change's scope, after the change's last fix round.
-- **Location:** the media rule at `docs/mockups/styles/product/viewer-canvas-keys.css:46-50` and the sheet's header comment at `:8-9`, the comment on `PanelKeyFooter` at `packages/app/src/viewer/panel.tsx:116-122`, the desktop-only strip of the catalogue's `ViewerPanelScreen` at `docs/mockups/src/screens/product/viewer/screen.tsx:272-274`, the strip sentence of the **Panel** paragraph at `docs/protocol/cloud/folio-viewer.md:147-149`, the `PanelKeys` sentence of `packages/app/README.md:266`, and the compact step at `packages/app/src/_tests_/viewer/switcher-keys.spec.ts:227-231`.
+- **Location:** the media rule at `docs/mockups/styles/product/viewer-canvas-keys.css:46-50` and the sheet's header comment at `:8-9`, the comment on `PanelKeyFooter` at `packages/app/src/viewer/panel.tsx:116-122`, the desktop-only strip of the catalogue's `ViewerPanelScreen` at `docs/mockups/src/screens/product/viewer/screen.tsx:272-274`, the strip sentence of the **Panel** paragraph at `docs/protocol/cloud/folio-viewer.md:147-149`, the `PanelKeys` sentence of `packages/app/README.md:268`, and the compact step at `packages/app/src/_tests_/viewer/switcher-keys.spec.ts:227-231`.
 - **Reason:** A finding check found it after the branch's last fix round, and the review rule sends such a finding after the merge unless it is critical, which a Low product bug is not.
 
 - **Terms:**

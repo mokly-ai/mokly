@@ -48,7 +48,7 @@
       `docs/design/specs/canvas/evidence/ignored.tsx:30`.
   - `tests/browser/comparison_page_evidence.spec.ts:189`, a spec that opens a
     page's evidence in the Browse tab.
-  - `packages/ui/README.md:201-211`, the paragraph of `ComparisonEvidence`, and
+  - `packages/ui/README.md:203-213`, the paragraph of `ComparisonEvidence`, and
     `docs/design/design-library/README.md:101-105`, the paragraph that says
     which sheet sets the type of the evidence.
 - **Reason:** The wider fix changes the type and the inset of the viewer's
@@ -124,7 +124,7 @@
       one element would lose to such a rule for each property that both set.
     - The package sheet has no host class for the second class. Use the reset
       class `mbk-reset`, which each package element carries, as
-      `packages/ui/README.md:52` says. An example is
+      `packages/ui/README.md:54` says. An example is
       `.mbk-comparison-evidence > h3.mbk-reset`.
     - Delete them from `changes-panel.css`, and delete their copies from
       `design-canvas-changes.css:90-125`.

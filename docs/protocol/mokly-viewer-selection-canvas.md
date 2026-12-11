@@ -158,15 +158,15 @@ orchestrator on 2026-12-02: the Browse tab and Inspect show the current frames,
 not the chosen compare mode, because only Changes compares, a click in Inspect
 selects in a current frame, and comparison documents have no inspection.
 
-While a [host tab](./mokly-viewer-api.md#host-tab) is the selected tab, the
+While any [host tab](./mokly-viewer-api.md#host-tab) is the selected tab, the
 canvas follows the rules of Inspect where the entry has Inspect, and a click
-on a frame selects as in Inspect while the host tab stays the selected tab.
+on a frame selects as in Inspect while that host tab stays the selected tab.
 Inspect shows that selection when the reader opens it. For an entry without
-Inspect, the canvas follows the rules of the Browse tab. Decision: a click
-selects as in Inspect and keeps the host tab, rather than selecting nothing as
-in Changes, switching to Inspect, or following a rule that the host tab
-chooses, so that the reader keeps the host's panel in view and still selects
-on the canvas.
+Inspect, the canvas follows the rules of the Browse tab. Every host tab of a
+host follows these same rules. Decision: a click selects as in Inspect and
+keeps the host tab, rather than selecting nothing as in Changes, switching to
+Inspect, or following a rule that each host tab chooses, so that the reader
+keeps the host's panel in view and still selects on the canvas.
 
 In every tab:
 

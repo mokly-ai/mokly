@@ -8,7 +8,7 @@
   the written rule says. Pull request #662 merged that branch as commit
   `09dffa72d`, which added this item.
 - **Location:**
-  - The rule: `AGENTS.md:190-193`, `packages/ui/README.md:597-600`,
+  - The rule: `AGENTS.md:190-193`, `packages/ui/README.md:603-606`,
     `packages/frame/README.md:169`, `packages/model/README.md:98`, and
     `packages/mokly/README.md`, which states no rule yet.
   - The lint: `eslint.config.js:20` and `:194-204`,
@@ -42,7 +42,7 @@
     that the other packages keep snake_case. The `mokly/kebab-case-file-names`
     lint checks the rule only for `packages/ui`, at `eslint.config.js:196-204`.
     No lint checks the snake_case part.
-  - `packages/ui/README.md:597-600` repeats the kebab-case rule.
+  - `packages/ui/README.md:603-606` repeats the kebab-case rule.
     `packages/frame/README.md:169` and `packages/model/README.md:98` repeat
     the snake_case rule, "as `AGENTS.md` says for every package except
     `@mokly/ui`". The other package READMEs state no file-name rule.

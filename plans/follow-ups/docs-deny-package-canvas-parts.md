@@ -196,6 +196,7 @@
   - `example-readme-passes-300-lines.md`, which the one mockup catalogue change fixed,:
     its options move the lines `examples/basic/README.md:189-194` that this
     item corrects.
+  - `plans/follow-ups/design-samples-offer-choices-they-lack.md`, a weak link: it cites the same design library page, `docs/protocol/mokly-design-component-library-canvas.md`, for the controls of the strip and the phone dock.
 - **Recommendation:** C, with E for the glyphs. It follows the contract's
   decision, and the shipped components and glyph strokes then serve the
   product and the mockups.

@@ -87,6 +87,7 @@
     forms, and A here keeps it off selected forms. A's element filter also
     keeps the fill off pictures, so one later branch can build both. Neither
     waits for the other.
+  - `plans/follow-ups/focus-glow-inset-keeps-outer-outline.md`: a weak link. Its option B rewrites the focus paragraph of `packages/ui/README.md`, beside which option B here adds a rule. Neither item waits for the other.
 - **Recommendation:** A. It removes the class for each component that uses the
   rule.
 - **Action:** fix after merge, apply A, because it changes three components

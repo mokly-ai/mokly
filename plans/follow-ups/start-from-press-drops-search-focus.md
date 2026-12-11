@@ -7,7 +7,7 @@
   - `packages/app/src/viewer/panels/start-from-list.tsx`: `listEntries` (about line 59), whose Try again row (about lines 66-73) runs the retry, and `StartFromList`, whose search names its active row through `aria-activedescendant`.
   - `packages/app/src/viewer/panels/new-branch-top.tsx:97-102`: `retry`, which reads the start branches again.
   - The installed `@firna/ui` 4.0.0: `dist/dropdown/DropdownList.js:161`, which draws each row as a `Pressable`. `react-native-web`'s `dist/exports/Pressable/index.js:122` gives that row `tabindex="0"`.
-  - `docs/protocol/cloud/viewer-chrome-new-branch.md:70-75`: the search keeps the focus, with Try again as the active row for Enter.
+  - `docs/protocol/cloud/viewer-chrome-new-branch.md:72-77`: the search keeps the focus, with Try again as the active row for Enter.
   - The tests: `packages/app/src/_tests_/viewer/panels/new-branch-top.test.ts`, and the keyboard step of `packages/app/src/_tests_/viewer/new-branch.spec.ts` (about line 188).
 - **Reason:** It needs a failed read of the start branches, which only a network, server or login fault causes, so normal use does not meet it.
 
@@ -16,25 +16,29 @@
   - **Try again:** the list's one row after a failed read of the start branches.
 - **Background:**
   - The search keeps the focus while the list is open. The arrows move the active row, which the search names for screen readers.
-  - Since commit `1cf2b7ee3` of 2026-12-10 (review finding 2744), Try again is a row of the list, so Enter in the search reaches it.
+  - Since commit `1cf2b7ee3` of 2026-12-10, Try again is a row of the list, so Enter in the search reaches it.
 - **Problem:**
   - A pointer press on a row moves the focus onto the row, because the row is a focusable `Pressable` and no code cancels the default of the press.
-  - A press on Try again starts the read, and the list's placeholder row replaces Try again. The focused row goes, so the focus falls to the page body. A DOM probe of review round 5 showed it.
+  - A press on Try again starts the read, and the list's placeholder row replaces Try again. The focused row goes, so the focus falls to the page body. A DOM probe showed it: with a failed read of the start branches, it opened the list, focused the Try again row and clicked it, as a pointer press does, and then found `document.activeElement` on the page body. The keyboard step of `new-branch.spec.ts` presses Enter in the search, so it misses this path.
   - With the focus on the body, the reader must press the search before typing. Tab then enters the dialog while the list stays open, and the list takes Enter and the arrows.
-  - A press on the list's cause line or on its placeholder row also drops the focus to the body. The check of 2861 found it outside the diff.
+  - A press on the list's cause line or on its placeholder row also drops the focus to the body. Neither the cause, in the list's header region (`start-from-list.tsx:168`), nor the placeholder row (`:190-194`) can take the focus, and no code cancels the default of a press on them, so the press blurs the search.
 - **Screenshot:** In New branch after a press on Try again, the box marks the search field without its focus ring, above the placeholder row.
 - **Impact if no action:** After a failed read, a reader who uses a pointer loses the search's focus, and the open list can take keys that the dialog's controls need.
 - **Root question:** How does the search of the open Start from list keep the focus through each press inside the list?
 - **Options:**
   - **A.** Focus the search through its input reference before the retry starts. Add a pointer step. Effort: Small.
-  - **B.** Give Firna's input-backed lists an option that keeps the focus on their input when a row is pressed, and use it here. It needs a Firna release and a move of the four `@firna/ui` pins. Effort: Medium.
+  - **B.** Give Firna's input-backed lists an option that keeps the focus on their input when a row is pressed, and use it here. It needs a Firna release and a move of the four `@firna/ui` pins: `package.json:71`, `packages/app/package.json:21`, `apps/mockups/package.json:25` and `packages/tokens/package.json:29`. Effort: Medium.
   - **C.** The open list never takes the focus from its search. `StartFromList` cancels the default of each `mousedown` inside the list, but not on the search field, so a press still runs its row. The retry also focuses the search, as A does, for a focus that assistive technology moves onto a row. Add a pointer step beside the keyboard step of `new-branch.spec.ts`, which also checks that the rows still scroll. Effort: Small.
   - **D.** A focus fallback in the cloud panel: when the focus falls to the page body while the panel shows, the panel focuses the target that its body names. It needs a new rule for each cloud panel and a protocol line, and the search still loses the focus for a moment. Effort: Medium.
 - **Left out:** Moving Try again out of the options, because Enter from the search must reach it. Keeping the Try again node through the read, because the node still goes when the read answers.
-- **Wider fix:** C. It stops the class in the only Firna list with a search in the app, and it needs no release.
+- **Wider fix:** C. It stops the class in the one Firna list with a search in the app that stays open after a press on a row, and it needs no release. The two other searchable lists, the `DropdownSelector`s at `packages/app/src/screens/account/repository-field.tsx:112` and `packages/app/src/screens/account/connect-screen.tsx:152`, close on a pick (`setOpen(false)` in `DropdownSelector.js` of `@firna/ui` 4.0.0), so a press on a row there ends the search anyway. B covers them too, in Firna.
 - **Previous examples:** Commit `3e09c6150` gave the viewer its focus back after another Try again control went.
 - **Related:**
-  - `plans/follow-ups/new-branch-control-loses-focus-after-wait.md`, same code: the branch control of the same row loses its element during a search after a failed read (review finding 2862). Apply both in one change, and test both in one browser step: a press on Try again, typed text, then Escape.
+  - `plans/follow-ups/new-branch-control-loses-focus-after-wait.md`, same code: the branch control of the same row loses its element during a search after a failed read. Apply both in one change, and test both in one browser step: a press on Try again, typed text, then Escape.
   - `plans/follow-ups/firna-popups-outside-the-modal-trap.md`, shared wider fix: B waits for the Firna release that its option C asks for.
+  - `plans/follow-ups/new-branch-name-wait-names-the-branches.md`, weak link: it changes `start-from-list.tsx`, the file of `BranchesWait`. Neither waits for the other.
+  - `plans/follow-ups/start-search-reads-after-a-failed-read.md`, weak link: it changes the same failed-read state of the list, in `new-branch-state.ts`. Neither waits for the other.
+  - `plans/follow-ups/start-from-drawing-has-a-title-row.md`, weak link: its option B changes `start-from-list.tsx`, which C here changes. Neither waits for the other.
 - **Recommendation:** C. No press of the list moves the focus, and it needs no Firna release.
 - **Action:** fix after merge, apply C, because a Medium product bug with the likelihood Rare can wait.
+- **Done when:** The status lines of `docs/protocol/cloud/viewer-chrome-new-branch.md` and `packages/app/README.md` no longer name a press in the Start from list that drops the search's focus.

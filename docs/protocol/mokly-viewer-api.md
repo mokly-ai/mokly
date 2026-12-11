@@ -1,11 +1,12 @@
 # Embeddable Viewer API
 
+Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which [the follow-up item for the Changes request](../../plans/follow-ups/panel-tab-changes-request-shows-browse.md) fixes. A press on a catalogue link that a host tab's content draws through a portal still opens the entry in the viewer, which [the follow-up item for portal links](../../plans/follow-ups/host-portal-links-open-entries.md) fixes.
+
 These declarations define the props, event payloads, and imperative handle of
-the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
+the [embeddable viewer contract](./mokly-viewer.md), which defines their
 behavior and delivery rules. The [host tab](#host-tab) section below defines
-the host tab of the right panel, and [show the panel](#show-the-panel) defines
-how a host opens the panel's sheet. The [live source contract](./mokly-viewer-live.md)
-defines `live` and `serveLiveSource`.
+the host's tabs of the right panel, [show the panel](#show-the-panel) how a host
+opens the panel's sheet, and the [live source contract](./mokly-viewer-live.md) `live` and `serveLiveSource`.
 
 ```ts
 import type { CSSProperties, JSX, ReactNode, Ref } from "react";
@@ -91,7 +92,7 @@ declare function serveLiveSource(options: {
   origin: string | URL;
 }): ViewerLiveSource;
 type ViewerTheme = "auto" | "light" | "dark";
-/** "browse", "inspect", "changes", or the `id` of the host tab. */
+/** "browse", "inspect", "changes", or the `id` of a host tab. */
 type ViewerPanelTab = string;
 interface ViewerHostTab {
   id: string;
@@ -109,7 +110,7 @@ interface ViewerSlots {
   railEnd?: ReactNode;
   changesStart?: ReactNode;
   statusEnd?: ReactNode;
-  hostTab?: ViewerHostTab;
+  hostTabs?: readonly ViewerHostTab[];
   sidePanel?: { content: ReactNode; width: CSSProperties["width"] };
   stageOverlay?: { content: ReactNode; pointerEvents: "none" | "auto" };
   emptyState?: ReactNode;
@@ -176,35 +177,37 @@ define `transport`.
 
 ## Host Tab
 
-`slots.hostTab` adds one host tab to the right panel. Without it, the panel
-has no host tab.
+`slots.hostTabs` adds the host's own tabs to the right panel, each a host tab.
+Without it, or with an empty list, the panel has no host tab.
 
-- The strip lists the host tab last, after Browse, Inspect and Changes, with its
-  `label`. The tab follows the keys and the look of the strip that the
-  [inspector design](./mokly-component-inspector-design.md) defines.
-- The tab's body holds `content` as a host slot. As in every slot, the shell
-  never reaches into its DOM or event handlers, and the package's rules do not
-  style it, so the content keeps the host's own look and focus marks.
-- While the host tab is the current tab, the right panel is `width` CSS pixels
-  wide. Below the 73.75rem
-  [panel step](./mokly-shell-device-chrome.md#responsive-behavior), it narrows
-  by 28px, as it does for the other tabs. The
-  [stage](./mokly-shell-canvas-stage.md#canvas) keeps clear of the panel at
-  these widths. When `width` is absent or is not a finite positive number, the
-  host tab does not change the panel's width. In the
-  [compact layout](./mokly-shell-device-chrome.md#compact-layout), `width`
-  does not apply: the host tab does not change the width of the panel's
-  sheet.
-- In the compact layout, the panel's sheet holds the host tab too. While the
-  host tab is the current tab, the dock's control for the current tab draws
-  `icon` and `label`, and it opens the sheet on the host tab.
+- The strip lists the host tabs after Browse, Inspect and Changes, in the
+  list's order, each with its `label`, and with the keys, the look and the
+  overflow of the [inspector design](./mokly-component-inspector-design.md#right-panel)'s strip.
+- Each `id` names one tab, and the viewer refuses no list. A host tab whose
+  `id` is `browse`, `inspect`, `changes` or an earlier host tab's is left out,
+  with one browser console warning for each such `id`, in every build:
+  `Mokly viewer: the host tab "{id}" is left out, because an earlier tab of the right panel has this id.`
+  Decision: left out with a warning, not refused, so a host's mistake never
+  stops the viewer and `panelTab` names one tab.
+- Each tab's body holds its `content` as a host slot. As in every slot, the
+  shell never reaches into its DOM or event handlers, and the package's rules
+  do not style it, so the content keeps the host's own look and focus marks.
+- While a host tab is current, the right panel is that tab's `width` CSS
+  pixels wide, 28px narrower below the 73.75rem
+  [panel step](./mokly-shell-device-chrome.md#responsive-behavior), as for the
+  other tabs, and the [stage](./mokly-shell-canvas-stage.md#canvas) keeps
+  clear of it. A tab whose `width` is absent or not a finite positive number
+  keeps the panel's width. No `width` changes the panel's sheet in the
+  [compact layout](./mokly-shell-device-chrome.md#compact-layout).
+- In the compact layout, the panel's sheet holds the host tabs too. While a
+  host tab is current, the dock's control for the current tab draws that
+  tab's `icon` and `label`, and it opens the sheet on that tab.
 - `sheetHeight`, `compact` or `expanded`, is the height of the panel's sheet
-  in the compact layout while the host tab is current. The sheet takes it when it opens on the host
-  tab, when the host tab becomes current in the open sheet, and when the
-  value changes while the sheet shows the host tab. Between these, the
-  reader's drag or press on the grabber holds. The other tabs keep the
-  sheet's height. When `sheetHeight` is absent, the host tab does not change
-  the sheet's height, and the sheet opens at its compact height.
+  while its tab is current. The sheet takes it when it opens on the tab, when
+  the tab becomes current in the open sheet, also from another host tab, and
+  when the value changes while the sheet shows the tab. Between these, the
+  reader's drag or press on the grabber holds. A tab without `sheetHeight`
+  keeps the sheet's height, and the sheet opens on it at its compact height.
 - `panelTab` names the current tab. A host that gives `panelTab` also gives
   `onPanelTabChange`, and it controls the tab: a choice of the reader in the
   strip, the sheet or the dock emits `onPanelTabChange` with the chosen tab,
@@ -212,18 +215,17 @@ has no host tab.
   the viewer keeps the tab and emits `onPanelTabChange` at each change. A
   value that names no tab of the panel shows Inspect, or the Browse tab for
   an entry without Inspect.
-- The host tab stays current through in-shell navigation, because every
-  destination has it.
-- While the host tab is current, a click on a frame follows the
-  [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
+- A host tab stays current through in-shell navigation, because every
+  destination has it. While any host tab is current, a click on a frame
+  follows the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
 
-Decision: a host tab in the right panel, beside `sidePanel`, so that a host
-panel can share the right panel and leave the canvas its room. The host
-selects the tab through `panelTab`, so that a control of the host can open
-the panel on it. As for `sidePanel`, the host chooses the panel's width for
-its tab, not the viewer through a fixed wider panel or a named size. One
-number keeps the host tab the same amount wider than Inspect on each side of
-the step.
+Decision 2800 A, by Cal on 2026-12-10: a host names any tab through
+`panelTab` and adds more than one tab of its own, not `panelTab` for one host
+tab alone, nor no prop for the tab, so a host's control opens any tab. Host
+tabs share the right panel, beside `sidePanel`, so the canvas keeps its room.
+The host sets each tab's width, not the viewer through a fixed wider panel or
+a named size, and one number keeps a tab the same amount wider than Inspect
+on each side of the step.
 
 Decision: the sheet follows a change of `sheetHeight` down as well as up, not
 only up, so that the stage shows again once the host's content no longer
@@ -237,9 +239,8 @@ panel's sheet stays closed until the reader opens it.
 - In the compact layout, while an entry shows, the call opens the panel's
   sheet. When the catalogue's sheet is open, the panel's sheet takes its
   place, because one sheet opens at a time.
-- The sheet opens at its compact height, or at the host tab's `sheetHeight`
-  while the host tab is current. A panel sheet that is open already keeps
-  its height.
+- The sheet opens at its compact height, or at the current host tab's
+  `sheetHeight`. A panel sheet that is open already keeps its height.
 - In the full layout the panel shows already, and with no entry there is no
   panel, so the call does nothing.
 

@@ -17,20 +17,20 @@ Each row defines parent `design/library/{group}/{slug}` and its variant entries
 under the same rules as the
 [library inventory](./mokly-design-component-library.md#components-and-saved-examples).
 
-| Group / slug              | Variant names                                                                        |
-| ------------------------- | ------------------------------------------------------------------------------------ |
-| canvas / canvas-frame     | `desktop-light`, `mobile-dark`, `dimmed`, `component`, `document`, `swipe`, `before` |
-| canvas / zoom-pill        | `fitted`, `zoomed`, `fit`                                                            |
-| canvas / selection        | `action`, `toolbar`, `small`, `frame`                                                |
-| canvas / pointer          | `mouse`, `touch`                                                                     |
-| canvas / swipe-divider    | `centred`, `moved`                                                                   |
-| panels / floating-panel   | `catalogue`, `panel`, `sheet`                                                        |
-| panels / panel-tabs       | `changed`, `unchanged`, `document`                                                   |
-| panels / phone-dock       | `browse`, `inspect`, `home`                                                          |
-| panels / change-stepper   | `first`, `second`                                                                    |
-| panels / compare-modes    | `current`, `side-by-side`, `swipe`, `added`                                          |
-| inspector / frames-filter | `screen`, `component`, `light-only`, `dark-hidden`                                   |
-| inspector / box-model     | `action`, `toolbar`                                                                  |
+| Group / slug              | Variant names                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| canvas / canvas-frame     | `desktop-light`, `mobile-dark`, `dimmed`, `component`, `document`, `swipe`, `before`                         |
+| canvas / zoom-pill        | `fitted`, `zoomed`, `fit`                                                                                    |
+| canvas / selection        | `action`, `toolbar`, `small`, `frame`                                                                        |
+| canvas / pointer          | `mouse`, `touch`                                                                                             |
+| canvas / swipe-divider    | `centred`, `moved`                                                                                           |
+| panels / floating-panel   | `catalogue`, `panel`, `sheet`                                                                                |
+| panels / panel-tabs       | `changed`, `unchanged`, `document`, `host-tabs`, `host-tabs-narrow`, `host-tabs-sheet`, `host-tabs-overflow` |
+| panels / phone-dock       | `browse`, `inspect`, `host`, `home`                                                                          |
+| panels / change-stepper   | `first`, `second`                                                                                            |
+| panels / compare-modes    | `current`, `side-by-side`, `swipe`, `added`                                                                  |
+| inspector / frames-filter | `screen`, `component`, `light-only`, `dark-hidden`                                                           |
+| inspector / box-model     | `action`, `toolbar`                                                                                          |
 
 The samples render light only, in the Canvas palette of `@mokly/ui`, as the
 root of a Canvas artboard declares it. A static sample runs no script, so each
@@ -85,15 +85,22 @@ its switch are native controls that work in place.
    destination. Slots: `head`, `children` and `foot`. Controls: label, side and
    sheet. The sheet adds a grabber and a close control named `Close` and the
    label in lower case.
-7. **Panel tabs:** one to three tabs, `browse`, `inspect` and `changes`, each
-   with a label and an optional destination, and the selected tab. Control:
-   selected tab. The selected tab draws a rule under its label, and every
-   label keeps the width of its bold form.
-8. **Phone dock:** optional current tab `browse/inspect/changes`, optional
-   zoom, and the Catalogue, tab and Fit destinations. Control: current tab.
-   The tab's control draws the tab's glyph and name, and the glyph of the
-   Browse tab is an open eye. Without a tab the dock holds Catalogue alone.
-   Without a zoom it holds no Fit, as while the canvas holds no section.
+7. **Panel tabs:** one to eight tabs, `browse`, `inspect`, `changes` and a
+   host's tabs after them, each with an id, a label and an optional
+   destination, the selected tab's id, and an optional size step
+   `wide/narrow/sheet`: the floating panel, the panel below the 73.75rem
+   step, or a 390px phone's panel sheet. Controls: selected tab and size step.
+   The selected tab draws a rule under its label, and every label keeps the
+   width of its bold form. Tabs that pass the strip's width scroll sideways,
+   an edge past which tabs stand fades out, and the strip opens scrolled to
+   show the selected tab whole.
+8. **Phone dock:** optional current tab `browse/inspect/changes/host`, a host
+   tab's label, optional zoom, and the Catalogue, tab and Fit destinations.
+   Slot: `hostIcon`, the host tab's icon. Control: current tab. The tab's
+   control draws the tab's glyph and name, or the host tab's icon and label,
+   and the glyph of the Browse tab is an open eye. Without a tab the dock
+   holds Catalogue alone. Without a zoom it holds no Fit, as while the canvas
+   holds no section.
 9. **Change stepper:** the shown change's position and the total of changes,
    from 1 to 999, and optional Previous change and Next change destinations.
    Controls: position and total. The first change's Previous change and the

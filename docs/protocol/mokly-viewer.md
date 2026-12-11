@@ -1,6 +1,6 @@
 # Embeddable Mokly Viewer
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix.
+Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. A press on a catalogue link that slot content draws through a portal still opens the entry in the viewer, which [the follow-up item for portal links](../../plans/follow-ups/host-portal-links-open-entries.md) fixes. A viewer mounted inside another viewer's slot still takes the outer viewer's right panel width while it shows no host tab, which [the follow-up item for a nested viewer](../../plans/follow-ups/nested-viewer-inherits-panel-width.md) fixes.
 
 ## Package And Props
 
@@ -158,8 +158,8 @@ panel, after the change stepper and before Compared, as the [Changes
 tab](./mokly-changes-controls.md#changes-tab) defines. `statusEnd` adds host
 content after the change status in the head that names the shown entry: the
 section's head on a wide canvas, and the entry bar of the compact layout.
-`hostTab` adds a [host
-tab](./mokly-viewer-api.md#host-tab) to the right panel. `sidePanel` adds a
+`hostTabs` adds the host's own [host
+tabs](./mokly-viewer-api.md#host-tab) to the right panel. `sidePanel` adds a
 host-owned panel beside the stage with host-specified width; the host owns its
 responsive content and accessible controls. `stageOverlay` covers only the
 stage; the host explicitly chooses pointer events, using `none` for passive

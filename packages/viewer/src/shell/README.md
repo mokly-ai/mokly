@@ -301,11 +301,13 @@ the `changesStart` content to the right panel through the provider of
 content to the head that names the entry through the provider of
 `status_end.tsx`: the section's head of `canvas_stage.tsx` places it on a wide
 canvas, and the entry bar of `entry_bar.tsx` in the compact layout, so one
-head holds it at a time. It gives the host's tab
+head holds it at a time. It gives the host's tabs
 to the right panel and the dock through the provider of `host_tab.tsx`, and
-the right panel places the tab's content. While the host tab is current, it
-gives the tab's width to the layout's root; the standalone shell has
-no slots. `right_panel.tsx` renders
+the right panel places each tab's content. While a host tab is current, it
+gives that tab's width to the layout's root; the standalone shell has
+no slots. `useHostProps` of `catalogue_boundary.tsx` keeps the first host tab
+of each `id` that no shell tab has, and `useLeftOutWarnings` of
+`host_tab.tsx` writes the console warning for each `id` that it leaves out. `right_panel.tsx` renders
 the right panel with `@mokly/ui/floating-panel`, and `sheets.tsx` the compact
 layout's dock with `@mokly/ui/canvas-dock`, and the catalogue's sheet state
 that both roots pass to their layout, and the views render the compact layout's entry bar
@@ -528,19 +530,21 @@ page load selects the Browse tab, and a route that names an instance selects
 Inspect, on the first route and on each navigation. Any other navigation
 keeps the selected tab, and an entry without it shows the Browse tab. The
 panel records the tab that it shows in the store, and the dock names that
-tab. The host tab's body is the `hostTab`
-container of `PanelHostTabBody`, which the shell registers as a host slot,
-and the dock names the host tab by its icon and label while it is current.
-While it is current, `hostTabWidth` of `host_tab.tsx` gives the layout the
-tab's `width`, where it is a positive finite number. The right panel takes
-it, 28px less below the panel step, and the canvas's end inset follows the
-panel. The host tab follows Inspect's canvas rules where the entry has
-Inspect, through `tabCanvasMode` of `canvas_modes.ts`, so the panel asks the
-frames for their elements and their Inspect state while it shows.
-While the panel's sheet shows the host tab, `usePanelSheet` of `sheets.tsx`
-gives the sheet the tab's `sheetHeight` each time that height starts to apply
-or changes, and the reader's drag and a sheet pan's lowering hold between
-these. The handle's `showPanel` of `viewer/host_bridge_handle.ts` opens the
+tab. The panel's tab is a shell tab's name or a host tab's `id`, which the
+host hears as it is. Each host tab's body is a `hostTab`
+container of `PanelHostTabBody`, which the shell registers as a host slot by
+the tab's `id`, and the dock names the current host tab by its icon and
+label. While a host tab is current, `hostTabWidth` of `host_tab.tsx` gives
+the layout that tab's `width`, where it is a positive finite number. The
+right panel takes it, 28px less below the panel step, and the canvas's end
+inset follows the panel. Each host tab follows Inspect's canvas rules where
+the entry has Inspect, through `tabCanvasMode` of `canvas_modes.ts`, so the
+panel asks the frames for their elements and their Inspect state while it
+shows. While the panel's sheet shows a host tab, `usePanelSheet` of
+`sheets.tsx` gives the sheet that tab's `sheetHeight` each time that height
+starts to apply or changes, and each time that tab becomes current, also
+from another host tab, and the reader's drag and a sheet pan's lowering hold
+between these. The handle's `showPanel` of `viewer/host_bridge_handle.ts` opens the
 panel's sheet in the compact layout, which `inCompactLayout` of
 `canvas_layout.ts` reads, while an entry shows.
 The store keeps the tab with `store_panel_tab.ts`: a host that passes

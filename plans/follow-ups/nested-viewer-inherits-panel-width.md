@@ -12,9 +12,9 @@
     `packages/ui/src/embedded-layout/embedded-layout.tsx:195` and
     `packages/ui/src/shell-layout/shell-layout.tsx:202`, which never gives a
     panel width.
-  - `packages/viewer/src/shell/host_tab.tsx:62-73`, `hostTabWidth`, and
-    `packages/viewer/src/shell/embedded_viewer.tsx:76`, which give the width
-    only while the host tab is current.
+  - `packages/viewer/src/shell/host_tab.tsx:110-124`, `hostTabWidth`, and
+    `packages/viewer/src/shell/embedded_viewer.tsx:82`, which give the width
+    only while a host tab is current.
   - `packages/ui/src/floating-panel/floating-panel.css:66` and `:104`, and
     `packages/ui/src/shell-layout/shell-layout.css:107` and `:124`, which
     read `var(--mbk-panel-width, 312px)` on both sides of the panel step.
@@ -24,8 +24,8 @@
 - **Terms:**
   - **Viewer root:** the outer element of one `@mokly/viewer` instance, the
     element with `data-mokly-shell`.
-  - **Host tab:** the one tab that an embedding app adds to the right panel
-    through `slots.hostTab`. Its optional `width` sets the right panel's
+  - **Host tab:** a tab that an embedding app adds to the right panel
+    through `slots.hostTabs`. Its optional `width` sets the right panel's
     width while the tab is current.
   - **`--mbk-panel-width`:** the CSS custom property that carries a viewer
     root's right panel width to its floating right panel and to the
@@ -33,8 +33,8 @@
   - **Panel step:** the 73.75rem media query, below which the right panel
     is 28px narrower.
 - **Background:**
-  - `docs/protocol/mokly-viewer.md` says that several viewers can mount in
-    one document with independent state. The `content` of a slot, such as
+  - `docs/protocol/mokly-viewer.md:219-220` says that several viewers can
+    mount in one document with independent state. The `content` of a slot, such as
     `sidePanel.content`, is any React node, so an app can mount a second
     viewer in it.
   - A root sets `--mbk-panel-width` only while its host tab is current.
@@ -62,8 +62,8 @@
     Both callers use the helper, so a nested root never reads an outer
     width, and the type makes a width that a later change adds get the same
     reset. Change the viewer test expectations of an empty
-    `--mbk-panel-width`, at `packages/viewer/tests/host_tab.test.tsx:145` and
-    `:168`, which read it through `panelWidth` in `host_tab_fixture.tsx`, to
+    `--mbk-panel-width`, in `packages/viewer/tests/host_tab.test.tsx` and
+    `host_tabs.test.tsx`, which read it through `panelWidth` in `host_tab_fixture.tsx`, to
     `initial`. Add a harness option to `packages/viewer/tests/browser_entry.tsx`
     that mounts a second viewer in the first viewer's side panel, and a case
     in `tests/browser/viewer_host_tab.spec.ts` that measures the inner panel.
@@ -93,3 +93,6 @@
 - **Recommendation:** D. It stops the leak for each width at Small effort.
 - **Action:** fix after merge, apply D, because only a nested viewer meets
   it and the fix costs the same later.
+- **Done when:** a viewer inside another keeps its own panel widths, and
+  `docs/protocol/mokly-viewer.md` loses the part of its status line that
+  links this item.
