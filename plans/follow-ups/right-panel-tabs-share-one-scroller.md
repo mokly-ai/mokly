@@ -10,7 +10,7 @@
   - `packages/ui/src/panel-tabs/panel-tabs.tsx:161-185`, `PanelTabBody`, the element that holds one tab's content.
   - `docs/mockups/src/screens/product/viewer/published-panel.tsx`, the cloud mockup of the published viewer, which composes `FloatingPanel` with `scroll` and `PanelTabBody`, so option B changes it too.
   - `packages/viewer/src/shell/workspace_inspect.tsx`, where `WorkspaceInspect` scrolls its Selection section to its top on each reveal request, with `scrollToStartWithin` of `packages/viewer/src/shell/scroll_within.ts`, which now finds the details region as the nearest scroller.
-  - `docs/protocol/mokly-component-inspector-design.md:117-118`, the rule that a new selection scrolls the details to Selection.
+  - `docs/protocol/mokly-component-inspector-design.md:122-123`, the rule that a new selection scrolls the details to Selection.
 - **Reason:** The fix changes the scroll model of `FloatingPanel` and of the phone sheet, which the tabs Browse and Changes share.
 
 - **Terms:**
@@ -46,5 +46,6 @@
   - [scroll-thumb-theme-role.md](./scroll-thumb-theme-role.md): B adds a scroll region for each tab body. Such a region keeps the browser's own scrollbar, which the palette's control rule leaves out, or draws its thumb in its own colour, which must then meet that rule.
   - [docs-deny-package-canvas-parts.md](./docs-deny-package-canvas-parts.md): a weak link. Its option C makes the mockups' floating panel render the package `FloatingPanel`, so the scroll model of B reaches the mockups.
   - [mockups-inspect-split-own-markup.md](./mockups-inspect-split-own-markup.md): the mockups' own copy of the split, which must follow the change of B. Neither item waits for the other.
+  - `plans/follow-ups/right-panel-comment-opens-twice.md`: a weak link, the same file, `right_panel.tsx`, whose doubled first comment a change here can remove.
 - **Recommendation:** B. Each tab gets its own offset, and no hidden tab can move the one that shows.
 - **Action:** fix after merge, apply B, because the fix changes the scroll model of `FloatingPanel` and of the phone sheet.

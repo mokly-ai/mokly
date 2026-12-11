@@ -1,5 +1,7 @@
 # Viewer Chrome: Live Stage
 
+Status: When the tab shows again while a read of the build state runs, the app does not read the build state again before the next 10-second read. A read that never answers stops all later reads. [The follow-up item for the build state's reads](../../../plans/follow-ups/build-state-return-waits-for-a-running-read.md) decides how the next read starts in both cases.
+
 This is the live stage sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage): what
 the stage and the publication pill show on an agent branch.

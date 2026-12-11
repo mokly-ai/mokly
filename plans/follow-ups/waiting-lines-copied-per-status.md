@@ -8,7 +8,7 @@
   - `packages/ui/src/props-panel/props-panel.tsx:164-171` (the waiting line of `PropsStatus`).
   - `packages/ui/src/usage-list/usage-list.tsx:145-152` (the waiting line of `UsageStatus`).
   - `packages/ui/tests/inspect-panel.test.tsx:79`, the package test "when the text arrives after Loading description…, the description is a new element that takes the content ref".
-  - `packages/ui/README.md:370-374`, which lists the states that a host focuses after Try again.
+  - `packages/ui/README.md:376-380`, which lists the states that a host focuses after Try again.
 - **Reason:** The wider fix edits `props-panel.tsx` and `usage-list.tsx`, which the branch that found the problem does not change.
 
 - **Source:** Review.

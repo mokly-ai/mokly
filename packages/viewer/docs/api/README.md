@@ -1,5 +1,7 @@
 # API reference
 
+Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which [the follow-up item for the Changes request](../../../../plans/follow-ups/panel-tab-changes-request-shows-browse.md) fixes.
+
 This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the props, the handle methods, and the package entry points.
 
 ## `<MoklyViewer>`

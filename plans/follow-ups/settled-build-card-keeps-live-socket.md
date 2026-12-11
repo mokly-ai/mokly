@@ -45,5 +45,6 @@
   - `plans/follow-ups/restarted-build-card-mixes-run-output.md`: the same code, only when the user chooses its option E. That option changes the order of the reads in `poll` of `followBuild`, and option C here makes the same follower report whether it follows. Its recommended option D changes no viewer code.
   - `plans/follow-ups/notice-readers-lack-socket-down-reads.md`: the same build card timer and subscription. Its option B moves the socket-down read of the build card into the live client. Do them in one change, or in order. Neither answer depends on the other.
   - `plans/follow-ups/app-reads-have-no-time-limit.md`, same file: it gives the build card poll's read slot and the build follower's `busy` flag a time limit. One branch rebases on the other.
+  - `plans/follow-ups/build-state-return-waits-for-a-running-read.md`, same code: its option E moves the build card's poll slot in `build-poll.ts` onto one read-slot helper. One branch rebases on the other.
 - **Recommendation:** C. It ends the socket, the rechecks and the timer that reads nothing in one place, so that the card keeps no part of its follow after its build settles.
 - **Action:** fix after merge, apply C, because the code is on `main`, outside the diff of the branch that found it.

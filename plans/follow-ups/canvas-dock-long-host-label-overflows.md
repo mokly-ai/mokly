@@ -1,0 +1,36 @@
+# A long host label pushes the dock off a phone
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a problem outside the scope that the check of review finding 2991 of round 8 found, part 5 of the agents panel work (Milestone 66). The first half of the milestone also named it as an open question. The dock drew the host tab's `icon` and `label` before this branch, since commit `1e1a6057a` of 2026-12-03 on the base branch.
+- **Location:**
+  - `packages/ui/src/canvas-dock/canvas-dock.css:41-45`: `.mbk-dock-control` is `flex: none`, so no dock control shrinks; `:15`: the dock's `max-width: calc(100% - 16px)`, with `left: 50%` and `translateX(-50%)`, so the dock's surface stays centred within the canvas.
+  - `packages/ui/src/canvas-dock/canvas-dock.tsx:144-158`: the tab control draws the glyph and then the label as a bare text node, so the label has no element of its own for an ellipsis.
+  - `packages/viewer/src/host/types.ts:90-99`: `ViewerHostTab`, whose `label` is a free string and whose `icon` is any React node, also `null`.
+  - `docs/protocol/mokly-shell-device-chrome.md:151-161`, section "Compact Layout": the dock floats at the bottom centre of the canvas with 44px targets, and holds Catalogue, the selected tab and Fit, so that it fits a narrow phone.
+  - `docs/protocol/mokly-viewer-api.md`, section "Host Tab": in the compact layout, the dock's control for the current tab draws that tab's `icon` and `label`.
+  - Model: `packages/ui/src/entry-bar/entry-bar.css:38-42`, the entry bar's title, which ends in an ellipsis.
+- **Reason:** It needs a host tab label much longer than a word, and the cloud app's one label, "Agent" (`packages/app/src/viewer/agent/copy.ts:24`), fits.
+
+- **Terms:**
+  - **Dock:** the floating group of controls at the bottom of the phone's canvas: Catalogue, the selected tab and Fit.
+  - **Host tab:** a tab that the app that embeds `@mokly/viewer` adds to the right panel, an entry of `slots.hostTabs` with an `id`, a `label` and an `icon`.
+  - **Fit:** the dock's control that sizes the previews to the canvas.
+- **Background:** On a phone, the viewer shows its panels as sheets and floats the dock at the bottom of the canvas. A design call of 2026-12-11 made the dock name the selected tab alone, not each host tab, so that three 44px targets fit the narrowest phone; for a host tab, the dock's tab control draws the tab's `icon` and `label`. A host's label is free text of any length.
+- **Problem:** A long host label makes the dock's tab control about 283px wide, and Fit then stands at about 446px to 490px from the canvas's left, off the screen at 320px, 360px and 390px. The check that found it did not record the label; to repeat it, select a host tab whose label is about 30 characters, such as "Accessibility review and approval", on those phone widths, and read Fit's box. By the CSS, the controls start at 13px at every phone width.
+- **Screenshot:** None taken.
+- **Impact if no action:** The reader cannot reach Fit. The dock's surface stays centred within its `max-width`, and its controls spill past its right end.
+- **Root question:** How does the dock keep its three controls on screen with any host label?
+- **Options:**
+  - **A.** Let the tab control shrink, and wrap the label in an element that ends in an ellipsis. The button takes its accessible name from its text, so the full label stays its name with no `aria-label`. The control still draws the `icon` and the `label`, cut, as the pages say. Effort: Small.
+  - **B.** Draw the selected host tab by its icon alone in the dock, with the label as the accessible name. It changes the rule of the API page and of the device chrome page that the dock draws the tab's `icon` and `label`, so it needs the user's decision, and a host whose `icon` is `null` then shows an empty control. Effort: Small.
+  - **C.** Draw the icon alone only when the label does not fit, measured in the dock. It keeps whole labels where they fit, but it still changes the pages' rule for a long label, it needs a measure at each resize, and a `null` icon still shows an empty control. Effort: Medium.
+- **Left out:** A host label limit, because the API takes free text.
+- **Wider fix:** A. Every label fits, and the dock keeps its words where they fit.
+- **Previous examples:** The entry bar's title already ends in an ellipsis. `plans/follow-ups/phone-entry-bar-clips-title-beside-tags.md` records host content that does not fit the phone's entry bar, and `plans/follow-ups/long-offered-config-path-overflows.md` the same class in the cloud app.
+- **Related:**
+  - `plans/follow-ups/panel-strip-reveal-misses-cases.md`, weak link: a long selected label in the right panel's tab strip, which that item holds. Neither waits for the other.
+  - `plans/follow-ups/phone-entry-bar-clips-title-beside-tags.md`, the same class: host content, the host's tag, that does not fit the phone's entry bar, under the same "Compact Layout" section. Neither waits for the other.
+- **Recommendation:** A. The dock keeps its label when it fits, stays on screen when it does not, and keeps the stated rule.
+- **Action:** fix after merge, apply A, because no host sends a long label today.
+- **Done when:** with a long host label on a 320px phone, Fit stands on the screen, and `docs/protocol/mokly-shell-device-chrome.md` loses the part of its status line that links this item.

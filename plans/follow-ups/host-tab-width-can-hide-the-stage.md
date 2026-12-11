@@ -8,7 +8,7 @@
 - **Location:**
   - `packages/viewer/src/shell/host_tab.tsx:110-124`, `hostTabWidth`, which
     gives the layout any finite positive width of the current host tab. The width
-    reaches the CSS through `packages/viewer/src/shell/embedded_viewer.tsx:76`,
+    reaches the CSS through `packages/viewer/src/shell/embedded_viewer.tsx:82`,
     which passes it as `panelWidth`, and `canvasLayoutMarks` at
     `packages/ui/src/shell-layout/root-marks.ts:37-50`, which writes
     `--mbk-panel-width` on the viewer root.
@@ -36,7 +36,7 @@
 - **Terms:**
   - **Host tab:** a tab that an app that embeds `@mokly/viewer` adds to the
     right panel through `slots.hostTabs`, after Browse, Inspect and Changes.
-    Mokly Cloud's planned Agent tab is one.
+    Mokly Cloud's Agent tab is one.
   - **Inspect:** the viewer's own first tab of the right panel, 312px wide,
     or 284px below the panel step.
   - **Stage:** the part of the canvas between the floating catalogue and the
@@ -53,8 +53,10 @@
     while the tab is current, and since 2026-12-11 each tab of
     `slots.hostTabs` has its own. The cloud protocol requires the Agent
     tab to pass 440, so it is 440px, and 412px below the panel step. The
-    cloud app does not mount the Agent tab yet. The plan of the agents
-    panel, `plans/agents-panel.md`, adds it.
+    cloud app mounts the Agent tab since commit `fccc9c2ce` of 2026-12-09:
+    `packages/app/src/viewer/agent/use-viewer-agent.tsx:229-269` builds it
+    with `width: agentTabWidth`, which is 440 (`:46`), and
+    `packages/app/src/viewer/bar.tsx:160` passes it in `hostTabs`.
   - Each inset of the stage is its panel's width, an 8px margin and an 8px
     gap. So the stage is the canvas less the catalogue and 16px, and less
     the right panel and 16px.
@@ -69,7 +71,7 @@
     option, a 900px window, and the 224px catalogue: the canvas is 660px.
     Inspect leaves 660 − 240 − 300 = 120px of stage. The 412px Agent tab
     leaves 660 − 240 − 428, below zero.
-  - Mokly Cloud, once it mounts the Agent tab, with no side panel, a 900px
+  - Mokly Cloud with its Agent tab, no side panel, a 900px
     window, and a catalogue that the reader widened to its 450px maximum:
     the stage is 900 − 466 − 428 = 6px. The stage falls below 100px when the
     catalogue is wider than the window's width less 544px, which is 356px

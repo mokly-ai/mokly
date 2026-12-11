@@ -6,22 +6,29 @@
 - **Location:**
   - `packages/ui/src/layers-tree/layer-row.tsx:31`: each row indents with a physical `paddingLeft`.
   - `packages/ui/src/layers-tree/layers-scroll.ts:58`: the tree's sideways reveal clamps the offset at zero.
-  - The shell's styles under `packages/ui/src` set physical sides in about 105 declarations and logical sides in about 7.
+  - The shell's styles under `packages/ui/src`: `grep -rhoE "(margin|padding|border|inset)-(left|right)|[^-](left|right):" packages/ui/src --include=*.css | wc -l` counts 102 physical sides in the 65 stylesheets, and `grep -rhoE "(margin|padding|border|inset)-inline(-start|-end)?|inset-inline" packages/ui/src --include=*.css | wc -l` counts 7 logical sides, on 2026-12-11.
+  - `docs/protocol/cloud/desktop-bundle.md:83-88`, on `origin/main`: in a right-to-left locale, the Mac window buttons sit at the end of each top bar of the desktop app, the viewer's top bar among them, and every top bar ends its content before them.
 - **Reason:** No right-to-left host embeds the viewer yet, and a fix needs a choice of the shell's direction.
 
 - **Terms:**
-  - **Layers tree:** the tree of a component's layers at the top of Inspect.
-- **Background:** An embedded viewer inherits the host page's text direction. In a right-to-left scroll region, the horizontal offset runs from zero toward negative values.
-- **Problem:** In a right-to-left host, the tree indents from the wrong side, and its sideways reveal cannot move the tree left.
-- **Screenshot:** In a right-to-left host, the box marks a deep row whose name the reveal leaves clipped.
+  - **Layers tree:** the tree of a component's layers at the top of Inspect, drawn by `packages/ui/src/layers-tree/`.
+  - **Browse shell:** the viewer's whole screen, which `@mokly/viewer` draws in the host's page.
+- **Background:** An embedded viewer inherits the host page's text direction, because the shell sets no `dir` of its own. In a right-to-left scroll region, the horizontal offset runs from zero toward negative values. The comparison regions already read their offsets in both directions; the Layers tree and the right panel's tab strip do not.
+- **Problem:** In a right-to-left host, the tree indents from the wrong side, because `paddingLeft` is physical, and its sideways reveal cannot move the tree left, because it clamps the offset at zero.
+- **Screenshot:** None taken.
 - **Impact if no action:** A right-to-left host shows a tree whose indents and reveal do not fit its direction.
 - **Root question:** Which direction does the shell's chrome take on a right-to-left host page?
 - **Options:**
-  - **A.** Make the tree independent of the direction: logical padding, and a reveal from box distances, as the comparison regions do. Effort: Medium.
-  - **B.** Give the whole Browse shell one direction at its root, left to right, with each host slot back on the host page's direction and `dir="auto"` on author text. Effort: Medium.
-- **Left out:** A mirrored stylesheet alone, because the reveal still clamps at zero.
+  - **A.** Make the tree independent of the direction: logical padding, and a reveal from box distances, as the comparison regions do. The rest of the shell stays physical. Effort: Medium.
+  - **B.** Give the whole Browse shell one direction at its root, left to right, with each host slot back on the host page's direction and `dir="auto"` on author text. It changes the viewer's top bar in the desktop app: the rule of `docs/protocol/cloud/desktop-bundle.md:83-88` that every top bar ends its content before the window buttons in a right-to-left locale must then hold for a left-to-right bar, and the page must say how. Effort: Medium.
+- **Left out:** A mirrored stylesheet alone, because the reveal still clamps at zero. Fewer than three approaches are real, because the shell either follows the host's direction or sets its own.
 - **Wider fix:** B. One rule for the shell's direction serves every part.
-- **Previous examples:** The comparison regions already reveal in both directions (`tests/browser/comparison_regions_keys.spec.ts:70`).
-- **Related:** `plans/follow-ups/panel-strip-reveal-misses-cases.md`, same class: the strip's reveal in a right-to-left host.
+- **Previous examples:** The right panel's tab strip fades the wrong edge and clamps its reveal at zero in a right-to-left host, which `plans/follow-ups/panel-strip-reveal-misses-cases.md` records. The comparison regions already reveal in both directions (`tests/browser/comparison_regions_keys.spec.ts:70`).
+- **Related:**
+  - `plans/follow-ups/panel-strip-reveal-misses-cases.md`, same class: the strip's reveal in a right-to-left host. B here makes its right-to-left case moot; that item does not wait, because its reveal reads no direction and is right under both answers.
+  - `plans/follow-ups/panel-strip-arrow-keys.md`, same class: the strip's arrows follow the list order in a right-to-left host. B here makes that half moot.
+  - `plans/follow-ups/viewer-skip-link-under-mac-buttons.md`: its option A mirrors the viewer's skip link in a right-to-left locale, which B here would make moot or change.
+  - `plans/follow-ups/mac-window-hands-on-checks.md`: it checks by hand that each top bar ends its content before the window buttons in a right-to-left locale, the rule that B changes.
+  - `plans/follow-ups/first-click-large-page-long-task.md` and `plans/follow-ups/hidden-scroller-loses-reveal.md`, weak links: they name `scrollRowIntoView` in `layers-scroll.ts`, which A changes.
 - **Recommendation:** B. It settles the shell's direction once, for the tree, the strip and every later part.
-- **Action:** decide after merge, because B sets a direction rule for the whole shell that no page states, and A keeps the host's direction.
+- **Action:** decide after merge, because B sets a direction rule for the whole shell that no page states, and it changes the top bar rule of `docs/protocol/cloud/desktop-bundle.md`, which is on `origin/main`.

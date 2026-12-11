@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the review of the branch `calummoore/smaller-json-milestone-5-share-panel-bfnb`: the split-off wider fixes of finding 1 (round 1) and finding 6 (round 2).
-- **Location:** `packages/app/src/_tests_/resource-doubles.ts:1-42`, `packages/app/src/_tests_/server-render.ts:12-31`, `packages/app/src/_tests_/write-failure-places.test.ts:27-38`, `packages/app/src/_tests_/write-failure-places.ts:8`, `packages/app/testing.md:16-19`, `packages/app/README.md:290`, and the tests that answer reads from its tables: `packages/app/src/_tests_/navigation/web-setup.test.ts`, `packages/app/src/_tests_/screens/account/entry-screen.test.ts`, `packages/app/src/_tests_/settings/billing-stripe.test.ts` and `packages/app/src/_tests_/settings/panes/billing-pane.test.ts`.
+- **Location:** `packages/app/src/_tests_/resource-doubles.ts:1-42`, `packages/app/src/_tests_/server-render.ts:12-31`, `packages/app/src/_tests_/write-failure-places.test.ts:27-38`, `packages/app/src/_tests_/write-failure-places.ts:8`, `packages/app/testing.md:16-19`, `packages/app/README.md:292`, and the tests that answer reads from its tables: `packages/app/src/_tests_/navigation/web-setup.test.ts`, `packages/app/src/_tests_/screens/account/entry-screen.test.ts`, `packages/app/src/_tests_/settings/billing-stripe.test.ts` and `packages/app/src/_tests_/settings/panes/billing-pane.test.ts`.
 - **Reason:** The fix moves tests of screens that the branch that found the problem did not change, and it needs a new shared test setup.
 
 - **Terms:**
@@ -25,7 +25,7 @@
   - **C.** Add one shared mounted setup for screen tests: the DOM setup, the theme and toast providers, the press doubles, and HTTP answers through `api.use`, with failures from `apiFailure` in `packages/app/src/_tests_/api-responses.ts`. Effort: Large.
     - Its HTTP fixture records each request. It fails the test, not only the request, on each request that no handler answers. A test then checks a query where a requirement names it.
     - Move the four map-backed tests, the mounted Share test and `write-failure-places.ts` to it.
-    - Update `packages/app/testing.md`, whose lines 16-19 say that the write-failure places render in Node. Update `packages/app/README.md:290`, which describes `server-render.ts` with `resource-doubles.ts`.
+    - Update `packages/app/testing.md`, whose lines 16-19 say that the write-failure places render in Node. Update `packages/app/README.md:292`, which describes `server-render.ts` with `resource-doubles.ts`.
     - Delete `resource-doubles.ts` and the hook redirection, which then have no user.
 - **Left out:** A rule in the shared skills against hand-written stores and request doubles that accept any request: `plans/follow-ups/fake-store-rule-only-in-review.md` tracks the rule, and a rule is only text, so it does not remove this stand-in. Browser specs for the same states: the `testing` skill keeps browser specs for layout, frames, focus, navigation and a real host.
 - **Wider fix:** C. It removes the stand-in, so no screen test can skip the real request path.

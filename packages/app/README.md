@@ -1,5 +1,7 @@
 # App Package
 
+Status: In the New branch dialog, a pointer press in the Start from list moves the focus out of its search, which [the follow-up item for a press in the list](../../plans/follow-ups/start-from-press-drops-search-focus.md) fixes. After a failed read, a typed search turns the branch control into its placeholder, so Escape finds no control to focus, which [the follow-up item for the branch control](../../plans/follow-ups/new-branch-control-loses-focus-after-wait.md) fixes. On the live stage, a return to the tab during a running read of the build state starts no read, and a read that never answers stops all later reads, until [the follow-up item for the build state's reads](../../plans/follow-ups/build-state-return-waits-for-a-running-read.md) decides how the next read starts.
+
 `@mokly-cloud/app` is the Mokly Cloud application: account entry, onboarding,
 settings and the hosted viewer that is the product, built with Expo Router
 against the real platform API. It targets the web; native surfaces on iOS and

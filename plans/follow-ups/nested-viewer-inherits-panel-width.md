@@ -13,7 +13,7 @@
     `packages/ui/src/shell-layout/shell-layout.tsx:202`, which never gives a
     panel width.
   - `packages/viewer/src/shell/host_tab.tsx:110-124`, `hostTabWidth`, and
-    `packages/viewer/src/shell/embedded_viewer.tsx:76`, which give the width
+    `packages/viewer/src/shell/embedded_viewer.tsx:82`, which give the width
     only while a host tab is current.
   - `packages/ui/src/floating-panel/floating-panel.css:66` and `:104`, and
     `packages/ui/src/shell-layout/shell-layout.css:107` and `:124`, which
@@ -33,8 +33,8 @@
   - **Panel step:** the 73.75rem media query, below which the right panel
     is 28px narrower.
 - **Background:**
-  - `docs/protocol/mokly-viewer.md` says that several viewers can mount in
-    one document with independent state. The `content` of a slot, such as
+  - `docs/protocol/mokly-viewer.md:219-220` says that several viewers can
+    mount in one document with independent state. The `content` of a slot, such as
     `sidePanel.content`, is any React node, so an app can mount a second
     viewer in it.
   - A root sets `--mbk-panel-width` only while its host tab is current.
@@ -93,3 +93,6 @@
 - **Recommendation:** D. It stops the leak for each width at Small effort.
 - **Action:** fix after merge, apply D, because only a nested viewer meets
   it and the fix costs the same later.
+- **Done when:** a viewer inside another keeps its own panel widths, and
+  `docs/protocol/mokly-viewer.md` loses the part of its status line that
+  links this item.

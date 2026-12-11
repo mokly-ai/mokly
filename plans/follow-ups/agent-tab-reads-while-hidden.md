@@ -43,5 +43,6 @@
   - `plans/follow-ups/live-screens-reset-the-right-panel.md`, shared fix: its option C adds a viewer report of the sheet's state, which option B here needs too. After the remount that item names, the tab follow stays open behind Browse.
   - `plans/follow-ups/create-opens-a-missing-screen.md`, shared signal: its option E waits for the Agent tab's content to mount, which is the signal of option A here.
   - `plans/follow-ups/agent-tab-and-stage-read-the-branch-twice.md`, shared fix: its option B pauses the closed tab's branch read, and A here pauses its full read. One change can do both.
+  - `plans/follow-ups/build-state-return-waits-for-a-running-read.md`, same code: its option E moves `readNow` and the Agent tab's watch onto one read-slot helper. One branch rebases on the other.
 - **Recommendation:** A. It stops the reads that nobody sees, on a phone and on an address with no entry, with no new viewer API.
 - **Action:** fix after merge, apply A, because the reads change no output and A is Medium.

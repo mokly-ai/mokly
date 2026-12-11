@@ -29,6 +29,9 @@
   - A forget at the navigation in the shell, because the shell does not know yet whether the destination has Changes. A destination whose only change is in a component that it uses gets Changes only when its details arrive, and the rule keeps the tab there.
 - **Wider fix:** None. The deterministic-wait rules of the `testing` skill already hold the class.
 - **Previous examples:** `plans/follow-ups/late-comparison-intent-overrides-reader-tab.md`, where the panel's tab also depends on whether the route's details arrived.
-- **Related:** `plans/follow-ups/late-comparison-intent-overrides-reader-tab.md`: the same store value `panelTab` and the same wait for the route's details. The rule does not say which tab wins while the details load, and that item's answer decides what option B here checks. `plans/follow-ups/changes-click-on-gated-set-untested.md`: another test of the same spec file.
+- **Related:**
+  - `plans/follow-ups/late-comparison-intent-overrides-reader-tab.md`: the same store value `panelTab` and the same wait for the route's details. The rule does not say which tab wins while the details load, and that item's answer decides what option B here checks. `plans/follow-ups/changes-click-on-gated-set-untested.md`: another test of the same spec file.
+  - `plans/follow-ups/panel-tab-changes-request-shows-browse.md`: the same code. Its option C changes `shownPanelTab` in `right_panel.tsx`, which the test here checks.
+  - `plans/follow-ups/right-panel-comment-opens-twice.md`: a weak link, the same file, `right_panel.tsx`.
 - **Recommendation:** A. It removes the race from the test with one wait on a signal that the product already gives.
 - **Action:** fix after merge, apply A, because the test is outside this branch's diff.

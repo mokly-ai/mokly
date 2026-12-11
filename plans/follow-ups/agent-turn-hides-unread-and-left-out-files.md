@@ -5,10 +5,10 @@
 - **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a problem outside the scope that the check of review finding 2860 found in round 5 of part 4 of Milestone 13.
 - **Location:**
   - `packages/app/src/viewer/agent/log-model.ts:23-29`: `TurnEnd` keeps `files` of the `turn-end` event, but not its `omittedFileCount` and `filesUnavailable`.
-  - `packages/app/src/viewer/agent/file-diff.tsx`: `TurnFiles`, the foot of a turn with its time and a chip for each file.
-  - `docs/protocol/cloud/agent-sessions-turns.md:240-244` ("Changed Files"): `omittedFileCount` counts the changed files that the list leaves out, and `filesUnavailable` is true when the runner could not read the turn's changed files.
-  - `docs/protocol/cloud/viewer-chrome-agent.md`: the chips of a turn, with no rule for the two facts.
-- **Reason:** No page says how the Agent tab shows the two facts, so each option adds a rule and a drawing.
+  - `packages/app/src/viewer/agent/file-diff.tsx:163`: `TurnFiles`, the foot of a turn with its time and a chip for each file.
+  - `docs/protocol/cloud/agent-sessions-turns.md:242-245` ("Changed Files"): `omittedFileCount` counts the changed files that the list leaves out, and `filesUnavailable` is true when the runner could not read the turn's changed files.
+  - `docs/protocol/cloud/viewer-chrome-agent.md:144-153`: the chips of a turn, with no rule for the two facts.
+- **Reason:** No page says how the Agent tab shows the two facts, so each option that shows them adds a rule and a drawing.
 
 - **Terms:**
   - **Chip:** the button of one changed file under a turn, which opens the file's diff.
@@ -27,6 +27,8 @@
 - **Left out:** A diff read for a left-out file, because the turn's file list gives no path for it.
 - **Wider fix:** None. The two facts are one rule of the turn's foot.
 - **Previous examples:** None found.
-- **Related:** None found.
+- **Related:**
+  - `plans/follow-ups/stopped-turn-folds-the-first-message.md`, weak link: it also changes what a stopped turn shows, in the same `log-model.ts`. Neither waits for the other.
+  - `plans/follow-ups/agent-shortened-messages-cannot-be-read.md`, weak link: it changes the same `log-model.ts`. Neither waits for the other.
 - **Recommendation:** B. A quiet line says what the list leaves out, in the words of the diff's other quiet lines, with no control that opens nothing.
-- **Action:** decide after merge, because each option adds a rule and a drawing that no requirement covers.
+- **Action:** decide after merge, because B and C add a rule and a drawing that no requirement covers, and A keeps the facts hidden.

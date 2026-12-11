@@ -45,5 +45,6 @@
   - `plans/follow-ups/parity-skips-pane-facts-and-links.md`, the same class: the parity reader reads only labels and titles. Its option B widens the reader. Neither item waits for the other.
   - `plans/follow-ups/centralized-build-titles-escape-reverse-parity.md`, the same class: words in a copy module escape a parity check. Neither item waits for the other.
   - `plans/follow-ups/agent-limit-cause-has-no-parity-check.md`, a case of this class: the limit cause of the Agent tab's `paused/limit` drawing. Its direct fix is A. B or C covers it too.
+  - `plans/follow-ups/new-branch-name-wait-names-the-branches.md`, same code: its option D adds a wait name for the proposed name to the app's copy and to `docs/mockups/src/fixtures/agent-copy.ts`, and changes the declared sentences of the `reading` drawings. Under C here, that name has one source. Neither waits for the other.
 - **Recommendation:** C. It removes the second copy of each word that the app already writes, with no app file change. D also gives one source, but it moves the app's copy and reaches app files.
 - **Action:** decide after merge, because C changes the rule that the panel is drawn ahead of the app, and B needs the user's approval as a test for the class, so no option is clearly best.

@@ -6,7 +6,7 @@
 - **Location:**
   - `packages/app/src/viewer/placeholder.tsx:57-72`: the cloud's placeholder of a card stage, which draws no right panel.
   - `packages/app/src/viewer/stage-view.tsx:268` and `packages/app/src/viewer/published.web.tsx:102`: the paths to that placeholder.
-  - `docs/protocol/cloud/viewer-chrome-new-branch.md:79-86`: after Create, the Agent tab shows the first session.
+  - `docs/protocol/cloud/viewer-chrome-new-branch.md:81-88`: after Create, the Agent tab shows the first session.
   - `docs/protocol/cloud/viewer-chrome-live-stage.md`: a branch with no ready publication shows its build card or the card of a branch with nothing published.
 - **Reason:** The branch that found it did not change the card stage's placeholder.
 

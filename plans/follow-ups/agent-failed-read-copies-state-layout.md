@@ -4,11 +4,11 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-10, from branch `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`, the check of review finding 3018.
 - **Location:**
-  - The cloud wrapper: the rule `[data-color-scheme] .fo-agent-tab-failure` in `docs/mockups/styles/product/agents-waits.css`. `docs/mockups/styles/product/viewer.css:25` imports that sheet, and the app links `viewer.css` at `packages/app/public/index.html:15`.
-  - The package's state part: the rule `.mbk-agent-state` in `packages/ui/src/agent-tab/agent-tab.css`, and `AgentTabState` in `packages/ui/src/agent-tab/agent-tab.tsx`.
-  - The package's failure block: `AgentFailure` in `packages/ui/src/agent-log/agent-log.tsx`.
-  - The drawing: `UnreadablePanel` in `docs/mockups/src/screens/product/viewer/agent-read-screens.tsx`, and its test "the Agent tab's failed read stands in its body as an alert, with Try again and Details" in `docs/mockups/src/_tests_/agent-waits.test.ts`.
-  - The app's failed read: `TabError` in `packages/app/src/viewer/agent/states.tsx`.
+  - The cloud wrapper: the rule `[data-color-scheme] .fo-agent-tab-failure` at `docs/mockups/styles/product/agents-waits.css:12-20`. `docs/mockups/styles/product/viewer.css:25` imports that sheet, and the app links `viewer.css` at `packages/app/public/index.html:15`.
+  - The package's state part: the rule `.mbk-agent-state` at `packages/ui/src/agent-tab/agent-tab.css:38-46`, and `AgentTabState` at `packages/ui/src/agent-tab/agent-tab.tsx:49`.
+  - The package's failure block: `AgentFailure` at `packages/ui/src/agent-log/agent-log.tsx:111`.
+  - The drawing: `UnreadablePanel` at `docs/mockups/src/screens/product/viewer/agent-read-screens.tsx:60`, and its test "the Agent tab's failed read stands in its body as an alert, with Try again and Details" at `docs/mockups/src/_tests_/agent-waits.test.ts:94`.
+  - The app's failed read: `TabError` at `packages/app/src/viewer/agent/states.tsx:41`, which draws the wrapper at `:49`.
 - **Reason:** The structural fix adds a part to `@mokly/ui`, and the branch that found this kept `packages/` out of its scope.
 
 - **Terms:**
@@ -23,16 +23,16 @@
   - The drawing's test checks the one alert, its title, where Try again leads and Details, and that the wrapper is the body's one child. It checks no layout.
   - Since commit `0900f3600` of 2026-12-11, the app's `TabError` also stands in the wrapper `fo-agent-tab-failure`, centred in the body, so the app is a second user of the copy.
 - **Problem:** The wrapper copies the layout of the package's state part. When the package changes that layout, the failed read moves away from the place of the wait and of the tab's other states, and no test fails.
-- **Impact if no action:** A later package change can draw the failed read in another place than the wait, in the drawings and, once the app takes the wrapper, in the app.
+- **Impact if no action:** A later package change can draw the failed read in another place than the wait, in the drawings and in the app, which both use the wrapper.
 - **Root question:** How does the Agent tab's failed read stand where the state part stands, with one layout that the package owns?
 - **Options:**
-  - **A.** Give `@mokly/ui` a centred failure form: a failure form of `AgentTabState`, or a part that places the failure block in the tab's body with the state part's layout. The drawing and the app use it, and the rule `.fo-agent-tab-failure` goes from `agents-waits.css`, which the app loads too. Both the drawing and the app's `TabError` then use it. Effort: Medium.
+  - **A.** Give `@mokly/ui` a centred failure form: a failure form of `AgentTabState`, or a part that places the failure block in the tab's body with the state part's layout. The drawing and the app's `TabError` use it, and the rule `.fo-agent-tab-failure` goes from `agents-waits.css`, which the app loads too. Effort: Medium.
   - **B.** Add a test that compares the declarations of `.fo-agent-tab-failure` with those of `.mbk-agent-state` and fails when they differ. The two insets are written in other units, so the test must resolve the tokens before it compares them. It keeps the copy and only reports drift. Effort: Small.
 - **Left out:**
   - Document `.mbk-agent-state` as a host class, so that a cloud sheet may name it or share its rule. It changes the rule of `docs/protocol/mokly-shell-design.md` that every package style is package-owned and no compatibility surface, and A gives the same result without that change.
   - Change nothing. It fails the goal, because the copy can drift with no failing test.
 - **Wider fix:** A, a structural fix: the package owns the one layout of every state of the tab's body.
-- **Previous examples:** The cloud styled its refusal around the Agent tab's branch line twice, in `packages/app/public/app.css` and in `docs/mockups/styles/product/agents.css`, with the package's private class `mbk-agent-tab-head`. The fix gave it one cloud class, `fo-agent-head-failure`, in `docs/mockups/styles/product/agents-refusals.css`. `plans/follow-ups/cloud-sheets-name-private-package-classes.md` records the wider fix of that case.
+- **Previous examples:** The cloud styled its refusal around the Agent tab's branch line twice, in `packages/app/public/app.css` and in `docs/mockups/styles/product/agents.css`, with the package's private class `mbk-agent-tab-head`. Commit `9a167ad1b` of 2026-12-10 gave it one cloud class, `fo-agent-head-failure`, now in `docs/mockups/styles/product/agents-refusals.css`. Commit `4ca273853` of 2026-12-10 later renamed `agents.css` to `agents-stage.css`. `plans/follow-ups/cloud-sheets-name-private-package-classes.md` records the wider fix of that case.
 - **Related:**
   - `plans/follow-ups/cloud-sheets-name-private-package-classes.md`, the same class: a cloud sheet depends on the package's internals. Its option E checks for `mbk-` class names, and for selectors that two sheets declare after it removes the `[data-color-scheme]` scope. Neither check finds this copy, which names no package class and has a selector of its own. Neither item waits for the other.
 - **Recommendation:** A. It removes the copy, so the failed read follows each change of the package's state layout. B only reports the drift.

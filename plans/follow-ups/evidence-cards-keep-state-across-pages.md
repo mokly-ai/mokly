@@ -17,7 +17,7 @@
     `FileList` keys the item of each file by the file's path.
   - `packages/ui/src/comparison-evidence/file-card.tsx:88`, where `FileCard`
     renders `<details open={open}>`.
-  - `packages/ui/README.md:206-210`, the sentences on the open state of a
+  - `packages/ui/README.md:208-212`, the sentences on the open state of a
     card.
   - `packages/viewer/tests/page_evidence_fixture.tsx:135`, `published`, the
     shell model of a published index with its loaded details, for the
@@ -50,7 +50,7 @@
     `docs/protocol/mokly-css-evidence-shell.md:48-54` states the open rule.
     The status line at line 3 of that page names this bug and links this
     item.
-  - `packages/ui/README.md:206-210` says that a card takes the open rule when
+  - `packages/ui/README.md:208-212` says that a card takes the open rule when
     it first renders. It takes the rule again when the list changes between
     one stylesheet with outcomes and several. Between those times, a reader's
     choice holds while the evidence stays mounted.

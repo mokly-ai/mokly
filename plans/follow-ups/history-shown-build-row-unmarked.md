@@ -27,5 +27,6 @@
 - **Related:**
   - `plans/follow-ups/current-row-fill-has-no-test.md`: the same current-row fill and row rule.
   - `plans/follow-ups/pull-request-row-never-current.md`: the same class, a current row with no Current mark.
+  - `plans/follow-ups/panel-strip-clips-forced-colors-focus.md`: a weak link, the same cause in the viewer: forced colors erase the right panel's selected tab rule, its only mark beside the font weight.
 - **Recommendation:** A. One word reaches screen readers and forced colours with a rule that the panels already use.
 - **Action:** fix after merge, apply A, because `buildRow` marks the row as on `origin/main`.

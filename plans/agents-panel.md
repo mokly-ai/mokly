@@ -6332,12 +6332,39 @@ decision 2800 A. Cal can reverse each one.
   steps. Reason: a strip that was already at its end would let the earlier
   checks pass with no scroll.
 - 2974: the spec reads each fade width from the positions of the computed
-  mask's fully opaque stops. Reason: the check then does not depend on how a
-  browser writes `calc()`, and it reads the product's and the drawing's
-  masks alike.
+  mask's fully opaque stops, and a painted check of each edge (call 2977)
+  says which edge fades. Reason: the width check then does not depend on how
+  a browser writes `calc()`, and the painted check catches a fade on the
+  wrong edge, which the stops alone pass (review finding 2993).
 - 2975: the spec's check that the selected tab shows whole keeps its fixed
   24px fade value. Reason: the exact fade checks already fail when the
   stylesheet's width is not 24px.
+- 2895: the strip also reveals the selected tab after a change of its tabs
+  when that tab showed whole before the change and the change moved or cut
+  it, while a reader's scroll that hides the tab holds until the next
+  selection. Reason: a tab that joins in front, such as Changes once an
+  entry's comparison is offered, must not hide the selected tab (review
+  finding 2984). A follow-up item builds it.
+- 2976: the strip spec's helpers and its fade width move to
+  `tests/browser/viewer_panel_strip_helpers.ts`, and `start` stays in the
+  spec. Reason: the spec stays under the 300-line cap, and `start` uses the
+  spec's test setup.
+- 2977: the painted check fills the strip with a colour that no panel uses,
+  shoots a 24px band at each edge in the rows above the labels, with and
+  without the mask, fails when no row is clear, and the spec polls it until
+  it matches. Reason: the bands then hold only that colour, and the poll
+  waits for the page to settle.
+- 2978: the spec checks the open of the sheet as hidden after the close,
+  then shown, scrolled to its end and with the selected tab whole. Reason:
+  each part failed on its own break, and a strip with no box cannot pass
+  the scroll check (review finding 2992).
+- 2979: after the wheel, the spec checks only that the selected tab does not
+  show whole. Reason: that check already needs a strip with a box.
+- 2896: a selected tab wider than the room between the fades does not
+  scroll when its label shows clear, and else the strip centres the label;
+  the 24px fades stay. Reason: on a 320px phone a long host label cannot
+  show whole between two fades, and its label, not its padding, is what the
+  reader reads (review finding 2991). A follow-up item builds it.
 
 My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
 numbered for Cal from 2930. Cal can reverse each one. Calls 2940 and 2941 come

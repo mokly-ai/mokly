@@ -1,5 +1,7 @@
 # @mokly/ui
 
+Status: The panel's tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which [the follow-up item for the strip's reveal](../../plans/follow-ups/panel-strip-reveal-misses-cases.md) fixes. While the host keeps `selected` on one tab, a second arrow key does not move past the next tab, which [the follow-up item for the strip's arrow keys](../../plans/follow-ups/panel-strip-arrow-keys.md) fixes.
+
 `@mokly/ui` holds every element and every stylesheet of the Mokly Browse
 shell: its components, its theme, and its layout. It also holds the named
 palettes of the Mokly design language as typed data. `@mokly/viewer` composes
@@ -221,8 +223,12 @@ so the host can move focus there. Tabs that pass the strip's width scroll
 sideways with no scroll bar, under a 24px fade at each edge past which tabs
 stand, and the strip scrolls the least distance that shows the selected tab
 whole, clear of the fade, when the selected tab changes and when the strip
-shows or changes its width. A hidden body stays mounted, so its folded
-sections and fields keep their state. `PanelHostTabBody` is the body of one
+shows or changes its width. It does the same after a change of its tabs that
+moves or cuts a selected tab that showed whole, while a reader's scroll that
+hides that tab holds until the next selection. For a selected tab wider than
+the room between the fades, the strip does not scroll while its label shows
+clear, and else it centres the label. A hidden body stays mounted, so its
+folded sections and fields keep their state. `PanelHostTabBody` is the body of one
 of a host's tabs: it holds the host's content in a `hostTab` container of
 `HostSlot`, which carries no reset class, gives that container to `slotRef`,
 and fills the panel's body with it, so the host's content can fill the panel

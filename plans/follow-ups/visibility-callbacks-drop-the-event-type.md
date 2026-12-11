@@ -31,5 +31,7 @@
   - `plans/follow-ups/settled-build-card-keeps-live-socket.md`, same files: it changes the poll schedule of `build-watch.ts:67-79` and `build-poll.ts`, whose adapter is at `build-watch.ts:75-78`. One branch rebases on the other.
   - `plans/follow-ups/build-poll-three-second-boundary-untested.md`, weak link: it names the same `build-watch.ts` and `build-poll.ts` only.
   - `plans/follow-ups/agent-no-login-fact-in-project-read.md`, weak link, same code: its option B reads the login lists on the schedule of the spent recheck. D here wraps the visibility and focus adapters of that schedule at `spent-recheck.ts:51-60`. Neither item waits for the other.
+  - `plans/follow-ups/build-state-return-waits-for-a-running-read.md`, weak link: the build state's watch takes the schedule type `AgentWatchSchedule`, and its option E moves the build card's poll of `build-poll.ts`, both of which this item changes. They do not conflict.
+  - `plans/follow-ups/app-reads-have-no-time-limit.md`, weak link: its option A gives the read slots of `agent-watch.ts` and `build-poll.ts` a time limit, beside the schedule types that this item changes. They do not conflict.
 - **Recommendation:** D. One helper keeps the event out of every registered callback, and it is not blocked. C best protects the codebase, but its new compile error needs the user.
 - **Action:** fix after merge, apply D, because the direct defect is fixed and D reaches the build poll and the live client, outside the branch that found it.

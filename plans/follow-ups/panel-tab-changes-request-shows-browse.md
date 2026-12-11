@@ -4,26 +4,35 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review finding 2981 of round 7, part 5 of the agents panel work (Milestone 66), which its check removed as outside the scope.
 - **Location:**
-  - `packages/viewer/src/shell/host_tab.tsx` (`panelTabOf`), which passes `changes` through before the entry's tabs are known.
-  - `packages/viewer/src/shell/right_panel.tsx` (`shownPanelTab`), which shows Browse when the entry does not offer the stored tab.
-  - `docs/protocol/mokly-viewer-api.md:216` and `packages/viewer/docs/api/README.md:50`: "A value that names no tab of the panel shows Inspect, or the Browse tab for an entry without Inspect" (commit `1e1a6057a`).
-  - `packages/viewer/tests/host_tab.test.tsx:72`: the fallback test, which uses an unknown id on an entry that offers Changes.
-- **Reason:** The cloud app names only its Agent tab, so it never sends `changes`. The behaviour was on the base branch before Milestone 66.
+  - `packages/viewer/src/shell/host_tab.tsx:102-108` (`panelTabOf`), which passes a built-in tab, such as `changes`, through before the entry's tabs are known, and turns only an unknown id into Inspect.
+  - `packages/viewer/src/shell/right_panel.tsx:62-72` (`shownPanelTab`), which shows Browse when the entry does not offer the stored Inspect or Changes.
+  - `docs/protocol/mokly-viewer-api.md:215-217`, section "Host Tab": "A value that names no tab of the panel shows Inspect, or the Browse tab for an entry without Inspect" (commit `1e1a6057a`).
+  - `packages/viewer/docs/api/README.md:51-52`, the API reference of the package: "A value that names no tab of the panel shows Inspect", with no Browse clause.
+  - `docs/protocol/mokly-viewer-shell-state.md:44-48`: in-shell navigation keeps the selected tab when the destination has it, and else selects the Browse tab.
+  - `packages/viewer/tests/host_tab.test.tsx:72`: the fallback test, which names an unknown id, `history`, on an entry that offers Changes.
+- **Reason:** The cloud app names only its Agent tab, so it never sends `changes`, and the behaviour was on the base branch before Milestone 66.
 
 - **Terms:**
-  - **`panelTab`:** the prop through which a host names the right panel's tab.
-- **Background:** The tabs that the right panel offers depend on the entry: Changes only for an entry with a comparison, and Inspect only for an entry that has instances.
-- **Problem:** A host that names `changes` on an entry that offers Inspect but no Changes gets Browse, while the API page and the guide say Inspect.
-- **Screenshot:** On the Action component with `panelTab="changes"`, the box marks the selected Browse tab beside the offered Inspect tab.
-- **Impact if no action:** A host that keeps a Changes request across entries gets Browse's canvas clicks, against the published fallback.
+  - **Browse, Inspect and Changes:** the built-in tabs of the right panel, in that order. Browse acts on the page, Inspect selects component instances, and Changes compares an entry with its earlier version.
+  - **`panelTab`:** the prop of `@mokly/viewer` through which a host names the right panel's tab, with `onPanelTabChange` to hear each choice of the reader.
+- **Background:** The tabs that the right panel offers depend on the entry, as `docs/protocol/mokly-component-inspector-design.md:14-19` states. Every entry has Browse. Inspect shows on every screen and component except a removed screen's previous version (`packages/viewer/src/shell/workspace_inspect.tsx:56-62`); a page, a Markdown document and a use case also have none. Changes shows when the Changes filter lists the entry or the canvas offers the compare modes (`packages/viewer/src/shell/workspace.tsx:98-99`). A host that names a tab that the entry lacks gets the fallback of the API page.
+- **Problem:** A host that names `changes` on an entry that offers Inspect but no Changes gets Browse, while the API page and the API reference of the package say Inspect. A Node probe that named Changes on the Action component, which offered Inspect and two host tabs, showed Browse.
+- **Screenshot:** None taken.
+- **Impact if no action:** A host that keeps a Changes request across entries gets the Browse tab's canvas clicks, against the published fallback.
 - **Root question:** Which tab does a host-controlled viewer show when the entry lacks the requested tab?
 - **Options:**
   - **A.** Apply the Inspect fallback when the host names Changes and the entry lacks it. Effort: Small.
-  - **B.** State Browse as the fallback for an unavailable built-in tab, and Inspect for an unknown id. It keeps the code and gives hosts two rules. Effort: Small.
-  - **C.** Resolve every host request against the tabs that the entry offers, with Inspect and then Browse for an unavailable tab, and keep the viewer's own navigation rules. Test a Changes request on an entry without Changes. Effort: Medium.
+  - **B.** State Browse as the fallback for an unavailable built-in tab, and Inspect for an unknown id, on the API page and in the API reference. It keeps the code and matches in-shell navigation, which also falls back to Browse, but it gives hosts two rules and changes the rule that the API page states. Effort: Small.
+  - **C.** Resolve every host request against the tabs that the entry offers, with Inspect and then Browse for an unavailable tab, and keep the navigation rule of `docs/protocol/mokly-viewer-shell-state.md:44-48` for the tab that the viewer keeps. Add the Browse clause to the API reference. Test a Changes request on an entry without Changes. Effort: Medium.
 - **Left out:** Always Inspect, because an entry without Inspect then has no fallback.
 - **Wider fix:** C. One check of the offered tabs serves the built-in and the host tabs.
-- **Previous examples:** The existing fallback test covers only an unknown id.
-- **Related:** None found.
-- **Recommendation:** C. It keeps the published fallback for every request.
-- **Action:** fix after merge, apply C, because no host sends this request today.
+- **Previous examples:** None found. The fallback test covers only an unknown id, so it did not find this case.
+- **Related:**
+  - `plans/follow-ups/live-screens-reset-the-right-panel.md`: its option B lets the cloud app name the tab through `panelTab` at all times. The app then keeps a tab across entries, so the Reason and the likelihood Rare here stop holding; take this item first or with it.
+  - `plans/follow-ups/flaky-right-panel-tab-memory.md`, same code: it tests `shownPanelTab` and the settled effect in `right_panel.tsx`, which C changes.
+  - `plans/follow-ups/panel-tab-callback-rule-differs.md`, weak link: it edits the same "Host Tab" section of the API page, for the same prop.
+  - `plans/follow-ups/late-comparison-intent-overrides-reader-tab.md`, weak link: it shares the store value `panelTab`.
+  - `plans/follow-ups/right-panel-comment-opens-twice.md` and `plans/follow-ups/viewer-slot-refs-outlive-tabs.md`, weak links: they change `right_panel.tsx` too.
+- **Recommendation:** C. It keeps the published fallback for every host request, and the two pages need no change, because the API page rules a host's request and the shell state page rules the tab that navigation keeps.
+- **Action:** fix after merge, apply C, because no host sends this request today, and C builds the fallback that the API page already states, so the user need not choose; B would change that stated rule.
+- **Done when:** a Changes request on an entry without Changes shows Inspect, and `docs/protocol/mokly-viewer-api.md` and `packages/viewer/docs/api/README.md` lose their status lines that link this item.

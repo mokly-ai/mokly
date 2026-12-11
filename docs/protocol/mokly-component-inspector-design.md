@@ -1,6 +1,6 @@
 # Component Inspector Design
 
-Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes.
+Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes. The tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which [the follow-up item for the strip's reveal](../../plans/follow-ups/panel-strip-reveal-misses-cases.md) fixes. While a host holds the selected tab through `panelTab`, a second arrow key does not move past the next tab, which [the follow-up item for the strip's arrow keys](../../plans/follow-ups/panel-strip-arrow-keys.md) fixes.
 
 ## Right Panel
 
@@ -45,9 +45,14 @@ scroll bar, under a swipe, a sideways wheel or a trackpad. No tab shrinks,
 wraps or moves to a menu. An edge past which tabs stand fades out over 24px.
 When the selected tab changes, by the reader, a key or `panelTab`, and when
 the panel opens or changes its width, the strip scrolls the least distance
-that shows the selected tab whole, clear of the fade. Decision: the strip
-scrolls, not a More menu, shortened labels or a second row, so that every
-tab keeps its whole label and one press, and the head keeps its height.
+that shows the selected tab whole, clear of the fade. It does the same after a
+change of its tabs that moves or cuts a selected tab that showed whole, while
+a reader's scroll that hides that tab holds until the next selection. For a
+selected tab wider than the room between the fades, the strip does not scroll
+while its label shows clear, and else it centres the label; the fades stay
+24px. Decision: the strip scrolls, not a More menu, shortened labels or a
+second row, so that every tab keeps its whole label and one press, and the
+head keeps its height.
 
 A full page load selects the Browse tab. It selects Inspect when its route
 names an instance, such as the route of a Used by link, and Changes when it

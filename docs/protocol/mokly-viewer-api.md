@@ -1,5 +1,7 @@
 # Embeddable Viewer API
 
+Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which [the follow-up item for the Changes request](../../plans/follow-ups/panel-tab-changes-request-shows-browse.md) fixes. A press on a catalogue link that a host tab's content draws through a portal still opens the entry in the viewer, which [the follow-up item for portal links](../../plans/follow-ups/host-portal-links-open-entries.md) fixes.
+
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md), which defines their
 behavior and delivery rules. The [host tab](#host-tab) section below defines
@@ -191,14 +193,12 @@ Without it, or with an empty list, the panel has no host tab.
   shell never reaches into its DOM or event handlers, and the package's rules
   do not style it, so the content keeps the host's own look and focus marks.
 - While a host tab is current, the right panel is that tab's `width` CSS
-  pixels wide. Below the 73.75rem
-  [panel step](./mokly-shell-device-chrome.md#responsive-behavior), it narrows
-  by 28px, as it does for the other tabs. The
-  [stage](./mokly-shell-canvas-stage.md#canvas) keeps clear of the panel at
-  these widths. A tab whose `width` is absent or is not a finite positive
-  number keeps the panel's width. In the
-  [compact layout](./mokly-shell-device-chrome.md#compact-layout), no `width`
-  changes the width of the panel's sheet.
+  pixels wide, 28px narrower below the 73.75rem
+  [panel step](./mokly-shell-device-chrome.md#responsive-behavior), as for the
+  other tabs, and the [stage](./mokly-shell-canvas-stage.md#canvas) keeps
+  clear of it. A tab whose `width` is absent or not a finite positive number
+  keeps the panel's width. No `width` changes the panel's sheet in the
+  [compact layout](./mokly-shell-device-chrome.md#compact-layout).
 - In the compact layout, the panel's sheet holds the host tabs too. While a
   host tab is current, the dock's control for the current tab draws that
   tab's `icon` and `label`, and it opens the sheet on that tab.
