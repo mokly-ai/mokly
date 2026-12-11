@@ -247,7 +247,8 @@ of spelling them in source.
   channel.
 - [`src/adapters/probe_events.ts`](./src/adapters/probe_events.ts) —
   `probeFrameEvent`, which turns a validated probe event message into its
-  frame event
+  frame event, and `deliveredFrameEvent`, which decides what a ready
+  cross-origin session gives its listeners for one message
 - [`src/adapters/message_transport.ts`](./src/adapters/message_transport.ts)
   — `messageTransport`, the bounded request and reply state of one
   cross-origin session. A list request stays pending until its last part. It

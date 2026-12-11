@@ -241,11 +241,5 @@ Change a doc only when a requirement or a decision changes.
 
 ## Boundary With The Open-Source Protocol
 
-The Mokly protocol docs under [`docs/protocol/`](../README.md) own the
-contracts for the CLI and its configuration, the build output, the artifact
-inventory, the `mokly-upload.json` envelope, the catalogue index and the entry
-details, and the `@mokly/viewer` and `@mokly/ui` package APIs. Docs here link
-to those contracts and never restate them as if they were owned here. When the
-cloud needs a change to any of them, the change updates the Mokly contract
-first, in the same change or an earlier one, as the
-[repository boundary](../repository-layout.md#boundary) defines.
+[Boundary with the open-source protocol](./open-source-protocol-boundary.md)
+says which contracts the Mokly protocol docs own and how docs here use them.

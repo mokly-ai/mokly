@@ -3,7 +3,6 @@ import type {
   FrameEvent,
   MountedFrame,
 } from "../frame_adapter.js";
-import { externalUrl } from "../navigation/external.js";
 import { hostOrigin, origin } from "../probe/values.js";
 
 import { earlierHandshake, earlierReady } from "./earlier_probe.js";
@@ -20,7 +19,7 @@ import { elementPickState, messageElements } from "./message_elements.js";
 import { messageInspection } from "./message_inspection.js";
 import { messageStateChannel } from "./message_state_channel.js";
 import { messageTransport } from "./message_transport.js";
-import { probeFrameEvent } from "./probe_events.js";
+import { deliveredFrameEvent } from "./probe_events.js";
 
 /** Explicit opt-in for a separately hosted, nonopaque consumer document. */
 export function postMessageAdapter(options: {
@@ -249,28 +248,12 @@ export function createPostMessageAdapter(
           elementPick.ended();
         if (message.type === "error" && message.requestId === null)
           notify({ type: "error", code: message.code });
-        if (
-          !listeners.size ||
-          !allowedEvents.some((type) => type === message.type)
-        )
-          return;
-        if (
-          (message.type === "hover" || message.type === "click") &&
-          message.key !== null &&
-          !knownKey(usage, message.key)
-        ) {
-          notify({ type: "error", code: "invalid-message" });
-          return;
-        }
-        // A link to the frame's own origin is no external link.
-        if (
-          message.type === "external-link" &&
-          !externalUrl(message.url, frameOrigin)
-        ) {
-          notify({ type: "error", code: "invalid-message" });
-          return;
-        }
-        const frameEvent = probeFrameEvent(message);
+        const frameEvent = deliveredFrameEvent(message, {
+          listening: listeners.size > 0,
+          allowed: allowedEvents,
+          usage,
+          frameOrigin,
+        });
         if (frameEvent) notify(frameEvent);
       };
       const load = () => {
