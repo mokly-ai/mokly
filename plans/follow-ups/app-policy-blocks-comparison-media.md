@@ -32,7 +32,7 @@
   - A placeholder for blocked media in the viewer fails the goal, because the reader still sees no media.
   - Reading the media through the host transport needs the viewer to fetch each file itself and serve it from a `blob:` address, which also needs a `media-src` change, so B is better on every point.
 - **Wider fix:** C. It ties the app's list to the publication host's policy, so a resource type that the host allows cannot be missing from the app again.
-- **Previous examples:** The web fonts of the same documents, which load in CORS mode without the catalogue cookie, are a limit in `docs/protocol/cloud/viewer.md:42-48`, section "Private Artifact Limit".
+- **Previous examples:** The web fonts of the same documents, which load in CORS mode without the catalogue cookie, are a limit in `docs/protocol/cloud/viewer.md:43-49`, section "Private Artifact Limit".
 - **Related:**
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same sections: its location names the sections "Private Artifact Limit" and "Catalogue Isolation" of `viewer.md`, and it states the web-font limit of the same documents.
   - `plans/follow-ups/preview-sample-project-needs-log-access.md`, same check: it defines the private artifact limit as the web fonts only, and option B's check can run in its private sample project.

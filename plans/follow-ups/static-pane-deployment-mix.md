@@ -138,7 +138,7 @@
       of two answers.
       - A new index version. An earlier viewer then rejects the catalogue
         with its version error before it reads a file. Mokly Cloud reads
-        catalogue v11, under `docs/protocol/mokly-format-versions.md:93`.
+        catalogue v11, under `docs/protocol/mokly-format-versions.md:91`.
         Its receiver answers HTTP 426 to a version that it does not
         support, under line 90 of that page. So its gate changes too.
       - The layout rule of `docs/protocol/mokly-format-versions.md`
@@ -240,7 +240,7 @@
     request file, `packages/viewer/src/shell/comparison_request.ts`, whose
     Serve selection and renewal ask for `same-origin` at `:58` and `:101`. The
     reads that options A, D, F, and G here add follow the recorded shell fetch
-    rule of `docs/protocol/mokly-shell-fences.md:63-70`: the standalone shell
+    rule of `docs/protocol/mokly-shell-fences.md:63-69`: the standalone shell
     sends `same-origin` credentials, and an embedded viewer sends none. That
     item corrects the READMEs that misstate the rule. Neither item waits for
     the other.

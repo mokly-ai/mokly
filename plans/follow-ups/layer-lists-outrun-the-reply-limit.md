@@ -1,0 +1,41 @@
+# Large layer lists outrun the reply limit
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: the new problem that the check of finding 11 of review round 2 found, recorded as finding 15.
+- **Location:** `packages/frame/src/adapters/message_transport.ts:131-134` (one five-second timer for each request, which no part restarts), lines 156-170 (the parts of a list reply), and line 133 (a timeout calls `dispose("timeout")` in `packages/frame/src/adapters/post_message_adapter.ts:112`). `packages/frame/src/probe/list_reply_parts.ts:111-146` (`sendList`, which sends the parts). `packages/frame/src/probe/values.ts:18` (`MAX_LAYERS`) and `packages/frame/src/probe/layer_walk.ts:131` (the `limit` rejection of the layer count). `packages/viewer/src/shell/frame_element_session.ts:122-138` (`prepare`, which lists again at each read moment after a failed list). `docs/protocol/mokly-format-versions.md:45-51` (the release window of the frame wire). `docs/protocol/mokly-frame-probe-wire-v7.md:63`, `docs/protocol/mokly-frame-elements.md:100-102`, `docs/protocol/mokly-frame-probe-wire.md:45-47`, and `docs/protocol/mokly-frame-probe-wire-v6.md:61-71`.
+- **Reason:** The fix waits for the user's choice between a new rejection and a new reply limit, and this item keeps the question whole if the branch merges before the answer.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Layer list:** the frame's list of the elements of its live page, `listElements()`, with one layer for each element under `body`. The page `docs/protocol/mokly-frame-elements.md` states it.
+  - **List parts:** the rule of wire version 6 that a list reply larger than the 262,144-byte message cap comes as several messages, each with `more: true` except the last (`docs/protocol/mokly-frame-probe-wire-v6.md:34-64`).
+  - **Reply limit:** the rule that each reply of the frame probe comes within five seconds after its request (`docs/protocol/mokly-frame-probe-wire.md:45-47`).
+- **Background:**
+  - A frame on a separate origin sends its layer list through `postMessageAdapter`. The probe sizes each entry and sends the list in parts of at most 262,144 bytes (`list_reply_parts.ts:111-146`).
+  - The version 7 bounds allow 1,000,000 layers and 4,096 places in one list (`mokly-frame-probe-wire-v7.md:63`). Each tag, `id`, and `class` can hold 1,024 code points (`mokly-frame-elements.md:100-102`). So one valid list can need several gigabytes of JSON.
+  - The reply limit runs from the request to the last part, and the version 6 page says that `postMessageAdapter` therefore returns every list within the bounds of the wire (`mokly-frame-probe-wire-v6.md:61-64`). The adapter starts one timer for each request and no part restarts it (`message_transport.ts:131-134`).
+  - A timeout disposes the whole mount without a retry (`mokly-frame-probe-wire.md:47`, `post_message_adapter.ts:112`), not only the list.
+  - Before this branch, a build left out an element map larger than the 64 MiB regular-file limit, and the view then had no element inspection.
+  - Each change of the frame messages merges together with the change that takes the wire's new number, in one release window. A later change of the frame messages waits for the next release window (`docs/protocol/mokly-format-versions.md:45-51`). So once version 7 merges, a change of its rules waits for version 8.
+  - The version 6 page rejects a lower fixed total and a byte rule for list replies (`mokly-frame-probe-wire-v6.md:66-71`). Its reasons are that a total refuses lists that Serve and the static build inspect, and that a byte rule of boxes changes with zoom. Layer bytes do not change with zoom.
+- **Problem:** The version 7 bounds allow layer lists that no frame can send within the five-second reply limit. Such a list ends the cross-origin mount with `timeout`. A read of the code and the bounds shows this. Nobody ran a list of this size.
+- **Impact if no action:** A very large view loses its cross-origin mount, not only its element inspection, each time a host lists its layers.
+- **Root question:** How does a frame on a separate origin deliver, or refuse, a layer list that is too large to send within the reply limit?
+- **Options:**
+  - **A.** Add a total size limit for one layer list, such as 64 MiB of wire JSON as the old element map limit. A larger list rejects with `limit`, and the mount stays. Both adapters apply the same total, so the limit needs a size that the same-origin adapter can compute too. Pick the value with a measurement that a list at the limit arrives within five seconds. A list that rejects is a failed list, and the viewer lists again at each read moment (`frame_element_session.ts:122-138`), so the frame walks the whole page again each time. This is a new rejection. The version 7 page, the frame elements page, and the scope of the version 6 decision change. Effort: Medium.
+  - **B.** Restart the reply limit at each part. A list that keeps sending parts never times out. A slow or hostile frame can then hold a request slot for a long time, and a huge list still costs memory on both sides. The version 6 rule "the reply limit runs from the request to its last part" changes. Effort: Small.
+  - **C.** Change nothing. A list that cannot arrive within five seconds ends the mount with `timeout`. Effort: Small.
+- **Left out:**
+  - A longer reply limit for every request, because a list within the bounds can still pass any fixed time, and every other request would wait longer for a dead frame.
+  - A lower layer count, because one layer can hold 3,072 code points, so a count low enough for five seconds would refuse ordinary large pages with short layers.
+- **Wider fix:** A. A total bounds the work and the memory of every list, as the map limit did.
+- **Previous examples:** The element map had a 64 MiB limit, and a view over it got no map. Commit `02a654b4f` removed the maps.
+- **Related:**
+  - `plans/follow-ups/element-request-codes-differ-by-adapter.md`: the same adapters. That item gives both adapters the same codes for element requests. A gives both the same `limit` code for a large list. Neither item waits for the other.
+  - `plans/follow-ups/scroll-relists-after-a-failed-list.md`: the same failed list. Its option D sets when the viewer lists again after a failed list, which sets how often A here repeats the walk of a page over the limit. Neither answer depends on the other.
+  - `plans/follow-ups/frame-wire-release-rule-conflicts-with-presence-order.md`: the same timer and the same release rule. Its rule of the release window decides when A or B here can land. Neither answer depends on the other.
+- **Recommendation:** A. It keeps the reply limit and the mount, refuses only lists that cannot arrive, and matches the bound of the old maps.
+- **Action:** ask the user, because the fix gets much harder after the merge, when a change of the version 7 rules waits for the next wire number, and A adds a new rejection, which needs the user.
+- **Done when:** A layer list either arrives within the reply limit or rejects without the end of the mount, and the status lines of `docs/protocol/mokly-frame-elements.md` and `docs/protocol/mokly-frame-probe-wire-v6.md` no longer name the large list.

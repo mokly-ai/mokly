@@ -239,7 +239,7 @@
   - Keep the keys, and rely on the warning, which tells the author to remove
     the field. It fails the goal while the two sides differ. The render store
     does not reduce the cost, because it skips each document whose compile
-    has no stable reuse evidence (`docs/protocol/mokly-render-store.md:51`),
+    has no stable reuse evidence (`docs/protocol/mokly-render-store.md:50`),
     and a Vite compile records none.
   - A sidecar report of the settings that a compile read, for the core to
     key on. E is better on every point, because it also covers the

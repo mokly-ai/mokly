@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #222 and its completed plan. The CI fix
   milestone of that plan put the problem outside the scope.
-- **Location:** `crates/mokly-server/src/backend.rs:186`,
+- **Location:** `crates/mokly-server/src/backend.rs:175`,
   `crates/mokly-graph/src/session.rs:235`,
   `crates/mokly-graph/src/public_inputs.rs:1`, and
   `docs/protocol/mokly-public-closure.md:71`.
@@ -24,7 +24,7 @@
   - Serve answers `/static/{path}` only for a path in a closure of the
     current generation, and only after the policy of that generation
     accepts the path. `GraphDocuments::authored` in
-    `crates/mokly-server/src/backend.rs:186` asks `contains_public_file` in
+    `crates/mokly-server/src/backend.rs:175` asks `contains_public_file` in
     `crates/mokly-graph/src/session.rs:235`.
   - In on-demand mode, the closure of a document joins its generation when
     the document renders.
@@ -46,7 +46,7 @@
 - **Impact if no action:** A page that loads during a publication can show a
   missing image or style until the shell reloads its frame. The shell reloads
   only frames whose `documentKey` in the refreshed details changed, under
-  `docs/protocol/mokly-shell-delivery.md:174-176`. A browser test that edits a
+  `docs/protocol/mokly-shell-delivery.md:173-175`. A browser test that edits a
   document while its page loads can record the 404 as a browser error.
 - **Root question:** How does a page that loads during a publication get the
   authored files that it references?

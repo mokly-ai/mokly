@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from `calummoore/external-link-interaction-6rxr`, review finding 3.
-- **Location:** `packages/frame/src/probe/runtime.ts:166`, `packages/frame/src/probe/runtime.ts:221`, `packages/frame/src/adapters/same_origin_navigation.ts:71`, `docs/protocol/mokly-frame-link-navigation.md`
+- **Location:** `packages/frame/src/probe/runtime.ts:171`, `packages/frame/src/probe/runtime.ts:226`, `packages/frame/src/adapters/same_origin_navigation.ts:71`, `docs/protocol/mokly-frame-link-navigation.md`
 - **Reason:** On 2026-12-10 the user chose to defer this item until after the merge of `calummoore/external-link-interaction-6rxr`, and chose no option yet. Each fix adds a cancellation rule to the external link requirements, and the user reviews each new requirement.
 
 - **Terms:**

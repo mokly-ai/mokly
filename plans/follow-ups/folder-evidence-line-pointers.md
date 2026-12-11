@@ -216,7 +216,7 @@
       Line 50 is the lease of `prepared_file_delivery`. `asset_delivery`
       starts at line 79 and takes its lease at line 84.
     - `render-store-idle-work-owners.md:12` and line 70 cite
-      `crates/mokly-server/src/work.rs:146` for `authored`. Line 146 is in
+      `crates/mokly-server/src/work.rs:139` for `authored`. Line 146 is in
       `generated`, and `authored` starts at line 163.
   - On 2026-12-02, the review of the heap growth follow-up of #662 and its
     finding checks found 4 more stale pointers, and the records of that
@@ -371,7 +371,7 @@
       `crates/mokly-git/src/repository_command.rs:52` for
       `--no-optional-locks`, which is at line 81 at `205ef13e7`.
     - `same-document-skip-comment-names-bytes-only.md:28` and line 52 cite
-      `crates/mokly-compare/README.md:468-471` for the condition of
+      `crates/mokly-compare/README.md:467-470` for the condition of
       `DocumentComparison::same_document`, at lines 473 to 474. Its line 30
       cites `:535-536` for the Key Code entry of `src/comparison_types.rs`,
       whose sentence on `DocumentComparison` is at lines 540 to 541.

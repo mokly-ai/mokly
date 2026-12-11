@@ -5,7 +5,7 @@
 - **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 6, finding 1203: option D, the wider fix that the fix round split off, with the shell's overlay that its check found.
 - **Location:**
   - `packages/viewer/src/shell/use_label_measures.ts:172-203`, `useLabelMeasures`: the map `drawn` of each recorded label id to its text, the read of the drawn boxes at lines 176-189, and `record` at lines 199-201.
-  - The three calls `measures.record(labels)`: `packages/viewer/src/viewer/inspection_element_highlight.tsx:136`, `packages/viewer/src/viewer/inspection_layer.tsx:181`, and `packages/viewer/src/shell/workspace_highlight_overlay.tsx:121`.
+  - The three calls `measures.record(labels)`: `packages/viewer/src/viewer/inspection_element_highlight.tsx:162`, `packages/viewer/src/viewer/inspection_layer.tsx:184`, and `packages/viewer/src/shell/workspace_highlight_overlay.tsx:121`.
   - `packages/ui/src/highlight-label/highlight-label.tsx:90-105`, `labelLayerBoxes`, and `:81-82`, the field `labelKey` of `LabelBox`.
   - `packages/ui/tests/highlight-label.test.tsx:157`, `packages/ui/README.md:498-500`, and `packages/viewer/tests/label_measures.test.tsx:88`.
 - **Reason:** The fix round added the missing tests of the two host layers, and the removal of the record step adds a field to a reader of `@mokly/ui` and changes three label layers, whose suites must all run.

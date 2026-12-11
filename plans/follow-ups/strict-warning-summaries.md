@@ -66,7 +66,7 @@
   - On 2026-12-02, the fixes of a review of the branch
     `calummoore/smaller-json-milestone-7-family-files-jxf1` corrected three
     summaries that this list held. `docs/protocol/README.md:19` and the
-    Publish section of `docs/protocol/mokly-export.md`, at lines 202-203, now
+    Publish section of `docs/protocol/mokly-export.md`, at lines 201-202, now
     say that a strict run stops installation and upload on a counted warning.
     `docs/protocol/mokly-runtime.md:113-115` says that a counted warning
     fails the command before installation. Each links the Strict Mode rule, so
@@ -109,7 +109,7 @@
   for a rule and summaries that agree with it.
 - **Previous examples:** On 2026-12-02, the fixes of a review of the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`
   corrected three summaries of this class: `docs/protocol/README.md:19`,
-  `docs/protocol/mokly-export.md:202-203`, and
+  `docs/protocol/mokly-export.md:201-202`, and
   `docs/protocol/mokly-runtime.md:113-115`.
   Until 2026-12-09, eight pages stated the deployment-file triggers. A docs
   fix then made the section Fetch And Fences of

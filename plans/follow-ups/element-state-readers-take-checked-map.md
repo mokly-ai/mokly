@@ -15,7 +15,7 @@
     `ShellFrameElementController.getState`, the element state of a frame
     that every reader gets through `registry.elements.getState`, `:121-126`,
     `prepare`, and `:71-95`, `sync`.
-  - `packages/viewer/src/shell/frame_element_session.ts:104-109`,
+  - `packages/viewer/src/shell/frame_element_session.ts:105-110`,
     `matchesRevision`, which says whether an element session still belongs
     to the frame's usage revision, and `:21-32`, `FrameElementState`.
   - `packages/viewer/src/shell/frame_element_details.ts:39-60`,
@@ -26,15 +26,16 @@
     - `shell/frame_marker_elements.ts:104` (`markerElementDemand`) and
       `:127` (`elementMarkerMeasurement`), which plan a marker's match with
       the listed usage at `:77` (`markerPlan`);
-    - `shell/frame_element_geometry.ts:47`, with the ready test at `:51` of
-      the state that `elements.prepare(session)` returns at `:50`
+    - `shell/frame_element_geometry.ts:55`, with the ready test at `:57` of
+      the state that `elements.prepare(session)` returns at `:56`
       (`ShellFrameElementGeometry`);
     - `shell/frame_element_targets.ts:38-50` (`prepareFrameElements`), with
       its `getState` read at `:47`;
-    - `shell/frame_element_inspection.ts:78` (`measureElementHighlight`);
-    - `shell/frame_element_descriptions.ts:42` (`describeFrameElement`),
+    - `shell/frame_element_inspection.ts:55` (`staleFrames`, which the
+      publication step of `measureElementHighlight` runs);
+    - `shell/frame_element_descriptions.ts:70` (`describeFrameElement`),
       which describes the element of a host event;
-    - `viewer/inspection_element_highlight.tsx:174` (`newLayers`);
+    - `viewer/inspection_element_highlight.tsx:195` (`newLayers`);
     - `shell/use_selection_frames.ts:65`, which passes the raw state to
       `canvasFrameStates`, which reads `state.layers.positions` in
       `selectedElementState` at `shell/canvas_selection_frames.ts:73-80`.
@@ -221,6 +222,18 @@
     same code. `newLayers` of `inspection_element_highlight.tsx` is one of
     the raw readers here, and that item changes what the highlight does
     after a failed list. Neither item waits for the other.
+  - `plans/follow-ups/scroll-relists-after-a-failed-list.md`: the same reads.
+    Its option D adds a plain read of the element state beside `prepare`,
+    which can be the checked reader here. Neither item waits for the other.
+  - `plans/follow-ups/element-position-changes-with-scroll.md`: the same
+    readers. `describeFrameElement` and `elementMarkerMeasurement` read the
+    raw state here. Neither item waits for the other.
+  - `plans/follow-ups/failed-lists-leave-element-markers.md`: the same lines.
+    Option D there relies on what `getState` and `prepare` give to `measure`
+    at `frame_element_geometry.ts:55-56`. Neither item waits for the other.
+  - `plans/follow-ups/element-highlight-stores-matches.md`: the same readers.
+    Option B there removes the guard that reads `newLayers`. Neither item
+    waits for the other.
 - **Recommendation:** C. It is the structural fix with no limit: every
   reader through `getState` and `prepare` gets only checked layers. B is its
   Small form, with the limit of a usage write without a new revision.

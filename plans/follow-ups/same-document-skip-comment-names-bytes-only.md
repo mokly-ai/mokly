@@ -27,7 +27,7 @@
   - The README of the crate names the field as the condition
     (`crates/mokly-compare/README.md:468-471`), and its Key Code entry
     describes the field as one route with equal bytes
-    (`crates/mokly-compare/README.md:535-536`).
+    (`crates/mokly-compare/README.md:534-535`).
 - **Problem:** The doc comment of `append` says that "a view whose two sides
   have the same document bytes" skips the base usage read. A moved view with
   equal bytes does not skip it, because the guard reads `same_document`.

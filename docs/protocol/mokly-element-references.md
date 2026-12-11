@@ -1,6 +1,6 @@
 # Element References
 
-Status: An absent instance key still makes `highlightInstances` and `scrollToInstance` reject without the `missing-instance` code, until [the instance rejections item](../../plans/follow-ups/instance-call-rejections-lack-missing-instance.md) gives them the code.
+Status: An absent instance key still makes `highlightInstances` and `scrollToInstance` reject without the `missing-instance` code, until [the instance rejections item](../../plans/follow-ups/instance-call-rejections-lack-missing-instance.md) gives them the code. A description's `position` still comes from the visible boxes of the element and of its owner's top elements, after clipping and covers, so a scroll changes it, until [the scroll position item](../../plans/follow-ups/element-position-changes-with-scroll.md) decides what a description keeps.
 
 An element reference is what a host keeps of a chosen element, such as the
 element of a comment. The reference describes the element. The viewer finds

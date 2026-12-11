@@ -18,7 +18,7 @@
   - `loadRefresh` at `packages/viewer/src/shell/data_loading.ts:122-189` runs each Serve refresh. It fetches the index at line 132. Then it reads the route and fetches all its route files at lines 137-143.
   - After the fetches, it reads the route again at line 146. When the new route needs other files, it restarts from line 132, up to four times, at lines 147-158. A restart fetches the index and every route file again.
   - `routeDetailRequests` at `packages/viewer/src/shell/data_requests.ts:27-56` lists the route files. `sameDetailKeys` at lines 59-67 compares the ordered file keys of two routes.
-  - `docs/protocol/mokly-shell-delivery.md:154-162` requires the refresh to adopt the index and the route files in one store commit, with one `revision` at or above the id of the publication message.
+  - `docs/protocol/mokly-shell-delivery.md:153-161` requires the refresh to adopt the index and the route files in one store commit, with one `revision` at or above the id of the publication message.
   - On 2026-11-22, the user kept the serial order of a refresh: the index first, then the route files. A parallel request saves about 4 ms, and it costs one more index fetch when a newer publication lands between the two requests. `plans/follow-ups/viewer-refresh-next-cut.md` records that decision.
   - The navigation loader, `DetailLoader.request` at `packages/viewer/src/shell/data_detail_loader.ts:64-146`, fetches each route file that the shell does not hold, at lines 84-91 and 119-145. It does not know of a running refresh. On a revision mismatch, it fetches the index once, at `data_loading.ts:89-97`.
   - So when the reader opens a family that the shell does not hold during a refresh, the navigation loader and the restarted refresh both fetch its file, and both can fetch the index. That repeat comes from two loaders, not from what a restart keeps. The root question of this item does not cover it, and only D removes it.
@@ -44,11 +44,11 @@
   - Change nothing more. It fails the goal, because a restart still repeats the index and the shared files.
   - Adopt the files of the first route, and let navigation fetch the rest. It breaks the one-commit rule. Today `withIndex` drops the held files of the new route at the older revision, so that route shows the loading state.
   - Keep only the first index, and fetch the route files again. It fails the goal, because the shared files still repeat. C includes the kept index.
-  - A conditional request with an entity tag. C is better on every point, because C sends no request. The tag also breaks the rule of ordinary GET without custom headers at `docs/protocol/mokly-shell-fences.md:63`, and the `Cache-Control: no-store` rule of Serve at line 72.
+  - A conditional request with an entity tag. C is better on every point, because C sends no request. The tag also breaks the rule of ordinary GET without custom headers at `docs/protocol/mokly-shell-fences.md:63`, and the `Cache-Control: no-store` rule of Serve at line 71.
   - Hold navigation until the refresh commits. It breaks the rule that in-shell navigation commits the route at once, at `docs/protocol/mokly-shell-fences.md:15-17`.
   - Skip the request of a family whose `detailId` did not change. Alone it fails the goal, because a family that the publication changed still repeats. [serve-refresh-refetches-unchanged-families.md](./serve-refresh-refetches-unchanged-families.md) holds that choice.
   - Tell the refresh of each navigation at once. It changes only when a new fetch starts, not whether a file repeats.
-  - A change in Serve. Serve answers each index or detail GET with no render or Git command, at `docs/protocol/mokly-shell-delivery.md:142`. The repeats come from the viewer.
+  - A change in Serve. Serve answers each index or detail GET with no render or Git command, at `docs/protocol/mokly-shell-delivery.md:141`. The repeats come from the viewer.
 - **Wider fix:** C, for the class of a refresh that fetches again what it already fetched at the same revision. B needs two routes with exactly the same files. C keeps each response that the new route still needs, also when two routes share only some files, or when the repeated file is the index. D adds the shared map, which also removes the double fetch of the two loaders, a repeat outside this class.
 - **Previous examples:** None found.
 - **Related:**

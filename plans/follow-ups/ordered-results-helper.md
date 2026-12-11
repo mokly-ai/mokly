@@ -102,7 +102,7 @@
     `crates/mokly-graph/src/_tests_/stream_workers_tests.rs`. Move static
     assembly and the entry detail stream onto it, and move or replace
     `two_workers_read_two_views_at_the_same_time`
-    (`crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:248`),
+    (`crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:247`),
     which proves the overlap of the assembly store today. The entry detail
     closure returns the encoded family with its id, and `Writes` keeps
     recording each id on the calling thread, as it does today. Cost: a new public API, with

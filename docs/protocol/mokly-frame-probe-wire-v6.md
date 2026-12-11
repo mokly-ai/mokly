@@ -1,5 +1,7 @@
 # Frame Probe Wire Protocol v6
 
+Status: `postMessageAdapter` still cannot return a layer list whose parts take more than the five-second reply limit, and the mount then ends with `timeout`, until [the large layer list item](../../plans/follow-ups/layer-lists-outrun-the-reply-limit.md) decides how such a list ends.
+
 This continues the
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md). It
 defines version 6 of the wire: its Inspect state message, its external link

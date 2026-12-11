@@ -17,7 +17,7 @@
 - **Location:**
   - The gate text: `docs/protocol/cloud/publication-upload.md:53-61`, with
     its refused versions at lines 60-61,
-    `docs/protocol/cloud/mokly-artifact-compatibility.md:116-121`, and
+    `docs/protocol/cloud/mokly-artifact-compatibility.md:111-116`, and
     `docs/protocol/cloud/cloud-build-runner.md:150-151`.
   - The links to the section Version Boundary:
     `docs/protocol/cloud/publication-ingest-lifecycle.md:127`,
@@ -101,7 +101,7 @@
   - `docs/ops/mokly-release-cutover.md:66` also links that section, for the
     versions that the app and the receiver read.
   - Two pages still each state the gate list and the HTTP 426 outcome:
-    `publication-upload.md:53-61` and `mokly-artifact-compatibility.md:116-121`.
+    `publication-upload.md:53-61` and `mokly-artifact-compatibility.md:111-116`.
   - The compatibility page also owns the rule that an artifact must be a
     JSON object before its version is read, and the decision that artifact
     versions are the boundary.
@@ -198,7 +198,7 @@
 - **Problem:** Two protocol pages still state the same receiver version
   gates: envelope 3, marker 3, index 11 and HTTP 426, at
   `docs/protocol/cloud/publication-upload.md:53-59` and
-  `docs/protocol/cloud/mokly-artifact-compatibility.md:118-120`. Nine places
+  `docs/protocol/cloud/mokly-artifact-compatibility.md:113-115`. Nine places
   in the app and the cloud mockups name index version 11 by hand, and an app
   test and a mockup comment name entry detail version 5 by hand, at
   `version-failure.spec.ts:36` and `catalogue-index.ts:5`. The refused versions of the gate list leave out
@@ -297,7 +297,7 @@
     `docs/protocol/cloud/publication-upload-validation.md:98-99`, which
     stays.
   - A "gated" column in the Version Boundary table of
-    `mokly-artifact-compatibility.md:96-107`. It adds another copy of the
+    `mokly-artifact-compatibility.md:92-102`. It adds another copy of the
     list.
   - A test that compares the pages. The `testing` skill gives a protocol page
     no test.
@@ -306,7 +306,7 @@
     second.
   - Export `CATALOGUE_INDEX_VERSION` from `@mokly/viewer`. It adds a public
     name to the export lists of `docs/protocol/mokly-viewer.md:15-17` and
-    `packages/viewer/docs/api/README.md:159`, which needs the user, and C
+    `packages/viewer/docs/api/README.md:153`, which needs the user, and C
     reaches the same result with no new export.
   - Read the supported version from the `supported` field of a
     `MoklyVersionError` that a gate throws. The app test would then

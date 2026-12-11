@@ -113,10 +113,10 @@
     lets navigate, also with no instance key and no element, so that each
     navigation follows its own click. Cost: it changes when the frame sends a
     message, the version 7 click event, and the rule of
-    `docs/protocol/mokly-frame-elements.md:178-181`, so only Cal, the
+    `docs/protocol/mokly-frame-elements.md:180-183`, so only Cal, the
     maintainer who answers the decisions of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md),
     can answer it. It also needs a probe build, a check of the probe's script
-    budget (`docs/protocol/mokly-frame-probe.md:102-110`), and new contract
+    budget (`docs/protocol/mokly-frame-probe.md:110-118`), and new contract
     fixtures. Effort: Medium.
 - **Left out:**
   - A navigation event that names its click. It changes a frame message, as C

@@ -8,7 +8,7 @@
   `calummoore/comparison-copies-by-reference-nvrk` added a seventh copy.
   Updated again on 2026-12-02, when round 2 of the review of that branch
   replaced the seventh copy with a match by route, so six copies remain.
-- **Location:** `crates/mokly-static/src/assembly_views.rs:179-181`,
+- **Location:** `crates/mokly-static/src/assembly_views.rs:173-175`,
   `crates/mokly-compare/src/projection_removed.rs:124-126` (`details_with`),
   `crates/mokly-compare/src/projection_detail.rs:58-60` (`Evidence::entry`),
   `crates/mokly-compare/src/projection_inputs.rs:38-40` (`append`),
@@ -104,7 +104,7 @@
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its options B and C change the loop of `projection_inputs.rs` that holds the match at lines 38-40, which B and C here move. Neither item waits for the other.
   - `plans/follow-ups/pass-holds-head-usage-until-closing.md`: the same code. Its option B moves the match of `apply_usage` in `assembly_views.rs` into the view pass, where it fills each detail view as the pass stages its page. Neither item waits for the other.
   - `plans/follow-ups/pass-writer-repeats-equality-check.md`: the same function. Its options B and D remove the `equal_bytes` parameter of `comparison_files::same_document`, whose route match a change here keeps. Neither item waits for the other.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: a weak link, the same code. The page writes of head-only builds call `apply_usage`, whose match this item cites at `assembly_views.rs:179-181`, and step 3 there moves those writes into the view pass. A Changes build still calls it through `apply_staged_usage`. Neither item waits for the other.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: a weak link, the same code. The page writes of head-only builds call `apply_usage`, whose match this item cites at `assembly_views.rs:173-175`, and step 3 there moves those writes into the view pass. A Changes build still calls it through `apply_staged_usage`. Neither item waits for the other.
   - [serve-copies-unchanged-family-members.md](./serve-copies-unchanged-family-members.md):
     the same function, `write_usage` at
     `crates/mokly-server/src/evidence.rs:179-193`, a weak link. That item

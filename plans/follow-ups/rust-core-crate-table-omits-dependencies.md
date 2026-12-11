@@ -3,7 +3,7 @@
 - **Severity:** Low, because the table is a map for readers, and no build or check reads it. **Effort:** Small. **Confidence:** High, because a read of each `crates/mokly-*/Cargo.toml` on 2026-12-08 shows each missing entry. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from branch `calummoore/mokly-connect-215-c-and-216-b-host-a7sa`, as a problem outside the scope of its review.
-- **Location:** `docs/architecture/rust-core.md`, section "Crates": the table at lines 44-64, with the row of `mokly-cli`. `crates/mokly-cli/Cargo.toml:72` and `:83` (`mokly-link` under `[target."cfg(unix)".dependencies]`).
+- **Location:** `docs/architecture/rust-core.md`, section "Crates": the table at lines 44-63, with the row of `mokly-cli`. `crates/mokly-cli/Cargo.toml:72` and `:82` (`mokly-link` under `[target."cfg(unix)".dependencies]`).
 - **Reason:** The table rows are outside the review scope of the branch that found the drift, and the `implementation-review` skill leaves such a problem to a separate branch.
 - **Category:** Docs or spec.
 

@@ -6,18 +6,18 @@
   `calummoore/element-inspection-element-selection-ui-2bh9`, review round 2:
   the new problem of the check of finding 206.
 - **Location:**
-  - `packages/viewer/src/shell/frame_element_controller.ts:145-165`:
+  - `packages/viewer/src/shell/frame_element_controller.ts:128-148`:
     `picksElements` at lines 146-148, and `watchPick` at lines 151-165, which
     sets the pick and calls no listener. The controller's `publish` is at
     lines 243-245.
-  - `packages/viewer/src/viewer/host_bridge_element_pick.ts:66-164`,
+  - `packages/viewer/src/viewer/host_bridge_element_pick.ts:66-153`,
     `ViewerElementPick.activate`: the claim at line 80, the release at lines
     93-98, and the returned function at lines 153-163 that calls
     `watchPick`.
   - `packages/viewer/src/viewer/picking.ts:61-66`, in `Picking.start`, which
     calls that function at line 64, just before `onPickStart` at line 65.
   - `packages/viewer/src/shell/canvas_hover_targets.ts:102`, where the hover
-    reads `picksElements`, and `packages/viewer/src/shell/canvas_hover.ts:81-84`,
+    reads `picksElements`, and `packages/viewer/src/shell/canvas_hover.ts:82-87`,
     the hover rule under the claim `pick`.
   - `packages/viewer/src/shell/canvas_hover_reader.ts:69-87`, `connect`,
     which names the listeners of the hover reader.
@@ -114,13 +114,13 @@
     (`canvas_hover_reader.ts:69-87`) into `FrameBoxReader`, so the start
     trigger of A moves with them. Neither item waits for the other.
   - `plans/follow-ups/escape-under-host-highlight-untested.md`: the same
-    code. Both items name the pick branch of `canvas_hover.ts:81-84`. Its
+    code. Both items name the pick branch of `canvas_hover.ts:82-87`. Its
     option B moves that branch onto a typed record of each claim kind, and B
     here moves the pick's frames into the claim. Neither item waits for the
     other.
   - `plans/follow-ups/decisions-with-several-rejected-alternatives.md`: a weak
     link. Its option A rewrites the decision at
-    `docs/protocol/mokly-viewer-element-host-features.md:65-70`, which this
+    `docs/protocol/mokly-viewer-element-host-features.md:68-73`, which this
     item cites as the rule. Neither item waits for the other.
   - `plans/follow-ups/hover-target-cache-lists-its-inputs.md`: the same code.
     The pick is one value of the hover's target cache, and a memo of the

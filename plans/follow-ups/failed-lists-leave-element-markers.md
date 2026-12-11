@@ -1,0 +1,45 @@
+# Failed lists leave element markers visible
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: finding 9 of review round 2, with option D, the severity, and the new problem of its check.
+- **Location:** `packages/viewer/src/shell/frame_element_session.ts:177-216` (`FrameElementSession.load`, which calls the `listed` hook only after a list with layers, at line 209, and not after a failed list at lines 203-206) and lines 218-224 (`publish`). `packages/viewer/src/shell/frame_registry.tsx:104-109` (the `listed` hook refreshes the element geometry scheduler). `packages/viewer/src/shell/frame_marker_layer.tsx:76-83` and lines 133-145 (the notices that make markers evaluate: the instance scheduler at line 81, a registry change at line 83, and the element scheduler at line 144). `packages/viewer/src/shell/frame_marker_elements.ts:122-129` (a marker of a frame without listed layers is not present). `packages/viewer/src/shell/frame_element_geometry.ts:48-74` (`measure`, with the early return of a failed list at line 55 and the wait for a running list at line 56). `docs/protocol/mokly-viewer-element-host-features.md:109-116`.
+- **Reason:** The decision rules defer a product bug of severity Medium and likelihood Rare, and a stale marker lasts only until the next refresh of its frame.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Element marker:** host content, such as a comment pin, that the viewer places over the element of a description. Its state is `visible`, `hidden`, or `unavailable`.
+  - **Layer list:** the frame's list of the elements of its live page. A frame's `layers` event makes the viewer list again.
+  - **Element geometry scheduler:** `ShellFrameElementGeometry` in `packages/viewer/src/shell/frame_element_geometry.ts`. It reads the boxes of the elements of every marker and highlight of a frame, and tells its listeners after each read.
+- **Background:**
+  - An element marker needs a match in its frame's latest layer list. A failed list sets the frame's element state to `unavailable` with the reason `list`, so the frame has no element details (`frame_element_session.ts:203-206`).
+  - `elementMarkerMeasurement` gives a marker of such a frame `present: false`, which the host sees as `unavailable` (`frame_marker_elements.ts:127-129`).
+  - Markers evaluate again when the instance scheduler or the element scheduler tells its listeners, and at each change of the frame registry (`frame_marker_layer.tsx:81`, line 83, and line 144). A change of the element state is none of these. A list that settles with layers calls the `listed` hook, and the registry then refreshes the element scheduler (`frame_registry.tsx:104-109`). A failed list calls no hook.
+  - The host features page says that an element marker is `unavailable` when its match finds no element (`mokly-viewer-element-host-features.md:109-116`). A frame without element details has no match.
+- **Problem:** When a frame sends only a `layers` event and the new list fails, no refresh runs. The marker keeps its last placement and its `visible` state until another event, such as a scroll or a `geometry` event, makes the markers evaluate again. A read of the code shows this path.
+- **Screenshot:** None, because the review read the code and ran no browser. A picture would show Browse after the frame's new list failed, with the comment pin still at its old place.
+- **Impact if no action:** A comment pin can stay over unrelated content. The host keeps the old `visible` state until another event makes the markers evaluate.
+- **Root question:** How does an element marker show the loss of its frame's element details as soon as a list fails?
+- **Options:**
+  - **A.** Make element markers listen to the element state and evaluate when a list fails. This adds a second update path for markers. Effort: Small.
+  - **B.** Make the element geometry scheduler publish an unavailable result when its frame loses its element details. Drop the old boxes of that frame and tell the listeners. Effort: Medium.
+  - **C.** Let each frame own one presentation state for layer availability and boxes, and let each marker read it. This changes how marker placements are stored. Effort: Large.
+  - **D.** Refresh the element geometry at each change of a frame's element state. Effort: Small.
+    - Move the call of the `listed` hook from the success path of `FrameElementSession.load` into `publish`, so that a failed list, a reset, and a new list all refresh. After a failed list, `measure` returns no result at line 55, and the markers of that frame become `unavailable`.
+    - The check of this option found a new problem. A refresh at the pending state that a list publishes when it starts (`frame_element_session.ts:165`) waits at line 56 of `frame_element_geometry.ts` for the running list, and then sends one `listElementBoundaries` request. The refresh of the following `ready` state marks the scheduler entry dirty, so the scheduler runs `measure` again and sends a second request.
+    - So D must not refresh at the pending state, or `measure` must skip its request while a newer state comes. Cover it with a test that counts one `listElementBoundaries` request for each list that settles.
+- **Left out:** Require a `geometry` event after each failed list, because marker state would then depend on another notification of the frame.
+- **Wider fix:** D. Every consumer of the scheduler then hears each change of the element state through its existing subscription.
+- **Previous examples:** A pending measurement can also leave a marker at a former target: `plans/follow-ups/pending-marker-keeps-old-target-placement.md`.
+- **Related:**
+  - `plans/follow-ups/pending-marker-keeps-old-target-placement.md`: the same marker evaluation. That item changes which old placement a pending marker keeps. Neither answer depends on the other.
+  - `plans/follow-ups/element-limit-failure-spreads-to-shared-reads.md`: the same scheduler. Each refresh that D adds is one more joined read, which that item splits by element. Neither item waits for the other.
+  - `plans/follow-ups/scroll-relists-after-a-failed-list.md`: the same file, `frame_element_session.ts`. That item adds a plain read beside `prepare`. Build both in one change of the session if both are taken at once.
+  - `plans/follow-ups/element-state-readers-take-checked-map.md`: the same lines. Its options change what `getState` and `prepare` give to `measure` at `frame_element_geometry.ts:55-56`, which D here relies on. Neither item waits for the other.
+  - `plans/follow-ups/element-highlight-measures-twice.md`: the same `measure` (`frame_element_geometry.ts:48-74`). The double request that D here must avoid is the class of that item. Neither answer depends on the other.
+  - `plans/follow-ups/element-highlight-stores-matches.md`: the same scheduler. Under its option B, a highlight reads the scheduler as markers do, so D here also clears its masks at a failed list. Neither answer depends on the other.
+  - `plans/follow-ups/element-features-lack-usage-update-tests.md`: the same case. Its option A tests a marker after a failed new list. Neither item waits for the other.
+- **Recommendation:** D. It drops stale markers when the frame sends no `geometry` event, with a small move of the hook. Cover a sole `layers` event after a marker shows, whose list fails.
+- **Action:** fix after merge, apply D, because the decision rules defer a product bug of severity Medium and likelihood Rare.
+- **Done when:** An element marker turns `unavailable` at the failed list of its frame, and the status line of `docs/protocol/mokly-viewer-element-host-features.md` no longer names the failed list.

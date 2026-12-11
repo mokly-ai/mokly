@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from the branch `calummoore/smaller-json-milestones-12-and-4-removed-0l99`, review round 1 of pull request #767, finding 4: the wider fix E, which the branch split off after it applied the direct fix D.
 - **Location:**
-  - The builders: `packages/viewer/src/navigation/routes.ts:50-72` (`snapshotViewPath` and `snapshotDocumentPath`, which `@mokly/viewer/data` exports) and `packages/viewer/src/catalogue/delivery_paths.ts:31-44` (`familyDetailPath` and `removedEntryDetailPath`, which no entry point exports).
+  - The builders: `packages/viewer/src/navigation/routes.ts:50-72` (`snapshotViewPath` and `snapshotDocumentPath`, which `@mokly/viewer/data` exports) and `packages/viewer/src/catalogue/delivery_paths.ts:30-43` (`familyDetailPath` and `removedEntryDetailPath`, which no entry point exports).
   - The shared steps: `tests/browser/retry_focus.ts:15-45` (`failThenHold` and `retry`).
   - The specs that type an address only to route or fail a file: `tests/browser/shell_retry_focus.spec.ts:20`, `canvas_compact_removed.spec.ts:72`, `comparison_review_requests.spec.ts:76` and `:109`, and `removed_previews_static.spec.ts:211`.
   - The specs that read a written file, or watch the requests, at a typed address: `tests/browser/serve_changes_evidence.spec.ts:37`, `serve_changes_comparison.spec.ts:92`, `serve_changes_membership.spec.ts:52`, `serve_comparison_expiry.spec.ts:185`, `serve_comparison_fixture.spec.ts:80`, `removed_previews_static.spec.ts:171`, `static_comparison_output.spec.ts:46` and `:158`, `static_branch_point_delivery.spec.ts:112` and `:116`, `static_moved_fixture.spec.ts:29` and `serve_comparison_renewal.spec.ts:14`.

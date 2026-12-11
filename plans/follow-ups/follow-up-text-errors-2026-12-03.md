@@ -141,7 +141,7 @@
       The class-map pass calls it at `bundle_styles.rs:153`, and
       `module_styles.rs:65` also calls it. `bundle_styles::prepare` starts at
       line 137, and `fill_uncovered` at line 213. The graph takes the roots
-      as `stylesheet_roots` at `graph.rs:229`.
+      as `stylesheet_roots` at `graph.rs:228`.
     - `storybook-preset-outside-roots.md:111`: `stylesheet_compiler.rs:165`,
       which that item places in `crates/mokly-render/src` → the uses of
       `resolution_files` at

@@ -1,0 +1,34 @@
+# A copied template breaks the marker order
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-11, from the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: a problem outside the scope of review round 2. The same check is on `origin/main`.
+- **Location:** `packages/frame/src/probe/ranges.ts:25-36` (the walk of the light tree, which takes every marker in tree order) and lines 77-94 (`documentRanges`, which needs each start marker in range order at line 79 and rejects a wrong order with `invalid-boundary`). `packages/frame/src/probe/layer_walk.ts:110-116` (the layer walk reads the same markers). `docs/protocol/mokly-frame-probe.md:42-61` (section "Range Markers").
+- **Reason:** The fix changes the range marker rule of `docs/protocol/mokly-frame-probe.md`, which is a requirement, and the problem is outside the scope of the branch that found it.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Region markers:** the two HTML comments `mokly-instance` or `mokly-slot`, start and end, that the core writes around each component region, with the id `r-n` of its record.
+  - **Light tree:** the nodes of the document that a tree walker of the document reaches. It does not hold the content of a `template`.
+- **Background:**
+  - The frame checks the markers against the region records of the page. Start markers must come in range order, each inside the region of its parent record. A marker that breaks a rule makes the check fail with `invalid-boundary`, and component and element inspection become unavailable for the view (`docs/protocol/mokly-frame-probe.md:44-53`).
+  - A page script can copy the content of a `template` into the page, for example with `template.content.cloneNode(true)`. When the template holds a component, the copy holds that component's markers. The probe page says that the markers of the light tree win, so such a copy holds the region (`mokly-frame-probe.md:59-61`).
+  - When the light tree holds the markers of every region, the frame reads only the light tree (`ranges.ts:34-36`). The order check at line 79 then needs each start marker in range order.
+- **Problem:** When the script puts the copy at another place, such as before a component that comes earlier in the authored page, the copy's start marker comes before a lower region id. The check fails at line 79 for the whole view. A second copy of the same template repeats a region id, which fails in the same way. A read of the code shows both. Nobody ran them in a browser.
+- **Impact if no action:** A page that stamps a component template at another place loses component and element inspection for the whole view.
+- **Root question:** How does a view stay inspectable when a page script copies marked content to another place?
+- **Options:**
+  - **A.** Check each region by its id, not by its order. Each region needs at least one pair of a start and an end marker, of its kind and key, nested inside its parent region. Drop the rule that start markers come in range order. When a region has two pairs, the first pair in tree order holds the region, and the frame ignores the later pairs. The layer walk must take the same first pair: today it gives the layers of both copies the region and keeps the last start marker (`layer_walk.ts:112-116`). The range marker rule changes. Effort: Medium.
+  - **B.** Treat a light-tree marker pair that breaks the order as absent. Its region then takes the place of its template, with an empty range, as a region that only a template content holds does. The copy then has no region and no inspection. Effort: Medium.
+  - **C.** Change nothing. Such pages keep inspection unavailable. Effort: Small.
+- **Left out:** Sort the markers by id before the check, because the nesting check needs tree order, so a sort breaks the parent rule.
+- **Wider fix:** A. The check then follows the live tree, whatever order a script gives it.
+- **Previous examples:** A component inside an ordinary `template` failed the same check until commit `6fbff149e`.
+- **Related:**
+  - `plans/follow-ups/hidden-regions-disable-element-inspection.md`: the same check in `ranges.ts`. That item accepts regions that the browser hides as a whole. A rewrite of the check can serve both. Neither answer depends on the other.
+  - `plans/follow-ups/probe-nested-range-candidate-search.md`: the same ranges. That item cuts the cost of the box search in nested ranges, which A here can make nest in a new order. Neither item waits for the other.
+  - `plans/follow-ups/renderer-story-uses-on-component-pages.md`: the same lines, `ranges.ts:78-83`, with the same order and parent rules. Build one rewrite of the check if both are chosen.
+- **Recommendation:** A. The reader sees the copy, so the copy keeps its inspection, and the other checks stay strict.
+- **Action:** decide after merge, because the fix changes the range marker rule of the frame probe page, and the problem is outside the scope of the branch that found it.
+- **Done when:** A copy that a page script stamps from a template at another place no longer disables inspection, or the range marker rule says that it does, and the status line of `docs/protocol/mokly-frame-probe.md` no longer names the copy.

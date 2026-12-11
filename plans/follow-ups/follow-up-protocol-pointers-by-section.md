@@ -50,7 +50,7 @@
 - **Category:** Docs or spec.
 - **Terms:**
   - **Line pointer:** a `path:line` code span in a follow-up item, or in the
-    live content of a plan, that names a place in a file, such as `docs/protocol/mokly-export.md:170`.
+    live content of a plan, that names a place in a file, such as `docs/protocol/mokly-export.md:169`.
   - **Section link:** a Markdown link to a heading anchor of a page, such as
     `[Assembly And Installation](../../docs/protocol/mokly-export.md#assembly-and-installation)`.
   - **Status line:** one line directly below the title of a protocol page that
@@ -371,7 +371,7 @@
     2026-12-08, were one line off. Two older
     pointers were wrong before that branch: `compact-search-activation.md`
     cites the Try again table of `docs/protocol/mokly-viewer.md`
-    (`mokly-viewer.md:124-130`) for the compact search, and
+    (`mokly-viewer.md:123-129`) for the compact search, and
     `route-reveal-one-visibility-rule.md` cites
     `packages/viewer/src/shell/changes_activation.ts:103-124`, a file of
     fewer lines. The code and plan pointers are cases for options G and H, and
@@ -421,7 +421,7 @@
     to lines 138-139. The check of that finding also found two pointers of
     decision 21 in [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) that cited `:121-122` for the
     element highlight rule, now at lines 128-129. The fix wrote each pointer
-    as `docs/protocol/mokly-viewer-element-host-features.md:149-150` and
+    as `docs/protocol/mokly-viewer-element-host-features.md:143-144` and
     `:139-140`. Option H as written takes a pointer's path only from the
     pointer's own bullet, so it also misses a "lines N-M" pointer whose page
     the bullet names only in prose. It is a case for options D, E, and H.
@@ -519,7 +519,7 @@
     made 10 line counts in 9 items false. The fix commits of that round
     re-anchored only the pointers that each commit knew of: a commit that
     added status lines moved the pointers with a full path, and skipped the
-    short names such as `mokly-frame-adapter.md:127-128` on the same lines.
+    short names such as `mokly-frame-adapter.md:129-130` on the same lines.
     The upgrade steps of two fix commits moved 9 guide pointers that no
     commit re-anchored. The fix of that finding ran a scan of each item
     line that the round did not change, mapped each pointer by its exact

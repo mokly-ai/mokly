@@ -30,7 +30,7 @@
   - The frames that hold no page are a screen's frames of a viewport and a
     scheme without a saved view, at `canvas_frames.ts:145`.
   - The head of a frame plan without a session comes from
-    `frameLayersSources` at `packages/viewer/src/shell/layers_model.ts:160`,
+    `frameLayersSources` at `packages/viewer/src/shell/layers_model.ts:157`,
     which gives pending usage while the plan has a `view` and unavailable
     usage while it has none.
   - Review round 2 of pull request #797 moved that rule from

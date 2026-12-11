@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from the branch `calummoore/json-optimisation-plan-4bg8`, while it recorded the follow-up items of the review of its change to one file for each family: a problem outside the scope.
-- **Location:** `packages/viewer/README.md:247-265`, the build mechanics of the Development section, `packages/viewer/README.md:140-176`, the cross-origin sample of the Quick Start, and `packages/viewer/code.md:93-97`.
+- **Location:** `packages/viewer/README.md:246-264`, the build mechanics of the Development section, `packages/viewer/README.md:139-175`, the cross-origin sample of the Quick Start, and `packages/viewer/code.md:93-97`.
 - **Reason:** The README passed 300 lines on `main` before the smaller catalogue JSON work, which added three lines, so a separate docs branch splits it.
 
 - **Source:** Implementation.
@@ -22,7 +22,7 @@
   - Lines 266-269 give the test commands. Lines 271-275 give the teardown rule for a viewer test that registers a happy-dom window.
   - The `documentation` skill puts mechanics in the code and its doc comments. It keeps the developer commands, the rules for work on the package and Key Code in the README.
   - The README has a status line at line 26, below its title block, that links `plans/follow-ups/host-content-cleanup-errors.md`. A split keeps it there.
-  - `plans/follow-ups/viewer-credential-rule.md` cites `packages/viewer/README.md:206-207`, the lines on the branch `calummoore/smaller-json-milestone-8-records-by-qmnl`, which are lines 203-204 on `main`. They hold the sentence that the viewer "reads no cookie, and uses no ambient credential". Its options A and C both rewrite that sentence. A does not move those lines. B moves them up by about 35 lines.
+  - `plans/follow-ups/viewer-credential-rule.md` cites `packages/viewer/README.md:205-206`, the lines on the branch `calummoore/smaller-json-milestone-8-records-by-qmnl`, which are lines 202-203 on `main`. They hold the sentence that the viewer "reads no cookie, and uses no ambient credential". Its options A and C both rewrite that sentence. A does not move those lines. B moves them up by about 35 lines.
 - **Problem:** `packages/viewer/README.md` has 323 lines on 2026-12-09, past the 300-line split limit of the always-on rules. Its Development section holds build mechanics whose home is the code.
 - **Impact if no action:** Each change to the viewer adds to a README that the rules already ask to split. The npm page of the package also shows build details that hosts do not need.
 - **Root question:** How does the viewer README fall below the split limit and keep each fact in its home?
@@ -31,7 +31,7 @@
   - **B.** A, and move the cross-origin sample of the Quick Start, lines 140-176, to `packages/viewer/docs/deployment/README.md`, with a link. The README then has about 267 lines on 2026-12-10, 33 below the limit. Effort: Small.
     - Cost: the npm package does not ship `packages/viewer/docs/`, so B takes the sample out of the published package. A host that serves its catalogue from another origin follows a link to the repository.
     - B moves the sentence at lines 206-207 up by about 35 lines. So B also updates the citation of those lines in `plans/follow-ups/viewer-credential-rule.md` while that item is open.
-  - **C.** A, and cut the eight-line workspace overview at the start of the Development section, `packages/viewer/README.md:230-237` on 2026-12-10, to one sentence that links its homes. Keep the commands below it. Effort: Small.
+  - **C.** A, and cut the eight-line workspace overview at the start of the Development section, `packages/viewer/README.md:229-236` on 2026-12-10, to one sentence that links its homes. Keep the commands below it. Effort: Small.
     - Each fact of the overview has a home already: the path of the Rust core and of each workspace package in the section "Directories" of `docs/protocol/repository-layout.md`, the role of each published package in the package table of the root `README.md:248-253`, the workspaces in the section "Workspaces" of `docs/protocol/repository-layout.md:91`, and this package in the README's own sections Responsibilities and Key Code.
     - The README then has about 298 lines on 2026-12-10, two below the split limit, and both Quick Start samples stay in the published package.
     - Cost: a margin of two lines, so a change that adds three lines takes the README past the limit again. The overview of the repository leaves the npm page, and a host does not need it to embed the viewer.
@@ -47,8 +47,8 @@
   - [site-readme-passes-300-lines.md](./site-readme-passes-300-lines.md): the same class and the same shared wider fix, for `apps/site/README.md`. Each item splits its own README, so neither waits for the other.
   - [shell-readme-length.md](./shell-readme-length.md): the same class, the same package and the same shared wider fix. It moves the mechanics of `packages/viewer/src/shell/README.md` into module doc comments. Each item edits its own README, so neither waits for the other.
   - [operator-docs-pass-300-lines.md](./operator-docs-pass-300-lines.md): the same class and the same shared wider fix, for three runbooks under `docs/ops/`, `infra/terraform/README.md`, `xtask/README.md` and the root `README.md`. Each item splits its own files, so neither waits for the other.
-  - [viewer-credential-rule.md](./viewer-credential-rule.md): the same file. Its options A and C rewrite the sentence at `packages/viewer/README.md:218-219`, and it cites those lines. A and C here do not move them, and B moves them up by about 35 lines. The branch that lands second updates the citation or moves the rewritten sentence.
-  - [viewer-dom-fixture-owns-teardown.md](./viewer-dom-fixture-owns-teardown.md): the same section. Its rule for viewer tests sits at `packages/viewer/README.md:271-275`, next to the lines that A moves, and A and C keep it. Its recommended option can change that rule. Neither waits for the other.
+  - [viewer-credential-rule.md](./viewer-credential-rule.md): the same file. Its options A and C rewrite the sentence at `packages/viewer/README.md:217-218`, and it cites those lines. A and C here do not move them, and B moves them up by about 35 lines. The branch that lands second updates the citation or moves the rewritten sentence.
+  - [viewer-dom-fixture-owns-teardown.md](./viewer-dom-fixture-owns-teardown.md): the same section. Its rule for viewer tests sits at `packages/viewer/README.md:270-274`, next to the lines that A moves, and A and C keep it. Its recommended option can change that rule. Neither waits for the other.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
   - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`, which has 1,508 lines. Each item splits its own README, so neither waits for the other.
   - [code-maps-outside-readme-rules.md](./code-maps-outside-readme-rules.md): the same page. A here can move build mechanics to `packages/viewer/code.md`, and option D of that item moves the page to `packages/viewer/src/README.md`. The change that lands second uses the new place. Neither item waits for the other.

@@ -1,6 +1,6 @@
 # Frame Elements
 
-Status: `postMessageAdapter` still rejects some invalid element requests with `invalid-message`, such as a list of more than 1,024 elements or a negative number, where this page states another code, until [the request codes item](../../plans/follow-ups/element-request-codes-differ-by-adapter.md) gives both adapters the same codes.
+Status: `postMessageAdapter` still rejects some invalid element requests with `invalid-message`, such as a list of more than 1,024 elements or a negative number, where this page states another code, until [the request codes item](../../plans/follow-ups/element-request-codes-differ-by-adapter.md) gives both adapters the same codes. A layer list that a frame on a separate origin cannot send within the five-second reply limit still ends the mount with `timeout`, until [the large layer list item](../../plans/follow-ups/layer-lists-outrun-the-reply-limit.md) decides how such a list ends.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines the element methods of a mounted frame: the element layers of its

@@ -110,7 +110,7 @@
     at `crates/mokly-graph/src/closure_walk.rs:48-59`. It rejects leading or
     trailing whitespace, at `crates/mokly-graph/src/urls.rs:76`, and an
     empty path segment, as in the directory address `topic/`, at
-    `crates/mokly-model/src/routes.rs:66`. A browser trims the whitespace,
+    `crates/mokly-model/src/routes.rs:50`. A browser trims the whitespace,
     and a static host serves the `index.html` of a directory address, under
     `docs/protocol/mokly-export-delivery.md:8-9`. The walk does not read a
     `bridge.HTML` or `.shtml` wrapper today, so such a wrapper with these

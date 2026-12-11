@@ -36,7 +36,7 @@
   row flag `workspace.comparisonEligible`),
   `docs/protocol/mokly-comparison-serving.md:67-135` (Before Side Of A
   Build), `docs/protocol/mokly-changes-serving.md:52-57`,
-  `docs/protocol/mokly-export.md:140-144`, and "Writes" in
+  `docs/protocol/mokly-export.md:139-143`, and "Writes" in
   `docs/protocol/mokly-build-pass.md`.
 - **Reason:** On 2026-12-03 the user moved the rest of this decided rule
   out of the smaller catalogue JSON change, into its own change after that
@@ -127,7 +127,7 @@
     - It saves the bytes of each equal before document in
       `DeferredDocuments`, at lines 65-67. The store keeps up to 16 MiB in
       memory and the rest in `.before-documents` of the private stage, under
-      `docs/protocol/mokly-export.md:140-144`.
+      `docs/protocol/mokly-export.md:139-143`.
     - It scans each differing document for embed targets, at lines 55-61. It
       also scans each equal one that holds an `iframe`, `frame`, `object`,
       `embed`, or `base` element.
@@ -333,7 +333,7 @@
       of a written file yet, so B adds one that removes the file and its
       entry.
     - So B holds no bytes beyond the hold rule of
-      `docs/protocol/mokly-export.md:140-144`, and it renders nothing again.
+      `docs/protocol/mokly-export.md:139-143`, and it renders nothing again.
       The before side rule of `docs/protocol/mokly-comparison-serving.md`
       states C, so B changes its nested-frame bullet and its resource
       paragraph back to the build of today.
@@ -404,7 +404,7 @@
       decision under "Writes" in `docs/protocol/mokly-build-pass.md` allows:
       the view pass "keeps only the facts that the closing work needs". In
       both cases C holds no bytes beyond the hold rule of
-      `docs/protocol/mokly-export.md:140-144`, and it renders nothing again.
+      `docs/protocol/mokly-export.md:139-143`, and it renders nothing again.
     - "Before Side Of A Build" in
       `docs/protocol/mokly-comparison-serving.md` already states C, at lines
       93-135, after its rule of no file. C makes the build meet that rule. In the
@@ -486,7 +486,7 @@
       before it names the generation, with the removal step of B. Keep the
       fallback that retains all before documents.
     - So D holds no bytes beyond the hold rule of
-      `docs/protocol/mokly-export.md:140-144`, and it renders nothing again.
+      `docs/protocol/mokly-export.md:139-143`, and it renders nothing again.
       It builds only the page and Markdown document case of C, at
       `docs/protocol/mokly-comparison-serving.md:106-107`. The rest of the
       before side rule then changes back to the build of today.
@@ -499,7 +499,7 @@
     because commit `ddb4bd310` of #734 deleted `DeferredDocuments::defer`,
     which held a document by its route only. Commit `90509eac9` of #671 had
     added it. It breaks
-    the hold rule of `docs/protocol/mokly-export.md:140-144`, which allows
+    the hold rule of `docs/protocol/mokly-export.md:139-143`, which allows
     only before documents that repeat a current document, and the write
     rule under "Writes" in `docs/protocol/mokly-build-pass.md`. A render
     again needs a base read after the view pass, which a decision of that

@@ -136,7 +136,7 @@
   - [layers-row-outline-outlives-row.md](./layers-row-outline-outlives-row.md): the same hover reader, `canvas_hover_reader.ts`, which a held Layers row feeds. Neither item waits for the other.
   - `plans/follow-ups/probe-error-withholds-geometry.md`: the same code. Its
     Terms entry points at `FrameBoxReader.connect` at
-    `frame_box_reader.ts:92`. Under A and B, `connect` stays in
+    `frame_box_reader.ts:93`. Under A and B, `connect` stays in
     `FrameBoxReader`, but its line can move, so the fix reads that pointer
     again. Neither item waits for the other.
   - `plans/follow-ups/follow-up-protocol-pointers-by-section.md`: the same
@@ -154,6 +154,9 @@
     reader. Under C and D, the listeners of the hover reader move into
     `FrameBoxReader`, so the start trigger of that item moves too. Neither
     item waits for the other.
+  - `plans/follow-ups/box-reader-waits-across-sessions.md`: the same box
+    reader core. That item changes the in-flight flag of `FrameBoxReader`,
+    which the shared core here holds. Neither item waits for the other.
 - **Recommendation:** B. It gives one owner also to the session fence, which A
   leaves in each reader and which already differs.
 - **Action:** fix after merge, apply B, because the fix is Medium, no

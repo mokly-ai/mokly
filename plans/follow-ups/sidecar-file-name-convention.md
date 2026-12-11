@@ -10,7 +10,7 @@
 - **Location:**
   - The rule: the last rule of the section `## Repository rules` of
     `AGENTS.md`, `packages/ui/README.md:597-600`,
-    `packages/frame/README.md:169`, `packages/model/README.md:98`, and
+    `packages/frame/README.md:171`, `packages/model/README.md:95`, and
     `packages/mokly/README.md`, which states no rule yet.
   - The lint: `eslint.config.js:20` and `:194-204`,
     `scripts/eslint/kebab-case-file-names.mjs`, and
@@ -50,7 +50,7 @@
     The shared `documentation` skill puts a rule for one package, such as
     the sidecar rule of B and C, in the README next to its code.
   - `packages/ui/README.md:597-600` repeats the kebab-case rule.
-    `packages/frame/README.md:169` and `packages/model/README.md:98` repeat
+    `packages/frame/README.md:171` and `packages/model/README.md:95` repeat
     the snake_case rule, "as `AGENTS.md` says for every package except
     `@mokly/ui`". The other package READMEs state no file-name rule.
   - On 2026-12-08, after the second merge of the smaller catalogue JSON
@@ -93,7 +93,7 @@
   - **B.** Change the `AGENTS.md` sentence "The other packages keep
     snake_case" so that it excepts `packages/mokly/src/sidecar`, and state the
     kebab-case rule of that folder in `packages/mokly/README.md`, as
-    `packages/frame/README.md:169` and `packages/model/README.md:98` state
+    `packages/frame/README.md:171` and `packages/model/README.md:95` state
     theirs. Correct their words "every package except `@mokly/ui`". Rename
     `html_input.ts` to `html-input.ts`, with its 10 import lines: 5 in
     `packages/mokly/src/sidecar` and 5 under `tests/`. Rename `heap_growth.ts`

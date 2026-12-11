@@ -1,0 +1,41 @@
+# A scroll lists again after a failed list
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: finding 13 of review round 2, with option D and the severity of its check.
+- **Location:** `packages/viewer/src/shell/frame_element_inspection.ts:207-251` (`scrollToFrameElement`, whose loop waits for the next list at lines 246-249 and then starts again at line 218). `packages/viewer/src/shell/frame_element_latest.ts:89-120` (`matchLatestFrameElements`, which starts with `prepareFrameElements` at line 97) and lines 66-75 (`latestState`, which rejects a failed list before it prepares). `packages/viewer/src/shell/frame_element_targets.ts:38-50` (`prepareFrameElements`). `packages/viewer/src/shell/frame_element_session.ts:122-138` (`FrameElementSession.prepare`, which lists again after a failed list). `docs/protocol/mokly-viewer-element-host-features.md:130-142` and `docs/protocol/mokly-viewer-element-selection.md:168-182` (the read moments).
+- **Reason:** The decision rules defer a product bug of severity Low and likelihood Rare: it needs a replaced target and a failed list during one scroll call.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Layer list:** the frame's list of the elements of its live page. A frame's `layers` event makes the viewer list again.
+  - **Read moment:** a moment at which the viewer lists the layers again after a failed list: the first show in Inspect, a host that starts to listen, an element pick, highlight, or scroll, and a new markers value (`docs/protocol/mokly-viewer-element-selection.md:168-182`).
+  - **Stale match:** a match whose frame answered a request with `missing-instance` because the page replaced the element. It waits for the frame's next list and matches again.
+- **Background:**
+  - `scrollToElement` matches the description, then asks the frame to scroll. When the frame answers `missing-instance`, the call waits up to 5 seconds for the frame's next list, then starts the loop again (`frame_element_inspection.ts:243-249`).
+  - The loop starts each pass with `matchLatestFrameElements`, which calls `prepareFrameElements` and so `FrameElementSession.prepare` (`frame_element_latest.ts:97`). `prepare` lists again when the last list failed (`frame_element_session.ts:130-137`), because a scroll is a read moment.
+  - The highlight path checks for a failed list before it prepares again: `latestState` rejects with `unavailable` (`frame_element_latest.ts:66-75`).
+  - A design call of 2026-12-11 says that a stale match whose frame's latest list failed rejects with `unavailable` at once and starts no other list. Its reason: a failed list ends the highlight, and another list would fail until the frame's next `layers` event.
+  - The host features page says that a frame without element details rejects with `unavailable` (`mokly-viewer-element-host-features.md:133-134`).
+- **Problem:** The scroll wakes when the next list fails, then starts the match from the beginning. That pass calls `prepare`, which lists the failed frame again. A read of the code shows this path.
+- **Screenshot:** None, because the review read the code and ran no browser. A picture would show the embedded viewer after a scroll call outlived a failed layer list, with the frame scrolled to the element.
+- **Impact if no action:** A host waits for one more list, or sees the scroll succeed after the list that should have ended its call with `unavailable`.
+- **Root question:** How does a scroll report that its frame lost its element details during the call?
+- **Options:**
+  - **A.** Check for a failed list after the scroll's wait, and reject with `unavailable` before another prepare. Effort: Small.
+  - **B.** Return the result of the next list from the shared wait `nextFrameList`, and let its three callers handle a failed list from that result: `frame_element_latest.ts:115`, `frame_element_inspection.ts:247`, and `frame_element_geometry.ts:71`. Effort: Medium.
+  - **C.** Run the scroll through the same retry loop that matches and measures highlights, with one rule for a failed list. Effort: Medium.
+  - **D.** Give the element session two reads. A moment read lists the first time and after a failed list, as `prepare` does now. A plain read lists only the first time, and returns the failed state after a failed list. The first match of a call uses the moment read. Each match after a wait uses the plain read, so no caller has to remember the check. Effort: Medium.
+- **Left out:** List again after a failed list in the middle of a call, because it can turn an unavailable target into a success without a new frame event.
+- **Wider fix:** D. The rule lives in the session, so each later caller of a match after a wait gets it.
+- **Previous examples:** The highlight path already has this check: `latestState` in `frame_element_latest.ts:66-75`.
+- **Related:**
+  - `plans/follow-ups/failed-lists-leave-element-markers.md`: the same file, `frame_element_session.ts`. That item moves the `listed` hook into `publish`. Build both in one change of the session if both are taken at once.
+  - `plans/follow-ups/element-state-readers-take-checked-map.md`: the same reads. That item moves the usage check of the element state into one checked reader. A plain read here can be that reader. Neither item waits for the other.
+  - `plans/follow-ups/scroll-to-instance-rejection-follows-pick.md`: the same kind of rule, what a scroll call rejects with. Neither answer depends on the other.
+  - `plans/follow-ups/element-highlight-measures-twice.md`: the same `matchLatestFrameElements` (`frame_element_latest.ts:89-120`), which D here changes. Neither answer depends on the other.
+  - `plans/follow-ups/layer-lists-outrun-the-reply-limit.md`: the same failed list. Under its option A, a list over the limit fails, and D here sets how often the viewer lists it again. Neither answer depends on the other.
+- **Recommendation:** D. It gives matches and scrolls one owner for the decision to list again. Cover a stale scroll whose next list fails, and assert one list and the code `unavailable`.
+- **Action:** fix after merge, apply D, because the decision rules defer a product bug of severity Low and likelihood Rare.
+- **Done when:** A scroll whose frame fails its next list rejects with `unavailable` and starts no other list, and the status line of `docs/protocol/mokly-viewer-element-host-features.md` no longer names the scroll.

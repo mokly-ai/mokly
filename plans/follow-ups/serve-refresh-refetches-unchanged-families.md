@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix D of review finding 104, with options C and D of its check. The orchestrator asked it as user item 21 on 2026-12-02. Options A, B and C stand for options A, C and D of finding 104. The review fix applied option A.
-- **Location:** `packages/viewer/src/shell/data_loading.ts:122-189`, `packages/viewer/src/shell/data_commit.ts:105-131`, `packages/viewer/src/shell/data_reuse.ts:90-104`, `docs/protocol/mokly-shell-delivery.md:157-174`, the refresh rule, and `docs/protocol/mokly-shell-fences.md:60-61`.
+- **Location:** `packages/viewer/src/shell/data_loading.ts:122-189`, `packages/viewer/src/shell/data_commit.ts:105-131`, `packages/viewer/src/shell/data_reuse.ts:90-104`, `docs/protocol/mokly-shell-delivery.md:156-173`, the refresh rule, and `docs/protocol/mokly-shell-fences.md:60-61`.
 - **Reason:** The repeated fetch costs a few milliseconds of each Serve refresh and changes no format, so the choice of the refresh rule can wait for the user after the merge.
 
 - **Source:** Review.
@@ -13,14 +13,14 @@
   - **Family file and held file:** a family file holds the details of a parent entry and all its variants. A held file is a family file that the viewer keeps after it loads it.
   - **`detailId`:** the content id of a family file. It is the SHA-256 of the file's canonical JSON with `detailId` zeroed and `revision` set to `0`, under `docs/protocol/mokly-catalogue-serialization.md:72-78`.
   - **Fence:** the checks that link a fetched detail file to the catalogue index before the viewer uses it. For a family file, they check the `revision`, the `detailId`, the identity, and the `path` and `kind` through `matchesEntry` at `packages/viewer/src/catalogue/detail_fences.ts:108-113`.
-  - **Refresh rule:** the rule at `docs/protocol/mokly-shell-delivery.md:157-174`, with one `revision` at line 161, that each publication fetches the index and the route's detail files again, all with one `revision`.
+  - **Refresh rule:** the rule at `docs/protocol/mokly-shell-delivery.md:156-173`, with one `revision` at line 160, that each publication fetches the index and the route's detail files again, all with one `revision`.
   - **Held-file rule:** the sentence at `docs/protocol/mokly-shell-fences.md:60-61`, in Fetch And Fences: "Held files stay installed when a new index lists the same `detailId`; a current family file also keeps its `revision`."
   - **Record position:** a number in a view or in a record of a family file that names one record of the file's record table.
 - **Background:**
   - At each publication, the viewer reads the index again. Then `loadRefresh` at `packages/viewer/src/shell/data_loading.ts:122-189` requests and parses each family file of the open page again, at lines 138-161. It also checks each file with the fence there.
   - The refresh rule requires this. The shell fetches the index and the current route's detail files, and it requires one `revision` on all of them.
   - A review fix of 2026-12-02 on the branch of pull request #649, which writes one detail file for each family, added one reuse. When the `detailId` did not change, the viewer reuses the decoded entries of the held file, at lines 168-184. `reuseDetailFile` at `packages/viewer/src/shell/data_reuse.ts:90-104` gives them the new `revision`.
-  - The hash that gives the `detailId` sets the `detailId` field to zeros and `revision` to `0`. So an equal `detailId` proves equal content. `docs/protocol/mokly-shell-delivery.md:146-147` says that a family whose content does not change keeps its `detailId` and its bytes, apart from `revision`.
+  - The hash that gives the `detailId` sets the `detailId` field to zeros and `revision` to `0`. So an equal `detailId` proves equal content. `docs/protocol/mokly-shell-delivery.md:145-146` says that a family whose content does not change keeps its `detailId` and its bytes, apart from `revision`.
   - `withIndex` at `packages/viewer/src/shell/data_commit.ts:105-131` keeps a held family file only when its `revision` equals the new one, at lines 113-116. So it drops each held family file that the refresh did not fetch, also when its `detailId` did not change. A return to that family then loads it again. The test at `packages/viewer/tests/data_commit.test.ts:57` requires this.
   - A static catalogue keeps its files for the page's lifetime, and a static build writes `revision: 0`. So only Serve changes under each option.
   - One source edit gives about five publications. A traced edit of 2026-11-22 on the mokly-cloud catalogue made five index requests, at 0, 216, 353, 719 and 883 ms. `plans/follow-ups/viewer-refresh-next-cut.md` records that trace.

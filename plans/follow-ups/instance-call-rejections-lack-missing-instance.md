@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the new problem of the check of finding 156 of review round 2, outside the scope of that review.
-- **Location:** `packages/viewer/src/viewer/host_bridge_highlight.ts:93-99` (`highlightInstances` rejects with `report(error, "frame")`). `packages/viewer/src/viewer/host_bridge_handle.ts:91-100` (`scrollToInstance` rejects with `report(error, "frame")` at line 98). `packages/viewer/src/shell/host_instance_scrolls.ts:53-66` (`scrollToInstanceForHost`, whose `matchFrameInstances` throws `missing-instance` before the inspection controller runs, as the controller's own match did before). `packages/viewer/src/host/failures.ts:17-52` (`viewerFailures`, which returns a plain `Error` with no `code`). `docs/protocol/mokly-viewer-markers.md:125-129`. `docs/protocol/mokly-element-references.md:29-33`.
+- **Location:** `packages/viewer/src/viewer/host_bridge_highlight.ts:93-99` (`highlightInstances` rejects with `report(error, "frame")`). `packages/viewer/src/viewer/host_bridge_handle.ts:91-100` (`scrollToInstance` rejects with `report(error, "frame")` at line 98). `packages/viewer/src/shell/host_instance_scrolls.ts:53-66` (`scrollToInstanceForHost`, whose `matchFrameInstances` throws `missing-instance` before the inspection controller runs, as the controller's own match did before). `packages/viewer/src/host/failures.ts:17-52` (`viewerFailures`, which returns a plain `Error` with no `code`). `docs/protocol/mokly-viewer-markers.md:128-132`. `docs/protocol/mokly-element-references.md:29-33`.
 - **Reason:** Both rejections and both page sentences predate the branch that found the problem, outside its scope.
 
 - **Source:** Review.
@@ -12,7 +12,7 @@
   - **Failure report:** `viewerFailures` in `packages/viewer/src/host/failures.ts`. It turns an error into one product-safe `Error`, with a message and no `code`, and it emits one `onError`.
   - **`FrameError`:** the error class of `@mokly/frame`, with a `code` such as `missing-instance`.
 - **Background:**
-  - The markers page says that `highlightInstances` rejects any mismatch with the frame adapter's `missing-instance` error and leaves the prior highlight unchanged (`docs/protocol/mokly-viewer-markers.md:125-129`).
+  - The markers page says that `highlightInstances` rejects any mismatch with the frame adapter's `missing-instance` error and leaves the prior highlight unchanged (`docs/protocol/mokly-viewer-markers.md:128-132`).
   - The element references page says that a reference whose frame or key does not match makes a highlight or a scroll reject with `missing-instance`, "as for an absent instance key" (`docs/protocol/mokly-element-references.md:29-33`).
   - The selection page says that obsolete promises reject with `disposed` (`docs/protocol/mokly-viewer-selection.md:167-168`).
   - `highlightInstances` and `scrollToInstance` pass each error to the failure report, and they reject with its plain `Error`, "This instance is unavailable in the current view." The element methods reject with the `FrameError` and its code.

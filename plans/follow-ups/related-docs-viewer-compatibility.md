@@ -7,12 +7,12 @@
   `packages/viewer/tests/document_details.test.tsx:96`,
   `packages/viewer/src/shell/README.md:128-134`,
   `packages/viewer/src/catalogue/index_reader.ts:25`,
-  `packages/viewer/src/host/types.ts:126-133`,
+  `packages/viewer/src/host/types.ts:147-154`,
   `packages/viewer/src/catalogue/sources.ts:132` and `:163`,
   `crates/mokly-model/src/projection.rs:49`,
   `crates/mokly-model/src/projection_details.rs:33`,
   `docs/protocol/mokly-documents.md:183`, and
-  `docs/protocol/mokly-format-versions.md:57-58`.
+  `docs/protocol/mokly-format-versions.md:56-57`.
 - **Reason:** Removing the lookup deletes live viewer code, which needs the
   user's approval. On 2026-11-18, the user deferred this choice to a later
   batch.

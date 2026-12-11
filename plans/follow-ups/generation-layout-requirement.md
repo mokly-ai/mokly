@@ -6,8 +6,8 @@
   branch `calummoore/comparison-copies-by-reference-nvrk`: option C of the
   check of finding 53, the blocked wider fix of that finding. The branch
   fixed the finding itself with its option A.
-- **Location:** `docs/protocol/mokly-format-versions.md:96-118` (Comparison
-  Generation Layout), `docs/protocol/mokly-viewer-namespace.md:86-91`
+- **Location:** `docs/protocol/mokly-format-versions.md:94-116` (Comparison
+  Generation Layout), `docs/protocol/mokly-viewer-namespace.md:83-88`
   (Version Gates), and `docs/guides/start/upgrade.md:452-461`.
 - **Reason:** The fix adds a requirement for each later layout change, and no
   recorded user decision covers it.
@@ -30,7 +30,7 @@
     the generation names the before resources that the build skips, and a
     new viewer resolves a link to one of them to the current file.
 - **Background:**
-  - `docs/protocol/mokly-format-versions.md:96-118` gives the layout rule. A
+  - `docs/protocol/mokly-format-versions.md:94-116` gives the layout rule. A
     layout change keeps the numbers of the index, the entry detail, the
     upload envelope, and the ownership marker. A viewer that does not know a
     layout can request a pane document that the layout omits, and it then
@@ -40,7 +40,7 @@
     rejected, because the viewer then rejects stored publications and Mokly
     Cloud refuses or cannot show uploads from released CLIs. A layout number
     of its own was rejected, because it protects only the viewers that ship
-    it. `docs/protocol/mokly-viewer-namespace.md:86-91` links the rule.
+    it. `docs/protocol/mokly-viewer-namespace.md:83-88` links the rule.
   - The rule says nothing about a layout change that omits or moves a file
     other than a pane document. The viewer fetches only the HTML of a pane.
     A missing stylesheet or image of a pane frame raises no error. So a later

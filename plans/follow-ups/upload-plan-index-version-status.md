@@ -39,7 +39,7 @@
     `crates/mkc-mokly-contract/src/index.rs:30` at that point, and version
     11 with the change that raises the catalogue index to version 11. Its
     parser moves with each new index version.
-  - `docs/protocol/mokly-format-versions.md:90` says that a receiver that
+  - `docs/protocol/mokly-format-versions.md:88` says that a receiver that
     does not support these versions answers HTTP 426. The inventory of
     that page lists the public catalogue index. So
     the 426 answer for an unsupported index version is already a
@@ -109,7 +109,7 @@
     426 row of the same page, so one change can carry both edits.
   - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same
     cause, a list of the version gates that leaves out one gate. There, the
-    sentence on the receiver gates at `docs/protocol/mokly-format-versions.md:93`
+    sentence on the receiver gates at `docs/protocol/mokly-format-versions.md:91`
     leaves out the marker 3 gate. Neither item waits for the other.
   - [usage-record-format-versions.md](./usage-record-format-versions.md): a weak
     link, the same gate. Its option A raised the catalogue index number that the

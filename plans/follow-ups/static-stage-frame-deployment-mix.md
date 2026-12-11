@@ -12,7 +12,7 @@
 - **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:145`,
   `packages/viewer/src/shell/canvas_use_case_frame.tsx:111`,
   `packages/viewer/src/shell/canvas_reading.tsx:74`,
-  `packages/viewer/src/shell/stage_frame.tsx:123`,
+  `packages/viewer/src/shell/stage_frame.tsx:113`,
   `packages/viewer/src/shell/document_stage_frame.tsx:95`,
   `packages/viewer/src/shell/frame_source_hook.ts:49-63`,
   `packages/viewer/src/shell/data_loading.ts:35-50` and `:57-73`,
@@ -47,7 +47,7 @@
     - The reading frame of a page or a Markdown document, at
       `packages/viewer/src/shell/canvas_reading.tsx:74`.
   - The first two get their URL from `useViewFrame`, through `useFrameSource`
-    at `packages/viewer/src/shell/stage_frame.tsx:123`. The reading frame
+    at `packages/viewer/src/shell/stage_frame.tsx:113`. The reading frame
     gets it from `useDocumentFrame`, at
     `packages/viewer/src/shell/document_stage_frame.tsx:95`. `useFrameSource`
     in `packages/viewer/src/shell/frame_source_hook.ts:49-63` resolves the
@@ -124,7 +124,7 @@
       of two answers.
       - A new index version. An earlier viewer then rejects the catalogue
         with its version error before it reads a file. Mokly Cloud reads
-        catalogue v11, under `docs/protocol/mokly-format-versions.md:93`.
+        catalogue v11, under `docs/protocol/mokly-format-versions.md:91`.
         Its receiver answers HTTP 426 to a version that it does not
         support, under line 90 of that page. So its gate changes too.
       - The layout rule of `docs/protocol/mokly-format-versions.md`
@@ -173,7 +173,7 @@
     - The postMessage adapter needs a new wire version. The wire rejects
       unknown keys, under `docs/protocol/mokly-frame-probe-wire.md:59-60`,
       and the probe sends `ready` with no fields, at
-      `packages/frame/src/probe/index.ts:74`. To keep cross-origin inspection
+      `packages/frame/src/probe/index.ts:76`. To keep cross-origin inspection
       for pages from earlier releases, the adapter needs to support their
       wire versions. The [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes)
       give the example of version 6 supporting versions 5 and 4.
@@ -212,7 +212,7 @@
     closes both gaps. Neither item waits for the other.
   - [viewer-credential-rule.md](./viewer-credential-rule.md): option A here
     adds a deployment read, which follows the recorded shell fetch rule of
-    `docs/protocol/mokly-shell-fences.md:63-70`: the standalone shell sends
+    `docs/protocol/mokly-shell-fences.md:63-69`: the standalone shell sends
     `same-origin` credentials, and an embedded viewer sends none. That item
     corrects the READMEs that misstate the rule. Neither item waits for the
     other.

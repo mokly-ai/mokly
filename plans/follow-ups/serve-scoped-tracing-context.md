@@ -16,7 +16,7 @@
   - `crates/mokly-server/src/changes_seed.rs:26-33`.
   - `crates/mokly-server/src/comparison_requests.rs:70-84` and `:123-128`.
   - `crates/mokly-server/src/json_delivery.rs:195-205`.
-  - `crates/mokly-server/src/work.rs:237-248`.
+  - `crates/mokly-server/src/work.rs:222-233`.
   - `crates/mokly-server/src/work_background.rs:104-117` and `:167-168`.
   - `crates/mokly-server/src/work_delivery.rs:28-31`, `:64-72` and `:96-104`.
   - `crates/mokly-cli/src/entry_serve.rs:270-272`,
@@ -70,7 +70,7 @@
         `changes_seed.rs:26-33`.
       - `comparison_requests.rs:123-128`, for the selected capture.
       - `json_delivery.rs:195-205`, for the gzip encoding.
-      - `work.rs:237-248`, for a preview render.
+      - `work.rs:222-233`, for a preview render.
       - `work_delivery.rs:28-31`, `:64-72` and `:96-104`.
     - Two call `spawn_blocking` with a job that enters the span that it
       carries:

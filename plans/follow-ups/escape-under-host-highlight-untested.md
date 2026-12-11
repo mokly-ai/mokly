@@ -16,9 +16,9 @@
     loop at line 32 checks only the claims `workspace` and `pick`.
   - `packages/viewer/src/shell/frame_inspection_types.ts:5`,
     `ShellInspectionKind`, the three claim kinds.
-  - `packages/viewer/src/shell/canvas_click_selection.ts:79-91`,
+  - `packages/viewer/src/shell/canvas_click_selection.ts:80-92`,
     `claimClicks`, the switch over the claim kinds of the click rule.
-  - `packages/viewer/src/shell/canvas_hover.ts:81-84`, the pick branch of
+  - `packages/viewer/src/shell/canvas_hover.ts:82-87`, the pick branch of
     `canvasHoverTarget`, which compares the claim with `"pick"` by hand.
 - **Reason:** The branch that found the gap changed only the header comment
   of `canvas_escape.ts`, so the gap was outside the scope of its review.
@@ -43,7 +43,7 @@
     exhaustive switch, so a new claim kind fails the typecheck there until it
     has a rule. The Escape step compares two kinds by hand, and the hover
     outline compares one: under the claim `pick`, `canvasHoverTarget` shows
-    only the outline of a host's element pick (`canvas_hover.ts:81`).
+    only the outline of a host's element pick (`canvas_hover.ts:82`).
 - **Problem:** No test presses Escape under the claim `highlight`. A change
   that adds `highlight` to the early return at `canvas_escape.ts:42`, so that
   Escape changes no selection while a host highlights, passes every test.
@@ -119,7 +119,7 @@
     test. Its option C is option C here, and the claim is one value of the
     key of the hover's target cache. Neither item waits for the other.
   - `plans/follow-ups/element-pick-outline-waits-for-pointer.md`: the same
-    code. Both items change the pick branch of `canvas_hover.ts:81-84`: B
+    code. Both items change the pick branch of `canvas_hover.ts:82-87`: B
     here moves it onto a typed record, and B there moves the pick's frames
     into the claim. Neither item waits for the other.
   - `plans/follow-ups/canvas-tab-rules-lack-a-class-test.md`: a shared wider
