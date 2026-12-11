@@ -152,7 +152,7 @@ test.describe("on a Mac", () => {
       // state's phrase and the short SHA, in the order the full pill shows them.
       const whole = new RegExp(
         `^#${widestPull.number} ${widestPull.title}, ${widestPull.author} · ` +
-          `Ready · [^,]+, ${head.slice(0, 7)}$`,
+          `Ready, ${head.slice(0, 7)}$`,
       );
       await expect(pill).toHaveAttribute("title", whole);
       await expect(

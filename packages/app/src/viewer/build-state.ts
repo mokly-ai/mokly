@@ -10,7 +10,9 @@ import type { PublicationRef } from "../data/publications";
 import type { stepWords } from "./build-copy";
 import { buildSteps } from "./build-copy";
 import type { PublicationState } from "./resolution";
-import { publicationState, publishedDay } from "./resolution";
+import { publicationState } from "./resolution";
+import { stateWords } from "./state-words";
+import type { StateStatus } from "./state-words";
 
 /** Whether a build is still waiting or running: what the card polls for. */
 export function buildActive(state: BuildState): boolean {
@@ -127,25 +129,23 @@ export function referenceRowState(
 }
 
 /**
- * What the publication slot says beside a build's reference: the state that
- * the pill says of a publication, `Ready · {day}` once the build has
- * published, with no SHA, because a build is not a publication.
+ * What the pill and History say of a build: the state that the pill says of
+ * a publication, Ready once the build has published, with no SHA, because a
+ * build is not a publication. Every build state is named here, so a state
+ * that the API adds fails the typecheck until the pill and History name it.
  */
-export function buildSlot(build: Build): {
-  state: PublicationState;
-  detail: string;
-} {
-  if (buildActive(build.state)) {
-    return { state: "publishing", detail: "Publishing now" };
+export function buildSlot(build: Build): StateStatus {
+  switch (build.state) {
+    case "queued":
+    case "running":
+      return { state: "publishing", detail: stateWords.publishing };
+    case "published":
+      return { state: "ready", detail: stateWords.ready };
+    case "failed":
+    case "timed-out":
+      return { state: "failed", detail: stateWords.failed };
+    case "superseded":
+    case "cancelled":
+      return { state: "none", detail: stateWords.none };
   }
-  if (build.state === "published") {
-    return {
-      state: "ready",
-      detail: "Ready · " + publishedDay(build.finishedAt ?? build.createdAt),
-    };
-  }
-  if (buildFailed(build.state)) {
-    return { state: "failed", detail: "Unable to publish" };
-  }
-  return { state: "none", detail: "Not published" };
 }

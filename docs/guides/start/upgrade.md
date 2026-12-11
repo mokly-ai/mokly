@@ -209,6 +209,20 @@ Rebuild and republish every hosted catalogue with the matching viewer and
 receiver. A hosted service that stores catalogues from an earlier release
 must reset them. The upload exchange is unchanged.
 
+## Update the frame probe
+
+A frame wire upgrade changes the frame probe that each published page loads.
+Where a page gets its probe depends on the host:
+
+- Mokly Cloud serves the frame probe of its own deploy to every publication.
+  You do not need to republish.
+- A static host serves the probe from the build output. Rebuild the catalogue
+  with this release and deploy the output again.
+- An embedding application shows pages through `@mokly/viewer`. A page
+  answers only a viewer of its own wire version or a later one. Upgrade
+  `@mokly/viewer` before, or together with, each catalogue that it shows.
+  Otherwise its frames show no preview.
+
 ## Update host picks and canvas views
 
 A host highlight now ends an active pick. Picks and markers can name an
@@ -261,6 +275,12 @@ version 5 probe with component inspection and canvas scrolling. The frame
 probe of this release accepts only version 6, so an earlier viewer cannot open
 a preview of this release through `postMessageAdapter`.
 
+Version 6 also reports a click on a link to another website. The viewer opens
+that site in a new browser tab with no opener and no referrer, after a recent
+click of the reader. Before, the site loaded inside the frame, and most sites
+refuse that. A page that a version 5 or 4 probe serves still loads its
+external links in the frame.
+
 - Mokly Cloud serves the new probe to existing publications when it deploys.
   A desktop app with a version 5 adapter shows a frame error until it updates.
   Reload an open browser tab to get the viewer for the new probe.
@@ -288,6 +308,10 @@ a preview of this release through `postMessageAdapter`.
   element map is one more file to upload. `publish` fails with
   `upload-too-large` when the output holds more than 60,000 files, the
   ownership marker included. A receiver can set a lower limit.
+- Update the frame probe of each hosted catalogue, as
+  [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says.
+- A host that handles `FrameEvent` itself gets the new `external-link` event.
+  The Mokly viewer opens its URL in a new tab.
 - If you wrote a custom adapter that sends messages directly to the frame
   probe, use version 6 for the new previews. Join the parts of a list reply,
   such as `boundaries`. Each part except the last carries `more: true`, and a
@@ -312,8 +336,8 @@ names. `postMessageAdapter` still shows pages that the previous release built.
 Their frames always scroll their own page, because those pages cannot forward
 the plain wheel.
 
-- Rebuild and republish each hosted catalogue with this release, so that its
-  frames pan the canvas.
+- Update the frame probe of each hosted catalogue, as
+  [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says.
 - Update each custom frame adapter that sends wire messages to the frame
   probe. Use version 5.
 - `FrameMount.canvasScroll` and `MountedFrame.canvasScroll(forward)` are new

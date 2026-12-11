@@ -1,4 +1,9 @@
-/** Root-scoped navigation for authenticated events from visible frame sessions. */
+/**
+ * Root-scoped navigation for authenticated events from visible frame
+ * sessions. A catalogue link routes in the shell. A link that opens a new
+ * tab, external or catalogue, opens it only after a recent reader action,
+ * because a script in a scripted frame can send the event without a click.
+ */
 
 import { useEffect, useRef } from "react";
 
@@ -19,15 +24,27 @@ export function ShellFrameEventRouter() {
   useEffect(() => {
     if (!registry) return;
     return registry.subscribeEvents((session, event) => {
-      if (
-        event.type !== "navigation" ||
-        !registry.inspection.visibleSessions().includes(session)
-      )
-        return;
-      routeNavigation(latest.current, event.navigation);
+      // Only link events need the visibility check, which reads the layout
+      // of every frame.
+      if (event.type !== "navigation" && event.type !== "external-link") return;
+      if (!registry.inspection.visibleSessions().includes(session)) return;
+      if (event.type === "navigation")
+        routeNavigation(latest.current, event.navigation);
+      else if (readerActivated()) latest.current.openExternal(event.url);
     });
   }, [registry]);
   return null;
+}
+
+/**
+ * Whether the reader acted on the page within the browser's activation
+ * window. A click inside a frame also activates the page. A browser without
+ * the activation API leaves the decision to its popup blocker.
+ */
+function readerActivated(): boolean {
+  const activation = (globalThis.navigator as Partial<Navigator> | undefined)
+    ?.userActivation;
+  return activation === undefined || activation.isActive;
 }
 
 function routeNavigation(
@@ -43,10 +60,15 @@ function routeNavigation(
   // requests. An unmodified click opens a named target in its named context,
   // and `_self`, `_top` and `_parent` take the outer route.
   const target = navigation.target;
-  if (target.kind === "blank" || navigation.activation !== "primary")
-    store.openFrame(href, "_blank");
-  else if (target.kind === "named") store.openFrame(href, target.name);
-  else store.navigateFrame(href, navigation);
+  const tab =
+    target.kind === "blank" || navigation.activation !== "primary"
+      ? "_blank"
+      : target.kind === "named"
+        ? target.name
+        : undefined;
+  if (tab === undefined) store.navigateFrame(href, navigation);
+  // A new tab follows a recent reader action, as for an external link.
+  else if (readerActivated()) store.openFrame(href, tab);
 }
 
 /** Resolve one logical frame destination without consulting delivery aliases. */

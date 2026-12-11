@@ -42,3 +42,10 @@ export const referenceHistory: readonly HistoryEntry[] = [
     ...entry,
   })),
 ];
+
+/**
+ * When the open publication was made, for the drawing of a publication older
+ * than every entry of History's page: an old link opens it, and the newer
+ * entries fill the page, so History pins its row first.
+ */
+export const olderCurrentTime = "2 Mar, 10:05";

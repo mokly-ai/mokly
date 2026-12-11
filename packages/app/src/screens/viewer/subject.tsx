@@ -34,7 +34,7 @@ export interface ChromeSubject {
    * publication; or an agent branch's, which the decision that chose its
    * stage gives, so the pill says what the stage shows.
    */
-  status?: { state: PillShows; detail: string; sha?: string };
+  status?: { state?: PillShows; detail: string; sha?: string };
 }
 
 /**
@@ -130,10 +130,13 @@ export function chromeSubject(input: {
   };
 }
 
-/** What the slot says while a build is read, or after its first read failed. */
+/**
+ * What the slot says while a build is read, or after its first read failed.
+ * While the read runs no state is known, so the pill waits with its mark.
+ */
 const buildReads = {
-  idle: { state: "none", detail: "Loading" },
-  loading: { state: "none", detail: "Loading" },
+  idle: { detail: "Loading" },
+  loading: { detail: "Loading" },
   missing: { state: "failed", detail: "Build unavailable" },
   error: { state: "failed", detail: "Build couldn’t load" },
 } as const;

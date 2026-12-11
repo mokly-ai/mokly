@@ -112,8 +112,7 @@ test("the slot says the build's state as the pill says a publication's", () => {
   const published = buildSlot(
     build({ state: "published", finishedAt: "2026-09-15T14:20:00Z" }),
   );
-  assert.equal(published.state, "ready");
-  assert.match(published.detail, /^Ready · /);
+  assert.deepEqual(published, { state: "ready", detail: "Ready" });
 });
 
 test("a failed build is newer than the newest attempt only when it began later", () => {

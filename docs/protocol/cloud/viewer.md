@@ -118,6 +118,11 @@ Publication HTML never comes from the app or API origin. Screen frames use
 catalogue host differs from the app and every other publication. Do not allow
 top navigation, popups, downloads or forms by default. External actions that
 need these capabilities belong in app chrome or a separately authorized flow.
+The one exception is an external link of a publication, which the viewer opens
+in a new tab under the
+[external link rules](../mokly-frame-link-navigation.md#external-links). So a
+publication can open one `noopener` tab per reader action to a URL that it
+chooses.
 All sandboxes and revisions of a branch share one session origin, where the
 [session host refuses service worker scripts](./catalogue-session-host.md#requests).
 The app's Content Security Policy names the catalogue domain, which is the

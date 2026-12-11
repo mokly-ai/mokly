@@ -158,9 +158,10 @@
   background: var(--mk-color-surface-muted);
 }
 
-/* A panel's rows: no hairlines between them. Each row's frame reaches into
-   the body's gutter by its own padding, so its fill rounds off around the
-   row while its content starts where the labels above it do. */
+/* A panel's rows: no hairlines between them, but under History's pinned row,
+   below. Each row's frame reaches into the body's gutter by its own padding,
+   so its fill rounds off around the row while its content starts where the
+   labels above it do. */
 [data-color-scheme] .fo-canvas-rows {
   margin-inline: calc(-1 * var(--mk-space-3));
 }
@@ -176,6 +177,24 @@
 }
 [data-color-scheme] .fo-canvas-rows li:has(> .fo-canvas-row-current) {
   background: var(--mk-color-signal-soft);
+}
+/* The entry the stage shows, pinned first when History's page does not hold
+   it: a rule below it sets it apart from the newest-first rows that follow.
+   A pinned row with no row after it draws no rule. */
+[data-color-scheme]
+  .fo-canvas-rows
+  li:has(> .fo-canvas-row-pinned):not(:last-child) {
+  position: relative;
+  margin-bottom: calc(2 * var(--mk-space-2) + 1px);
+}
+[data-color-scheme]
+  .fo-canvas-rows
+  li:has(> .fo-canvas-row-pinned):not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--mk-space-3);
+  bottom: calc(-1 * var(--mk-space-2) - 1px);
+  border-top: 1px solid var(--mk-color-border);
 }
 /* The row that a search's keys are on, while the search holds the focus: the
    row focus of a row that is a link, inside the row's frame with its corners

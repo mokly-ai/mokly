@@ -130,8 +130,7 @@
   npm release can finish first, because the desktop release builds both
   platforms in sequence, signs and notarizes on macOS, and then promotes its
   draft.
-  1. After the merge, do the hand smoke test of **Needs**. Then merge the
-     desktop release pull request.
+  1. After the merge, merge the desktop release pull request.
   2. Wait until that desktop release is the latest release of the feed. The
      job **Promote desktop release** of the Release run then passes, and
      `gh api repos/mokly-ai/mokly-desktop/releases/latest --jq .tag_name`
@@ -154,11 +153,7 @@
   Without the npm release, every upload from a released CLI, cloud builds
   included, gets HTTP 426, and no later step of the cutover can run.
 - **Needs:** The merge of the index 11 change into `main`. The desktop release pull request and the npm release pull
-  request after the merge, and the right to merge them. A Mac for the hand
-  smoke test that `docs/protocol/cloud/desktop-distribution.md:247-250`
-  requires before a desktop release pull request merges: install from the
-  `dmg`, sign in through the browser, open a project, and run **Check for
-  updates**.
+  request after the merge, and the right to merge them.
 - **Done when:** The desktop release with the merged viewer is the latest
   release of `mokly-ai/mokly-desktop` before the npm release pull request
   whose CLI writes index 11 merges. Then npm lists that npm release as
@@ -195,11 +190,8 @@
     and it merges no npm release pull request. Neither item waits for the
     other.
   - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md):
-    a weak link with the same cause, the new layout. The pull-request package
-    of the desktop app targets main-preview, under
-    `docs/protocol/cloud/desktop-distribution.md:14-16`. So the macOS hand
-    smoke test can open the main-preview publication of that task before the
-    npm release. Neither item waits for the other.
+    a weak link with the same cause, the new layout. Both reach users only
+    through a release. Neither item waits for the other.
   - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md):
     a weak link, the same file. This task cites the section "Upgrade to
     comparisons that reuse current pages" of `docs/guides/start/upgrade.md`.

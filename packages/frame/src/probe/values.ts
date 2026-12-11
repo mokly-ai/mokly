@@ -20,6 +20,7 @@ export const DEFAULT_EVENTS = [
   "hover",
   "click",
   "navigation",
+  "external-link",
   "pick-end",
   "geometry",
 ] as const;
@@ -34,6 +35,8 @@ export const CANVAS_EVENTS = [
 ] as const;
 /** The event names that wire version 5 adds to version 4. */
 export const VERSION_5_EVENTS = ["canvas-scroll", "canvas-press"] as const;
+/** The event names that wire version 6 adds to version 5. */
+export const VERSION_6_EVENTS = ["external-link"] as const;
 export const EVENTS = [...DEFAULT_EVENTS, ...CANVAS_EVENTS] as const;
 export type ProbeEventType = (typeof EVENTS)[number];
 export type JsonObject = Record<string, unknown>;

@@ -3,7 +3,7 @@
 This continues the
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md). It
 defines version 6 of the wire: its element messages, its Inspect state
-message, and its list replies in parts.
+message, its external link event, and its list replies in parts.
 
 ## Version 6
 
@@ -19,6 +19,11 @@ Version 6 also adds the `inspect` request, which turns the frame's
 [Inspect state](./mokly-frame-inspect-state.md) on and off. The
 [wire messages](./mokly-frame-elements.md#wire-messages) give its fields and
 its reply.
+
+Version 6 also adds the `external-link` event. A `subscribe` request can name
+it, and its list holds at most 13 unique names. The probe sends
+`external-link` with one field, `url`, under the
+[external link rules](./mokly-frame-link-navigation.md#external-links).
 
 ## List Parts
 

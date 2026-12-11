@@ -32,6 +32,7 @@ import {
   withHostRoute,
 } from "./store_host_routes.js";
 import { useHostSelection, type PendingQuery } from "./store_host_selection.js";
+import { hostTabActions } from "./store_host_tabs.js";
 import { shellKeyDown } from "./store_interactions.js";
 import type { ShellState } from "./store_state.js";
 
@@ -274,15 +275,7 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
     onShellKeyDown(event) {
       shellKeyDown(event, input.setState, stateRef.current, elements);
     },
-    openFrame(href, target) {
-      const environment = environmentRef.current;
-      if (!environment) return;
-      environment.open(
-        new URL(href, environment.baseUrl).href,
-        target,
-        "noopener",
-      );
-    },
+    ...hostTabActions(environmentRef),
     select,
   };
 }

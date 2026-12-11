@@ -28,7 +28,7 @@ export const agentBranch = {
   name: "calummoore/lisbon-7k2q",
   from: publication.branch,
   repository: sample.repository,
-  publication: { sha: "3e1f9a4", published: "Published 15 Sep", edited: true },
+  publication: { sha: "3e1f9a4", edited: true },
   pullRequest: {
     number: "#5",
     url: "https://github.com/" + sample.repository + "/pull/5",

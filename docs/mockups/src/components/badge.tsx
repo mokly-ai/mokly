@@ -1,4 +1,5 @@
 import { Badge } from "@firna/ui/badge";
+import { statusTones } from "@mokly-cloud/tokens/shared-ui-theme";
 
 import { componentInput, componentMetadata } from "./metadata";
 
@@ -30,7 +31,7 @@ export const badgeInput = componentInput({
   },
   render: ({ label, tone, dot }) => (
     <Badge
-      tone={tone === "success" ? "primary" : tone}
+      tone={statusTones[tone]}
       variant="soft"
       dot={dot}
       testID={"firna-badge-" + tone}

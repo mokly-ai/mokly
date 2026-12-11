@@ -31,6 +31,7 @@
 - **Related:** The list below gives the links.
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`, same class for references.
   - `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`: the same poll, `latest.ts`. A and B move its read to `newestReadyPublication`, and that item changes how often the poll reads. Neither answer depends on the other.
+  - History's first-page read, `readHistory` in `packages/app/src/data/builds.ts`: since the user's decision of 2026-12-08, History lists the publication or build that the stage shows first when its first page does not hold it. A change of that read here keeps that rule.
   - `plans/follow-ups/screens-api-reparses-index.md`, same code: it counts the page walk of `listScreens`, which option B here changes.
   - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: the same helper. Its D makes `followPages` keep one row for each key, so each read that A here moves onto `followPages` names its row key.
   - `plans/follow-ups/publication-view-latest-press-untested.md`: the same poll. Its test of **View latest** on an ordinary publication also covers the read of the poll that A and B move. Neither answer depends on the other.

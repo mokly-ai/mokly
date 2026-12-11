@@ -124,8 +124,9 @@ Change a doc only when a requirement or a decision changes.
   record row, form, state, wait, write in progress, write failure and
   selection;
   [viewer compositions](./folio-viewer.md) owns the depth, stage, top bar,
-  publication pill, account menu, panels, publication rows, build card, check
-  card, dialog and layer, and
+  publication pill, panels, publication rows, build card, dialog and layer,
+  [account menu](./viewer-chrome-account.md#composition) and [check
+  slot](./viewer-chrome-check.md#composition) own their compositions, and
   [account entry](./folio-chrome-account.md) the one account panel.
 - [Public site](./site.md) — public routes, actions, the source rule,
   accessibility and ahead-of-release pages; [chrome](./site-chrome.md) owns
@@ -240,11 +241,5 @@ Change a doc only when a requirement or a decision changes.
 
 ## Boundary With The Open-Source Protocol
 
-The Mokly protocol docs under [`docs/protocol/`](../README.md) own the
-contracts for the CLI and its configuration, the build output, the artifact
-inventory, the `mokly-upload.json` envelope, the catalogue index and the entry
-details, and the `@mokly/viewer` and `@mokly/ui` package APIs. Docs here link
-to those contracts and never restate them as if they were owned here. When the
-cloud needs a change to any of them, the change updates the Mokly contract
-first, in the same change or an earlier one, as the
-[repository boundary](../repository-layout.md#boundary) defines.
+[Boundary with the open-source protocol](./open-source-protocol-boundary.md)
+says which contracts the Mokly protocol docs own and how docs here use them.

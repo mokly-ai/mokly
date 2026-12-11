@@ -20,7 +20,6 @@ import { AgentGlyph } from "../agent-icons";
 import { defaultReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
-import { readyDetail } from "./pill";
 import {
   catalogueFilter,
   catalogueSections,
@@ -72,8 +71,7 @@ export interface AgentTab {
 
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
-  detail: readyDetail(publication.published),
-  sha: publication.sha,
+  meta: { state: "ready", detail: "Ready", sha: publication.sha },
   kind: "branch",
 };
 

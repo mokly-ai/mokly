@@ -1,0 +1,36 @@
+# Failed entry read says Not published
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/branch-status-indicator-c8mj`, the check of review finding 12, outside its scope.
+- **Location:** `packages/app/src/screens/viewer/slots.tsx:54-70`, `packages/app/src/screens/viewer/subject.tsx:14-35` and `:95-130`, `packages/app/src/viewer/entry.ts:101-110`, `packages/app/src/viewer/stage-view.tsx:229-232`, `docs/mockups/src/screens/product/viewer/standalone-screen.tsx:92-107`.
+- **Reason:** The pill says the same on `origin/main`, and its words for a failed read are product copy.
+
+- **Terms:**
+  - **Entry:** the viewer's first read of an address: the publication, the build or the reference that the address names.
+  - **Pill:** the control in the centre of the viewer's top bar that names the open reference and its state.
+  - **Stage:** the viewer's main area, which shows a catalogue or a card.
+  - **Mark's placeholder:** the grey circle that the pill draws in place of the state's mark while a read runs.
+- **Background:**
+  - When the entry's read fails, `missingOrError` in `entry.ts` gives `{ kind: "missing" }` for not-found and permission-denied, and `{ kind: "error" }` for every other failure.
+  - The pill's `meta` handles a missing entry (Publication unavailable) and a running read (Loading). An error entry has no publication, so `meta` falls to Not published.
+  - The stage then says This publication couldn't load when the address names a reference, and This project couldn't load otherwise, where the pill says This project.
+  - A failed build read already has its own pill words: the failed mark and Build couldn't load (`buildReads.error` in `subject.tsx`).
+  - `ChromeSubject` has no field for a failed entry read.
+- **Problem:** The pill says Not published, a state that no read gave, beside a stage that says the read failed.
+- **Screenshot:** None taken. The drawing `product/viewer/standalone/unreadable` shows this pill beside the failure card.
+- **Impact if no action:** A reader can believe that nothing was published while only the read failed.
+- **Root question:** What does the pill say while the entry's read has failed?
+- **Options:**
+  - **A.** Add a failed-read field to `ChromeSubject`, and give the pill the failed mark with Publication couldn't load, as a failed build read does. Update the drawing. Cost: one more pill phrase. Effort: Small.
+  - **B.** Show Publication unavailable with the failed mark, as a missing entry does. Cost: the words do not say that trying again can work. Effort: Small.
+  - **C.** Draw the mark's placeholder with no words while the read has failed. Cost: the pill then looks like a running read. Effort: Small.
+- **Left out:** Leaving Not published: it names a state that no read gave.
+- **Wider fix:** None. The pill's other reads already name their failures; only the entry read misses one.
+- **Previous examples:** Commit `60fabc866` gave a running read no state, so the pill draws the mark's placeholder.
+- **Related:**
+  - `plans/follow-ups/empty-reference-named-twice.md`: both change `meta` and the words Not published. Decide them together.
+  - `plans/follow-ups/viewer-unresolved-project-lacks-mockup.md`: the same failed read on the stage side; its new drawing shows this pill.
+  - `plans/follow-ups/mockup-pill-input-in-route-props.md`: it names the `publicationMeta` callers in `standalone-screen.tsx`, which hold this drawing's pill.
+- **Recommendation:** A. It names the failure in the same form that a failed build read already uses.
+- **Action:** decide after merge, because the pill's words for a failed read are product copy that no requirement states.

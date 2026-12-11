@@ -1,3 +1,5 @@
+import { resolveStatusDotColor } from "@firna/ui/status-dot";
+import type { StatusDotTone } from "@firna/ui/status-dot";
 import {
   createSharedUiTheme,
   darkSharedUiTheme,
@@ -184,4 +186,27 @@ export function quietOnMutedUiTheme(base: SharedUiTheme): SharedUiTheme {
     { colors: { soft: mixed(ink, 5, soft), bg2: mixed(ink, 7, soft) } },
     base,
   );
+}
+
+/**
+ * The status tone of a cloud row, dot, badge or state mark, and the Firna
+ * tone that colours it. Firna names the positive accent `primary`, which the
+ * cloud's status roles call success.
+ */
+export const statusTones = {
+  neutral: "neutral",
+  success: "primary",
+  warning: "warning",
+  danger: "danger",
+} as const satisfies Record<string, StatusDotTone>;
+
+/** The status tones a row, dot, badge or state mark may report. */
+export type StatusTone = keyof typeof statusTones;
+
+/**
+ * The colour of a state mark: the colour of its tone's status dot, so a mark
+ * and a dot of one state read alike.
+ */
+export function stateMarkColor(theme: SharedUiTheme, tone: StatusTone): string {
+  return resolveStatusDotColor(theme.colors, statusTones[tone]);
 }
