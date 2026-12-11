@@ -25,9 +25,10 @@ interface Folds {
 
 /**
  * The reader's choice of each fold of one turn. A fold follows its work,
- * open while it runs, until the reader opens or folds it the other way. The
- * window reports a toggle also when the log opens or folds it, such as at
- * its start, so a toggle to the state that its work gives it is no choice.
+ * open while it runs, until the reader opens or folds it the other way. A
+ * fold reports only the reader's toggle away from the state that it shows,
+ * so a toggle back to the state that its work gives it drops the choice, and
+ * the fold follows its work again.
  */
 function useFolds(): Folds {
   const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(

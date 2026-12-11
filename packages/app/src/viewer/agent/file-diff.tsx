@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { AgentDiff, AgentTurnFoot } from "@mokly/ui/agent-files";
 
@@ -56,6 +57,27 @@ function useOpenDiff(read: DiffRead | undefined) {
 }
 
 /**
+ * A failed read of one file's diff: the failure's title, the host's control,
+ * such as Try again, and the `details` that the diff's frame discloses.
+ */
+function FailedDiff({
+  path,
+  action,
+  details,
+}: {
+  path: string;
+  action: ReactNode;
+  details: ReactNode;
+}) {
+  return (
+    <AgentDiff
+      path={path}
+      body={{ kind: "failure", title: agentCopy.diff.failed, action, details }}
+    />
+  );
+}
+
+/**
  * One file's diff, a region named by its path, with the path in its head
  * over what the read gives: while it runs, the read's name in the place of
  * the counts and one line as a bar; the lines, which the head counts; one
@@ -107,12 +129,10 @@ function FileDiff({
     case "failed": {
       const { error, retry } = shown;
       return (
-        <AgentDiff
+        <FailedDiff
           path={path}
-          body={{
-            kind: "failure",
-            title: agentCopy.diff.failed,
-            action: retry && (
+          action={
+            retry && (
               <Action
                 label={agentCopy.diff.retry}
                 icon="retry"
@@ -120,13 +140,13 @@ function FileDiff({
                 size="sm"
                 onPress={onRetry}
               />
-            ),
-            details: (
-              <ErrorDetails
-                reference={error.status === 0 ? undefined : error.requestId}
-              />
-            ),
-          }}
+            )
+          }
+          details={
+            <ErrorDetails
+              reference={error.status === 0 ? undefined : error.requestId}
+            />
+          }
         />
       );
     }

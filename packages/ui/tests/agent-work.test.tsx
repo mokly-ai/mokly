@@ -3,7 +3,7 @@ import "./dom.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 
 import {
   AgentThread,
@@ -210,4 +210,55 @@ test("the host holds a thread's fold, and hears each toggle of the reader", () =
   // The window reports a toggle as the reader closes the disclosure.
   details.open = false;
   assert.deepEqual(toggles, [false]);
+});
+
+/**
+ * A work, open, that holds a thread, open, that holds a thread, closed, with
+ * the toggles that each fold's host hears, and the three disclosures from the
+ * outside in.
+ */
+function nestedFolds() {
+  const heard = { work: [] as boolean[], outer: [] as boolean[] };
+  const inner: boolean[] = [];
+  const innerThread = thread(false, "Subagent", "Read the button", (next) =>
+    inner.push(next),
+  );
+  const outerThread = (
+    <AgentThread
+      disclosureGlyph={glyph("disclosure")}
+      glyph={glyph("agent")}
+      onOpenChange={(next) => heard.outer.push(next)}
+      open
+      steps={[STEPS[0]!, { kind: "thread", thread: innerThread }]}
+      summary="1 tool call"
+      title="Find the hero"
+      who="Claude"
+    />
+  );
+  const { container } = render(
+    <AgentWork
+      disclosureGlyph={glyph("disclosure")}
+      onOpenChange={(next) => heard.work.push(next)}
+      open
+      steps={[STEPS[0]!, { kind: "thread", thread: outerThread }]}
+      summary="1 tool call"
+      who="Claude"
+    />,
+  );
+  const folds = [...container.querySelectorAll("details")];
+  assert.equal(folds.length, 3);
+  return { folds, heard: { ...heard, inner } };
+}
+
+test("a reader's toggle of a nested thread reaches only the host of that thread", () => {
+  const { folds, heard } = nestedFolds();
+  // The window reports a toggle as the reader opens the innermost thread.
+  folds[2]!.open = true;
+  assert.deepEqual(heard, { work: [], outer: [], inner: [true] });
+});
+
+test("a toggle event that agrees with each fold's open state reaches no host", () => {
+  const { folds, heard } = nestedFolds();
+  for (const fold of folds) fireEvent(fold, new Event("toggle"));
+  assert.deepEqual(heard, { work: [], outer: [], inner: [] });
 });

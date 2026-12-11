@@ -342,14 +342,15 @@ order that the host gives them, are `AgentPrompt`, the member's message in an
 ink bubble, whose sender assistive technology hears first; `AgentWork`, a
 turn's work as a native disclosure with the host's `summary`, one glyph for
 each tool in the order of first use, and its tool calls, messages and the
-host's child threads in order, whose open state the host holds and hears of
-through `onOpenChange`; `AgentThread`, a read-only child thread in that
-list, such as a subagent's, under the step that started it: a native
+host's child threads in order, whose open state the host holds and whose
+`onOpenChange` hears only a toggle that moves the fold away from that state,
+not a toggle of a fold inside it; `AgentThread`, a read-only child thread in
+that list, such as a subagent's, under the step that started it: a native
 disclosure whose line gives the host's glyph, its `title`, which wraps
 rather than shortens, and its `summary`, with `kind` heard first where the
 title does not say it, and whose list gives its steps and then its `reply`,
-with no control; `AgentReply`, the agent's paragraphs and points with names
-in code type;
+with no control, and whose open state the host holds in the same way;
+`AgentReply`, the agent's paragraphs and points with names in code type;
 `AgentWorking`, the running turn's word as a status, which announces it
 once, and its time beside it, outside the status; `AgentTurnFoot`, a
 finished turn's time and a toggle chip for each changed file with
@@ -858,7 +859,8 @@ override the desktop layout rules.
 - [`src/agent-work/agent-work.tsx`](./src/agent-work/agent-work.tsx) —
   `AgentWork`: a turn's tool calls, messages and child threads in one fold,
   with `AgentThread` of `agent-thread.tsx`, a subagent's read-only thread,
-  and the list of steps that both draw in `agent-steps.tsx`
+  the list of steps that both draw in `agent-steps.tsx`, and the toggle
+  handler that both use in `fold-toggle.ts`
 - [`src/agent-files/agent-files.tsx`](./src/agent-files/agent-files.tsx) —
   `AgentTurnFoot`: a finished turn's time and its file chips, with
   `AgentDiff` of `agent-diff.tsx`, one file's diff and what stands in place

@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { AgentGlyph } from "../agent-shared/agent-shared.js";
 
 import { AgentSteps, type AgentWorkStep } from "./agent-steps.js";
+import { foldToggle } from "./fold-toggle.js";
 
 export type { AgentWorkStep } from "./agent-steps.js";
 export { AgentThread } from "./agent-thread.js";
@@ -40,7 +41,7 @@ export function AgentWork({
 }: {
   /** The host's glyph that turns while the fold opens, such as a chevron. */
   disclosureGlyph: ReactNode;
-  /** Receives the fold's open state after each toggle. */
+  /** Receives the open state that the reader moves the fold to. */
   onOpenChange?: ((open: boolean) => void) | undefined;
   /** Whether the fold shows its list. */
   open: boolean;
@@ -54,7 +55,7 @@ export function AgentWork({
   return (
     <details
       className="mbk-agent-work mbk-reset"
-      onToggle={(event) => onOpenChange?.(event.currentTarget.open)}
+      onToggle={foldToggle(open, onOpenChange)}
       open={open}
     >
       <summary className="mbk-agent-work-line mbk-reset">

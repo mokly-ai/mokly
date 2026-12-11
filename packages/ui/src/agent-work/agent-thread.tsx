@@ -17,6 +17,7 @@ import { AgentReply, type AgentReplyBlock } from "../agent-log/agent-reply.js";
 import { AgentGlyph, AgentHiddenText } from "../agent-shared/agent-shared.js";
 
 import { AgentSteps, type AgentWorkStep } from "./agent-steps.js";
+import { foldToggle } from "./fold-toggle.js";
 
 export function AgentThread({
   disclosureGlyph,
@@ -39,7 +40,7 @@ export function AgentThread({
    * that does not say it, such as "Subagent".
    */
   kind?: string | undefined;
-  /** Receives the fold's open state after each toggle. */
+  /** Receives the open state that the reader moves the fold to. */
   onOpenChange?: ((open: boolean) => void) | undefined;
   /** Whether the fold shows the thread's steps and its reply. */
   open: boolean;
@@ -57,7 +58,7 @@ export function AgentThread({
   return (
     <details
       className="mbk-agent-thread mbk-reset"
-      onToggle={(event) => onOpenChange?.(event.currentTarget.open)}
+      onToggle={foldToggle(open, onOpenChange)}
       open={open}
     >
       <summary className="mbk-agent-thread-line mbk-reset">
