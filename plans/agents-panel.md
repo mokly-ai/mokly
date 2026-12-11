@@ -6189,6 +6189,21 @@ rule numbered 185. Cal can reverse each one.
 - 2839: the diff of a text file with no changed line, such as a mode change or
   an empty new file, shows the quiet line "This change has no lines to show."
   in place of "+0 −0" over an empty body.
+- 2840: the wait and the failed read of a session's log, under the tab row,
+  take the forms of the tab's own wait and failed read, because they are the
+  same read of the tab.
+- 2841: the New branch dialog's top row waits while the branch control or the
+  proposed name waits, because the two reads can answer in either order.
+- 2842: after a failed read of the start branches, the branch control says
+  "Start from" until a read names the branch, also during a retry, so the
+  open list keeps its anchor and its focus target and the read is named once.
+- 2843: a read's name is written once at its `Pending`, and the parity tests
+  of the New branch dialog read a region that starts at the panel's bar.
+- 2844: calls 2836 and 2839 are drawn as the variants `hunks` and `no-lines`
+  of `agent/diff`.
+- 2845: a file with no changed line means no added and no removed line, as
+  the chip's rule of call 2824 says.
+- 2846: a later hunk's head is drawn in muted ink on a muted fill.
 
 My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
 numbered for Cal from 2930. Cal can reverse each one. Calls 2940 and 2941 come
@@ -7504,7 +7519,7 @@ Tags: ui
 
 Depends on: 63
 
-- [ ] Give the Agent tab and the New branch dialog the waits, the failed
+- [x] Give the Agent tab and the New branch dialog the waits, the failed
       reads and the limit refusal that Milestone 63 draws, in `Pending` with
       the parts of `src/components/placeholders.tsx`, as
       `packages/app/README.md` asks: the tab's wait as its state part with
@@ -7515,7 +7530,8 @@ Depends on: 63
       read's announced cause in the list's header over Try again as the
       list's one row (call 3005). The drawings already name the app's files
       as their owners (call 3011), and `viewer-chrome-agent.md` and
-      `viewer-chrome-new-branch.md` state the waits.
+      `viewer-chrome-new-branch.md` state the waits. Calls 2840 to 2843.
+      Branch: `calummoore/agents-panel-m13-agents-panel-aae3`.
 
 ## Milestone 65: The exact start branch first in a search
 

@@ -95,12 +95,14 @@ export const agentCopy = {
     added + " added, " + removed + " removed",
   /**
    * What a changed file's diff says in place of its lines: the name of its
-   * read, the answers of the runner that show none, the refusals of a
-   * paused or an ended sandbox, and a read that failed, with its retry.
+   * read, a binary file, a text file with no changed line, the answers of
+   * the runner that show none, the refusals of a paused or an ended
+   * sandbox, and a read that failed, with its retry.
    */
   diff: {
     reading: "Reading the diff",
     binary: "This is a binary file.",
+    noLines: "This change has no lines to show.",
     notFound: "This file is no longer on the branch.",
     unavailable: "The sandbox couldn’t read this file.",
     tooLarge: "This diff is too large to show.",

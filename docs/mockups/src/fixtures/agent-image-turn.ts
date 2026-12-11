@@ -4,9 +4,10 @@ import type { FinishedTurnFacts } from "./agent-session";
 /**
  * Mockup-only facts of Cal's second turn on his agent branch, which copied
  * the brand kit's new hero images into the app and pushed them. Both files
- * are binary, so the runner counts no lines of them, and each chip says
- * +0 −0. The first one's diff is a binary file, and the second one is larger
- * than a diff read holds. Never import these into the app.
+ * are binary, so the runner counts no lines of them, and each chip shows no
+ * counts and is named by the file alone. The first one's diff is a binary
+ * file, and the second one is larger than a diff read holds. Never import
+ * these into the app.
  */
 
 /** The two hero images that the turn copied, with no lines to diff. */

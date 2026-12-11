@@ -4,8 +4,12 @@
  * of its diff, and a press on the chip opens the diff under the turn.
  */
 
-/** One line of a diff: its kind and its text, with the mark in front. */
-export type DiffLine = readonly ["add" | "del" | "same", string];
+/**
+ * One line of a diff: its kind and its text, with the mark in front, or the
+ * head of a hunk after the first, which no count of the chip or of the diff
+ * takes.
+ */
+export type DiffLine = readonly ["add" | "del" | "same" | "hunk", string];
 
 /** One file that a turn changed: its name, its path and its diff. */
 export interface ChangedFile {

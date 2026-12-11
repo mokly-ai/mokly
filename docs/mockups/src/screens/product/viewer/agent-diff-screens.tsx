@@ -2,8 +2,10 @@ import type { Viewport } from "@mokly/mokly";
 import { AgentNote } from "@mokly/ui/agent-log";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
+import { footerFiles, footerTurn } from "../../../fixtures/agent-footer-turn";
 import { imageFiles, imageTurn } from "../../../fixtures/agent-image-turn";
 import { turn } from "../../../fixtures/agent-session";
+import type { FinishedTurnFacts } from "../../../fixtures/agent-session";
 
 import { BranchPanel, FinishedPanel, pushedHead } from "./agent-branch-panel";
 import type { DiffAnswer } from "./agent-files";
@@ -15,10 +17,11 @@ import { FinishedTurn } from "./agent-turns";
 
 /**
  * The drawings of a changed file's diff beside its open lines, each under
- * the pressed chip, as the open diff is: the read's wait and a binary file;
- * the runner's three answers that show no lines; and the refusals of the
- * read while the turn's sandbox is paused or ended, and a read that failed.
- * Each is one screen component that renders in both viewports.
+ * the pressed chip, as the open diff is: the read's wait, a binary file, a
+ * diff of two hunks and a text file with no changed line; the runner's
+ * three answers that show no lines; and the refusals of the read while the
+ * turn's sandbox is paused or ended, and a read that failed. Each is one
+ * screen component that renders in both viewports.
  */
 
 /** The folder of the diff's drawings. */
@@ -63,19 +66,22 @@ function FirstTurnDiff({
 }
 
 /**
- * Cal's second turn, after his first one, which copied the brand kit's two
- * hero images and pushed a second commit, with the chip of `file` pressed,
- * whose diff shows `answer`.
+ * A second turn of Cal's, after his first one, which pushed a second commit,
+ * with the chip of `file` pressed, whose diff shows `answer`: the turn that
+ * copied the brand kit's two hero images, or the turn that changed the
+ * footer and the screen check.
  */
-function ImageTurnDiff({
+function LaterTurnDiff({
   viewport,
   screen,
+  facts,
   file,
   answer,
 }: {
   viewport: Viewport;
   screen: string;
-  file: (typeof imageFiles)[number]["name"];
+  facts: FinishedTurnFacts;
+  file: string;
   answer: DiffAnswer;
 }) {
   return (
@@ -90,7 +96,7 @@ function ImageTurnDiff({
         >
           <SessionLog>
             <FinishedTurn />
-            <FinishedTurn facts={imageTurn} open={{ file, answer }} />
+            <FinishedTurn facts={facts} open={{ file, answer }} />
           </SessionLog>
         </BranchPanel>
       }
@@ -112,11 +118,41 @@ export function AgentDiffReadingScreen({ viewport }: { viewport: Viewport }) {
 /** The diff of the first hero image, a binary file. */
 export function AgentDiffBinaryScreen({ viewport }: { viewport: Viewport }) {
   return (
-    <ImageTurnDiff
+    <LaterTurnDiff
       viewport={viewport}
       screen={diffPath + "/binary"}
+      facts={imageTurn}
       file={imageFiles[0].name}
       answer="binary"
+    />
+  );
+}
+
+/**
+ * The diff of the footer, whose two edits are far apart: the second hunk
+ * starts with its head.
+ */
+export function AgentDiffHunksScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <LaterTurnDiff
+      viewport={viewport}
+      screen={diffPath + "/hunks"}
+      facts={footerTurn}
+      file={footerFiles[0].name}
+      answer="lines"
+    />
+  );
+}
+
+/** The diff of the screen check, whose change only made it runnable. */
+export function AgentDiffNoLinesScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <LaterTurnDiff
+      viewport={viewport}
+      screen={diffPath + "/no-lines"}
+      facts={footerTurn}
+      file={footerFiles[1].name}
+      answer="no-lines"
     />
   );
 }
@@ -150,9 +186,10 @@ export function AgentDiffUnavailableScreen({
 /** The diff of the larger hero image is larger than a read holds. */
 export function AgentDiffTooLargeScreen({ viewport }: { viewport: Viewport }) {
   return (
-    <ImageTurnDiff
+    <LaterTurnDiff
       viewport={viewport}
       screen={diffPath + "/not-found/too-large"}
+      facts={imageTurn}
       file={imageFiles[1].name}
       answer="too-large"
     />

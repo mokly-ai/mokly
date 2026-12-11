@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { agentCopy } from "../fixtures/agent-copy";
+import { footerFiles } from "../fixtures/agent-footer-turn";
 import { imageFiles } from "../fixtures/agent-image-turn";
 import { turn } from "../fixtures/agent-session";
 import { failureReference } from "../fixtures/product-states";
@@ -47,10 +48,16 @@ type File = { name: string; path: string };
 
 const [home] = turn.files;
 const [image, largeImage] = imageFiles;
+const [, script] = footerFiles;
 
 /** Each answer that shows no lines: its drawing, its file and its line. */
 const noLines: readonly [string, File, string][] = [
   [pathOf(agentPanelSituations, "binary", diff), image, agentCopy.diff.binary],
+  [
+    pathOf(agentPanelSituations, "no-lines", diff),
+    script,
+    agentCopy.diff.noLines,
+  ],
   [notFound, home, agentCopy.diff.notFound],
   [
     pathOf(agentPanelSituations, "unavailable", notFound),

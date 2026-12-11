@@ -1,15 +1,4 @@
-import {
-  DropdownList,
-  DropdownPortal,
-  comboboxInputA11y,
-  dropdownRowDomId,
-  useComboboxNavigation,
-} from "@firna/ui/dropdown";
-import type { DropdownListEntry } from "@firna/ui/dropdown";
-import { InputFrame } from "@firna/ui/input";
-import type { InputFrameProps } from "@firna/ui/input";
-import { Search } from "lucide-react-native";
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { View } from "react-native";
 
@@ -20,6 +9,7 @@ import type { Resource } from "../../data/use-resource";
 
 import { newBranchCopy } from "./new-branch-copy";
 import type { StartRow } from "./start-from";
+import { BranchesWait, StartFromList } from "./start-from-list";
 
 /**
  * The New branch dialog's top row: the branch control, which names the start
@@ -27,162 +17,23 @@ import type { StartRow } from "./start-from";
  * project, as the catalogue's `agent-new-branch-top.tsx` draws it.
  */
 
-/** The width of the Start from list, in px: a branch name with its detail. */
-const listWidth = 330;
-
-/** The tallest the Start from list grows before its rows scroll, in px. */
-const listHeight = 320;
-
-/** A key press in the search, as the package's field hands it over. */
-type KeyPress = Parameters<NonNullable<InputFrameProps["onKeyPress"]>>[0];
-
-/**
- * The rows of the list as the package's dropdown list takes them. After a
- * failed read, Try again is the list's footer row, its one row and so the
- * active one, so the search's own keys reach it: Enter reads again, as a
- * press does.
- */
-function listEntries(
-  rows: Resource<readonly StartRow[]>,
-  start: string | undefined,
-  onPick: (name: string) => void,
-  onRetry: () => void,
-): DropdownListEntry[] {
-  if (rows.status === "loading")
-    return [{ id: "reading", label: newBranchCopy.reading, type: "section" }];
-  if (rows.status === "error")
-    return [
-      { id: "failed", label: newBranchCopy.readFailed, type: "section" },
-      {
-        id: "retry",
-        label: newBranchCopy.retry,
-        type: "footer",
-        onPress: onRetry,
-      },
-    ];
-  if (rows.value.length === 0)
-    return [{ id: "none", label: newBranchCopy.noMatches, type: "section" }];
-  return rows.value.map((row) => ({
-    id: row.name,
-    label: row.name,
-    secondary: row.detail,
-    type: "item",
-    selected: row.name === start,
-    onPress: () => onPick(row.name),
-  }));
-}
-
-/**
- * The Start from list, open beneath the branch control in the package's
- * dropdown surface: its search field, which searches through the start
- * branches route and keeps the focus, then the rows, the picked one checked.
- * A read that failed offers Try again as the list's footer row. The list
- * takes keys from the whole document while it is open, so Tab or Shift+Tab
- * out of the search closes it, and the dialog's own trap moves the focus.
- */
-function StartFromList({
-  anchor,
-  open,
-  onClose,
-  onLeave,
-  rows,
-  start,
-  onPick,
-  query,
-  onQuery,
-  onRetry,
-}: {
-  anchor: RefObject<View | null>;
-  open: boolean;
-  /** Escape or a press outside the list. */
-  onClose: () => void;
-  /** Tab or Shift+Tab out of the search. */
-  onLeave: () => void;
-  rows: Resource<readonly StartRow[]>;
-  start: string | undefined;
-  onPick: (name: string) => void;
-  query: string;
-  onQuery: (next: string) => void;
-  onRetry: () => void;
-}) {
-  const listId = useId();
-  const entries = useMemo(
-    () => listEntries(rows, start, onPick, onRetry),
-    [rows, start, onPick, onRetry],
-  );
-  const onKeyPress = (event: KeyPress) => {
-    if (event.nativeEvent.key === "Tab") onLeave();
-  };
-  const navigation = useComboboxNavigation({
-    entries,
-    onClose,
-    onOpen: () => undefined,
-    open,
-  });
-  return (
-    <DropdownPortal
-      anchorRef={anchor}
-      minWidth={listWidth}
-      maxWidth={listWidth}
-      maxHeight={listHeight}
-      onClose={onClose}
-      open={open}
-    >
-      {(placement) => (
-        <DropdownList
-          label={newBranchCopy.startFrom}
-          listId={listId}
-          activeId={navigation.activeId}
-          onActiveIdChange={navigation.setActiveId}
-          highlightVariant="ringFill"
-          maxHeight={placement.maxHeight}
-          onClose={onClose}
-          entries={entries}
-          search={
-            <InputFrame
-              accessibilityLabel={newBranchCopy.search}
-              placeholder={newBranchCopy.search}
-              prefixIcon={Search}
-              size="sm"
-              value={query}
-              onChangeText={onQuery}
-              onKeyPress={onKeyPress}
-              autoFocus
-              {...comboboxInputA11y({
-                activeDescendant: dropdownRowDomId(listId, navigation.activeId),
-                controls: listId,
-                open,
-              })}
-            />
-          }
-        />
-      )}
-    </DropdownPortal>
-  );
-}
-
 /**
  * The branch control: the branch glyph, the start branch in mono and the
  * chevron. Its name says what it picks, and it opens the Start from list.
- * While no read names the start branch, it waits as a placeholder of its own
- * box. After the read failed, it says Start from alone, and its list offers
- * Try again.
+ * Without a start branch, it says Start from alone, and its list offers Try
+ * again.
  */
 function StartControl({
   start,
-  failed,
   open,
   onOpen,
   anchor,
 }: {
   start: string | undefined;
-  failed: boolean;
   open: boolean;
   onOpen: () => void;
   anchor: RefObject<View | null>;
 }) {
-  if (start === undefined && !failed)
-    return <ControlPlaceholder size="sm" width={160} />;
   return (
     <Action
       label={
@@ -212,8 +63,15 @@ function StartControl({
 
 /**
  * The dialog's top row: the branch control with its Start from list, the new
- * branch with its proposed name, which waits as a bar while its read runs,
- * and the project at the row's end.
+ * branch with its proposed name, and the project at the row's end. While the
+ * branch control or the proposed name waits for its read, the row is the
+ * waiting region: the control is a placeholder of its own box until a read
+ * names the start branch, and the name a bar. After a failed read, the
+ * control says Start from alone until a read names the start branch, also
+ * while the list's Try again reads, so the open list keeps its anchor,
+ * Escape the control that it gives the focus back to, and the list alone
+ * names that read. The list stands beside the row, not in it, so it stays
+ * mounted when the row's wait ends.
  */
 export function NewBranchTop({
   project,
@@ -236,6 +94,12 @@ export function NewBranchTop({
 }) {
   const anchor = useRef<View>(null);
   const [open, setOpen] = useState(false);
+  // Only a failed read offers Try again, so a retry means that a read failed.
+  const [retried, setRetried] = useState(false);
+  const retry = useCallback(() => {
+    setRetried(true);
+    onRetry();
+  }, [onRetry]);
   const close = useCallback(() => {
     setOpen(false);
     onQuery("");
@@ -253,28 +117,20 @@ export function NewBranchTop({
     },
     [onPick, dismiss],
   );
-  return (
+  const startWaits = start === undefined && rows.status !== "error" && !retried;
+  const row = (
     <div className="fo-new-branch-top">
       <span className="fo-new-branch-start">
-        <StartControl
-          start={start}
-          failed={rows.status === "error"}
-          open={open}
-          onOpen={() => setOpen((current) => !current)}
-          anchor={anchor}
-        />
-        <StartFromList
-          anchor={anchor}
-          open={open}
-          onClose={dismiss}
-          onLeave={close}
-          rows={rows}
-          start={start}
-          onPick={pick}
-          query={query}
-          onQuery={onQuery}
-          onRetry={onRetry}
-        />
+        {startWaits ? (
+          <ControlPlaceholder size="sm" width={160} />
+        ) : (
+          <StartControl
+            start={start}
+            open={open}
+            onOpen={() => setOpen((current) => !current)}
+            anchor={anchor}
+          />
+        )}
       </span>
       <span className="fo-new-branch-name">
         <AgentIcon name="arrow" size={14} />
@@ -289,5 +145,26 @@ export function NewBranchTop({
       </span>
       <span className="fo-new-branch-project">{project}</span>
     </div>
+  );
+  return (
+    <>
+      {startWaits || name.status === "loading" ? (
+        <BranchesWait>{row}</BranchesWait>
+      ) : (
+        row
+      )}
+      <StartFromList
+        anchor={anchor}
+        open={open}
+        onClose={dismiss}
+        onLeave={close}
+        rows={rows}
+        start={start}
+        onPick={pick}
+        query={query}
+        onQuery={onQuery}
+        onRetry={retry}
+      />
+    </>
   );
 }

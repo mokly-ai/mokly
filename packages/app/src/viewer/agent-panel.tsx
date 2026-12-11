@@ -20,7 +20,6 @@ import {
 import { alwaysSendable, nothingToDo, useWrite } from "../settings/write";
 
 import { BranchLine } from "./agent/branch-line";
-import { noticeCopy } from "./agent/copy";
 import { Foot } from "./agent/foot";
 import type { FootExits } from "./agent/foot";
 import { SessionLog } from "./agent/log";
@@ -120,7 +119,7 @@ export function AgentPanel(props: AgentPanelProps) {
     case "wait":
       return (
         <AgentTab>
-          <TabWait label={noticeCopy.reading} />
+          <TabWait />
         </AgentTab>
       );
     case "error":
@@ -197,7 +196,7 @@ export function AgentPanel(props: AgentPanelProps) {
     current === undefined ? undefined : current.key === draftKey ? (
       <DraftState branch={branch.name} />
     ) : events === undefined || events.status === "loading" ? (
-      <TabWait label={noticeCopy.reading} />
+      <TabWait />
     ) : events.status === "error" ? (
       <TabError error={events.error} onRetry={refresh} />
     ) : (

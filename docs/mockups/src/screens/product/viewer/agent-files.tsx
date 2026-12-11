@@ -23,13 +23,15 @@ import { agentPath } from "./agent-tabs";
 
 /**
  * What the diff of the pressed chip shows: its lines, the wait of its read,
- * a binary file, the runner's three answers that show no lines, the
- * refusals of a paused or an ended sandbox, and a read that failed.
+ * a binary file, a text file with no changed line, the runner's three
+ * answers that show no lines, the refusals of a paused or an ended sandbox,
+ * and a read that failed.
  */
 export type DiffAnswer =
   | "lines"
   | "reading"
   | "binary"
+  | "no-lines"
   | "not-found"
   | "unavailable"
   | "too-large"
@@ -53,6 +55,7 @@ const readingPath = agentPath + "/diff/reading";
  */
 const notes = {
   binary: agentCopy.diff.binary,
+  "no-lines": agentCopy.diff.noLines,
   "not-found": agentCopy.diff.notFound,
   unavailable: agentCopy.diff.unavailable,
   "too-large": agentCopy.diff.tooLarge,
@@ -69,8 +72,21 @@ function lineCounts(file: ChangedFile): { added: number; removed: number } {
 }
 
 /**
+ * A chip's name: the file's name with its counts in words, or the file's
+ * name alone for a file with no added and no removed line, whose chip shows
+ * no counts, as the application names it.
+ */
+function chipLabel(file: ChangedFile): string {
+  const { added, removed } = lineCounts(file);
+  return added === 0 && removed === 0
+    ? file.name
+    : file.name + ", " + agentCopy.changes(added, removed);
+}
+
+/**
  * The lines of a file's diff, an added line on the signal tint and a removed
- * one on the danger tint, which the head counts.
+ * one on the danger tint, which the head counts, and the head of each hunk
+ * after the first as a quiet line, which it does not.
  */
 function linesOf(file: ChangedFile): AgentDiffBody {
   const { added, removed } = lineCounts(file);
@@ -142,9 +158,8 @@ function FileDiff({ file, answer }: { file: ChangedFile; answer: DiffAnswer }) {
 
 /**
  * The foot of a finished turn: its time, then a chip for each file that it
- * changed, named by the file's name with its counts in words, and under them
- * the diff of the file whose chip is pressed, which `open` names with what
- * its diff shows.
+ * changed, named by `chipLabel`, and under them the diff of the file whose
+ * chip is pressed, which `open` names with what its diff shows.
  */
 export function TurnFoot({
   time,
@@ -168,7 +183,7 @@ export function TurnFoot({
             name: file.name,
             added,
             removed,
-            label: file.name + ", " + agentCopy.changes(added, removed),
+            label: chipLabel(file),
           };
         })}
         {...(shown === undefined ? {} : { openFile: shown.name })}

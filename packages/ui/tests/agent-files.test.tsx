@@ -91,16 +91,21 @@ test("a chip shows no counts for a file with no added and no removed line, and b
   );
 });
 
-test("the diff is a region named by the file's path, with its counts in words and each line marked by its kind", () => {
+// Catches a line drawn without its kind, and a hunk's head drawn as a line of
+// the file, which the stylesheet would tint as an edit, or left out, which
+// runs two distant edits together.
+test("the diff is a region named by the file's path, with its counts in words and each line marked by its kind, a later hunk's head as its own kind", () => {
   render(
     <AgentDiff
       body={{
         kind: "lines",
-        counts: { added: 1, removed: 1, label: "1 added, 1 removed" },
+        counts: { added: 2, removed: 1, label: "2 added, 1 removed" },
         lines: [
           { kind: "same", text: "  <Hero>" },
           { kind: "del", text: '-   <Button tone="secondary">' },
           { kind: "add", text: '+   <Button tone="primary">' },
+          { kind: "hunk", text: "@@ -31,3 +31,4 @@ export function Home() {" },
+          { kind: "add", text: "+  <Footer />" },
         ],
       }}
       path="src/screens/home.tsx"
@@ -110,11 +115,11 @@ test("the diff is a region named by the file's path, with its counts in words an
   const head = diff.firstElementChild!;
   assert.equal(
     head.textContent,
-    "src/screens/home.tsx+1−1, 1 added, 1 removed",
+    "src/screens/home.tsx+2−1, 2 added, 1 removed",
   );
   assert.deepEqual(
     [...head.querySelectorAll("[aria-hidden]")].map((mark) => mark.textContent),
-    ["+1", "−1"],
+    ["+2", "−1"],
   );
   assert.deepEqual(
     [...diff.querySelectorAll("pre > code")].map((line) => [
@@ -125,6 +130,8 @@ test("the diff is a region named by the file's path, with its counts in words an
       ["same", "  <Hero>"],
       ["del", '-   <Button tone="secondary">'],
       ["add", '+   <Button tone="primary">'],
+      ["hunk", "@@ -31,3 +31,4 @@ export function Home() {"],
+      ["add", "+  <Footer />"],
     ],
   );
 });

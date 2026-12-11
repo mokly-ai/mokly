@@ -97,12 +97,15 @@ const agentSessionSituations = [
   variantOf("subagent", "running"),
   // The canonical branch with a changed file's diff open under the turn,
   // beside it because the canonical drawing holds four variants, with the
-  // read's wait and a binary file as its variants. The runner's three
-  // answers that show no lines, and the read's two refusals with its
-  // failure, are screens beside it in its folder.
+  // read's wait, a binary file, a diff of two hunks and a text file with no
+  // changed line as its variants. The runner's three answers that show no
+  // lines, and the read's two refusals with its failure, are screens beside
+  // it in its folder.
   besideAgent("diff"),
   { ...variantOf("diff", "reading"), pending: true },
   variantOf("diff", "binary"),
+  variantOf("diff", "hunks"),
+  variantOf("diff", "no-lines"),
   screenIn("diff", "not-found"),
   variantOf("diff/not-found", "unavailable"),
   variantOf("diff/not-found", "too-large"),

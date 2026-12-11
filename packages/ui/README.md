@@ -350,7 +350,9 @@ finished turn's time and a toggle chip for each changed file with
 its diff shows, which asks for its file or, pressed, for none through
 `onOpenFile`; `AgentDiff`, that file's diff, a
 region named by its path, whose `body` gives its lines, which its head
-counts, the read's wait, with the host's content in the counts' place and in
+counts, with the head of each hunk after the first as a quiet line of the
+kind `hunk`, which it does not count, the read's wait, with the host's
+content in the counts' place and in
 one line, a quiet `note` in place of the lines, or a `failure` alert with the
 host's action and details; `AgentNote`, a quiet line; `AgentFailure`, a
 failed turn as an alert with the host's action and details; and

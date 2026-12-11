@@ -6,22 +6,33 @@ import type { Owner } from "../app-regions";
  * region in `viewer/agent/copy.ts`, so that file answers for the panel's
  * drawings. The New branch dialog of `viewer/panels/new-branch.tsx` writes
  * every word of its own in `viewer/panels/new-branch-copy.ts`, such as
- * Create, and its field, its foot and its notices say the words of the Agent
- * tab's composer and notices, so those two files answer for the dialog's
- * body, and the notices' file alone where a notice stands in place of the
- * field and the foot. The bar of a member with no
- * connected GitHub account has no + and no Agent tab, which the
- * application's bar already draws, so the slot bar's files answer for it, as
- * for the other drawings whose subject is the bar.
+ * Create, but the name of its reads of the branches, which
+ * `viewer/panels/start-from-list.tsx` writes at its wait. Its field, its foot
+ * and its notices say the words of the Agent tab's composer and notices, so
+ * those two files answer for the dialog, from its top row on, and the
+ * notices' file alone where a notice stands in place of the field and the
+ * foot. The bar of a member with no connected GitHub account has no + and no
+ * Agent tab, which the application's bar already draws, so the slot bar's
+ * files answer for it, as for the other drawings whose subject is the bar.
  */
 const panel = { region: "agent", files: ["viewer/agent/copy.ts"] } as const;
 const dialog = {
-  region: "panel",
+  region: "dialog",
   files: ["viewer/panels/new-branch-copy.ts", "viewer/agent/copy.ts"],
 } as const;
 const dialogNotice = {
-  region: "panel",
+  region: "dialog",
   files: ["viewer/agent/copy.ts"],
+} as const;
+/**
+ * The dialog's reads of the branches: `viewer/panels/start-from-list.tsx`
+ * writes the name of each read of the branches at its `Pending`, which the
+ * top row's wait and the Start from list's wait both draw, and the dialog's
+ * copy answers for every other word.
+ */
+const dialogRead = {
+  region: "dialog",
+  files: [...dialog.files, "viewer/panels/start-from-list.tsx"],
 } as const;
 /**
  * The wait of a changed file's diff: `viewer/agent/file-diff.tsx`, which
@@ -46,6 +57,8 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/diff": panel,
   "product/viewer/standalone/agent/diff/reading": diffRead,
   "product/viewer/standalone/agent/diff/binary": panel,
+  "product/viewer/standalone/agent/diff/hunks": panel,
+  "product/viewer/standalone/agent/diff/no-lines": panel,
   "product/viewer/standalone/agent/diff/not-found": panel,
   "product/viewer/standalone/agent/diff/not-found/unavailable": panel,
   "product/viewer/standalone/agent/diff/not-found/too-large": panel,
@@ -105,8 +118,8 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/new-branch/attach": dialog,
   "product/viewer/standalone/agent/new-branch/spent": dialogNotice,
   "product/viewer/standalone/agent/new-branch/sign-in": dialogNotice,
-  "product/viewer/standalone/agent/new-branch/reading": dialog,
-  "product/viewer/standalone/agent/new-branch/reading/search": dialog,
+  "product/viewer/standalone/agent/new-branch/reading": dialogRead,
+  "product/viewer/standalone/agent/new-branch/reading/search": dialogRead,
   "product/viewer/standalone/agent/new-branch/reading/failed": dialog,
   "product/viewer/standalone/agent/new-branch/creating": dialog,
   "product/viewer/standalone/agent/new-branch/limit": dialog,

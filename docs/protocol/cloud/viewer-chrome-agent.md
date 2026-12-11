@@ -1,7 +1,5 @@
 # Viewer Chrome: Agents Panel
 
-Status: The app draws the tab's wait as the state part with the running glyph, and its failed read at the top of the body. The [drawn waits milestone](../../../plans/agents-panel.md#milestone-64-the-agents-panels-drawn-waits-in-the-app) gives the app the drawn forms.
-
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the agent branches of
 the branch selector, the Agent tab of the viewer's right panel, and the live
@@ -155,23 +153,25 @@ beside the branch selector and the New branch dialog.
   over its lines. Each press that opens a diff reads it, because the diff is
   the file's diff now (call 2817).
 - The lines are those of the patch's hunks, each with its mark, without the
-  patch's head, each hunk's head and the note that the file ends without a
-  line feed (call 2831).
+  patch's head, the first hunk's head and the note that the file ends without
+  a line feed (call 2831). Each later hunk starts with its head as a quiet
+  line, so two distant edits do not read as one block (call 2836).
 - The head counts the lines that the diff shows, "+{added} −{removed}", which
   can differ from the chip's counts after later edits (call 2818).
 - While the read runs, the head says "Reading the diff…" in the place of the
   counts, and one line waits as a placeholder (call 2819).
 - In place of the lines, with no counts and no control, the diff says
-  (call 2820):
+  (calls 2820 and 2839):
 
-| Answer                 | Line                                                                 |
-| ---------------------- | -------------------------------------------------------------------- |
-| A binary file          | "This is a binary file."                                             |
-| `file-not-found`       | "This file is no longer on the branch."                              |
-| `file-unavailable`     | "The sandbox couldn’t read this file."                               |
-| `file-too-large`       | "This diff is too large to show."                                    |
-| `agent-sandbox-paused` | "The sandbox is paused. The next message resumes it."                |
-| `agent-sandbox-lost`   | "This turn’s sandbox has ended, so its diff is no longer available." |
+| Answer                                                  | Line                                                                 |
+| ------------------------------------------------------- | -------------------------------------------------------------------- |
+| A binary file                                           | "This is a binary file."                                             |
+| A text file with no changed line, such as a mode change | "This change has no lines to show."                                  |
+| `file-not-found`                                        | "This file is no longer on the branch."                              |
+| `file-unavailable`                                      | "The sandbox couldn’t read this file."                               |
+| `file-too-large`                                        | "This diff is too large to show."                                    |
+| `agent-sandbox-paused`                                  | "The sandbox is paused. The next message resumes it."                |
+| `agent-sandbox-lost`                                    | "This turn’s sandbox has ended, so its diff is no longer available." |
 
 - Decision: no Try again on these lines, rather than one on each, because the
   same read gives the same answer until the file or the sandbox changes, and

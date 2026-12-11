@@ -6,6 +6,8 @@ import { Action } from "../../components/action";
 import { AgentIcon } from "../../components/agent-icons";
 import { ErrorDetails } from "../../components/error-details";
 import { Icon, iconSize } from "../../components/icons";
+import { Pending } from "../../components/page-parts";
+import { GlyphPlaceholder } from "../../components/placeholders";
 
 import { agentCopy, noticeCopy } from "./copy";
 
@@ -15,19 +17,26 @@ import { agentCopy, noticeCopy } from "./copy";
  * branch without sessions, and a draft's empty session.
  */
 
-/** A read of the tab that runs, named by what it reads. */
-export function TabWait({ label }: { label: string }) {
+/**
+ * A read of the tab that runs: the state part in its placeholder form, with
+ * the glyph tile's placeholder and the read's name as its title, inside the
+ * waiting region's form that draws no box, so the part centres itself in the
+ * body as the tab's other states do. The part takes the name as its own
+ * text, so the region names the read once.
+ */
+export function TabWait() {
   return (
-    <AgentTabState
-      glyph={<AgentIcon name="running" size={iconSize.state} />}
-      title={label}
-    />
+    <Pending label={noticeCopy.reading} labelMode="part-text" passThrough>
+      {(name) => <AgentTabState glyph={<GlyphPlaceholder />} title={name} />}
+    </Pending>
   );
 }
 
 /**
  * A read of the tab that failed, announced as an alert, with one Try again
- * and the reference Mokly answered with.
+ * and the reference Mokly answered with, centred in the body where the
+ * state part of its wait stood. `fo-agent-tab-failure` of the shared
+ * `agents-waits.css` centres it.
  */
 export function TabError({
   error,
@@ -37,19 +46,21 @@ export function TabError({
   onRetry: () => void;
 }) {
   return (
-    <AgentFailure
-      title={noticeCopy.readFailed}
-      action={
-        <Action
-          label={noticeCopy.retry}
-          icon="retry"
-          tone="secondary"
-          size="sm"
-          onPress={onRetry}
-        />
-      }
-      details={<ErrorDetails reference={error.requestId} />}
-    />
+    <div className="fo-agent-tab-failure">
+      <AgentFailure
+        title={noticeCopy.readFailed}
+        action={
+          <Action
+            label={noticeCopy.retry}
+            icon="retry"
+            tone="secondary"
+            size="sm"
+            onPress={onRetry}
+          />
+        }
+        details={<ErrorDetails reference={error.requestId} />}
+      />
+    </div>
   );
 }
 

@@ -2,10 +2,11 @@
  * One changed file's diff under its turn: a region named by the file's path,
  * with the path in its head over its body. The body shows the lines of the
  * diff, which the head counts, an added line on the signal tint and a removed
- * one on the danger tint, and a line longer than the panel ends in an
- * ellipsis. In place of the lines, the body shows the read's wait, a quiet
- * line that says why the file shows none, or a failed read, announced as an
- * alert. The host gives every word and control.
+ * one on the danger tint, the head of each hunk after the first as a quiet
+ * line, and a line longer than the panel ends in an ellipsis. In place of the
+ * lines, the body shows the read's wait, a quiet line that says why the file
+ * shows none, or a failed read, announced as an alert. The host gives every
+ * word and control.
  */
 
 import type { ReactNode } from "react";
@@ -13,9 +14,15 @@ import type { ReactNode } from "react";
 import { AgentFailure } from "../agent-log/agent-log.js";
 import { AgentHiddenText } from "../agent-shared/agent-shared.js";
 
-/** One line of a diff: added, removed, or the same, with its mark in front. */
+/**
+ * One line of a diff: added, removed, or the same, with its mark in front,
+ * or the head of a hunk, such as "@@ -24,6 +24,7 @@ export function Footer()",
+ * which gives the line numbers where the hunk starts, so two distant edits do
+ * not read as one block. A hunk's head is no line of the file, so the head of
+ * the diff does not count it.
+ */
 export interface AgentDiffLine {
-  kind: "add" | "del" | "same";
+  kind: "add" | "del" | "same" | "hunk";
   text: string;
 }
 

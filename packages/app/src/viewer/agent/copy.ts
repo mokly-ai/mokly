@@ -108,6 +108,7 @@ export const agentCopy = {
       `${added} added, ${removed} removed`,
     notes: {
       binary: "This is a binary file.",
+      "no-lines": "This change has no lines to show.",
       "file-not-found": "This file is no longer on the branch.",
       "file-unavailable": "The sandbox couldn’t read this file.",
       "file-too-large": "This diff is too large to show.",

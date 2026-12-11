@@ -146,6 +146,13 @@
   color: var(--mbk-danger-ink);
 }
 
+/* The head of a hunk after the first: a quiet line in muted ink on the
+   muted surface of the diff's head, so it parts two distant edits. */
+.mbk-agent-diff-line[data-line="hunk"] {
+  background: var(--cv-surface-muted);
+  color: var(--cv-text-muted);
+}
+
 /* A quiet line in place of the lines, such as why the file shows none. */
 .mbk-agent-diff-note {
   margin: 0;

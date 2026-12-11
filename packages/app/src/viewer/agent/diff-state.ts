@@ -11,9 +11,14 @@ import type { AgentFileDiff } from "../../data/agent-sessions";
  * read with Try again where the same read can pass.
  */
 
-/** Why a diff shows one quiet line in place of its lines. */
+/**
+ * Why a diff shows one quiet line in place of its lines: a binary file, a
+ * text file with no changed line, such as a mode change or an empty new
+ * file, each of the runner's three failures, and a paused or ended sandbox.
+ */
 export type DiffNote =
   | "binary"
+  | "no-lines"
   | "file-not-found"
   | "file-unavailable"
   | "file-too-large"
@@ -41,15 +46,19 @@ function lineKind(text: string): AgentDiffLine["kind"] {
 
 /**
  * The lines of a file's patch that the diff shows, each with its mark: the
- * lines of its hunks, without the patch's own head, the head of each hunk
- * or the note that the file ends without a line feed.
+ * lines of its hunks, each hunk after the first led by its head, without the
+ * patch's own head, the first hunk's head or the note that the file ends
+ * without a line feed. A hunk's head is no line of the file, so the counts
+ * leave it out.
  */
 function patchLines(patch: string): Extract<DiffShown, { kind: "lines" }> {
   const lines: AgentDiffLine[] = [];
   let inHunk = false;
   for (const text of patch.split("\n")) {
-    if (text.startsWith("@@")) inHunk = true;
-    else if (inHunk && !text.startsWith("\\"))
+    if (text.startsWith("@@")) {
+      if (inHunk) lines.push({ kind: "hunk", text });
+      inHunk = true;
+    } else if (inHunk && !text.startsWith("\\"))
       lines.push({ kind: lineKind(text), text });
   }
   // The patch ends with a line feed, after which no line follows.
@@ -62,13 +71,25 @@ function patchLines(patch: string): Extract<DiffShown, { kind: "lines" }> {
   };
 }
 
+/**
+ * What a text file's patch shows: its lines, or, where it adds and removes
+ * no line, such as a mode change or an empty new file, the quiet line that
+ * says so in place of "+0 −0" over an empty body.
+ */
+function textDiff(patch: string): DiffShown {
+  const shown = patchLines(patch);
+  return shown.added === 0 && shown.removed === 0
+    ? { kind: "note", note: "no-lines" }
+    : shown;
+}
+
 /** What one answer of the diff read shows. */
 export function diffAnswer(answer: AgentFileDiff): DiffShown {
   switch (answer.result) {
     case "diff":
       return answer.binary
         ? { kind: "note", note: "binary" }
-        : patchLines(answer.patch);
+        : textDiff(answer.patch);
     case "file-not-found":
     case "file-unavailable":
     case "file-too-large":
