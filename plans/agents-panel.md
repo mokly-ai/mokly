@@ -6277,6 +6277,32 @@ can reverse each one.
   full text (review finding 2863). Left out: no reply for such a thread, and
   the message in full where it stands, which needs a new form of the thread.
 
+My calls of 2026-12-11 from part 5, Milestone 66, under rule 185 and inside
+decision 2800 A. Cal can reverse each one.
+
+- 2960: tabs that pass the strip's width scroll sideways under a 24px edge
+  fade, with no scroll bar, and the strip scrolls the least distance that
+  shows the selected tab whole when the tab changes, or when the panel opens
+  or changes width, at every panel width and in the phone's sheet. Reason:
+  every tab keeps its whole label and one press, and the head keeps its
+  height. Two host tabs pass the strip's width by about 35px at each width.
+- 2961: the phone's dock names the selected tab alone, a host tab with its
+  `icon` and `label`, and a host tab that is not selected has no control
+  there; the sheet's strip lists every tab. Reason: three 44px targets fit
+  the narrowest phone.
+- 2962: each host tab's `width` and `sheetHeight` apply only while that tab
+  is current, and every host tab follows Inspect's click rules and shows the
+  selection pill. Reason: decision 70 rejected a click rule that the host
+  chooses.
+- 2963: a host tab with a built-in or an earlier tab's `id` is left out,
+  with one console warning for each such `id` in every build: "Mokly viewer:
+  the host tab "{id}" is left out, because an earlier tab of the right panel
+  has this id." Reason: `@mokly/viewer` has no development build, so a
+  warning only in development could not reach the host's developer.
+- 2964: `slots.hostTabs`, a list, replaces `slots.hostTab`. Reason: the host
+  tabs stay in the slot inventory, and the plural name says that it is a
+  list.
+
 My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
 numbered for Cal from 2930. Cal can reverse each one. Calls 2940 and 2941 come
 from the second review of the same day.
@@ -7642,12 +7668,13 @@ one tab of its own. The viewer takes one host tab today (`ViewerSlots.hostTab`).
       Keep `panelTab` and `onPanelTabChange` for every tab. Refuse no input:
       a repeated or a built-in `id` gets a development warning and the first
       tab wins. Move the app's Agent tab to the list.
-- [ ] State on `mokly-viewer-api.md` ("Host Tab") and
+- [x] State on `mokly-viewer-api.md` ("Host Tab") and
       `mokly-viewer-shell-state.md` that a host names the tab through
       `panelTab` and adds its own tabs, by decision 2800 A, in place of the
       decision of 2026-12-03, and on `mokly-shell-device-chrome.md` how the
       compact dock and the strip show several host tabs. Draw the strip and
-      the dock with two host tabs first.
+      the dock with two host tabs first. Calls 2960 to 2964. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [ ] Test two host tabs: their order, their bodies, `panelTab` naming each
       tab, the event, the widths, the sheet height on a phone, and the warning
       of a repeated `id`.

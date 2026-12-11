@@ -10,7 +10,7 @@ canvas while an entry is selected. The
 its size, and the [compact layout](./mokly-shell-device-chrome.md#compact-layout)
 owns its bottom sheet. Its head is a strip of text tabs: Browse, Inspect, and
 Changes, in that order, each where the entry has it, and last the
-[host tab](./mokly-viewer-api.md#host-tab) of a host that gives one. Every entry has the Browse
+[host tabs](./mokly-viewer-api.md#host-tab) that a host adds, in the host's order. Every entry has the Browse
 tab. An entry whose Inspect would hold nothing has no Inspect tab: a page, a
 Markdown document, a use case, and a removed screen's previous version. Its
 panel shows the Browse tab, and Changes where the entry has it. Changes shows
@@ -39,6 +39,16 @@ hairline. Every label keeps the width of its bold form, so a change of tab
 moves nothing. The strip is a tab list: ArrowLeft and ArrowRight move between
 the tabs and wrap, and Home and End move to the first and the last tab.
 
+When the tabs pass the strip's width, as two host tabs can at each panel
+width and in the phone's panel sheet, the strip scrolls sideways with no
+scroll bar, under a swipe, a sideways wheel or a trackpad. No tab shrinks,
+wraps or moves to a menu. An edge past which tabs stand fades out over 24px.
+When the selected tab changes, by the reader, a key or `panelTab`, and when
+the panel opens or changes its width, the strip scrolls the least distance
+that shows the selected tab whole, clear of the fade. Decision: the strip
+scrolls, not a More menu, shortened labels or a second row, so that every
+tab keeps its whole label and one press, and the head keeps its height.
+
 A full page load selects the Browse tab. It selects Inspect when its route
 names an instance, such as the route of a Used by link, and Changes when it
 honours a comparison intent of the
@@ -51,8 +61,9 @@ does not have the kept tab, navigation selects the Browse tab.
 - Decision by Cal on 2026-12-03: a full page load opens the Browse tab, not
   Inspect, a remembered tab, or a tab for each entry kind, because a reader
   first sees what the entry is and uses the page. A Used by link still opens
-  Inspect. No address query sets the first tab, and no viewer prop sets it
-  but the `panelTab` of the [host tab](./mokly-viewer-api.md#host-tab).
+  Inspect. No address query sets the first tab. A host names the tab
+  through `panelTab` under the [host tab](./mokly-viewer-api.md#host-tab)
+  rules, by decision 2800 A.
 - Decision: an honoured comparison intent selects Changes, not Inspect or the
   kept tab, because the link exists to show the comparison, and only Changes
   shows it.

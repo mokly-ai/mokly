@@ -41,8 +41,8 @@ beside the branch selector and the New branch dialog.
 ## The Agent Tab
 
 - The agents panel is the Agent tab of the viewer's right panel. It is the
-  package's [host tab](../mokly-viewer-api.md#host-tab), which the strip lists
-  last, after Browse, Inspect and Changes.
+  one [host tab](../mokly-viewer-api.md#host-tab) that the app adds, which
+  the strip lists last, after Browse, Inspect and Changes.
 - A reader with member access and a connected GitHub account has the tab, on a
   project whose `repositoryConnected` is true, as
   [Roles](./agent-sessions.md#roles) says.

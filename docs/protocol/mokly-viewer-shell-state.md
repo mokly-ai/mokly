@@ -38,8 +38,8 @@ A mounted viewer keeps this shell state:
   a copied address opens the shown viewport.
 - **Panel** is the right panel's selected tab: Browse, Inspect, or Changes, as
   the [inspector design](./mokly-component-inspector-design.md#right-panel)
-  gives them, or the [host tab](./mokly-viewer-api.md#host-tab) of a host
-  that gives one. A full page load selects the Browse tab, or Inspect when its
+  gives them, or one of the [host tabs](./mokly-viewer-api.md#host-tab) that a
+  host adds. A full page load selects the Browse tab, or Inspect when its
   route names an instance, or Changes when it honours a comparison intent of
   the [Changes screen controls](./mokly-changes-controls.md#screen-controls).
   In-shell navigation selects Changes when the destination honours a
@@ -48,14 +48,16 @@ A mounted viewer keeps this shell state:
   tab. When the destination does not have the kept tab, navigation selects
   the Browse tab. The inspector design records the decisions of these rules.
   The tab is shell state: no field of the public selection and no address
-  query names it. A host names it only through `panelTab` and hears it only
-  through `onPanelTabChange`, under the
-  [host tab](./mokly-viewer-api.md#host-tab) rules, and the rules above do not
-  change a tab that the host names. Decision by Cal on 2026-12-03:
-  no address query sets the first tab, so the tab stays out of the address.
-  A host pick needs no tab, because it takes the click in every tab. The
-  host tab's `panelTab` lets a control of the host open the panel on its
-  tab.
+  query names it. A host names any tab, Browse, Inspect, Changes, or one of
+  its own, through `panelTab`, hears it through `onPanelTabChange`, and adds
+  its own tabs, under the [host tab](./mokly-viewer-api.md#host-tab) rules.
+  The rules above do not change a tab that the host names, and they move the
+  tab of a host that names none. Decision 2800 A, by Cal on 2026-12-10: a
+  host names the tab through `panelTab` and adds its own tabs, so a control
+  of the host opens the panel on any tab, not `panelTab` for one host tab
+  alone, nor no prop for the tab. Decision by Cal on 2026-12-03: no address
+  query sets the first tab, so the tab stays out of the address. A host pick
+  needs no tab, because it takes the click in every tab.
 - **Disclosure** covers navigation groups, navigation split width, the
   [split of Inspect](./mokly-viewer-layers-layout.md#place-and-size) between the
   Layers tree and the details, and the compact sheets. Group storage and

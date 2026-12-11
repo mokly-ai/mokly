@@ -79,7 +79,20 @@
   height: 44px;
   max-width: 312px;
   min-height: 0;
-  padding: 0 4px;
+  padding: 0 6px 0 4px;
+}
+/* A strip of a size step stands in that step's head: the panel below the
+   panel step, and a 390px phone's panel sheet, whose head leaves the close
+   control its room. */
+.mbk-library[data-library-component="panel-tabs"]
+  .mbk-library-host:has(> [data-step="narrow"]) {
+  max-width: 284px;
+}
+.mbk-library[data-library-component="panel-tabs"]
+  .mbk-library-host:has(> [data-step="sheet"]) {
+  height: 46px;
+  max-width: 390px;
+  padding-right: 52px;
 }
 .mbk-library[data-library-component="frames-filter"] .mbk-library-host,
 .mbk-library[data-library-component="box-model"] .mbk-library-host {

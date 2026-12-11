@@ -197,7 +197,7 @@ package draws Inspect and the selection itself.
 The pill above the dock of the
 [compact layout](./mokly-shell-device-chrome.md#compact-layout) names the
 selected instance: its component, its first prop, and its left padding when it
-has a box model. The pill shows in Inspect only, and in a
+has a box model. The pill shows in Inspect only, and in each
 [host tab](./mokly-viewer-api.md#host-tab) that follows Inspect's rules. The one frame draws the
 selection as the wide layout does. The selection's scheme names that frame:
 choosing a variant in the Browse tab selects its row's frame of that scheme,

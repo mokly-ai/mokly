@@ -158,8 +158,8 @@ panel, after the change stepper and before Compared, as the [Changes
 tab](./mokly-changes-controls.md#changes-tab) defines. `statusEnd` adds host
 content after the change status in the head that names the shown entry: the
 section's head on a wide canvas, and the entry bar of the compact layout.
-`hostTab` adds a [host
-tab](./mokly-viewer-api.md#host-tab) to the right panel. `sidePanel` adds a
+`hostTabs` adds the host's own [host
+tabs](./mokly-viewer-api.md#host-tab) to the right panel. `sidePanel` adds a
 host-owned panel beside the stage with host-specified width; the host owns its
 responsive content and accessible controls. `stageOverlay` covers only the
 stage; the host explicitly chooses pointer events, using `none` for passive
