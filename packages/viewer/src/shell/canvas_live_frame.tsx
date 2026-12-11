@@ -116,6 +116,7 @@ export function CanvasLiveFrame({
     <CanvasFrame
       error={frame.status === "error"}
       outdated={frame.status === "outdated"}
+      dimmed={input.dimmed}
       focusVisible={input.focusVisible}
       height={size.height}
       held={frame.held}

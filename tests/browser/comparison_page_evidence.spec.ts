@@ -1,16 +1,12 @@
 /**
  * Whole-page stylesheet Details on the copied comparison output, under the
- * CSS evidence shell contract and the approved Canvas document design
- * `design/canvas/evidence/page`. The changed handbook names each of
- * its stylesheets once with the page copy, repeats the design's outcomes and
- * spacing, keeps its last style reachable on a short screen, and keeps the
+ * CSS evidence shell contract. The changed handbook names each of its
+ * stylesheets once with the page copy, keeps its last style reachable on a short screen, and keeps the
  * same facts across navigation. The unchanged notes page lists its examined
  * stylesheet and ends with its terminal line. The unchanged catalog page,
  * whose only changed style reaches it through a Card instance, shows that
  * style and links no changed component, because a page has no usage records.
  */
-
-import path from "node:path";
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
@@ -18,7 +14,6 @@ import {
   configuredStylesheets,
   pageStylesheets,
 } from "../helpers/comparison_evidence_groups.js";
-import { repositoryRoot } from "../helpers/fixture.js";
 
 import { expectNoComparison } from "./comparison_absence.js";
 import {
@@ -28,7 +23,6 @@ import {
   evidenceSpacing,
   expectEvidenceFiles,
   openStylesheetCards,
-  readEvidenceCards,
   type EvidenceFile,
 } from "./comparison_evidence_cards.js";
 import {
@@ -51,9 +45,6 @@ import {
   comparisonIndex,
   navRow,
 } from "./comparison_ui.js";
-import { designFileUrl } from "./design_fixture.js";
-import { documentFavicon } from "./document_error_allowance.js";
-import { ownExampleServerUrl } from "./example_servers.js";
 import { inspectHead, inspectStatus, inspectTitle } from "./inspect_head.js";
 import {
   DOCUMENT_FRAME,
@@ -74,22 +65,6 @@ const HANDBOOK_FILES: EvidenceFile[] = [
     ],
   ],
 ];
-
-// The approved design opens from the example's own origin.
-test.beforeEach(({ allowBrowserError, baseURL }) => {
-  documentFavicon(allowBrowserError, ownExampleServerUrl() ?? baseURL!);
-});
-
-/** The approved document design at the desktop viewport. */
-function documentDesignUrl(): string {
-  return designFileUrl(
-    path.join(
-      repositoryRoot,
-      "examples/basic/mokly-generated/design/canvas/evidence/page",
-      "index.desktop.html",
-    ),
-  ).href;
-}
 
 /**
  * Open the handbook, which Changes lists, and wait until the Details of its
@@ -158,32 +133,10 @@ test.describe("desktop whole-page evidence", () => {
     );
   });
 
-  test("the shell repeats the approved document mockup's layout and copy", async ({
-    page,
-  }) => {
-    const evidence = await openHandbook(page);
-    const spacing = await evidenceSpacing(evidence);
+  test("the handbook title fits on one line", async ({ page }) => {
+    await openHandbook(page);
     await expect(inspectTitle(page)).toHaveText("Getting started");
     expect(await titleLines(page)).toBe(1);
-    await page.goto(documentDesignUrl());
-    const card = page.locator(".cv-evidence [data-page-evidence]");
-    await expect(
-      card.getByText(PAGE_FILES_LEAD, { exact: true }),
-    ).toBeVisible();
-    // The design names the same files from its own folder.
-    const designCards = await openStylesheetCards(card, 2);
-    const approved = await readEvidenceCards(designCards);
-    expect(approved.map(([file]) => path.posix.basename(file))).toEqual(
-      HANDBOOK_FILES.map(([file]) => path.posix.basename(file)),
-    );
-    expect(approved.map(([, outcomes]) => outcomes)).toEqual(
-      HANDBOOK_FILES.map(([, outcomes]) => outcomes),
-    );
-    expect((await evidenceSpacing(card)).cards).toEqual(spacing.cards);
-    // The design's status sits beside its title in the section head.
-    await expect(
-      page.locator(".cv-canvas .mbk-entry-status:visible"),
-    ).toHaveText("Changed");
   });
 
   test("a page that uses a changed component shows its styles and links no component", async ({

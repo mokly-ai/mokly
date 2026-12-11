@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: Milestone 5 of the plan for the viewer's leftover layers kept this difference under its design call 1.
-- **Location:** `packages/viewer/src/shell/store_browser_routes.ts:29` (`eligibleShellAnchor`) and `packages/viewer/src/shell/store_host_routes.ts:146` (`ownedCatalogueUrl`).
+- **Location:** `packages/viewer/src/shell/store_browser_routes.ts:29` (`eligibleShellAnchor`) and `packages/viewer/src/shell/store_host_routes.ts:146-157` (`ownedCatalogueUrl`).
 - **Reason:** No protocol doc states what a shell link with a hash to another catalogue destination does, so the merged code kept each root's behaviour.
 
 - **Source:** Implementation.
@@ -23,6 +23,9 @@
 - **Left out:** None.
 - **Wider fix:** A, because one eligibility rule then serves both roots.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/root-route-announcements.md` and `plans/follow-ups/root-missing-link-destination.md`: other differences between the two roots that the same change kept.
+- **Related:**
+  - `plans/follow-ups/root-route-announcements.md` and `plans/follow-ups/root-missing-link-destination.md`: other differences between the two roots that the same change kept.
+  - `plans/follow-ups/embedded-entry-links-open-missing-page.md`: the same function, `ownedCatalogueUrl`, and the same app outcome. In the app, a link that the embedded viewer leaves to the browser opens `/view/{path}/` on the app origin, where the app shows "Page not found". Options B and C here leave a hash link to the browser, so by the code path they send it there until that item is fixed. The option chosen there sets the new address: its option A gives the catalogue origin, and each option except A keeps an app address. No shell link carries such a hash today: `routeHref` puts the fragment in a `fragment` query key at `packages/viewer/src/shell/routes.ts:78`.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: work that changes this item. Its entries for this item add the "Page not found" outcome to the **Problem** and to the costs of B and C. They also ask whether `docs/protocol/mokly-navigation.md:194-200` settles the case as A. The answer changes the **Reason** and the **Action**.
 - **Recommendation:** A. A shell link then never reloads an embedded host's page.
-- **Action:** ask the user, because the fix adds a navigation rule that no protocol doc states.
+- **Action:** decide after merge, because A adds a navigation rule for a shell link with a hash to another catalogue destination, which no protocol doc states.

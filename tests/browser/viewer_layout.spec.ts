@@ -229,7 +229,8 @@ test("an embedded missing-capture note keeps its width and wrapping at different
     removed.entry.views = removed.entry.views.filter(
       ({ viewport }) => viewport !== "mobile",
     );
-    detail.views = detail.views.filter(({ viewport }) => viewport !== "mobile");
+    const member = detail.entries[0]!;
+    member.views = member.views.filter(({ viewport }) => viewport !== "mobile");
     await fs.writeFile(indexFile, JSON.stringify(index));
     await fs.writeFile(detailFile, JSON.stringify(detail));
     host = await comparisonViewerHost(source);

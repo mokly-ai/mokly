@@ -4,7 +4,9 @@
 
 The [CLI and manifest contract](./mokly-upload.md) owns repository metadata; the
 [ownership contract](./mokly-export-ownership.md) owns the content address
-list. This document owns all exchange and receiver behavior.
+list. This document owns all exchange and receiver behavior. A receiver keeps
+each publication at an origin whose files never change, because the after
+panes of a published comparison read the [current documents](./mokly-comparison-panes.md#pane-roots).
 
 ## Upload Exchange
 

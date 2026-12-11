@@ -37,7 +37,7 @@ test("the documentation variants keep the shared landmarks in both schemes", () 
     const entry = siteEntry(id);
     assert.equal(entry.kind, "screen", id);
     assert.equal(
-      entry.kind === "screen" && entry.variantOf,
+      entry.kind === "screen" && "variantOf" in entry && entry.variantOf,
       "design/site/docs",
     );
     for (const viewport of ["mobile", "desktop"] as const)

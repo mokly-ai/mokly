@@ -3,7 +3,7 @@
 import type { CatalogueReadModel } from "@mokly/model";
 
 import {
-  entryDetailPath,
+  familyDetailPath,
   INDEX_PATH,
   removedEntryDetailPath,
 } from "../catalogue/delivery_paths.js";
@@ -64,7 +64,7 @@ export function standaloneDataSource(
         return Promise.reject(new DeliveryFetchError());
       const path =
         request.snapshotId === undefined
-          ? entryDetailPath(request.path)
+          ? familyDetailPath(request.path)
           : removedEntryDetailPath(index.comparisonUrl!, request.path);
       return loadDetailResult(new URL(path, root), root, signal, fetch);
     },

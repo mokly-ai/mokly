@@ -7,18 +7,19 @@
   finding 4. It is the wider fix B, which the branch split off its direct
   fix.
 - **Location:**
-  - `examples/basic/specs/design/canvas/props/parts/forms.tsx:18-30`, the
-    `EditState` cases, and `:43-99`, `editOf`, which sets the alert and the
+  - `docs/design/specs/canvas/props/parts/forms.tsx:16-27`, the
+    `EditState` cases, and `:40-96`, `editOf`, which sets the alert and the
     Try again address of each case.
-  - `examples/basic/specs/design/canvas/props/states.tsx:13-75`, the
+  - `docs/design/specs/canvas/props/states.tsx:13-75`, the
     `DefaultState` of each edit state.
-  - `examples/basic/specs/design/canvas/props/parts/default_state.tsx:16-30`,
+  - `docs/design/specs/canvas/props/parts/default_state.tsx:16-30`,
     the `DefaultState` shape.
-  - `examples/basic/specs/design/canvas/props/parts/values.ts:13-42`, the
+  - `docs/design/specs/canvas/props/parts/values.ts:13-42`, the
     drafts.
-  - `examples/basic/specs/design/components/controls/parts/copy.ts`,
-    `CONTROLS_COPY.failedSavedBody` and `CONTROLS_COPY.invalidSaved`.
-  - `docs/protocol/mokly-component-controls-design.md:55-67`, the rules of
+  - `docs/design/specs/components/controls/parts/copy.ts:54`,
+    `CONTROLS_COPY.failedSavedBody`, and `:60-61`,
+    `CONTROLS_COPY.invalidSaved`.
+  - `docs/protocol/mokly-component-controls-design.md:53-67`, the rules of
     the edit states.
 - **Reason:** B changes the shared state shape of every Props edit state,
   beyond the later-edit states that the branch fixed.
@@ -55,13 +56,15 @@
     last valid props.", from `CONTROLS_COPY.failedBody`.
   - So the form states `failed` and `failed-later` differ only in that
     sentence and in their Try again address.
-  - On 2026-11-25 the branch also added the `viewFacts` rows of
-    `tests/fixtures/design/expectations.json`. The design catalogue test
-    "Props retries and Storybook Details show the expected values" reads
-    them through `tests/helpers/design_view_facts.ts`.
-  - The rows require "Start now" in the Label field and "Get started" in
-    both Default frames of `later-pending`. They also require the alert
-    sentence of `error`, `invalid`, and `later-edit`. No row names the
+  - On 2026-11-25 commit `937880a66` made the alert sentence name the props
+    that the preview shows after a failed or invalid edit. It removed
+    `SAVED_PREVIEW_COPY`, which `editOf` had read, and `editOf` now reads the
+    same sentences from `CONTROLS_COPY`. B changes the same cases of
+    `editOf`, and keeps those sentences.
+  - On 2026-11-25 the branch also added `viewFacts` rows for the design tests.
+    They required "Start now" in the Label field and "Get started" in
+    both Default frames of `later-pending`. They also required the alert
+    sentence of `error`, `invalid`, and `later-edit`. No row named the
     pending view of the first attempt.
 - **Problem:** Four facts of one attempt live in three places. The facts are
   the draft, the preview, the sentence, and the Try again address. The places
@@ -71,12 +74,12 @@
   the saved "Continue" in the Default frames. On 2026-11-25 the branch added
   the pending view `design/canvas/props/states/later-pending` and its address
   by hand.
-- **Screenshot:** The finding asked for a picture of the Updating preview
-  view that Try again opens from Later edit failed. It boxes the Label field
-  and the Default preview. No picture was saved. Before the direct fix, that
-  view showed the values of the first attempt.
+- **Screenshot:** None, because no picture was saved. The finding asked for a
+  picture of the Updating preview view that Try again opens from Later edit
+  failed, with the Label field and the Default preview boxed. Before the
+  direct fix, that view showed the values of the first attempt.
 - **Impact if no action:** A new edit state can again link Try again to a
-  pending view with other values. The walkthrough then depicts Retry as
+  pending view with other values. The walkthrough then depicts Try again as
   discarding the draft and the last successful preview.
 - **Root question:** How does each edit attempt keep its draft and its preview
   through its pending view, its failed view, and Try again?
@@ -95,56 +98,41 @@
       merge into one form state. The invalid notice can follow the same rule.
     - Preview expired uses the record of the first attempt.
   - **C.** Draw Try again of Later edit failed as a picture with no address,
-    as the removed previews draw Retry. Effort: Small.
+    as the removed stage draws its Try again where no artboard shows its entry
+    loading again. Effort: Small.
     - It needs a flag of the `@mokly/ui` controls panel that draws the alert
-      action as a picture. A text button without an address renders an
-      enabled button, which `tests/helpers/design_rules.ts:110` rejects.
-    - It changes the rule "Retry leads back through the pending design state"
-      of `docs/protocol/mokly-component-controls-design.md`, so it needs a
-      decision.
+      action as a picture. A text button without an address still renders an
+      enabled button and takes a keyboard stop.
+    - It changes the rule "Try again returns to the pending design state of
+      the same edit." of `docs/protocol/mokly-component-controls-design.md`, so
+      it needs a decision.
     - The walkthrough then stops at the failure.
-  - **D.** Add a design catalogue check. Each Props alert action that opens
-    another design entry must open one with the same field values and Default
-    frames. It is a new check, so the user must approve it. It fixes nothing
-    alone. The finding check of round 2 proposed the same check again, for
-    the later attempt. D also covers the first attempt. Effort: Medium.
 - **Left out:**
+  - Option D proposed testing the field values and Default frames of each
+    retry. The design test suite was removed.
   - Keeping the address of the first attempt: it drops both values.
   - Making the later edit the canonical pending view: it moves the mismatch
     to Render failed and Preview expired.
   - Removing Later edit failed: the orchestrator of the Storybook support
     plan chose that state on 2026-11-23, to show a failure after an earlier
     edit rendered.
-- **Wider fix:** B. D only detects the class, and it needs the user's
-  approval.
+- **Wider fix:** B. Each view for an attempt reads one record.
 - **Previous examples:** The earlier Storybook mockups, commit `986ba28d2`,
   also gave both failures one pending view while their drafts and previews
   differed. Commit `54e0a948e` repeated it on the Canvas design.
 - **Related:**
-  - Milestone 24a of the Storybook work made the alert sentence name the
-    props that the preview shows after a failed or invalid edit. Its commit
-    `937880a66` of 2026-11-25 removed `SAVED_PREVIEW_COPY`, which `editOf`
-    read at `forms.tsx:54` and `:62`. `editOf` now reads the same sentences
-    from `CONTROLS_COPY`. Both change the same cases of `editOf`, and no
-    options conflict.
-  - [props-first-retry-values-unchecked.md](props-first-retry-values-unchecked.md)
-    records that no check covers the values of the first attempt's pending
-    view, `design/canvas/props/states`. Its option A adds a `viewFacts` row
-    for it, and B of this item keeps those values in one record. No options
-    conflict. B keeps that row passing.
-  - `plans/follow-ups/design-stop-check-skips-focusable-anchors.md`: the same
-    check, `keyboardStopViolations`. Under C here, the picture of Try again
-    must take no keyboard stop. That item makes the check find an anchor
-    without `href` that a `tabindex` makes focusable. No options conflict.
-  - [controls-design-names-retry.md](./controls-design-names-retry.md): the
-    same lines of `docs/protocol/mokly-component-controls-design.md`. That
-    item names the action Try again at line 65, so the rule that C here
-    quotes then says Try again in place of Retry. No options conflict.
-  - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the
-    test file of D here. `tests/design_catalogue.test.ts` has 297 lines,
-    and the file-length gate fails it above 300, so the test of D needs
-    room. Under option D of that item, the check adds a row to a table of
-    design checks and no line to the test file. No options conflict.
+  - `props-first-retry-values-unchecked.md` proposed testing the first retry
+    at `design/canvas/props/states`. It closed when the design tests were
+    removed.
+  - `design-stop-check-skips-focusable-anchors.md` proposed testing the same
+    keyboard-stop rule that C must keep. It closed when the design tests
+    were removed.
+  - The deleted item `controls-design-names-retry.md`: the
+    same lines of `docs/protocol/mokly-component-controls-design.md`. The
+    smaller catalogue JSON change named the action Try again at line 65, so
+    the rule that C here quotes says Try again in place of Retry.
+  - `design-catalogue-test-at-line-cap.md` tracked room for option D. It
+    closed when the design tests were removed.
 - **Recommendation:** B. One record per attempt sets the values, the sentence,
   and Try again of its views. So a new attempt cannot open the pending view of
   another attempt.

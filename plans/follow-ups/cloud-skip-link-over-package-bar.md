@@ -22,7 +22,9 @@
 - **Left out:** A `no-drag` rule on the cloud link itself, or a higher z-index, fails the goal, because the link comes before the viewer in the document and the bar's later `drag` rectangle wins. A `no-drag` box around the mark fails the goal, because the bar's free room must move the window. Adding the package bar to the cover check breaks the rule that the cloud uses no package selector.
 - **Wider fix:** C. It gives every host a common way to pause the package's drag under its own overlay. It needs a public API decision.
 - **Previous examples:** Commit `618153c06` fixed the account avatar, another Mac pointer target over a drag region. `plans/follow-ups/drag-area-list-has-four-copies.md` records the risk of a drag area that the cover check does not know.
-- **Related:** `plans/follow-ups/viewer-skip-link-under-mac-buttons.md`, the same kind of problem for the viewer's own skip link. Option D here depends on it.
+- **Related:**
+  - `plans/follow-ups/viewer-skip-link-under-mac-buttons.md`, the same kind of problem for the viewer's own skip link. Option D here depends on it.
+  - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`, the same rule. Its fix 2 adds the viewer exception to the cloud skip-link rule of `docs/protocol/cloud/web-app.md`, which D here changes. The change that lands second keeps the words of the first. Neither item waits for the other.
 - **Recommendation:** B. It keeps the link in place and restores the rule of `docs/protocol/cloud/desktop-bundle.md` that every control over the top area stays clickable, with no product or API decision.
 - **Action:** fix after merge, apply B, because the bug needs a pointer press on a link that shows only with keyboard focus.
 - **Done when:** The focused cloud skip link takes presses over its whole visible area on the loaded viewer, a Mac window test checks it, the status line of `docs/protocol/cloud/desktop-bundle.md` is gone, and the `src/_tests_/mac-window/` entry of `packages/app/README.md` names the new check.

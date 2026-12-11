@@ -80,6 +80,17 @@
     link, a close class. It asks for a search by subject and old choice after
     a replaced decision, while these comments name a deleted container, which
     the existing removed-name search covers. Neither item waits for the other.
+  - `plans/follow-ups/workspace-plan-edits-have-no-owner.md`: a weak link,
+    the same section of the shared skills. Its option C changes "Removals and
+    renames" of `skills/git-commit/SKILL.md`, the section that the **Wider
+    fix** here names. Neither item waits for the other.
+  - [deleted-path-references-have-no-report.md](./deleted-path-references-have-no-report.md):
+    the same cause. The search scope of "Removals and renames" does not read
+    code, as the **Wider fix** here says. Option B there makes
+    `scripts/audit-deletions.sh` of the `git-commit` skill list each line of
+    every tracked file that names a deleted or renamed path or its file name.
+    The comments here name the inspector by neither, so that list would not
+    hold them. Neither item waits for the other.
 - **Recommendation:** A. It keeps the weight that host rules still need and
   gives each comment a true example.
 - **Action:** fix after merge, apply A, because the three comments are outside

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the closed [PR #63](https://github.com/mokly-ai/mokly-cloud/pull/63), review finding 3. The closed PR #39 left the same question open as finding F7.
-- **Location:** `docs/protocol/cloud/viewer-chrome.md:114-118`, `needsPublication` at `packages/app/src/viewer/selection.ts:50-52` and the route correction that drops `panel=share` at `:130-134`, and `NoPublication` at `packages/app/src/viewer/panels/share.tsx:95-126` with the branch of `SharePanel` that shows it at `:194-199`.
+- **Location:** `docs/protocol/cloud/viewer-chrome.md:114-118`, `needsPublication` at `packages/app/src/viewer/selection.ts:50-52` and the route correction that drops `panel=share` at `:130-134`, and `NoPublication` at `packages/app/src/viewer/panels/share.tsx:109-140` with the branch of `SharePanel` that shows it at `:210-215`.
 - **Reason:** Each option changes a protocol requirement or removes product code, so the user decides.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. The route correction still closes Share once no publication resolves, and the contract still promises the empty body.
 - **Category:** Docs or spec.
@@ -27,6 +27,7 @@
 - **Related:** The list below gives the links.
   - Commit [`54eadb3c`](https://github.com/mokly-ai/mokly-cloud/commit/54eadb3cb693b8e57124322f6148efe73e37e644), from PR #124 merged on 2026-11-04, fixed the link that Share offered while loading, in the same code. It replaced the empty state during the pending read, so this answer decides what the doc says after that fix.
   - `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`, same panel. It draws the Share panel's failed screen list after this answer, or with it.
+  - `plans/follow-ups/embedded-entry-links-open-missing-page.md`: a weak link, the same `packages/app/src/viewer/selection.ts`. Its option B uses `viewerHref` for the entry links of the embedded viewer, beside the `readViewerState` correction of option B here.
   - `plans/follow-ups/flaky-app-member-share-stays-open.md`, the same route correction. Its member test expects the route correction to close Share, and it failed once in CI with Share still open. Each option here changes what that test asserts.
 - **Recommendation:** A. It keeps the shipped route correction and its tests, and it changes one paragraph.
-- **Action:** ask the user, because condition 1 holds: option A changes the Share requirement in `viewer-chrome.md`, and option C removes product code.
+- **Action:** decide after merge, because A changes the Share requirement of `docs/protocol/cloud/viewer-chrome.md:104-108`, and C removes product code.

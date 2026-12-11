@@ -9,7 +9,7 @@ use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::projection_detail;
 use mokly_compare::projection_workspace::WorkspaceProjection;
 use mokly_graph::workers::ComparisonTask;
-use mokly_model::public_detail::{EntryDetailV4, Workspace};
+use mokly_model::public_detail::{EntryDetail, Workspace};
 
 use crate::comparison_files::compare;
 use crate::error::{Error, InternalError, Result};
@@ -17,7 +17,7 @@ use crate::transaction::Cancellation;
 
 /// Project each detail on the render workers and return the first failure in path order.
 pub(crate) fn project(
-    details: &mut BTreeMap<String, EntryDetailV4>,
+    details: &mut BTreeMap<String, EntryDetail>,
     result: &ComparisonResult,
     projection: WorkspaceProjection<'_>,
     cancellation: &dyn Cancellation,
@@ -52,7 +52,7 @@ pub(crate) fn project(
 /// Worker side: each task projects one detail and owns only that detail's slot.
 struct Projections<'a> {
     projection: WorkspaceProjection<'a>,
-    details: Vec<(&'a String, &'a EntryDetailV4)>,
+    details: Vec<(&'a String, &'a EntryDetail)>,
     slots: &'a [Slot],
     failed: AtomicUsize,
     cancellation: &'a dyn Cancellation,

@@ -182,8 +182,10 @@ taskset -c 0 cargo test --release -p mkc-catalogue-server \
 ```
 
 The `publish_tests` integration test launches the real API and catalogue
-application factories as child processes and runs the published CLI against
-them. It needs Postgres/psql, Python 3, Node/npm and `npm ci`;
+application factories as child processes and publishes against them with the
+CLI that the [live smoke rule](../../docs/protocol/cloud/mokly-fixture-regeneration.md#live-smoke)
+chooses.
+It needs Postgres/psql, Python 3, Node/npm, `npm ci` and `npm run build`;
 missing dependencies fail with that remedy. A configured unreachable database
 fails; an unconfigured developer machine prints its skip reason. Each run owns
 a unique Postgres schema and a temporary local store.
@@ -207,7 +209,7 @@ a unique Postgres schema and a temporary local store.
 - [compression.rs](./src/compression.rs) — RFC 9110 content-coding negotiation and the compressible MIME predicate.
 - [response.rs](./src/response.rs) — the shared GET, HEAD and 304 framing, the streaming Brotli and gzip encoders, the CSP value and the cookie responses.
 - [error.rs](./src/error.rs) — `Error`, the client-safe catalogue failures rendered through the shared RPC envelope.
-- [publish_tests.rs](./tests/publish_tests.rs) — the live fixture and published-CLI smoke.
+- [publish_tests.rs](./tests/publish_tests.rs) — the live fixture and CLI smoke.
 
 ### Related Docs
 

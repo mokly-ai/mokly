@@ -1,14 +1,16 @@
-//! Install one immutable comparison generation before the deployment identity is fixed.
+//! Set the comparison generation and its files before the deployment identity is fixed.
 
 use std::collections::BTreeMap;
 
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::{projection_index, projection_removed, projection_workspace};
+use mokly_model::detail_encoding;
 use mokly_model::namespace;
 use mokly_model::nullable::Nullable;
 use mokly_model::output::artifact::File;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueReadModel;
+use mokly_model::public_metadata::ComparisonSelection;
 use mokly_model::routes;
 
 use crate::comparison_files::compare;
@@ -19,7 +21,7 @@ use crate::stage_writer::{PendingComparison, StageWriter};
 
 pub(crate) struct Output<'a> {
     pub(crate) index: &'a mut CatalogueReadModel,
-    pub(crate) current_details: &'a mut BTreeMap<String, EntryDetailV4>,
+    pub(crate) current_details: &'a mut BTreeMap<String, EntryDetail>,
     pub(crate) stage: &'a mut StageWriter,
     pub(crate) stub: &'a [u8],
     pub(crate) config_path: &'a str,
@@ -29,6 +31,13 @@ pub(crate) struct Output<'a> {
 impl Output<'_> {
     #[tracing::instrument(name = "review.capture", skip_all, err)]
     pub(crate) fn append(self, result: &ComparisonResult, before: BeforeFiles) -> Result<()> {
+        if result.snapshot.removed_entries.is_empty()
+            && !has_comparable_row(self.index, self.current_details)
+        {
+            before.close_empty(result, self.current_details)?;
+            self.index.comparison_url = Nullable(Some(self.stage.comparison()?.finish()?));
+            return Ok(());
+        }
         let state =
             projection_index::publication(self.config_path.into(), &result.snapshot.base_ref);
         let historical = projection_index::base_index(result, &state);
@@ -51,8 +60,9 @@ impl Output<'_> {
             )?;
         }
         for (path, detail) in &mut details {
-            detail.detail_id = identity::detail_id(detail);
-            pending.write(&format!("entries/{path}.json"), &identity::json(detail))?;
+            let encoded = identity::encoded_detail(detail_encoding::historical(detail))?;
+            detail.detail_id = encoded.detail_id;
+            pending.write(&format!("entries/{path}.json"), &encoded.bytes)?;
         }
         let prefix = pending.finish()?;
         for mut record in projection_removed::records(result, historical) {
@@ -67,6 +77,37 @@ impl Output<'_> {
         self.index.comparison_url = Nullable(Some(prefix));
         Ok(())
     }
+}
+
+/// A pane can open from index eligibility or from an affected entry's workspace.
+fn has_comparable_row(index: &CatalogueReadModel, details: &BTreeMap<String, EntryDetail>) -> bool {
+    let screen_views = index
+        .screens
+        .iter()
+        .flat_map(|screen| &screen.fields().visual.views);
+    let component_views = index
+        .components
+        .iter()
+        .flat_map(|component| &component.fields().visual.views);
+    details.values().any(|detail| {
+        detail
+            .workspace
+            .as_ref()
+            .is_some_and(|workspace| workspace.comparison_eligible)
+    }) || index
+        .components
+        .iter()
+        .any(|component| eligible(&component.fields().comparison))
+        || screen_views
+            .chain(component_views)
+            .any(|view| eligible(&view.comparison))
+}
+
+fn eligible(comparison: &ComparisonSelection) -> bool {
+    matches!(
+        comparison,
+        ComparisonSelection::Ready { eligible: true, .. }
+    )
 }
 
 /// Copy each viewer face that the output delivers into the generation, with its

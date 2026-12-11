@@ -220,6 +220,7 @@
     prove no fresh selection. The marked gap of this item is a missing live
     input, not a window of that item. Each item can merge alone.
   - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same code, the configuration reads of `packages/mokly/src/sidecar/config-inputs.ts`. A cache of scope reads across edits must also see edits of the relative `extends` bases that this item adds as live inputs.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the same render input keys. Its option C names each Serve comparison generation from content keys only, so it inherits the gap of this item: render input keys omit some configuration files.
   - [serve-head-reads-base-renders.md](./serve-head-reads-base-renders.md):
     an input that no render key covers can give other bytes on the base
     under an equal key, and Serve can then show that base render as a
@@ -229,9 +230,8 @@
   moves only its closures' keys. A rare extends target edit moves every key
   of its side. D keeps the watch gap. The record first recommended A, while
   it graded B Large. C best protects the codebase.
-- **Action:** ask the user, because A, B, C, E, and F change the explicit
-  watch-input and render-key requirement of `docs/protocol/mokly-watch.md`.
-  The general reuse and runtime rules do not authorize overriding that
-  exhaustive list without a recorded choice.
+- **Action:** decide after merge, because B changes the explicit watch-input and
+  render-key requirement of `docs/protocol/mokly-watch.md`, and no recorded
+  choice covers that change.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/esbuild-resolve-fast-path.md?plain=1#L421).

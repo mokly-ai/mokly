@@ -324,8 +324,10 @@ Viewer modules are validated before consumer rendering. Invalid package
 scripts retain their path and parser position in a viewer-package failure.
 `mokly-static` writes the output through its exclusive output transaction. The
 [static build contract](../../docs/protocol/mokly-export.md) owns the output,
-the Changes outcomes, and recovery. Build preparation owns the single
-strict-warning check for both `build` and `publish`.
+the Changes outcomes, and recovery. For both `build` and `publish`, build
+preparation checks the validation, render, and Changes warnings for
+`--strict`, and the static build checks the assembly warnings, such as
+`detail-size`, before installation.
 
 `publish` validates credentials and the committed clean checkout before it
 calls the CLI-owned `StaticOutput` adapter. The adapter runs the same build
@@ -747,7 +749,8 @@ changed.
   output.
 - [`src/static_build.rs`](./src/static_build.rs) defines `StaticBuild`, the
   shared pipeline between rendered catalogues, static assembly, and
-  transactions.
+  transactions. It checks the assembly warnings, such as `detail-size`, for
+  `--strict` before installation.
 - [`src/one_shot/mod.rs`](./src/one_shot/mod.rs) defines `Lines`, the one
   terminal owner of `build` and `publish`.
   [`src/one_shot/phases.rs`](./src/one_shot/phases.rs) reports the phases,

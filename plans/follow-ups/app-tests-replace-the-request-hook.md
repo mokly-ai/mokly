@@ -1,0 +1,41 @@
+# App tests replace the request hook with a map
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from the review of the branch `calummoore/smaller-json-milestone-5-share-panel-bfnb`: the split-off wider fixes of finding 1 (round 1) and finding 6 (round 2).
+- **Location:** `packages/app/src/_tests_/resource-doubles.ts:1-42`, `packages/app/src/_tests_/server-render.ts:12-31`, `packages/app/src/_tests_/write-failure-places.test.ts:27-38`, `packages/app/src/_tests_/write-failure-places.ts:8`, `packages/app/testing.md:16-19`, `packages/app/README.md:290`, and the tests that answer reads from its tables: `packages/app/src/_tests_/navigation/web-setup.test.ts`, `packages/app/src/_tests_/screens/account/entry-screen.test.ts`, `packages/app/src/_tests_/settings/billing-stripe.test.ts` and `packages/app/src/_tests_/settings/panes/billing-pane.test.ts`.
+- **Reason:** The fix moves tests of screens that the branch that found the problem did not change, and it needs a new shared test setup.
+
+- **Terms:**
+  - **Logic suite:** the Node tests of the cloud app, every `*.test.ts` under `packages/app/src/_tests_`, run with `node:test` through `tsx`.
+  - **`useResource`:** the app hook in `packages/app/src/data/use-resource.ts` that runs a request, tracks its result, and gives a screen its loading, ready or error state.
+  - **Server render:** the way some logic tests draw a screen: `draw` in `server-render.ts` renders it to HTML in Node, where no effect runs.
+- **Background:**
+  - Server rendering runs no effect, so a real `useResource` read never settles in a server render. `resource-doubles.ts` stands in for the hook. A test answers each read from the `answers` map or fails it from the `failures` map, keyed by the start of the read's key. The stand-in never calls the load callback that the screen passes.
+  - `server-render.ts:21-31` points every import of `src/data/use-resource.ts` at the stand-in, for the whole process of the test file that imports it. `write-failure-places.test.ts:27-38` does the same, and `write-failure-places.ts` answers the reads `billing:` and `installations:`.
+  - Ten logic test files import `server-render.ts`. Four of them answer or fail reads from the maps: `navigation/web-setup.test.ts`, `screens/account/entry-screen.test.ts`, `settings/billing-stripe.test.ts` and `settings/panes/billing-pane.test.ts`.
+  - On 2026-12-01 the review of the Milestone 5 branch of the plan for smaller catalogue JSON found the cost. The new Share panel test drew the panel through `server-render.ts`. The reviewer changed the panel's real loader so that it turned the API's `operation-unavailable` failure into a plain `Error`. The test still passed, while the mounted panel showed the Screen group and Try again for the same answer. The fix of that branch replaced the test with a mounted test: `@testing-library/react` over the DOM setup of `packages/app/src/_tests_/dom.ts`, with the HTTP answers given through `api.use` middleware of `packages/app/src/api/client.ts`, at `packages/app/src/_tests_/viewer/panels/share.test.ts`.
+  - Round 2 of the same review found the second half of the cost. The mounted Share test answered every link request with one fixed link, whatever its query, and it refused an unexpected screens request by throwing inside the `api.use` middleware, which the app turns into a handled failure that the panel can hide. Two in-memory changes passed it: one sent `catalogueScreen=start` after an `operation-unavailable` list, and one read the screen list for a publication without a comparison. That branch then made the Share test record each request and assert the operations and their queries.
+- **Problem:** A test that answers a read from the maps never runs the screen's request or its load callback. So a defect in the request, in its parsing, or in the callback that maps its failure passes every such test. A test whose HTTP answers ignore the request, or swallow an unexpected one, misses a wrong request in the same way.
+- **Impact if no action:** The map-backed tests can pass while a screen shows the wrong state for a real answer. Each new screen test that copies the pattern adds one more test to move.
+- **Root question:** How do the app's screen tests run the real request path of each read that they answer?
+- **Options:**
+  - **A.** Keep the stand-in. Move a test to a mounted test only when a change touches its screen. Effort: Small for each test, but the gap stays for the rest.
+  - **B.** Let `resource-doubles.ts` run the load callback of each enabled read, wait for the result, and draw again until no new key appears. Tests answer the reads with HTTP answers through `api.use`, and keep the server render and the press doubles. The stand-in still copies the states of `use-resource.ts` (enabled, a new key, `reloadOnEnable`), so it can drift, and a read that waits for another read needs a second pass. Effort: Medium.
+  - **C.** Add one shared mounted setup for screen tests: the DOM setup, the theme and toast providers, the press doubles, and HTTP answers through `api.use`, with failures from `apiFailure` in `packages/app/src/_tests_/api-responses.ts`. Effort: Large.
+    - Its HTTP fixture records each request. It fails the test, not only the request, on each request that no handler answers. A test then checks a query where a requirement names it.
+    - Move the four map-backed tests, the mounted Share test and `write-failure-places.ts` to it.
+    - Update `packages/app/testing.md`, whose lines 16-19 say that the write-failure places render in Node. Update `packages/app/README.md:290`, which describes `server-render.ts` with `resource-doubles.ts`.
+    - Delete `resource-doubles.ts` and the hook redirection, which then have no user.
+- **Left out:** A rule in the shared skills against hand-written stores and request doubles that accept any request: `plans/follow-ups/fake-store-rule-only-in-review.md` tracks the rule, and a rule is only text, so it does not remove this stand-in. Browser specs for the same states: the `testing` skill keeps browser specs for layout, frames, focus, navigation and a real host.
+- **Wider fix:** C. It removes the stand-in, so no screen test can skip the real request path.
+- **Previous examples:** The review of pull request #459 found a map-backed cache that simulated an eviction, and the fix used the production cache. The two rounds of the Milestone 5 Share panel test of 2026-12-01, described above.
+- **Related:**
+  - `plans/follow-ups/fake-store-rule-only-in-review.md`: the same class of test double, in the shared skills. That item adds the rule. This item removes the app's stand-in.
+  - `plans/follow-ups/operation-unavailable-test-errors-mislabelled.md`: a shared fix for part of it. Under C, the moved tests answer failures with `apiFailure`, so `billing-pane.test.ts` stops building its error by hand.
+  - `plans/follow-ups/write-failure-places-seed-their-refusals.md`: the same files and the same kind of fix. Its option B moves every write-failure place to one shared DOM fixture that presses one control and refuses only its request, and C here moves `write-failure-places.ts` to a mounted setup. One shared setup can serve both.
+  - `plans/follow-ups/app-logic-tests-off-the-mirrored-path.md`: the same files. C here moves `settings/billing-stripe.test.ts` to the new setup, and the move can put it at its mirrored path at the same time.
+  - `plans/follow-ups/one-reason-branch-tests-lack-a-contrast.md`: a shared setup. The mounted setup of C here can host the helper of that item, which gives each one-reason branch its contrast failures.
+  - `plans/follow-ups/api-failure-helper-omits-error-data.md`: a weaker link, the same helper. That item gives `apiFailure` a `data` argument typed by the reason. C here answers every failure with `apiFailure`, so a moved test whose failure carries data needs that argument.
+- **Recommendation:** C. It runs the real hook and request in every screen test, and the mounted Share panel test already shows the setup.
+- **Action:** fix after merge, apply C, because it moves tests of screens outside the branch that found the problem.

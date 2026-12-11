@@ -4,7 +4,7 @@ import {
 } from "../catalogue/catalogue_response.js";
 import {
   DEPLOYMENT_PATH,
-  entryDetailPath,
+  familyDetailPath,
   removedEntryDetailPath,
 } from "../catalogue/delivery_paths.js";
 import { readDeploymentFile } from "../catalogue/deployment_reader.js";
@@ -51,7 +51,7 @@ export function liveDetailLoader(
       throw new DeliveryFetchError();
     const relative =
       snapshotId === undefined
-        ? entryDetailPath(path)
+        ? familyDetailPath(path)
         : removedEntryDetailPath(index.comparisonUrl!, path);
     const { value } = await readLiveJson(
       environment,

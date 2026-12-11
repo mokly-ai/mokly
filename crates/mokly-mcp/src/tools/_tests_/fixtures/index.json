@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 10,
+  "schemaVersion": 11,
   "identity": {
     "id": "689f6a627384c7dcb2dcc1487e540223e77bdf9dcd0d8be8a326eda65b0ce9a4",
     "title": "Mokly"
@@ -83,8 +83,6 @@
       "title": "Cart",
       "tags": [],
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/cart.tsx"
       },
       "changes": {
@@ -93,46 +91,34 @@
         "included": true
       },
       "colorSchemes": ["light", "dark"],
-      "propSchema": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {},
-        "required": []
-      },
-      "props": {},
-      "controls": {},
       "views": [
         {
           "viewport": "mobile",
           "colorScheme": "light",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "6de20f584995daddf0273ee73c8e3433aa1c98831eb0211d8509e07f3a1dc43f"
+          }
         },
         {
           "viewport": "mobile",
           "colorScheme": "dark",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "54f6b12d46d53cb262bf774db434ab0c5bd8f26d7a6c3ea9c69f09120d0d2e43"
+          }
         },
         {
           "viewport": "desktop",
           "colorScheme": "light",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "68adfeada654148b57e185ebdd247ea0b4e9f8ef5eeb2096a3b46a0e48829fe0"
+          }
         },
         {
           "viewport": "desktop",
           "colorScheme": "dark",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "02058859307fdce3fb24739ecd8d13506d09320d91289cd30dee5ffa1d022914"
+          }
         }
       ],
       "useCasePaths": ["flow/buy"]
@@ -140,12 +126,9 @@
     {
       "kind": "screen",
       "path": "shop/cart/empty",
-      "detailId": "cad849a0be9ab5a56c78293bd9d5ff6c0cb8741dbf82f6359b1f64da7cc430ae",
       "title": "Empty cart",
       "tags": [],
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/cart.tsx"
       },
       "changes": {
@@ -154,30 +137,20 @@
         "included": true
       },
       "colorSchemes": ["light"],
-      "propSchema": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {},
-        "required": []
-      },
-      "props": {},
-      "controls": {},
       "views": [
         {
           "viewport": "mobile",
           "colorScheme": "light",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "5d5d63ccac1c790cea8beb5d68341032905b089d1bf21db356077df3f095782d"
+          }
         },
         {
           "viewport": "desktop",
           "colorScheme": "light",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "b6245ad25764b75f9b7c1a027963e5a880b64f4733cfdd8d384485c8c041d27e"
+          }
         }
       ],
       "variantOf": "shop/cart",
@@ -192,16 +165,13 @@
       "title": "Start here",
       "tags": [],
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/start.page.html"
       },
       "changes": {
         "status": "ready",
         "kind": "unmodified",
         "included": false
-      },
-      "documentKey": "597a654e01153195df10c017a3ce828a6e423db57326e44fa44da10d4b884fd1"
+      }
     }
   ],
   "documents": [
@@ -212,8 +182,6 @@
       "title": "Notes",
       "tags": [],
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/notes.md"
       },
       "changes": {
@@ -221,17 +189,7 @@
         "kind": "changed",
         "included": true
       },
-      "colorSchemes": ["light", "dark"],
-      "documentKeys": [
-        {
-          "colorScheme": "light",
-          "documentKey": "a068eeafe8f8fae24d47d97c284d531838388470dbb0c471c5509636ceba234d"
-        },
-        {
-          "colorScheme": "dark",
-          "documentKey": "c8c4e2c35a5657820de054c07fd682b02ca4487014ef6873f90df0eb47f4fb22"
-        }
-      ]
+      "colorSchemes": ["light", "dark"]
     },
     {
       "kind": "document",
@@ -240,20 +198,12 @@
       "title": "Plain",
       "tags": [],
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/plain.md"
       },
       "changes": {
         "status": "unavailable"
       },
-      "colorSchemes": ["light"],
-      "documentKeys": [
-        {
-          "colorScheme": "light",
-          "documentKey": "67cbee227a30fdf6385c8f9fd5f95f39254b6a51afaeca2acae2f0656be0022e"
-        }
-      ]
+      "colorSchemes": ["light"]
     }
   ],
   "useCases": [
@@ -264,8 +214,6 @@
       "title": "Buy",
       "tags": [],
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/buy.use-case.yaml"
       },
       "changes": {
@@ -291,54 +239,40 @@
       "title": "Button",
       "tags": [],
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "src/button.tsx"
       },
       "changes": {
         "status": "unavailable"
       },
       "colorSchemes": ["light", "dark"],
-      "propSchema": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {},
-        "required": []
-      },
-      "props": {},
-      "controls": {},
       "views": [
         {
           "viewport": "mobile",
           "colorScheme": "light",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "22ffcdea5052efa960dd91daed37a1a4e3234ffcc1056315bb94f7cfa45a9958"
+          }
         },
         {
           "viewport": "mobile",
           "colorScheme": "dark",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "88649f2403e4a9ea8d0f8e431df0a432f006d088bb2d03e1e3e2f7f74efde9e0"
+          }
         },
         {
           "viewport": "desktop",
           "colorScheme": "light",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "57ff25ed15d0b43d58dee1e43ce2db27dbc3b61491884641d94e2c6aef612a95"
+          }
         },
         {
           "viewport": "desktop",
           "colorScheme": "dark",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "54e4fd93e34d1f9c474b13fa5a4c22048570143adb2520cd1b8028ce32e018c8"
+          }
         }
       ],
       "slots": [],
@@ -350,12 +284,9 @@
     {
       "kind": "component",
       "path": "kit/button/primary",
-      "detailId": "b2073f5ab5e072cada91fbc76fb9654c9e92f171c54bdc4dbeb071bbea351021",
       "title": "Primary",
       "tags": [],
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "src/button.tsx"
       },
       "changes": {
@@ -364,30 +295,20 @@
         "included": true
       },
       "colorSchemes": ["light"],
-      "propSchema": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {},
-        "required": []
-      },
-      "props": {},
-      "controls": {},
       "views": [
         {
           "viewport": "mobile",
           "colorScheme": "light",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "aa6c7f3f9e34b4e3a910e9133b604ab17958a37440c7209bc086c8a15e99f3a7"
+          }
         },
         {
           "viewport": "desktop",
           "colorScheme": "light",
           "comparison": {
             "status": "unavailable"
-          },
-          "documentKey": "fcaeb6e48ac2306e0d562fb31c318f098706e0b006c54fb83ccb7dcdf6afacbd"
+          }
         }
       ],
       "variantOf": "kit/button",
@@ -407,16 +328,13 @@
         "title": "Old",
         "tags": [],
         "details": {
-          "description": "",
-          "relatedDocs": [],
           "sourcePath": "specs/old.page.html"
         },
         "changes": {
           "status": "ready",
           "kind": "removed",
           "included": true
-        },
-        "documentKey": "d07be936f6692ceeb98a30d1a0b456acff0e7fb7caaf1c15ff193770f7498317"
+        }
       },
       "folderTitles": ["Shop"]
     }

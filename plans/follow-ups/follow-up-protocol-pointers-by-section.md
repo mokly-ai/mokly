@@ -80,7 +80,8 @@
     rules of `AGENTS.md`.
   - On 2026-12-01, the protocol `grep` command of the **Location** found 801
     line pointers into protocol pages, in 291 items. On 2026-12-05 the same
-    command found 1,206, in 391 items.
+    command found 1,206, in 391 items. On 2026-12-08, on the smaller
+    catalogue JSON branch, it found 1,488, in 448 items.
   - On 2026-12-05, the docs `grep` command of the **Location** found 1,368
     line pointers into Markdown files under a `docs/` folder, 3 of them
     outside the top `docs/` folder. `grep -lE` with the same pattern listed
@@ -93,6 +94,14 @@
     of 2026-12-04, at least 47 doc line pointers stayed in 18 of its items,
     and its item `plans/follow-ups/follow-ups-cite-docs-by-line.md` converts
     them there.
+  - On 2026-12-05 Cal, the maintainer of Mokly, answered in
+    `follow-up-copies-of-changed-protocol-sections.md`, in his words "should
+    always just use the latest rules on main". So an item links to the
+    protocol section on `main` in place of a copy of its rule. The answer
+    does not cover a line pointer that cites a rule without a copy of it.
+    It also does not cover the "file path and line" wording of the
+    **Location** slot, or the rule of D that a change turns each line
+    pointer that it finds into a section link. These parts of D stay open.
   - Items point to code with line pointers too. A commit that adds or removes
     lines above a function moves each pointer below it. On 2026-12-08, the
     code `grep` command of the **Location** found 6,976 such pointers by
@@ -121,8 +130,9 @@
       which commit `c35afa6fe` of the same branch wrote on 2026-11-25, pointed
       at other text, and the rule was at lines 157 to 158. Ten pointers of
       `plans/follow-ups/strict-warning-summaries.md` had drifted on `main`.
-    - Other items still point at wrong lines of that page. At commit
-      `e948cbe78`, `vite-replay-computed-imports.md:63` cites line 161 for a
+    - Other items still point at wrong lines of that page. At the head of the
+      branch `calummoore/smaller-json-final-review-fixes-3eob` on 2026-12-09,
+      `vite-replay-computed-imports.md:63` cites line 161 for a
       rule at lines 136 to 138 ("The diagnostic of a transform or resolution
       failure names the logical module ..."), `vite-setup-error-location.md:32`
       cites line 161 for a rule at lines 138 to 140 ("A failure to load the
@@ -153,7 +163,10 @@
   found this class.
   - **A.** Re-anchor each wrong pointer by reading the page. The branch
     applied A on 2026-12-01, with a section link beside each corrected line
-    in prose, in the 17 items that the **Previous examples** name. A also
+    in prose, in the 17 items that the **Previous examples** name. The
+    change of the primary branch `calummoore/json-optimisation-plan-4bg8`
+    that moved the per-entry fields to entry detail 5 deleted one of them, `index-room-under-file-ceiling.md`, on the same day,
+    so 16 remain on that branch. `main` still holds that item. A also
     re-anchors the three doc pointers below. The branch
     `calummoore/mokly-connect-181-c-settlements-pqsm` found the first two
     on 2026-12-05, and the branch
@@ -168,8 +181,10 @@
     `calummoore/build-esbuild-memory-after-config-parts-nfgj`, the sentences
     start at line 749, with
     "`configured_sidecar` in the source phase tells whether one configuration
-    needs a sidecar". `follow-up-line-references-drift.md` re-anchors that
-    pointer.
+    needs a sidecar". At the head of the branch
+    `calummoore/smaller-json-final-review-fixes-3eob` on 2026-12-09, that
+    sentence starts at line 752. This sentence gives the pointer as history,
+    so `follow-up-line-references-drift.md` leaves it out of its **Location**.
     Cost: the next edit above a rule can move the line again. Effort: Small.
     - `disabled-github-copy-includes-cleanup-settings.md` cites lines 412-413
       of `docs/ops/environment.md` for the paragraph "GitHub App
@@ -183,7 +198,7 @@
       **Background**, for the rule that the Browser Integrity Check is off or
       the API and catalogue hosts are exempt. On 2026-12-08 that rule was at
       lines 246-248, in the section "Prerequisites".
-  - **B.** In those 17 items, point to each protocol rule with a section link
+  - **B.** In the 16 of those items that remain, point to each protocol rule with a section link
     and the opening words of the rule. Use no line number for a protocol
     rule, also in **Location**. Keep line numbers for code. Benefit: the link
     test already checks the file and the anchor, and an edit above the rule
@@ -196,8 +211,9 @@
     pages only to serve plans, and each anchor costs a line of a page under
     the 250-line cap of protocol Markdown. On 2026-12-08
     `docs/protocol/mokly-export.md` has 217 lines, and
-    `xtask/protocol-document-caps.json` gives it no cap of its own. Effort:
-    Small.
+    `xtask/protocol-document-caps.json` gives it no cap of its own. On
+    2026-12-09 `docs/protocol/cloud/catalogue-hosting.md`, a page that items
+    cite, is at that cap. Effort: Small.
   - **D.** Propose a rule to the shared skills repository: a follow-up item,
     and the live content of a plan, point to a doc rule by section link and
     the opening words of the rule.
@@ -209,16 +225,21 @@
     of `implementation-review`. Code keeps its path and line. Cost: the
     shared instructions of every repository change, and the rule lands after
     the merge. Effort: Small.
-  - **E.** Do D, and apply B to the 17 items in the same change. The other
+  - **E.** Do D, and apply B to the 16 items in the same change. The other
     items, and the protocol pointers in the live content of a plan, move to
-    section links when a later change touches the doc that they cite.
+    section links when a later change touches the doc that they cite. Cost:
+    the shared instructions of every repository change, as in D. The line
+    pointers of the other items can drift until a change touches their doc.
     Effort: Small.
-  - **F.** Do D, and turn each line pointer into protocol pages, 1,206 in 391
-    items on 2026-12-05, into a section link in one pass. Cost: each pointer
-    needs a read of its rule, which takes more than a day. About 200 of these
-    pointers already carry a section link and the opening words since
-    commit `6b314c153`, so for them F only deletes the line number.
-    Effort: Large.
+  - **F.** Do D, and turn each line pointer into protocol pages into a
+    section link in one pass. The protocol `grep` command of the
+    **Location** found 1,206 such pointers, in 391 items, on 2026-12-05, and
+    1,488, in 448 items, on 2026-12-08. Cost: each pointer needs a read of
+    its rule, which takes more than a day. About 200 of these pointers
+    already carry a section link and the opening words since commit
+    `6b314c153`, so for them F only deletes the line number. That commit
+    reached `main` only in the squash commit `d18f307dc` of #789 on
+    2026-12-08, so a clone does not hold it. Effort: Large.
   - **G.** Do D, and extend its rule to code: an item, or the live content of
     a plan, names code by its path
     and its symbol, with no line number, also in **Location**, such as
@@ -266,16 +287,19 @@
     which `2e0dec995` deleted on 2026-11-20 after it re-anchored two stale
     pointers. Its option D proposed file-and-symbol anchors for code pointers.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
-    57 line pointers into code that moved, in 13 items, at its first check.
-    After its widening of 2026-12-05, it recorded 61 in 21 items, and after
-    its two widenings of 2026-12-08, 104 in 40 items. On 2026-12-09 it
-    records 102 in 39 items.
+    57 line pointers into code that moved, in 13 items, at its first check,
+    and 50 in 17 items by its count of 2026-12-03. After its widening of
+    2026-12-05, it recorded 61 in 21 items, and after its two widenings of
+    2026-12-08, 104 in 40 items. On 2026-12-09 it records 101 in 38 items.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     one item that cites moved PostCSS lines.
   - The line pointers of
     `plans/follow-ups/storybook-setup-failure-process-replacement.md` into
     the setup page, which a status line of the same branch moved.
-  - The 17 items that the branch re-anchored on 2026-12-01:
+  - The 17 items that the branch re-anchored on 2026-12-01. The change of
+    the primary branch `calummoore/json-optimisation-plan-4bg8` that moved
+    the per-entry fields to entry detail 5 deleted `index-room-under-file-ceiling.md` on the same day, and `main`
+    still holds it:
     `vite-tailwind-scan-scopes.md`, `index-room-under-file-ceiling.md`,
     `vite-sass-outside-root-reads.md`, `vite-tailwind-source-edit-reload.md`,
     `base-extraction-committed-links.md`, `base-link-target-batch-reads.md`,
@@ -462,7 +486,8 @@
     docs named `code.md` and `delivery.md`, not into READMEs. A later rerun
     at the same two commits gave the same 192 and 17, and 27 pointers in 10
     edited items in place of 25 in 8.
-  - Commit `6b314c153` of the same branch then re-anchored 250 of these doc
+  - Commit `6b314c153` of the same branch, which reached `main` only in the
+    squash commit `d18f307dc` of #789, then re-anchored 250 of these doc
     pointers in 91 items: 200 into protocol pages, 27 into guides, and 23
     into READMEs and crate docs. It mapped each pointer to its new lines by
     exact text, and read the rewritten and split rules by hand. Beside 186
@@ -477,6 +502,24 @@
     beside the name, and as the alternative a report script that compares
     each cited range with the head. That branch re-anchored, by such a
     comparison, the 98 ranges in 43 items that its own commits had moved.
+  - On 2026-12-08 round 3 of the review of #703 found that
+    `comparison-generation-name-rule.md` cited lines of
+    `docs/protocol/mokly-comparison-serving.md` that the change had moved.
+    The rewrite of "Before Side Of A Build" on the same day moved nine more
+    pointers of four items into that section. The primary branch
+    re-anchored them by hand.
+  - On 2026-12-08 round 2 of the review of the branch
+    `calummoore/smaller-json-milestones-12-and-4-removed-0l99`, pull request
+    #767, found 49 line pointers in 18 items that the branch had moved. The
+    branch removed ten status lines of two lines each, grew READMEs and
+    tests, moved code, and merged the primary branch. 45 of the 49 pointed
+    into protocol pages and READMEs. 20 of them were already wrong after
+    a commit of the primary branch on 2026-12-08, which recorded the answers
+    of 2026-12-05, shifted them by an offset,
+    without a read of their targets. The fix
+    re-anchored each pointer by a read of its target. Under E, the rule of D
+    turns each of the 45 into a section link with the opening words of its
+    rule, which these edits do not move.
   - On 2026-12-09 round 6 of the review of the element inspection branch,
     `calummoore/json-data-views-mm0d`, found in its finding 1204 that the
     fix round of round 5 had moved the lines of 48 pointers in 23 items and
@@ -498,10 +541,11 @@
     `follow-up-code-pointer-symbols.md` asks for the rule for code pointers.
   - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
     the same class, mostly line pointers into code that later commits moved.
-    Its doc pointers, one into `product-accounts-and-roles.md`, two into
+    Its doc pointers, one into
+    `docs/protocol/cloud/product-accounts-and-roles.md`, two into
     `packages/desktop/README.md`, and 22 into READMEs since 2026-12-09, take
-    the form of D here. Its comparison of 2026-12-09 listed the pointer
-    `crates/mokly-cli/README.md:705` of the sentence on
+    the form of D here. Its fix stays separate. Its comparison of 2026-12-09
+    listed the pointer `crates/mokly-cli/README.md:733` of the sentence on
     `configured-sidecar-storybook-term-unused.md` in option A here. Later on
     2026-12-09 that sentence became history with the current line beside it,
     so that item leaves the pointer here. Its options B and D name the symbol
@@ -526,12 +570,14 @@
     [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md),
     [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md)
     and [closed-experiment-record-kind.md](./closed-experiment-record-kind.md):
-    other changes to the template `skills/plans/templates/follow-up.md`. One
-    pull request to the skills repository can carry all of them.
+    other changes to the template `skills/plans/templates/follow-up.md`.
+    Option B of the third limits the **Reason** and **Action** slots of the
+    template, and option A of the fourth adds a kind to it. One pull request
+    to the skills repository can carry all of them.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
     [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
-    options that interact. They record the older problems of 16 of the 17
-    items of B: moved code pointers, more wrong protocol pointers, missing
+    options that interact. They record the older problems of 15 of the 16
+    items of B, and of the deleted `index-room-under-file-ceiling.md`: moved code pointers, more wrong protocol pointers, missing
     links, and stale facts. Their option C points to the protocol rules in
     the form of B here. One pass over these items can apply both.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
@@ -555,6 +601,40 @@
     bears on the open decision here and on the rule of D. Neither item waits
     for the other.
   - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): a rule for the same search. Its option A extends "Keeping an item current" to the live content of the plan, and its recommended option C puts the search by subject and old choice in "Removals and renames" of the shared `git-commit` skill instead. One pull request can carry both.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same class for code pointers. It asks the user how a change finds the
+    code pointers that it moves. Its option C would also list a moved line
+    pointer into a protocol page. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its option C points to protocol rules by section, in the form of D here,
+    on top of the six upkeep rules of its option B. One pull request to the skills
+    repository can carry both. Neither item waits for the other.
+  - Weak links, the same pages. Each changes `skills/plans/templates/follow-up.md`
+    or `skills/plans/references/follow-up-items.md`, whose **Location** slot
+    and sections D here changes. One pull request to the skills repository
+    can carry them all. Neither side waits for the other:
+    - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md):
+      its options C and D change the Kind field of the template and the
+      reference.
+    - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md):
+      its option C adds a rule for open choices to the reference.
+    - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
+      its option B adds five points to "Checking new items" of the
+      reference, and its option C also changes the **Action** placeholder of
+      the template.
+    - [option-order-conflicts-with-added-letters.md](./option-order-conflicts-with-added-letters.md):
+      its options B, D and E change the **Options** placeholder of the
+      template.
+    - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
+      its option B changes the Likelihood row of "The priority score" in the
+      reference.
+    - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md):
+      its option B changes the template. Its **Location** names the
+      **Action** placeholder of the template and the section "Work with more
+      than one open question" of the reference.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class, because that item adds line pointers into protocol pages,
+    and it adds links to this item in four other items.
   - [follow-up-text-errors-2026-12-07.md](./follow-up-text-errors-2026-12-07.md):
     options that interact. Its option B writes the protocol pointers of
     fifteen build items again. If the user answers this item first, that pass
@@ -564,10 +644,10 @@
   - [hover-reader-repeats-box-core.md](./hover-reader-repeats-box-core.md): the same code. Option G here names `FrameBoxReader.connect` as an example of a pointer by symbol. Under the options A and B of that item, `connect` stays in `FrameBoxReader`. Neither item waits for the other.
   - [re-anchored-items-miss-template-fields.md](./re-anchored-items-miss-template-fields.md):
     the same pass. It records the older gaps of the item layout in eight items
-    that the branch of 2026-12-08 re-anchored, and in this item: option E
-    has no cost, and this list names
-    `follow-up-copies-of-changed-protocol-sections.md` twice. Option A there
-    and option A here can land in one branch.
+    that the branch of 2026-12-08 re-anchored, and in this item: this list
+    names `follow-up-copies-of-changed-protocol-sections.md` twice. It also
+    says that option E here has no cost or risk, but option E here states its
+    cost. Option A there and option A here can land in one branch.
   - [browser-integrity-check-unmanaged.md](./browser-integrity-check-unmanaged.md):
     the same pointers. Option A here re-anchors its two pointers to
     `docs/ops/deploy.md:243-245`, on its lines 6 and 17.
@@ -578,12 +658,31 @@
     the same class for lock facts. Items name crate releases that later lock
     updates moved. Neither item waits for the other.
   - `plans/follow-ups/follow-up-code-pointers-go-stale.md`: the same rule for pointers into code. Option D here sets it for protocol pages, and its option B sets it for code. One pull request to the skills repository can carry both.
+  - [severity-scale-unclear-on-workarounds-and-style.md](./severity-scale-unclear-on-workarounds-and-style.md):
+    a weak link, the same pages at other sections. Each of its options except
+    A changes the section "Scales" of `skills/decisions-and-findings/SKILL.md`
+    and the copy of the scale in
+    `skills/implementation-review/references/review-prompt.md`. D here changes
+    the item layout of the same `SKILL.md` and the section "Scope" of the same
+    `review-prompt.md`. One pull request to the skills repository can carry
+    both. Neither item waits for the other.
+  - [pr-39-doc-fixes-still-apply.md](./pr-39-doc-fixes-still-apply.md): a
+    weak link. The **Previous examples** here name it among the items whose
+    line pointers into docs drift, with its range of `docs/ops/deploy.md`.
+    Neither item waits for the other.
   - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
     the same places in the shared skills, for code pointers. D here keeps
     "path and line" for code, and that item asks the user whether a code
     pointer also carries a symbol. G here, a path and a symbol with no line,
     is the form of option D there. One pull request to the skills
     repository can carry both rules. Neither item waits for the other.
+  - [workspace-plan-edits-have-no-owner.md](./workspace-plan-edits-have-no-owner.md):
+    a weak link, the same file at another paragraph. Its option C changes the
+    paragraph for a branch that targets a primary branch in
+    `skills/implementation-review/references/review-prompt.md`, and D here
+    changes the section "Scope" of the same file. One pull request to the
+    skills repository can carry both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same cause. That item lists moved pointers into protocol pages and other files. Neither item waits for the other.
 - **Recommendation:** I. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. G gives each code pointer a path and a symbol that
@@ -591,6 +690,5 @@
   repeats. F converts every item at once, but it costs more than a day. H
   finds moved pointers after a change, but it reports and changes no rule, so
   it helps the writer of I and does not replace it.
-- **Action:** ask the user, because D changes the shared skills of every
-  repository that uses them, B needs the template rule of D, and no recorded
-  user decision covers that change.
+- **Action:** decide after merge, because the recommended I changes the shared
+  skills of every repository, and no recorded user decision covers that change.

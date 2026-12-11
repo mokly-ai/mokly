@@ -1,12 +1,13 @@
 //! CLI composition between rendered catalogues, static assembly, and transactions.
 
+use std::cell::RefCell;
 use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::relative;
 use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::diagnostic::normalize_warnings;
 use mokly_compare::comparison_steps::Step;
-use mokly_graph::types::RenderGeneration;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::output::upload::Publication;
 use mokly_static::assembly::{Assembler, Assembly};
@@ -14,14 +15,14 @@ use mokly_static::assembly_pass::PassChanges;
 use mokly_static::changes::PublicationInput;
 use mokly_static::error;
 use mokly_static::fingerprint::InputTree;
-use mokly_static::stage_writer::StageWriter;
-use mokly_static::transaction::{self, Transaction};
+use mokly_static::transaction::Transaction;
 
-use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, PassStage};
+use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, strict_count};
 use crate::cancellation::Cancellation;
 use crate::grammar::Build;
 use crate::pre_installation;
 use crate::redaction::{Message, SafeText};
+use crate::static_build_stage::{ProtectedStage, StaticCancellation, static_result};
 
 /// One-shot phase reporting shared by build and publish.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -208,14 +209,16 @@ impl Builder {
                 config_path: relative(&request.config.file, request.repository),
                 exported_at: self.timestamp.now(),
             });
+        let warnings = RefCell::new(Vec::new());
         let assembly = Assembly {
             config: request.config,
             generation: rendered.generation.as_ref(),
             config_path: relative(&request.config.file, &request.config.repo_root),
             viewer: request.viewer.clone(),
             publication,
+            warnings: &|warning| warnings.borrow_mut().push(warning),
         };
-        let artifact = static_result(match (rendered.views, &rendered.summary.changes) {
+        let artifact = match (rendered.views, &rendered.summary.changes) {
             (Some(views), BuildChanges::Ready(result)) => {
                 self.assembler
                     .assemble_pass(assembly, views, PassChanges::Ready(result))
@@ -224,64 +227,26 @@ impl Builder {
                 .assembler
                 .assemble_pass(assembly, views, PassChanges::Unavailable(base_ref)),
             (None, BuildChanges::Unavailable { base_ref, .. }) => {
-                self.assembler
-                    .assemble(assembly, stage.writer()?, Some(base_ref))
+                let writer = stage.writer()?;
+                self.assembler.assemble(assembly, writer, Some(base_ref))
             }
             (None, BuildChanges::Disabled) => {
-                self.assembler.assemble(assembly, stage.writer()?, None)
+                let writer = stage.writer()?;
+                self.assembler.assemble(assembly, writer, None)
             }
             _ => Err(error::InternalError::IncompleteDocuments.into()),
-        })?;
+        };
+        let mut warnings = warnings.into_inner();
+        normalize_warnings(&mut warnings);
+        if artifact.is_ok() && request.options.strict && strict_count(&warnings) > 0 {
+            return Err(BuildError::Strict { warnings });
+        }
+        if !warnings.is_empty() {
+            self.phases.warnings(&warnings);
+        }
+        let artifact = static_result(artifact)?;
         static_result(self.inputs.verify())?;
         Ok((artifact, rendered.summary))
-    }
-}
-
-struct ProtectedStage<'a> {
-    transaction: &'a mut dyn Transaction,
-    root: &'a Path,
-    cancellation: Arc<dyn Cancellation>,
-}
-
-impl ProtectedStage<'_> {
-    fn protect(&mut self, head: &dyn RenderGeneration) -> Result<(), BuildError> {
-        let sources = head
-            .catalogue()
-            .model
-            .sources
-            .iter()
-            .map(|path| self.root.join(path))
-            .collect();
-        static_result(self.transaction.protect(sources))
-    }
-
-    fn writer(&mut self) -> Result<StageWriter, BuildError> {
-        static_result(
-            self.transaction
-                .open_stage(Arc::new(StaticCancellation(self.cancellation.clone()))),
-        )
-    }
-}
-
-impl PassStage for ProtectedStage<'_> {
-    fn open(&mut self, head: &dyn RenderGeneration) -> Result<StageWriter, BuildError> {
-        self.protect(head)?;
-        self.writer()
-    }
-}
-
-fn static_result<T>(result: error::Result<T>) -> Result<T, BuildError> {
-    match result {
-        Ok(value) => Ok(value),
-        Err(source) => Err(BuildError::Static { source }),
-    }
-}
-/// Static transaction adapter shares the command's delivered signal state.
-struct StaticCancellation(Arc<dyn Cancellation>);
-impl transaction::Cancellation for StaticCancellation {
-    fn requested(&self) -> bool {
-        self.0.drain();
-        self.0.requested()
     }
 }
 

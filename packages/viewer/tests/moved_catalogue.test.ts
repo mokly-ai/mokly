@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { createCatalogue } from "../src/shell/catalogue.js";
 
-import { catalogueFixture, indexFixture } from "./catalogue_v10_fixture.js";
+import { catalogueFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import {
   treeRecord,
   treeModel,
@@ -60,7 +60,7 @@ test("the public viewer reads each paired entry's previous path from the read mo
 
 test("component parents without variants keep Dark available from their own views", () => {
   const component = catalogueFixture().publicModel.components.find(
-    (entry) => entry.variantOf === undefined,
+    (entry) => !("variantOf" in entry),
   );
   assert.ok(component);
   assert.ok(component.views.length);

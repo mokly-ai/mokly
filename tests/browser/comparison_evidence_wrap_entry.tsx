@@ -13,7 +13,7 @@ document.body.innerHTML = renderToStaticMarkup(
             lead: "Changes to these files may affect this screen:",
             stylesheets: [
               {
-                path: "shared-design-library/ui-component-styles/catalogue-view-samples/comparisonevidencecardwithaverylongstylesheetfilename.css",
+                path: "sample-layout-library/ui-component-styles/catalogue-view-samples/comparisonevidencecardwithaverylongstylesheetfilename.css",
                 outcomes: [
                   {
                     lead: "Changed styles that apply to this screen:",

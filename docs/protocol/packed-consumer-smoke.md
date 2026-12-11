@@ -4,18 +4,15 @@
 `@mokly/frame`, `@mokly/viewer`, `@mokly/mokly`, and the host's native package
 with `npm pack`, so the real `prepack` builds run. It installs the six archives
 into a scratch consumer outside the repository. The consumer holds a copy of
-`examples/`, `packages/ui/src/`, and `packages/model/src/`, with the `docs/` and
-`plans/` pages that the example's documents link to, in the repository layout.
-It needs the UI and model package sources because the design mockups import
-them by repository path. It also
+the files that the example catalogue reads, in the repository layout. It also
 holds the example's own dependencies at the versions that the workspace
 installed.
 
 The smoke proves three things:
 
 - Serve, started through the installed shim from a nested catalogue directory,
-  discovers the configuration upward. Headless Chrome opens a React, a design,
-  and an HTML screen and a Markdown document in the Browse shell. Each view's
+  discovers the configuration upward. Headless Chrome opens one screen of each
+  authoring kind and a Markdown document in the Browse shell. Each view's
   text and the document's image appear, with no page error, failed request, or
   console error other than the viewer's sandbox reports. A navigation's
   cancelled requests, the cancelled event stream, and a cancelled index or

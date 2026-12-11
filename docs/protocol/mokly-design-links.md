@@ -8,8 +8,8 @@ stylesheet evidence, and tag states.
 
 ## Scope And Ownership
 
-The catalogue under `examples/basic/specs/design/` is a navigable prototype
-under the [navigation](./mokly-navigation.md) and
+The [design mockups](./repository-layout.md#mockup-catalogues) are a navigable
+prototype under the [navigation](./mokly-navigation.md) and
 [control](./mokly-link-controls.md) contracts. The package API, server, trusted
 frame adapter, sandbox, and actual shell behavior follow their own contracts.
 Design links need no runtime capability of their own.

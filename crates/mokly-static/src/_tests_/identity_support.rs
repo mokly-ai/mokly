@@ -3,7 +3,7 @@
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry};
 use mokly_model::projection::{self, Publication};
-use mokly_model::public_detail::{DetailEntry, EntryDetailV4};
+use mokly_model::public_detail::{DetailEntry, EntryDetail};
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::public_metadata::ChangesStatus;
 use serde_json::json;
@@ -44,9 +44,9 @@ pub(crate) fn page_index(paths: &[&str]) -> CatalogueReadModel {
     )
 }
 
-pub(crate) fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetailV4 {
-    EntryDetailV4 {
-        schema_version: 4,
+pub(crate) fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetail {
+    EntryDetail {
+        schema_version: 5,
         identity: index.identity.clone(),
         detail_id: String::new(),
         revision: Some(0),
@@ -55,9 +55,15 @@ pub(crate) fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetail
             kind: EntryKind::Page,
             snapshot_id: None,
         },
+        details: Default::default(),
         views: vec![],
+        props: None,
+        prop_schema: None,
+        controls: None,
         reasons: None,
         before: None,
+        document_key: Some("d".repeat(64)),
+        document_keys: None,
         resource_evidence: None,
         workspace: None,
         control_order: None,

@@ -40,5 +40,6 @@
 - **Related:**
   - `plans/follow-ups/fallback-tests-hand-write-each-wrapper-tree.md`: a shared prerequisite. Its option G needs a property-test library, as option C here adds `proptest`. One approval can cover both. Neither item waits for the other.
   - `plans/follow-ups/break-checks-miss-constant-pass-through.md`: a fix that removes a cost. Option C here adds `fast-check` to the npm workspace, which removes the library cost of that item's option B.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): a shared prerequisite. Its option I needs a property-test library, as option C here adds `proptest`. One approval can cover both. Neither item waits for the other.
 - **Recommendation:** D. It checks every combination of the order with the existing harnesses and no new dependency. C best protects the folder matching rules beyond the order.
 - **Action:** ask the user, because D and C each add a test for a whole class of defect, and C also adds two development dependencies.

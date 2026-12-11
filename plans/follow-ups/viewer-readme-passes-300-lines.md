@@ -1,0 +1,58 @@
+# Viewer README passes the 300-line split limit
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from the branch `calummoore/json-optimisation-plan-4bg8`, while it recorded the follow-up items of the review of its change to one file for each family: a problem outside the scope.
+- **Location:** `packages/viewer/README.md:247-265`, the build mechanics of the Development section, `packages/viewer/README.md:140-176`, the cross-origin sample of the Quick Start, and `packages/viewer/code.md:93-97`.
+- **Reason:** The README passed 300 lines on `main` before the smaller catalogue JSON work, which added three lines, so a separate docs branch splits it.
+
+- **Source:** Implementation.
+- **Category:** Repository rule.
+- **Terms:**
+  - **Status line:** one line directly below the title of a page that says which behaviour of the page is not built yet. It links the plan milestone or the follow-up item that builds it.
+  - **Key Code:** the README subsection that names the entry points of an area: the files, types and functions that a reader opens first, each with one sentence.
+- **Background:**
+  - The always-on rules target about 200 lines for a file and split a file that passes 300.
+  - On 2026-12-02, `packages/viewer/README.md` has 311 lines on the branch `calummoore/json-optimisation-plan-4bg8` and 308 lines on `main`. The change to one file for each family added three lines.
+  - The README ships in the npm package of `@mokly/viewer`. The `files` list of `packages/viewer/package.json:36-41` holds only `dist`, `CHANGELOG.md`, `LICENSE` and `README.md`, so the pages under `packages/viewer/docs/` do not ship. The Guides section of the README links those pages.
+  - Its sections on 2026-12-02: Why Mokly Viewer at lines 39-61, Requirements at 62-70, Quick Start at 71-174, Guides at 175-185, Responsibilities at 186-216, Development at 217-308, and License at 309-311. Development holds the subsections Key Code at lines 266-288 and Related Docs at 289-308.
+  - The Quick Start holds a same-origin sample at lines 81-139 and a cross-origin sample at lines 140-176. `packages/viewer/docs/deployment/README.md` covers same-origin and cross-origin delivery.
+  - The Development section, at lines 247-265, says what the viewer build bundles, copies and records: the shell bundle, the frame probe, the two stylesheets, the font faces with their licence, and the browser module inventory. `packages/viewer/scripts/build.mjs` builds these outputs.
+  - `packages/viewer/code.md:93-97` already describes `scripts/styles.mjs`, which writes the two stylesheets from the font faces and the styles of the UI package. README lines 253-256 say the same.
+  - Lines 266-269 give the test commands. Lines 271-275 give the teardown rule for a viewer test that registers a happy-dom window.
+  - The `documentation` skill puts mechanics in the code and its doc comments. It keeps the developer commands, the rules for work on the package and Key Code in the README.
+  - The README has a status line at line 26, below its title block, that links `plans/follow-ups/host-content-cleanup-errors.md`. A split keeps it there.
+  - The item `viewer-credential-rule.md` cited the sentence that the viewer "reads no cookie, and uses no ambient credential". The agents panel branch fixed it and deleted the item on 2026-12-10: `packages/viewer/README.md:255-258` now says that the viewer reads no cookies, that the standalone shell sends `same-origin` on its reads, and what an embedded viewer sends. No open item cites those lines.
+- **Problem:** `packages/viewer/README.md` has 323 lines on 2026-12-09, past the 300-line split limit of the always-on rules. Its Development section holds build mechanics whose home is the code.
+- **Impact if no action:** Each change to the viewer adds to a README that the rules already ask to split. The npm page of the package also shows build details that hosts do not need.
+- **Root question:** How does the viewer README fall below the split limit and keep each fact in its home?
+- **Options:**
+  - **A.** Move the build mechanics of the Development section, lines 247-265, to their homes: the doc comments of `packages/viewer/scripts/build.mjs` and of the scripts that it imports, `packages/viewer/scripts/browser.mjs`, which writes the browser module inventory with `writeBrowserManifest`, and `packages/viewer/scripts/styles.mjs`, which writes the two stylesheets and the font faces, or `packages/viewer/code.md`. `packages/viewer/scripts/clean-dist.mjs`, which the build script of `packages/viewer/package.json:52` runs first, needs no README text. For the two stylesheets and the font faces of lines 253-256, delete the copy, because `packages/viewer/code.md:93-97` already describes them. The protocol pages already hold the delivery facts: `docs/protocol/mokly-export-browser.md:9-14` for `shell.css`, the fonts and the browser module inventory, `docs/protocol/mokly-shell-design.md:82` for the fonts under `/mokly-viewer/fonts/`, and `docs/protocol/mokly-frame-probe.md:12` for the frame probe file. Keep the commands and the test rules. The README then has about 304 lines on 2026-12-10, at the head of the smaller catalogue JSON branch, where its last change came with the merge of `main` at `c11dea03e` on 2026-12-09, still past the limit, so A alone is a partial split. Cost: the build facts leave the npm page, so a reader finds them only in the repository. Effort: Small.
+  - **B.** A, and move the cross-origin sample of the Quick Start, lines 140-176, to `packages/viewer/docs/deployment/README.md`, with a link. The README then has about 267 lines on 2026-12-10, 33 below the limit. Effort: Small.
+    - Cost: the npm package does not ship `packages/viewer/docs/`, so B takes the sample out of the published package. A host that serves its catalogue from another origin follows a link to the repository.
+    - B moves the credential sentences at lines 255-258 up by about 35 lines. No open item cites them.
+  - **C.** A, and cut the eight-line workspace overview at the start of the Development section, `packages/viewer/README.md:230-237` on 2026-12-10, to one sentence that links its homes. Keep the commands below it. Effort: Small.
+    - Each fact of the overview has a home already: the path of the Rust core and of each workspace package in `AGENTS.md:11-19`, the workspaces in the section "Workspaces" of `docs/protocol/repository-layout.md:55`, and this package in the README's own sections Responsibilities and Key Code.
+    - The README then has about 298 lines on 2026-12-10, two below the split limit, and both Quick Start samples stay in the published package.
+    - Cost: a margin of two lines, so a change that adds three lines takes the README past the limit again. The overview of the repository leaves the npm page, and a host does not need it to embed the viewer.
+- **Left out:**
+  - Move Key Code and Related Docs to another page. The `documentation` skill keeps Key Code in the README of its area.
+  - Cut text without a move. Facts with no other home would be lost.
+  - Change nothing. It fails the split rule of the always-on rules.
+- **Wider fix:** None. The split rule of the always-on rules and the Key Code rule of the `documentation` skill are in force. [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md) holds a length check for changed Markdown files outside `docs/protocol/`. That check is a new gate, so it waits for the user.
+- **Previous examples:** The README passed 300 lines before: 312 lines with #104, commit `f23c37696` of 2026-09-22, 306 with #249, commit `14c6f9ec4` of 2026-10-30, and 306 with #526, commit `bde3f11a1` of 2026-11-25. Six items under **Related** record other docs past their limits: the mockups, site, shell, model and sidecar READMEs, and the operator docs. `packages/viewer/src/shell/README.md`, in the same package, has 1,034 lines on the branch `calummoore/smaller-json-milestone-8-records-by-qmnl` and 1,018 on `main`.
+- **Related:**
+  - [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md): a shared wider fix. Its option B would report this README in the change that grows it.
+  - [mockups-readme-passes-300-lines.md](./mockups-readme-passes-300-lines.md): the same class and the same shared wider fix. Each item splits its own README, so neither waits for the other.
+  - [site-readme-passes-300-lines.md](./site-readme-passes-300-lines.md): the same class and the same shared wider fix, for `apps/site/README.md`. Each item splits its own README, so neither waits for the other.
+  - [shell-readme-length.md](./shell-readme-length.md): the same class, the same package and the same shared wider fix. It moves the mechanics of `packages/viewer/src/shell/README.md` into module doc comments. Each item edits its own README, so neither waits for the other.
+  - [operator-docs-pass-300-lines.md](./operator-docs-pass-300-lines.md): the same class and the same shared wider fix, for three runbooks under `docs/ops/`, `infra/terraform/README.md`, `xtask/README.md` and the root `README.md`. Each item splits its own files, so neither waits for the other.
+  - The deleted item `viewer-credential-rule.md`: the same file. Its fix, on 2026-12-10, rewrote the credential sentences of `packages/viewer/README.md`, now at lines 255-258. Nothing here waits for it.
+  - [viewer-dom-fixture-owns-teardown.md](./viewer-dom-fixture-owns-teardown.md): the same section. Its rule for viewer tests sits at `packages/viewer/README.md:271-275`, next to the lines that A moves, and A and C keep it. Its recommended option can change that rule. Neither waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`, which has 1,508 lines. Each item splits its own README, so neither waits for the other.
+  - [code-maps-outside-readme-rules.md](./code-maps-outside-readme-rules.md): the same page. A here can move build mechanics to `packages/viewer/code.md`, and option D of that item moves the page to `packages/viewer/src/README.md`. The change that lands second uses the new place. Neither item waits for the other.
+  - [host-content-cleanup-errors.md](./host-content-cleanup-errors.md): the same file. It owns the status line at `packages/viewer/README.md:26`, which each option here keeps below the title. Closing that item removes the line. Neither item waits for the other.
+  - [sidecar-file-name-convention.md](./sidecar-file-name-convention.md): the same file. Its option E adds a file-name sentence to `packages/viewer/README.md`, which A and C here shorten. The branch that lands second keeps the sentence and the length. Neither item waits for the other.
+- **Recommendation:** C. It brings the README below the split limit by moving only facts that keep a home, and unlike B it keeps the cross-origin sample in the published package.
+- **Action:** fix after merge, apply C, because the README passed the limit on `main` before the smaller catalogue JSON work, which added only three lines, and C needs no user choice: it meets the split limit and keeps every fact in a home, while the only gain of B, a larger margin, costs hosts the cross-origin sample of the npm page.

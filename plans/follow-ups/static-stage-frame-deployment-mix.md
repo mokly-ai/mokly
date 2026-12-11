@@ -1,7 +1,7 @@
 # Current stage frames can mix two deployments
 
-- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
-- **Kind:** Fix after merge.
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
 - **Added:** 2026-12-02, from round 1 of the implementation review of the
   branch `calummoore/comparison-copies-by-reference-nvrk`: an outside-scope
   note of the check of finding 1, which found the same race in the
@@ -9,15 +9,16 @@
   status line of the static delivery page links this item. On 2026-12-02
   the user chose option C of static-pane-deployment-mix.md as its own change.
   That option is the same change as option C here.
-- **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:144`,
-  `packages/viewer/src/shell/canvas_use_case_frame.tsx:105`,
-  `packages/viewer/src/shell/canvas_reading.tsx:70`,
+- **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:145`,
+  `packages/viewer/src/shell/canvas_use_case_frame.tsx:111`,
+  `packages/viewer/src/shell/canvas_reading.tsx:74`,
   `packages/viewer/src/shell/stage_frame.tsx:124`,
-  `packages/viewer/src/shell/document_stage_frame.tsx:92`,
+  `packages/viewer/src/shell/document_stage_frame.tsx:95`,
   `packages/viewer/src/shell/frame_source_hook.ts:49-63`,
-  `packages/viewer/src/shell/data_requests.ts:98-114` and `:128-131`,
-  `packages/viewer/src/shell/data_detail_loader.ts:66-69` and `:74-82`,
-  `docs/protocol/mokly-shell-fences.md:12-19`, and
+  `packages/viewer/src/shell/data_loading.ts:35-50` and `:57-73`,
+  `packages/viewer/src/shell/data_requests.ts:114-115`,
+  `packages/viewer/src/shell/data_detail_loader.ts:46-62`, `:84-99`, and
+  `:104-117`, `docs/protocol/mokly-shell-fences.md:17-26`, and
   `docs/protocol/mokly-export-delivery.md:19-21`.
 - **Reason:** On 2026-12-02 the user chose option C of
   static-pane-deployment-mix.md as its own change, which needs its own plan
@@ -40,30 +41,43 @@
   - Three canvas frames load a current document by URL, as the frame's
     `src`:
     - The live frame of a screen or component view, at
-      `packages/viewer/src/shell/canvas_live_frame.tsx:144`.
+      `packages/viewer/src/shell/canvas_live_frame.tsx:145`.
     - The frame of a use case step, at
-      `packages/viewer/src/shell/canvas_use_case_frame.tsx:105`.
+      `packages/viewer/src/shell/canvas_use_case_frame.tsx:111`.
     - The reading frame of a page or a Markdown document, at
-      `packages/viewer/src/shell/canvas_reading.tsx:70`.
+      `packages/viewer/src/shell/canvas_reading.tsx:74`.
   - The first two get their URL from `useViewFrame`, through `useFrameSource`
     at `packages/viewer/src/shell/stage_frame.tsx:124`. The reading frame
     gets it from `useDocumentFrame`, at
-    `packages/viewer/src/shell/document_stage_frame.tsx:92`. `useFrameSource`
+    `packages/viewer/src/shell/document_stage_frame.tsx:95`. `useFrameSource`
     in `packages/viewer/src/shell/frame_source_hook.ts:49-63` resolves the
     URL.
   - A static catalogue requests the deployment file with the detail requests
-    of an in-shell navigation, and before it opens a comparison or a removed
-    entry, under `docs/protocol/mokly-shell-fences.md:12-19`. An embedded
-    viewer checks only when it fetched the index from a URL.
-  - The check runs beside the detail loads, not before them.
-    `startDeploymentCheck`, at `packages/viewer/src/shell/data_requests.ts:98-114`,
-    starts it. `loadFencedDetail`, at `:128-131`, accepts a detail without
-    the deployment file. When the check answers with another deployment,
-    `packages/viewer/src/shell/data_detail_loader.ts:74-82` replaces the
-    page. So the stage frames do not wait for the check.
-  - Three loads run with no check at all: the first load, a navigation whose
-    details the shell already holds, at `data_detail_loader.ts:66-69`, and a
-    frame load after the check answered.
+    of an in-shell navigation, before it opens a comparison or a removed
+    entry, and on each change of the shown views or the mode of an open
+    comparison, under `docs/protocol/mokly-shell-fences.md:17-26`. An embedded
+    viewer checks only when it fetched the index from a URL. That section,
+    Fetch And Fences, holds the deployment-file triggers. The viewer, export
+    and viewer guide pages link it and do not restate them, so the new
+    trigger of A edits that one section.
+  - The navigation check runs beside the detail loads, not before them.
+    `startDeploymentCheck`, at
+    `packages/viewer/src/shell/data_loading.ts:35-50`, starts it.
+    `loadFencedDetail`, at `:57-73`, accepts a detail without the deployment
+    file. When the check answers with another deployment,
+    `packages/viewer/src/shell/data_detail_loader.ts:104-117` replaces the
+    page, with `replace()` at line 112. So the stage frames of such a
+    navigation do not wait for the check.
+  - One check holds the stage. Since a review fix of pull request #649 on
+    2026-12-02,
+    `heldScreenToCheck`, at `data_detail_loader.ts:46-62`, checks the first
+    in-shell visit to a screen whose family file arrived with another entry.
+    `routeDetailDelivery` keeps the stage loading until that check answers,
+    at `packages/viewer/src/shell/data_requests.ts:114-115`.
+    `docs/protocol/mokly-shell-fences.md:22-24` states that rule.
+  - Three loads run with no check at all: the first load, a later navigation
+    whose details the shell already holds, at `data_detail_loader.ts:84-99`,
+    and a frame load after the check answered.
   - A host that replaces its files in such a window serves the page of the
     new deployment to a tab that holds the index and the details of the old
     one.
@@ -110,9 +124,9 @@
       of two answers.
       - A new index version. An earlier viewer then rejects the catalogue
         with its version error before it reads a file. Mokly Cloud reads
-        only catalogue v9 and answers HTTP 426 to other versions, under
-        `docs/protocol/mokly-format-versions.md:89-94`, so its gate changes
-        too.
+        catalogue v11, under `docs/protocol/mokly-format-versions.md:93`.
+        Its receiver answers HTTP 426 to a version that it does not
+        support, under line 90 of that page. So its gate changes too.
       - The layout rule of `docs/protocol/mokly-format-versions.md`
         (Comparison Generation Layout), which takes no number. An earlier
         viewer then reads the new layout, and each request for a moved file
@@ -137,11 +151,11 @@
     [static-pane-deployment-mix.md](./static-pane-deployment-mix.md).
     - Start it as `startDeploymentCheck` in `data_requests.ts` starts the
       navigation check, and replace the page on another deployment, as
-      `data_detail_loader.ts:74-82` does.
+      `data_detail_loader.ts:104-117` does.
     - On a change, the shell performs a full page load, and an embedded
       viewer emits one `onError`.
     - It adds one deployment read to the first load and to each navigation.
-      `docs/protocol/mokly-shell-fences.md:12-17` says that the first load
+      `docs/protocol/mokly-shell-fences.md:17-18` says that the first load
       reads no deployment file, so that rule and the list of requests
       change.
     - A mixed frame stays visible until the check answers. A resource that a
@@ -205,20 +219,56 @@
     moves files. The deployment-folder form of C moves the documents and
     their resources, and the plan of C asks the user the version rule above.
     Neither item waits for the other.
+  - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md):
+    the same cause and the same code, `data_detail_loader.ts`. Its problem
+    is a new preview beside held details with no deployment check, which is
+    this race for a navigation whose details the tab holds. Its option B, a
+    preview address unique to each deployment, is C here. Its option C, a
+    document key that the frame probe sends, is close to B here. The two
+    items can be one item. The branch that takes one of them reads the other
+    first. Neither item waits for the other.
+  - [route-failure-drops-decoder-message.md](./route-failure-drops-decoder-message.md): a weak link, the same files at other lines. Its option B changes the failed branch of `packages/viewer/src/shell/data_detail_loader.ts` and the hosts in `data_controller.ts`. Neither item waits for the other.
+  - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md),
+    [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md),
+    [probe-error-withholds-geometry.md](./probe-error-withholds-geometry.md),
+    and
+    [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md):
+    the same cap. Each of them also needs probe bytes under the 13,312-byte
+    cap that option B here needs. The first fix can reduce the bytes
+    available for the next. Each fix can proceed on its own.
+  - [refresh-restart-refetches-files.md](./refresh-restart-refetches-files.md):
+    a weak link, the same code. Its option D changes the fetch and abort rules
+    of `DetailLoader.request` in `packages/viewer/src/shell/data_detail_loader.ts`,
+    whose deployment check option A here changes. The options do not
+    conflict. The change that lands second adapts.
+  - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md):
+    the same code. Its option C reports a replaced catalogue as `loading` at
+    `packages/viewer/src/shell/data_requests.ts:115`, the deployment wait
+    that the **Location** here names. The change that lands second adapts.
+    Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    that item holds the user question about the conflicting fixes of
+    `static-stage-frame-deployment-mix.md` and
+    `static-tabs-mix-held-details.md`, so a branch asks the user before it
+    applies either fix.
   - [frame-probe-trusts-any-framing-origin.md](./frame-probe-trusts-any-framing-origin.md):
     the same probe map. Its option C adds a host field to the map, at
     `crates/mokly-static/src/frame_probe.rs:14-20`, and changes the key count
     of `readMetadata`, at `packages/frame/src/probe/metadata.ts:46-50`, as
     option B here does. Both spend the same probe budget, so the
     first change to land reduces the bytes left for the second.
+  - [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md):
+    the same section. Its option A replaces the comparison triggers of the
+    two comparison pages with a link to the section Fetch And Fences of
+    `docs/protocol/mokly-shell-fences.md`, which states them. Option A here
+    adds a trigger to that section, and option C here can change its
+    triggers. When C here changes a comparison trigger before A there lands,
+    C also edits the two comparison pages. Neither item waits for the other.
 - **Recommendation:** C. On 2026-12-02 the user chose option C of
   [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) for the
   comparison panes, as its own change. C here is the same change, so it
   closes both gaps. The agent had recommended A.
-- **Action:** fix after merge, apply C, because the user chose it on
-  2026-12-02 for the panes, and that change starts with a plan that asks the
-  user which form of C to build and which version rule an earlier viewer
-  gets.
+- **Action:** decide after merge, because C, which the user chose on 2026-12-02 for the panes, needs two more answers of the user first: its form, a separate origin or a deployment folder, and the version rule for an earlier viewer.
 - **Done when:** C is merged. The status line of
   `docs/protocol/mokly-export-delivery.md` no longer names the frames of the
   Current stage.

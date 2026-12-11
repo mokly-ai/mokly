@@ -1,6 +1,6 @@
 import type {
   CatalogueReadModel,
-  EntryDetailV4,
+  EntryDetailV5,
   ViewerLiveTransport,
 } from "@mokly/viewer";
 
@@ -50,8 +50,8 @@ function entryFile(path: string): string {
 }
 
 /**
- * A current entry's detail, or a removed entry's detail beneath the
- * comparison generation that the index's `comparisonUrl` names.
+ * A current family file by its parent's path, or a historical file inside
+ * the comparison generation that the index's `comparisonUrl` names.
  */
 function detailUrl(
   root: URL,
@@ -113,7 +113,7 @@ async function readJson(
   return value;
 }
 
-/** Read one publication's catalogue index v10 through the public reader. */
+/** Read one publication's catalogue index v11 through the public reader. */
 export async function readIndex(
   root: URL,
   credentialed: boolean,
@@ -143,11 +143,11 @@ function unauthorized(error: unknown): boolean {
   return error instanceof CatalogueReadError && error.status === 401;
 }
 
-/** One entry's version-checked detail, as the package's `detail` source answers. */
+/** One version-checked family or historical file. */
 export type DetailRead = (
-  path: string,
+  familyOrRemovedPath: string,
   snapshotId?: string,
-) => Promise<EntryDetailV4>;
+) => Promise<EntryDetailV5>;
 
 /**
  * The package's `detail` source. A private read that answers 401 runs the

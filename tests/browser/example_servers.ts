@@ -1,5 +1,5 @@
 import type { ConcurrencyEnvironment } from "../../scripts/verification/concurrency.mjs";
-import { EXAMPLE_BASE } from "../helpers/example_base.js";
+import { EXAMPLE_BASE, EXAMPLE_CONFIG } from "../helpers/example_base.js";
 
 /** The shim owns binary lookup. Port zero asks Serve to bind a free port. */
 export function exampleServerCommand(port = 0): readonly string[] {
@@ -7,7 +7,7 @@ export function exampleServerCommand(port = 0): readonly string[] {
     "packages/mokly/bin/mokly.mjs",
     "serve",
     "--config",
-    "examples/basic/mokly.config.json",
+    EXAMPLE_CONFIG,
     "--base",
     EXAMPLE_BASE,
     "--port",

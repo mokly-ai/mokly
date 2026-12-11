@@ -10,8 +10,8 @@
   (line 92) are made; `packages/ui/src/theme/theme.css`, the generated
   theme; `packages/ui/src/layers-tree/layers-tree.css:60` and `:277`, the two
   shipped scroll regions that set `scrollbar-color` by hand;
-  `examples/basic/design-canvas-sections.css:62` and
-  `examples/basic/design-library/panels/floating-panel.css:45`, the mockups'
+  `docs/design/design-canvas-sections.css:62` and
+  `docs/design/design-library/panels/floating-panel.css:45`, the mockups'
   thumbs; `docs/protocol/mokly-viewer-palette.md`, section "Recorded
   Contrast", the control rule; and `packages/ui/tests/layers-tree-contrast.test.ts`,
   which checks the contrast of the two shipped thumbs.
@@ -80,7 +80,7 @@
     changes from the browser's scrollbar to the styled thumb, so it needs a
     design call on that look; a host's slot content inherits the colour, as
     the appearance page allows. Effort: Medium.
-  - **C.** Add a test to `tests/design_boundaries.test.ts` that rejects a
+  - **C.** Extend `packages/ui/tests/stylesheet-edges.test.ts` to reject a
     hairline colour in every `scrollbar-color`. It detects the case and does
     not remove it, and a new check of the class needs the user. Effort:
     Small.
@@ -101,7 +101,7 @@
     Its option C adds `min-height: 32px` to `.mbk-inspect-details`, whose
     thumb A here changes. Neither item waits for the other.
   - `plans/follow-ups/canvas-mockup-contrast-and-overlap.md`: the mockups'
-    panel body thumb at `examples/basic/design-library/panels/floating-panel.css:45`
+    panel body thumb at `docs/design/design-library/panels/floating-panel.css:45`
     stays under 3:1. A here or B fixes it too.
   - `plans/follow-ups/mockups-inspect-split-own-markup.md`: its option A
     deletes the mockups' `.cv-ins-details` rule, which holds a thumb that A

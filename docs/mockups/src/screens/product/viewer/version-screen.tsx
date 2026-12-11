@@ -17,7 +17,7 @@ import { StageCard } from "./stage-card";
 const versionFailure = {
   message: "This catalogue needs a compatible viewer",
   details:
-    "Unsupported Mokly catalogue version 9; this viewer supports version 10.",
+    "Unsupported Mokly catalogue version 10; this viewer supports version 11.",
 } as const;
 
 /** A failed viewer source keeps the cloud chrome and one recovery action. */

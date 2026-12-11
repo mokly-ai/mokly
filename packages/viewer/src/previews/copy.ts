@@ -3,7 +3,7 @@ export const PREVIEW_UNAVAILABLE = {
   body: "The previous version could not be loaded.",
   retry: {
     attribute: "data-mokly-preview-retry",
-    label: "Retry",
+    label: "Try again",
   },
   title: "Previous version unavailable",
 } as const;

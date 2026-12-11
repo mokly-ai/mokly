@@ -113,7 +113,10 @@ parent's props. The entry is a component entry, so the read model needs no new
 kind. Decision: the first story is the parent page, as on
 Storybook's docs page. The meta then needs no complete args, and no page
 repeats the state of the first story. A meta page with a fallback and a
-summary page were rejected.
+summary page were rejected. The parent and variants share one
+[family detail file](./mokly-entry-details.md#files). Their index records use
+the same [parent and variant rules](./mokly-catalogue.md#index-records) as
+other component entries.
 
 The story id is the file path, `#`, and the export name. `describe` lists
 every included story of the generation. Mokly infers the schema, with its

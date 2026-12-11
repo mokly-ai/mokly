@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import urllib.parse
 
+from publication_artifact_versions import MARKER_VERSION
 from publication_exchange import ENVELOPE, MARKER, current_only_files, plan, plan_archive, publish, reason, with_marker
 from publication_smoke_support import files_from_tar, project_and_token
 from smoke_support import Api
@@ -92,7 +93,7 @@ def smoke(api):
         latest = publish(api, project, token["secret"], files)
         assert page(api, prefix + "/pull-requests", owner)[1]["latestPublicationId"] == latest["id"]
         files = current_only_files(files)
-        files[MARKER] = json.dumps({"schemaVersion": 3, "files": [
+        files[MARKER] = json.dumps({"schemaVersion": MARKER_VERSION, "files": [
             {"path": "missing.html", "sha256": "0" * 64, "size": 1}]}).encode()
         assert reason(plan(api, project, token["secret"], plan_archive(files), 400)) == "upload-invalid-bundle"
         history = page(api, prefix + "/publications", owner)

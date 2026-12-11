@@ -6,8 +6,8 @@
   `calummoore/expandable-file-cards-in-comparison-ngb7`, review round 1,
   finding 1.
 - **Location:**
-  - `packages/viewer/src/shell/views.tsx:147`, where `ShellMain` renders
-    `TargetView` without a key, and `:106`, where `TargetView` renders
+  - `packages/viewer/src/shell/views.tsx:162`, where `ShellMain` renders
+    `TargetView` without a key, and `:108`, where `TargetView` renders
     `TargetPanel`.
   - `packages/viewer/src/shell/target_panel.tsx:106`, the page evidence in
     the Changes tab, and `:137`, the page evidence in the Browse tab.
@@ -19,11 +19,11 @@
     renders `<details open={open}>`.
   - `packages/ui/README.md:206-210`, the sentences on the open state of a
     card.
-  - `packages/viewer/tests/page_evidence_fixture.tsx:137`, `published`, the
+  - `packages/viewer/tests/page_evidence_fixture.tsx:135`, `published`, the
     shell model of a published index with its loaded details, for the
     regression case.
-  - `docs/protocol/fixtures/catalogue-v10.json` and
-    `docs/protocol/fixtures/entry-details-v4.json`, the viewer fixture, which
+  - `docs/protocol/fixtures/catalogue.json` and
+    `docs/protocol/fixtures/entry-details.json`, the viewer fixture, which
     holds one page.
   - `docs/protocol/mokly-css-evidence-shell.md:3`, the status line whose
     description of this bug the fix removes.
@@ -57,7 +57,7 @@
   - `FileCard` renders `<details open={open}>`. React writes the `open`
     attribute only when the prop changes. A reader's toggle changes the
     element, not the prop.
-  - `ShellMain` keys a screen or a component workspace at `views.tsx:144`, by
+  - `ShellMain` keys a screen or a component workspace at `views.tsx:159`, by
     `workspaceKey` at `packages/viewer/src/shell/workspace_entry.ts:38-45`.
     The key is the entry's own path, or the parent's path for a variant with
     an eligible parent. `ShellMain` renders `TargetView` for each other
@@ -76,9 +76,9 @@
     - The next page's detail is loaded, as the next bullets say.
   - A page gets its files only from its loaded detail, through
     `resourceEvidence` of `ShellCataloguePage` at
-    `packages/viewer/src/catalogue/scoped_types.ts:52`. The detail loads in
+    `packages/viewer/src/catalogue/scoped_types.ts:90`. The detail loads in
     an effect after the route changes, at
-    `packages/viewer/src/shell/data_store.ts:110`. So on a first visit, the
+    `packages/viewer/src/shell/data_store.ts:131-134`. So on a first visit, the
     page has no files while its detail loads, and the file list mounts again
     with the open rule.
   - The bug shows when the next page's detail is already loaded, as on a
@@ -89,13 +89,13 @@
   - The case needs a mounted render, because a toggle lives in the mounted
     `details` element. The page evidence tests in
     `packages/viewer/tests/page_evidence.test.tsx` read static markup through
-    `renderPage` at `packages/viewer/tests/page_evidence_fixture.tsx:153`, so
+    `renderPage` at `packages/viewer/tests/page_evidence_fixture.tsx:146`, so
     they cannot hold a toggle.
   - One way that loads both details: render `ShellMain` with a catalogue that
     already holds both details, as `published` does at
-    `page_evidence_fixture.tsx:137`. Open a card, then `rerender` with the
+    `page_evidence_fixture.tsx:135`. Open a card, then `rerender` with the
     second page as the target. `TargetView` reads the page evidence from its
-    `catalogue` prop, at `views.tsx:59-62`.
+    `catalogue` prop, at `views.tsx:61-64`.
   - Another way: `renderPublicationShell` at
     `packages/viewer/tests/refresh_shell_fixture.tsx:84` takes the details and
     renders the whole shell. It moves by `history.pushState` and a `popstate`
@@ -104,20 +104,20 @@
   - `renderInShell` at `packages/viewer/tests/canvas_frame_fixture.tsx:120`
     does not fit. It passes no initial details, and it creates its data
     source inside the call without returning it.
-  - The viewer fixture has one page. `docs/protocol/fixtures/catalogue-v10.json`
+  - The viewer fixture has one page. `docs/protocol/fixtures/catalogue.json`
     lists only `guide`, and its detail in
-    `docs/protocol/fixtures/entry-details-v4.json` names only an excluded
+    `docs/protocol/fixtures/entry-details.json` names only an excluded
     stylesheet. So the case adds a second page, and gives both pages a
     stylesheet with outcomes, as `publishedDetails` in
     `page_evidence_fixture.tsx` replaces the evidence of `guide`.
   - Seven evidence hosts render `ComparisonEvidence`:
     - The viewer containers `packages/viewer/src/shell/page_evidence.tsx:28`,
-      `packages/viewer/src/shell/target_evidence.tsx:44`, and
+      `packages/viewer/src/shell/target_evidence.tsx:43`, and
       `packages/viewer/src/shell/workspace_evidence.tsx:58` and `:73`.
     - The Canvas mockup parts
-      `examples/basic/specs/design/canvas/parts/changes.tsx:123`,
-      `examples/basic/specs/design/canvas/components/parts/changes.tsx:78`,
-      and `examples/basic/specs/design/canvas/evidence/parts/inspect.tsx:29`.
+      `docs/design/specs/canvas/parts/changes.tsx:123`,
+      `docs/design/specs/canvas/components/parts/changes.tsx:78`,
+      and `docs/design/specs/canvas/evidence/parts/inspect.tsx:29`.
     - The entry of the wrap browser test,
       `tests/browser/comparison_evidence_wrap_entry.tsx:10`.
   - The package tests render `ComparisonEvidence` 12 times: twice in
@@ -125,8 +125,8 @@
     `packages/ui/tests/comparison-evidence.test.tsx`.
   - A change of the Canvas mockup parts needs the mockup check of
     `AGENTS.md`: `npm run build`, then
-    `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-    Then smoke-test the changed pages through `npm run dev`.
+    `npm run mockups:check`.
+    Then smoke-test the changed pages through `npm run mockups:serve`.
   - The pages of one variant set share one mounted workspace: a component's
     own page and the pages of its variants. So their cards can share a toggle
     too, on a move between the component's own page and a variant's page, or
@@ -160,7 +160,7 @@
     and restart only the file list when the identity changes. Effort: Medium.
     - Make the prop required. Every evidence host then names the entry that
       its evidence describes, as a new `fitKey` fits `CanvasStage` again, at
-      `packages/ui/src/canvas-stage/canvas-stage.tsx:139-143`.
+      `packages/ui/src/canvas-stage/canvas-stage.tsx:126` and `:139-143`.
     - It also covers the moves inside a variant set, if the user chooses that
       their cards restart, as the variant set item asks. Its identity, the
       routed entry's path, then also restarts the cards on a move between a
@@ -236,6 +236,7 @@
     `ComparisonEvidence` and its host in `workspace_evidence.tsx`. C here adds
     a prop to the component and to each host, beside the paired props that
     that item names at `workspace_evidence.tsx:82`. They do not conflict.
+  - [props-order-lives-in-two-fields.md](./props-order-lives-in-two-fields.md): a weak link, the same file at other lines. This item cites `resourceEvidence` at `packages/viewer/src/catalogue/scoped_types.ts:90`, and option B of that item replaces two fields of `VisualProps` at lines 36-38. Neither item waits for the other.
   - `plans/follow-ups/use-case-highlight-unavailable.md`: a weak link, the same file. That item changes the use case's Frames section in `packages/viewer/src/shell/target_panel.tsx:139-150`, and options A, B, and D here change the evidence placements of the same file. Neither answer depends on the other.
 - **Recommendation:** B. It fixes both page placements with the smallest
   change. It keeps the stepper mounted, so keyboard focus survives in the

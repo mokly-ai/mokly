@@ -8,8 +8,8 @@
   the written rule says. Pull request #662 merged that branch as commit
   `09dffa72d`, which added this item.
 - **Location:**
-  - The rule: `AGENTS.md:190-193`, `packages/ui/README.md:589-592`,
-    `packages/frame/README.md:169`, `packages/model/README.md:97`, and
+  - The rule: `AGENTS.md:190-193`, `packages/ui/README.md:597-600`,
+    `packages/frame/README.md:169`, `packages/model/README.md:98`, and
     `packages/mokly/README.md`, which states no rule yet.
   - The lint: `eslint.config.js:20` and `:194-204`,
     `scripts/eslint/kebab-case-file-names.mjs`, and
@@ -42,14 +42,16 @@
     that the other packages keep snake_case. The `mokly/kebab-case-file-names`
     lint checks the rule only for `packages/ui`, at `eslint.config.js:196-204`.
     No lint checks the snake_case part.
-  - `packages/ui/README.md:589-592` repeats the kebab-case rule.
-    `packages/frame/README.md:169` and `packages/model/README.md:97` repeat
+  - `packages/ui/README.md:597-600` repeats the kebab-case rule.
+    `packages/frame/README.md:169` and `packages/model/README.md:98` repeat
     the snake_case rule, "as `AGENTS.md` says for every package except
     `@mokly/ui`". The other package READMEs state no file-name rule.
-  - At commit `deb0bcc13`, the merge of #667 on 2026-12-02,
-    `packages/mokly/src/sidecar` holds 143 module files. 122 of their names
-    have more than one word. 120 of these names use hyphens, and 2 use
-    snake_case: `heap_growth.ts` and `html_input.ts`. When commit
+  - On 2026-12-08, after the second merge of the smaller catalogue JSON
+    branch into the branch of #767 that day, `packages/mokly/src/sidecar` holds 250 module files. 229 of their names have more than one word. 227 of
+    these names use hyphens, and 2 use snake_case: `heap_growth.ts` and
+    `html_input.ts`. At commit `deb0bcc13`, the merge of #667 on 2026-12-02,
+    the folder held 143 module files, and 120 of its 122 names with more
+    than one word used hyphens. When commit
     `e4c6d2c85`, #243 on 2026-10-29, wrote the rule, 60 of the 80 sidecar
     modules already used hyphens, and none used underscores. On 2026-12-08
     the folder holds 250 module files. 229 of their names have more than one
@@ -83,7 +85,7 @@
     catches the next hyphenated name. Effort: Small.
   - **B.** Record kebab-case for `packages/mokly/src/sidecar` in `AGENTS.md`,
     and state the rule in `packages/mokly/README.md`, as
-    `packages/frame/README.md:169` and `packages/model/README.md:97` state
+    `packages/frame/README.md:169` and `packages/model/README.md:98` state
     theirs. Correct their words "every package except `@mokly/ui`". Rename
     `html_input.ts` to `html-input.ts`, with its 10 import lines: 5 in
     `packages/mokly/src/sidecar` and 5 under `tests/`. Rename `heap_growth.ts`
@@ -106,14 +108,18 @@
     `packages/frame`. The lint leaves out their generated type modules under
     `src/generated`, which take PascalCase names from the Rust types. It also
     leaves out the cloud packages, so the written rule still contradicts
-    them. Update the `AGENTS.md` lint sentence, as C does. At commit
-    `deb0bcc13`, 904 lines in 239 files name the hyphenated modules, and 78
-    of these files are other follow-up items. Effort: Medium. These commands
-    count the lines, the files, and the follow-up items at that commit,
-    without this item:
+    them. Update the `AGENTS.md` lint sentence, as C does. On 2026-12-08,
+    after that merge, 2357 lines in 480 files name the hyphenated modules, and
+    212 of these files are other follow-up items. At commit `deb0bcc13` the
+    counts were 904 lines, 239 files, and 78 follow-up items, so the work of
+    D grows with each new module. Effort: Medium. These commands count the
+    lines, the files, and the follow-up items at the commit in `rev`, without
+    this item. With `rev=HEAD` they count the head. On 2026-12-10, at the
+    head of the smaller catalogue JSON branch, they print 2446 lines, 495
+    files and 223 follow-up items:
 
     ```sh
-    rev=deb0bcc13
+    rev=HEAD
     names=$(git ls-tree --name-only "$rev" packages/mokly/src/sidecar/ | sed -n 's#.*/\(.*-.*\)\.ts$#\1#p' | paste -sd '|' -)
     pattern="(^|[^a-z0-9_-])($names)\.(ts|js)([^a-z0-9_-]|$)"
     skip=':!plans/follow-ups/sidecar-file-name-convention.md'
@@ -164,8 +170,8 @@
 - **Previous examples:**
   - `cb233fb50`, #408 on 2026-11-20, added `html_input.ts`, the first
     snake_case sidecar module, beside 95 hyphenated ones.
-  - From `e4c6d2c85` to `deb0bcc13`, the hyphenated sidecar modules grew from
-    60 to 120, against the written rule.
+  - From `e4c6d2c85` to 2026-12-08, the hyphenated sidecar modules grew from
+    60 to 227, against the written rule. They were 120 at `deb0bcc13`.
   - The branch of #662 first named its new module `heap-growth.ts`, and its
     review asked for `heap_growth.ts`.
 - **Related:**
@@ -182,8 +188,16 @@
   - [heap-growth-gains-missed-template.md](./heap-growth-gains-missed-template.md):
     the same code. Its **Location** names `heap_growth.ts`, which B, C, and E
     of this item rename.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): the same file. Its
+    options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md`, and option D here renames the
+    sidecar modules that the README names, so the change that lands second
+    updates the other's text. Neither item waits for the other.
+  - [viewer-readme-passes-300-lines.md](./viewer-readme-passes-300-lines.md):
+    the same file. Option E of this item adds a file-name sentence to
+    `packages/viewer/README.md`, which that item shortens below 300 lines.
+    The branch that lands second keeps the sentence and the length.
 - **Recommendation:** C. It makes the rule match the convention that 227 of
   the 229 names already use, and the lint catches the next mismatch.
-- **Action:** ask the user, because C changes a repository rule in force and
-  widens a lint, and the place of its rule waits for
-  `agent-rules-pass-their-length-target.md`.
+- **Action:** decide after merge, because C changes the file-name rule of
+  `AGENTS.md` and widens a lint, which only the user can approve.

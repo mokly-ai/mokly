@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from pull request #766 on the branch `calummoore/element-inspection-layers-model-m21-ekdl`: a problem outside the scope of round 2 of its review.
-- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:160-165` (`presentWorkspaceInspection`, with the hand-written test at line 162). `packages/viewer/src/shell/frame_instances.ts:158-166` (`validFrameUsage`) and lines 177-199 (`frameUsageState`, `readyFrameUsage`, and `readyFrameRanges`). `packages/viewer/src/shell/workspace_inspection_runtime.ts:101-122` (`inspectionAvailability`). `packages/viewer/src/shell/README.md:843-853`, which names `frameUsageState` as the one guard.
+- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:160-165` (`presentWorkspaceInspection`, with the hand-written test at line 162). `packages/viewer/src/shell/frame_instances.ts:158-166` (`validFrameUsage`) and lines 177-199 (`frameUsageState`, `readyFrameUsage`, and `readyFrameRanges`). `packages/viewer/src/shell/workspace_inspection_runtime.ts:101-122` (`inspectionAvailability`). `packages/viewer/src/shell/README.md:856-865`, which names `frameUsageState` as the one guard.
 - **Reason:** The hand-written test dates from 2026-09-21, before the guard existed, and the review that found it covered only the changes of its own branch.
 
 - **Source:** Review.

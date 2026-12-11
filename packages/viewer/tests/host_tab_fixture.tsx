@@ -10,22 +10,22 @@ import type { TestContext } from "node:test";
 import { act, render, within } from "@testing-library/react";
 
 import type { FrameAdapter, FrameEvent } from "@mokly/frame";
-import type { EntryDetailV4 } from "@mokly/model";
+import type { EntryDetailV5 } from "@mokly/model";
 
 import type { MoklyViewerProps, ViewerHostTab } from "../src/host/types.js";
 import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
-import { rawIndexFixture } from "./catalogue_v10_fixture.js";
+import { rawIndexFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
-import { richDetails } from "./reader_unknown_fixtures.js";
+import { RICH_INSTANCE, richDetails } from "./reader_unknown_fixtures.js";
 import { ORIGIN } from "./refresh_publication_fixtures.js";
 import { registerShellDocument } from "./refresh_shell_fixture.js";
 
 export const HOME = "product/browse/home";
 
 /** The instance of the home screen's ready usage. */
-export const ACTION_KEY = "a1".repeat(32);
+export const ACTION_KEY = RICH_INSTANCE;
 
 /** The host's Agent tab, whose content links to another catalogue entry. */
 export const agentTab: ViewerHostTab = {
@@ -87,8 +87,8 @@ export async function renderHostedViewer(
       addEventListener() {},
       removeEventListener() {},
     }));
-  const details = new Map<string, EntryDetailV4>(
-    richDetails().map((detail) => [detail.entry.path, detail]),
+  const details = new Map<string, EntryDetailV5>(
+    richDetails().map((detail) => [detail.path, detail]),
   );
   const { adapter, receivers } = recordingAdapter();
   const index = rawIndexFixture();

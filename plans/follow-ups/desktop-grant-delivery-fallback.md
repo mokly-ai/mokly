@@ -25,5 +25,6 @@
 - **Left out:** Claimed HTTPS links do not exist on Linux.
 - **Wider fix:** D. It recovers from every delivery failure, whatever the cause.
 - **Previous examples:** PR #42 chose a scheme link, not a device-code flow, for email sign-in.
+- **Related:** `plans/follow-ups/desktop-update-path-not-proven.md`: the same file, `packages/desktop/src/handoff.ts`, and the same cause. Its Linux walk signs an updated AppImage in through the handoff, so it integrates the AppImage into the desktop first, the recovery that the impact here names.
 - **Recommendation:** D. Every reader can then sign in, and the reader pastes only when the scheme fails. If a pasted code counts as typing a credential, keep A.
 - **Action:** Ask the user, because D adds a fallback at the sign-in boundary that no requirement covers.

@@ -1,10 +1,11 @@
 # Basic Mokly Consumer
 
 `examples/basic` is the repository's reference consumer. It is a synthetic
-catalogue for a small workspace product, and it holds the design mockups of
-Mokly's own Browse shell. Mokly reads it through
-[`mokly.config.json`](./mokly.config.json). It contains no application
-product code.
+catalogue for a small workspace product, and Mokly's product tests use its
+demo screens. Mokly reads it through [`mokly.config.json`](./mokly.config.json).
+It contains no application product code. The design mockups of Mokly's own
+Browse shell have their own folder, which the
+[design mockups README](../../docs/design/README.md) describes.
 
 ## What the example holds
 
@@ -15,12 +16,11 @@ product code.
 | Example screens      | `specs/catalogue.tsx`, `specs/example/**/*.mockup.ts` | `example/screens/*`, `example/getting-started`, `example/tour` |
 | Example components   | `src/components/action/`, `src/components/toolbar/`   | `example/components/action`, `example/components/toolbar`      |
 | Example documents    | `specs/example/*.md`                                  | `example`, `example/workspace-guide`                           |
-| Design catalogue     | `specs/design/`                                       | `design/**`                                                    |
 
 The Team area and the workspace components are HTML and YAML files that the
-Rust core composes without JavaScript. The example screens, the example
-components, and the design catalogue are React modules that render through
-the [render sidecar](../../docs/protocol/mokly-sidecar.md).
+Rust core composes without JavaScript. The example screens and the example
+components are React modules that render through the
+[render sidecar](../../docs/protocol/mokly-sidecar.md).
 `specs/example/README.md` is the Example folder's Overview. It links to the
 example's screens and documents.
 
@@ -136,11 +136,9 @@ core writes it in the document head. The collected styles come before the
 configured stylesheets, so `styles.css`, and `styles-dark.css` in dark views,
 colour the plain HTML around the components.
 
-The renderer also places each design library component in `LibraryHost`,
-which gives the standalone sample its frame. In a component's own document,
-the renderer gives its wrapper the width of its content. The wrapper also
-holds the margins of the component's root, so the document measures the
-component. Screens and design library samples keep the full width.
+In a component's own document, the renderer gives its wrapper the width of its
+content. The wrapper also holds the margins of the component's root, so the
+document measures the component. Screens keep the full width.
 
 The `moduleResolution` settings give the bundle the
 `react-native-web` alias, the `react-native` conditions and fields, the
@@ -148,100 +146,15 @@ The `moduleResolution` settings give the bundle the
 bundle reads Firna's `react-native` build and selects its `.web.*` files. A
 consumer that renders plain React DOM needs none of these settings.
 
-## The design catalogue
-
-`specs/design/` holds the approved mockups of Mokly's Browse shell and its
-Changes views. The product screens live in `packages/viewer/src/shell`.
-Design screens use the shared design components in `specs/design/library/`;
-see the [library README](./specs/design/library/README.md). Each shared
-component's own styles live in `design-library/`, and the shared, layout, and
-global design styles stay in the `design*.css` files. The configured rules
-link those styles by route, and `$componentStylesheets` marks where each
-document links the styles that its rendered components declare.
-
-Each design screen is one `defineScreen` definition per export, and each
-folder's `index.mockup.ts` re-exports the definitions from its helper
-modules. A design screen draws a separate artboard for each viewport:
-`artboards()` in `specs/design/parts/artboards.ts` selects the artboard from
-the render context's viewport. `artboardStates()` makes one screen whose
-variants show other states: a `state` prop names the state, and each variant
-sets it. The helper adapts design artboards, each a different tree; a product
-screen derives its states from real props instead.
-`specs/design/components/controls/parts/copy.ts` holds the settled copy of
-the controls in Inspect's Props section.
-
-`specs/design/canvas/` holds the Canvas viewer family: 58 screens and 97
-saved variants in fifteen folders, which the
-[Canvas inventory](../../docs/protocol/mokly-shell-canvas-inventory.md)
-lists. A screen opens as four frames on a dot-grid canvas, between the
-floating catalogue and the right panel, whose tabs Browse, Inspect, and
-Changes set what a click on a frame does: Browse shows the entry, and Inspect
-shows the Layers tree above the selection's details. The `browse/` folder
-draws what Browse alone shows, and the `layers/` folder the states of the
-Layers tree. A use case opens as one
-row of step frames, and a removed entry as the frames of its previous
-version. Each
-mobile view draws the compact layout: one frame and the dock. Only the
-startup views of `specs/design/canvas/loading/` draw no chrome, because the
-shell draws none before the catalogue arrives. The family's shared scaffolds,
-instance records
-and destinations live in `specs/design/canvas/parts/`, and each folder keeps
-the parts of its own states in its own `parts/` directory. The family's
-twelve shared parts, the `canvas` and `panels` groups of
-`specs/design/library/` and the inspector's Frames filter and box model,
-implement their own markup, because `@mokly/ui` does not provide them yet; the
-`canvas` group's pointer pictures the reader's input, which the viewer never
-draws. The inspector's Layers tree renders the package tree.
-The [Canvas viewer parts](./specs/design/library/canvas-parts.md) page
-describes them. `specs/design/parts/canvas_palette.ts` maps the Canvas
-palette of `@mokly/ui`, imported by repository path, to the custom properties
-of a Canvas root. The `design/canvas/**` route of the configuration links the
-Canvas sheets, and `design.css` imports Geist from `design-fonts/` on every
-design route. The
-[design library stylesheets README](./design-library/README.md) gives their
-order.
-
-`tests/design_catalogue.test.ts` serves this configuration once with
-`--no-watch` and the unresolved base `refs/mokly/browser-suite-no-base`, so
-Changes stays unavailable. It checks the design catalogue against the
-link and adoption rules of the design contracts below.
-`tests/fixtures/design/` holds the frozen
-screen inventory with the screens that only the catalogue tree reaches, the
-family parts of the adoption table, and the link expectations. The test also
-checks the shared components each design screen records, the stylesheets each
-view links, and every link's destination and focus behaviour. A new design
-screen updates the inventory. A family part that most screens show lists the
-screens without it, so a new screen without that part joins its `except` set.
-A part that only some screens show, such as an empty state or the tag picker,
-lists those screens in its `only` set, so the test checks a new screen with
-that part only after it joins the set.
-
-The [shell design](../../docs/protocol/mokly-shell-design.md),
-[canvas stage](../../docs/protocol/mokly-shell-canvas-stage.md),
-[canvas frames](../../docs/protocol/mokly-shell-device-chrome.md),
-[design inventory](../../docs/protocol/mokly-shell-design-inventory.md),
-[Canvas inventory](../../docs/protocol/mokly-shell-canvas-inventory.md),
-[depicted catalogue](../../docs/protocol/mokly-shell-design-catalogue.md),
-[design links](../../docs/protocol/mokly-design-links.md),
-[design components](../../docs/protocol/mokly-design-components.md),
-[component library](../../docs/protocol/mokly-design-component-library.md),
-[Canvas library parts](../../docs/protocol/mokly-design-component-library-canvas.md),
-[component design](../../docs/protocol/mokly-component-design.md),
-[inspector design](../../docs/protocol/mokly-component-inspector-design.md),
-[comparison panes](../../docs/protocol/mokly-comparison-panes.md),
-[palette](../../docs/protocol/mokly-viewer-palette.md), and
-[appearance](../../docs/protocol/mokly-viewer-appearance.md) contracts own
-the details of these designs.
-
 ## Configuration
 
 [`mokly.config.json`](./mokly.config.json) follows the
 [configuration contract](../../docs/protocol/mokly-configuration.md). Its
 paths resolve from the file:
 
-- `roots` reads `specs`, and reads `src/components` under the
-  `example/components` prefix, so component mockups stay beside the
-  component code.
+- `roots` reads `specs/example` under the `example` prefix and reads
+  `src/components` under the `example/components` prefix. Component mockups
+  stay beside the component code.
 - `colorSchemes` renders every screen and component in light and dark, unless
   an entry declares fewer schemes.
 - `renderer`, `postcss`, and `moduleResolution` configure the React render and
@@ -284,9 +197,7 @@ writes `mokly-static/` at the repository root. No command writes into the
 example. Never commit an output directory. Serve and `build` compare the
 working tree with the merge base of `HEAD` and `origin/main`; `--base` names
 another ref, and `build --no-changes` skips the comparison. The
-[static build contract](../../docs/protocol/mokly-export.md) owns the output,
-and the [preview deployments](../../docs/protocol/npm-preview-deployments.md)
-publish this example for `main` and for pull requests.
+[static build contract](../../docs/protocol/mokly-export.md) owns the output.
 
 To check the packed packages against this example:
 
@@ -296,13 +207,11 @@ npm run package:smoke
 
 It packs the UI, model, and frame packages, the viewer, the CLI, and the host's
 native package and installs them into a copy of this example outside the
-repository. The copy also holds the UI and model package sources that the
-design mockups import by repository path.
-It starts the installed `mokly serve` in a directory below `mokly.config.json`
-and opens a React, a design, and an HTML screen and a Markdown document in
-headless Chrome. It builds the copy with `--strict` and opens the same entries
-in the built site. Last, it builds the copy again through `npx` with an empty
-npm cache and no Mokly package in the copy. The
+repository. It starts the installed `mokly serve` in a directory below
+`mokly.config.json` and opens one screen of each authoring kind and a Markdown
+document in headless Chrome. It builds the copy with `--strict` and opens the
+same entries in the built site. Last, it builds the copy again through `npx`
+with an empty npm cache and no Mokly package in the copy. The
 [developer test commands](../../docs/protocol/developer-test-commands.md#packed-consumer-smoke)
 own its rules.
 
@@ -313,11 +222,11 @@ and use case, the Markdown documents, and the `_folder.json` records without
 JavaScript. It also rewrites links and bundles stylesheets.
 
 The sidecar runs the JavaScript: every `*.mockup.ts` and `*.mockup.tsx` entry
-module, which includes the React example, the React components, the
-`getting-started` page, the `tour` use case, and the design catalogue; the
-renderer module; and the PostCSS module. The configuration names a PostCSS
-module, so every local stylesheet, the Team area's stylesheets included,
-passes through the sidecar's `processCss` call before the core bundles it.
+module, the renderer module, and the PostCSS module. The entry modules include
+the React example, the React components, the `getting-started` page, and the
+`tour` use case. The configuration names a PostCSS module, so every local
+stylesheet, the Team area's stylesheets included, passes through the sidecar's
+`processCss` call before the core bundles it.
 Serve and `build` of this example therefore always start the sidecar. A
 catalogue of HTML files without a `postcss` module starts none.
 

@@ -26,6 +26,7 @@
 - **Wider fix:** A. It ties the log line to the task that commits.
 - **Previous examples:** The renewal test in `finalization_renewal_tests.rs:25` proves that the attempt waits for finalization after lease loss.
 - **Related:**
+  - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md): a shared helper. Its option D exports the tracing part of `WorkerContext` from `crates/mokly-graph/src/worker_context.rs`, which carries the span and the dispatcher across a thread hop. Option A here can use that export, because the cloud may depend on the Mokly crates. Neither waits for the other.
   - `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same build claim loop in `crates/mkc-api/src/build_runtime.rs`, with a different cause and fix. Neither item waits for the other.
   - [transaction-callbacks-keep-outer-state.md](./transaction-callbacks-keep-outer-state.md): the same review found both. Both fixes change how the finalization warning, the `settled` value, reaches the log.
   - [build-shutdown-loses-stop-work-at-exit.md](./build-shutdown-loses-stop-work-at-exit.md): the same hand-off deadline can abort both kinds of work. Its option D tracks stop work past that deadline.

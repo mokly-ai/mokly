@@ -1,0 +1,63 @@
+# Refresh restarts fetch the same files again
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the wider fix C of review finding 106, split off, with the two problems outside the scope that the check of finding 106 found. The item letters are the letters of finding 106.
+- **Location:** `packages/viewer/src/shell/data_loading.ts:122-189`, `packages/viewer/src/shell/data_detail_loader.ts:84-91` and `:119-145`, `packages/viewer/src/shell/data_requests.ts:27-67`, and `packages/viewer/tests/data_loading.test.ts:155-199`.
+- **Reason:** The repeats that remain are older than the family files, and option C changes the restart of the refresh, which needs its own tests.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **Serve refresh:** the load of a newer Serve publication. The viewer fetches the new index, then the detail files of the route on screen, and adopts them in one store commit.
+  - **Route files:** the detail files that one route needs. A current entry needs the family file of its parent. A use case also needs the family file of each step screen.
+  - **Family file:** one detail file that holds a parent entry and all its variants, at `mokly-viewer/entries/{parent path}.json`.
+  - **Restart:** the step of a Serve refresh that starts its fetches again when the route changed while they ran.
+  - **Fence:** the check of a fetched detail file against the index, `fenceDetail` at `packages/viewer/src/catalogue/detail_fences.ts:50-84`. A family file must match the `revision`, then the `detailId`, then the catalogue identity.
+- **Background:**
+  - `loadRefresh` at `packages/viewer/src/shell/data_loading.ts:122-189` runs each Serve refresh. It fetches the index at line 132. Then it reads the route and fetches all its route files at lines 137-143.
+  - After the fetches, it reads the route again at line 146. When the new route needs other files, it restarts from line 132, up to four times, at lines 147-158. A restart fetches the index and every route file again.
+  - `routeDetailRequests` at `packages/viewer/src/shell/data_requests.ts:27-56` lists the route files. `sameDetailKeys` at lines 59-67 compares the ordered file keys of two routes.
+  - `docs/protocol/mokly-shell-delivery.md:154-162` requires the refresh to adopt the index and the route files in one store commit, with one `revision` at or above the id of the publication message.
+  - On 2026-11-22, the user kept the serial order of a refresh: the index first, then the route files. A parallel request saves about 4 ms, and it costs one more index fetch when a newer publication lands between the two requests. `plans/follow-ups/viewer-refresh-next-cut.md` records that decision.
+  - The navigation loader, `DetailLoader.request` at `packages/viewer/src/shell/data_detail_loader.ts:64-146`, fetches each route file that the shell does not hold, at lines 84-91 and 119-145. It does not know of a running refresh. On a revision mismatch, it fetches the index once, at `data_loading.ts:89-97`.
+  - So when the reader opens a family that the shell does not hold during a refresh, the navigation loader and the restarted refresh both fetch its file, and both can fetch the index. That repeat comes from two loaders, not from what a restart keeps. The root question of this item does not cover it, and only D removes it.
+  - Before the change to one file for each family, each screen variant had its own file. A move from a screen to its variant then needed other files, so the restart was needed.
+  - The change to one file for each family made a parent and its variants share one file. On 2026-12-02, a review fix applied options A and B below. Since then, a move inside one family does not restart the refresh.
+  - The restart test at `packages/viewer/tests/data_loading.test.ts:155-177` asserts two index fetches when the route moves to an entry with another file. The test at lines 179-199 asserts one index fetch and one family fetch when the route moves inside one family.
+  - Conductive is the large mockup catalogue of the external repository `Firna-AI/conductive`, not of this repository. On 2026-11-30, a script re-encoded the index of its build with release 0.21.0 into the smaller catalogue shape, then called index version 10. That index had about 1.33 MB, or 0.09 MB with gzip, and it parsed in about 3.1 ms in Node 24. This change became index version 11 on 2026-12-02. No build of index version 11 has measured these figures yet.
+  - One Serve edit gives about five publications. A traced edit on 2026-11-22 made five index requests.
+- **Problem:** A restarted refresh fetches the index again, although a route change keeps the revision. It also fetches again each file that its first pass fetched and the new route still needs, such as the family file of a step screen when the reader moves from a use case to that screen. The test at `packages/viewer/tests/data_loading.test.ts:155-177` asserts the second index fetch.
+- **Impact if no action:** A navigation during a Serve refresh repeats the fetch and the parse of the index and of shared family files. The update of the page waits for the repeated fetches.
+- **Root question:** When the reader moves to another route while a Serve refresh loads, how does the refresh adopt the new route's files in one commit without fetching again what it already fetched at the same revision?
+- **Options:**
+  - **A.** Applied on 2026-12-02. A test counts the requests while the route moves inside one family, in the test `a refresh reads one index and one family while the route moves to a family member`, at `packages/viewer/tests/data_loading.test.ts:179-199`. Effort: Small.
+  - **B.** Applied on 2026-12-02. Navigation and the refresh share `sameDetailKeys`. The refresh restarts only when the new route needs other files, at `packages/viewer/src/shell/data_loading.ts:146-158`. Effort: Small.
+  - **C.** Keep each response that the new route still needs at the same revision. On a restart, keep the index of the first pass and each fetched file whose key the new route also requests. Fetch only the missing files. Then fence and adopt all files in one commit, as today. A newer publication still starts a new refresh. Cost: more fence tests for the kept files. The restart test at `packages/viewer/tests/data_loading.test.ts:155-177` changes its index count from 2 to 1. The double fetch of the two loaders stays. Effort: Medium.
+  - **D.** C, and fetch each detail file through one request map that the navigation loader and the refresh share. Effort: Large.
+    - A request for a path that the map holds joins the response in flight or settled. The map drops its responses when a newer publication message arrives.
+    - A restarted refresh then also takes the file that the navigation loader fetched, so no detail file is fetched twice at one revision. The navigation loader still fetches the index on a revision mismatch.
+    - Cost: a fetch must go on while any loader still wants it, so the abort rules of both loaders change.
+    - A retry and a reload must bypass the settled responses of the map. A reload discards the held files to load them again, at `packages/viewer/src/shell/data_controller.ts:153-164`, and a retry loads a failed file again, at lines 148-150.
+    - `packages/viewer/src/shell/data_controller.ts` has 300 lines, the cap for a changed TypeScript file, so the map needs its own module.
+- **Left out:**
+  - Change nothing more. It fails the goal, because a restart still repeats the index and the shared files.
+  - Adopt the files of the first route, and let navigation fetch the rest. It breaks the one-commit rule. Today `withIndex` drops the held files of the new route at the older revision, so that route shows the loading state.
+  - Keep only the first index, and fetch the route files again. It fails the goal, because the shared files still repeat. C includes the kept index.
+  - A conditional request with an entity tag. C is better on every point, because C sends no request. The tag also breaks the rule of ordinary GET without custom headers at `docs/protocol/mokly-shell-fences.md:63`, and the `Cache-Control: no-store` rule of Serve at line 72.
+  - Hold navigation until the refresh commits. It breaks the rule that in-shell navigation commits the route at once, at `docs/protocol/mokly-shell-fences.md:15-17`.
+  - Skip the request of a family whose `detailId` did not change. Alone it fails the goal, because a family that the publication changed still repeats. [serve-refresh-refetches-unchanged-families.md](./serve-refresh-refetches-unchanged-families.md) holds that choice.
+  - Tell the refresh of each navigation at once. It changes only when a new fetch starts, not whether a file repeats.
+  - A change in Serve. Serve answers each index or detail GET with no render or Git command, at `docs/protocol/mokly-shell-delivery.md:142`. The repeats come from the viewer.
+- **Wider fix:** C, for the class of a refresh that fetches again what it already fetched at the same revision. B needs two routes with exactly the same files. C keeps each response that the new route still needs, also when two routes share only some files, or when the repeated file is the index. D adds the shared map, which also removes the double fetch of the two loaders, a repeat outside this class.
+- **Previous examples:** None found.
+- **Related:**
+  - [serve-refresh-refetches-unchanged-families.md](./serve-refresh-refetches-unchanged-families.md): the same function, `loadRefresh` in `packages/viewer/src/shell/data_loading.ts`. Its options B and C change which files a refresh requests, and this item changes what a restart fetches again. The options do not conflict. Under C here, its filter of unchanged families joins the filter of missing files. The change that lands second adapts.
+  - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same function. It weighs the remaining viewer work of each Serve refresh, and its option B holds refreshes while frames load. That changes when a refresh runs, not what a restart fetches. The options do not conflict.
+  - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md): the same code, `DetailLoader.request` in `packages/viewer/src/shell/data_detail_loader.ts:64-146`. Its option A changes when that loader checks the deployment, and D here changes the fetch and abort rules of the same loader. The options do not conflict, because a Serve viewer makes no deployment check. The change that lands second adapts.
+  - [kept-file-rule-misstated.md](./kept-file-rule-misstated.md): the same code, `withIndex` at `packages/viewer/src/shell/data_commit.ts:106-143`. Its options B and D change which held files `withIndex` keeps. The **Left out** line here that adopts the files of the first route rests on today's rule. The options do not conflict, and neither waits for the other.
+  - [route-failure-drops-decoder-message.md](./route-failure-drops-decoder-message.md): the same code. Its option B gives the failed outcome of `loadRefresh` and of the detail loader a cause, and it passes that cause to the `warn` channel of the data controller. The branch that lands second adapts. Neither item waits for the other.
+  - [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md): a weak link, the same code. It changes the deployment check of `DetailLoader.request` in `packages/viewer/src/shell/data_detail_loader.ts`, and D here changes the fetch and abort rules of the same loader. The options do not conflict. The change that lands second adapts.
+  - [strictmode-detail-source-replay.md](./strictmode-detail-source-replay.md): a weak link, a shared fix. Its option C lets the data controller start each first-load detail request once and share its result, and D here lets both loaders share one request map. Both change when a detail fetch is aborted. The change that lands second adapts.
+- **Recommendation:** C. It removes the repeated index and shared files of a restart at Medium effort, and it keeps the separate loaders. D best protects the codebase, because it also removes the double fetch of the two loaders, but it changes the abort rules of both loaders at Large effort.
+- **Action:** fix after merge, apply C, because the repeats are older than the family files and C changes the restart of the refresh, which a separate branch can test alone.

@@ -80,24 +80,28 @@ test("desktop: the example's React action renders live edits and lists its Usage
 });
 
 /**
- * Expect each frame of the top bar component to render its desktop view in
+ * Expect each frame of the Action component to render its desktop view in
  * the frame's own scheme, whatever the Appearance: the canvas and the
  * compact layout show a component's desktop views, Light beside Dark.
  */
 async function expectComponentViews(page: Page): Promise<void> {
-  await page.goto("/view/design/library/chrome/top-bar/?viewport=both");
-  const own = '[data-workspace-variant="design/library/chrome/top-bar"]';
+  await page.goto("/view/example/components/action/?viewport=both");
+  const own = '[data-workspace-variant="example/components/action"]';
   for (const scheme of ["light", "dark"] as const)
     await expect(
       page.locator(`${canvasFrame("desktop", scheme)}${own}`),
     ).toBeVisible();
   const light = page.frameLocator(`${canvasFrame("desktop")}${own}`);
   const dark = page.frameLocator(`${canvasFrame("desktop", "dark")}${own}`);
-  // The top bar reads the viewport and scheme from its render context.
+  // The renderer marks the viewport and scheme that each frame uses.
   for (const frame of [light, dark]) {
-    await expect(frame.locator(".mbk-name")).toHaveText("mokly.");
-    // The bar draws no menu, as the shell's bar does.
-    await expect(frame.locator("[data-mokly-menu]")).toHaveCount(0);
+    await expect(
+      frame.getByRole("button", { name: "Continue", exact: true }),
+    ).toHaveText("Continue");
+    await expect(frame.locator("[data-example-renderer]")).toHaveAttribute(
+      "data-example-renderer",
+      "desktop",
+    );
   }
   await expect(dark.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect(light.locator("html")).not.toHaveCSS("color-scheme", "dark");

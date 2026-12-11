@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  COMPONENT_STYLE_COPY,
-  SCREEN_STYLE_COPY,
-} from "../examples/basic/specs/design/parts/stylesheet_evidence.js";
 import type { RuleEvidence } from "../packages/model/dist/index.js";
 import { entryWording } from "../packages/viewer/dist/shell/entry_wording.js";
 
@@ -41,17 +37,22 @@ const outsideRules = [
 ];
 const componentRules = [rule(".action", action)];
 
-test("a screen's changed file holds its outside sentence and styles, as the mockup does", () => {
+test("a screen's changed file holds its outside sentence and styles", () => {
   const data = screenWorkspace([evidence("mobile", "light", outsideRules)]);
   const markup = render(data);
   assert.ok(
     markup.includes(
-      `<p class="mbk-reset">${SCREEN_STYLE_COPY.files}</p>` +
+      `<p class="mbk-reset">Changes to these files may affect this screen:</p>` +
         changedFileList(
           evidenceCard(RULES, {
             open: true,
             count: 1,
-            outcomes: [[SCREEN_STYLE_COPY.outside, [".heading"]]],
+            outcomes: [
+              [
+                "These changed styles also apply outside the changed components on this screen:",
+                [".heading"],
+              ],
+            ],
           }),
         ),
     ),
@@ -62,17 +63,19 @@ test("a screen's changed file holds its outside sentence and styles, as the mock
   assert.doesNotMatch(markup, /selector:/);
 });
 
-test("a component's own page keeps the mockup's matched-component sentence", () => {
+test("a component's own page keeps its matched-component sentence", () => {
   const data = componentWorkspace("Changed", componentRules);
   const markup = render(data, "action/default");
   assert.ok(
     markup.includes(
-      `<p class="mbk-reset">${COMPONENT_STYLE_COPY.files}</p>` +
+      `<p class="mbk-reset">Changes to these files may affect this component:</p>` +
         changedFileList(
           evidenceCard(RULES, {
             open: true,
             count: 1,
-            outcomes: [[COMPONENT_STYLE_COPY.matched, [".action"]]],
+            outcomes: [
+              ["Changed styles that apply to this component:", [".action"]],
+            ],
           }),
         ),
     ),
@@ -100,7 +103,12 @@ test("paths and selectors render as text, including generated bundle paths", () 
       evidenceCard(bundle, {
         open: true,
         count: 1,
-        outcomes: [[SCREEN_STYLE_COPY.matched, ['[aria-label="<tip>"]']]],
+        outcomes: [
+          [
+            "Changed styles that apply to this screen:",
+            ['[aria-label="<tip>"]'],
+          ],
+        ],
       }),
     ),
     markup,
@@ -118,12 +126,22 @@ test("classification and a loaded comparison merge into one file and one paragra
       evidenceCard(RULES, {
         open: true,
         count: 1,
-        outcomes: [[SCREEN_STYLE_COPY.outside, [".heading"]]],
+        outcomes: [
+          [
+            "These changed styles also apply outside the changed components on this screen:",
+            [".heading"],
+          ],
+        ],
       }),
     ),
     markup,
   );
-  assert.equal(markup.split(SCREEN_STYLE_COPY.outside).length - 1, 1);
+  assert.equal(
+    markup.split(
+      "These changed styles also apply outside the changed components on this screen:",
+    ).length - 1,
+    1,
+  );
   assert.deepEqual(evidenceSelectorTexts(markup), [".heading"]);
 });
 
@@ -141,8 +159,14 @@ test("Details read the same facts whatever viewport or scheme is shown", () => {
         open: true,
         count: 2,
         outcomes: [
-          [SCREEN_STYLE_COPY.outside, [".heading"]],
-          [SCREEN_STYLE_COPY.unresolved, [".tone"]],
+          [
+            "These changed styles also apply outside the changed components on this screen:",
+            [".heading"],
+          ],
+          [
+            "This change can apply anywhere on the screen, so the screen stays in Changes:",
+            [".tone"],
+          ],
         ],
       }),
     ),
@@ -170,21 +194,21 @@ test("a consuming component shows its live view evidence before any comparison l
   );
   assert.ok(
     markup.endsWith(
-      `<p class="mbk-reset">${COMPONENT_STYLE_COPY.sharedImpact}</p></section>`,
+      `<p class="mbk-reset">Changed components that this variant uses affect its preview.</p></section>`,
     ),
     markup,
   );
   assert.doesNotMatch(markup, /No changes to this variant\./);
 });
 
-test("the shared-component pane headings follow the design copy", () => {
+test("the shared-component pane headings use the settled wording", () => {
   assert.equal(
     entryWording("screen").componentsChanged,
-    SCREEN_STYLE_COPY.componentsChanged,
+    "Components this screen uses changed",
   );
   assert.equal(
     entryWording("component").componentsChanged,
-    COMPONENT_STYLE_COPY.componentsChanged,
+    "Components this variant uses changed",
   );
 });
 

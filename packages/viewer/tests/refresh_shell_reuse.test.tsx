@@ -3,14 +3,15 @@ import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
-import type { EntryDetailV4 } from "@mokly/model";
+import type { FamilyDetailFile } from "@mokly/model";
 
-import { detailFixture } from "./catalogue_v10_fixture.js";
+import { detailFileFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
-import { richDetails } from "./reader_unknown_fixtures.js";
+import { RICH_INSTANCE, richDetails } from "./reader_unknown_fixtures.js";
 import {
   changeHomeUsage,
   DOCUMENT_KEY,
+  DOCUMENT_DETAIL_ID,
   HOME,
   homeDetail,
   homeScreen,
@@ -94,7 +95,7 @@ test("a publication updates only changed usage and remounts only a changed docum
     }),
     homeDetail(2, (detail) => {
       detail.detailId = EVIDENCE_DETAIL_ID;
-      detail.views[0]!.state = "unchanged";
+      detail.entries[0]!.views[0]!.state = "unchanged";
     }),
   );
   observed.push(effects());
@@ -108,10 +109,13 @@ test("a publication updates only changed usage and remounts only a changed docum
   await shell.publish(
     publication(4, (index) => {
       const screen = homeScreen(index);
-      screen.detailId = USAGE_DETAIL_ID;
-      screen.views[1]!.documentKey = DOCUMENT_KEY;
+      screen.detailId = DOCUMENT_DETAIL_ID;
     }),
-    homeDetail(4, changeHomeUsage),
+    homeDetail(4, (detail) => {
+      changeHomeUsage(detail);
+      detail.detailId = DOCUMENT_DETAIL_ID;
+      detail.entries[0]!.views[1]!.documentKey = DOCUMENT_KEY;
+    }),
   );
   observed.push(effects());
 
@@ -131,13 +135,13 @@ test("a publication updates only changed usage and remounts only a changed docum
 
 test("equal usage keeps an active highlight and selected instance during a publication", async (t) => {
   registerShellDocument(t);
-  const detail = richDetails().find(({ entry }) => entry.path === HOME)!;
+  const detail = richDetails().find(({ path }) => path === HOME)!;
   detail.detailId = USAGE_DETAIL_ID;
   const indexAt = (revision: number) =>
     publication(revision, (index) => {
       homeScreen(index).detailId = detail.detailId;
     });
-  const key = "a1".repeat(32);
+  const key = RICH_INSTANCE;
   const shell = await renderPublicationShell(
     indexAt(0),
     [[{ path: HOME }, detail]],
@@ -200,12 +204,11 @@ const VARIANT = "components/action/default";
 const PARENT = "components/action";
 
 function componentPair(
-  path: string,
   revision: number,
-  edit?: (detail: EntryDetailV4) => void,
+  edit?: (detail: FamilyDetailFile) => void,
 ): DetailPair {
-  const request = { path };
-  const detail = detailFixture(request);
+  const request = { path: PARENT };
+  const detail = detailFileFixture(request);
   detail.revision = revision;
   edit?.(detail);
   return [request, detail];
@@ -217,8 +220,7 @@ function componentPair(
 test("a component route updates a frame only when its usage value changes", async (t) => {
   registerShellDocument(t, `/view/${VARIANT}/`);
   const shell = await renderPublicationShell(publication(0), [
-    componentPair(VARIANT, 0),
-    componentPair(PARENT, 0),
+    componentPair(0),
   ]);
   const effects = () =>
     Object.fromEntries(
@@ -237,11 +239,7 @@ test("a component route updates a frame only when its usage value changes", asyn
     [VARIANT]: unchanged,
   });
 
-  await shell.publish(
-    publication(1),
-    componentPair(VARIANT, 1),
-    componentPair(PARENT, 1),
-  );
+  await shell.publish(publication(1), componentPair(1));
   assert.equal(shell.mounts.length, 2);
   assert.deepStrictEqual(effects(), {
     [PARENT]: unchanged,
@@ -250,16 +248,17 @@ test("a component route updates a frame only when its usage value changes", asyn
 
   await shell.publish(
     publication(2, (index) => {
-      index.components.find(({ path }) => path === VARIANT)!.detailId =
-        USAGE_DETAIL_ID;
+      const component = index.components.find(({ path }) => path === PARENT);
+      assert.ok(component && "detailId" in component);
+      component.detailId = USAGE_DETAIL_ID;
     }),
-    componentPair(VARIANT, 2, (detail) => {
+    componentPair(2, (detail) => {
       detail.detailId = USAGE_DETAIL_ID;
-      const desktop = detail.views.find((view) => view.viewport === "desktop");
+      const member = detail.entries.find(({ path }) => path === VARIANT)!;
+      const desktop = member.views.find((view) => view.viewport === "desktop");
       assert.ok(desktop);
       desktop.usage = { status: "pending" };
     }),
-    componentPair(PARENT, 2),
   );
   assert.equal(shell.mounts.length, 2);
   assert.deepStrictEqual(effects(), {

@@ -1,0 +1,38 @@
+# Phone sheet can cover the stage's state
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from the branch `calummoore/json-optimisation-plan-4bg8`, the options check of its decision 11, "Removed entries show Retry and Try again".
+- **Location:** `packages/ui/src/shell-layout/shell-layout.css:110-115` and `:126-131`, `packages/ui/src/empty-state/empty-state.css:3-13`, `packages/ui/src/canvas-state/canvas-state.css:12-26`, `packages/ui/src/floating-panel/floating-panel.css:107-136` and `docs/design/design-canvas-loading.css:5-21`.
+- **Reason:** The mismatch came with #488, and the branch that found it changes no shipped layout.
+
+- **Source:** Implementation.
+- **Category:** Product bug.
+- **Terms:**
+  - **Phone sheet:** below a width of 56.25rem, the right panel of the viewer is a bottom sheet over the canvas. It shows only while it is open, at 64% of the height of the main region, `.mbk-main`, or 88% when expanded.
+  - **Stage state:** the loading or failed state that the stage shows in place of the frames. `StageLoading` and `StageFailure` in `packages/ui/src/preview-state/preview-state.tsx:13-43` draw "Loading preview…" and "This screen could not be shown" as an `.mbk-empty` block. `CanvasState` wraps the states of a removed entry and of a comparison.
+  - **Design mockups:** the mockups of Mokly's own viewer, under `docs/design/specs`. They are part of the spec, beside the protocol pages under `docs/protocol`.
+- **Background:**
+  - Two rules place a stage state, and both read the canvas insets. `packages/ui/src/shell-layout/shell-layout.css:110-115` gives an `.mbk-empty` block, which `packages/ui/src/empty-state/empty-state.css:3-13` centres, the insets as margins. `packages/ui/src/canvas-state/canvas-state.css:12-26` centres a `CanvasState` between the insets.
+  - On a phone, `shell-layout.css:126-131` sets the top inset to 52px and the bottom inset to 76px. No shipped rule changes an inset while the sheet is open.
+  - `packages/ui/src/floating-panel/floating-panel.css:107-136` draws the open sheet, opaque and above the canvas, from the bottom of the main region. At 390 by 844 pixels, the main region is 796px high under the 48px top bar. The middle of the stage is at about 386px, and the open sheet starts at about 287px.
+  - The design mockups put the card at the top of the visible strip, 60px down, with `align-items: flex-start` and `padding-top: 60px` in `docs/design/design-canvas-loading.css:17-20`. The comment at `:9-10` says: "Under an open panel sheet, it stands where a frame would start, so it shows above the sheet." At `HEAD`, `docs/design/specs/canvas/components/usage.tsx:48` states this placement.
+  - `docs/protocol/mokly-shell-device-chrome.md:115-119` says that a strip of the canvas stays visible above the expanded sheet. No protocol page says where a stage state stands under an open sheet.
+- **Problem:** In the shipped shell, the open sheet covers the whole card of a stage state, so a reader with the sheet open sees neither the loading nor the failed card. The geometry above comes from the CSS. Nobody checked it in a browser yet.
+- **Screenshot:** None, because nobody ran a browser.
+- **Impact if no action:** On a phone, a reader with the sheet open may not see that the stage loads or failed, and the mockups show a layout that the shell does not draw.
+- **Root question:** Where does the stage's state stand on a phone while the panel sheet is open?
+- **Options:**
+  - **A.** The shell follows the mockups. While the sheet is open, both rules put the state at the top of the visible strip, 60px down, as `design-canvas-loading.css:17-20` does. Move only the state, not the bottom inset, because the box that Fit measures uses the same inset, in `packages/ui/src/canvas-stage/canvas-stage.css:28-40` and `:73-76`, and `useStage` at `packages/ui/src/canvas-stage/use-canvas-view.ts:120-145` refits when that box changes, through its `ResizeObserver` at `:140-141`. To know that the sheet is open, the rules read the marker `data-sheet-open`, which `packages/ui/src/floating-panel/floating-panel.tsx:131` sets on the panel and `floating-panel.css:128` reads, for example with `.mbk-main:has(.mbk-float[data-floating-panel][data-sheet-open])`, as `shell-layout.css:104` reads the right panel. The expanded sheet leaves a strip of about 96px, too small for a card, so the expanded sheet still covers it. Check it in a browser at 390 by 844 pixels with the sheet closed, open and expanded, and extend `tests/browser/canvas_compact.spec.ts`. Effort: Medium.
+  - **B.** The mockups follow the shell. Redraw the phone mockups that show the card above an open sheet with the card under it, and say that Props and Usage show their own waiting and failed lines in the sheet. Find the mockups by the code that draws the placement, not by a comment. The rule at `docs/design/design-canvas-loading.css:17-20` moves the element with `data-cv-state` to the top of the canvas while a sheet is open, and `StageState` draws that element at `docs/design/specs/canvas/loading/parts/stage_state.tsx:79`. Search for the files that import it with `grep -rln 'stage_state.js' docs/design/specs`, and follow each part to the phone artboards that open a sheet over the state. On 2026-12-08 that search gives seven files, which lead to six mockups: `canvas/stage/document.tsx`, `canvas/outcomes/parts/removed_pending.tsx`, through `removed_stage.tsx` and `PendingArtboard`, `canvas/flows/parts/pending.tsx`, `canvas/loading/entry.tsx`, `canvas/components/usage.tsx` and `canvas/props/loading.tsx`. The stage of `canvas/props/loading.tsx`, `canvas/props/parts/stage.tsx:81-86`, draws `DetailsStage` under `sheet="panel"` at `:59`. The seventh file, `canvas/loading/missing.tsx`, opens no sheet. Also change the comment at `docs/design/design-canvas-loading.css:9-10`, which says "so it shows above the sheet". The reader with the sheet open then sees no stage state. Effort: Small.
+- **Left out:**
+  - Close the sheet when the stage shows a state. It hides the panel that the reader opened.
+  - Keep the bottom inset equal to the sheet's height. It refits the frames at each open, expand and close of the sheet.
+- **Wider fix:** A. Both placement rules then follow the open sheet, so no state stands under the sheet at its compact height, also a new one. The expanded sheet still covers the state, because the strip that it leaves, about 96px, is too small for a card.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/canvas-redesign-real-device-check.md`: the same cause, #488. Its task checks the compact layout's dock and bottom sheets on real phones, which can confirm this problem.
+  - `plans/follow-ups/ui-state-mockup-coverage.md`: it covers the mockups of the same shipped states.
+  - [routed-stage-state-has-no-card.md](./routed-stage-state-has-no-card.md): the same stage states and the same mockup CSS. It decides whether the routed stage's state stands in a card, as the mockups draw it, and this item decides where the state stands under an open sheet. With option A of that item, only the `CanvasState` rule places the routed stage's state, so A here then has one rule less to change. Neither item waits for the other, but one branch can apply both answers.
+- **Recommendation:** A. The sheet leaves a strip of the canvas visible on purpose, as the device chrome page says, and the card fits in it while the sheet has its compact height.
+- **Action:** decide after merge, because A decides that the mockup side of a mismatch between the mockups and the shell is right, and only the user decides that.

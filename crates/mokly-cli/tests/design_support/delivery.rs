@@ -15,48 +15,37 @@ use crate::changes_support::write;
 use super::native::Session;
 use super::{edit, matrix, text};
 
-const TOP: &str = "design/library/chrome/top-bar";
-const DECLARED: &str = "examples/basic/design-library/chrome/top-bar.css";
-const MODULE: &str = "examples/basic/specs/design/library/chrome/top-bar.tsx";
-const IMPORTED: &str = "examples/basic/design-library/chrome/m9-imported.css";
-const JS_CSS: &str = "examples/basic/m9-imported.css";
-/// The configured sheet is the shared Canvas sheet, which the Canvas route
-/// and the library route link: the top bar's own pages and its consumers.
+use super::matrix::TOP;
+
+const DECLARED: &str = "styles/search-bar.css";
+const IMPORTED: &str = "styles/imported-by-css.css";
+const JS_CSS: &str = "styles/imported-by-js.css";
+
+/// A shared sheet reaches the component's own pages and the scoped screens.
 const CASES: [(&str, &str, &str); 4] = [
     (
         "configured",
-        "examples/basic/design-canvas.css",
-        ".mbk-topbar.mbk-topbar",
+        "styles/shared.css",
+        ".fixture-search-bar.fixture-search-bar",
     ),
-    ("declared", DECLARED, ".mbk-topbar.mbk-topbar.mbk-topbar"),
+    (
+        "declared",
+        DECLARED,
+        ".fixture-search-bar.fixture-search-bar.fixture-search-bar",
+    ),
     (
         "css-imported",
         IMPORTED,
-        ".mbk-topbar.mbk-topbar.mbk-topbar.mbk-topbar",
+        ".fixture-search-bar.fixture-search-bar.fixture-search-bar.fixture-search-bar",
     ),
     (
         "javascript-imported",
         JS_CSS,
-        ".mbk-topbar.mbk-topbar.mbk-topbar.mbk-topbar.mbk-topbar",
+        ".fixture-search-bar.fixture-search-bar.fixture-search-bar.fixture-search-bar.fixture-search-bar",
     ),
 ];
 
 pub fn seed(root: &Path) {
-    write(
-        root,
-        DECLARED,
-        &format!("@import './m9-imported.css';\n{}", text(root, DECLARED)),
-    );
-    write(
-        root,
-        MODULE,
-        &format!(
-            "import '../../../../m9-imported.css';\n{}",
-            text(root, MODULE)
-        ),
-    );
-    write(root, IMPORTED, "");
-    write(root, JS_CSS, "");
     for (_, path, selector) in CASES {
         write(
             root,
@@ -70,7 +59,7 @@ pub fn seed(root: &Path) {
 }
 
 pub fn run(root: &Path, session: &Session) {
-    let own: Vec<_> = ["", "/auto-appearance", "/default", "/search", "/tag-picker"]
+    let own: Vec<_> = ["", "/default", "/search", "/picker"]
         .iter()
         .map(|suffix| format!("{TOP}{suffix}"))
         .collect();

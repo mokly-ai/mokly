@@ -189,7 +189,7 @@ with `radius.tight`. A row that is one link draws it inside the row's frame,
 with the row's corners, because a panel clips its rows and the rows touch.
 Forced-colors mode retains a system outline. The outline is never removed,
 except on a search whose keys move an active row, such as the [switcher's
-search](./viewer-chrome-switcher.md#switcher-search). While a row is
+search](./viewer-chrome-switcher.md#search-and-keys). While a row is
 listed, the active row draws the row's outline in the search's place. While no
 row is listed, the search's text caret is its focus mark. Decision: such a
 search draws no outline also while no row is listed, rather than its own outline

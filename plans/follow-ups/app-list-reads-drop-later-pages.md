@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the follow-up for finding 10 and an outside-the-scope note of the Milestone 5 review TODO in the deleted `plans/require-the-installation.md`, on the branch `calummoore/plans-skill-update`. Updated on 2026-12-10 on the branch `calummoore/agents-panel-m12-session-screens-nx6b`, from finding 2661 of its review round 1 and a problem outside its scope: the reference lookups of the base viewer.
 - **Location:** `packages/app/src/data/workspaces.ts:18-23`, `packages/app/src/data/workspaces.ts:30-40`, `packages/app/src/data/workspaces.ts:102-111`, `packages/app/src/data/projects.ts:16-25`, `packages/app/src/data/projects.ts:122-131`, `packages/app/src/data/tokens.ts:11-19` and `packages/app/src/data/publications.ts:87-97`. The reference lookups: `readReferenceRow` in `packages/app/src/data/publications.ts:144-163`, the pull request list of the route in `packages/app/src/screens/app/viewer-route.tsx:62-67`, the branch alias `referenceRow` in `packages/app/src/viewer/entry.ts:112-131` with its call at `:216-220`, and the poll of the latest publication at `packages/app/src/viewer/latest.ts:26`. The branch-filtered helper `newestReadyPublication` at `packages/app/src/data/publications.ts:165-184`.
-- **Reason:** The problem predates the branches that found it, and the wider fix changes every list read of the app and its callers, which is the work of its own branch.
+- **Reason:** Both options make the lists in settings and panels say where they stop at their cap, and no requirement covers that notice, so the user reviews the new requirement. The problem also predates the branches that found it, and the wider fix changes every list read of the app and its callers, which is the work of its own branch.
 - **Checked:** 2026-10-31, at commit `f568853e`. The bug is still open. The four reads still return the first page's items only. `listEveryWorkspace` stops after 20 pages and drops the `truncated` flag.
 - **Category:** Product bug.
 
@@ -31,12 +31,13 @@
 - **Related:** The list below gives the links.
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`, same class for references.
   - `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`: the same poll, `latest.ts`. A and B move its read to `newestReadyPublication`, and that item changes how often the poll reads. Neither answer depends on the other.
+  - `plans/follow-ups/screens-api-reparses-index.md`, same code: it counts the page walk of `listScreens`, which option B here changes.
   - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: the same helper. Its D makes `followPages` keep one row for each key, so each read that A here moves onto `followPages` names its row key.
   - `plans/follow-ups/publication-view-latest-press-untested.md`: the same poll. Its test of **View latest** on an ordinary publication also covers the read of the poll that A and B move. Neither answer depends on the other.
   - `plans/follow-ups/start-search-trims-outer-name-spaces.md`, the same class: the Start from list of the New branch dialog shows only the first page of 50 start branches and drops its `nextCursor` in silence (`packages/app/src/viewer/panels/new-branch-state.ts:55-60` and `:115`). **Location** here does not list that read. That item's problem needs the drop. Neither item waits for the other.
   - `plans/follow-ups/switcher-pull-request-pages-untested.md`, weak link: the same class of problem, for the switcher's pull request read.
-- **Recommendation:** B. Each caller then gets the cursor and must follow it or state its cap, so no later list read can drop the later pages in silence.
-- **Action:** ask the user, because A and B have real trade-offs: A keeps the item lists and adds a flag to each read, and B changes the return type of every list read and its callers.
+- **Recommendation:** B. Each caller then gets the cursor and must follow it or state its cap, so no new list read can drop the later pages without a notice. The review of the installation work recommended the envelope as the wider fix.
+- **Action:** decide after merge, because both options add a notice where a list in settings or a panel stops at its cap, behaviour at a boundary that no requirement covers. A and B also have real trade-offs: A keeps the item lists and adds a flag to each read, and B changes the return type of every list read and its callers.
 
 The review graded the follow-up Large and recorded `048b6efb` as the earlier example.
 

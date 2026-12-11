@@ -22,7 +22,6 @@ fn preparing(harness: &Harness) -> Arc<Snapshot> {
                 ChangesStatus::Preparing,
                 None,
                 &ChangeToken::default(),
-                None,
             )
             .unwrap()
     );
@@ -49,7 +48,7 @@ async fn a_detail_shared_across_an_edit_serves_the_current_revision() {
         .await
         .unwrap();
     let served = readers::detail(&text).unwrap();
-    assert_eq!(served.revision, Some(4));
-    assert_eq!(served.detail_id, stored.detail_id);
+    assert_eq!(served.revision(), Some(4));
+    assert_eq!(served.detail_id(), stored.detail_id);
     harness.close().await;
 }

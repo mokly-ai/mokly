@@ -45,8 +45,8 @@
   render of the new generation reaches the file.
 - **Impact if no action:** A page that loads during a publication can show a
   missing image or style until the shell reloads its frame. The shell reloads
-  only frames whose `documentKey` changed, under
-  `docs/protocol/mokly-shell-delivery.md:182`. A browser test that edits a
+  only frames whose `documentKey` in the refreshed details changed, under
+  `docs/protocol/mokly-shell-delivery.md:174-176`. A browser test that edits a
   document while its page loads can record the 404 as a browser error.
 - **Root question:** How does a page that loads during a publication get the
   authored files that it references?
@@ -78,7 +78,8 @@
 - **Recommendation:** B. It closes the 404 window of a changed
   document with the existing closure records and keeps the policy check. D
   best protects the codebase, but it changes every authored URL.
-- **Action:** ask the user, because B changes the rule that a changed document
-  does not carry its closure, which PR #244 set on 2026-10-29.
+- **Action:** decide after merge, because B changes the rule of
+  `docs/protocol/mokly-public-closure.md:71` that a changed document does not
+  carry its closure, which PR #244 set on 2026-10-29.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/render-cache-weight-and-watch-recheck.md?plain=1#L485).

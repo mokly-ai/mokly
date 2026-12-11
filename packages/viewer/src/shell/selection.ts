@@ -2,7 +2,10 @@ import {
   currentCatalogueEntries,
   resolveCatalogueSelection,
 } from "../catalogue/entry_selection.js";
-import type { ShellCatalogueReadModel } from "../catalogue/scoped_types.js";
+import type {
+  ShellCatalogueReadModel,
+  ShellCatalogueRoutedEntry,
+} from "../catalogue/scoped_types.js";
 import { isHistoricalSnapshotId } from "../catalogue/snapshot_identity.js";
 import type { ViewerSelection } from "../host/types.js";
 import type { FolderTitleLookup } from "../registry/folder_titles.js";
@@ -145,7 +148,9 @@ export function selectionQuery(value: ViewerSelection): string {
     .filter(Boolean)
     .join(" ");
 }
-export function routedEntries(model: ShellCatalogueReadModel) {
+export function routedEntries(
+  model: ShellCatalogueReadModel,
+): readonly ShellCatalogueRoutedEntry[] {
   return [
     ...currentCatalogueEntries(model),
     ...model.removedEntries.map(({ entry }) => entry),

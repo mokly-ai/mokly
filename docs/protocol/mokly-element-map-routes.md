@@ -4,8 +4,8 @@ This page gives the path of each [element map](./mokly-element-map.md) and the
 routes that deliver the map.
 
 The map of a view is `mokly-viewer/elements/<document key>.json`, where
-`<document key>` is the view's `documentKey` in the catalogue index. The
-viewer derives the address from the index, so neither the index nor the
+`<document key>` is the view's `documentKey` in its family detail file. The
+viewer derives the address from that view, so neither the index nor the
 entry details carry a map field.
 
 Decision: one file for each document key, not a field of the entry detail. A

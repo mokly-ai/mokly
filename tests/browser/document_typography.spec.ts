@@ -1,10 +1,9 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
 import { documentFavicon } from "./document_error_allowance.js";
 import { documentFaces, loadedViewerFaces } from "./document_faces.js";
-import { canvasFrame } from "./workspace_actions.js";
 
 let fixture: Awaited<ReturnType<typeof serveCatalogue>>;
 test.beforeEach(({ allowBrowserError }) => {
@@ -41,88 +40,114 @@ An overdue invoice shows a reminder, as the [overdue invoice](#overdue-invoices)
 });
 test.afterAll(async () => fixture?.close());
 
-/** Computed properties compared for each depicted part of a document. */
-const PROPERTIES = {
-  body: [
-    "fontSize",
-    "lineHeight",
-    "fontFamily",
-    "color",
-    "backgroundColor",
-    "paddingTop",
-    "paddingRight",
-    "paddingBottom",
-    "paddingLeft",
-  ],
-  measure: ["maxWidth"],
-  h1: [
-    "fontSize",
-    "fontWeight",
-    "lineHeight",
-    "letterSpacing",
-    "marginTop",
-    "marginBottom",
-  ],
-  h2: [
-    "fontSize",
-    "fontWeight",
-    "lineHeight",
-    "letterSpacing",
-    "marginTop",
-    "marginBottom",
-  ],
-  p: ["fontSize", "lineHeight", "marginTop", "marginBottom"],
-  link: [
-    "color",
-    "fontWeight",
-    "textDecorationLine",
-    "textDecorationThickness",
-    "textUnderlineOffset",
-  ],
-  code: [
-    "fontSize",
-    "fontFamily",
-    "paddingTop",
-    "paddingLeft",
-    "borderTopWidth",
-    "borderTopColor",
-    "borderTopLeftRadius",
-    "backgroundColor",
-  ],
-  table: ["fontSize", "borderCollapse", "marginBottom"],
-  th: [
-    "fontWeight",
-    "paddingTop",
-    "paddingLeft",
-    "backgroundColor",
-    "borderTopWidth",
-    "borderTopColor",
-    "textAlign",
-    "verticalAlign",
-  ],
-  td: ["paddingTop", "paddingLeft", "borderTopColor", "textAlign"],
-  ul: ["paddingLeft", "marginTop", "marginBottom"],
-  secondItem: ["marginTop"],
-} as const;
-
-type Part = keyof typeof PROPERTIES;
-
-const DESIGN: Record<Part, string> = {
-  body: ".mbk-markdown",
-  measure: ".mbk-markdown-body",
-  h1: ".mbk-markdown h1",
-  h2: ".mbk-markdown h2",
-  p: ".mbk-markdown p",
-  link: ".mbk-markdown .mbk-markdown-link",
-  code: ".mbk-markdown code",
-  table: ".mbk-markdown table",
-  th: ".mbk-markdown th",
-  td: ".mbk-markdown td",
-  ul: ".mbk-markdown ul",
-  secondItem: ".mbk-markdown li + li",
+const DESKTOP = {
+  body: {
+    fontSize: "14.5px",
+    lineHeight: "23.925px",
+    fontFamily:
+      'Geist, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+    color: "rgb(13, 20, 16)",
+    backgroundColor: "rgb(255, 255, 255)",
+    paddingTop: "36px",
+    paddingRight: "44px",
+    paddingBottom: "44px",
+    paddingLeft: "44px",
+  },
+  measure: {
+    maxWidth: "720px",
+  },
+  h1: {
+    fontSize: "26px",
+    fontWeight: "700",
+    lineHeight: "32.5px",
+    letterSpacing: "-0.39px",
+    marginTop: "0px",
+    marginBottom: "12px",
+  },
+  h2: {
+    fontSize: "17px",
+    fontWeight: "700",
+    lineHeight: "22.95px",
+    letterSpacing: "-0.17px",
+    marginTop: "28px",
+    marginBottom: "8px",
+  },
+  p: {
+    fontSize: "14.5px",
+    lineHeight: "23.925px",
+    marginTop: "0px",
+    marginBottom: "14px",
+  },
+  link: {
+    color: "rgb(6, 122, 69)",
+    fontWeight: "600",
+    textDecorationLine: "underline",
+    textDecorationThickness: "1px",
+    textUnderlineOffset: "3px",
+  },
+  code: {
+    fontSize: "12.5px",
+    fontFamily: '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+    paddingTop: "1px",
+    paddingLeft: "5px",
+    borderTopWidth: "1px",
+    borderTopColor: "rgb(225, 228, 222)",
+    borderTopLeftRadius: "5px",
+    backgroundColor: "rgb(241, 242, 238)",
+  },
+  table: {
+    fontSize: "13.5px",
+    borderCollapse: "collapse",
+    marginBottom: "14px",
+  },
+  th: {
+    fontWeight: "650",
+    paddingTop: "7px",
+    paddingLeft: "12px",
+    backgroundColor: "rgb(241, 242, 238)",
+    borderTopWidth: "1px",
+    borderTopColor: "rgb(225, 228, 222)",
+    textAlign: "left",
+    verticalAlign: "top",
+  },
+  td: {
+    paddingTop: "7px",
+    paddingLeft: "12px",
+    borderTopColor: "rgb(225, 228, 222)",
+    textAlign: "left",
+  },
+  ul: {
+    paddingLeft: "22px",
+    marginTop: "0px",
+    marginBottom: "14px",
+  },
+  secondItem: {
+    marginTop: "4px",
+  },
+  tableFillsMeasure: true,
 };
 
-const TEMPLATE: Record<Part, string> = {
+const MOBILE = {
+  ...DESKTOP,
+  body: {
+    ...DESKTOP.body,
+    fontSize: "14px",
+    lineHeight: "23.1px",
+    paddingTop: "22px",
+    paddingRight: "18px",
+    paddingBottom: "28px",
+    paddingLeft: "18px",
+  },
+  h1: {
+    ...DESKTOP.h1,
+    fontSize: "22px",
+    lineHeight: "27.5px",
+    letterSpacing: "-0.33px",
+  },
+  p: { ...DESKTOP.p, fontSize: "14px", lineHeight: "23.1px" },
+};
+
+const TEMPLATE = {
   body: "body",
   measure: "main",
   h1: "h1",
@@ -138,7 +163,7 @@ const TEMPLATE: Record<Part, string> = {
 };
 
 /** Read every compared property, and whether the table fills its measure. */
-function computedParts(root: Locator, selectors: Record<Part, string>) {
+function computedParts(root: Locator) {
   return root.evaluate(
     (_element, input) => {
       const read = (selector: string, names: readonly string[]) => {
@@ -172,7 +197,7 @@ function computedParts(root: Locator, selectors: Record<Part, string>) {
         ...Object.fromEntries(
           Object.entries(input.properties).map(([part, names]) => [
             part,
-            read(input.selectors[part as Part], names),
+            read(input.selectors[part as keyof typeof TEMPLATE], names),
           ]),
         ),
         tableFillsMeasure:
@@ -186,39 +211,32 @@ function computedParts(root: Locator, selectors: Record<Part, string>) {
             : false,
       };
     },
-    { properties: PROPERTIES, selectors },
+    {
+      properties: Object.fromEntries(
+        Object.entries(DESKTOP).flatMap(([part, values]) =>
+          typeof values === "object" ? [[part, Object.keys(values)]] : [],
+        ),
+      ),
+      selectors: TEMPLATE,
+    },
   );
 }
 
-async function designParts(page: Page, viewport: "desktop" | "mobile") {
-  await page.setViewportSize({ width: 1700, height: 1100 });
-  await page.goto(`/view/design/canvas/stage/document/?viewport=${viewport}`);
-  // The design screen's Light frame of the chosen viewport on the canvas.
-  const frame = page.frameLocator(canvasFrame(viewport));
-  await expect(frame.locator(".mbk-markdown h1")).toHaveText("Payment terms");
-  return computedParts(frame.locator("html"), DESIGN);
-}
-
-async function templateParts(page: Page, width: number) {
-  await page.setViewportSize({ width, height: 900 });
-  await page.goto(`${fixture.url}/static/mokly-generated/payment/index.html`);
-  return computedParts(page.locator("html"), TEMPLATE);
-}
-
-for (const [viewport, width] of [
-  ["desktop", 1200],
-  ["mobile", 390],
+for (const [viewport, width, expected] of [
+  ["desktop", 1200, DESKTOP],
+  ["mobile", 390, MOBILE],
 ] as const)
-  test(`${viewport}: rendered documents use the Markdown design's typography`, async ({
-    browser,
+  test(`${viewport}: rendered documents keep the Markdown typography`, async ({
     page,
   }) => {
-    const design = await designParts(page, viewport);
-    const preview = await browser.newPage();
-    const rendered = await templateParts(preview, width);
-    await preview.close();
-    expect(rendered).toEqual(design);
-    expect(design.tableFillsMeasure).toBe(true);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${fixture.url}/static/mokly-generated/payment/index.html`);
+    await expect(
+      page.getByRole("heading", { name: "Payment terms", level: 1 }),
+    ).toHaveText("Payment terms");
+    const rendered = await computedParts(page.locator("html"));
+    expect(rendered).toEqual(expected);
+    expect(rendered.tableFillsMeasure).toBe(true);
   });
 
 test("a rendered document loads Geist and Geist Mono from the viewer", async ({

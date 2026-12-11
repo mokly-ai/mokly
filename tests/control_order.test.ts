@@ -3,11 +3,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { readEntryDetail } from "../packages/viewer/src/catalogue/detail_reader.js";
+import { entryDetailRequest } from "../packages/viewer/src/catalogue/detail_fences.js";
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 import { controlEntries } from "../packages/viewer/src/shell/control_values.js";
 
 import { consumer } from "./helpers/mokly_serve.js";
+import { builtDetail } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 test(
@@ -49,6 +50,9 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
     const index = readCatalogueIndex(
       JSON.parse(await fs.readFile(path.join(output, "index.json"), "utf8")),
     );
+    // Story Other derives its controls from its own args, so its labels differ
+    // from those of the parent story First, and it holds its own controls.
+    const ownControls = new Set(["story/Other"]);
     for (const [name, expected] of [
       ["html", ["zulu", "alpha"]],
       ["html/other", ["zulu", "alpha"]],
@@ -59,22 +63,40 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
       ["story", ["zulu", "alpha", "middle"]],
       ["story/Other", ["zulu", "alpha", "middle"]],
     ] as const) {
-      const detail = readEntryDetail(
-        JSON.parse(
-          await fs.readFile(
-            path.join(output, "entries", `${name}.json`),
-            "utf8",
-          ),
-        ),
-      );
-      assert.deepEqual(detail.controlOrder, expected, name);
       const entry = [...index.screens, ...index.components].find(
         (entry) => entry.path === name,
-      )!;
+      );
+      assert.ok(entry, name);
+      assert.equal(Object.hasOwn(entry, "controls"), false, name);
+      const family = entryDetailRequest(entry, true).path;
+      const detail = await builtDetail(root, name, family);
+      assert.ok(detail.props, name);
+      const parent =
+        entry.kind === "component" && "variantOf" in entry
+          ? entry.variantOf
+          : undefined;
+      const owner = parent ? await builtDetail(root, parent, family) : detail;
+      assert.equal(
+        Object.hasOwn(detail, "controls"),
+        parent === undefined || ownControls.has(name),
+        name,
+      );
+      assert.equal(
+        Object.hasOwn(detail, "propSchema"),
+        parent === undefined,
+        name,
+      );
+      assert.equal(
+        Object.hasOwn(detail, "controlOrder"),
+        parent === undefined,
+        name,
+      );
+      assert.ok(owner.controls, name);
+      assert.deepEqual(owner.controlOrder, expected, name);
       assert.deepEqual(
         controlEntries({
-          controls: entry.controls,
-          controlOrder: detail.controlOrder,
+          controls: detail.controls ?? owner.controls,
+          controlOrder: owner.controlOrder,
         }).map(([key]) => key),
         expected,
         name,

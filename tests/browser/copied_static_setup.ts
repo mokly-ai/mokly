@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { buildStaticCatalogue } from "../helpers/build_site.js";
+import { EXAMPLE_CONFIG } from "../helpers/example_base.js";
 import { repositoryRoot } from "../helpers/fixture.js";
 
 import { copiedHost } from "./copied_host.js";
@@ -43,9 +44,10 @@ export async function startCopiedStaticHost(signal?: AbortSignal) {
         await fs.cp(directory, built, { recursive: true });
       } else {
         await buildStaticCatalogue(
-          path.join(repositoryRoot, "examples/basic"),
+          repositoryRoot,
           built,
           signal,
+          EXAMPLE_CONFIG,
         );
       }
     },

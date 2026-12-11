@@ -103,7 +103,7 @@ interface HostedPublication {
   kind: "publication";
   /** The publication origin and the credential policy of every read. */
   source: CatalogueSource;
-  /** The catalogue index v10 copy the package is given as an object. */
+  /** The catalogue index v11 copy the package is given as an object. */
   index: CatalogueReadModel;
   /** The host's own entry detail reads, one identity per source. */
   detail: DetailSource;

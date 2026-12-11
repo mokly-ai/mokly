@@ -22,7 +22,7 @@ boundaries, and the data flows between them are in the
 | `docs/`                        | Docs index, protocol docs, mockups, and operations runbooks                                 |
 | `docs/architecture/cloud.md`   | The system architecture doc: components, their responsibilities, boundaries, and data flows |
 | `docs/protocol/cloud/`         | Protocol docs: the requirements and the decisions in force for each area                    |
-| `docs/mockups/`                | Dogfood catalogue source, styles and assets; no build output                                |
+| `docs/mockups/`                | Source, styles and assets of the cloud part of the dogfood catalogue; no build output       |
 | `docs/ops/`                    | Environment, deployment, secrets, and smoke-test runbooks                                   |
 | `docs/api/`                    | Committed `openapi.json` generated from the Rust API contract, and the API guide            |
 | `plans/`                       | Implementation plans, each with its status below its title                                  |
@@ -33,7 +33,7 @@ boundaries, and the data flows between them are in the
 | `.github/workflows/`           | CI, deploy, and preview workflows                                                           |
 | `.context/`                    | Git-ignored scratch space for agents, review output, and local build artifacts              |
 | `mokly-static/`                | Git-ignored output of `npm run mockups:build`, the static dogfood catalogue                 |
-| `mokly.config.json`            | Data-only Mokly configuration for the dogfood catalogue                                     |
+| `mokly.config.json`            | Data-only Mokly configuration of the dogfood catalogue, with one part for each product      |
 
 Build sandbox templates have a local verification suite and an opt-in live
 probe. Both verify the same environment contract through the pinned provider

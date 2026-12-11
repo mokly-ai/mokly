@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the outside-the-scope note of the Milestone 6 review TODO in the deleted `plans/require-the-installation.md`, on the branch `calummoore/plans-skill-update`.
 - **Location:** `packages/app/src/_tests_/api-responses.ts:7-28`.
-- **Reason:** The helper predates the merge of PR #64 into PR #69, so that review left it for a separate branch. The review-fix rule leaves its category to the user.
+- **Reason:** The helper is on `origin/main`, outside the scope of the branch that found it, and no current call routes a reason that carries data.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. `apiFailure` still accepts any reason and writes no `data` field. The generated contract requires `data` for `version-conflict`, `duplicate-project` and `plan-required`.
 - **Category:** Test.
 
@@ -20,7 +20,11 @@
 - **Left out:** None. A and B are the two shapes of the helper.
 - **Wider fix:** A. The type then makes a wrong envelope fail to compile.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/operation-unavailable-test-errors-mislabelled.md`: the same file and the same argument. Its option B adds a helper beside `failureFor` that builds an `ApiError`, and that helper needs a `data` argument too. One typed `data` argument can serve both helpers.
+  - `plans/follow-ups/one-reason-branch-tests-lack-a-contrast.md`: the same file, `api-responses.ts:12-28`. Its option B adds a helper beside `apiFailure`, which option A here changes.
+  - `plans/follow-ups/app-tests-replace-the-request-hook.md`: a weaker link, the same helper. Its option C answers every failure of the moved tests with `apiFailure`, so a moved test whose failure carries data needs option A here.
 - **Recommendation:** A. It makes the compiler check every routed failure.
-- **Action:** ask the user, because condition 6 holds: the finding concerns a test helper, a category that the review-fix rule does not let an agent fix alone.
+- **Action:** decide after merge, because A makes the typecheck reject a routed failure without its `data`, a stricter validation that the always-on rules leave to the user.
 
 Source: [the Milestone 6 review TODO](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/require-the-installation.md?plain=1#L265-L279) of the deleted plan.

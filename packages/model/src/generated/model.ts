@@ -99,9 +99,9 @@ description?: string,
  */
 $schema?: string, };
 
-export type CatalogueIndexVersion = 10;
+export type CatalogueIndexVersion = 11;
 export type DeploymentFileVersion = 1;
-export type EntryDetailVersion = 4;
+export type EntryDetailVersion = 5;
 export type ChangeSnapshotVersion = 4;
 export type LiveDescriptorVersion = 3;
 export type BuildStateVersion = 1;

@@ -1,0 +1,2391 @@
+{
+  "schemaVersion": 1,
+  "baseDocument": {
+    "base": "main",
+    "baseCommit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "changesStatus": "ready",
+    "comparisonUrl": "mokly-viewer/diffs/generations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/",
+    "components": [
+      {
+        "changes": {
+          "included": false,
+          "kind": "unmodified",
+          "status": "ready"
+        },
+        "colorSchemes": [
+          "light"
+        ],
+        "comparison": {
+          "eligible": false,
+          "kind": "unmodified",
+          "status": "ready"
+        },
+        "detailId": "57311d26854f59d04c70c6feb6054b2a9a248dc6d66bd006c2284ddf33ccfe70",
+        "details": {
+          "sourcePath": "packages/ui/src/action/index.mockup.tsx"
+        },
+        "kind": "component",
+        "path": "components/action",
+        "slots": [],
+        "suppliedSlots": [],
+        "tags": [],
+        "title": "Action",
+        "views": [
+          {
+            "colorScheme": "light",
+            "comparison": {
+              "eligible": false,
+              "kind": "unmodified",
+              "status": "ready"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "light",
+            "comparison": {
+              "eligible": false,
+              "kind": "unmodified",
+              "status": "ready"
+            },
+            "viewport": "desktop"
+          }
+        ]
+      },
+      {
+        "changes": {
+          "included": false,
+          "kind": "unmodified",
+          "status": "ready"
+        },
+        "colorSchemes": [
+          "light"
+        ],
+        "comparison": {
+          "status": "unavailable"
+        },
+        "details": {
+          "sourcePath": "packages/ui/src/action/index.mockup.tsx"
+        },
+        "kind": "component",
+        "path": "components/action/default",
+        "slots": [],
+        "suppliedSlots": [],
+        "tags": [],
+        "title": "Default",
+        "variantOf": "components/action",
+        "views": [
+          {
+            "colorScheme": "light",
+            "comparison": {
+              "eligible": false,
+              "kind": "unmodified",
+              "status": "ready"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "light",
+            "comparison": {
+              "eligible": false,
+              "kind": "unmodified",
+              "status": "ready"
+            },
+            "viewport": "desktop"
+          }
+        ]
+      }
+    ],
+    "deploymentId": "0000000000000000000000000000000000000000000000000000000000000000",
+    "documents": [
+      {
+        "changes": {
+          "included": true,
+          "kind": "added",
+          "status": "ready"
+        },
+        "colorSchemes": [
+          "light"
+        ],
+        "detailId": "760478000ca930999ebe42d3456b7969ee364d51a7572d313b9a363d1c92dc61",
+        "details": {
+          "sourcePath": "specs/product/README.md"
+        },
+        "kind": "document",
+        "path": "product",
+        "tags": [],
+        "title": "Product overview"
+      }
+    ],
+    "identity": {
+      "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
+      "title": "Mokly"
+    },
+    "pages": [
+      {
+        "changes": {
+          "included": false,
+          "kind": "unmodified",
+          "status": "ready"
+        },
+        "detailId": "ce8a9b8e5efdcefce3c5bfb01ede2ff19b8128e8704575ec094e73b9ed263795",
+        "details": {
+          "sourcePath": "specs/guide.mockup.tsx"
+        },
+        "kind": "page",
+        "path": "guide",
+        "tags": [],
+        "title": "Guide"
+      }
+    ],
+    "removedEntries": [
+      {
+        "entry": {
+          "changes": {
+            "included": true,
+            "kind": "removed",
+            "status": "ready"
+          },
+          "detailId": "2fbac89cf12514b554efe069dd983807f8b3d10789a948c2d0060d5430d3ae2e",
+          "details": {
+            "sourcePath": "specs/product/removed-page.mockup.tsx"
+          },
+          "kind": "page",
+          "path": "product/removed-page",
+          "tags": [],
+          "title": "Removed page"
+        },
+        "folderTitles": [
+          "Product overview"
+        ],
+        "preview": {
+          "kind": "page"
+        },
+        "snapshotId": "ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c"
+      },
+      {
+        "entry": {
+          "changes": {
+            "included": true,
+            "kind": "removed",
+            "status": "ready"
+          },
+          "colorSchemes": [
+            "light"
+          ],
+          "detailId": "760b49e0eb95c9635c025a590433c4d31ad752334b1151f1b4595253554ee6ba",
+          "details": {
+            "sourcePath": "specs/product/browse/home.mockup.tsx"
+          },
+          "kind": "screen",
+          "path": "product/browse/home/retired",
+          "tags": [],
+          "title": "Removed screen",
+          "useCasePaths": [],
+          "variantOf": "product/browse/home",
+          "views": [
+            {
+              "colorScheme": "light",
+              "comparison": {
+                "eligible": false,
+                "kind": "removed",
+                "status": "ready"
+              },
+              "viewport": "mobile"
+            },
+            {
+              "colorScheme": "light",
+              "comparison": {
+                "eligible": false,
+                "kind": "removed",
+                "status": "ready"
+              },
+              "viewport": "desktop"
+            }
+          ]
+        },
+        "folderTitles": [
+          "Product overview",
+          "Browse"
+        ],
+        "parentTitle": "Home",
+        "preview": {
+          "kind": "screen"
+        },
+        "snapshotId": "9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e"
+      }
+    ],
+    "revision": 0,
+    "schemaVersion": 11,
+    "screens": [
+      {
+        "changes": {
+          "included": true,
+          "kind": "unmodified",
+          "status": "ready"
+        },
+        "colorSchemes": [
+          "light"
+        ],
+        "detailId": "0f6d487aa003ecd6f4317827035fc170f12a13cc5341708cb52709ebbd4d991f",
+        "details": {
+          "sourcePath": "specs/product/browse/details.mockup.tsx"
+        },
+        "kind": "screen",
+        "path": "product/browse/details",
+        "previousPath": "product/details",
+        "tags": [],
+        "title": "Details",
+        "useCasePaths": [
+          "tour"
+        ],
+        "views": [
+          {
+            "colorScheme": "light",
+            "comparison": {
+              "eligible": false,
+              "kind": "unmodified",
+              "status": "ready"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "light",
+            "comparison": {
+              "eligible": false,
+              "kind": "unmodified",
+              "status": "ready"
+            },
+            "viewport": "desktop"
+          }
+        ]
+      },
+      {
+        "changes": {
+          "included": true,
+          "kind": "changed",
+          "status": "ready"
+        },
+        "colorSchemes": [
+          "light"
+        ],
+        "detailId": "dc87abfe48fc40defb14481644af96d0122ebb2da1c723b39cac92b832549453",
+        "details": {
+          "sourcePath": "specs/product/browse/home.mockup.tsx"
+        },
+        "kind": "screen",
+        "path": "product/browse/home",
+        "tags": [
+          "landing"
+        ],
+        "title": "Home",
+        "useCasePaths": [
+          "tour"
+        ],
+        "views": [
+          {
+            "colorScheme": "light",
+            "comparison": {
+              "eligible": true,
+              "kind": "changed",
+              "status": "ready"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "light",
+            "comparison": {
+              "eligible": true,
+              "kind": "changed",
+              "status": "ready"
+            },
+            "viewport": "desktop"
+          }
+        ]
+      },
+      {
+        "changes": {
+          "included": false,
+          "kind": "unmodified",
+          "status": "ready"
+        },
+        "colorSchemes": [
+          "light"
+        ],
+        "details": {
+          "sourcePath": "specs/product/browse/home.mockup.tsx"
+        },
+        "kind": "screen",
+        "path": "product/browse/home/empty",
+        "tags": [
+          "landing"
+        ],
+        "title": "Empty",
+        "useCasePaths": [],
+        "variantOf": "product/browse/home",
+        "views": [
+          {
+            "colorScheme": "light",
+            "comparison": {
+              "eligible": false,
+              "kind": "unmodified",
+              "status": "ready"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "light",
+            "comparison": {
+              "eligible": false,
+              "kind": "unmodified",
+              "status": "ready"
+            },
+            "viewport": "desktop"
+          }
+        ]
+      }
+    ],
+    "tree": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "kind": "entry",
+                "path": "components/action/default"
+              }
+            ],
+            "kind": "entry",
+            "path": "components/action"
+          }
+        ],
+        "kind": "folder",
+        "path": "components",
+        "title": "Components"
+      },
+      {
+        "children": [
+          {
+            "kind": "entry",
+            "path": "product"
+          },
+          {
+            "children": [
+              {
+                "kind": "entry",
+                "path": "product/browse/details"
+              },
+              {
+                "children": [
+                  {
+                    "kind": "entry",
+                    "path": "product/browse/home/empty"
+                  }
+                ],
+                "kind": "entry",
+                "path": "product/browse/home"
+              }
+            ],
+            "kind": "folder",
+            "path": "product/browse",
+            "title": "Browse"
+          }
+        ],
+        "index": "product",
+        "kind": "folder",
+        "path": "product",
+        "title": "Product overview"
+      },
+      {
+        "kind": "entry",
+        "path": "guide"
+      },
+      {
+        "kind": "entry",
+        "path": "tour"
+      }
+    ],
+    "useCases": [
+      {
+        "changes": {
+          "included": false,
+          "kind": "unmodified",
+          "status": "ready"
+        },
+        "detailId": "a55e5bd15e106ec4cd93804c1b0f9fdb8c4690846133bb276e023daf3e32a14a",
+        "details": {
+          "sourcePath": "specs/tour.mockup.tsx"
+        },
+        "kind": "use-case",
+        "path": "tour",
+        "steps": [
+          {
+            "screenPath": "product/browse/home",
+            "title": "Start"
+          },
+          {
+            "screenPath": "product/browse/details"
+          }
+        ],
+        "tags": [],
+        "title": "Tour"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "baseline-counts",
+      "patch": [],
+      "counts": {
+        "changed": 2,
+        "added": 1,
+        "removed": 2,
+        "moved": 1
+      },
+      "documentSha256": "7a5de42cce1103ce5cad8d78a8446b7104628433939fab5a8c2df47b8c07f573"
+    },
+    {
+      "name": "every-current-kind-and-variant-counts-once",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/2/changes",
+          "value": {
+            "status": "ready",
+            "kind": "changed",
+            "included": true
+          }
+        },
+        {
+          "op": "set",
+          "path": "/pages/0/changes",
+          "value": {
+            "status": "ready",
+            "kind": "changed",
+            "included": true
+          }
+        },
+        {
+          "op": "set",
+          "path": "/useCases/0/changes",
+          "value": {
+            "status": "ready",
+            "kind": "changed",
+            "included": true
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/changes",
+          "value": {
+            "status": "ready",
+            "kind": "changed",
+            "included": true
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/changes",
+          "value": {
+            "status": "ready",
+            "kind": "added",
+            "included": true
+          }
+        }
+      ],
+      "counts": {
+        "changed": 6,
+        "added": 2,
+        "removed": 2,
+        "moved": 1
+      },
+      "documentSha256": "256cf8c8f271e736a948037271fd4b1d185618976ab9fa9741e2e2fd601e423e"
+    },
+    {
+      "name": "added-kind",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "ready",
+            "kind": "added",
+            "included": true
+          }
+        }
+      ],
+      "counts": {
+        "changed": 1,
+        "added": 2,
+        "removed": 2,
+        "moved": 1
+      },
+      "documentSha256": "55492f90f7380c7aea8df66c68c54f018c7e1bdb7fcf73b5eec30aa3ce8815e5"
+    },
+    {
+      "name": "changed-kind",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/documents/0/changes",
+          "value": {
+            "status": "ready",
+            "kind": "changed",
+            "included": true
+          }
+        }
+      ],
+      "counts": {
+        "changed": 3,
+        "added": 0,
+        "removed": 2,
+        "moved": 1
+      },
+      "documentSha256": "ad79ae933330f52c27737f111d23290fa050ab613c7624b23a69f499c9b22587"
+    },
+    {
+      "name": "unmodified-included-counts-as-changed",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "ready",
+            "kind": "unmodified",
+            "included": true
+          }
+        }
+      ],
+      "counts": {
+        "changed": 2,
+        "added": 1,
+        "removed": 2,
+        "moved": 1
+      },
+      "documentSha256": "ead452128391e9c77a61a342a540b6b919abb83af5210d2a61f9a5ca9ac3133a"
+    },
+    {
+      "name": "moved-is-a-subset",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/previousPath",
+          "value": "product/old-home"
+        }
+      ],
+      "counts": {
+        "changed": 2,
+        "added": 1,
+        "removed": 2,
+        "moved": 2
+      },
+      "documentSha256": "aa623d6cca1ae6165ebf23d9ebf7fcce3761692cd217982b12571074e8c87c46"
+    },
+    {
+      "name": "excluded-unmodified-does-not-count",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/screens/0/previousPath"
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/changes",
+          "value": {
+            "status": "ready",
+            "kind": "unmodified",
+            "included": false
+          }
+        }
+      ],
+      "counts": {
+        "changed": 1,
+        "added": 1,
+        "removed": 2,
+        "moved": 0
+      },
+      "documentSha256": "fd194d0ac0b972d631bddeb93cef08acf0aad86875d80e85c52da5b60ab429f0"
+    },
+    {
+      "name": "excluded-ready-current-records-do-not-count",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/screens/0/previousPath"
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "included": false,
+            "kind": "changed",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/pages/0/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/documents/0/changes",
+          "value": {
+            "included": false,
+            "kind": "added",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/useCases/0/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        }
+      ],
+      "counts": {
+        "changed": 0,
+        "added": 0,
+        "removed": 2,
+        "moved": 0
+      },
+      "documentSha256": "8de21bd3c77342f489d9909159bb0a9f365a43ac514b2bfb0a77cf292b82abc9"
+    },
+    {
+      "name": "preparing-records-do-not-count",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/screens/0/previousPath"
+        },
+        {
+          "op": "remove",
+          "path": "/baseCommit"
+        },
+        {
+          "op": "set",
+          "path": "/comparisonUrl",
+          "value": null
+        },
+        {
+          "op": "set",
+          "path": "/changesStatus",
+          "value": "preparing"
+        },
+        {
+          "op": "set",
+          "path": "/removedEntries",
+          "value": []
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/changes",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/changes",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/pages/0/changes",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/documents/0/changes",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/useCases/0/changes",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/changes",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/changes",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/views/0/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/views/1/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/views/0/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/views/1/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/views/0/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/views/1/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/views/0/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/views/1/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/views/0/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/views/1/comparison",
+          "value": {
+            "status": "preparing"
+          }
+        }
+      ],
+      "counts": {
+        "changed": 0,
+        "added": 0,
+        "removed": 0,
+        "moved": 0
+      },
+      "documentSha256": "380a750620269df6a688b979ab5647bc17e83724f71ede61ff93af83fed4b31d"
+    },
+    {
+      "name": "pending-records-do-not-count",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/screens/0/previousPath"
+        },
+        {
+          "op": "remove",
+          "path": "/baseCommit"
+        },
+        {
+          "op": "set",
+          "path": "/comparisonUrl",
+          "value": null
+        },
+        {
+          "op": "set",
+          "path": "/changesStatus",
+          "value": "pending"
+        },
+        {
+          "op": "set",
+          "path": "/removedEntries",
+          "value": []
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/changes",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/changes",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/pages/0/changes",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/documents/0/changes",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/useCases/0/changes",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/changes",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/changes",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/views/0/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/views/1/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/views/0/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/views/1/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/views/0/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/views/1/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/views/0/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/views/1/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/views/0/comparison",
+          "value": {
+            "status": "pending"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/views/1/comparison",
+          "value": {
+            "status": "pending"
+          }
+        }
+      ],
+      "counts": {
+        "changed": 0,
+        "added": 0,
+        "removed": 0,
+        "moved": 0
+      },
+      "documentSha256": "da00ddd705fa77a9a6f3fdceeb23e2eb330fcda470f5b8bd37bfc2fd09a372e1"
+    },
+    {
+      "name": "unavailable-records-do-not-count",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/screens/0/previousPath"
+        },
+        {
+          "op": "remove",
+          "path": "/baseCommit"
+        },
+        {
+          "op": "set",
+          "path": "/comparisonUrl",
+          "value": null
+        },
+        {
+          "op": "set",
+          "path": "/changesStatus",
+          "value": "unavailable"
+        },
+        {
+          "op": "set",
+          "path": "/removedEntries",
+          "value": []
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/changes",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/changes",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/pages/0/changes",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/documents/0/changes",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/useCases/0/changes",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/changes",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/changes",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/views/0/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/views/1/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/views/0/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/views/1/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/views/0/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/views/1/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/views/0/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/views/1/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/views/0/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/views/1/comparison",
+          "value": {
+            "status": "unavailable"
+          }
+        }
+      ],
+      "counts": {
+        "changed": 0,
+        "added": 0,
+        "removed": 0,
+        "moved": 0
+      },
+      "documentSha256": "ac274959aba0eb95b5010864b3906c734899ab6283d7ec15b8f44e891b30df2d"
+    },
+    {
+      "name": "disabled-records-do-not-count",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/screens/0/previousPath"
+        },
+        {
+          "op": "remove",
+          "path": "/baseCommit"
+        },
+        {
+          "op": "set",
+          "path": "/comparisonUrl",
+          "value": null
+        },
+        {
+          "op": "set",
+          "path": "/changesStatus",
+          "value": "disabled"
+        },
+        {
+          "op": "set",
+          "path": "/removedEntries",
+          "value": []
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/changes",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/changes",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/pages/0/changes",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/documents/0/changes",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/useCases/0/changes",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/changes",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/changes",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/views/0/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/views/1/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/views/0/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/views/1/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/views/0/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/views/1/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/views/0/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/views/1/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/views/0/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/views/1/comparison",
+          "value": {
+            "status": "disabled"
+          }
+        }
+      ],
+      "counts": {
+        "changed": 0,
+        "added": 0,
+        "removed": 0,
+        "moved": 0
+      },
+      "documentSha256": "cefcc0eabaf649b78d5d209b3f08bec5692f4563fd7e7fec0500b576b39bf9ab"
+    },
+    {
+      "name": "removed-records-count-once",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/screens/0/previousPath"
+        },
+        {
+          "op": "set",
+          "path": "/screens/0/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "included": false,
+            "kind": "changed",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/pages/0/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/documents/0/changes",
+          "value": {
+            "included": false,
+            "kind": "added",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/useCases/0/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/0/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/components/1/changes",
+          "value": {
+            "included": false,
+            "kind": "unmodified",
+            "status": "ready"
+          }
+        }
+      ],
+      "counts": {
+        "changed": 0,
+        "added": 0,
+        "removed": 2,
+        "moved": 0
+      },
+      "documentSha256": "8de21bd3c77342f489d9909159bb0a9f365a43ac514b2bfb0a77cf292b82abc9"
+    },
+    {
+      "name": "ascii-path-case-is-preserved",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "product/browse/Home"
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/variantOf",
+          "value": "product/browse/Home"
+        },
+        {
+          "op": "set",
+          "path": "/screens/2/path",
+          "value": "product/browse/Home/empty"
+        },
+        {
+          "op": "set",
+          "path": "/tree/1/children/1/children/1/path",
+          "value": "product/browse/Home"
+        },
+        {
+          "op": "set",
+          "path": "/tree/1/children/1/children/1/children/0/path",
+          "value": "product/browse/Home/empty"
+        },
+        {
+          "op": "set",
+          "path": "/useCases/0/steps/0/screenPath",
+          "value": "product/browse/Home"
+        }
+      ],
+      "counts": {
+        "changed": 2,
+        "added": 1,
+        "removed": 2,
+        "moved": 1
+      },
+      "documentSha256": "1d2e4a2171ff6121f6b9a528301517cdf513330b9328c2031245253e07a43f50"
+    },
+    {
+      "name": "version-previous",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/schemaVersion",
+          "value": 10
+        }
+      ],
+      "cloudRejection": "unsupported-version",
+      "viewerValid": false,
+      "documentSha256": "5c1a4307654fc2a13eac4be18f5c16bfc064ef2ee46ef354d0c0655c0061dbaf"
+    },
+    {
+      "name": "version-future",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/schemaVersion",
+          "value": 12
+        }
+      ],
+      "cloudRejection": "unsupported-version",
+      "viewerValid": false,
+      "documentSha256": "5f35b7366d0c0df3371072ba61dd11b95b329c5827c91c8fb5f89adc6b8d111e"
+    },
+    {
+      "name": "version-string",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/schemaVersion",
+          "value": "11"
+        }
+      ],
+      "cloudRejection": "unsupported-version",
+      "viewerValid": false,
+      "documentSha256": "9d7385dae33189166ba4eb80aca13dc9aa8fd5e5a0a5412b4091004c65646c7e"
+    },
+    {
+      "name": "version-null",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/schemaVersion",
+          "value": null
+        }
+      ],
+      "cloudRejection": "unsupported-version",
+      "viewerValid": false,
+      "documentSha256": "20d662c94c92389362dcc503069cdba3411996f4eac2c43cee8734a50c928694"
+    },
+    {
+      "name": "version-fraction",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/schemaVersion",
+          "value": 10.5
+        }
+      ],
+      "cloudRejection": "unsupported-version",
+      "viewerValid": false,
+      "documentSha256": "05666e85de10abe688ed3c93aed83d2e3853f8cdedfbf731fa9613b1960e2116"
+    },
+    {
+      "name": "version-boolean",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/schemaVersion",
+          "value": true
+        }
+      ],
+      "cloudRejection": "unsupported-version",
+      "viewerValid": false,
+      "documentSha256": "85f9239f9a8cd3f7df071cef8c427583b6aaa5163c694b6cf64e8c2e28919fa4"
+    },
+    {
+      "name": "version-object",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/schemaVersion",
+          "value": {}
+        }
+      ],
+      "cloudRejection": "unsupported-version",
+      "viewerValid": false,
+      "documentSha256": "4ab2a74fb3fcf8b908600d9856392bb507df5969840a901b47ea59398aba7da2"
+    },
+    {
+      "name": "version-array",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/schemaVersion",
+          "value": []
+        }
+      ],
+      "cloudRejection": "unsupported-version",
+      "viewerValid": false,
+      "documentSha256": "187b0e62dfe3d656eafc8a5621d7be550a51d79b5cb83e7bf8047892f1640252"
+    },
+    {
+      "name": "version-gate-precedes-read-fields",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/schemaVersion",
+          "value": 10
+        },
+        {
+          "op": "remove",
+          "path": "/screens"
+        }
+      ],
+      "cloudRejection": "unsupported-version",
+      "viewerValid": false,
+      "documentSha256": "08cffdbe4392727bad9c89ad15a7cf2ab2ff8753dd8860d72e1a120013777a07"
+    },
+    {
+      "name": "missing-version",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/schemaVersion"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": false,
+      "documentSha256": "a3e003475424b2d7392343248638b6917a28b0ab298dc31076aeeb95cbfa1bcd"
+    },
+    {
+      "name": "array-root",
+      "patch": [
+        {
+          "op": "set",
+          "path": "",
+          "value": []
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": false,
+      "documentSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "null-root",
+      "patch": [
+        {
+          "op": "set",
+          "path": "",
+          "value": null
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": false,
+      "documentSha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "name": "wrong-base",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/base",
+          "value": false
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "b44269ea77a119a2b5d72dc1f1ad2554f4c03aa5a58d19b7126c0ba342e49526"
+    },
+    {
+      "name": "wrong-baseCommit",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/baseCommit",
+          "value": 3
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "215a0ef0e353411954312d0076183a0a298b09cd416bd343b772b5d90a5ce408"
+    },
+    {
+      "name": "wrong-changesStatus",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/changesStatus",
+          "value": "unknown"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "af3d98002a59feaae7b12899f95eb3f4d21afaf1cbf492c764ae9675d522cc88"
+    },
+    {
+      "name": "wrong-comparisonUrl",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/comparisonUrl",
+          "value": true
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "ae2489a497ed02f3e1318782576b714c181e6562e2d91faaefbe5665cac416eb"
+    },
+    {
+      "name": "missing-changesStatus",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/changesStatus"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "794bf3ce2635564acbffe5b2eedeb19958e3e6bdf67834c715011898d2d9aec5"
+    },
+    {
+      "name": "missing-comparisonUrl",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/comparisonUrl"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "ca3f41ee6c95b97f2b007afb92fa109db0d3cab2a3b56e14027c115069d3663b"
+    },
+    {
+      "name": "malformed-screens-read-field",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/0/title",
+          "value": null
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "141f7cb676d2c922f929c39a00353fe94e58f8cb77ca4f74dd335ef12c0bd63a"
+    },
+    {
+      "name": "malformed-pages-read-field",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/pages/0/title",
+          "value": null
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "90ef16eca1eefe7a4117cf683593ca61b291d4ce503c0ed0411bdb78b9c54a5b"
+    },
+    {
+      "name": "malformed-documents-read-field",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/documents/0/title",
+          "value": null
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "e351194f269908e1795776d4d27668ce9e096f0c67bc7accbc3c9365cfd14738"
+    },
+    {
+      "name": "malformed-useCases-read-field",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/useCases/0/title",
+          "value": null
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "0310411f33b12634d74c00a4b2f00dd18cada607028bf12073eb393f727f63de"
+    },
+    {
+      "name": "malformed-components-read-field",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/components/0/title",
+          "value": null
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "8b9e36e03ca154fbd8b17ccfc1337a701027a6d0aa73687c00280ee9b83990b4"
+    },
+    {
+      "name": "missing-current-path",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/screens/1/path"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "2e93cec351a62c2a033fc5297ae697e2bc1a09f31ea36326b719a97d8da58e07"
+    },
+    {
+      "name": "non-string-current-path",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": 9
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "e945e9e8dbb002b0dea1ec55b9011956ed3e37286c71a270c0938dc0515343d7"
+    },
+    {
+      "name": "empty-current-title",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/title",
+          "value": ""
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "013fbd59ab757f3266ed0fe88adb25143ea03807eb03119b2a145e1da9bda81b"
+    },
+    {
+      "name": "missing-current-changes",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/screens/1/changes"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "c12bd0f883abbc03c1f4d172a86dbbf95cfe021ab103192a4cdea609d9d6fe8e"
+    },
+    {
+      "name": "malformed-previous-path",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/0/previousPath",
+          "value": "../home"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "0d65cbe6c2f6b1b69fa96f42b69f5050137f7cb1765e5ee9bd6dff8de5029345"
+    },
+    {
+      "name": "path-empty",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": ""
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "73722024e0b78f561c91f6643fa782676e1dc9afc67ef67a166d70bc8e481549"
+    },
+    {
+      "name": "path-leading-slash",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "/screen"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "5e97ab44efad19630c6886092693abd4a28cb45765e4f0618e00149334fc9535"
+    },
+    {
+      "name": "path-trailing-slash",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "screen/"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "9b06de420d4f68ed730e1ebdf36d25df4b66d344e5bfc3bca0adb97b1dd46fcb"
+    },
+    {
+      "name": "path-empty-segment",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "screen//state"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "281b252b0b4d7e68a9e64db3d3d355742c5290473987941bbdad8c5c52369f39"
+    },
+    {
+      "name": "path-dot",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "screen/../state"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "ac0fe0d4fadcde5cf2b0a9cd9a29a57a04bdcf5640ab7e0d40503a9fec89d909"
+    },
+    {
+      "name": "path-space",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "bad path"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "224fb7f74cffac7552703f8f49ea435ef85994d13f53e332c37abc7851567983"
+    },
+    {
+      "name": "path-escape",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "screen%2fstate"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "dd4dea077ba8658bb8370a5b7a96b745ebe8a2f15f036aec6fda9ee9dd1b517c"
+    },
+    {
+      "name": "path-backslash",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "screen\\state"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "f9beba7821d0fd4637418c4b9bd6df41f37efcb6b9f28f8c1726e3d59583acc5"
+    },
+    {
+      "name": "path-colon",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "screen:state"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "771eb954fb1d9b62bb2992e9b093d3d34ea1f24efea84791f81dcf23c9fc81b2"
+    },
+    {
+      "name": "path-unicode",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "scréen"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "916572a81f98e15bcdcb283dcca29a044532b9adc4a8f39cbb8f656cee0a4bf1"
+    },
+    {
+      "name": "path-device",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "screen/AUX"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "90a6483caab43628623d41fc708d35ded73fe8e74fcd2222eae6d7d4b3ef6ac5"
+    },
+    {
+      "name": "path-reserved-root",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "MOKLY-GENERATED/screen"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "edb1719f7c6e76c44a85949ceec6e380a7f6357aaadea6fc85de7c0aeaefdafe"
+    },
+    {
+      "name": "duplicate-current-path",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "product/browse/details"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "47b98e824066d1ee4c4098c0f33ab7db2061ea5ca2c4b2000d73ecdb4a76301e"
+    },
+    {
+      "name": "duplicate-current-path-ascii-case",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/path",
+          "value": "PRODUCT/BROWSE/DETAILS"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "616c0aef3a10325237162af64fd7be5083180778ee2c832b4d718747f4dee361"
+    },
+    {
+      "name": "duplicate-current-and-removed-path",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/removedEntries/0/entry/path",
+          "value": "PRODUCT/BROWSE/HOME"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "72b0059843def3dfb277da3aa7e6bd719df16bb99d88e10a57c77bbf5aba7858"
+    },
+    {
+      "name": "duplicate-removed-path",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/removedEntries/0/entry/path",
+          "value": "PRODUCT/BROWSE/HOME/RETIRED"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "2202650a19f9559f8a87e88fc9b1c5893dd3f96599c413592cbe7fe6e6174c44"
+    },
+    {
+      "name": "current-record-has-removed-kind",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "ready",
+            "kind": "removed",
+            "included": true
+          }
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "bdc77b3afd7518b5745bbd1f620b1161f2871fbcb7786abb9724aca070cf103e"
+    },
+    {
+      "name": "changes-null",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": null
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "26345e70a0b46ecc12718eafb87d73e7984f14afe5a7bc4025b9055ee9a71abf"
+    },
+    {
+      "name": "changes-status",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "unknown"
+          }
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "d0f4e6c0081e181d77df96ab6e2fca491a20ba36627e8b16632cb6a026962a25"
+    },
+    {
+      "name": "changes-missing-kind",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "ready",
+            "included": true
+          }
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "0376eb113d25f5f4c4ad7384c8dd5440b9ccb6752e3591a196e3eebe829f901b"
+    },
+    {
+      "name": "changes-bad-kind",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "ready",
+            "kind": "unknown",
+            "included": true
+          }
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "e6b947eeb43903db624cc63c23d084fe64a73539e0e0199f47866063c2ccf67e"
+    },
+    {
+      "name": "changes-missing-included",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "ready",
+            "kind": "changed"
+          }
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "07a0a64050e5df983ef8aa56aed4ae521ecb1c16a1da8ab8d56cd50e5b0a7a31"
+    },
+    {
+      "name": "changes-bad-included",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/changes",
+          "value": {
+            "status": "ready",
+            "kind": "changed",
+            "included": 1
+          }
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "ca20741517e2bc03a557e3711c76cd539ca34c366f2fa44ffe35fad1bfa91a35"
+    },
+    {
+      "name": "malformed-viewport",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/views/0/viewport",
+          "value": "tablet"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "3cb059703e85dc5769bfb500d04f1245e559abc3e09549ecf7c464df3e73be5e"
+    },
+    {
+      "name": "malformed-color-scheme",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/screens/1/views/0/colorScheme",
+          "value": "sepia"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "480c6ab3c7b1bee89358eef9bb4b3a3962d9f1f010f0fec438d498fe6ef6f50d"
+    },
+    {
+      "name": "malformed-removed-title",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/removedEntries/0/entry/title",
+          "value": ""
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "3265d61fb82b7170bceb4d5de1cfa26f32b96641a78e6c597dddb97ec1037072"
+    },
+    {
+      "name": "malformed-removed-path",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/removedEntries/0/entry/path",
+          "value": ".."
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "efe8306dd2efcea470187458ff1947eccfef49d6b0e3b8cf75a7e510dd85bcd4"
+    },
+    {
+      "name": "malformed-removed-changes",
+      "patch": [
+        {
+          "op": "set",
+          "path": "/removedEntries/0/entry/changes",
+          "value": null
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "707f69d984e928b3bc584597458db7c5cd19a284ead8268f9f630c5ca2f117d0"
+    },
+    {
+      "name": "missing-view-axis",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/screens/1/views/0/viewport"
+        }
+      ],
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "5815717c9f46923d074f003bb9bbda5339eb9e25463bd8fb7585cf74b1dd9475"
+    },
+    {
+      "name": "duplicate-root-key",
+      "rawDocument": "{\"base\":\"main\",\"baseCommit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"changesStatus\":\"ready\",\"comparisonUrl\":\"mokly-viewer/diffs/generations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/\",\"components\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"57311d26854f59d04c70c6feb6054b2a9a248dc6d66bd006c2284ddf33ccfe70\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"status\":\"unavailable\"},\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action/default\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Default\",\"variantOf\":\"components/action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"deploymentId\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"documents\":[{\"changes\":{\"included\":true,\"kind\":\"added\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"760478000ca930999ebe42d3456b7969ee364d51a7572d313b9a363d1c92dc61\",\"details\":{\"sourcePath\":\"specs/product/README.md\"},\"kind\":\"document\",\"path\":\"product\",\"tags\":[],\"title\":\"Product overview\"}],\"identity\":{\"id\":\"05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484\",\"title\":\"Mokly\"},\"pages\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"ce8a9b8e5efdcefce3c5bfb01ede2ff19b8128e8704575ec094e73b9ed263795\",\"details\":{\"sourcePath\":\"specs/guide.mockup.tsx\"},\"kind\":\"page\",\"path\":\"guide\",\"tags\":[],\"title\":\"Guide\"}],\"removedEntries\":[{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"detailId\":\"2fbac89cf12514b554efe069dd983807f8b3d10789a948c2d0060d5430d3ae2e\",\"details\":{\"sourcePath\":\"specs/product/removed-page.mockup.tsx\"},\"kind\":\"page\",\"path\":\"product/removed-page\",\"tags\":[],\"title\":\"Removed page\"},\"folderTitles\":[\"Product overview\"],\"preview\":{\"kind\":\"page\"},\"snapshotId\":\"ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c\"},{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"760b49e0eb95c9635c025a590433c4d31ad752334b1151f1b4595253554ee6ba\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/retired\",\"tags\":[],\"title\":\"Removed screen\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},\"folderTitles\":[\"Product overview\",\"Browse\"],\"parentTitle\":\"Home\",\"preview\":{\"kind\":\"screen\"},\"snapshotId\":\"9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e\"}],\"revision\":0,\"schemaVersion\":11,\"schemaVersion\":11,\"screens\":[{\"changes\":{\"included\":true,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"0f6d487aa003ecd6f4317827035fc170f12a13cc5341708cb52709ebbd4d991f\",\"details\":{\"sourcePath\":\"specs/product/browse/details.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/details\",\"previousPath\":\"product/details\",\"tags\":[],\"title\":\"Details\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"dc87abfe48fc40defb14481644af96d0122ebb2da1c723b39cac92b832549453\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home\",\"tags\":[\"landing\"],\"title\":\"Home\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/empty\",\"tags\":[\"landing\"],\"title\":\"Empty\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"tree\":[{\"children\":[{\"children\":[{\"kind\":\"entry\",\"path\":\"components/action/default\"}],\"kind\":\"entry\",\"path\":\"components/action\"}],\"kind\":\"folder\",\"path\":\"components\",\"title\":\"Components\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/details\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/home/empty\"}],\"kind\":\"entry\",\"path\":\"product/browse/home\"}],\"kind\":\"folder\",\"path\":\"product/browse\",\"title\":\"Browse\"}],\"index\":\"product\",\"kind\":\"folder\",\"path\":\"product\",\"title\":\"Product overview\"},{\"kind\":\"entry\",\"path\":\"guide\"},{\"kind\":\"entry\",\"path\":\"tour\"}],\"useCases\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"a55e5bd15e106ec4cd93804c1b0f9fdb8c4690846133bb276e023daf3e32a14a\",\"details\":{\"sourcePath\":\"specs/tour.mockup.tsx\"},\"kind\":\"use-case\",\"path\":\"tour\",\"steps\":[{\"screenPath\":\"product/browse/home\",\"title\":\"Start\"},{\"screenPath\":\"product/browse/details\"}],\"tags\":[],\"title\":\"Tour\"}]}",
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "e5a62f9daaa603c3ebc939b1b66789da97d2ee795b15b77fa6b31bfe6f396abe"
+    },
+    {
+      "name": "duplicate-nested-key",
+      "rawDocument": "{\"base\":\"main\",\"baseCommit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"changesStatus\":\"ready\",\"comparisonUrl\":\"mokly-viewer/diffs/generations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/\",\"components\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"57311d26854f59d04c70c6feb6054b2a9a248dc6d66bd006c2284ddf33ccfe70\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"status\":\"unavailable\"},\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action/default\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Default\",\"variantOf\":\"components/action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"deploymentId\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"documents\":[{\"changes\":{\"included\":true,\"kind\":\"added\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"760478000ca930999ebe42d3456b7969ee364d51a7572d313b9a363d1c92dc61\",\"details\":{\"sourcePath\":\"specs/product/README.md\"},\"kind\":\"document\",\"path\":\"product\",\"tags\":[],\"title\":\"Product overview\"}],\"identity\":{\"id\":\"05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484\",\"title\":\"Mokly\"},\"pages\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"ce8a9b8e5efdcefce3c5bfb01ede2ff19b8128e8704575ec094e73b9ed263795\",\"details\":{\"sourcePath\":\"specs/guide.mockup.tsx\"},\"kind\":\"page\",\"path\":\"guide\",\"tags\":[],\"title\":\"Guide\"}],\"removedEntries\":[{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"detailId\":\"2fbac89cf12514b554efe069dd983807f8b3d10789a948c2d0060d5430d3ae2e\",\"details\":{\"sourcePath\":\"specs/product/removed-page.mockup.tsx\"},\"kind\":\"page\",\"path\":\"product/removed-page\",\"tags\":[],\"title\":\"Removed page\"},\"folderTitles\":[\"Product overview\"],\"preview\":{\"kind\":\"page\"},\"snapshotId\":\"ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c\"},{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"760b49e0eb95c9635c025a590433c4d31ad752334b1151f1b4595253554ee6ba\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/retired\",\"tags\":[],\"title\":\"Removed screen\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},\"folderTitles\":[\"Product overview\",\"Browse\"],\"parentTitle\":\"Home\",\"preview\":{\"kind\":\"screen\"},\"snapshotId\":\"9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e\"}],\"revision\":0,\"schemaVersion\":11,\"screens\":[{\"changes\":{\"included\":true,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"0f6d487aa003ecd6f4317827035fc170f12a13cc5341708cb52709ebbd4d991f\",\"details\":{\"sourcePath\":\"specs/product/browse/details.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/details\",\"previousPath\":\"product/details\",\"tags\":[],\"title\":\"Details\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"dc87abfe48fc40defb14481644af96d0122ebb2da1c723b39cac92b832549453\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home\",\"tags\":[\"landing\"],\"title\":\"Home\",\"title\":\"Home\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/empty\",\"tags\":[\"landing\"],\"title\":\"Empty\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"tree\":[{\"children\":[{\"children\":[{\"kind\":\"entry\",\"path\":\"components/action/default\"}],\"kind\":\"entry\",\"path\":\"components/action\"}],\"kind\":\"folder\",\"path\":\"components\",\"title\":\"Components\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/details\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/home/empty\"}],\"kind\":\"entry\",\"path\":\"product/browse/home\"}],\"kind\":\"folder\",\"path\":\"product/browse\",\"title\":\"Browse\"}],\"index\":\"product\",\"kind\":\"folder\",\"path\":\"product\",\"title\":\"Product overview\"},{\"kind\":\"entry\",\"path\":\"guide\"},{\"kind\":\"entry\",\"path\":\"tour\"}],\"useCases\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"a55e5bd15e106ec4cd93804c1b0f9fdb8c4690846133bb276e023daf3e32a14a\",\"details\":{\"sourcePath\":\"specs/tour.mockup.tsx\"},\"kind\":\"use-case\",\"path\":\"tour\",\"steps\":[{\"screenPath\":\"product/browse/home\",\"title\":\"Start\"},{\"screenPath\":\"product/browse/details\"}],\"tags\":[],\"title\":\"Tour\"}]}",
+      "cloudRejection": "invalid",
+      "viewerValid": true,
+      "documentSha256": "985d19a51a3319e019d5698d2fd0e47cbee73bf85a01e30490e0e738f1464d88"
+    },
+    {
+      "name": "utf8-bom",
+      "rawDocument": "﻿{\"base\":\"main\",\"baseCommit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"changesStatus\":\"ready\",\"comparisonUrl\":\"mokly-viewer/diffs/generations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/\",\"components\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"57311d26854f59d04c70c6feb6054b2a9a248dc6d66bd006c2284ddf33ccfe70\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"status\":\"unavailable\"},\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action/default\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Default\",\"variantOf\":\"components/action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"deploymentId\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"documents\":[{\"changes\":{\"included\":true,\"kind\":\"added\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"760478000ca930999ebe42d3456b7969ee364d51a7572d313b9a363d1c92dc61\",\"details\":{\"sourcePath\":\"specs/product/README.md\"},\"kind\":\"document\",\"path\":\"product\",\"tags\":[],\"title\":\"Product overview\"}],\"identity\":{\"id\":\"05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484\",\"title\":\"Mokly\"},\"pages\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"ce8a9b8e5efdcefce3c5bfb01ede2ff19b8128e8704575ec094e73b9ed263795\",\"details\":{\"sourcePath\":\"specs/guide.mockup.tsx\"},\"kind\":\"page\",\"path\":\"guide\",\"tags\":[],\"title\":\"Guide\"}],\"removedEntries\":[{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"detailId\":\"2fbac89cf12514b554efe069dd983807f8b3d10789a948c2d0060d5430d3ae2e\",\"details\":{\"sourcePath\":\"specs/product/removed-page.mockup.tsx\"},\"kind\":\"page\",\"path\":\"product/removed-page\",\"tags\":[],\"title\":\"Removed page\"},\"folderTitles\":[\"Product overview\"],\"preview\":{\"kind\":\"page\"},\"snapshotId\":\"ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c\"},{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"760b49e0eb95c9635c025a590433c4d31ad752334b1151f1b4595253554ee6ba\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/retired\",\"tags\":[],\"title\":\"Removed screen\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},\"folderTitles\":[\"Product overview\",\"Browse\"],\"parentTitle\":\"Home\",\"preview\":{\"kind\":\"screen\"},\"snapshotId\":\"9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e\"}],\"revision\":0,\"schemaVersion\":11,\"screens\":[{\"changes\":{\"included\":true,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"0f6d487aa003ecd6f4317827035fc170f12a13cc5341708cb52709ebbd4d991f\",\"details\":{\"sourcePath\":\"specs/product/browse/details.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/details\",\"previousPath\":\"product/details\",\"tags\":[],\"title\":\"Details\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"dc87abfe48fc40defb14481644af96d0122ebb2da1c723b39cac92b832549453\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home\",\"tags\":[\"landing\"],\"title\":\"Home\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/empty\",\"tags\":[\"landing\"],\"title\":\"Empty\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"tree\":[{\"children\":[{\"children\":[{\"kind\":\"entry\",\"path\":\"components/action/default\"}],\"kind\":\"entry\",\"path\":\"components/action\"}],\"kind\":\"folder\",\"path\":\"components\",\"title\":\"Components\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/details\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/home/empty\"}],\"kind\":\"entry\",\"path\":\"product/browse/home\"}],\"kind\":\"folder\",\"path\":\"product/browse\",\"title\":\"Browse\"}],\"index\":\"product\",\"kind\":\"folder\",\"path\":\"product\",\"title\":\"Product overview\"},{\"kind\":\"entry\",\"path\":\"guide\"},{\"kind\":\"entry\",\"path\":\"tour\"}],\"useCases\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"a55e5bd15e106ec4cd93804c1b0f9fdb8c4690846133bb276e023daf3e32a14a\",\"details\":{\"sourcePath\":\"specs/tour.mockup.tsx\"},\"kind\":\"use-case\",\"path\":\"tour\",\"steps\":[{\"screenPath\":\"product/browse/home\",\"title\":\"Start\"},{\"screenPath\":\"product/browse/details\"}],\"tags\":[],\"title\":\"Tour\"}]}",
+      "cloudRejection": "invalid",
+      "viewerValid": false,
+      "documentSha256": "5ab19cc9c885997baddfb1f07d48851683b9388e50a0d075cb6d86e33f65879c"
+    }
+  ]
+}

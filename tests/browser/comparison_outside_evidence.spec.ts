@@ -1,27 +1,20 @@
 /**
  * Component and screen stylesheet Details on the copied comparison output,
- * under the CSS evidence presentation contract and its approved designs. A
+ * under the CSS evidence presentation contract. A
  * consuming component shows its consumed component's styles in Current
  * before any comparison. A changed component keeps its own sentence beside
  * its saved view's sentence under one file. A screen with an outside match
- * and an excluded-only screen repeat the copy and layout of the Canvas
- * evidence designs `design/canvas/evidence/styles/unresolved` and
- * `design/canvas/evidence/unchanged`.
+ * and an excluded-only screen each keep their own evidence sentences.
  */
-
-import path from "node:path";
 
 import { expect } from "@playwright/test";
 
 import { configuredStylesheets as sheets } from "../helpers/comparison_evidence_groups.js";
-import { repositoryRoot } from "../helpers/fixture.js";
 
 import {
   evidenceSpacing,
   expectEvidenceFiles,
-  expectExcludedFiles,
   openStylesheetCards,
-  readEvidenceCards,
   type EvidenceFile,
 } from "./comparison_evidence_cards.js";
 import {
@@ -52,9 +45,6 @@ import {
   navRow,
   outcomeLines,
 } from "./comparison_ui.js";
-import { designFileUrl } from "./design_fixture.js";
-import { documentFavicon } from "./document_error_allowance.js";
-import { ownExampleServerUrl } from "./example_servers.js";
 import { viewportFrame } from "./workspace_actions.js";
 
 const CARD_FILES: EvidenceFile[] = [
@@ -67,25 +57,6 @@ const CARD_FILES: EvidenceFile[] = [
   ],
   [sheets.theme, [[COMPONENT_LEAD, [".accent"]]]],
 ];
-/** The design branch point, which names the example's own base. */
-const DESIGN_BASE = "Compared with the branch point on origin/main.";
-
-// The approved designs open from the example's own origin.
-test.beforeEach(({ allowBrowserError, baseURL }) => {
-  documentFavicon(allowBrowserError, ownExampleServerUrl() ?? baseURL!);
-});
-
-/** One approved design artboard at the desktop viewport. */
-function designUrl(route: string): string {
-  return designFileUrl(
-    path.join(
-      repositoryRoot,
-      "examples/basic/mokly-generated",
-      route,
-      "index.desktop.html",
-    ),
-  ).href;
-}
 
 test.describe("desktop component and screen evidence", () => {
   test.use({ viewport: DESKTOP_INSPECTOR });
@@ -140,7 +111,7 @@ test.describe("desktop component and screen evidence", () => {
     }
   });
 
-  test("the shell repeats the approved mockup's layout and copy", async ({
+  test("outside and unresolved styles appear under their own files", async ({
     page,
   }) => {
     await page.goto(`/view/${comparisonPaths.changed}/`);
@@ -150,20 +121,19 @@ test.describe("desktop component and screen evidence", () => {
       [sheets.changed, [[UNRESOLVED_LEAD, [":root"]]]],
       [sheets.theme, [[OUTSIDE_LEAD, [".accent"]]]],
     ]);
-    const served = await evidenceSpacing(evidence);
-    await page.goto(designUrl("design/canvas/evidence/styles/unresolved"));
-    const card = page.locator(".cv-evidence [data-workspace-evidence]");
-    await expect(card.getByText(FILES_LEAD, { exact: true })).toBeVisible();
-    const designCards = await openStylesheetCards(card, 1);
-    const approved = await readEvidenceCards(designCards);
-    expect(approved.map(([, outcomes]) => outcomes[0]?.[0])).toEqual([
-      UNRESOLVED_LEAD,
-    ]);
-    const spacing = await evidenceSpacing(card);
-    expect(spacing.cards).toEqual(served.cards);
+    await expect(evidence.getByText(FILES_LEAD, { exact: true })).toBeVisible();
+    expect((await evidenceSpacing(evidence)).cards).toEqual({
+      gap: "10px",
+      bodyPadding: "0px 12px 12px",
+      sentenceMarginTop: "0px",
+      sentencePaddingTop: "10px",
+      sentenceBorderTop: "1px",
+      stylesMarginTop: "8px",
+      laterSentenceMarginTop: "",
+    });
   });
 
-  test("an excluded-only screen shows the mockup's Details card and no comparison", async ({
+  test("an excluded-only screen shows its Details card and no comparison", async ({
     page,
   }) => {
     const sentences = [EXCLUDED_LEAD, EXAMINED_LEAD, SCREEN_TERMINAL];
@@ -189,10 +159,5 @@ test.describe("desktop component and screen evidence", () => {
     // An excluded screen stays out of Changes.
     await chooseFilter(page, "changed");
     await expect(navRow(page, comparisonPaths.unchanged)).toBeHidden();
-    await page.goto(designUrl("design/canvas/evidence/unchanged"));
-    const card = page.locator(".cv-evidence [data-workspace-evidence]");
-    await expect(card.locator("p")).toHaveText([DESIGN_BASE, ...sentences]);
-    await expectExcludedFiles(card, ["generated/excluded.css"]);
-    await expect(card.locator("li")).toHaveCount(1);
   });
 });

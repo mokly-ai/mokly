@@ -2,8 +2,8 @@ import { RENDERS_PATH, VIEWER_DIRECTORY } from "@mokly/model";
 
 import {
   DEPLOYMENT_PATH,
-  entryDetailPath,
   EVENTS_PATH,
+  familyDetailPath,
   INDEX_PATH,
   LIVE_PATH,
   removedEntryDetailPath,
@@ -11,7 +11,10 @@ import {
 import { encodeProps } from "../src/components/codec.js";
 import type { ViewerLiveRead, ViewerLiveTransport } from "../src/host/types.js";
 
-import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import {
+  rawDetailFixtures,
+  rawIndexFixture,
+} from "./catalogue_reader_fixture.js";
 import { liveDescriptor } from "./data_fakes.js";
 
 export const SERVE_ORIGIN = "http://127.0.0.1:43127";
@@ -19,6 +22,8 @@ export const APP_ORIGIN = "https://app.example";
 export const HOME_PATH = "product/browse/home";
 export const DETAILS_PATH = "product/browse/details";
 export const COMPONENT_PATH = "components/action/default";
+/** The family of the component variant, whose file holds its controls. */
+export const COMPONENT_FAMILY = "components/action";
 export const SELECTION_PATH = `/${VIEWER_DIRECTORY}/diffs/selection`;
 export const RENDER_PATH = `/${VIEWER_DIRECTORY}/components/render`;
 export const PREVIEW_PATH = `/${RENDERS_PATH}/edited/index.html`;
@@ -79,7 +84,7 @@ export function fakeEmbeddedServe() {
     new URL(
       snapshotId !== undefined && index.comparisonUrl
         ? removedEntryDetailPath(index.comparisonUrl, path)
-        : entryDetailPath(path),
+        : familyDetailPath(path),
       SERVE_ORIGIN,
     );
 
@@ -124,10 +129,10 @@ export function fakeEmbeddedServe() {
       });
     }
     for (const detail of Object.values(details.current))
-      if (pathname === detailUrl(detail.entry.path).pathname)
+      if (pathname === detailUrl(detail.path).pathname)
         return json(url, { ...detail, revision: index.revision });
     for (const [id, detail] of Object.entries(details.removed))
-      if (pathname === detailUrl(detail.entry.path, id).pathname)
+      if (pathname === detailUrl(detail.path, id).pathname)
         return method === "HEAD" ? reply(url, 200) : json(url, detail);
     if (pathname.endsWith(".html"))
       return reply(
@@ -179,20 +184,18 @@ export type EmbeddedServe = ReturnType<typeof fakeEmbeddedServe>;
 export function editableEmbeddedServe(revision: number): EmbeddedServe {
   const serve = fakeEmbeddedServe();
   serve.goLive(revision);
-  const entry = serve.index.components.find(
-    ({ path }) => path === COMPONENT_PATH,
-  );
-  const detail = serve.details.current[COMPONENT_PATH];
-  if (!entry || !detail) throw new Error("Missing editable component fixture");
-  entry.controls = { active: { kind: "boolean", label: "Active" } };
-  entry.propSchema = {
+  const family = serve.details.current[COMPONENT_FAMILY];
+  const entry = family?.entries.find(({ path }) => path === COMPONENT_PATH);
+  if (!family || !entry) throw new Error("Missing editable component fixture");
+  family.controls = { active: { kind: "boolean", label: "Active" } };
+  family.propSchema = {
     type: "object",
     properties: { active: { type: "boolean" } },
     required: ["active"],
     additionalProperties: false,
   };
+  family.controlOrder = ["active"];
   entry.props = encodeProps({ active: false });
-  detail.controlOrder = ["active"];
   return serve;
 }
 

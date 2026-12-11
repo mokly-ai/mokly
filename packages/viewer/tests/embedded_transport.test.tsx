@@ -7,7 +7,7 @@ import { currentDocumentPath } from "@mokly/model";
 
 import {
   DEPLOYMENT_PATH,
-  entryDetailPath,
+  familyDetailPath,
   INDEX_PATH,
 } from "../src/catalogue/delivery_paths.js";
 import type {
@@ -20,12 +20,15 @@ import { snapshotViewPath, viewRoute } from "../src/navigation/routes.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
 import { fakeAdapter, ORIGIN, registerDom } from "./canvas_frame_fixture.js";
-import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import {
+  rawDetailFixtures,
+  rawIndexFixture,
+} from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 
 const HOME = "product/browse/home";
 const indexAddress = new URL(INDEX_PATH, ORIGIN).href;
-const detailAddress = new URL(entryDetailPath(HOME), ORIGIN).href;
+const detailAddress = new URL(familyDetailPath(HOME), ORIGIN).href;
 const deploymentAddress = new URL(DEPLOYMENT_PATH, ORIGIN).href;
 
 function html(url: URL, body: string): Response {

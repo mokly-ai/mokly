@@ -7,7 +7,7 @@ import {
   VERSION_ERROR_MESSAGE,
 } from "../src/catalogue/version_error.js";
 
-import { rawIndexFixture } from "./catalogue_v10_fixture.js";
+import { rawIndexFixture } from "./catalogue_reader_fixture.js";
 
 const HASH = "a".repeat(64);
 
@@ -18,7 +18,7 @@ test("the index reader accepts the protocol fixture field for field", () => {
   assert.notStrictEqual(index, raw);
   assert.notStrictEqual(index.identity, raw.identity);
   assert.notStrictEqual(index.screens[0]!.views, raw.screens[0]!.views);
-  assert.equal(index.schemaVersion, 10);
+  assert.equal(index.schemaVersion, 11);
   assert.deepEqual(index.identity, raw.identity);
   assert.equal(index.deploymentId, raw.deploymentId);
   assert.equal(index.revision, 0);
@@ -28,8 +28,8 @@ test("the index reader accepts the protocol fixture field for field", () => {
     raw.screens.map((screen) => screen.path),
   );
   assert.deepEqual(
-    index.screens[0]!.views.map((view) => view.documentKey),
-    raw.screens[0]!.views.map((view) => view.documentKey),
+    index.screens[0]!.views.map((view) => [view.viewport, view.colorScheme]),
+    raw.screens[0]!.views.map((view) => [view.viewport, view.colorScheme]),
   );
   assert.deepEqual(
     index.removedEntries.map((removed) => removed.snapshotId),
@@ -61,9 +61,9 @@ test("the version gate runs before any other field is read", () => {
     [],
     {},
     { schemaVersion: 6 },
-    { schemaVersion: 9 },
-    { schemaVersion: 11, tree: "not a tree" },
-    { schemaVersion: "10" },
+    { schemaVersion: 10 },
+    { schemaVersion: 12, tree: "not a tree" },
+    { schemaVersion: "11" },
     { ...rawIndexFixture(), schemaVersion: 6 },
     { ...rawIndexFixture(), schemaVersion: 9 },
   ])
@@ -72,7 +72,7 @@ test("the version gate runs before any other field is read", () => {
       (error) =>
         error instanceof MoklyVersionError &&
         error.boundary === "catalogue" &&
-        error.supported === 10 &&
+        error.supported === 11 &&
         error.code === "unsupported-mokly-version",
     );
   assert.equal(

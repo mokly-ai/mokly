@@ -10,10 +10,10 @@ entry here.
 
 ## Owning Catalogue
 
-Source lives under `examples/basic/specs/design/canvas/components/`,
-`examples/basic/specs/design/canvas/props/`, and
-`examples/basic/specs/design/canvas/stories/`. Mokly renders each artboard as
-its path-derived `index.<viewport>.html` views under the
+The artboards are the entries under `design/canvas/components/`,
+`design/canvas/props/`, and `design/canvas/stories/` of the
+[design mockups](./repository-layout.md#mockup-catalogues). Mokly renders each
+artboard as its path-derived `index.<viewport>.html` views under the
 [artifact path contract](./mokly-artifact-paths.md). The Component explorer
 and Props and controls folders each hold five screens, and the Storybook
 stories folder holds two. Saved variants stay under their screens in authored
@@ -27,8 +27,8 @@ order.
 | `design/canvas/components/compare/difference`            | Component explorer (variant) | Difference on every frame of the set                                     | Changes | None              |
 | `design/canvas/components/compare/props`                 | Component explorer (variant) | Inspect while Overlay stays chosen: current frames, editable Props       | Inspect | Inspect           |
 | `design/canvas/components/usage`                         | Component explorer           | Default in Current: Used by and the affected screens                     | Inspect | Inspect           |
-| `design/canvas/components/usage/loading`                 | Component explorer (variant) | The parent's detail loads: the stage, Props and Usage wait               | Inspect | Inspect           |
-| `design/canvas/components/usage/failed`                  | Component explorer (variant) | The parent's detail failed: the stage, Props and Usage say so            | Inspect | Inspect           |
+| `design/canvas/components/usage/loading`                 | Component explorer (variant) | The family file loads: the stage, Props and Usage wait                   | Inspect | Inspect           |
+| `design/canvas/components/usage/failed`                  | Component explorer (variant) | The family file failed: the stage, Props and Usage say so                | Inspect | Inspect           |
 | `design/canvas/components/usage/browse`                  | Component explorer (variant) | Default's frame selected: Variants checks it, with the changed marks     | Browse  | Browse            |
 | `design/canvas/components/affected`                      | Component explorer           | Unmodified Welcome, which the Action affects, in Side by side            | Changes | None              |
 | `design/canvas/components/affected/details`              | Component explorer (variant) | The same for Details                                                     | Changes | None              |

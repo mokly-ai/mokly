@@ -2,7 +2,8 @@
 
 This continues the [Canvas design inventory](./mokly-shell-canvas-inventory.md).
 It lists three folders of the `design/canvas` family: Loading and recovery,
-Search, and Comparison evidence. The columns of the
+Search, and Comparison evidence. It also holds the rules of the use case and
+the removed entries of the Canvas inventory. The columns of the
 [Canvas inventory](./mokly-shell-canvas-inventory.md#inventory) and its
 [family rules](./mokly-shell-canvas-inventory.md#family-rules) apply to every
 entry here.
@@ -14,8 +15,10 @@ entry here.
 | `design/canvas/loading/catalogue`               | Loading and recovery           | `Loading catalogue…` in place of the whole viewer                             | None    | None             |
 | `design/canvas/loading/catalogue/failed`        | Loading and recovery (variant) | The catalogue could not be loaded, with Try again                             | None    | None             |
 | `design/canvas/loading/catalogue/version`       | Loading and recovery (variant) | A catalogue from another Mokly version, with Reload                           | None    | None             |
-| `design/canvas/loading/entry`                   | Loading and recovery           | Welcome's stage holds `Loading preview…` while its detail loads               | Browse  | None             |
-| `design/canvas/loading/entry/failed`            | Loading and recovery (variant) | Welcome's detail could not be loaded, with Try again                          | Browse  | None             |
+| `design/canvas/loading/entry`                   | Loading and recovery           | Welcome's stage and head wait while its detail loads                          | Browse  | Browse           |
+| `design/canvas/loading/entry/failed`            | Loading and recovery (variant) | Welcome's detail could not be loaded, with Try again                          | Browse  | Browse           |
+| `design/canvas/loading/entry/component`         | Loading and recovery (variant) | The Action's stage and head wait while its detail loads                       | Browse  | Browse           |
+| `design/canvas/loading/entry/component-failed`  | Loading and recovery (variant) | The Action's detail could not be loaded, with Try again                       | Browse  | Browse           |
 | `design/canvas/loading/changes`                 | Loading and recovery           | The Changes filter checks for changes, with Welcome on the canvas             | Browse  | Catalogue        |
 | `design/canvas/loading/changes/preparing`       | Loading and recovery (variant) | `Preparing comparison`, the one message with a second line                    | Browse  | Catalogue        |
 | `design/canvas/loading/changes/unavailable`     | Loading and recovery (variant) | Changes unavailable, with a dash in the count                                 | Browse  | Catalogue        |
@@ -45,10 +48,14 @@ entry here.
   [shell delivery](./mokly-shell-delivery.md). The reader's appearance applies
   before the catalogue arrives, so they render in both schemes too.
 - `design/canvas/loading/entry` depicts the stage while the selected entry's
-  detail loads, and while a replaced catalogue loads. It and its failed
-  variant keep the catalogue and the Browse tab, and the stage holds the state
-  in place of the frames. The canvas then holds no section, so they draw no
-  zoom pill on desktop and no Fit in the dock on a phone, as the
+  detail loads, and while a replaced catalogue loads. Its states show
+  Welcome, a screen, and the Action, a component, each while its detail
+  loads and after it failed. They keep the catalogue and the Browse tab, and
+  the stage holds the state in place of the frames. The Browse tab's head
+  waits for the detail, as the
+  [Canvas family rules](./mokly-shell-canvas-inventory.md#family-rules) say.
+  The canvas then holds no section, so they draw no zoom pill on desktop and
+  no Fit in the dock on a phone, as the
   [canvas stage](./mokly-shell-canvas-stage.md#canvas) requires.
 - The Changes states keep the filter, the count slot and the tree in their
   places, so nothing moves when the result arrives, under the
@@ -80,6 +87,44 @@ entry here.
 - A page is read whole and never compared, so the Changes tab of
   `design/canvas/evidence/page` holds no compare modes.
 
+## Use Case And Removed Entries
+
+These rules apply to the Use cases entries and the removed entries of the
+Change outcomes folder, which the
+[Canvas inventory](./mokly-shell-canvas-inventory.md#inventory) lists.
+
+- `design/canvas/flows/tour` depicts the Example tour of the canonical branch
+  as one section of two step frames, Welcome and then Details, under the
+  [use case](./mokly-shell-canvas-use-case.md) rules. The branch
+  changed both step screens, so Changes lists the tour. Its saved variants
+  open its Changes tab from the Changes filter, choose Mobile and Dark in the
+  Frames filter, and pick the second step in the phone's frame picker. Its
+  `loading` and `failed` variants show the tour while its details load and
+  after they failed.
+- The removed outcomes depict a removed entry's previous version under the
+  [removed previews](./mokly-removed-previews.md#behavior) rules. Their
+  `long`, `loading`, `unavailable` and `no-view` states show other removed
+  entries of the parent's Changes list, each selected the way a reader
+  selects it. The
+  [depicted catalogue](./mokly-shell-design-catalogue.md#depicted-branches)
+  names their branches.
+- The `inspect-loading` and `inspect-unavailable` states of the removed
+  screen and the removed variant show the Browse tab while the previous
+  version of Farewell or Save failed loads, and after it failed. A removed screen's
+  previous version comes with its detail, so the stage and the head wait and
+  fail together. The Try again of the stage and of the head open the
+  `inspect-loading` state.
+- A removed page or document loads its reading frame apart from its detail.
+  So the `inspect-loading` and `inspect-unavailable` states of the removed
+  document show Payment terms' previous version while its head waits for the
+  detail, and after the detail failed. The stage holds no Try again, and the
+  head's Try again opens the `inspect-loading` state.
+- While a previous version loads, or after it failed, the canvas holds that
+  state in place of the section, so the artboard draws no zoom pill and no
+  dock Fit.
+- Served and built previews are identical, so no static-delivery state is
+  designed.
+
 ## Related Docs
 
 - [Canvas design inventory](./mokly-shell-canvas-inventory.md)
@@ -87,3 +132,4 @@ entry here.
 - [Shell delivery](./mokly-shell-delivery.md)
 - [Shell navigation design](./mokly-shell-design-navigation.md)
 - [CSS evidence in the shell](./mokly-css-evidence-shell.md)
+- [Removed content previews](./mokly-removed-previews.md)

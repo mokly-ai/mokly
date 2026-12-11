@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  COMPONENT_STYLE_COPY,
-  PAGE_STYLE_COPY,
-  SCREEN_STYLE_COPY,
-} from "../examples/basic/specs/design/parts/stylesheet_evidence.js";
 import { entryWording } from "../packages/viewer/dist/shell/entry_wording.js";
 
 test("entry wording keeps screen copy and recasts it for a variant", () => {
@@ -46,7 +41,7 @@ test("a component recasts each stage label for its variant", () => {
     assert.equal(component.label(screen), variant);
 });
 
-test("each entry kind's copy matches the shared design copy", () => {
+test("each entry kind's copy matches the settled evidence copy", () => {
   const screen = entryWording("screen");
   assert.deepEqual(
     [
@@ -62,16 +57,16 @@ test("each entry kind's copy matches the shared design copy", () => {
       screen.sharedImpact,
     ],
     [
-      SCREEN_STYLE_COPY.files,
-      SCREEN_STYLE_COPY.matched,
-      SCREEN_STYLE_COPY.outside,
-      SCREEN_STYLE_COPY.unresolved,
-      SCREEN_STYLE_COPY.unnamed,
-      SCREEN_STYLE_COPY.excluded,
-      SCREEN_STYLE_COPY.noChanges,
-      SCREEN_STYLE_COPY.stylesChanged,
-      SCREEN_STYLE_COPY.componentsChanged,
-      SCREEN_STYLE_COPY.sharedImpact,
+      "Changes to these files may affect this screen:",
+      "Changed styles that apply to this screen:",
+      "These changed styles also apply outside the changed components on this screen:",
+      "This change can apply anywhere on the screen, so the screen stays in Changes:",
+      "This change can apply anywhere on the screen, so the screen stays in Changes.",
+      "This stylesheet changed, but none of the changed styles apply to this screen.",
+      "No changes to this screen.",
+      "Styles this screen uses changed",
+      "Components this screen uses changed",
+      "Changed components that this screen uses affect its preview.",
     ],
   );
   const component = entryWording("component");
@@ -86,13 +81,13 @@ test("each entry kind's copy matches the shared design copy", () => {
       component.sharedImpact,
     ],
     [
-      COMPONENT_STYLE_COPY.files,
-      COMPONENT_STYLE_COPY.matched,
-      COMPONENT_STYLE_COPY.excluded,
-      COMPONENT_STYLE_COPY.noChanges,
-      COMPONENT_STYLE_COPY.stylesChanged,
-      COMPONENT_STYLE_COPY.componentsChanged,
-      COMPONENT_STYLE_COPY.sharedImpact,
+      "Changes to these files may affect this component:",
+      "Changed styles that apply to this component:",
+      "This stylesheet changed, but none of the changed styles apply to this variant.",
+      "No changes to this variant.",
+      "Styles this variant uses changed",
+      "Components this variant uses changed",
+      "Changed components that this variant uses affect its preview.",
     ],
   );
   const page = entryWording("page");
@@ -104,12 +99,12 @@ test("each entry kind's copy matches the shared design copy", () => {
       page.unresolvedStylesWithSelectors,
     ],
     [
-      PAGE_STYLE_COPY.files,
-      PAGE_STYLE_COPY.matched,
-      PAGE_STYLE_COPY.outside,
-      PAGE_STYLE_COPY.unresolved,
+      "Changes to these files may affect this page:",
+      "Changed styles that apply to this page:",
+      "These changed styles also apply outside the changed components on this page:",
+      "This change can apply anywhere on the page, so the page stays in Changes:",
     ],
   );
-  // A page has no usage records, so neither copy gives it that sentence.
-  assert.ok(!("sharedImpact" in page) && !("sharedImpact" in PAGE_STYLE_COPY));
+  // A page has no usage records, so its wording has no shared-component sentence.
+  assert.ok(!("sharedImpact" in page));
 });

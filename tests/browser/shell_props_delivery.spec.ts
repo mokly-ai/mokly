@@ -12,10 +12,10 @@ import { chooseRow } from "./live_props.js";
 import { networkFailure } from "./shell_error_allowances.js";
 import { openInspectFold } from "./workspace_actions.js";
 
-const ORIGIN = "design/library/canvas/selection";
-/** Its index lists `presentation, zoom`; its detail declares `zoom, presentation`. */
-const DESTINATION = "design/library/canvas/zoom-pill";
-const DECLARED = ["zoom", "presentation"];
+const ORIGIN = "example/components/toolbar";
+/** Its index lists `query, showToolbar`; its detail declares `showToolbar, query`. */
+const DESTINATION = "example/components/settings-tools";
+const DECLARED = ["showToolbar", "query"];
 
 /**
  * The routed entry's title in its head. The panel follows the canvas,
@@ -39,7 +39,7 @@ async function holdDetail(page: Page, fail = false) {
 /** Open Props on the origin, then move to the destination in the page. */
 async function openDestination(page: Page) {
   await page.goto(`/view/${ORIGIN}/`);
-  await expect(title(page)).toHaveText("Selection");
+  await expect(title(page)).toHaveText("Toolbar");
   await openInspectFold(page, "props");
   // Record the order of every field list that the panel ever shows.
   await page.evaluate(() => {
@@ -60,7 +60,7 @@ async function moveToDestination(page: Page) {
       `nav.mbk-nav a[data-nav-row][data-route="${DESTINATION}/index.html"]`,
     )
     .click();
-  await expect(title(page)).toHaveText("Zoom pill");
+  await expect(title(page)).toHaveText("Settings tools");
   // Props edits the row of the selected frame: the component's own row.
   await chooseRow(page, DESTINATION);
   return openInspectFold(page, "props");
@@ -92,7 +92,7 @@ test("Props wait for the routed detail, then show the fields once in their decla
   ).toEqual(DECLARED);
   // The destination's fields never showed the index's order.
   expect(
-    (await fieldOrders(page)).filter((order) => order === "presentation,zoom"),
+    (await fieldOrders(page)).filter((order) => order === "query,showToolbar"),
   ).toEqual([]);
 });
 

@@ -30,6 +30,8 @@
     "tests/**/*.tsx",
     "examples/**/*.ts",
     "examples/**/*.tsx",
+    "docs/design/**/*.ts",
+    "docs/design/**/*.tsx",
     "packages/model/src/**/*.ts",
     "packages/model/tests/**/*.ts",
     "packages/frame/src/**/*.ts",

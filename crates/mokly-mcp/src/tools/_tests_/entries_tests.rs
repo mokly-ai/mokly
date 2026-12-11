@@ -104,19 +104,19 @@ async fn a_current_entry_with_a_removed_change_is_listed_without_a_change() {
 async fn each_failed_index_read_gives_its_tool_error() {
     for (body, message) in [
         (
-            r#"{"schemaVersion":9}"#,
-            "Serve gives catalogue index version 9; this Mokly reads version 10.",
+            r#"{"schemaVersion":10}"#,
+            "Serve gives catalogue index version 10; this Mokly reads version 11.",
         ),
         (
-            r#"{"schemaVersion":"10"}"#,
-            "Serve gives catalogue index version none; this Mokly reads version 10.",
+            r#"{"schemaVersion":"11"}"#,
+            "Serve gives catalogue index version none; this Mokly reads version 11.",
         ),
         (
             "not json",
             "Serve gave an index that this Mokly cannot read: expected ident at line 1 column 2.",
         ),
         (
-            r#"{"schemaVersion":10}"#,
+            r#"{"schemaVersion":11}"#,
             "Serve gave an index that this Mokly cannot read: missing field `identity`.",
         ),
     ] {

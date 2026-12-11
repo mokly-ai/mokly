@@ -10,7 +10,8 @@ use serde_json::value::RawValue;
 use crate::element_map::{BOUNDARY, ElementMapV1, ElementRegion, ElementRow, too_large};
 use crate::element_map_memory::{BudgetVec, LookupBudget, MemoryLease};
 use crate::element_map_seed::{DecodeMemory, RegionSeed, StringSeed, TableSeed};
-use crate::element_map_wire::{WireNumber, WireTuple, deserialize_integer};
+use crate::element_map_wire::WireTuple;
+use crate::json_integer::{WireNumber, deserialize_integer};
 use crate::readers::ReadError;
 use crate::versions::ELEMENT_MAP;
 

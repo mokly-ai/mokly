@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ShellCatalogueScreen } from "../src/catalogue/scoped_types.js";
+import { detailKey } from "../src/catalogue/detail_fences.js";
+import { holdDetail } from "../src/catalogue/held_details.js";
 import { dataSnapshot } from "../src/shell/data_commit.js";
 import { documentKeyOf } from "../src/shell/document_stage_frame.js";
 import {
@@ -10,7 +11,12 @@ import {
 } from "../src/shell/frame_source_hook.js";
 import { frameSource, stageDocumentKey } from "../src/shell/stage_sources.js";
 
-import { indexFixture } from "./catalogue_v10_fixture.js";
+import {
+  detailFixture,
+  detailFileFixture,
+  heldDetails,
+  indexFixture,
+} from "./catalogue_reader_fixture.js";
 
 const KEY = "5".repeat(64);
 const NEXT = "6".repeat(64);
@@ -52,19 +58,26 @@ test("a frame without a document key never reloads for it", () => {
 });
 
 test("a publication reloads exactly the frames whose document key changed", () => {
-  const before = dataSnapshot(indexFixture(), new Map());
+  const index = indexFixture();
+  const details = heldDetails();
+  const before = dataSnapshot(index, details);
+  const request = { path: index.screens[1]!.path };
+  const changed = detailFileFixture(request);
+  changed.entries[0]!.views[0]!.documentKey = NEXT;
+  changed.detailId = NEXT;
   const after = dataSnapshot(
-    indexFixture((raw) => {
-      raw.revision = 1;
-      raw.screens[1]!.views[0]!.documentKey = NEXT;
+    indexFixture((next) => {
+      const screen = next.screens[1];
+      assert.ok(screen && "detailId" in screen);
+      screen.detailId = changed.detailId;
     }),
-    new Map(),
+    new Map(details).set(detailKey(request), holdDetail(request, changed)),
   );
   const frames = (snapshot: typeof before) =>
     snapshot.catalogue.publicModel.screens.flatMap((screen) =>
-      (screen as ShellCatalogueScreen).views.map((view) => ({
+      screen.views.map((view) => ({
         source: frameSource(screen, view)!,
-        documentKey: view.documentKey,
+        documentKey: stageDocumentKey(view, undefined),
       })),
     );
   const reloaded = frames(before).map((frame, at) => {
@@ -84,24 +97,28 @@ test("a publication reloads exactly the frames whose document key changed", () =
 });
 
 test("a page frame follows its key and a document frame its scheme's key", () => {
-  const index = indexFixture();
-  const page = index.pages[0]!;
-  assert.equal(documentKeyOf(page, "dark"), page.documentKey);
-  const document = index.documents[0]!;
+  const model = dataSnapshot(indexFixture(), heldDetails()).catalogue
+    .publicModel;
+  const page = model.pages[0]!;
+  assert.equal(
+    documentKeyOf(page, "dark"),
+    detailFixture({ path: page.path }).documentKey,
+  );
+  const document = model.documents[0]!;
+  const keys = detailFixture({ path: document.path }).documentKeys!;
   assert.equal(
     documentKeyOf(document, "light"),
-    document.documentKeys.find((key) => key.colorScheme === "light")
-      ?.documentKey,
+    keys.find((key) => key.colorScheme === "light")?.documentKey,
   );
   assert.equal(
     documentKeyOf(document, "dark"),
-    document.documentKeys.find((key) => key.colorScheme === "dark")
-      ?.documentKey,
+    keys.find((key) => key.colorScheme === "dark")?.documentKey,
   );
 });
 
-test("saved component views supplied by controls reload when their index key changes", () => {
-  const index = dataSnapshot(indexFixture(), new Map()).catalogue.publicModel;
+test("saved component views supplied by controls reload when their detail key changes", () => {
+  const index = dataSnapshot(indexFixture(), heldDetails()).catalogue
+    .publicModel;
   const component = index.components[0]!;
   const saved = component.views[0]!;
   const preview = {
@@ -114,9 +131,15 @@ test("saved component views supplied by controls reload when their index key cha
   const next = nextFrameGeneration(
     first,
     preview.path,
-    stageDocumentKey({ ...saved, documentKey: NEXT }, preview),
+    stageDocumentKey(
+      { ...saved, documentKey: { status: "ready", value: NEXT } },
+      preview,
+    ),
   );
-  assert.equal(first.documentKey, saved.documentKey);
+  assert.equal(
+    first.documentKey,
+    detailFixture({ path: component.path }).views[0]!.documentKey,
+  );
   assert.equal(next.generation, 1);
   const temporary = {
     ...preview,

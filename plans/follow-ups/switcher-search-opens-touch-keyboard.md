@@ -15,7 +15,7 @@
   - `SwitcherSearch` sets `takesFocus = !compact && !disabled` at `switcher-search.tsx:60`. Its effect at `:61-63` then focuses the field. So the search takes the focus once it can be searched in every desktop panel, on a touch screen too.
   - That effect runs after the panel renders or after its read lands, not inside the tap that opened the panel.
   - The comment at `switcher-search.tsx:35-38` gives the intent: on a pointer surface the field takes the focus, and on a touch surface it waits for the reader, so the panel opens without the on-screen keyboard. The code uses the width in place of touch.
-  - The Switcher Search section of `docs/protocol/cloud/viewer-chrome-switcher.md` requires the focus at lines 15-16: "On desktop the search takes the focus once it can be searched." The cloud docs choose the desktop composition by width alone.
+  - The Search And Keys section of `docs/protocol/cloud/viewer-chrome-switcher.md` requires the focus at lines 15-16: "On desktop the search takes the focus once it can be searched." The cloud docs choose the desktop composition by width alone.
   - On the compact sheet, the search waits for the reader, and the panel's Close keeps the focus as the panel opens.
   - An iPad is 768px wide or wider in landscape, and also in portrait except the iPad mini, at 744px. So an iPad gets the desktop panel and the search's focus on open.
   - iOS Safari shows the on-screen keyboard for a programmatic focus only in some gesture contexts. Nobody has opened the switcher on a real tablet, in iOS Safari or in an Android browser.
@@ -43,4 +43,4 @@
   - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: the same cause. The width test that this item changes also decides which switcher drawing marks a row, so the drawings follow this item's answer.
   - `plans/follow-ups/switcher-docs-promise-desktop-tabs.md`: its D cuts the search entry of `packages/app/README.md:272` to an entry point, so the README update of A and C here then has no rule sentence to change.
 - **Recommendation:** C. It keeps the desktop focus for a reader with a pointer, opens a touch screen without the keyboard, and gives the key strip and More's rows the same answer.
-- **Action:** ask the user, because options A and C change the requirement of `docs/protocol/cloud/viewer-chrome-switcher.md:15-16` that the desktop search takes the focus once it can be searched, and no recorded decision of the product owner covers that change.
+- **Action:** decide after merge, because A and C change the requirement of `docs/protocol/cloud/viewer-chrome-switcher.md:15-16` that the desktop search takes the focus once it can be searched.

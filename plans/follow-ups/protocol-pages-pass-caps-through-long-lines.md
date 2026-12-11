@@ -60,5 +60,6 @@
   - `plans/follow-ups/docs-copy-ci-shard-totals.md`: the same lines. It edits `docs/protocol/remote-verification-testbox.md:86` and names `docs/protocol/ci-verification.md:100`, two pages of this list under the same cap.
   - `plans/follow-ups/changed-files-have-no-length-check.md`: the same code. Its option B widens the files that `scripts/verification/source-file-length.mjs` selects, and option A here changes the count of `lengthFinding`. Both change the same length audit.
   - `plans/follow-ups/mockups-readme-passes-300-lines.md` and `plans/follow-ups/site-readme-passes-300-lines.md`: the same cause in two READMEs. Their one-line prose entries grow long under Prettier's default `proseWrap: "preserve"`.
+  - `plans/follow-ups/serve-host-page-names-a-null-origin-for-other-schemes.md`: a weak link, the same cap. Its options A and B add text to `docs/protocol/mokly-serve-host.md`, which has 250 lines, so they must move text off that page without the long lines that this item records as a problem. Neither item waits for the other.
 - **Recommendation:** B. It brings each page within its cap with no new rule, and C can follow.
 - **Action:** fix after merge, apply B, because the pages lie outside the switcher keys change, and each page needs its own cut.

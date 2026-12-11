@@ -3,8 +3,6 @@ import test from "node:test";
 
 import { currentDocumentPath } from "@mokly/model";
 
-import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
-
 import {
   aliasedRendererStyleFiles,
   legacyRoute,
@@ -247,13 +245,8 @@ test("editing a linked renderer stylesheet moves the HTML document key in Serve"
   const after = await completed(url, running.signal, "embedded", fetch, {
     afterRevision: before.index.revision,
   });
-  const keys = ({ index }: typeof before) => {
-    const entry = readCatalogueIndex(index).screens.find(
-      ({ path }) => path === "embedded",
-    );
-    assert.ok(entry);
-    return entry.views.map(({ documentKey }) => documentKey);
-  };
+  const keys = ({ detail }: typeof before) =>
+    detail.views.map(({ documentKey }) => documentKey);
   assert.notDeepEqual(keys(after), keys(before));
   assert.deepEqual(beforeLinks, [legacyRoute, uiRoute]);
   assert.deepEqual(stylesheetLinks(await read(view("embedded"))), beforeLinks);

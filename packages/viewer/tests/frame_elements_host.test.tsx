@@ -14,8 +14,12 @@ import type {
 import { MoklyViewer } from "../src/viewer/component.js";
 
 import { registerDom, ORIGIN } from "./canvas_frame_fixture.js";
-import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import {
+  decodedDetailFixtures,
+  rawIndexFixture,
+} from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
+import { fixtureDetailFiles } from "./detail_file_fixture.js";
 import {
   atMapUrl,
   elementMount,
@@ -36,10 +40,15 @@ function elementViewer(t: TestContext) {
   );
   const index = rawIndexFixture();
   const screenPath = "product/browse/home";
-  const screen = index.screens.find(({ path }) => path === screenPath)!;
-  const details = rawDetailFixtures().current;
-  const home = details[screenPath]!;
+  const decoded = decodedDetailFixtures();
+  const home = decoded.current[screenPath]!;
   home.views = home.views.map((view) => ({ ...view, usage: readyUsage }));
+  // The family files of the edited details, by parent path.
+  const details = new Map(
+    fixtureDetailFiles(index, decoded)
+      .filter(([request]) => request.snapshotId === undefined)
+      .map(([request, file]) => [request.path, file]),
+  );
   const checkCalls: ElementCheck[] = [];
   const errors: ViewerError[] = [];
   let mounts = 0;
@@ -51,7 +60,7 @@ function elementViewer(t: TestContext) {
       });
     },
   };
-  const detail = (path: string) => details[path]!;
+  const detail = (path: string) => details.get(path)!;
   const onSelectionChange = () => undefined;
   const onError = (error: ViewerError) => errors.push(error);
   const viewer = (
@@ -79,7 +88,7 @@ function elementViewer(t: TestContext) {
     />
   );
   const mapPath = (viewport: Viewport) => {
-    const view = screen.views.find((view) => view.viewport === viewport)!;
+    const view = home.views.find((view) => view.viewport === viewport)!;
     return `/${elementMapPath(view.documentKey)}`;
   };
   return { checkCalls, errors, mapPath, mounts: () => mounts, viewer };

@@ -34,5 +34,8 @@
 - **Previous examples:** Sign in's password section, which shows only when the configuration answer names an account, in `entry-screen.tsx:217-221` and `packages/app/src/screens/account/preview-password.tsx`.
 - **Related:**
   - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: its option C adds an overage fact to the configuration answer, which this item brings to more screens. Neither item waits for the other.
+- **Related:**
+  - `plans/follow-ups/one-reason-branch-tests-lack-a-contrast.md`: the same branches. That item adds contrast failures to the tests of the screens that treat `operation-unavailable` apart, at `billing-pane.tsx:224-230`, `entry-screen.tsx:202`, `install-refusal.tsx:12-16` and `github-install-screen.tsx:26-27`. The fix here changes how these screens reach "opens soon", so those tests must follow it.
+  - `plans/follow-ups/older-index-screen-list-logs-error.md`: a weaker link, the same reason. Its option B logs every `operation-unavailable` answer at warn, also the refusals of the operation gate that the screens here learn from.
 - **Recommendation:** B. It gives every screen the answer through one read, and Sign in keeps its waiting form. Keep the Billing pane's use of `checkoutAvailable` for Checkout, because `billing: true` does not promise verified prices.
 - **Action:** fix after merge, apply B, because the decision of 2026-11-25 covers it, and it reaches three app areas, their mockups and their protocol pages.

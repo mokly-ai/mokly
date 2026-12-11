@@ -188,9 +188,6 @@ def capture_exchange(configuration, local, directory, debug_timings=False):
 
 
 def require_envelope(envelope, expected):
-    version = envelope.get("schemaVersion")
-    if type(version) is not int or version != 3:
-        raise CaptureError("mokly-upload.json schemaVersion must be 3")
     owner, name = expected.repository.split("/")
     checks = {
         "repository": {"host": "github.com", "owner": owner, "name": name},

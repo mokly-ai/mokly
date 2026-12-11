@@ -15,11 +15,11 @@ function member(value: unknown, key: string): unknown {
 }
 
 export function fixtureIndex(): object {
-  const index = fixture("catalogue-v10.json");
+  const index = fixture("catalogue.json");
   assert.ok(typeof index === "object" && index !== null);
   return index;
 }
 
 export function fixtureDetail(path: string): unknown {
-  return member(member(fixture("entry-details-v4.json"), "current"), path);
+  return member(member(fixture("entry-details.json"), "current"), path);
 }

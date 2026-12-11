@@ -23,6 +23,7 @@
 - **Wider fix:** B. One reader of complete headers for both checks removes the provisional-header path from the file.
 - **Previous examples:** None found.
 - **Related:**
+  - The deleted item `private-comparison-after-read-unchecked.md` added checks to the same spec file. The element inspection change, #808, closed it: `packages/app/src/_tests_/viewer/access.spec.ts:64-87` already reads the cookie names of each pane read with `allHeaders()`, so that check can use the helper of option B here too.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates.
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same test: the browser proof of its option A needs the cookie check here to read the `Cookie` header. Neither answer depends on the other.
 - **Recommendation:** B. Both checks read the same request boundary, and one helper keeps them alike.

@@ -119,12 +119,9 @@ export function useShellDataStore(input: {
   );
   if (controller.failure) throw controller.failure.error;
   const snapshot = controller.snapshot;
-  // Held details renew the catalogue, not its hierarchy, so a detail's
-  // arrival derives no new requests.
-  const { hierarchy } = snapshot.catalogue;
   const requests = useMemo(
-    () => routeDetailRequests(snapshot.index, input.state.route, { hierarchy }),
-    [hierarchy, snapshot.index, input.state.route],
+    () => routeDetailRequests(snapshot.index, input.state.route),
+    [snapshot.index, input.state.route],
   );
   const reloadDetail = useCallback(
     (request: DetailRequest) => controller.reload([request]),
@@ -143,6 +140,10 @@ export function useShellDataStore(input: {
   const failed = controller.failed;
   const refreshFailed = controller.refreshFailed;
   const replaced = controller.replaced;
+  const awaitsDeployment = controller.waitsForScreenDeployment(
+    input.state.route,
+    requests,
+  );
   const delivery = useMemo<DetailDelivery | undefined>(
     () =>
       routeDetailDelivery({
@@ -150,11 +151,13 @@ export function useShellDataStore(input: {
         failed,
         refreshFailed: refreshFailed === routeKey(input.state.route),
         replaced,
+        awaitsDeployment,
         requests,
         retry: (keys) => controller.retry(keys),
         retryRefresh: controller.retryRefresh,
       }),
     [
+      awaitsDeployment,
       controller,
       failed,
       input.state.route,

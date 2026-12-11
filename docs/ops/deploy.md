@@ -770,9 +770,9 @@ rm -r -- "${PUBLISH_CONSUMER:?}"
 unset PUBLISH_CONSUMER
 ```
 
-This deployed proof and the automated smoke each resolve the newest npm release
-when they run. Record the installed version with each result.
-The automated smoke does not replace this deployed proof.
+This deployed proof resolves the newest npm release when it runs. Record the
+installed version with each result. The automated smoke chooses its CLI as
+[Live smoke](../protocol/cloud/mokly-fixture-regeneration.md#live-smoke) says. It does not replace this deployed proof.
 A current-only publication is viewable from its
 catalogue, while the cloud API
 continues to return `operation-unavailable` for current-screen listing and
@@ -806,12 +806,12 @@ scheduled; see [maintenance](./maintenance.md) and
 ## Mokly Release Cutover
 
 A Mokly change that changes the upload or catalogue formats needs an ordered
-cutover after its merge: deploy the receiver first, reset the stable
-environments, republish the dogfood catalogue and recreate the labelled PR
-previews. [Mokly release cutover](./mokly-release-cutover.md) covers the
-frame upgrade and the earlier format cutover. A frame wire change needs no
-database reset or republication, because the catalogue server serves the
-probe of its own deploy.
+cutover after its merge. Deploy the receiver first. The index 11 cutover keeps
+every account, project and publication and needs no database reset.
+[Mokly release cutover](./mokly-release-cutover.md) gives the steps for index
+11, the frame upgrade and the earlier 0.18 cutover. A frame wire change on its
+own needs no database reset or republication, because the catalogue server
+serves the probe of its own deploy.
 
 The dated proofs above remain historical evidence. Record a new credentialed
 proof after the cutover; local Markdown checks do not supply it.

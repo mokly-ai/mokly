@@ -22,6 +22,8 @@
 - **Left out:** None.
 - **Wider fix:** None. This is one product rule, not a class of defect.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/embedded-entry-links-open-missing-page.md`: work that waits for this item. Its option B gives the entry links of the embedded viewer the app's own address, so a copied link opens an app page that needs a sign-in until this item is done. Its option A sends readers to the catalogue origin, as option C here does.
 - **Recommendation:** B. It is the smallest change that makes the text match the behaviour. D best fits the public reads that the API allows.
 - **Decision:** On 2026-11-03 the user chose D.
 - **Action:** fix after merge, apply D, because the user chose it on 2026-11-03 and asked for a follow-up item.

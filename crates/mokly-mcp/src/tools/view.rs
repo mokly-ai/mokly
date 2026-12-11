@@ -117,17 +117,18 @@ pub(super) fn choose(
     if let Some(screen) = index
         .screens
         .iter()
-        .find(|screen| screen.entry.path == path)
+        .find(|screen| screen.fields().entry.path == path)
     {
-        let views: Vec<_> = screen.visual.views.iter().collect();
+        let views: Vec<_> = screen.fields().visual.views.iter().collect();
         return view(input, input.viewport, &views, Layout::Frame { full_page });
     }
     if let Some(component) = index
         .components
         .iter()
-        .find(|component| component.entry.path == path)
+        .find(|component| component.fields().entry.path == path)
     {
         let desktop: Vec<_> = component
+            .fields()
             .visual
             .views
             .iter()

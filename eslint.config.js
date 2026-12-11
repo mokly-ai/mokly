@@ -230,6 +230,7 @@ export default tseslint.config(
       "packages/viewer/src/**/*.{ts,tsx}",
       "scripts/**/*.{mjs,mts,ts}",
       "examples/**/*.{ts,tsx,mjs}",
+      "docs/design/**/*.{ts,tsx,mjs}",
     ],
     ignores: ["packages/viewer/src/navigation/routes.ts", "**/tests/**"],
     rules: {

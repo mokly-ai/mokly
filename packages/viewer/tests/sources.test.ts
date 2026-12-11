@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { EntryDetailV4 } from "@mokly/model";
+import type { EntryDetailV5 } from "@mokly/model";
 
 import { readDeploymentFile } from "../src/catalogue/deployment_reader.js";
 import {
@@ -14,15 +14,11 @@ import {
   type JsonFetch,
 } from "../src/catalogue/sources.js";
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
-import { viewerComparisonEnvironment } from "../src/viewer/environment.js";
-import { embeddedDataSource } from "../src/viewer/index_source.js";
 
 import {
-  detailFixture,
-  indexFixture,
   rawDetailFixtures,
   rawIndexFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
 
 const ORIGIN = "https://catalogue.test";
 
@@ -157,7 +153,7 @@ test("an object index needs its base address and a URL index refuses one", async
     signal,
   );
   assert.equal(loaded.root.href, `${ORIGIN}/`);
-  assert.equal(loaded.index.schemaVersion, 10);
+  assert.deepEqual(loaded.index, rawIndexFixture());
   await assert.rejects(
     loadIndexSource(rawIndexFixture(), undefined, signal),
     DeliveryFetchError,
@@ -196,71 +192,22 @@ test("a detail URL resolves on the artifact origin only", async () => {
     signal,
     fetch,
   );
-  assert.equal(detail.entry.path, "guide");
+  assert.equal(detail.path, "guide");
   assert.equal(requests[0]!.url, `${ORIGIN}/mokly-viewer/entries/guide.json`);
   await assert.rejects(
     loadDetailResult("https://elsewhere.test/guide.json", root, signal, fetch),
     DeliveryFetchError,
   );
   assert.equal(
-    (await loadDetailResult(structuredClone(body!), root, signal)).entry.path,
+    (await loadDetailResult(structuredClone(body!), root, signal)).path,
     "guide",
   );
   await assert.rejects(
     loadDetailResult(
-      { ...body!, schemaVersion: 2 } as unknown as EntryDetailV4,
+      { ...body!, schemaVersion: 2 } as unknown as EntryDetailV5,
       root,
       signal,
     ),
     MoklyVersionError,
   );
-});
-
-test("an embedded detail source may answer with an object, a URL or a promise", async () => {
-  const index = indexFixture();
-  const loaded = { index, root: new URL(`${ORIGIN}/`) };
-  const calls: [string, string | undefined][] = [];
-  let deployments = 0;
-  let failures = 0;
-  const source = embeddedDataSource(
-    rawIndexFixture(),
-    loaded,
-    async (path, snapshotId) => {
-      calls.push([path, snapshotId]);
-      return rawDetailFixtures().current[path]!;
-    },
-    {
-      deploymentChanged: () => (deployments += 1),
-      detailFailed: () => (failures += 1),
-    },
-  );
-  const detail = await source.loadDetail({ path: "guide" }, index, signal);
-  assert.deepEqual(detail, detailFixture({ path: "guide" }));
-  assert.deepEqual(calls, [["guide", undefined]]);
-  assert.equal(await source.loadIndex(signal), index);
-  source.deploymentChanged();
-  source.detailFailed?.({ path: "guide" });
-  assert.equal(deployments, 1);
-  assert.equal(failures, 1);
-  assert.equal(source.live, undefined);
-});
-
-test("an embedded object index does not request the deployment file", () => {
-  const index = indexFixture();
-  const source = embeddedDataSource(
-    index,
-    { index, root: new URL(`${ORIGIN}/`) },
-    () => detailFixture({ path: "guide" }),
-    { deploymentChanged() {}, detailFailed() {} },
-  );
-  assert.equal(source.loadDeployment, undefined);
-});
-
-test("an embedded object index does not check deployment before comparison", () => {
-  const index = indexFixture();
-  const environment = viewerComparisonEnvironment(
-    { index, root: new URL(`${ORIGIN}/`) },
-    { loadDeployment: undefined, live: false, deploymentChanged() {} },
-  );
-  assert.equal(environment.deploymentCheck, undefined);
 });

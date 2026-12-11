@@ -14,11 +14,11 @@ use mkc_store_interface::token::TokensMock;
 use unimock::{Clause, MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use crate::completion_outcome::StoredIndex;
 use crate::error::{Error, Result};
 use crate::ingest::{Ingested, PublicationIngest, UploadAuthorization};
 use crate::policy::AccessPolicyMock;
 use crate::reservation::Completion;
+use crate::stored_index::StoredIndex;
 use crate::upload_authorization::Credential;
 
 use super::support::{

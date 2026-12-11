@@ -1,4 +1,4 @@
-//! Captured Markdown entry set with JavaScript targets supplied through describe.
+//! Captured and synthetic Markdown entries with JavaScript targets supplied through describe.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -7,6 +7,7 @@ use std::sync::Arc;
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::SourceLocation;
 use mokly_source_interface::tree::SourceTreeMock;
+use serde::Deserialize;
 use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 
@@ -16,14 +17,22 @@ use crate::discovery::{DiscoveryMock, Inventory, SourceFile, SourceKind};
 use crate::input::EntryInput;
 use crate::preparation::{Builder, CatalogueBuilder};
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReferenceDocuments {
+    captured_files: BTreeMap<String, String>,
+    synthetic_files: BTreeMap<String, String>,
+    entries: Value,
+}
+
 #[test]
-fn captured_markdown_entries_match_kind_path_title_and_tags() {
-    let fixture: Value = serde_json::from_str(include_str!(
+fn reference_markdown_entries_match_kind_path_title_and_tags() {
+    let fixture: ReferenceDocuments = serde_json::from_str(include_str!(
         "../../tests/fixtures/reference-documents.json"
     ))
     .unwrap();
-    let sources: BTreeMap<String, String> =
-        serde_json::from_value(fixture["files"].clone()).unwrap();
+    let mut sources = fixture.captured_files;
+    sources.extend(fixture.synthetic_files);
     let reads: BTreeMap<_, _> = sources
         .iter()
         .map(|(path, text)| (Path::new("/repo").join(path), text.as_bytes().to_vec()))
@@ -121,9 +130,9 @@ fn captured_markdown_entries_match_kind_path_title_and_tags() {
     let prepared = builder.prepare(&config, None).unwrap();
     let actual: Vec<_> = prepared.model.entries.iter().filter(|entry|entry.content.kind()==EntryKind::Document)
         .map(|entry|json!({"kind":"document","path":entry.metadata.path,"title":entry.metadata.title,"tags":entry.metadata.tags})).collect();
-    assert_eq!(json!(actual), fixture["entries"]);
+    assert_eq!(json!(actual), fixture.entries);
     insta::assert_snapshot!(
-        "captured_markdown_inventory",
+        "reference_markdown_inventory",
         serde_json::to_string_pretty(&actual).unwrap()
     );
 }

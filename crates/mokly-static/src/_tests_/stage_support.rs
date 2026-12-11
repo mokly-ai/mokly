@@ -118,14 +118,27 @@ pub(crate) fn writer_at(
 }
 
 pub(crate) fn writer_with_spill_limit(limit: usize) -> (StageWriter, Arc<Mutex<Writes>>) {
-    spill_writer(limit, false)
+    spill_writer(limit, Spill::Read)
 }
 
 pub(crate) fn writer_for_discard() -> (StageWriter, Arc<Mutex<Writes>>) {
-    spill_writer(0, true)
+    spill_writer(0, Spill::Discard)
 }
 
-fn spill_writer(limit: usize, discard: bool) -> (StageWriter, Arc<Mutex<Writes>>) {
+/// Spill every deferred document, record each read, and allow a discard. A view pass
+/// can leave some of these calls unused, so the mock checks no call count.
+pub(crate) fn writer_for_pass() -> (StageWriter, Arc<Mutex<Writes>>) {
+    spill_writer(0, Spill::Pass)
+}
+
+/// The calls that a spill writer answers beyond its writes and its scratch removal.
+enum Spill {
+    Read,
+    Discard,
+    Pass,
+}
+
+fn spill_writer(limit: usize, spill: Spill) -> (StageWriter, Arc<Mutex<Writes>>) {
     let writes = Arc::new(Mutex::new(Writes::default()));
     let reads = writes.clone();
     let removed = writes.clone();
@@ -148,53 +161,51 @@ fn spill_writer(limit: usize, discard: bool) -> (StageWriter, Arc<Mutex<Writes>>
                 Ok(())
             })),
     );
-    let files = if discard {
-        Unimock::new((
-            spills,
-            FilesMock::children
-                .each_call(matching!(_))
-                .answers_arc(Arc::new(move |_, path| {
-                    let name = relative(path);
-                    let writes = children.lock().unwrap();
-                    Ok(writes
-                        .directories
-                        .iter()
-                        .map(String::as_str)
-                        .chain(writes.files.iter().map(|file| file.path.as_str()))
-                        .filter(|entry| Path::new(entry).parent() == Some(Path::new(&name)))
-                        .map(|entry| Path::new("/reservation/stage").join(entry))
-                        .collect())
-                })),
-            FilesMock::rmdir
-                .each_call(matching!(_))
-                .answers_arc(Arc::new(move |_, path| {
-                    directories
-                        .lock()
-                        .unwrap()
-                        .directories
-                        .remove(&relative(path));
-                    Ok(())
-                })),
-        ))
-    } else {
-        Unimock::new((
-            spills,
-            FilesMock::read
-                .each_call(matching!(_, _))
-                .answers_arc(Arc::new(move |_, path, limit| {
-                    let mut writes = reads.lock().unwrap();
-                    let name = relative(path);
-                    let bytes = writes
-                        .files
-                        .iter()
-                        .find(|file| file.path == name && file.bytes.len() <= limit)
-                        .ok_or_else(|| Error::Unexpected { path: path.into() })?
-                        .bytes
-                        .to_vec();
-                    writes.reads.push(name);
-                    Ok(bytes)
-                })),
-        ))
+    let read = FilesMock::read
+        .each_call(matching!(_, _))
+        .answers_arc(Arc::new(move |_, path, limit| {
+            let mut writes = reads.lock().unwrap();
+            let name = relative(path);
+            let bytes = writes
+                .files
+                .iter()
+                .find(|file| file.path == name && file.bytes.len() <= limit)
+                .ok_or_else(|| Error::Unexpected { path: path.into() })?
+                .bytes
+                .to_vec();
+            writes.reads.push(name);
+            Ok(bytes)
+        }));
+    let discard = (
+        FilesMock::children
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                let name = relative(path);
+                let writes = children.lock().unwrap();
+                Ok(writes
+                    .directories
+                    .iter()
+                    .map(String::as_str)
+                    .chain(writes.files.iter().map(|file| file.path.as_str()))
+                    .filter(|entry| Path::new(entry).parent() == Some(Path::new(&name)))
+                    .map(|entry| Path::new("/reservation/stage").join(entry))
+                    .collect())
+            })),
+        FilesMock::rmdir
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                directories
+                    .lock()
+                    .unwrap()
+                    .directories
+                    .remove(&relative(path));
+                Ok(())
+            })),
+    );
+    let files = match spill {
+        Spill::Read => Unimock::new((spills, read)),
+        Spill::Discard => Unimock::new((spills, discard)),
+        Spill::Pass => Unimock::new((spills, read, discard)).no_verify_in_drop(),
     };
     let writer = open("/repo/site", active(), files, writes.clone(), limit);
     (writer, writes)

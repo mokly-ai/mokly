@@ -1,4 +1,4 @@
-//! Bounded index 10 reader and immutable facts used by publication consumers.
+//! Bounded index reader and immutable facts used by publication consumers.
 
 use crate::error::{ArtifactKind, Error, Rejection, Result, invalid};
 use crate::index_document::Document;
@@ -10,6 +10,9 @@ use crate::{index_projection, index_validation};
 
 /// The catalogue index carried by every Plan archive.
 pub const INDEX_PATH: &str = "mokly-viewer/index.json";
+
+/// The catalogue index schema accepted by the receiver.
+pub const INDEX_VERSION: u64 = 11;
 
 /// Validated receiver read fields, without interpreting other index data.
 #[derive(Debug)]
@@ -24,10 +27,10 @@ pub struct CatalogueIndex {
 }
 
 impl CatalogueIndex {
-    /// Check quotas and index 10 before decoding the receiver's read fields.
+    /// Check quotas and the index version before decoding the receiver's read fields.
     pub fn parse(bytes: &[u8], limits: Limits) -> Result<Self> {
         limits.check_file(bytes.len() as u64, Some(ArtifactKind::Index))?;
-        match json::schema_version(bytes, 10)? {
+        match json::schema_version(bytes, INDEX_VERSION)? {
             SchemaVersion::Missing => return Err(invalid(Rejection::Index)),
             SchemaVersion::Unsupported(version) => {
                 return Err(Error::UnsupportedVersion {

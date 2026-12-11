@@ -27,28 +27,20 @@ npx mokly build --config examples/basic/mokly.config.json --no-changes --out ../
 MOKLY_PLAYWRIGHT_STATIC_DIR=.context/example npm run test:browser -- tests/browser/browse_chrome.spec.ts
 ```
 
-`MOKLY_PLAYWRIGHT_FILE_DIR` selects the same built directory for design checks
+`MOKLY_PLAYWRIGHT_FILE_DIR` selects the same built directory for the checks
 that open portable documents directly through `file://` URLs. For example,
 after the build above:
 
 ```bash
-MOKLY_PLAYWRIGHT_FILE_DIR=.context/example npm run test:browser -- tests/browser/component_controls.spec.ts
+MOKLY_PLAYWRIGHT_FILE_DIR=.context/example npm run test:browser -- tests/browser/example_links.spec.ts
 ```
 
 `npm run test:delivery:prepared` builds a fresh example after `npm run build`
 and checks both delivery modes. `-- --mode static-http` or `-- --mode file`
-checks one mode. The design journeys and the private component
-fixture run through static HTTP and file delivery. File mode opens exact output
-bytes without an HTTP fallback. The
+checks one mode. The portable journeys of the example and the private
+component fixture run through static HTTP and file delivery. File mode opens
+exact output bytes without an HTTP fallback. The
 [browser fixture guide](../../tests/browser/README.md#delivery-spec-inventory)
 lists the delivery specs.
 
 Browser traces and screenshots stay under `.context/playwright-results/`.
-The design library specs save the full-page screenshot of each saved sample
-only when `MOKLY_BROWSER_CAPTURES=1` is set. They do not save it in every run,
-because no check reads it and a screenshot can fail at random. CI does not set
-the variable. For example:
-
-```bash
-MOKLY_BROWSER_CAPTURES=1 npm run test:browser -- tests/browser/design_library.spec.ts
-```

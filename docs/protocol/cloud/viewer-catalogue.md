@@ -3,7 +3,7 @@
 Status: The receiver does not run the content check yet, so the app can load an index or an entry detail that the core readers refuse. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check.
 
 This is the public-catalogue sub-contract of [Viewer](./viewer.md).
-The app reads the catalogue index v10 and the entry details v4 that
+The app reads the catalogue index and the detail files that
 the Mokly CLI publishes, and the workspace `@mokly/viewer` reads both
 with its public readers. The Mokly protocols and public
 declarations own this model; cloud code does not build a parallel Browse tree
@@ -11,17 +11,18 @@ or infer entries from artifact filenames.
 
 ## Fetch And Version Gate
 
-Fetch `<catalogueOrigin>/mokly-viewer/index.json` and each entry detail from
-the immutable publication's sandbox origin. A current entry's
-detail is `mokly-viewer/entries/<path>.json`, and a removed entry's detail is
+Fetch `<catalogueOrigin>/mokly-viewer/index.json` and each detail file from
+the immutable publication's sandbox origin. A current family's file is
+`mokly-viewer/entries/<family path>.json`, where `<family path>` is the path
+of the family's parent, and a removed entry's historical file is
 `entries/<path>.json` beneath the comparison generation that the index's
 `comparisonUrl` names, `mokly-viewer/diffs/generations/<generation>/`.
 [Viewer host](./viewer-host.md#sources) defines the credential
 policy and the renewal after a 401. Reject cross-origin redirects and
 unsuccessful responses.
 
-The public readers accept index `schemaVersion: 10` and detail
-`schemaVersion: 4` only. They copy content without validation. The receiver
+The public readers accept index `schemaVersion: 11` and detail
+`schemaVersion: 5` only. They copy content without validation. The receiver
 checks the index and every entry detail before it completes an upload, as
 [Catalogue Content](../mokly-upload-validation.md#catalogue-content) requires.
 Every other version throws `MoklyVersionError` before entry or
@@ -36,7 +37,8 @@ details, and this repository does not restate them. In that
 package's `docs/protocol` directory, `mokly-catalogue.md` (Public Catalogue
 Read Model) defines the index records with their views and variants;
 `mokly-shell-delivery.md` (Shell Delivery And Read Model Routes) defines the
-index and entry detail routes and fields; `mokly-catalogue-tree.md` (Catalogue
+index and detail routes and the index fields; `mokly-entry-details.md` (Entry
+Details) defines the family and historical files; `mokly-catalogue-tree.md` (Catalogue
 Tree) defines the one `tree` and the Specs and Components sections the package
 derives from it; `mokly-moves.md` (Moves) and `mokly-catalogue-changes.md`
 (Catalogue Change Metadata And Removed Pages) define paired records and
@@ -68,7 +70,7 @@ Current documents derive from entry path, viewport and scheme beneath
 `static/mokly-generated/`. Canonical entry shell URLs are `/view/<path>/`.
 Every shell route serves the same stub, which renders Browse in the browser
 from the index and the details. Frame probe navigation uses wire
-v3 and `screenPath`. These are package-owned bytes and protocols.
+v6 and `screenPath`. These are package-owned bytes and protocols.
 
 The app does not import the package's standalone browser entry and reads no
 route that only Serve answers, such as the live descriptor or the event

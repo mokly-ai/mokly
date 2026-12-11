@@ -6,10 +6,10 @@ Run commands from the repository root.
 Changes integration tests isolate cache directories for each child process.
 They check exact entry names through the native build composition, including
 HTML, React, and stylesheet edits.
-The design attribution matrix copies the example sources, with the `@mokly/ui`
-sources that the design library imports by repository path, into temporary Git
-fixtures with fully registered base and head commits. It pins stylesheet links,
-rule and resource records, changed entries, and affected consumers. Independent
+The attribution matrix copies the [attribution fixture](../../../tests/fixtures/attribution/)
+to a temporary Git repository with registered base and head commits. Its
+search bar contains a picker that contains a chip. The matrix checks stylesheet
+links, rule and resource records, changed entries, and affected consumers. Independent
 head edits reuse the pinned base generation. Four distinct CSS delivery rules
 share one registered base and one head. Excluded, unresolved, and matched
 shared rules use separate selectors in one head, with exact per-rule evidence.
@@ -19,17 +19,12 @@ runs it nightly, on manual dispatch, and on the pull requests that the
 names, with the runner and hang guards of that contract. The default workspace
 tests and required verification gate exclude this target.
 
-The design behaviour target checks parents' own-props views and the stacked
-frames of the Canvas comparisons in the default workspace suite. It renders an
-isolated copy of the example catalogue and of those `@mokly/ui` sources.
-Set `MOKLY_TEST_DESIGN_MUTATION` to inject one defect into that copy. Each
-value must fail its corresponding behaviour check:
-
-| Value        | Injected defect                                    |
-| ------------ | -------------------------------------------------- |
-| `own-props`  | Replace a parent's own destination prop.           |
-| `stack`      | Mark the Current layer as a Before layer.          |
-| `stack-swap` | Swap Before and Current content in stacked frames. |
+`design_behaviour_tests` renders the Action component's own props and its
+first saved variant through an isolated copy of the demo catalogue. The copy
+gives the saved variant a destination. Set
+`MOKLY_TEST_DESIGN_MUTATION=own-props` to give the parent the variant's
+destination. The own-props check must then fail. The [browser component tests](../../../tests/browser/README.md#package-components-on-a-bare-page)
+check the comparison stacks.
 
 The Serve terminal regression in
 [`serve_terminal_tests.rs`](./serve_terminal_tests.rs) is a Rust process test.

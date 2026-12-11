@@ -143,6 +143,8 @@
   `plans/follow-ups/static-build-fails-after-an-imported-stylesheet-edit.md`:
   the same error. It holds the cause of the reproduction of 2026-11-20 below,
   which does not explain this test's flake.
+- **Related:**
+  - [flaky-windows-strict-build-hang.md](./flaky-windows-strict-build-hang.md): the same helper. That flaky Windows test also starts `mokly build` through `run_configured`. Its option B or C makes a hang of either test report its build and its live processes.
 - **Recommendation:** A. The first recommendation was B, before the
   investigation of 2026-11-20. B named no source in 90 runs. A makes a later
   failure print the full rejected path, so that the failure can name the
@@ -182,3 +184,16 @@ records it with its cause and a fix. The check of 2026-11-25 edited
 digest held it. This item's Rust test builds once with a new cache folder from
 `run_configured` in `crates/mokly-cli/tests/changes_support/mod.rs`, so that
 cause does not explain the flake.
+
+## Evidence of 2026-12-10
+
+A local strict build of the root `mokly.config.json` with
+`--base origin/main`, on the branch
+`calummoore/merge-mockups-into-single-mokly-clhp`, failed once at the static
+output step with
+`[mokly/export-invalid] Inputs changed during the build: docs/design/design-canvas-elements.css. Build again.`
+No process changed that file: its modification time was eight hours older
+than the build, and `git status` showed no change. The file goes through
+the PostCSS module of the design part, Tailwind and autoprefixer. The same
+command passed when it ran again. The build took 9 minutes 36 seconds, of
+which the base comparison took 4 minutes.

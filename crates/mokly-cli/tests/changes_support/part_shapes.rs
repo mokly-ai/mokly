@@ -88,7 +88,10 @@ pub(super) fn screens(index: &CatalogueReadModel) -> Vec<(&str, CatalogueChanges
     index
         .screens
         .iter()
-        .map(|screen| (screen.entry.path.as_str(), screen.entry.changes.clone()))
+        .map(|screen| {
+            let entry = &screen.fields().entry;
+            (entry.path.as_str(), entry.changes.clone())
+        })
         .collect()
 }
 

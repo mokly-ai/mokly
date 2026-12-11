@@ -199,6 +199,8 @@
     idle release of a build with Changes waits up to two seconds for each idle
     sidecar in turn, so a sidecar that stays alive after its reply delays the
     remaining writes of the build. B makes that wait rare again.
+  - `plans/follow-ups/flaky-windows-strict-build-hang.md`: a weaker link, a possible same cause. A Windows test of three builds timed out at 300 s with an unknown source. Each of its builds drains its sidecar at the idle release and at the stop, so a sidecar that stays alive after its reply reaches the kill and the wait after it.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-sidecar/src/pool_releases.rs` out of the product code. Neither item waits for the other.
 - **Recommendation:** B. One exit ends the process whatever a library leaves
   open, at Small effort, and the two-second kill stays as the backstop.
 - **Action:** fix after merge, apply B, because the pool already kills such a
