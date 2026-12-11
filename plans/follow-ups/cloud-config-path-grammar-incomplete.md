@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-04, from pull request #712, branch `calummoore/element-inspection-path-rules-m28-l0ie`, round 2 of its review: the check of finding 5 found it outside the scope. The check of the new items of that day found the OpenAPI text.
+- **Added:** 2026-12-04, from pull request #712, branch `calummoore/element-inspection-path-rules-m28-l0ie`, round 2 of its review: the check of finding 5 found it outside the scope. The check of the new items of that day found the OpenAPI text. On 2026-12-10 the branch `calummoore/determining-mock-path-mfid` merged its own item on the same rules into this one.
 - **Location:**
   - `docs/protocol/cloud/platform-model.md:176-184`, section "Projects And Visibility", with the grammar at lines 183-184.
   - `docs/api/openapi.json:2456`, the `configPath` query parameter of `suggestProjectSlug`, and its source, the doc comment of `ConfigPath` at `crates/mkc-api/src/contract/parameter_schemas.rs:89`.
@@ -16,7 +16,9 @@
   - **Config path:** the repository-relative path of the JSON configuration file of a Mokly Cloud project. It is set when the project is created.
   - **`validation-failed`:** the API error reason for an input that breaks its rule, such as a config path.
 - **Background:**
-  - Project creation and the project slug suggestion check a config path with `config_path` (`crates/mkc-api/src/platform/project_creation.rs:32` and `crates/mkc-api/src/platform/slugs.rs:116`). A path that breaks it gets `validation-failed`.
+  - Project creation and the project slug suggestion check a config path with `config_path` (`crates/mkc-api/src/platform/project_creation.rs:32` and `crates/mkc-api/src/platform/slugs.rs:116`). A path that breaks it gets `validation-failed`. Config path detection, operation `listConfigPaths` at `crates/mkc-api/src/github/config_detection.rs`, uses the same function and leaves a failing path out of its list.
+  - `config_path` counts the 512 bytes with `value.len()`, which counts UTF-8 bytes. JSON Schema `maxLength` counts characters, so a schema can state the cap only in its text.
+  - Without the colon rule, a Windows drive path such as `C:mokly.json` passes every other check.
   - `config_path` accepts a path only when it ends in `.json`, has at most 512 bytes, holds no `\`, no control character, and no `:`, and has no empty, `.`, or `..` segment. An absolute path fails through its empty first segment.
   - `docs/protocol/cloud/platform-model.md:176-184` gives the grammar: a repository-relative path to a JSON configuration file that ends in `.json`, and "Reject empty path segments, dot segments, `..`, absolute paths, backslashes and controls." `docs/protocol/cloud/rest-api.md:47-52` points to that page for the grammar, and `docs/protocol/cloud/cloud-build-runner.md:24-27` too.
   - In the OpenAPI document, the `configPath` query parameter of `suggestProjectSlug` says "A valid repository-relative TypeScript config path." (`docs/api/openapi.json:2456`). `cargo xtask openapi` writes that text from the doc comment of `ConfigPath` at `crates/mkc-api/src/contract/parameter_schemas.rs:89`. It contradicts the `.json` rule. The `configPath` fields of `InstalledProject` and `RepositoryProject` say "Repository-relative config path ending in .json." (`crates/mkc-api/src/project_input.rs:26` and line 41). No schema states the other rules.
@@ -30,6 +32,7 @@
 - **Options:**
   - **A.** Add the two rules of the code to `docs/protocol/cloud/platform-model.md:183-184`: no colon, and at most 512 bytes. Change the doc comment at `crates/mkc-api/src/contract/parameter_schemas.rs:89` to name a JSON config path, and run `cargo xtask openapi`, which writes `docs/api/openapi.json`. Add a test case for a colon alone and for 513 bytes. Effort: Small.
   - **B.** Do A, and give the rule one home. Move the check for a leading `-` at `crates/mkc-build-interface/src/input.rs:62` into `config_path`, so that project creation and the slug suggestion reject such a path too, and state that rule on the page. Add a test case for a leading `-`. It adds a rejection, so a project cannot be created with a config path that no cloud build can use. Effort: Small.
+  - **C.** Do A, and also give the OpenAPI schemas of the three config path inputs a `pattern` for the `.json` end, the colon, the backslash and the controls, and a `maxLength` of 512 characters. A client that validates with the schema then refuses most bad paths early. The pattern must match the Rust rule exactly, so it can drift. Effort: Small.
 - **Left out:**
   - Remove the colon rule from the code, because Mokly rejects a `:` in `configPath`, so such a project could not receive a publication.
   - Change nothing, because the page keeps saying that a colon and any length pass, and the OpenAPI text keeps asking for a TypeScript path.
@@ -37,6 +40,7 @@
 - **Wider fix:** B. One function then holds the rule for project creation, the slug suggestion, and the build input, so the contract has one rule to state.
 - **Previous examples:** None found.
 - **Related:**
+  - `plans/follow-ups/config-path-schema-texts-differ.md`: the same OpenAPI texts. Its option B makes one shared config path schema, which is where the OpenAPI part of option A here goes. It also covers the "TypeScript config path" text. Do the two items in one branch, or that item first.
   - `plans/follow-ups/publish-config-path-checked-late.md`: the same input. Mokly rejects a `:` in the `configPath` of an upload, which is why the colon rule of the cloud stays. No option of either item depends on the other.
   - `plans/follow-ups/validation-refusal-names-no-field.md`: the same refusal. A config path that breaks a rule gets `validation-failed` with no field, and the page here does not list two of the rules. No option of either item depends on the other.
 - **Recommendation:** B. It states every rule on the page and in the OpenAPI text, and it stops a project with a config path that no cloud build can use, for the same small effort.

@@ -384,6 +384,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/github/repositories/{repositoryId}/config-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the config paths found in an installed repository. */
+        get: operations["listConfigPaths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/github/webhooks": {
         parameters: {
             query?: never;
@@ -2139,6 +2156,13 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @description The Mokly configurations on the head commit of a repository's default branch. */
+        ConfigPaths: {
+            /** @description Repository-relative config paths, fewest segments first, then in byte order. */
+            paths: string[];
+            /** @description False when the list may leave out a configuration of the commit. */
+            complete: boolean;
+        };
         /** @description The public configuration of optional API operations. */
         Configuration: {
             github: boolean;
@@ -2505,7 +2529,7 @@ export interface components {
             slug: components["schemas"]["ProjectSlug"];
             /**
              * @description Repository-relative config path ending in .json.
-             *     Required by the API; the app supplies mokly.config.json as its default.
+             *     Required by the API, which applies no default.
              */
             configPath: string;
         };
@@ -2920,7 +2944,7 @@ export interface components {
             slug: components["schemas"]["ProjectSlug"];
             /**
              * @description Repository-relative config path ending in .json.
-             *     Required by the API; the app supplies mokly.config.json as its default.
+             *     Required by the API, which applies no default.
              */
             configPath: string;
         };
@@ -4276,6 +4300,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_Repository"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    listConfigPaths: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repositoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigPaths"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];

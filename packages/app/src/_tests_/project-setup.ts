@@ -22,8 +22,20 @@ export function repositoryField(page: Page) {
   return page.getByLabel("Repository", { exact: true });
 }
 
-/** Choose one installed repository from the repository step's own field. */
-export async function chooseRepository(
+/**
+ * The configurations the recorded tree of the installed repository holds, as
+ * the API lists them: fewest segments first, then in byte order. The tree's
+ * copy under `node_modules` is left out. The recorded GitHub serves the
+ * default branch and its tree for that repository only.
+ */
+export const recordedConfigPaths = [
+  "apps/web/mokly.config.json",
+  "packages/emails/mokly.config.json",
+  "packages/ui/mokly.config.json",
+] as const;
+
+/** Pick one installed repository from the repository step's own field. */
+export async function pickRepository(
   page: Page,
   repository = installedRepository,
 ): Promise<void> {
@@ -31,7 +43,23 @@ export async function chooseRepository(
   await page.getByRole("option", { name: repository }).click();
 }
 
-/** The config path the repository step starts with. */
+/**
+ * Choose the installed repository and wait until its detected config path
+ * fills the field, so what the test types or sends next comes after the read
+ * that could fill the field. Only the installed repository has a recorded
+ * tree, so another repository is picked with `pickRepository`.
+ */
+export async function chooseRepository(page: Page): Promise<void> {
+  await pickRepository(page, installedRepository);
+  await expect(page.getByLabel("Config path")).toHaveValue(
+    recordedConfigPaths[0],
+  );
+}
+
+/**
+ * The config path of a project made through the API. Only the repository
+ * step detects a path, so these projects keep the name the step falls back to.
+ */
 const configPath = "mokly.config.json";
 
 /**
@@ -53,7 +81,7 @@ export async function createProject(
   workspace: string,
   origin?: string,
 ): Promise<string> {
-  if (origin) return walkToProject(page, workspace, origin);
+  if (origin) return walkToProject(page, workspace, origin, configPath);
   const workspaceId = await createWorkspaceThroughApi(page, workspace);
   await installThroughApi(page, workspaceId);
   const project = await createProjectThroughApi(page, workspaceId);
@@ -103,7 +131,7 @@ async function createWorkspaceThroughApi(
 /**
  * Create the project the repository step creates: the installed repository,
  * read from the workspace's installation as the step reads it, named after the
- * repository, with the starting config path and the suggested slug.
+ * repository, with the fallback config path and the suggested slug.
  */
 async function createProjectThroughApi(
   page: Page,
@@ -176,12 +204,16 @@ async function createProjectThroughApi(
  * can read and there is no way to create one without it, so every project is
  * created for the recorded installation's one repository. `origin` runs the
  * walk on another application origin, such as the desktop shell's, which
- * installs through the API exchange instead of the provider's pages.
+ * installs through the API exchange instead of the provider's pages. `config`
+ * replaces the detected config path before the create, for a walk whose
+ * project then receives a publication of the contract fixture, whose config
+ * is `mokly.config.json`.
  */
 export async function walkToProject(
   page: Page,
   workspace: string,
   origin?: string,
+  config?: string,
 ): Promise<string> {
   await open(
     page,
@@ -201,6 +233,7 @@ export async function walkToProject(
     await installApp(page);
   }
   await chooseRepository(page);
+  if (config !== undefined) await page.getByLabel("Config path").fill(config);
   await page.getByRole("button", { name: "Create project" }).click();
   await page.waitForURL((url) => /^\/[^/]+\/[^/]+\/setup$/.test(url.pathname));
   await ready(page);

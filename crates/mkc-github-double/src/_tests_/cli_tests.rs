@@ -21,3 +21,14 @@ fn serve_enables_the_second_installation_on_request() {
 
     assert!(mode.second_installation);
 }
+
+#[test]
+fn serve_sets_exact_branch_reads_only_on_request() {
+    let cli = Cli::try_parse_from(["mkc-github-double", "serve"]).unwrap();
+    let (_, mode) = cli.command.into_server_settings();
+    assert!(!mode.exact_branch_reads);
+
+    let cli = Cli::try_parse_from(["mkc-github-double", "serve", "--exact-branch-reads"]).unwrap();
+    let (_, mode) = cli.command.into_server_settings();
+    assert!(mode.exact_branch_reads);
+}

@@ -40,11 +40,19 @@ new token, its `expires_at`, and the installation's Contents write, Pull
 requests write and Metadata read. Tests assert the Basic client credentials,
 the `target_id`, the one repository and the three permissions of the request.
 
+`tree.json` models the recursive Git tree of the recorded branch's head
+commit. It mixes blob, directory and submodule entries. It holds the three
+configurations that the repository step mockup draws,
+`apps/web/mokly.config.json`, `packages/emails/mokly.config.json` and
+`packages/ui/mokly.config.json`, and a configuration under `node_modules`, so
+the tree read and config path detection each have entries to leave out.
+
 When updating, preserve GitHub's real field names, nullability, status behavior
 and pagination shapes. Sanitize values, retain unknown fields to exercise
 forward compatibility, and run both the provider and API GitHub suites.
 
 Sources: [installations](https://docs.github.com/en/rest/apps/installations),
+[Git trees](https://docs.github.com/en/rest/git/trees#get-a-tree),
 [checks](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference),
 [pull requests](https://docs.github.com/en/rest/pulls/pulls),
 [rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api),

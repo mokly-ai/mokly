@@ -80,8 +80,11 @@ export const buttonInput = componentInput({
        */
       iconOnly: { type: "boolean" },
       /**
-       * The state of a control that shows something while it is on, such as
-       * the tab that it opens: the package reports it as `aria-pressed`.
+       * The control is a toggle that is on, such as the offered value that
+       * its field holds, or a control that shows something while it is on,
+       * such as the tab that it opens: the package Button announces
+       * `aria-pressed`, and a check before the label shows it, the mark a
+       * chosen option carries. A given `icon` takes the check's place.
        * Without it, the Button reports no pressed state.
        */
       pressed: { type: "boolean" },
@@ -180,7 +183,7 @@ export const buttonInput = componentInput({
         size={size}
         block={block}
         numberOfLines={singleLine ? 1 : undefined}
-        icon={icon ? buttonGlyphs[icon] : undefined}
+        icon={icon ? buttonGlyphs[icon] : pressed ? icons.check : undefined}
         shape={glyph ? "square" : undefined}
         minTouchTarget={viewport === "mobile" ? touchTarget : undefined}
         hitSlop={viewport === "mobile" ? undefined : 8}

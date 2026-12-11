@@ -64,6 +64,11 @@ ends in `.ts`.
 [Platform model](./platform-model.md#projects-and-visibility) defines the
 config path grammar.
 
+## Config Paths
+
+[REST config paths](./rest-api-config-paths.md) defines the config path
+read of an installed repository.
+
 ## Connect Routes
 
 The connect routes serve the public [connect link](../mokly-connect-link.md)

@@ -53,6 +53,8 @@ pub enum Recorded {
     CheckUpdate,
     /// One branch and its head commit.
     Branch,
+    /// The recursive Git tree of the branch's head commit.
+    Tree,
     /// GitHub's absent-resource answer.
     NotFound,
     /// GitHub's temporary-failure answer.
@@ -91,6 +93,7 @@ impl Recorded {
             Self::CheckCreate => include_str!("../../mkc-github/fixtures/check-create.json"),
             Self::CheckUpdate => include_str!("../../mkc-github/fixtures/check-update.json"),
             Self::Branch => include_str!("../../mkc-github/fixtures/branch.json"),
+            Self::Tree => include_str!("../../mkc-github/fixtures/tree.json"),
             Self::NotFound => include_str!("../../mkc-github/fixtures/not-found.json"),
             Self::Unavailable => include_str!("../../mkc-github/fixtures/unavailable.json"),
         }

@@ -5,7 +5,7 @@ import {
   expectData,
   mutationHeaders,
 } from "../api/client";
-import type { Installation, Repository } from "../api/types";
+import type { ConfigPaths, Installation, Repository } from "../api/types";
 
 import { followPages } from "./publications";
 
@@ -42,6 +42,20 @@ export async function listRepositories(
     ),
   );
   return listed.items;
+}
+
+/**
+ * The paths of the Mokly configurations on the head of one installed
+ * repository's default branch, root first. The list is short and bounded, so
+ * it comes in one answer; `complete` is false when it may leave one out.
+ */
+export function listConfigPaths(repositoryId: string): Promise<ConfigPaths> {
+  return expectBody((id) =>
+    api.GET("/v1/github/repositories/{repositoryId}/config-paths", {
+      params: { path: { repositoryId } },
+      headers: correlationHeader(id),
+    }),
+  );
 }
 
 /**

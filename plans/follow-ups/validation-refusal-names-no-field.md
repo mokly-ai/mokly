@@ -29,6 +29,7 @@
 - **Related:**
   - `plans/follow-ups/start-search-retries-a-refused-text.md`, a weak link: both items handle a `validation-failed` that the app cannot tie to one input. When B here names the field, its options B and E can test for the refused field, not only the reason. Neither item waits for the other.
   - `plans/follow-ups/cloud-config-path-grammar-incomplete.md`: the same refusal. A config path with a colon, or with more than 512 bytes, gets `validation-failed`, and the cloud protocol page does not list those two rules. No option of either item depends on the other.
+  - `plans/follow-ups/config-path-schema-texts-differ.md`: the same refusal. Its option C moves the config path refusal into decoding, which must still produce the field that option B here names.
 - **Recommendation:** B. A refusal then lands on the field that caused it.
 - **Action:** ask the user, because condition 3 holds: B is Large, because it crosses the backend and frontend boundary.
 

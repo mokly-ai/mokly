@@ -1,6 +1,7 @@
 //! Reqwest adapter that validates each API response before the scenario reads it.
 
 use std::string::FromUtf8Error;
+use std::time::Duration;
 
 use reqwest::blocking::{Body, Client, RequestBuilder};
 use reqwest::header::HeaderMap;
@@ -37,6 +38,10 @@ impl ContractRequest {
 
     pub(crate) fn body(self, value: impl Into<Body>) -> Self {
         Self(self.0.body(value))
+    }
+
+    pub(crate) fn timeout(self, timeout: Duration) -> Self {
+        Self(self.0.timeout(timeout))
     }
 
     pub(crate) fn send(self) -> Result<ContractResponse, Error> {

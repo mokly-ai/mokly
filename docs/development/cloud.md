@@ -295,7 +295,7 @@ directories and the [architecture doc](../architecture/cloud.md) the components.
 | [mkc-email-templates](../../crates/mkc-email-templates/README.md)                 | The committed sign-in and invitation templates generated from the mockups                                  |
 | [mkc-title-model](../../crates/mkc-title-model/README.md)                         | The session title model contract, its Anthropic Messages API adapter and the title text rules              |
 | [mkc-test-pg](../../crates/mkc-test-pg/README.md)                                 | Disposable Postgres schemas for integration tests                                                          |
-| [mkc-test-support](../../crates/mkc-test-support/README.md)                       | Pure fixture builders shared by tests                                                                      |
+| [mkc-test-support](../../crates/mkc-test-support/README.md)                       | Pure fixture builders and the server start allowance shared by tests                                       |
 | [xtask](../../xtask/README.md)                                                    | The verification binary behind `cargo xtask check`, `cargo xtask openapi` and the Stripe catalogue command |
 
 ### TypeScript, Mockups And Infrastructure

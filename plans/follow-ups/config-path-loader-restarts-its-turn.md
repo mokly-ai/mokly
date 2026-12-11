@@ -1,0 +1,41 @@
+# The Config path loader restarts its turn on every render
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/determining-mock-path-mfid`, round 3 review, finding 14, "The loader restarts its turn on every render". Its finding check added options D, E and F, kept the recommendation B and named E as the wider fix.
+- **Location:**
+  - `packages/app/src/components/field.tsx:105-119` (`readingSpinner`) and `:223-228` (the `suffixIcon` prop that calls it).
+  - `packages/app/src/components/field.tsx:79-98` (`waitingHold`) and `:217-219` (the `prefixIcon` prop that calls it).
+  - `docs/mockups/src/components/input.tsx:164-175` (the catalogue `spinner`) and `:199` (`prefixIcon: () => holding`).
+  - `node_modules/@firna/ui/dist/input/InputFrame.js:122` and `:130-133`, and `node_modules/@firna/ui/dist/spinner/Spinner.js:50-52`, in `@firna/ui` 4.0.0.
+- **Reason:** The review of the branch used both of its fix rounds, and the user has not approved a third.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Suffix slot:** the `suffixIcon` prop of the `@firna/ui` Input. `InputFrame` renders it as a component type, `_jsx(Icon, …)`, inside `SuffixAdornment`.
+  - **Config path loader:** the `@firna/ui` Spinner that sits in the suffix slot of Config path on the **Choose a repository** step while the step reads the found config paths of the chosen repository. Cal asked for this loader on 2026-12-09.
+- **Background:**
+  - `Field` calls `readingSpinner` on every render, and `readingSpinner` returns a new function each time. `SuffixAdornment` at `InputFrame.js:130-133` renders that function as a component type, so React sees a new type and remounts the Spinner.
+  - The Spinner creates `new Animated.Value(0)` in a `useRef` and starts its loop in an effect, at `Spinner.js:50-52`. A remounted Spinner starts its turn at 0.
+  - The screen renders during the read, for example when the slug suggestion answers, when the reader types, and when the reader focuses Config path.
+  - `waitingHold` uses the same pattern for the leading `prefixIcon` slot, which is on `origin/main`. Its `TextBar` remounts, and a `SkeletonBar` restarts its sheen unless a `SkeletonPulseProvider` wraps it.
+- **Problem:** Each render during the read restarts the turn of the Config path loader.
+- **Screenshot:** None, because a still picture cannot show an animation jump.
+- **Impact if no action:** The loader stutters while the read runs.
+- **Root question:** How does the loader in Config path turn without a jump while the read runs?
+- **Options:** Every option keeps a visible loader in Config path while the read runs, as Cal asked.
+  - **A.** Memoize the spinner slot in `Field`. Effort: Small.
+  - **B.** Add one helper in `field.tsx` that gives each slot a stable component type. Use it for `waitingHold` and `readingSpinner`, and do the same in the catalogue `input.tsx`. Do not build it with `useMemo` keyed on `hold`, because a caller can pass `hold` as inline JSX, and the memo then changes on every render. Read the content through a ref, or use the shape of D for the spinner. Effort: Small.
+  - **C.** Draw the spinner outside the slot, beside the Input. It drops the design call that the Input's own trailing slot draws the loader. Effort: Medium.
+  - **D.** Define one module-scope `ReadingSpinner({ size })` in `field.tsx` that draws `<Spinner size={size} />`. `InputFrame` already passes the icon size. Move the unseen `fo-sr-only` name span out of the slot, beside the Input in the `field-layout` markup. The slot is `aria-hidden`, so the Spinner's label there is not read now. Do the same in the catalogue `input.tsx`. `waitingHold` keeps the same pattern. Effort: Small.
+  - **E.** Change `@firna/ui` so that `InputFrame` takes a node for `prefixIcon` and `suffixIcon`, or calls the slot as a function and does not render it as a component type. Then bump the version here. It protects every caller in every consumer. It needs a change in the external package, a release and a version bump. Effort: Medium.
+  - **F.** Change the `@firna/ui` Spinner so that it takes its phase from a shared clock, as `SkeletonPulseProvider` does for the skeleton sheen. A remounted Spinner then continues its turn. It does not fix other slot content, and it needs a release of the external package. Effort: Medium.
+- **Left out:** Change nothing. The stutter is the problem, so it fails the goal.
+- **Wider fix:** E. It removes the class at the slot API, also when the content of a slot changes shape. B prevents the class only for the slots of `Field` and the catalogue input in this repository.
+- **Previous examples:** `waitingHold` at `field.tsx:79-98` and the catalogue `prefixIcon: () => holding` at `input.tsx:199`.
+- **Related:**
+  - `plans/follow-ups/labelwaits-comment-above-reading.md`: the same file, `docs/mockups/src/components/input.tsx`. The two fixes do not conflict, and one commit can apply both.
+  - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: work that waits. This fix moves the `field.tsx` lines that it re-anchors.
+- **Recommendation:** B. It fixes both inline slot functions in `field.tsx` and the catalogue copy, in this repository. D is the smallest correct fix for the spinner alone. E best protects the codebase, but it is blocked here: it needs a change and a release of the external `@firna/ui` package, whose source and publish credentials are outside this repository.
+- **Action:** fix after merge, apply B, because the review of the branch used both of its fix rounds and the user has not approved a third.

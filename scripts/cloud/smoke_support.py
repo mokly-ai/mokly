@@ -14,10 +14,25 @@ import urllib.request
 import uuid
 
 
+SERVER_START_ALLOWANCE_ENV = "MKC_TEST_START_ALLOWANCE_SECONDS"
+# Wait for a log event after the server has started.
+LOG_EVENT_WAIT_SECONDS = 15
+
+
+def read_server_start_allowance():
+    """Read the server start allowance passed by the Rust smoke test."""
+    value = os.environ.get(SERVER_START_ALLOWANCE_ENV)
+    assert value is not None, (
+        f"{SERVER_START_ALLOWANCE_ENV} is missing. The Rust smoke test passes it."
+    )
+    return float(value)
+
+
 class Api:
     origin = "http://localhost:8081"
 
     def __init__(self, executable, command=None, overrides=None, isolated_database=False):
+        self.server_start_allowance = read_server_start_allowance()
         self.executable = executable
         self.blobs = tempfile.TemporaryDirectory(prefix="mkc-api-smoke-blobs-")
         database = os.environ.get("MKC_TEST_DATABASE_URL", "postgres://postgres:postgres@localhost/mkc_test")
@@ -49,10 +64,15 @@ class Api:
                 except (ValueError, KeyError):
                     pass
         threading.Thread(target=collect, daemon=True).start()
-        self.url = "http://" + self.event("address")["address"]
+        self.url = "http://" + self._wait_for_event(
+            "address", None, self.server_start_allowance
+        )["address"]
 
     def event(self, field, expected=None):
-        deadline = time.monotonic() + 15
+        return self._wait_for_event(field, expected, LOG_EVENT_WAIT_SECONDS)
+
+    def _wait_for_event(self, field, expected, wait_seconds):
+        deadline = time.monotonic() + wait_seconds
         while time.monotonic() < deadline:
             try:
                 event = self.events.get(timeout=0.2)
@@ -62,7 +82,10 @@ class Api:
                 continue
             if field in event and (expected is None or event[field] == expected):
                 return event
-        raise AssertionError("Timed out waiting for " + field + ": " + "".join(self.lines))
+        raise AssertionError(
+            f"Timed out after {wait_seconds:g} seconds waiting for {field}: "
+            + "".join(self.lines)
+        )
 
     def call(self, method, path, body=None, session=None, expected=200, extra=None):
         headers = {"Origin": self.origin}

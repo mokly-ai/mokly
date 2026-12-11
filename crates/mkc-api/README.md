@@ -450,7 +450,8 @@ socket on the same replica, both count until the task of the earlier socket
 ends.
 
 The optional GitHub integration adds PKCE sign-in, installation linking and
-listing, repository listing and signed webhook acceptance; the durable
+listing, repository listing, config path detection and signed webhook
+acceptance; the durable
 delivery worker runs in the API process and coordinates across replicas
 through fenced Postgres leases. A connection or installation keeps the
 session's Mokly account even when GitHub's verified primary email differs,
@@ -472,6 +473,14 @@ warning. The installation flow keeps none, and a disconnection deletes the
 grant with the identity. Each callback stores the account's display name with
 its login. The session read's `githubTokenUsable` is true while the member has
 an unmarked grant.
+`GET /v1/github/repositories/{repositoryId}/config-paths` lists the
+`mokly.config.json` files on the head of an installed repository's default
+branch. It answers a member whose role may create a project, by the same
+`Role::can_create_project` rule as project creation. It resolves the
+repository, its installation and the role in one read transaction, then
+reads the branch and its recursive tree from GitHub after that transaction.
+A missing default branch answers `{paths: [], complete: true}`, and a tree past
+the 8 MiB response bound answers `{paths: [], complete: false}`.
 `SystemGitHubProviderFactory` uses the configured GitHub origins, which are
 GitHub's own unless `MKC_ENV=development` sets `MKC_GITHUB_API_ORIGIN` and
 `MKC_GITHUB_WEB_ORIGIN` together. Creating a project takes exactly one of
@@ -840,10 +849,14 @@ drop reports a server panic without a second panic, so the test binary does
 not abort. Otherwise, a server panic fails the test.
 
 `RecordedStripe`, the billing suite's local Stripe double, stops and joins its
-thread through the same support. The GitHub suite runs a second API replica in
-a child process. The child binds its own listener. It writes the address to a
-file in its temporary directory. The parent waits for that address before it
-sends a request. The parent fails when the child exits before it is ready.
+thread through the same support.
+
+The GitHub suite runs a second API replica in a child process. The child binds
+its own listener. It writes the address to a file in its temporary directory.
+The parent waits for that address before it sends a request. The parent fails
+when the child exits before it answers, or when the shared start allowance of
+[`mkc-test-support`](../mkc-test-support/README.md) passes first. Each failure
+keeps the output of the child.
 
 Integration tests read `MKC_TEST_DATABASE_URL`, default
 `postgres://postgres:postgres@localhost/mkc_test`, and need Postgres 16, the
@@ -988,6 +1001,7 @@ setting or test detection that selects the fake runner. The
 - [platform/members.rs](./src/platform/members.rs) — membership and invitations; `INVITATION_LIFETIME_DAYS` names the seven-day lifetime once for the stored invitation and the email copy, and the invite command records the mail as a transaction effect.
 - [project_input.rs](./src/project_input.rs) and [platform/project_creation.rs](./src/platform/project_creation.rs) — the closed creation alternatives, shared duplicate rule, and optional installed repository link.
 - [github/listing.rs](./src/github/listing.rs) and [github/listing_input.rs](./src/github/listing_input.rs) — member-scoped installation lists with suspended rows and the optional workspace filter.
+- [github/config_paths.rs](./src/github/config_paths.rs) and [github/config_detection.rs](./src/github/config_detection.rs) — config path detection: the authorization read before the GitHub branch and tree reads, and the pure match, order, 20-path cap and completeness rules.
 - [platform/slugs.rs](./src/platform/slugs.rs) — the available slug suggestions, derived without exposing the incumbent.
 - [publishing.rs](./src/publishing.rs) — `SystemPublishingFactory`, which composes the file store, the one stored-index reader that completion, the viewer and check delivery share, the contract validator, the upload memory budget, the ingest and access services and the viewer from `PublicationSettings`.
 - [upload.rs](./src/upload.rs) with the [plan](./src/upload_plan.rs), [blob](./src/upload_blob.rs), [blob decoder](./src/upload_blob_decode.rs) and [completion](./src/upload_complete.rs) handlers — `UploadHandler` and `StreamingUpload`, the bearer-authenticated plan, raw or gzip Blob, and completion routes that verify bodies within the shared byte budget.

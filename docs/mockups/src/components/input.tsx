@@ -1,4 +1,10 @@
-import { fieldChromeTokens, Input, inputSizeTokens } from "@firna/ui/input";
+import {
+  fieldChromeTokens,
+  Input,
+  inputIconSize,
+  inputSizeTokens,
+} from "@firna/ui/input";
+import { Spinner } from "@firna/ui/spinner";
 import { useSharedUiTheme } from "@firna/ui/theme";
 import type { ReactNode } from "react";
 
@@ -77,6 +83,12 @@ export const inputInput = componentInput({
        * "Type Mokly Cloud to confirm": `label` gives the words before the
        * name, a bar `bar` wide stands in its place, and `after` follows it.
        */
+      /**
+       * The field's own read runs while the field stays editable, such as
+       * the paths found for it: the package's spinner sits in the field's
+       * trailing slot, and this name, the read's, describes the field.
+       */
+      reading: { type: "string" },
       labelWaits: {
         type: "object",
         additionalProperties: false,
@@ -117,6 +129,7 @@ export const inputInput = componentInput({
       error,
       disabled,
       waiting,
+      reading,
       labelWaits,
       hold,
     },
@@ -152,6 +165,18 @@ export const inputInput = componentInput({
         {named ? hold : <TextBar width="40cqw" />}
       </span>
     );
+    // The trailing slot is hidden from assistive technology, so the read's
+    // name sits beside the spinner, unseen, and describes the field.
+    const reads = !waits && reading !== undefined;
+    const readingId = name + "-reading";
+    const spinner = () => (
+      <>
+        <Spinner size={inputIconSize(size)} accessibilityLabel={reading} />
+        <span className="fo-sr-only" id={readingId}>
+          {reading}
+        </span>
+      </>
+    );
     const field = (
       <Input
         nativeID={name}
@@ -177,6 +202,9 @@ export const inputInput = componentInput({
         tabIndex={disabled || waits ? -1 : 0}
         {...(waits ? { prefixIcon: () => holding } : {})}
         {...(named ? { "aria-describedby": name + "-waiting" } : {})}
+        {...(reads
+          ? { suffixIcon: spinner, "aria-describedby": readingId }
+          : {})}
         {...(labelWaiting ? { "aria-labelledby": labelId } : {})}
         error={waits ? undefined : error}
         hint={error && !waits ? undefined : helper}
