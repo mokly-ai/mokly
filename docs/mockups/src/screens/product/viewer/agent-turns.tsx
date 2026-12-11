@@ -1,6 +1,8 @@
 import { AgentNote, AgentPrompt } from "@mokly/ui/agent-log";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
+import { turnFiles } from "../../../fixtures/agent-files";
+import type { ChangedFile } from "../../../fixtures/agent-files";
 import {
   alexTurn,
   runningTurn,
@@ -112,18 +114,51 @@ const stopNotes = {
 } as const satisfies Record<TurnStop, string>;
 
 /**
- * A turn that stopped: what Claude said, its work so far folded, and the
- * note that says who stopped it. The group counts only the steps that it
- * lists, because the log shows what Claude said above it. The composer is
- * ready again.
+ * The steps of the turn that Cal stopped: the two reads, then the edit of the
+ * screen, which the runner reports as the turn's one changed file.
+ */
+const editSteps = [
+  ...readSteps,
+  { kind: "edit", verb: "Edited", target: "src/screens/home.tsx" },
+] as const satisfies WorkSteps;
+
+/**
+ * What a stopped turn had done: its steps, and, when it changed files, the
+ * foot of its time and a chip for each changed file.
+ */
+interface StoppedWork {
+  steps: WorkSteps;
+  foot?: { time: string; files: readonly ChangedFile[] };
+}
+
+/**
+ * The work of each stopped turn: Cal's turn had edited the screen, so its
+ * foot shows the edited file's chip, and the turns that Mokly stopped had
+ * only read.
+ */
+const stoppedWork: Record<TurnStop, StoppedWork> = {
+  member: { steps: editSteps, foot: { time: "38s", files: [turnFiles[0]] } },
+  limit: { steps: readSteps },
+  minutes: { steps: readSteps },
+  credits: { steps: readSteps },
+};
+
+/**
+ * A turn that stopped: what Claude said, its work so far folded, the note
+ * that says who stopped it, and then, when it changed files, the foot of a
+ * finished turn with its time and the chips. The group counts only the steps
+ * that it lists, because the log shows what Claude said above it. The
+ * composer is ready again.
  */
 export function StoppedTurn({ by }: { by: TurnStop }) {
+  const work = stoppedWork[by];
   return (
     <>
       <Prompt who="You" />
       <TurnReply text={runningTurn.said} />
-      <TurnWork steps={readSteps} open={false} />
+      <TurnWork steps={work.steps} open={false} />
       <AgentNote>{stopNotes[by]}</AgentNote>
+      {work.foot && <TurnFoot time={work.foot.time} files={work.foot.files} />}
     </>
   );
 }

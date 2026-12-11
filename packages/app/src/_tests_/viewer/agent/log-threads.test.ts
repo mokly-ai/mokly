@@ -209,3 +209,48 @@ test("the events of a thread with no subagent event, and of a subagent whose par
   assert.deepEqual(view.steps.map(read), ["home:done"]);
   assert.equal(view.reply, undefined);
 });
+
+// Catches an ended thread that keeps its last message as a shortened step,
+// with no reply, because a tool call or a nested thread came after it, and a
+// reply taken from a nested thread's message.
+test("an ended thread's reply is its own last message, also when a tool call or a nested thread came after it", () => {
+  const [, afterCall] = onlyTurn([
+    turn(),
+    tool("agent", "running", null, "Agent"),
+    subagent("s1", null, "Check the screens"),
+    reply("s1-said", "Home is checked.", "s1"),
+    tool("dark", "running", "s1"),
+    ended(null),
+  ]).steps.map(read);
+  assert.deepEqual(afterCall, {
+    id: "s1",
+    description: "Check the screens",
+    steps: ["dark:running"],
+    reply: "Home is checked.",
+    running: false,
+  });
+  const [, afterThread] = onlyTurn([
+    turn(),
+    tool("agent", "running", null, "Agent"),
+    subagent("s1", null, "Check the screens"),
+    reply("s1-said", "Home is checked.", "s1"),
+    subagent("s2", "s1", "Check Home in dark"),
+    reply("s2-said", "Dark keeps the button.", "s2"),
+    ended(null),
+  ]).steps.map(read);
+  assert.deepEqual(afterThread, {
+    id: "s1",
+    description: "Check the screens",
+    steps: [
+      {
+        id: "s2",
+        description: "Check Home in dark",
+        steps: [],
+        reply: "Dark keeps the button.",
+        running: false,
+      },
+    ],
+    reply: "Home is checked.",
+    running: false,
+  });
+});

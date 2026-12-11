@@ -126,19 +126,23 @@ export function addStep(items: StepDraft[], event: StepEvent): void {
 
 /**
  * A thread as the log draws it. It ends at its own end, or when the thread
- * or the turn that holds it ends. An ended thread's last message is its
- * reply, and a running thread lists each of its messages as a step.
+ * or the turn that holds it ends. An ended thread's last message of its own
+ * is its reply, also when tool calls or a nested thread came after it, and
+ * it leaves the steps; a nested thread's messages stay in that thread. A
+ * running thread lists each of its messages as a step.
  */
 function threadView(draft: ThreadDraft, outerEnded: boolean): ThreadView {
   const ended = draft.ended || outerEnded;
   const steps = stepViews(draft.items, ended);
-  const last = steps.at(-1);
-  const reply = ended && last?.kind === "message" ? last.text : undefined;
+  const at = ended
+    ? steps.findLastIndex((step) => step.kind === "message")
+    : -1;
+  const last = steps[at];
   return {
     id: draft.id,
     description: draft.description,
-    steps: reply === undefined ? steps : steps.slice(0, -1),
-    reply,
+    steps: at < 0 ? steps : steps.toSpliced(at, 1),
+    reply: last?.kind === "message" ? last.text : undefined,
     running: !ended,
   };
 }

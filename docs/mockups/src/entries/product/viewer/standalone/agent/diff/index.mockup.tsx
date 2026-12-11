@@ -47,7 +47,7 @@ export default defineScreen({
       slug: "reading",
       title: "Agent · Diff · Reading",
       description:
-        "Agent — the read of the diff of home.tsx runs, as at each press that opens it: the diff's frame keeps its path, its counts wait as a bar, and Reading the diff stands in the place of its lines.",
+        "Agent — the read of the diff of home.tsx runs, as at each press that opens it: the diff's frame keeps its path, Reading the diff stands beside it in the place of its counts, and one placeholder bar stands in the place of its lines.",
       tags: ["product", "canvas", "viewer", "agent", "diff", "loading"],
       props: { state: "reading" },
     },

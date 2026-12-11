@@ -144,6 +144,9 @@ beside the branch selector and the New branch dialog.
   "{n} tool calls, {m} messages", with the icons of its tools, then the reply.
   A finished turn ends with its time, such as "1m 48s", and a chip for each
   changed file with "+{added} −{removed}".
+- A turn that stopped or failed ends with its stop line or its failure. When
+  it changed files, the same time and chips follow, and a press on a chip
+  opens the diff as for a finished turn (call 2870).
 - The chip of a file with no added and no removed line, such as a changed
   binary file, shows no counts, so it does not read as a file with no change
   (call 2824). It is named by the file's name alone (call 2833).
@@ -169,7 +172,8 @@ beside the branch selector and the New branch dialog.
   rather than an entry of the log after it, because the thread is the work
   of one step of the turn.
 - A thread ends at its own end, or when the turn or the thread that holds it
-  ends. Its last message then becomes its reply (call 2829).
+  ends. Its last message then becomes its reply (call 2829), also when tool
+  calls came after it (call 2871).
 - The thread's line wraps a long description rather than shorten it.
   Reason: a phone shows no tooltip (call 2816).
 - While the sandbox starts, the log shows **Starting the sandbox** with its

@@ -134,8 +134,9 @@ function FileDiff({
 }
 
 /**
- * The foot of a finished turn: its time, a chip for each changed file, and
- * the diff of the pressed chip under it, inline. A chip is the key of its
+ * The foot of a turn: its time, a chip for each changed file, and the diff
+ * of the pressed chip under it, inline. A finished turn always shows it, and
+ * a stopped or a failed turn when it changed files. A chip is the key of its
  * file's place in the turn's files, because two files can share one masked
  * path. Without `read`, the chips open nothing.
  */

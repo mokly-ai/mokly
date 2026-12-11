@@ -157,9 +157,10 @@ function FileDiff({ file, answer }: { file: ChangedFile; answer: DiffAnswer }) {
 }
 
 /**
- * The foot of a finished turn: its time, then a chip for each file that it
- * changed, named by `chipLabel`, and under them the diff of the file whose
- * chip is pressed, which `open` names with what its diff shows.
+ * The foot of a turn: its time, then a chip for each file that it changed,
+ * named by `chipLabel`, and under them the diff of the file whose chip is
+ * pressed, which `open` names with what its diff shows. A finished turn
+ * always ends with it, and a stopped turn when it changed files.
  */
 export function TurnFoot({
   time,

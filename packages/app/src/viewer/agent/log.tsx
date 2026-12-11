@@ -54,9 +54,41 @@ function RunningTime({ since }: { since: string | undefined }) {
 }
 
 /**
- * A turn's end: its time and files, its stop line, or its failure, with the
- * error's message in a closed Details, and Try again only where a new
- * message can help.
+ * The failure of a turn, with the error's message in a closed Details, and
+ * Try again only where a new message can help.
+ */
+function TurnFailure({
+  end,
+  onRetry,
+}: {
+  end: NonNullable<TurnView["end"]>;
+  onRetry: (() => void) | undefined;
+}) {
+  return (
+    <AgentFailure
+      title={agentCopy.failed.title}
+      action={
+        onRetry &&
+        offersRetry(end) && (
+          <Action
+            label={agentCopy.failed.action}
+            icon="retry"
+            tone="secondary"
+            size="sm"
+            onPress={onRetry}
+          />
+        )
+      }
+      details={<ErrorDetails details={end.error?.message} />}
+    />
+  );
+}
+
+/**
+ * A turn's end: the running time, or its outcome and its files. A stopped
+ * turn shows its stop line and a failed one its failure, and each then shows
+ * the foot of its time and chips only when it changed files. A finished turn
+ * always shows the foot.
  */
 function TurnEnd({
   turn,
@@ -71,32 +103,23 @@ function TurnEnd({
   if (!end) return <RunningTime since={turn.startedAt} />;
   // The line of a sandbox's end follows in its own event.
   if (end.cause === "sandbox") return null;
-  if (end.cause !== null) return <AgentNote>{stopLines[end.cause]}</AgentNote>;
-  if (end.state === "failed")
-    return (
-      <AgentFailure
-        title={agentCopy.failed.title}
-        action={
-          onRetry &&
-          offersRetry(end) && (
-            <Action
-              label={agentCopy.failed.action}
-              icon="retry"
-              tone="secondary"
-              size="sm"
-              onPress={onRetry}
-            />
-          )
-        }
-        details={<ErrorDetails details={end.error?.message} />}
-      />
-    );
+  const outcome =
+    end.cause !== null ? (
+      <AgentNote>{stopLines[end.cause]}</AgentNote>
+    ) : end.state === "failed" ? (
+      <TurnFailure end={end} onRetry={onRetry} />
+    ) : null;
   return (
-    <TurnFiles
-      time={turnTime(end.durationMs)}
-      files={end.files}
-      read={readDiff}
-    />
+    <>
+      {outcome}
+      {(outcome === null || end.files.length > 0) && (
+        <TurnFiles
+          time={turnTime(end.durationMs)}
+          files={end.files}
+          read={readDiff}
+        />
+      )}
+    </>
   );
 }
 

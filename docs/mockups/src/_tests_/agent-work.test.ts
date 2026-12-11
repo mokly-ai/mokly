@@ -74,6 +74,10 @@ test("a finished turn's closed group lists every call and message that its line 
 test("a stopped turn's group counts only the steps that it lists", () => {
   const group = work(createElement(StoppedTurn, { by: "member" }));
   assert.equal(group.open, false);
-  assert.equal(group.line, "2 tool calls");
-  assert.deepEqual(group.steps, ["mbk-agent-call", "mbk-agent-call"]);
+  assert.equal(group.line, "3 tool calls");
+  assert.deepEqual(group.steps, [
+    "mbk-agent-call",
+    "mbk-agent-call",
+    "mbk-agent-call",
+  ]);
 });

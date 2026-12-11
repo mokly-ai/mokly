@@ -6260,6 +6260,23 @@ rule numbered 185. Cal can reverse each one.
   the chip's rule of call 2824 says.
 - 2846: a later hunk's head is drawn in muted ink on a muted fill.
 
+My calls of 2026-12-11 from review round 5 of part 4, under rule 185. Cal
+can reverse each one.
+
+- 2870: a turn that stopped or failed shows its stop line or its failure, and
+  then, when the runner reported changed files, the foot of a finished turn:
+  its time and a chip for each file, whose press opens the diff under the
+  turn. A stopped or failed turn with no changed file shows no time, as
+  drawn. Reason: the log shows each changed file's diff, and the runner
+  reports the files of a stopped turn, so the foot keeps one place for the
+  files of every end (review finding 2860). Left out: the chips without the
+  time, which changes the package part `AgentTurnFoot`.
+- 2871: an ended thread's reply is its last message, also when tool calls
+  came after it. The message then stands under the calls that ran after it.
+  Reason: a step's one line cannot be opened, so only the reply gives the
+  full text (review finding 2863). Left out: no reply for such a thread, and
+  the message in full where it stands, which needs a new form of the thread.
+
 My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
 numbered for Cal from 2930. Cal can reverse each one. Calls 2940 and 2941 come
 from the second review of the same day.

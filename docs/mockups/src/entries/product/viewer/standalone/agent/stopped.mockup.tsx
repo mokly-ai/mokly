@@ -26,7 +26,7 @@ const relatedDocs = [
 export default defineScreen({
   title: "Agent · Stopped",
   description:
-    "Agent — Cal stopped the turn. Claude's work stays as far as it went, the log says that he stopped it, and the composer is ready again.",
+    "Agent — Cal stopped the turn after Claude edited one file. Claude's work stays as far as it went, the log says that he stopped it, and the turn's time and the edited file's chip follow, as under a finished turn. The composer is ready again.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "stopped"],
   propSchema: {
