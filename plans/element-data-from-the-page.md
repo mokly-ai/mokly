@@ -467,10 +467,10 @@ Tags: ui
 
 Depends on: 3, 6
 
-- [ ] Remove the element source kind from the Selection section in
+- [x] Remove the element source kind from the Selection section in
       `packages/ui/src/inspect-selection/` and from
       `packages/viewer/src/shell/selected_element.ts`, with their tests.
-- [ ] Update `packages/ui/README.md` and the viewer README for the change.
+- [x] Update `packages/ui/README.md` and the viewer README for the change.
 
 ## Milestone 8: Follow-up items
 

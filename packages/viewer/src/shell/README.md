@@ -948,7 +948,9 @@ measures it again, because the row still names the same layer. A workspace reads
 `workspace_element.ts`, in the canvas mode that its clicks read, and draws it
 over its frame beside the selection, cut to the frame's edges.
 `selected_element.ts` gives what Selection says of a selected element: its
-holding component or the entry, its tag, `id`, and classes, and its source.
+holding component or the entry, its tag, `id`, and classes, and its source:
+the line where its holding component is used, or the entry's file. No
+element has its own line.
 `use_selected_element.ts` reads it, with the element's name, from the frame's
 listed layers, so it follows each list of the frame's layers. The canvas
 draws the element with an instance's marks, named by its tag and first

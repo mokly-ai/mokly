@@ -117,15 +117,8 @@ test("an element that belongs to the entry names the entry in a picture of the c
   assertSameElement(within(section).queryByRole("img"), null);
 });
 
-test("an element's source line gives its own line, the line where its holding component is used, or the entry's file, a part for each folder and for the file", () => {
+test("an element's source line gives the line where its holding component is used, or the entry's file, a part for each folder and for the file", () => {
   const cases = [
-    {
-      source: { kind: "element", line: 14, path: "src/screens/invoice.html" },
-      text: "src/screens/invoice.html:14",
-      parts: ["src/", "screens/", "invoice.html:14"],
-      owner: null,
-      glyph: "document",
-    },
     {
       source: {
         kind: "use",

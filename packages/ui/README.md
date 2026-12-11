@@ -245,9 +245,9 @@ accessible name gives the same numbers in words. The head of a selected
 element holds the chip of its holding component, such as `Action · primary`,
 which is a button that reaches `onSelectHolder`, or the chip of the entry,
 which is a picture. Its rows give the element's tag, its `id` and its
-classes when it has them, and its size, and its source line gives the
-element's own line, the line where its holding component is used after the
-component's name, or the entry's file. The section draws no path and no
+classes when it has them, and its size, and its source line gives the line
+where its holding component is used after the component's name, or the
+entry's file. No element shows its own line. The section draws no path and no
 children of an element. `elementDetails` gives the state of the listed
 frame's element details: with `loading`, the section draws the plain note
 `Loading element details…` directly below its head in each of its states,

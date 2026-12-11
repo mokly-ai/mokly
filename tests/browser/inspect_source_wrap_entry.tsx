@@ -10,8 +10,8 @@ import {
 /**
  * Three Selection sections in the right panel, whose source lines are wider
  * than the panel: an instance's long path, an element's use line whose file
- * name holds a hyphen, and an element's own line whose file name alone is
- * wider than the line.
+ * name holds a hyphen, and an entry's file whose name alone is wider than
+ * the line.
  */
 const selections: readonly InspectSelectionState[] = [
   {
@@ -39,8 +39,7 @@ const selections: readonly InspectSelectionState[] = [
     frame: "Desktop · Light",
     holder: { kind: "entry", title: "Welcome" },
     source: {
-      kind: "element",
-      line: 112,
+      kind: "entry",
       path: "src/screens/welcomescreenwithafilenamewiderthanthepanel.mokly.tsx",
     },
     tag: "main",

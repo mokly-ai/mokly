@@ -109,7 +109,7 @@ for (const { panel: width, viewport } of WIDTHS) {
     expect([long?.text, hyphen?.text, wide?.text]).toEqual([
       "examples/demo/specs/sample/library/navigation/catalogue.mokly.tsx",
       "Action at src/components/toolbar/toolbar-action.tsx:27",
-      "src/screens/welcomescreenwithafilenamewiderthanthepanel.mokly.tsx:112",
+      "src/screens/welcomescreenwithafilenamewiderthanthepanel.mokly.tsx",
     ]);
     const outside = [long, hyphen, wide]
       .flatMap((line) => line?.parts ?? [])
@@ -137,7 +137,7 @@ for (const { panel: width, viewport } of WIDTHS) {
     const [screens, name] = wide?.parts.slice(1) ?? [];
     expect(screens).toMatchObject({ text: "screens/", lineCount: 1 });
     expect(name?.text).toBe(
-      "welcomescreenwithafilenamewiderthanthepanel.mokly.tsx:112",
+      "welcomescreenwithafilenamewiderthanthepanel.mokly.tsx",
     );
     expect(name?.lineCount, "a name wider than the line wraps").toBeGreaterThan(
       1,
