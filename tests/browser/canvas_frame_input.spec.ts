@@ -134,3 +134,55 @@ test("⌘ or Ctrl with the wheel over a panel zooms the canvas about the stage's
   near(overPanel.x, overCanvas.x);
   near(overPanel.y, overCanvas.y);
 });
+
+test("a pinch or ⌘ or Ctrl with the wheel over a frame that still loads zooms the canvas, not the page, and the page takes input once it loads", async ({
+  page,
+}) => {
+  // Each frame's document waits, so its mount stays loading. A frame's page
+  // forwards no input before its mount is ready.
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (request.isNavigationRequest() && request.frame() !== page.mainFrame())
+      await released;
+    await route.continue();
+  });
+  try {
+    await page.goto("/view/example/screens/welcome/");
+    const frame = desktopFrame(page);
+    await expect(frame).toHaveAttribute("data-mokly-frame-state", "loading");
+    const fitted = await zoom(page);
+    const area = await box(frame);
+    const centre = {
+      x: area.x + area.width / 2,
+      y: area.y + area.height / 2,
+    };
+    await zoomWheel(page, centre);
+    await expect.poll(() => zoom(page)).toBeCloseTo(fitted * Math.exp(0.8), 2);
+    // A trackpad pinch, which the browser would turn into the page's zoom.
+    const wheeled = await zoom(page);
+    const client = await page.context().newCDPSession(page);
+    await client.send("Input.synthesizePinchGesture", {
+      ...centre,
+      scaleFactor: 2,
+      gestureSourceType: "mouse",
+    });
+    await expect.poll(() => zoom(page)).toBeGreaterThan(wheeled);
+    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+    release();
+    await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
+    // Fit brings the page's field back into the stage.
+    await page.keyboard.press("Shift+Digit1");
+    await expect.poll(() => zoom(page)).toBeCloseTo(fitted, 2);
+    const field = frame
+      .contentFrame()
+      .getByRole("textbox", { name: "Workspace name" });
+    await field.click();
+    await expect(field).toBeFocused();
+  } finally {
+    release();
+  }
+});

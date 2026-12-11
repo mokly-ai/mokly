@@ -99,7 +99,7 @@ export function useDocumentFrame(
     Boolean(store.interactive && registry),
     generation,
   );
-  useRetryContent(mounted.frameRef);
+  useRetryContent(mounted.frameRef, mounted.held);
   return { ...mounted, generation, initialSource, source };
 }
 

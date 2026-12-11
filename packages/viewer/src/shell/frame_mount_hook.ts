@@ -1,6 +1,7 @@
 /** React lifecycle hook for one adapter-owned consumer frame. */
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useReducer,
@@ -22,11 +23,12 @@ import { isCanvasInput, type CanvasInputListener } from "./canvas_input.js";
 import { runCleanup } from "./cleanup.js";
 import type { FrameElementMapIdentity } from "./frame_element_cache.js";
 import { isFrameFailure, rejectedVersion } from "./frame_failure.js";
-import { useFrameInspectHold } from "./frame_inspect_state.js";
+import { useFrameHold } from "./frame_inspect_state.js";
 import type { FrameLayout } from "./frame_layout_context.js";
 import { disposeSession } from "./frame_mount_cleanup.js";
 import { mountedFrameReadiness } from "./frame_readiness.js";
 import {
+  sameFrameIdentity,
   type ShellFrameIdentity,
   useOptionalShellFrameRegistry,
 } from "./frame_registry.js";
@@ -84,7 +86,7 @@ export type FrameReadyListener = (
  */
 export function useMountedShellFrame(input: MountedFrameInput): {
   frameRef: RefObject<HTMLIFrameElement | null>;
-  /** The hold: whether Inspect keeps the frame's page from input. */
+  /** Whether the frame's page takes no input, as `useFrameHold` says. */
   held: boolean;
   retry(): void;
   status: ShellFrameStatus;
@@ -277,19 +279,11 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       void adoptUsage(registry, session, input.usage, replace, setStatus);
   }, [input.identity, input.layout, input.sources, input.usage, registry]);
 
-  const held = useFrameInspectHold(registry, active, input);
-  return { frameRef, held, retry: replace, status };
-}
-
-function sameFrameIdentity(
-  current: ShellFrameIdentity,
-  next: ShellFrameIdentity,
-): boolean {
-  return (
-    current.colorScheme === next.colorScheme &&
-    current.entryPath === next.entryPath &&
-    current.stepIndex === next.stepIndex &&
-    current.variantPath === next.variantPath &&
-    current.viewport === next.viewport
-  );
+  const held = useFrameHold(registry, active, input, status);
+  // The frame loads again from the press on, so no commit shows the failure.
+  const retry = useCallback(() => {
+    setStatus("loading");
+    replace();
+  }, []);
+  return { frameRef, held, retry, status };
 }
