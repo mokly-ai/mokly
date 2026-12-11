@@ -2726,6 +2726,42 @@ Asked 2026-12-10 by the merge of `origin/main` into the primary branch
 (#822), which kept both the decision of 2026-12-03 and the host tab's
 `panelTab` and `onPanelTabChange`, and stated the props as one exception.
 
+### 2850. The app has three direct Mokly packages: A, a design call
+
+Decided 2026-12-11 by the plan's orchestrator: **A**, as a design call under
+rule 185, which Cal can reverse. Part 4 of Milestone 13 restates the sentence
+of `docs/protocol/cloud/repository-typescript.md`: the app depends directly
+on the workspace `@mokly/viewer`, `@mokly/ui` and `@mokly/model`, and it uses
+only their public entries and stylesheets. The page keeps "No consumer imports
+internals" and the link to the viewer contract. Reason: the Agent tab's parts
+and the build state's generated types live only in those packages, and the
+rule's point, no internal imports, still holds. Not chosen: **B**, keep the
+rule and re-export the parts and the types through `@mokly/viewer`, because it
+widens the published viewer's public API with parts that are not the
+viewer's.
+
+Asked 2026-12-11 by part 4 of Milestone 13, whose call 2837 declares
+`@mokly/model` beside the `@mokly/ui` of call 2714.
+
+- **Severity:** Low. **Effort:** Small.
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/cloud/repository-typescript.md`, on
+  `origin/main`, and `packages/app/package.json`.
+- **Problem:** The sentence on `origin/main` said that `@mokly/viewer` is the
+  app's only direct Mokly dependency, and the app declares three.
+- **Impact if no action:** The page contradicts the app after the merge into
+  `main`, and a reader can take the two declarations for a broken rule.
+- **Options:**
+  - **A.** Restate the sentence for the three packages and their public
+    entries. Effort: Small.
+  - **B.** Keep the rule, and re-export the parts and the types through
+    `@mokly/viewer`. Effort: Medium.
+- **Left out:** Hand-written build state types in the app, because the
+  `shared-types` skill forbids them.
+- **Recommendation:** A.
+- **Action:** ask the user, because the sentence is a rule on `origin/main`.
+
 ### Answers of 2026-12-06 recorded in other places
 
 - **552 B** (Milestone 19): one shared definition of a correct Stripe meter
