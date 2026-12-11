@@ -29,8 +29,7 @@ element in every rule: the click, Escape, the chip, the pill, and the Layers
 tree. The chip and the pill then name the component whose elements the next
 click selects. The writer was rejected as the component of slot content,
 because the chip would then name another component than the one that the next
-click acts in. The source still names the writer's file when the element has
-its own source line, and the Layers tree's slot row names the writer.
+click acts in. The Layers tree's slot row names the writer.
 
 ## Clicks
 

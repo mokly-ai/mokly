@@ -1,6 +1,6 @@
 # Component Inspector Design
 
-Status: Inspect still reads the own source line of an element that an HTML screen or an HTML component template wrote from an element map. The element layers carry no source line, so the source of that line waits for decision 3 of the element data plan, and [Milestone 6 of the element data plan](../../plans/element-data-from-the-page.md#milestone-6-html-source-lines) builds the chosen rule. A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes. A saved view shows no line where an element's holding component is used, until [the use line item](../../plans/follow-ups/saved-views-lose-component-use-line.md) restores it.
+Status: Inspect still shows the own source line of an element that an HTML screen or an HTML component template wrote, until [Milestone 7 of the element data plan](../../plans/element-data-from-the-page.md#milestone-7-drop-element-lines-in-inspect) removes it. A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes. A saved view shows no line where an element's holding component is used, until [the use line item](../../plans/follow-ups/saved-views-lose-component-use-line.md) restores it.
 
 ## Right Panel
 
@@ -193,16 +193,16 @@ chip of an element that belongs to the entry names the entry. The section then
 shows the element's tag, its `id` and its classes when it has them, its size
 and its box model, and its source.
 
-The source is the element's own line, such as its line in an HTML template,
-in the file of the element's
-[writer](./mokly-viewer-element-selection.md#terms). An element without its
-own line, such as an element that a React render made, shows the line where
-its holding component is used, after the component's name, such as
-`Action at src/components/toolbar/toolbar.mokly.tsx:27`. React slot content
-has no own line either, so its source is the line where its holding component
-is used, such as the line where Welcome uses the Toolbar. An element without
-its own line that belongs to the entry shows the entry's source file without a
-line.
+The source of an element is the line where its holding component is used,
+after the component's name, such as
+`Action at src/components/toolbar/toolbar.mokly.tsx:27`. This holds for an
+element that a React render made, for slot content, and for an element that an
+HTML screen or an HTML component template wrote. An element that belongs to
+the entry shows the entry's source file without a line.
+
+Decision by Cal on 2026-12-11: no element shows its own source line, because
+only elements that an HTML file wrote have one, and each way to carry it
+without element maps adds data to every page or family file.
 
 With a frame of a variant set selected, the section's head holds a Frame chip
 with the frame's size, and its rows name the variant and the scheme that the

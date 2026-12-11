@@ -149,10 +149,8 @@ text.
 
 The frame is not trusted. A version 7 frame sends the tag, the namespace, the
 `id` and `class` values, the region id, the parent, and the text digest of
-each layer. It sends no text, no other attribute, no HTML, no CSS, and no URL.
-Whether a frame sends the source line of an element that an HTML file wrote
-waits for decision 3 of the
-[element data plan](../../plans/element-data-from-the-page.md#3-source-lines-of-html-elements-without-maps).
+each layer. It sends no text, no other attribute, no HTML, no CSS, no URL, and
+no source path.
 
 The viewer validates each list under the
 [version 7 rules](./mokly-frame-probe-wire-v7.md#element-messages). It shows

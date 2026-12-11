@@ -66,7 +66,15 @@ description against the live layers, in TypeScript.
 
 ### 3. Source lines of HTML elements without maps
 
-Open. Asked on 2026-12-11. Milestone 6 waits for the answer.
+Chosen: **A**, on 2026-12-11, by Cal, who said that he is not sure that the
+line feature is useful. Inspect drops the element's own line, so an HTML
+element shows the same source as a React element.
+
+- Reason: the own line serves only elements that an HTML file wrote, and only
+  the example catalogue has such files. Each other option adds data to the
+  page or the family file for it.
+- Rejected: **B**, **C**, and **D**, for the costs that each one gives below.
+- The fields below are the item as Cal answered it. Its recommendation was C.
 
 - **Severity:** Low. **Effort:** Medium.
 - **Source:** Design.
@@ -259,20 +267,43 @@ Depends on: 3
 - [ ] Regenerate the cloud contract fixtures with
       `cargo xtask mokly-fixtures`.
 
-## Milestone 6: HTML source lines
+## Milestone 6: Mockups without element lines
 
-Depends on: 3, and the answer to decision 3
+Tags: mockup
 
-- [ ] Apply the chosen option of decision 3.
+Depends on: 1
 
-## Milestone 7: Follow-up items
+Decision 3 A drops the element's own source line. The design mockups that
+show an HTML template line change to the source of an element without its
+own line.
+
+- [ ] Update the Inspect Selection mockups under `docs/design/specs/canvas/`
+      that show an element's template line, such as the Invoice element.
+- [ ] Update `docs/protocol/mokly-shell-design-catalogue.md`, which says that
+      an Invoice element shows its own template line.
+- [ ] Run the design mockup check that `docs/design/README.md` gives.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+
+## Milestone 7: Drop element lines in Inspect
+
+Tags: ui
+
+Depends on: 3, 6
+
+- [ ] Remove the element source kind from the Selection section in
+      `packages/ui/src/inspect-selection/` and from
+      `packages/viewer/src/shell/selected_element.ts`, with their tests.
+- [ ] Update `packages/ui/README.md` and the viewer README for the change.
+
+## Milestone 8: Follow-up items
 
 Depends on: 5
 
 - [ ] Update or delete each follow-up item under `plans/follow-ups/` that
       names element maps, the runtime check, or `ElementRef`.
 
-## Milestone 8: Verification, commit, review, and pull request
+## Milestone 9: Verification, commit, review, and pull request
 
 Depends on: every other milestone
 
