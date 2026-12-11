@@ -80,11 +80,13 @@ export function addFrame(
     mounted = elementMount(),
     usage = readyUsage,
     shown = true,
+    viewport = "desktop",
   }: {
     loading?: Promise<MountedFrame>;
     mounted?: MountedFrame;
     usage?: CatalogueUsage;
     shown?: boolean;
+    viewport?: "desktop" | "mobile";
   } = {},
 ) {
   const visibility = { shown };
@@ -100,7 +102,7 @@ export function addFrame(
     controller: new AbortController(),
     element: element as HTMLIFrameElement,
     generation: registry.nextGeneration(),
-    identity: { entryPath: "home", viewport: "desktop", colorScheme: "light" },
+    identity: { entryPath: "home", viewport, colorScheme: "light" },
     ...(loading ? {} : { mounted }),
     ready: loading ?? Promise.resolve(mounted),
     source: "/home.html",

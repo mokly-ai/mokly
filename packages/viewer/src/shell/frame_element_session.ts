@@ -59,7 +59,8 @@ function initialState(session: ShellFrameSession): FrameElementState {
     : FRAME_USAGE_UNAVAILABLE;
 }
 
-const failed = (state: FrameElementState) =>
+/** Whether a frame's last list of its layers failed. */
+export const listFailed = (state: FrameElementState): boolean =>
   state.kind === "unavailable" && state.reason === "list";
 
 /**
@@ -127,7 +128,7 @@ export class FrameElementSession {
     if (this.listing) return this.listing;
     const { mounted, usage } = this.session;
     if (
-      (this.attempted && !failed(this.state)) ||
+      (this.attempted && !listFailed(this.state)) ||
       !this.work.current() ||
       usage.status !== "ready" ||
       (mounted && !supportsElements(mounted))
@@ -142,7 +143,7 @@ export class FrameElementSession {
    */
   layersChanged(): void {
     if (this.listing) this.listAgain = true;
-    else if (this.state.kind === "ready" || failed(this.state))
+    else if (this.state.kind === "ready" || listFailed(this.state))
       void this.list();
   }
 

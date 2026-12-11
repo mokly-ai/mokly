@@ -5,8 +5,8 @@
  * the owner region with its copy, the path from the owner's top elements, the
  * layer's details, and the place in the owner box. One table, which one pass
  * over a list of the frame's layers fills, gives each element's index among
- * its siblings and the top elements of each owner, so neither a path nor a
- * walk down a path scans the layers.
+ * its siblings, its path length, and the top elements of each owner, so
+ * neither a path nor a walk down a path scans the layers.
  */
 
 import type { Box } from "@mokly/frame";
@@ -28,6 +28,8 @@ export interface ElementPlaces {
   childIndex: Int32Array;
   /** Each layer's index among its owner's top elements, or `NO_ENTRY`. */
   topIndex: Int32Array;
+  /** Each layer's path length: 1 for a top element, else its parent's plus 1. */
+  depth: Int32Array;
   /** The top elements of each owner region index, and `NO_ENTRY` outside. */
   tops: ReadonlyMap<number, readonly number[]>;
   /** The offset in `children` of each parent's first child, `body` first. */
@@ -45,6 +47,7 @@ export function elementPlaces(layers: FrameLayers): ElementPlaces {
   const { count, owners, parents } = layers;
   const childIndex = new Int32Array(count);
   const topIndex = new Int32Array(count).fill(NO_ENTRY);
+  const depth = new Int32Array(count).fill(1);
   const childCount = new Int32Array(count + 1);
   const tops = new Map<number, number[]>();
   for (let element = 0; element < count; element++) {
@@ -54,7 +57,10 @@ export function elementPlaces(layers: FrameLayers): ElementPlaces {
     childIndex[element] = index;
     childCount[parent + 1] = index + 1;
     // A top element's parent has another owner, or it is a child of `body`.
-    if (parent !== NO_ENTRY && owners[parent] === owner) continue;
+    if (parent !== NO_ENTRY && owners[parent] === owner) {
+      depth[element] = depth[parent]! + 1;
+      continue;
+    }
     let list = tops.get(owner);
     if (!list) {
       list = [];
@@ -70,7 +76,7 @@ export function elementPlaces(layers: FrameLayers): ElementPlaces {
   for (let element = 0; element < count; element++)
     children[childStart[parents[element]! + 1]! + childIndex[element]!] =
       element;
-  const places = { childIndex, topIndex, tops, childStart, children };
+  const places = { childIndex, topIndex, depth, tops, childStart, children };
   tables.set(layers, places);
   return places;
 }
@@ -80,7 +86,7 @@ export function elementPlaces(layers: FrameLayers): ElementPlaces {
  * its owner's top elements, then the index of each next element among the
  * layers with the element before it as parent, down to the layer.
  */
-export function elementPath(
+function elementPath(
   layers: FrameLayers,
   places: ElementPlaces,
   position: number,

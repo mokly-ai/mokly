@@ -1,5 +1,5 @@
 import type { FrameAdapter } from "../frame_adapter.js";
-import { elementInspection } from "../probe/elements.js";
+import { elementInspection, sessionIds } from "../probe/elements.js";
 import { probeRuntime } from "../probe/runtime.js";
 
 import { layerObjects } from "./element_layers.js";
@@ -35,24 +35,29 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
       let canvasScroll = view.canvasScroll;
       let inspecting = false;
       view.signal?.throwIfAborted();
+      // One counter for the mount: a later document's ids follow the earlier
+      // ones, so no id of the new document names an element of an old list.
+      const nextId = sessionIds();
+      let documents = 0;
       const mounting = mountLocalDocument(
         frame,
         url,
         (doc, emit) => {
-          const elements = elementInspection(doc);
-          const start = () => {
+          const elements = elementInspection(doc, nextId);
+          const start = (layersChanged = false) => {
             const runtime = probeRuntime(
               doc.defaultView,
               usage,
               win,
               classifyLocalActivation,
               emit,
-              { elements },
+              { elements, layersChanged },
             );
             runtime.__inspect(inspecting);
             return runtime;
           };
-          let runtime = start();
+          // Each later document changes every layer that the host listed.
+          let runtime = start(documents++ > 0);
           let subscribed = false;
           const subscribe = (enabled: boolean) => {
             subscribed = enabled;

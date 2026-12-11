@@ -15,7 +15,10 @@ gives their requirements.
   preview expiration checks. Both adapters measure instance box models and
   document content boxes, and both give a mount's Inspect state to each
   runtime that the mount starts. A same-origin mount keeps one element state
-  for each document, so its session ids outlive a usage update.
+  for each document, so its session ids outlive a usage update, and one id
+  counter for the mount, so the ids of a later document, such as a reload,
+  follow the ids of the documents before it. The first runtime of a later
+  document starts with a `layers` event.
 - [`same_origin_mount.ts`](./same_origin_mount.ts) —
   `mountLocalDocument`, which owns the load and the session of one same-origin
   mount. Before acceptance, an unaccepted load waits while `src` names the

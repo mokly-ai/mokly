@@ -346,6 +346,32 @@ element shows the same source as a React element.
   layers, not element maps or the runtime check, in their comments. Reason:
   Milestone 5 removed the maps, and the comments then described a removed
   source.
+- 2026-12-11, non-ui implementor call, for finding 2 of review round 1: a
+  same-origin mount gives one id counter to the element state of each
+  document that it accepts. Only the first runtime of a later document starts
+  with a `layers` event, and a runtime that a usage update starts sends none.
+  Reason: at a usage update the document and its ids stay, and the viewer
+  lists its layers again for the new usage.
+- 2026-12-11, non-ui implementor call, for finding 6 of review round 1:
+  `highlightElements` and `scrollToElement` wait at most 5 seconds for the
+  next list of a frame that answered `missing-instance`, and then reject with
+  `missing-instance`. The new match of a shown highlight, its match after a
+  usage update, and the geometry reads of markers and highlights wait with no
+  limit. Reason: the host waits for its call, a later list or call ends the
+  other waits, and 5 seconds is the time that a mount gives a load.
+- 2026-12-11, non-ui implementor call, for finding 6 of review round 1: a
+  stale match whose frame's latest list failed rejects with `unavailable` at
+  once, and starts no other list. Reason: a list that fails ends the
+  highlight, and another list would fail until the frame's next `layers`
+  event.
+- 2026-12-11, non-ui implementor call, for finding 6 of review round 1: a
+  geometry read that the frame answers with `missing-instance` keeps the
+  frame's last boxes and stays pending until the frame's next list, whose
+  refresh reads again. The wait for a next list ends at any change of the
+  frame's element state, a list that fails or a reset included, and when its
+  work stops being current, which the viewer checks at each change of a
+  frame's state. Reason: a marker then keeps its place and reports no error,
+  and the read starts no list of its own.
 
 Contract owners:
 

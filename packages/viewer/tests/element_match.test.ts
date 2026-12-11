@@ -7,7 +7,7 @@ import type { ComponentRangeRecord } from "@mokly/model";
 import type { ElementRef } from "../src/host/types.js";
 import { matchElement, planElementMatch } from "../src/shell/element_match.js";
 
-import { layer, scope, table } from "./element_match_fixture.js";
+import { EMPTY_TEXT, layer, scope, table } from "./element_match_fixture.js";
 
 /** The usage of the page: one `list` instance with one range. */
 const list: readonly ComponentRangeRecord[] = [
@@ -184,4 +184,113 @@ test("a reference of an earlier release matches no element", () => {
   assert.deepEqual(matchElement(earlier, listed([ul, apples, pears]), list), {
     kind: "unavailable",
   });
+});
+
+test("a candidate one level above or below the described path loses one path point", () => {
+  const ranges: readonly ComponentRangeRecord[] = [
+    { id: "r-0", target: { kind: "root" } },
+  ];
+  // The second element of the root's first top element, 20 pixels right of
+  // the owner box's corner.
+  const intro: ElementRef = {
+    ...scope,
+    owner: { kind: "root" },
+    path: [0, 1],
+    tag: "p",
+    id: "intro",
+    className: "lead",
+    text: 300,
+    position: { x: 20, y: 0 },
+  };
+  const node = (element: number, tag: string, parent: number | null) =>
+    layer(element, tag, parent, {
+      region: "r-0",
+      text: tag === "p" ? 300 : 0,
+    });
+  const cases: readonly [string, readonly ElementLayer[], number][] = [
+    ["above, at the path [0]", [node(1, "p", null)], 1],
+    [
+      "below, at the path [0, 1, 0]",
+      [
+        node(1, "div", null),
+        node(2, "div", 1),
+        node(3, "div", 1),
+        node(4, "p", 3),
+      ],
+      4,
+    ],
+  ];
+  // Only the text gives points, 5. One path point gives 6, below the
+  // minimum of 7, and a place within 32 pixels gives the seventh.
+  const boxes = placed({ 1: [0, 0], 2: [0, 0], 3: [0, 0], 4: [0, 0] });
+  for (const [name, layers, element] of cases) {
+    const listed = table(layers, ranges);
+    assert.deepEqual(
+      [
+        matchElement({ ...intro, position: null }, listed, ranges),
+        matchElement(intro, listed, ranges, boxes),
+      ],
+      [{ kind: "unavailable" }, { kind: "guess", element }],
+      name,
+    );
+  }
+});
+
+/**
+ * A chain of `depth` nested `div`s whose deepest one has the `id` `last`,
+ * with a count of the reads of each layer's parent.
+ */
+function countedChain(depth: number) {
+  const layers = Array.from({ length: depth }, (_, at) =>
+    layer(at + 1, "div", at === 0 ? null : at, {
+      region: "r-0",
+      id: at === depth - 1 ? "last" : null,
+    }),
+  );
+  const listed = table(layers, [{ id: "r-0", target: { kind: "root" } }]);
+  const reads = { parents: 0 };
+  const parents = new Proxy(listed.parents, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/.test(key)) reads.parents++;
+      return Reflect.get(target, key);
+    },
+  });
+  return { layers: { ...listed, parents }, reads };
+}
+
+test("a guess reads each layer's parent a fixed number of times, however deep the page", () => {
+  const ranges: readonly ComponentRangeRecord[] = [
+    { id: "r-0", target: { kind: "root" } },
+  ];
+  // The deepest `div`, whose class the page removed, so the guess scores
+  // every `div`. It scores 9, and the `div` above it 6.
+  const deepest = (depth: number): ElementRef => ({
+    ...scope,
+    owner: { kind: "root" },
+    path: Array.from({ length: depth }, () => 0),
+    tag: "div",
+    id: "last",
+    className: "old",
+    text: EMPTY_TEXT,
+    position: null,
+  });
+  const [small, large] = [50, 200].map((depth) => {
+    const { layers, reads } = countedChain(depth);
+    return {
+      match: matchElement(deepest(depth), layers, ranges),
+      reads: reads.parents,
+    };
+  });
+  assert.deepEqual(
+    [small!.match, large!.match],
+    [
+      { kind: "guess", element: 50 },
+      { kind: "guess", element: 200 },
+    ],
+  );
+  assert.ok(small!.reads > 0);
+  assert.ok(
+    large!.reads <= 4.5 * small!.reads,
+    `${large!.reads} parent reads at four times the depth of ${small!.reads}`,
+  );
 });

@@ -273,10 +273,19 @@ Frame wire version 7 lets each preview report its own HTML elements. Mokly
 no longer writes element maps, and element inspection needs no extra file.
 
 - Upgrade `@mokly/viewer` in each application that embeds it, together with
-  the CLI. Element inspection needs a page with a version 7 probe. A page
-  with an earlier probe keeps component inspection only.
+  the CLI.
+- A catalogue on its own origin needs no new probe. There, `MoklyViewer`
+  reads each page with its own code, so element inspection works with the
+  pages of an earlier build too.
+- A catalogue on a separate origin, which the viewer opens through
+  `postMessageAdapter`, needs a page with a version 7 probe for element
+  inspection. A page with an earlier probe keeps component inspection only.
+  [Update the frame probe](#update-the-frame-probe) says where each host gets
+  the probe.
 - Mokly Cloud serves the new probe to existing publications when it deploys.
-  You do not need to republish for element inspection.
+  You do not need to republish for element inspection. Reload an open browser
+  tab to get the viewer for the new probe. A desktop app with a version 6
+  adapter shows a frame error until it updates.
 - On another host, rebuild and deploy the catalogue with this release.
 - You can stop serving `mokly-viewer/elements/**`. `build`, `publish`, and
   Serve no longer write or answer these paths. A host `transport` gets no

@@ -95,6 +95,20 @@ again after each list. It matches in these steps:
 The viewer fixes the weights, the minimum, and the lead. They are integers,
 so every platform gives the same answer, and the tests hold them.
 
+A match is stale when the frame lists its layers again or resets them before
+the viewer uses the match, or when the frame answers a request for a matched
+or measured element with `missing-instance`, because the page removed the
+element. The viewer then waits for the frame's next list, which the frame's
+`layers` event starts, and matches again in that list. A highlight of several
+frames matches again only the frames whose match is stale, and it changes
+only when the match of each frame comes from the frame's latest list. A stale
+match is never `unavailable`: only the latest list can make a result
+`unavailable`.
+
+Decision: the viewer matches again, and does not clear a highlight or fail a
+call, because a page that replaces an element, such as on a render, often
+holds an equal element that the description still matches.
+
 Decision: the viewer matches a description against the live layers, in
 TypeScript, because a host keeps a description and the viewer already holds
 the layers. A Rust crate on the server and the same crate in WebAssembly were

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
+import v8 from "node:v8";
+import vm from "node:vm";
 
 import { inner, runtimeFixture } from "./probe_runtime_fixture.js";
 
@@ -111,4 +113,44 @@ test("a click names the clicked element by its session id after the page changes
   ]);
   assert.equal(banner.isConnected, false);
   assert.deepEqual(runtime.__elementBoxModel(id)!.box, buttonBox);
+});
+
+/**
+ * Hover an element, let a script remove it, and hover the button: a weak
+ * reference to the removed element. No layer list runs, as in Browse. The
+ * hit test of the button comes from the fixture, because a closure made here
+ * would share this scope and keep the element alive.
+ */
+function hoverRemovedElement(
+  fixture: ReturnType<typeof elementEvents>,
+): WeakRef<Element> {
+  const { doc } = fixture;
+  const hitButton = doc.elementFromPoint;
+  const banner = doc.createElement("aside");
+  doc.body.append(banner);
+  fixture.changed();
+  doc.elementFromPoint = () => banner;
+  fixture.point("pointermove");
+  fixture.flush();
+  banner.remove();
+  fixture.changed();
+  doc.elementFromPoint = hitButton;
+  fixture.point("pointermove");
+  fixture.flush();
+  return new WeakRef(banner);
+}
+
+test("a hovered element that leaves the page stays unreachable through its session id", async (t) => {
+  const fixture = elementEvents(t);
+  const removed = hoverRemovedElement(fixture);
+  const hovered = fixture.events.flatMap((event) =>
+    event.type === "hover" ? [event.element] : [],
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  v8.setFlagsFromString("--expose-gc");
+  (vm.runInNewContext("gc") as () => void)();
+  assert.deepEqual(
+    { hovered, collected: removed.deref() === undefined },
+    { hovered: [1, 2], collected: true },
+  );
 });

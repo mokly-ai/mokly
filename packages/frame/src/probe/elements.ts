@@ -17,20 +17,28 @@ export const changesLayers = (
       !!doc.body?.contains(target)
     : !doc.head?.contains(target);
 
+/** The session ids of one mount, from 1: each call gives the next one. */
+export const sessionIds = (): (() => number) => {
+  let last = 0;
+  return () => ++last;
+};
+
 /**
  * The element state of one document, which outlives the runtimes that a
  * same-origin mount starts for it. The frame binds a session id to each
  * element that it reports, in a list or in an event, for the life of the
- * document, and never gives an id twice.
+ * document. `nextId` gives each new id, and a mount shares it between its
+ * documents, so a mount never gives an id twice.
  */
-export function elementInspection(doc: Document) {
+export function elementInspection(doc: Document, nextId = sessionIds()) {
   const ids = new WeakMap<Element, number>();
+  // The element of each id that the frame met since the last change of the
+  // tree. A change drops it, so it keeps no removed element alive.
   let elements = new Map<number, Element>();
-  let last = 0;
   let scanned = false;
   const idOf = (element: Element): number => {
     let id = ids.get(element);
-    if (id === undefined) ids.set(element, (id = ++last));
+    if (id === undefined) ids.set(element, (id = nextId()));
     elements.set(id, element);
     return id;
   };
@@ -39,7 +47,7 @@ export function elementInspection(doc: Document) {
     return !!element && element !== body && !!body?.contains(element);
   };
   // A moved element keeps its id, so one scan of the tree finds an element
-  // that the last list did not hold.
+  // that the frame did not meet since the last change.
   const find = (id: number): Element => {
     let element = elements.get(id);
     if (!inTree(element) && !scanned) {
@@ -53,20 +61,21 @@ export function elementInspection(doc: Document) {
     if (!inTree(element)) throw "missing-instance";
     return element;
   };
+  const reset = () => {
+    elements = new Map();
+    scanned = false;
+  };
   return {
     ...elementRequests(doc, find),
     /** Forget what a change of the tree can make stale. */
-    __invalidate() {
-      scanned = false;
-    },
+    __invalidate: reset,
     /** The session id of the innermost element with a layer that holds `target`. */
     __at(target: Element | null): number | undefined {
       const element = layerAt(doc, target);
       return element && idOf(element);
     },
     __layers(metadata: ProbeMetadata) {
-      elements = new Map();
-      scanned = false;
+      reset();
       return listLayers(doc, metadata, idOf);
     },
   };

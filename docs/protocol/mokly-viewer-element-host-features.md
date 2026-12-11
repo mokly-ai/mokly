@@ -113,7 +113,11 @@ is `visible` when the match finds an element and at least one box of that
 element stays visible after clipping, `hidden` when no box stays visible, and
 `unavailable` when the match finds no element. A `visible` or `hidden` state
 carries `match`, `exact` or `guess`. Its container covers the union of the
-element's visible boxes.
+element's visible boxes. A measurement that the frame answers with
+`missing-instance`, because the page removed a matched element, is no
+measurement error of a marker or a shown highlight. Each keeps its state and
+its boxes until the frame's next list matches it again, under the
+[stale rule](./mokly-element-references.md#matching).
 
 `highlightElements(elements)` highlights the union of the matched elements, with the atomic rule of `highlightInstances`. A highlight label
 gives the element's name. One highlight shows at a time: a call of either
@@ -128,6 +132,14 @@ an exact match or a guess. They reject with the frame adapter's error codes
 and change nothing. A description that matches no mounted Current frame of
 its scope, or no element of that frame, rejects with `missing-instance`. A
 frame without element details rejects with `unavailable`.
+A call whose frame answers `missing-instance` for a matched element, because
+the page replaced the element during the call, waits for the frame's next
+list and matches again under the stale rule. It waits at most 5 seconds for
+that list, and then rejects with `missing-instance`. Decision: a limit,
+because the host waits for the call and a frame can send no `layers` event,
+and 5 seconds, the time that a mount gives a load. A highlight that already
+shows waits for the next list with no limit, because the next list or a new
+call ends the wait.
 Element highlights, element markers, and an element pick follow the lifecycle
 of their instance forms.
 

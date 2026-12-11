@@ -1138,15 +1138,21 @@ The registry has one geometry scheduler for each boundary kind. Workspace masks
 and labels, public instance inspection, and instance markers share the scheduler
 of instance targets. Host element markers and element highlights share the
 scheduler of element targets in `frame_element_geometry.ts`, which leaves a
-frame whose last list failed until its next `layers` event.
+frame whose last list failed until its next `layers` event. A read that the
+frame answers with `missing-instance`, because its page removed a listed
+element, is no error: the read waits for the frame's next list, whose
+refresh reads again.
 A host keeps an element by a description, under the
 [element references contract](../../../../docs/protocol/mokly-element-references.md).
 `element_description.ts` gives the parts of a description that a list of the
 layers and the frame's boxes give: the owner region with its copy, the path
 from the owner's top elements, and the place in the owner box. One table for
-each list gives each layer's index among its siblings and each owner's top
-elements. `element_match.ts` matches a description against a list: exact at
-its path, else the best scored layer of the owner region as a guess. A guess
+each list gives each layer's index among its siblings, its path length, and
+each owner's top elements. `element_match.ts` matches a description against
+a list: exact at its path, else the best scored layer of the owner region as
+a guess. A guess scores every path in one pass in tree order, because each
+layer carries its parent's count of indexes that differ from the
+description's path. A guess
 that places can decide gives a plan that names the elements to measure, and
 decides once their boxes come. `frame_element_descriptions.ts` makes the
 description of an event's element from the layers of the event's moment and
@@ -1159,7 +1165,13 @@ matches need. `frame_element_inspection.ts` measures an element highlight
 before the host bridge displays it and sends scroll requests to the frame. A
 list that fails ends the highlight, and each new list of its frames matches
 its descriptions again: the highlight follows the new match, and it clears
-when a description matches no element.
+when a description matches no element of a frame's latest list.
+`frame_element_latest.ts` holds the stale rule of these matches. A match
+whose frame lists again, or whose frame answers a request for a listed
+element with `missing-instance`, waits for the frame's next list and matches
+again. A host's call waits at most 5 seconds for that list. A highlight of
+several frames matches again only its stale frames, and it settles only when
+the match of each frame comes from that frame's latest list.
 `copy_scroll.ts` scrolls a frame's page to a chosen copy for a Layers row: by
 key for the first copy and on a frame without listed layers, else by element
 to the copy's first element or to the element beside its listed place. A press on a component row of the Layers tree
@@ -1444,6 +1456,9 @@ frame adapter.
   description against one list of a frame's layers, and
   [`element_description.ts`](./element_description.ts) gives the parts of a
   description that the layers and the boxes give.
+- [`frame_element_latest.ts`](./frame_element_latest.ts) matches a frame's
+  descriptions in its latest list, and waits for the frame's next list when
+  a match turns stale.
 - [`frame_inspect_state.ts`](./frame_inspect_state.ts) gives each mount the
   Inspect state of the shown tab, `useFrameHold` the hold of a frame's page
   in Inspect and while a canvas frame loads, and `useHeldFrameRetry` the focus of a held frame's Try

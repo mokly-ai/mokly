@@ -119,8 +119,10 @@ event. Decision: an event of its own, not the `geometry` event, because a
 The frame gives an element a session id when it first reports the element, in
 a list or in an event. The id is bound to the element's node for the life of
 the document. A moved element keeps its id. A new element gets a new id,
-also when it takes the place of a removed one. The frame never reuses an id in
-one document. Each id is an integer from 1 to 9,007,199,254,740,991.
+also when it takes the place of a removed one. A mount never gives an id
+twice, so no id of a later document that it accepts, such as a same-origin
+reload, names an element of an earlier list. That document starts with a
+`layers` event. Each id is an integer from 1 to 9,007,199,254,740,991.
 
 A request names an element by its session id. An id that the frame never
 gave, or whose element is no longer in the light tree under `body`, rejects

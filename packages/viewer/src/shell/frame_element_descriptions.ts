@@ -28,6 +28,34 @@ type ListedState = Extract<FrameElementState, { kind: "ready" }>;
 const MAX_REQUEST = 1024;
 
 /**
+ * A frame's `missing-instance` answer to a request that names only session
+ * ids of its latest list: the page removed a listed element, so the list is
+ * stale, and the frame's `layers` event lists the layers again.
+ */
+export class StaleElementList extends FrameError {
+  constructor() {
+    super("missing-instance");
+  }
+}
+
+/** Send a request that names listed session ids, with a stale list marked. */
+export async function requestListedElements<T>(
+  registry: ShellFrameRegistry,
+  session: ShellFrameSession,
+  request: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await registry.elements.inspect(session, request);
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? error.code
+        : undefined;
+    throw code === "missing-instance" ? new StaleElementList() : error;
+  }
+}
+
+/**
  * The description of the element with a session id in a frame's layers, or
  * null when the frame holds no layers with it. The layer fields come from
  * the layers that the frame holds at the call, the moment of the event, and
@@ -85,7 +113,8 @@ async function measurePlace(
  * session id. One request measures the candidates and the owner's top
  * elements of each guess that positions decide, and, with `measured`, every
  * matched element too. A description that matches no element rejects with
- * `missing-instance`.
+ * `missing-instance`, and a frame that answers the request with
+ * `missing-instance` rejects with `StaleElementList`.
  */
 export async function matchFrameElements(
   registry: ShellFrameRegistry,
@@ -108,7 +137,7 @@ export async function matchFrameElements(
     else if (measured) wanted.add(plan.element);
   }
   const boundaries = wanted.size
-    ? await registry.elements.inspect(session, () =>
+    ? await requestListedElements(registry, session, () =>
         mounted.listElementBoundaries([...wanted]),
       )
     : [];

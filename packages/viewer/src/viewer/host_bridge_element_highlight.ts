@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 
 import type { MoklyViewerHandle } from "../host/types.js";
 import { measureElementHighlight } from "../shell/frame_element_inspection.js";
+import { NEXT_LIST_LIMIT } from "../shell/frame_element_latest.js";
 import { matchesFrameElement } from "../shell/frame_element_targets.js";
 import type {
   ShellFrameRegistry,
@@ -65,8 +66,16 @@ export function useHostBridgeElementHighlight({
       );
       pendingSessions.current = pending;
       try {
+        // The host waits for this call, so a frame that answered
+        // `missing-instance` gets a limited wait for its next list.
         const frames = await work.run(() =>
-          measureElementHighlight(registry, scope, references, work.current),
+          measureElementHighlight(
+            registry,
+            scope,
+            references,
+            work.current,
+            NEXT_LIST_LIMIT,
+          ),
         );
         picking.end({ reason: "cancelled" });
         work.check();

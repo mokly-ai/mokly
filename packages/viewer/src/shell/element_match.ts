@@ -16,13 +16,13 @@ import type { ComponentRangeRecord } from "@mokly/model";
 import type { ElementMatch, ElementRef } from "../host/types.js";
 
 import {
-  elementPath,
   elementPlaces,
   followPath,
   placeInOwner,
   regionOfOwner,
+  type ElementPlaces,
 } from "./element_description.js";
-import type { FrameLayers } from "./frame_layers.js";
+import { NO_ENTRY, type FrameLayers } from "./frame_layers.js";
 
 /** The points of each detail of a candidate that equals the description's. */
 const DETAIL_POINTS = { id: 2, className: 2, text: 5 } as const;
@@ -119,11 +119,43 @@ function detailPoints(description: ElementRef, layer: ElementLayer): number {
   );
 }
 
-function pathPoints(path: readonly number[], other: readonly number[]): number {
-  let differences = Math.abs(path.length - other.length);
-  for (let step = 0; step < Math.min(path.length, other.length); step++)
-    if (path[step] !== other[step]) differences++;
-  return Math.max(0, PATH_POINTS - differences);
+/**
+ * The candidates of a guess: each layer of the owner region with the
+ * description's tag, scored by its details and its path. One pass in tree
+ * order scores every path, because a parent comes before its children: each
+ * layer carries its parent's count of indexes that differ from the
+ * description's path. A count stops at the path points, as a larger count
+ * leaves no point either.
+ */
+function scoreCandidates(
+  description: ElementRef,
+  layers: FrameLayers,
+  places: ElementPlaces,
+  owner: number,
+): { candidates: Candidate[]; best: number } {
+  const { path } = description;
+  const misses = new Uint8Array(layers.count);
+  const candidates: Candidate[] = [];
+  let best = -Infinity;
+  for (let position = 0; position < layers.count; position++) {
+    if (layers.owners[position] !== owner) continue;
+    const depth = places.depth[position]!;
+    const top = places.topIndex[position]!;
+    const step = top === NO_ENTRY ? places.childIndex[position]! : top;
+    const differs = depth <= path.length && path[depth - 1] !== step;
+    const missed =
+      (top === NO_ENTRY ? misses[layers.parents[position]!]! : 0) +
+      (differs ? 1 : 0);
+    misses[position] = Math.min(missed, PATH_POINTS);
+    const layer = layers.layers[position]!;
+    if (layer.tag !== description.tag) continue;
+    const differences = Math.abs(depth - path.length) + missed;
+    const score =
+      detailPoints(description, layer) + Math.max(0, PATH_POINTS - differences);
+    candidates.push({ element: layer.element, score });
+    best = Math.max(best, score);
+  }
+  return { candidates, best };
 }
 
 function positionPoints(
@@ -174,18 +206,12 @@ export function planElementMatch(
   )
     return { kind: "exact", element: found.element };
 
-  const candidates: Candidate[] = [];
-  let best = -Infinity;
-  for (let position = 0; position < layers.count; position++) {
-    const layer = layers.layers[position]!;
-    if (layers.owners[position] !== owner || layer.tag !== description.tag)
-      continue;
-    const path = elementPath(layers, places, position);
-    const score =
-      detailPoints(description, layer) + pathPoints(description.path, path);
-    candidates.push({ element: layer.element, score });
-    best = Math.max(best, score);
-  }
+  const { candidates, best } = scoreCandidates(
+    description,
+    layers,
+    places,
+    owner,
+  );
   if (best + POSITION_POINTS < MINIMUM) return UNAVAILABLE;
   // A place adds at most its points, so a candidate further below the best
   // than the lead and those points can neither win nor come within the lead.

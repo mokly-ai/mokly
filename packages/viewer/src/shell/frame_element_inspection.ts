@@ -3,7 +3,16 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { ElementRef } from "../host/types.js";
 
-import { matchFrameElements } from "./frame_element_descriptions.js";
+import {
+  requestListedElements,
+  StaleElementList,
+} from "./frame_element_descriptions.js";
+import {
+  matchLatestFrameElements,
+  NEXT_LIST_LIMIT,
+  nextFrameList,
+} from "./frame_element_latest.js";
+import { listFailed } from "./frame_element_session.js";
 import {
   exactElementFrame,
   matchesFrameElement,
@@ -32,14 +41,36 @@ export interface FrameElementHighlight {
 }
 
 /**
- * Match every description of a highlight in the listed layers of the frame
- * that shows its scope, and measure each matched element.
+ * The frames of a highlight whose list changed after their match, so that
+ * they match again. A frame whose latest list failed rejects with
+ * `unavailable`.
+ */
+function staleFrames(
+  registry: ShellFrameRegistry,
+  frames: readonly FrameElementHighlight[],
+): ShellFrameSession[] {
+  const stale: ShellFrameSession[] = [];
+  for (const { session, layers } of frames) {
+    const state = registry.elements.getState(session);
+    if (listFailed(state)) throw new FrameError("unavailable");
+    if (state.kind !== "ready" || state.layers !== layers) stale.push(session);
+  }
+  return stale;
+}
+
+/**
+ * Match every description of a highlight in the latest list of the frame
+ * that shows its scope, and measure each matched element. A frame whose
+ * match turns stale matches again, and the highlight settles only when the
+ * match of each frame comes from that frame's latest list. `limit` bounds
+ * each wait for a frame's next list.
  */
 export async function measureElementHighlight(
   registry: ShellFrameRegistry,
   scope: readonly ShellFrameSession[],
   references: readonly ElementRef[],
   current: () => boolean,
+  limit?: number,
 ): Promise<readonly FrameElementHighlight[]> {
   const requested = new Map<ShellFrameSession, ElementRef[]>();
   for (const reference of references) {
@@ -49,40 +80,47 @@ export async function measureElementHighlight(
     requested.set(session, descriptions);
   }
   const captures = [...requested.keys()].map(captureFrame);
-  const targets = await Promise.all(
-    [...requested].map(async ([session, descriptions]) => {
-      const state = await prepareFrameElements(registry, session, current);
-      const matched = await matchFrameElements(
-        registry,
-        session,
-        state,
-        descriptions,
-        true,
-      );
-      const elements = new Set(matched.elements);
-      const boundaries = matched.boundaries.filter(({ element }) =>
-        elements.has(element),
-      );
-      return { session, elements, layers: state.layers, boundaries };
-    }),
-  );
-  if (
-    !current() ||
-    captures.some((capture) => !currentFrameCapture(registry, capture))
-  )
-    throw new ObsoleteInspection();
-  for (const reference of references)
-    exactElementFrame(scope.filter(frameIsShown), reference);
-  // A list that settled during the measurement decides the highlight.
-  for (const { session, elements } of targets) {
-    const state = registry.elements.getState(session);
-    if (state.kind !== "ready") throw new FrameError("unavailable");
-    requireElements(state.layers, [...elements]);
+  const measure = async (
+    session: ShellFrameSession,
+  ): Promise<FrameElementHighlight> => {
+    const matched = await matchLatestFrameElements(
+      registry,
+      session,
+      requested.get(session)!,
+      true,
+      current,
+      limit,
+    );
+    const elements = new Set(matched.elements);
+    const boundaries = matched.boundaries.filter(({ element }) =>
+      elements.has(element),
+    );
+    return { session, elements, layers: matched.state.layers, boundaries };
+  };
+  let frames = await Promise.all([...requested.keys()].map(measure));
+  for (;;) {
+    if (
+      !current() ||
+      captures.some((capture) => !currentFrameCapture(registry, capture))
+    )
+      throw new ObsoleteInspection();
+    for (const reference of references)
+      exactElementFrame(scope.filter(frameIsShown), reference);
+    const stale = staleFrames(registry, frames);
+    if (!stale.length) return frames;
+    const again = await Promise.all(stale.map(measure));
+    frames = frames.map(
+      (frame) =>
+        again.find(({ session }) => session === frame.session) ?? frame,
+    );
   }
-  return targets;
 }
 
-/** Scroll the element of a description into view in the frame of its scope. */
+/**
+ * Scroll the element of a description into view in the frame of its scope.
+ * A frame that answers the scroll with `missing-instance`, because its page
+ * replaced the element, matches again in its next list.
+ */
 export async function scrollToFrameElement(
   registry: ShellFrameRegistry,
   scope: readonly ShellFrameSession[],
@@ -91,22 +129,42 @@ export async function scrollToFrameElement(
   const target = { ...reference };
   const session = exactElementFrame(scope, target);
   const capture = captureFrame(session);
-  const targets = () =>
-    frameIsShown(session) && matchesFrameElement(session, target);
-  const element = await registry.inspection.runCurrent(async (current) => {
-    const state = await prepareFrameElements(registry, session, current);
-    if (!targets()) throw new FrameError("missing-instance");
-    const { elements } = await matchFrameElements(
-      registry,
-      session,
-      state,
-      [target],
-      false,
+  const { inspection } = registry;
+  for (;;) {
+    const { state, element } = await inspection.runCurrent(async (current) => {
+      const matched = await matchLatestFrameElements(
+        registry,
+        session,
+        [target],
+        false,
+        current,
+        NEXT_LIST_LIMIT,
+      );
+      if (!currentFrameCapture(registry, capture))
+        throw new ObsoleteInspection();
+      if (!frameIsShown(session) || !matchesFrameElement(session, target))
+        throw new FrameError("missing-instance");
+      return { state: matched.state, element: matched.elements[0]! };
+    });
+    try {
+      // The fence runs inside the request, so a pick that a frame error
+      // ends still lets the call reject with that error.
+      await requestListedElements(registry, session, () =>
+        inspection.runCurrent(async () => {
+          await state.mounted.scrollToElement(element);
+          if (!currentFrameCapture(registry, capture))
+            throw new ObsoleteInspection();
+        }),
+      );
+      return;
+    } catch (error) {
+      if (!(error instanceof StaleElementList)) throw error;
+    }
+    const listed = await inspection.runCurrent((current) =>
+      nextFrameList(registry, session, state, current, NEXT_LIST_LIMIT),
     );
-    if (!currentFrameCapture(registry, capture)) throw new ObsoleteInspection();
-    return elements[0]!;
-  });
-  await scrollSessionToElement(registry, session, element, targets);
+    if (!listed) throw new FrameError("missing-instance");
+  }
 }
 
 /**

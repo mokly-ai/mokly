@@ -96,7 +96,8 @@ commands and the path of the built script.
   box, set the Inspect state, subscribe, and dispose without wire messages.
   The probe and the same-origin adapter pass element inspection to this
   runtime. Mutation records raise the `layers` event when the element layers
-  of the document change.
+  of the document change, and the runtime of a mount's later document starts
+  with that event.
 - [`runtime_elements.ts`](./runtime_elements.ts) holds the element requests
   of the runtime, which check the usage and the markers before each request.
 - [`canvas_input.ts`](./canvas_input.ts) holds the wheel, scroll and pinch
@@ -122,9 +123,12 @@ commands and the path of the built script.
   can cover a box.
 - [`elements.ts`](./elements.ts) holds `elementInspection`, the element state
   of one document. It binds a session id to each element that it reports,
-  keeps the ids across the runtimes of a same-origin mount, finds the
-  element of an id for a request, and gives the id of the element under the
-  pointer to pointer events.
+  with the id counter that a mount shares between its documents, keeps the
+  ids across the runtimes of a same-origin mount, finds the element of an id
+  for a request, and gives the id of the element under the pointer to pointer
+  events. Its lookup from an id to an element holds only the elements that it
+  met since the tree last changed, so a removed element stays unreachable,
+  and the first request after a change finds its elements in the live tree.
 - [`layer_walk.ts`](./layer_walk.ts) lists the element layers and the region
   places of the document in one walk of its tree, with the own-text digest,
   and finds the innermost element with a layer that holds a pointer target.

@@ -23,7 +23,7 @@ export const probeRuntime = (
   environment: ProbeEnvironment,
   navigate: ProbeNavigation,
   send: ProbeRuntimeCallback,
-  { elements, onDispose }: ProbeRuntimeOptions = {},
+  { elements, layersChanged = false, onDispose }: ProbeRuntimeOptions = {},
 ) => {
   const doc = win.document,
     reader = inspection(doc, metadata, () => (pickingElement = false));
@@ -31,13 +31,13 @@ export const probeRuntime = (
   const options = { signal: controller.signal, capture: true };
   let events: readonly ProbeSubscription[] = [],
     keys: readonly string[] = [];
+  // `layersChanged`, from the options, marks a `layers` event that waits.
   let active = false,
     pickingElement = false,
     inspecting = false,
     pending = 0,
     last = 0,
-    dirty = false,
-    layersChanged = false;
+    dirty = false;
   let pointer: MouseEvent | null | false = false;
   let focusPending = false;
   let lastFocus: boolean | null | undefined;
@@ -246,6 +246,7 @@ export const probeRuntime = (
     characterData: true,
     subtree: true,
   });
+  if (layersChanged) schedule();
   const flushMutations = () => {
     const records = mutations.takeRecords();
     if (records.length) mutated(records);
