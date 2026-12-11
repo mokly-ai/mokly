@@ -13,14 +13,16 @@ import { CanvasDock } from "@mokly/ui/canvas-dock";
 import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
 
 import { useNavigationWidth } from "./nav_resize.js";
+import { usePanelWidth } from "./panel_resize.js";
 import { useShellRoot, useShownCanvas } from "./root_context.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
 import type { ShellSheet } from "./store_state.js";
 
 /**
- * The Canvas layout's parts of a root: the catalogue's sheet, the dock, and
- * the catalogue's width, which the floating catalogue and the canvas's
- * start inset follow.
+ * The Canvas layout's parts of a root: the catalogue's sheet, the dock, the
+ * catalogue's width, which the floating catalogue and the canvas's start
+ * inset follow, and the right panel's width, which the panel and the
+ * canvas's end inset follow.
  */
 export function useCanvasLayoutParts() {
   const store = useShellStore();
@@ -29,6 +31,7 @@ export function useCanvasLayoutParts() {
     dock: <ShellDock />,
     drawerOpen: store.state.sheet === "catalogue",
     navigationWidth: useNavigationWidth(),
+    panelWidth: usePanelWidth(),
   };
 }
 

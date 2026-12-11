@@ -393,7 +393,11 @@ compact or expanded height, with a grabber, the size toggle that a press or a
 drag switches, and a close control, which `noun` names, such as `Close
 catalogue`. A `label` makes the panel a region, and `scroll` makes its body
 scroll its content. A `head`, such as the right panel's tabs, stands above
-the body and stays while the body scrolls. `compactSheetTop` gives where a sheet's top
+the body and stays while the body scrolls. With `resize`, such as the right
+panel's, the panel draws a separator on its inner edge with the drag, the
+keys, and the double click of the catalogue's separator, and the host states
+the width as `--mbk-panel-width`; the sheet draws no separator.
+`compactSheetTop` gives where a sheet's top
 stands at its compact height, also while it is expanded or on its way
 between its heights, so a host can place the canvas above it. `CanvasDock` draws the compact
 layout's dock, a group named `Canvas controls` with Catalogue, the right
@@ -484,7 +488,8 @@ embedded root's rail host with its slots, floats over it in a
 `FloatingPanel`, the `dock` floats at the canvas's bottom, and
 `navigationWidth` sets the catalogue's width that the canvas's start inset
 follows. The main region is the containing block of a view's right panel and
-entry bar, and a right panel in it sets the canvas's end inset. Without
+entry bar, and a right panel in it sets the canvas's end inset, which follows
+the `panelWidth` of the root. Without
 `catalogueSheet` the navigation stands in a column. `HomeState` and
 `MissingRouteState` with
 `canvas` stand in a card on the canvas. Its `topBar` function receives the
@@ -907,8 +912,9 @@ override the desktop layout rules.
 - [`src/floating-panel/floating-panel.tsx`](./src/floating-panel/floating-panel.tsx)
   — `FloatingPanel` and `FloatingPanelSheet`: the panel over the canvas with
   its head, and its bottom sheet, with the grabber of `sheet-grab.tsx` and
-  the close control, or their pictures in a static depiction, and
-  `compactSheetTop`, from the sheet heights of `sheet-heights.ts`
+  the close control, or their pictures in a static depiction, the resize
+  separator of `panel-resize.tsx`, which the catalogue's separator also
+  draws, and `compactSheetTop`, from the sheet heights of `sheet-heights.ts`
 - [`src/icons/canvas-icons.tsx`](./src/icons/canvas-icons.tsx) — `CanvasIcon`,
   the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, the
   frame picker, the external link, an element and the entry that a
@@ -938,10 +944,11 @@ override the desktop layout rules.
 - [`src/shell-layout/shell-layout.tsx`](./src/shell-layout/shell-layout.tsx)
   — `ShellLayout`, the standalone root; `SkipLink`, `ShellBody`,
   `MainRegion`, `RouteStatus`, and `FloatingCatalogue`, which both roots
-  draw; and `RootState`, the state of a root without a shell
+  draw; and `RootState` of `root-state.tsx`, the state of a root without a
+  shell
 - [`src/shell-layout/root-marks.ts`](./src/shell-layout/root-marks.ts) — the
-  class of a root's drag, and the Canvas layout's mark and catalogue width,
-  which both roots share
+  class of a root's drag, and the Canvas layout's mark and the widths of the
+  catalogue and the right panel, which both roots share
 - [`src/merged-ref/merged-ref.ts`](./src/merged-ref/merged-ref.ts) —
   `useMergedRef`, the internal ref of an element that a component and its
   host both need

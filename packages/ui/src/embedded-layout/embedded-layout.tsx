@@ -72,6 +72,7 @@ export function EmbeddedLayout({
   markerLayer,
   navigation,
   navigationWidth,
+  panelWidth,
   onClick,
   onKeyDown,
   ref,
@@ -121,13 +122,18 @@ export function EmbeddedLayout({
    * floating rail host and the canvas's start inset follow.
    */
   navigationWidth?: number | undefined;
+  /**
+   * The width that the reader chose for the right panel, in pixels, which
+   * the right panel and the canvas's end inset follow.
+   */
+  panelWidth?: number | undefined;
   onClick?: ((event: MouseEvent<HTMLDivElement>) => void) | undefined;
   onKeyDown?: ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined;
   /** Receives the root. */
   ref?: Ref<HTMLDivElement> | undefined;
   /**
    * The separator that the reader drags, which marks the root with
-   * `mbk-nav-resizing`: the whole shell keeps the drag's cursor, and no frame
+   * `mbk-nav-resizing` or `mbk-panel-resizing`: the whole shell keeps the drag's cursor, and no frame
    * takes the pointer.
    */
   resizing?: ShellResizing | undefined;
@@ -184,7 +190,10 @@ export function EmbeddedLayout({
   return (
     <div
       className={rootClassName("mbk mokly-viewer", { resizing })}
-      {...canvasLayoutMarks(catalogueSheet !== undefined, navigationWidth)}
+      {...canvasLayoutMarks(catalogueSheet !== undefined, {
+        navigation: navigationWidth,
+        panel: panelWidth,
+      })}
       data-drawer={drawerOpen ? "open" : "closed"}
       data-mokly-color-scheme={colorScheme}
       data-mokly-shell=""

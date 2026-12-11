@@ -58,6 +58,16 @@ does not have the kept tab, navigation selects the Browse tab.
   a destination without the kept tab selects the Browse tab, because every
   entry has it and a full page load opens it first.
 
+On the wide layout, a separator on the panel's left edge resizes the panel
+from 240px to 480px without exceeding half the shell. It is named `Resize
+panel` and draws the grip of the
+[catalogue's separator](./mokly-shell-design-navigation.md#catalogue-panel),
+with its drag, keys, double click, and remembered width; Left widens the
+panel. Decision by Cal on 2026-12-11: the right panel resizes as the
+catalogue does, because a deep Layers tree or a long prop value needs the
+width. Its narrowest width is 240px, not the catalogue's 192px, so the three
+tabs and the prop fields fit.
+
 The panel's body scrolls inside the panel while the tab strip stays in place.
 Inspect splits its body between the Layers tree and the details, as
 [Inspect](#inspect) says. In the compact layout the panel is a bottom sheet

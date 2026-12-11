@@ -16,7 +16,7 @@ import { ChangesStartProvider } from "./changes_start.js";
 import { ShellFrameMarkerLayer } from "./frame_marker_layer.js";
 import { useShellFragment, useShellIdentifier } from "./identifier_context.js";
 import { CatalogueNav } from "./nav.js";
-import { useNavigationBounds } from "./nav_resize.js";
+import { usePanelBounds } from "./nav_resize.js";
 import { useShellRoot } from "./root_context.js";
 import { useCanvasLayoutParts } from "./sheets.js";
 import { useShellStore } from "./store_context.js";
@@ -60,7 +60,7 @@ export function EmbeddedViewerShell({
   );
   const mainFragment = useShellFragment("mb-main");
   const statusId = useShellIdentifier("mb-status");
-  useNavigationBounds(root);
+  usePanelBounds(root);
   useShellBindings(root, store);
   const canvas = useCanvasLayoutParts();
   return (

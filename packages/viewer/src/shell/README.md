@@ -495,7 +495,11 @@ catalogue's sheet and keeps the right panel's sheet while an entry shows,
 and a sheet's close control returns focus to the dock's control that opens
 it. The catalogue's width is the reader's choice or the starting width of
 `canvas_layout.ts`, 252px or 224px below the panel step, and a double click
-on the separator forgets the choice. The store also holds Inspect's split,
+on the separator forgets the choice. The right panel's width of
+`panel_resize.ts` works in the same way, from 312px or 284px, and
+`store_panel_width.ts` keeps it as `store_inspect_split.ts` keeps the split
+below. `usePanelBounds` of `nav_resize.ts` bounds both widths to half the
+shell. The store also holds Inspect's split,
 the share of the panel's body that the Layers tree may take, which
 `store_inspect_split.ts` keeps in the same way: a standalone shell stores it
 for its origin, `standalone/preferences.ts` reads it before the first render,

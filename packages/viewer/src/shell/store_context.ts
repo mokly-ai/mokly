@@ -43,6 +43,10 @@ export interface ShellStore {
   resetNavigationWidth(): void;
   /** Forget Inspect's chosen split, so the starting share applies. */
   resetInspectShare(): void;
+  /** Keep the right panel's width for the origin, in a standalone shell. */
+  persistPanelWidth(value: number): void;
+  /** Forget the right panel's chosen width, so the starting width applies. */
+  resetPanelWidth(): void;
   /**
    * Expand and focus one section's folder row without changing the content
    * area, clearing only the filters that would hide it.
@@ -69,6 +73,10 @@ export interface ShellStore {
   /** Show Inspect's split at a share of the panel's body, from 0 to 1. */
   setInspectShare(value: number): void;
   setNavigationMaximum(value: number): void;
+  /** Show the right panel at a width, bounded by its range. */
+  setPanelWidth(value: number): void;
+  /** Bound the right panel's width to the shell's width. */
+  setPanelMaximum(value: number): void;
   setNavScroll(value: number): void;
   setSearch(value: string): void;
   setTagPicker(open: boolean, index?: number): void;

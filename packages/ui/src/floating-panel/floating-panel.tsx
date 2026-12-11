@@ -11,13 +11,16 @@
  * above the body and stays in place while the body scrolls. The sheet is not
  * modal, and a closed sheet stays mounted, so its content keeps its state.
  * In a static depiction that runs no script, the grabber and the close
- * control are pictures of themselves.
+ * control are pictures of themselves. A panel with `resize`, such as the
+ * right panel, takes the reader's width through a separator on its inner
+ * edge, which the sheet does not draw.
  */
 
 import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
 
 import { CanvasIcon } from "../icons/canvas-icons.js";
 
+import { PanelResize, type ResizeActions } from "./panel-resize.js";
 import { SheetGrab, SheetGrabPicture } from "./sheet-grab.js";
 
 export { compactSheetTop } from "./sheet-heights.js";
@@ -36,6 +39,23 @@ export interface FloatingPanelSheet {
 
 /** The edge of the canvas at which a panel floats. */
 export type FloatingPanelSide = "left" | "right";
+
+/**
+ * The width of a resizable panel and the callbacks of its separator. The
+ * host bounds each width that the separator asks for, and states the shown
+ * width on the shell root as `--mbk-panel-width`, which the panel and the
+ * canvas's end inset read.
+ */
+export interface FloatingPanelResize extends ResizeActions {
+  /** The widest panel, in pixels. */
+  maximum: number;
+  /** The narrowest panel, in pixels. */
+  minimum: number;
+  /** The width that a double click restores, in pixels. */
+  startingWidth: number;
+  /** The panel's width, in pixels. */
+  width: number;
+}
 
 /** The close control of the sheet, or a picture of it. */
 function SheetClose({
@@ -82,6 +102,7 @@ export function FloatingPanel({
   label,
   noun,
   ref,
+  resize,
   scroll = false,
   sheet,
   side,
@@ -113,6 +134,12 @@ export function FloatingPanel({
   /** Receives the panel. */
   ref?: Ref<HTMLElement> | undefined;
   /**
+   * The width and the separator's callbacks of a panel that the reader
+   * resizes. Without it the panel keeps its stylesheet's width and draws no
+   * separator.
+   */
+  resize?: FloatingPanelResize | undefined;
+  /**
    * Whether the panel's body scrolls its content. Without it, the content
    * fills the body and scrolls its own parts, as the catalogue does.
    */
@@ -128,6 +155,7 @@ export function FloatingPanel({
       aria-label={label}
       className="mbk-float mbk-reset"
       data-floating-panel={side}
+      data-resize-ready={resize === undefined ? undefined : ""}
       data-sheet-dragging={dragHeight === undefined ? undefined : ""}
       data-sheet-expanded={sheet.expanded ? "" : undefined}
       data-sheet-open={sheet.open ? "" : undefined}
@@ -158,6 +186,19 @@ export function FloatingPanel({
       >
         {children}
       </div>
+      {resize === undefined ? null : (
+        <PanelResize
+          actions={resize}
+          edge={side === "left" ? "right" : "left"}
+          label={`Resize ${noun}`}
+          maximum={resize.maximum}
+          minimum={resize.minimum}
+          operable={interactive}
+          part="panel"
+          startingWidth={resize.startingWidth}
+          width={resize.width}
+        />
+      )}
     </section>
   );
 }

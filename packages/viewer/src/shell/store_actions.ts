@@ -25,6 +25,7 @@ import type { ShellBrowserActions } from "./store_browser.js";
 import type { ShellStore } from "./store_context.js";
 import { withFilterSelection } from "./store_filters.js";
 import { inspectSplitActions } from "./store_inspect_split.js";
+import { panelWidthActions } from "./store_panel_width.js";
 import { openDisclosures, type ShellState } from "./store_state.js";
 import { forget, persist } from "./store_storage.js";
 
@@ -69,6 +70,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     state: input.state,
     ...input.navigation,
     ...inspectSplitActions(input),
+    ...panelWidthActions(input),
     collapseAll() {
       input.setState((current) => {
         const disclosures = Object.fromEntries(

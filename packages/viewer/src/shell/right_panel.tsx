@@ -10,7 +10,8 @@
  * that tab, and it tells the frame registry, whose element reads and frame
  * Inspect state follow Inspect, and whose highlights only draw while the
  * Browse tab shows. The bodies of the other tabs stay mounted and hidden, so
- * their folded sections and fields keep their state.
+ * their folded sections and fields keep their state. A separator on the
+ * panel's left edge resizes it, as the catalogue's resizes the catalogue.
  */
 
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
@@ -25,6 +26,7 @@ import {
 
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { useShellIdentifierScope } from "./identifier_context.js";
+import { useRightPanelResize } from "./panel_resize.js";
 import { useShellRoot } from "./root_context.js";
 import { usePanelSheet } from "./sheets.js";
 import { useShellStore } from "./store_context.js";
@@ -81,6 +83,7 @@ export function EntryRightPanel({
   const stored = store.state.panelTab;
   const tab = shownPanelTab(stored, offered);
   const registry = useOptionalShellFrameRegistry();
+  const resize = useRightPanelResize();
   useLayoutEffect(() => {
     if (!registry) return;
     registry.elements.setDemand({ inspect: tab === "inspect" });
@@ -125,6 +128,7 @@ export function EntryRightPanel({
       label="Panel"
       noun="panel"
       ref={elements?.panel}
+      resize={resize}
       scroll
       sheet={usePanelSheet()}
       side="right"

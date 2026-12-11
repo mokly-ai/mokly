@@ -1,0 +1,114 @@
+import "./dom.js";
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { fireEvent, render, screen } from "@testing-library/react";
+
+import {
+  FloatingPanel,
+  type FloatingPanelResize,
+  type FloatingPanelSheet,
+} from "../src/floating-panel/floating-panel.js";
+
+const SHEET: FloatingPanelSheet = {
+  expanded: false,
+  onClose() {},
+  onExpandedChange() {},
+  open: false,
+};
+
+const PRIMARY = { button: 0, isPrimary: true, pointerId: 3 };
+
+/** A right panel 312px wide whose separator records each report into `calls`. */
+function rightPanel(calls: unknown[][], interactive = true) {
+  const resize: FloatingPanelResize = {
+    maximum: 480,
+    minimum: 240,
+    onResizing: (resizing) => calls.push(["resizing", resizing]),
+    onWidth: (width) => calls.push(["width", width]),
+    onWidthCommit: (width) => calls.push(["commit", width]),
+    onWidthReset: () => calls.push(["reset"]),
+    startingWidth: 312,
+    width: 312,
+  };
+  return (
+    <FloatingPanel
+      interactive={interactive}
+      label="Panel"
+      noun="panel"
+      resize={resize}
+      sheet={SHEET}
+      side="right"
+    />
+  );
+}
+
+function separator(): HTMLElement {
+  return screen.getByRole("separator", { name: "Resize panel" });
+}
+
+test("the right panel's separator names its range, and a move to the left widens the panel", () => {
+  const calls: unknown[][] = [];
+  render(rightPanel(calls));
+  const handle = separator();
+  assert.equal(
+    screen
+      .getByRole("region", { name: "Panel" })
+      .getAttribute("data-resize-ready"),
+    "",
+  );
+  assert.deepEqual(
+    ["aria-valuemin", "aria-valuemax", "aria-valuenow", "class"].map((name) =>
+      handle.getAttribute(name),
+    ),
+    ["240", "480", "312", "mbk-panel-resize mbk-reset"],
+  );
+  for (const key of ["ArrowLeft", "ArrowRight", "Home", "End"])
+    fireEvent.keyDown(handle, { key });
+  Object.assign(handle, {
+    hasPointerCapture: () => true,
+    releasePointerCapture() {},
+    setPointerCapture() {},
+  });
+  fireEvent.pointerDown(handle, { ...PRIMARY, clientX: 900 });
+  fireEvent.pointerMove(handle, { ...PRIMARY, clientX: 860 });
+  fireEvent.pointerMove(handle, { ...PRIMARY, clientX: 1000 });
+  fireEvent.pointerUp(handle, PRIMARY);
+  fireEvent.doubleClick(handle);
+  assert.deepEqual(calls, [
+    ["width", 328],
+    ["commit", 328],
+    ["width", 296],
+    ["commit", 296],
+    ["width", 240],
+    ["commit", 240],
+    ["width", 480],
+    ["commit", 480],
+    ["resizing", true],
+    ["width", 352],
+    ["width", 212],
+    ["resizing", false],
+    ["commit", 240],
+    ["reset"],
+  ]);
+});
+
+test("a static right panel draws the picture of its grip, and a panel without resize draws none", () => {
+  const { container, rerender } = render(rightPanel([], false));
+  assert.equal(screen.queryByRole("separator"), null);
+  assert.equal(
+    container
+      .querySelector("[data-mokly-panel-resize]")
+      ?.getAttribute("aria-hidden"),
+    "true",
+  );
+  rerender(<FloatingPanel noun="panel" sheet={SHEET} side="right" />);
+  assert.equal(container.querySelector("[data-mokly-panel-resize]"), null);
+  assert.equal(
+    container
+      .querySelector("[data-floating-panel]")
+      ?.getAttribute("data-resize-ready"),
+    null,
+  );
+});

@@ -68,7 +68,7 @@ test("a version failure shows the one headline and Reload", () => {
   );
 });
 
-test("stored preferences restore disclosures, Details, a clamped width, and Inspect's split", () => {
+test("stored preferences restore disclosures, Details, clamped panel widths, and Inspect's split", () => {
   const preferences = readStandalonePreferences(
     {
       innerWidth: 1200,
@@ -78,6 +78,7 @@ test("stored preferences restore disclosures, Details, a clamped width, and Insp
           "folder:specs:product": "yes",
         }),
         "mokly:navigation-width:v1": "9999",
+        "mokly:panel-width:v1": "9999",
         "mokly:inspect-split:v1": "0.55",
       }),
     },
@@ -89,17 +90,22 @@ test("stored preferences restore disclosures, Details, a clamped width, and Insp
     inspectShare: 0.55,
     navigationMaximum: 480,
     navigationWidth: 480,
+    panelMaximum: 480,
+    panelWidth: 480,
   });
-  assert.equal(
-    readStandalonePreferences(
-      {
-        innerWidth: 500,
-        localStorage: storage({ "mokly:navigation-width:v1": "100" }),
-      },
-      "light",
-    ).navigationWidth,
-    192,
+  const narrow = readStandalonePreferences(
+    {
+      innerWidth: 500,
+      localStorage: storage({
+        "mokly:navigation-width:v1": "100",
+        "mokly:panel-width:v1": "100",
+      }),
+    },
+    "light",
   );
+  assert.equal(narrow.navigationWidth, 192);
+  assert.equal(narrow.panelWidth, 240);
+  assert.equal(narrow.panelMaximum, 250);
   // A split that is no share above 0 and up to 1 is a missing preference.
   for (const stored of ["0", "1.5", "", "half"])
     assert.equal(
@@ -126,7 +132,12 @@ test("a blocked or invalid store is a missing preference", () => {
       { innerWidth: 900, localStorage: blocked },
       "light",
     ),
-    { colorScheme: "light", disclosures: {}, navigationMaximum: 450 },
+    {
+      colorScheme: "light",
+      disclosures: {},
+      navigationMaximum: 450,
+      panelMaximum: 450,
+    },
   );
   assert.deepEqual(
     readStandalonePreferences(
@@ -135,10 +146,16 @@ test("a blocked or invalid store is a missing preference", () => {
         localStorage: storage({
           "mokly:nav-disclosure:v4": "not json",
           "mokly:navigation-width:v1": "wide",
+          "mokly:panel-width:v1": "wide",
         }),
       },
       "light",
     ),
-    { colorScheme: "light", disclosures: {}, navigationMaximum: 450 },
+    {
+      colorScheme: "light",
+      disclosures: {},
+      navigationMaximum: 450,
+      panelMaximum: 450,
+    },
   );
 });

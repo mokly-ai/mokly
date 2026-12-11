@@ -11,6 +11,8 @@ import { NARROW_PANELS, NARROW_SHELL } from "./layout_breakpoint.js";
 
 /** The catalogue's starting widths, from the panel step up and below it. */
 const STARTING_NAVIGATION_WIDTH = { narrow: 224, wide: 252 } as const;
+/** The right panel's starting widths, from the panel step up and below it. */
+const STARTING_PANEL_WIDTH = { narrow: 284, wide: 312 } as const;
 
 function media(query: string): MediaQueryList | undefined {
   return typeof window === "undefined" ||
@@ -48,4 +50,14 @@ export function useStartingNavigationWidth(): number {
   return useMedia(NARROW_PANELS)
     ? STARTING_NAVIGATION_WIDTH.narrow
     : STARTING_NAVIGATION_WIDTH.wide;
+}
+
+/**
+ * The right panel's starting width: 312px, or 284px while the shell is
+ * narrower than the 1180px panel step.
+ */
+export function useStartingPanelWidth(): number {
+  return useMedia(NARROW_PANELS)
+    ? STARTING_PANEL_WIDTH.narrow
+    : STARTING_PANEL_WIDTH.wide;
 }

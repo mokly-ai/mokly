@@ -126,6 +126,35 @@ test("the catalogue's resize moves the stage's start inset, and a double click r
   ).toBeNull();
 });
 
+test("the right panel's resize moves the stage's end inset, and a double click restores the starting width", async ({
+  page,
+}) => {
+  await openWelcome(page, 1440);
+  const { panel } = parts(page);
+  const separator = page.getByRole("separator", { name: "Resize panel" });
+  const grip = await box(separator);
+  // The separator straddles the right panel's left edge.
+  near(grip.x + grip.width / 2, (await box(panel)).x);
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2 - 60, grip.y + 40, {
+    steps: 4,
+  });
+  await page.mouse.up();
+  await expect.poll(async () => (await box(panel)).width).toBe(372);
+  await expect(separator).toHaveAttribute("aria-valuenow", "372");
+  // The fitted canvas refits into the narrower stage.
+  await expectFloating(page, { catalogue: 252, panel: 372 });
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Zoom" })).toBeVisible();
+  await expect.poll(async () => (await box(panel)).width).toBe(372);
+  await separator.dblclick();
+  await expect.poll(async () => (await box(panel)).width).toBe(312);
+  expect(
+    await page.evaluate(() => localStorage.getItem("mokly:panel-width:v1")),
+  ).toBeNull();
+});
+
 test("with nothing selected the home guidance stands on the canvas, with no right panel and no zoom pill", async ({
   page,
 }) => {

@@ -11,7 +11,6 @@
 import type { ReactNode, Ref } from "react";
 
 import type { Appearance } from "../appearance-selector/appearance-selector.js";
-import { EmptyState, type EmptyStateRoot } from "../empty-state/empty-state.js";
 import {
   FloatingPanel,
   type FloatingPanelSheet,
@@ -24,6 +23,7 @@ import {
 } from "./root-marks.js";
 
 export type { ShellResizing } from "./root-marks.js";
+export { RootState, type RootStateKind } from "./root-state.js";
 
 /**
  * The catalogue that floats over the canvas, or, below the layout
@@ -126,7 +126,7 @@ export function MainRegion({
 /**
  * The root of the standalone shell. It carries the shell's root class, which
  * holds the theme, and states its appearance and its preview scheme. It marks
- * a drag of the navigation's separator for the stylesheets. With
+ * a drag of a panel's separator for the stylesheets. With
  * `catalogueSheet` it draws the Canvas layout: the catalogue floats over the
  * canvas, and the root marks `data-canvas-layout`. Without it, the
  * navigation stands in a column beside the main region.
@@ -142,6 +142,7 @@ export function ShellLayout({
   mainHref,
   navigation,
   navigationWidth,
+  panelWidth,
   ref,
   resizing,
   statusId,
@@ -183,11 +184,17 @@ export function ShellLayout({
    * width.
    */
   navigationWidth?: number | undefined;
+  /**
+   * The width that the reader chose for the right panel, in pixels, as
+   * `--mbk-panel-width` on the root. The right panel and the canvas's end
+   * inset follow it. Without it, the panel takes its starting width.
+   */
+  panelWidth?: number | undefined;
   /** Receives the shell root. */
   ref?: Ref<HTMLDivElement> | undefined;
   /**
    * The separator that the reader drags, which marks the root with
-   * `mbk-nav-resizing`: the whole shell keeps the drag's cursor, and no frame
+   * `mbk-nav-resizing` or `mbk-panel-resizing`: the whole shell keeps the drag's cursor, and no frame
    * takes the pointer.
    */
   resizing?: ShellResizing | undefined;
@@ -199,7 +206,10 @@ export function ShellLayout({
   return (
     <div
       className={rootClassName("mbk", { resizing })}
-      {...canvasLayoutMarks(catalogueSheet !== undefined, navigationWidth)}
+      {...canvasLayoutMarks(catalogueSheet !== undefined, {
+        navigation: navigationWidth,
+        panel: panelWidth,
+      })}
       data-drawer={drawerOpen ? "open" : "closed"}
       data-mokly-color-scheme={colorScheme}
       data-mokly-shell=""
@@ -222,76 +232,4 @@ export function ShellLayout({
       <RouteStatus id={statusId}>{announcement}</RouteStatus>
     </div>
   );
-}
-
-/** What a viewer root shows while it has no shell to show. */
-export type RootStateKind =
-  | {
-      state: "loading";
-      /** Receives the state, which the host focuses after Try again. */
-      focusRef?: Ref<HTMLDivElement> | undefined;
-    }
-  | { state: "failed"; onRetry: () => void }
-  | {
-      state: "version";
-      /** The headline, which the host's error report shares. */
-      message: string;
-      /**
-       * Reloads the page. With it, the state offers Reload and carries
-       * `data-mokly-version-error`, as the standalone shell's state does.
-       */
-      onReload?: (() => void) | undefined;
-    }
-  | { state: "unavailable" };
-
-/**
- * The state that takes a viewer root's place: the catalogue loads, cannot be
- * loaded, or needs a compatible viewer, or the requested view is unavailable.
- */
-export function RootState(props: RootStateKind & { root: EmptyStateRoot }) {
-  const { root } = props;
-  switch (props.state) {
-    case "loading":
-      return (
-        <EmptyState
-          body="Loading catalogue…"
-          busy
-          focusRef={props.focusRef}
-          root={root}
-        />
-      );
-    case "failed":
-      return (
-        <EmptyState
-          action={{ label: "Try again", onClick: props.onRetry }}
-          role="alert"
-          root={root}
-          title="The catalogue could not be loaded"
-        />
-      );
-    case "version":
-      return (
-        <EmptyState
-          action={
-            props.onReload === undefined
-              ? undefined
-              : { label: "Reload", onClick: props.onReload }
-          }
-          mark={
-            props.onReload === undefined
-              ? undefined
-              : "data-mokly-version-error"
-          }
-          role="alert"
-          root={root}
-          title={props.message}
-        />
-      );
-    case "unavailable":
-      return (
-        <EmptyState role="alert" root={root}>
-          The requested view is unavailable.
-        </EmptyState>
-      );
-  }
 }

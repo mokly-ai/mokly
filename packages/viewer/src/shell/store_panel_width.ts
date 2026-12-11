@@ -1,0 +1,90 @@
+/**
+ * The right panel's width, which the shell keeps as it keeps the catalogue's:
+ * a standalone shell stores the reader's width for its origin and reads it
+ * before its first render, a double click on the separator forgets it, and
+ * an embedded shell keeps the width while it stays mounted. The width stays
+ * between 240px and 480px, and within half the shell's width.
+ */
+
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+
+import type { ShellStore } from "./store_context.js";
+import type { ShellState } from "./store_state.js";
+import { forget, persist } from "./store_storage.js";
+
+/** The origin's key of the stored width. */
+export const PANEL_WIDTH_STORAGE_KEY = "mokly:panel-width:v1";
+
+/** The bounds of the right panel's width, in pixels. */
+export const PANEL_WIDTH = { maximum: 480, minimum: 240 } as const;
+
+/** The widest panel in a shell of a width: up to 480px, and half the shell. */
+export function panelMaximumFor(shellWidth: number): number {
+  return Math.max(
+    PANEL_WIDTH.minimum,
+    Math.min(PANEL_WIDTH.maximum, Math.floor(shellWidth / 2)),
+  );
+}
+
+/** A width within the panel's bounds, to the whole pixel. */
+function boundedWidth(value: number, maximum: number): number {
+  return Math.round(Math.max(PANEL_WIDTH.minimum, Math.min(maximum, value)));
+}
+
+/**
+ * The stored width, bounded, or none when it is absent or is not a number.
+ */
+export function storedPanelWidth(
+  value: string | null,
+  maximum: number,
+): number | undefined {
+  if (value === null || value.trim() === "") return undefined;
+  const width = Number(value);
+  return Number.isFinite(width) ? boundedWidth(width, maximum) : undefined;
+}
+
+/** The store's actions of the right panel's width. */
+export function panelWidthActions(input: {
+  embedded: boolean;
+  setState: Dispatch<SetStateAction<ShellState>>;
+  stateRef: MutableRefObject<ShellState>;
+}): Pick<
+  ShellStore,
+  "persistPanelWidth" | "resetPanelWidth" | "setPanelMaximum" | "setPanelWidth"
+> {
+  return {
+    persistPanelWidth(value) {
+      if (input.embedded) return;
+      const maximum = input.stateRef.current.panelMaximum;
+      persist(PANEL_WIDTH_STORAGE_KEY, String(boundedWidth(value, maximum)));
+    },
+    resetPanelWidth() {
+      if (!input.embedded) forget(PANEL_WIDTH_STORAGE_KEY);
+      input.setState((current) =>
+        current.panelWidth === undefined
+          ? current
+          : { ...current, panelWidth: undefined },
+      );
+    },
+    setPanelMaximum(value) {
+      input.setState((current) => {
+        const panelWidth =
+          current.panelWidth === undefined
+            ? undefined
+            : Math.min(current.panelWidth, value);
+        return current.panelMaximum === value &&
+          current.panelWidth === panelWidth
+          ? current
+          : { ...current, panelMaximum: value, panelWidth };
+      });
+    },
+    setPanelWidth(value) {
+      input.setState((current) => {
+        const panelWidth = boundedWidth(value, current.panelMaximum);
+        return current.panelWidth === panelWidth
+          ? current
+          : { ...current, panelWidth };
+      });
+    },
+  };
+}

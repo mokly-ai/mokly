@@ -1,35 +1,45 @@
 /**
  * The marks of a viewer root's state, which the stylesheets select on the
  * root: a separator that the reader drags, and the Canvas layout with the
- * catalogue's width. The standalone and the embedded root share them.
+ * widths of the catalogue and the right panel. The standalone and the embedded root share them.
  */
 
 import type { CSSProperties } from "react";
 
+/** The widths of the floating panels that a root states, in pixels. */
+export interface PanelWidths {
+  /** The catalogue's width, or none for the stylesheet's starting width. */
+  navigation: number | undefined;
+  /** The right panel's width, or none for the stylesheet's starting width. */
+  panel: number | undefined;
+}
+
 /**
- * The attributes of a root in the Canvas layout: `data-canvas-layout`, and
- * the catalogue's chosen width as `--mbk-nav-width`, which the floating
- * catalogue and the canvas's start inset read.
+ * The attributes of a root in the Canvas layout: `data-canvas-layout`, the
+ * catalogue's chosen width as `--mbk-nav-width`, which the floating
+ * catalogue and the canvas's start inset read, and the right panel's as
+ * `--mbk-panel-width`, which the right panel and the canvas's end inset read.
  */
 export function canvasLayoutMarks(
   canvas: boolean,
-  navigationWidth: number | undefined,
+  { navigation, panel }: PanelWidths,
 ): { "data-canvas-layout"?: string; style?: CSSProperties } {
   if (!canvas) return {};
+  const style: Record<string, string> = {};
+  if (navigation !== undefined)
+    style["--mbk-nav-width"] = `${Math.round(navigation)}px`;
+  if (panel !== undefined)
+    style["--mbk-panel-width"] = `${Math.round(panel)}px`;
   return {
     "data-canvas-layout": "",
-    ...(navigationWidth === undefined
+    ...(Object.keys(style).length === 0
       ? {}
-      : {
-          style: {
-            "--mbk-nav-width": `${Math.round(navigationWidth)}px`,
-          } as CSSProperties,
-        }),
+      : { style: style as CSSProperties }),
   };
 }
 
-/** The separator that the reader drags: the navigation's. */
-export type ShellResizing = "navigation";
+/** The separator that the reader drags: the navigation's or the panel's. */
+export type ShellResizing = "navigation" | "panel";
 
 /** The state of a viewer root that its class list marks. */
 export interface RootMarks {
@@ -40,6 +50,7 @@ export interface RootMarks {
 /** The class of each drag, which the stylesheet of its separator selects. */
 const RESIZING_CLASS = {
   navigation: "mbk-nav-resizing",
+  panel: "mbk-panel-resizing",
 } as const satisfies Record<ShellResizing, string>;
 
 /**

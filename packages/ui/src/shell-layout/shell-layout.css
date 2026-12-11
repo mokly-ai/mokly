@@ -49,8 +49,8 @@
   border: 0;
 }
 
-/* While the reader drags the navigation separator, the drag marks the shell
-   root, and every element of the shell follows the drag. Only the package's
+/* While the reader drags the navigation separator or the right panel's,
+   the drag marks the shell root, and every element of the shell follows the drag. Only the package's
    own elements carry the reset class, so host slot content keeps its own
    cursor and frames. */
 .mbk.mbk-nav-resizing {
@@ -63,6 +63,19 @@
 }
 
 .mbk.mbk-nav-resizing iframe.mbk-reset {
+  pointer-events: none;
+}
+
+.mbk.mbk-panel-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.mbk.mbk-panel-resizing .mbk-reset {
+  cursor: col-resize !important;
+}
+
+.mbk.mbk-panel-resizing iframe.mbk-reset {
   pointer-events: none;
 }
 
@@ -82,7 +95,8 @@
    the home, stands on its dot grid too. The canvas's stage keeps clear of
    the panels through its insets: the start inset is the catalogue's width,
    its 8px margin and an 8px gap, and the end inset the right panel's width,
-   margin and gap while that panel shows. Below the 73.75rem panel step the
+   which the reader chooses as for the catalogue, its margin and gap while
+   that panel shows. Below the 73.75rem panel step the
    panels narrow. Below the layout breakpoint the panels are sheets, the
    entry bar takes the canvas's top and the dock its bottom. */
 .mbk[data-canvas-layout] > .mbk-body {
@@ -102,7 +116,7 @@
 
 .mbk[data-canvas-layout]
   .mbk-main:has(.mbk-float[data-floating-panel="right"]) {
-  --mbk-canvas-inset-end: 328px;
+  --mbk-canvas-inset-end: calc(var(--mbk-panel-width, 312px) + 16px);
 }
 
 /* A state without a canvas, such as the loading state or a removed entry's
@@ -119,7 +133,7 @@
 
   .mbk[data-canvas-layout]
     .mbk-main:has(.mbk-float[data-floating-panel="right"]) {
-    --mbk-canvas-inset-end: 300px;
+    --mbk-canvas-inset-end: calc(var(--mbk-panel-width, 284px) + 16px);
   }
 }
 
