@@ -2923,8 +2923,10 @@ the last pull request, deletes the plan. Review finding 3405 of the branch
 `calummoore/agents-panel-m17-live-proof-preparation-9apm` repeated this item.
 It added one cost of A: a merge into `main` before Milestone 66 would ship the
 interim `hostTab` prop of `@mokly/viewer`
-(`packages/viewer/src/host/types.ts:126`), against decision 2800. So the first
-pull request waits for Milestone 66. Reason: the proof can still change the
+(`packages/viewer/src/host/types.ts:126` at `47904a0fa`), against
+decision 2800. So the first pull request waits for Milestone 66. Milestone 66 is
+complete since #853 of 2026-12-11, which replaced that prop with
+`hostTabs`. Reason: the proof can still change the
 design through option E of item 474, so the plan stays the home of its
 decisions until the proof ends. Not chosen: **B**, Milestone 17 as a
 post-merge follow-up and one pull request that deletes the plan, because a
@@ -2940,7 +2942,7 @@ investigation of the live proof at `47904a0fa`.
   22: Verification, commit, review, and pull request"; every job of
   `.github/workflows/deploy.yml`; `.github/workflows/preview.yml:6-8` and
   `:466-470`; `infra/helm/mokly-cloud/templates/_branch_sandboxes.tpl:3`;
-  `packages/viewer/src/host/types.ts:126`.
+  `packages/viewer/src/host/types.ts:126` at `47904a0fa`.
 - **Problem:** Only `main-preview` can run the proof, and only `main` deploys
   it. So Milestone 17 cannot run before Milestone 22, which opened the one
   pull request and deleted the plan. The release with `mokly mcp` and the
@@ -2958,7 +2960,8 @@ investigation of the live proof at `47904a0fa`.
   - **C.** As A, but open the first pull request before Milestone 66.
     Milestone 66 then reaches `main` in its own pull request, as a breaking
     change of the 0.x viewer. Cost: the release that the proof needs
-    publishes `ViewerSlots.hostTab` (`packages/viewer/src/host/types.ts:126`),
+    publishes `ViewerSlots.hostTab` (`packages/viewer/src/host/types.ts:126`
+    at `47904a0fa`),
     and the next release replaces it. Release Please gives `@mokly/viewer`
     the version of `@mokly/mokly`, so that release cannot leave the viewer
     out. A merge of Milestone 66 while a proof turn runs also restarts the
@@ -9149,7 +9152,8 @@ The briefs, the reports, the failure proofs and the repeat runs are in
 
 ## Milestone 22: First pull request into `main`
 
-Depends on: every other milestone except 17
+Depends on: every other milestone except 17. On 2026-12-11, after #853
+merged Milestones 13 and 66, every milestone except 17 is complete.
 
 Decision 3400 A: this pull request merges the code into `main` as a dark
 release, and the plan stays in `main`. The dark release means that the three
