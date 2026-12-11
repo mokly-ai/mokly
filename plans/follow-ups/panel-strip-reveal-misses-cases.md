@@ -1,0 +1,39 @@
+# The strip's reveal misses some cases
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review findings 2983, 2984 and 2985 of round 7, part 5 of the agents panel work (Milestone 66), with two new problems that their checks found.
+- **Location:**
+  - `packages/ui/src/panel-tabs/strip-scroll.ts`: `revealSelected` (about line 30), which clamps the offset at zero (about line 42); `markEdges` (about line 20); and `useStripScroll`, whose observers restart at each change of the tabs (about lines 56-87).
+  - `packages/ui/src/panel-tabs/panel-tabs.tsx:121-134`: the key handler, which calls `focus()` before the strip measures its new selection.
+  - `packages/viewer/src/shell/workspace_inspection_runtime.ts:213`, `workspace_inspection.tsx:140` and `workspace_highlight_overlay.tsx:48`: the viewer's focus moves to the selected tab with `preventScroll: true`.
+  - `packages/viewer/src/shell/workspace.tsx:91-99`: the shell adds a Changes tab once an entry's comparison is offered.
+  - `docs/protocol/mokly-component-inspector-design.md` (about lines 42-50) and calls 2960 and 2968 of `plans/agents-panel.md`: the strip scrolls the least distance that shows the selected tab whole when the tab changes, or when the panel opens or changes width.
+  - Models: `nearestEdge` in `packages/viewer/src/shell/comparison_region_reveal.ts`, which reads no direction, and `useKeptMarkedRow` in `packages/ui/src/layers-tree/layers-keep.ts`, the Layers tree's keep-in-view rule.
+- **Reason:** Each case needs an unusual setup: three or more host tabs and a reader scroll, a right-to-left host, or a tab edit and a resize in one render. The cloud app's one Agent tab fits the strip.
+
+- **Terms:**
+  - **Strip:** the right panel's row of tab controls, which scrolls sideways when its tabs pass its width, under a 24px fade at each edge past which tabs stand.
+  - **Reveal:** the strip's scroll that shows the selected tab whole, clear of the fade.
+- **Background:** Since commit `8a1dc681f` of 2026-12-11, the strip scrolls its tabs and reveals the selected tab at three triggers.
+- **Problem:**
+  - Finding 2983: an arrow key focuses the next tab before the strip reveals it, and Chromium centres a fully hidden tab during `focus()`. A probe ended at 191px where the least distance is 90px.
+  - Finding 2984: a tab edit and a narrower strip in one render leave the selected tab clipped, because the new observer records the new width as its baseline.
+  - Finding 2985: in a right-to-left host, the strip fades the wrong edge, and the reveal clamps the offset at zero, so it cannot move the strip left.
+  - From the check of 2984: a change of the tabs alone, such as a Changes tab that joins in front of a selected host tab, can push the selected tab past the edge with no reveal.
+  - From the check of 2983: the viewer's own focus moves to the selected tab run no reveal, so a tab that the reader scrolled away takes focus while it is hidden.
+- **Screenshot:** In a strip with several host tabs, the box marks the selected tab half under the fade after a resize.
+- **Impact if no action:** In these cases, the reader must scroll the strip to see the selected tab, or sees a fade where no tab stands.
+- **Root question:** How does the strip keep the selected tab whole after each change that the reader did not make, in either text direction, while the reader's own scroll holds?
+- **Options:**
+  - **A.** Fix each case on its own: suppress the focus scroll and reveal the keyboard target (B of 2983), keep the width history across a list edit (B of 2984), and convert the offset for each direction (B of 2985). Effort: Medium.
+  - **B.** One reveal that reads no direction (D of 2985): find the distance between the tab's box and the strip's box, add it to `scrollLeft`, and mark the edges from the boxes of the first and last tabs. Use it for the keyboard target with `focus({ preventScroll: true })` (B of 2983). Give the strip the keep-in-view rule of `useKeptMarkedRow` (C of 2984): one observer for the strip's life, and a reveal after each change of the tabs when the selected tab showed whole and then moved. State the new trigger on the page. Browser cases: a hidden middle tab and an arrow key, a right-to-left host, a tab that joins in front, a width and label change in one synchronous render, and a reader's scroll that holds. Effort: Medium.
+  - **C.** Do B, and let the strip reveal each tab that takes focus through a `focus` listener (D of 2983), so the viewer's focus moves need no reveal of their own. It adds a focus trigger to the page and a pointer guard. Effort: Medium.
+- **Left out:** A native `scrollIntoView` with `container: "nearest"`, because a browser without that option scrolls the page. A reveal at every change of the tabs, because it undoes the reader's scroll. A new strip for each list through a React `key`, because it resets the scroll and the focus.
+- **Wider fix:** C. One reveal, one keep-in-view rule and one focus trigger serve every trigger and direction.
+- **Previous examples:** The Layers tree keeps its marked row in view with `useKeptMarkedRow`, and the comparison regions reveal in both directions.
+- **Related:**
+  - `plans/follow-ups/panel-strip-arrow-keys.md`, same code: the key handler. Take both in one branch.
+  - `plans/follow-ups/layers-tree-assumes-left-to-right.md`, weak link: the same direction problem in the Layers tree.
+- **Recommendation:** B. It fixes the five cases with one calculation and the package's own keep-in-view rule. C adds the focus trigger when a page change for it is welcome.
+- **Action:** fix after merge, apply B, because each case is a product bug with the likelihood Rare.
