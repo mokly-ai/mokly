@@ -67,7 +67,7 @@ test("the built probe sends a layer list over the cap in UTF-8 bytes in parts", 
           `<!--mokly-instance:start id="r-${region}" instance="${key}"--><!--mokly-instance:end id="r-${region}"-->`,
       )
       .join("");
-  const { reports, send } = probeWire(t, win);
+  const { longestText, reports, send } = probeWire(t, win);
   reports.length = 0;
   send({ type: "list-layers", requestId: 1 });
 
@@ -77,12 +77,13 @@ test("the built probe sends a layer list over the cap in UTF-8 bytes in parts", 
   const layers = parts.flatMap((part) =>
     part.type === "element-layers" ? part.layers : [],
   );
+  const bytes = parts.map((part) => Buffer.byteLength(JSON.stringify(part)));
+  // The probe sizes the entries and never writes the whole list as one text.
+  assert.equal(longestText(), Math.max(...bytes));
   assert.deepEqual(
     {
       parts: [parts.length, reports.length],
-      fits: parts.map(
-        (part) => Buffer.byteLength(JSON.stringify(part)) <= 262_144,
-      ),
+      fits: bytes.map((size) => size <= 262_144),
       more: parts.map((part) => Reflect.get(part, "more")),
       layers: layers.map(([, ...fields]) => fields),
       ascending: layers.every(
@@ -111,6 +112,60 @@ test("the built probe sends a layer list over the cap in UTF-8 bytes in parts", 
         ["r-1", null, 2000],
         ["r-2", null, 2000],
       ],
+    },
+  );
+});
+
+test("the built probe sends a layer list that fits the cap only without `more` as one message", (t) => {
+  const { doc, win } = probeDocument(t);
+  // ASCII classes, so each character takes one byte. The first list gives
+  // the ids from 1 in tree order.
+  const message = (classes: readonly string[]) =>
+    Buffer.byteLength(
+      JSON.stringify({
+        channel: "mokly-frame-probe",
+        version: 7,
+        nonce: "1".repeat(32),
+        type: "element-layers",
+        requestId: 1,
+        layers: classes.map((className, index) => [
+          index + 1,
+          "i",
+          0,
+          null,
+          null,
+          null,
+          className,
+          EMPTY,
+        ]),
+        places: [],
+      }),
+    );
+  const classes = Array.from({ length: 252 }, () => "a".repeat(1000));
+  // The last class puts the reply 6 bytes under the cap, and `"more":true`
+  // with its comma takes 12 bytes.
+  classes[251] = "a".repeat(1000 + 262_138 - message(classes));
+  doc.body.innerHTML = classes
+    .map((className) => `<i class="${className}"></i>`)
+    .join("");
+  const { reports, send } = probeWire(t, win);
+  reports.length = 0;
+  send({ type: "list-layers", requestId: 1 });
+  const replies = reports
+    .map(({ data }) => data)
+    .filter((data): data is Message => validFrameMessage(data));
+  assert.deepEqual(
+    {
+      messages: reports.length,
+      replies: replies.map((reply) => ({
+        bytes: Buffer.byteLength(JSON.stringify(reply)),
+        more: Reflect.get(reply, "more"),
+        layers: reply.type === "element-layers" ? reply.layers.length : 0,
+      })),
+    },
+    {
+      messages: 1,
+      replies: [{ bytes: 262_138, more: undefined, layers: 252 }],
     },
   );
 });

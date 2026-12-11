@@ -372,6 +372,53 @@ element shows the same source as a React element.
   work stops being current, which the viewer checks at each change of a
   frame's state. Reason: a marker then keeps its place and reports no error,
   and the read starts no list of its own.
+- 2026-12-11, non-ui implementor call, for findings 8 and 12 of review round
+  2: one publication step in `frame_element_inspection.ts` publishes each
+  element highlight: a host's call, the new match after a list, and the
+  restore after new usage. It matches again, alone, each frame whose list
+  changed or reset since its match, keeps the match of each other frame, and
+  publishes in the same task as its last check. A host's call runs it again
+  after the frames turn their highlight modes off. Reason: the references
+  page needs the latest list of each frame when the viewer uses a match, and
+  a frame can list again while the mode requests wait.
+- 2026-12-11, non-ui implementor call, for finding 12 of review round 2: a
+  frame that keeps its match keeps its shared element measurements. Only the
+  frames that matched again empty their measurements and read them again,
+  and a new match keeps the bridge's geometry ownership of the same frames.
+  Reason: a marker of a kept frame then keeps its boxes, and a list of one
+  frame starts no read of another.
+- 2026-12-11, non-ui implementor call, for finding 8 of review round 2: the
+  highlight layer also matches again at each new presentation whose frames a
+  later list already replaced, not only at a new list. Reason: a
+  presentation that replaces one whose layer already saw the latest list
+  would wait for another list. The last check of the publication step covers
+  each such case that a test can build, so this is a second guard.
+- 2026-12-11, non-ui implementor call, for finding 8 of review round 2: a
+  host's call whose highlight showed resolves, also when a later call makes
+  its work obsolete before the call returns. Reason: the call changed the
+  presentation, as it did before the step.
+- 2026-12-11, non-ui implementor call, for finding 10 of review round 2: the
+  marker check and the layer walk read the content of a `template`, and of
+  each template inside it, only for the regions whose markers the document's
+  tree lacks. Such a region gets an empty range before its template. The
+  check walks the comments of the tree first, and its elements too only when
+  a region lacks its markers. The layer walk reads the content of its
+  templates only then too. Reason: a copy that a script stamps from a
+  template then holds its regions, a range inside the content would make the
+  hit test of a keyboard click throw, and a page without such regions reads
+  no template content, as before.
+- 2026-12-11, non-ui implementor call, for finding 11 of review round 2:
+  `sendList` sizes each entry of a list reply once, in the UTF-8 bytes of its
+  JSON. It sends one message when the exact size without `more` fits the
+  cap, and else packs the parts by the entry sizes, with a separator only
+  between two entries of one array. `utf8Length` keeps one `TextEncoder`.
+  The probe budget stays 21,760 bytes, and the built probe takes 21,254
+  bytes. Reason: no list reaches one encoding of the whole list, and a reply
+  that fits only without `more` stays one message.
+- 2026-12-11, non-ui implementor call, for finding 14 of review round 2: the
+  list parts rules of version 6 say that the parts of one list come from one
+  state of the document, and the version 7 page drops its own copy of that
+  sentence. Reason: the rule then fits a layer list, and it has one home.
 
 Contract owners:
 

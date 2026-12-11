@@ -177,7 +177,6 @@ export function ViewerHostBridge({
   const rematchElementHighlight = useElementHighlightRematch({
     active,
     clearElementHighlight,
-    geometry,
     inspection,
     presentation: presentationRef,
     publish: publishPresentation,

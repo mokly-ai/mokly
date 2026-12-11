@@ -280,7 +280,7 @@ no longer writes element maps, and element inspection needs no extra file.
 - A catalogue on a separate origin, which the viewer opens through
   `postMessageAdapter`, needs a page with a version 7 probe for element
   inspection. A page with an earlier probe keeps component inspection only.
-  [Update the frame probe](#update-the-frame-probe) says where each host gets
+  [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says where each host gets
   the probe.
 - Mokly Cloud serves the new probe to existing publications when it deploys.
   You do not need to republish for element inspection. Reload an open browser
@@ -298,6 +298,14 @@ no longer writes element maps, and element inspection needs no extra file.
   used. It also no longer exports the element map types `ElementMapV1`,
   `ElementRow`, `ElementRegion`, `ElementRegionKind`, `ElementPlace`, and
   `ElementSource`.
+- If you wrote a custom adapter that sends messages directly to the frame
+  probe, use version 7. The frame probe of this release ignores version 6
+  messages. Send `list-layers` for the element layers, and name each element
+  of a later request by its session id from that list. Join the parts of an
+  `element-layers` reply as
+  [version 6](/docs/start/upgrade/#upgrade-to-frame-wire-version-6) joins a
+  list reply: first the layers of each part in order, then the places. A part
+  can hold only layers or only places.
 - An `ElementRef` now describes its element: its owner, its path in the
   owner, its tag, its `id`, its `class`, a digest of its own text, and its
   position in the owner's box. It no longer holds `documentKey` and

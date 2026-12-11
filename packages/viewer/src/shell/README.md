@@ -1162,10 +1162,19 @@ elements of a frame's descriptions with one measurement.
 `frame_marker_elements.ts` matches each element marker again at each read of
 the frame's element geometry, whose demand holds the elements that the
 matches need. `frame_element_inspection.ts` measures an element highlight
-before the host bridge displays it and sends scroll requests to the frame. A
-list that fails ends the highlight, and each new list of its frames matches
-its descriptions again: the highlight follows the new match, and it clears
-when a description matches no element of a frame's latest list.
+before the host bridge displays it, holds the highlight's publication step,
+and sends scroll requests to the frame. A host's call, the new match after a
+list, and the restore after new usage each publish through the step: it
+matches again, alone, each frame whose list changed or reset since its
+match, keeps the match of each other frame, and publishes in the same task as
+its last check. A host's call runs it again after the frames turn their
+highlight modes off, so a list during that wait reaches the call's result.
+Only the frames that matched again empty their shared element measurements
+and read them again, so the markers of the other frames keep their boxes. A
+list that fails ends the highlight, and each new list of its frames, or a new
+presentation whose frames a later list already replaced, matches its
+descriptions again: the highlight follows the new match, and it clears when a
+description matches no element of a frame's latest list.
 `frame_element_latest.ts` holds the stale rule of these matches. A match
 whose frame lists again, or whose frame answers a request for a listed
 element with `missing-instance`, waits for the frame's next list and matches

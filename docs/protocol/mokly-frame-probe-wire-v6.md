@@ -39,11 +39,11 @@ value is `true`. A list whose reply fits one message comes as one reply
 without `more`. A list whose reply passes the 262,144-byte
 [message cap of version 3](./mokly-frame-probe-wire.md#wire-protocol-v3)
 comes in parts. Each part is one message within the message cap. The parts of
-one list come from one measurement.
+one list come from one state of the document.
 
 Every part carries the `requestId` of its request. Each part except the last
 carries `more: true`, and the last part has no `more`. The parts come in the
-order of the list. Each part holds at least one boundary.
+order of the list. Each part holds at least one entry of its list.
 
 An instance boundary can continue in the next part. That part then starts
 with a boundary of the same key, which holds the next ranges of that key. A

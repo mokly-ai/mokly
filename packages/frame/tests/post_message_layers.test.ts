@@ -136,6 +136,49 @@ test("layer parts join their layers in order and then their places", async (t) =
   );
 });
 
+test("a layer part that holds only places joins the list", async (t) => {
+  const fake = await listFixture(t, {
+    status: "ready",
+    instances: [],
+    slots: [],
+    ranges: [
+      { id: "r-0", target: { kind: "root" } },
+      {
+        id: "r-1",
+        target: { kind: "slot", slotKey: "c".repeat(64) },
+        parentId: "r-0",
+      },
+    ],
+  });
+  const result = outcome(fake.mounted.listElements!());
+  fake.send({
+    type: "element-layers",
+    requestId: 1,
+    layers: [layer(id), layer(id + 1, id)],
+    places: [],
+    more: true,
+  });
+  fake.send({
+    type: "element-layers",
+    requestId: 1,
+    layers: [],
+    places: [["r-1", id, 1]],
+  });
+  const value = await result;
+  assert.deepEqual(
+    value.status === "fulfilled"
+      ? {
+          layers: value.value.layers.map(({ element }) => element),
+          places: value.value.places,
+        }
+      : value,
+    {
+      layers: [id, id + 1],
+      places: [{ region: "r-1", parent: id, position: 1 }],
+    },
+  );
+});
+
 test("a version 7 mount forwards the layers event and session ids in pointer events", async (t) => {
   const fake = await mounted();
   t.after(fake.mounted.dispose);

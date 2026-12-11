@@ -113,8 +113,8 @@ export const navigation = (value: unknown): value is FrameNavigation =>
   shape(value, 3 + Number(Object.hasOwn(value, "fragment"))) &&
   identity(value) &&
   ["primary", "modified", "middle"].includes(value.activation as string);
-export const utf8Length = (text: string): number =>
-  new TextEncoder().encode(text).length;
+const encoder = new TextEncoder();
+export const utf8Length = (text: string): number => encoder.encode(text).length;
 export const boundedJson = (value: unknown): unknown => {
   if (
     typeof value !== "string" ||

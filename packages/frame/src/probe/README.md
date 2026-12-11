@@ -23,8 +23,8 @@ includes only the host-message decoder. Exact field counts reject unknown
 fields. Outgoing fields are validated ASCII identities, control states,
 numeric geometry and input values, and the bounded strings of the element
 layers, which can hold any character. So the probe measures each message in
-UTF-8 bytes. A list reply that passes the message cap goes out in parts, under
-the
+UTF-8 bytes, and a list reply by the sizes of its entries. A list reply that
+passes the message cap goes out in parts, under the
 [list parts rules](../../../../docs/protocol/mokly-frame-probe-wire-v6.md#list-parts).
 Incoming messages and metadata receive the full
 UTF-8 check before parsing. The
@@ -86,10 +86,12 @@ commands and the path of the built script.
 - [`index.ts`](./index.ts) is the IIFE entry, which installs only the bounded
   handshake listener and starts the runtime after the first valid `hello`.
   It wraps direct core calls with ordered requests, replies, and wire errors.
-- [`list_reply_parts.ts`](./list_reply_parts.ts) holds `sendListParts`,
-  which `index.ts` calls for a list reply that passes the message cap. It
-  splits the list into parts of whole boundaries and whole ranges, or of
-  whole layers and then whole places, and measures each part in UTF-8 bytes.
+- [`list_reply_parts.ts`](./list_reply_parts.ts) holds `sendList`, which
+  `index.ts` calls for every list reply. It sizes each entry once, in the
+  UTF-8 bytes of its JSON, and never encodes the whole list. It sends one
+  message when the reply fits the message cap without `more`, and else
+  parts of whole boundaries and whole ranges, or of whole layers and then
+  whole places, which the entry sizes measure.
 - [`runtime.ts`](./runtime.ts) holds `probeRuntime`, which owns the
   observers and input handling of one document. Its direct methods list,
   highlight, scroll, measure instance box models and the document's content
@@ -114,7 +116,11 @@ commands and the path of the built script.
   frame probe map of a published document into `ProbeMetadata`.
 - [`ranges.ts`](./ranges.ts) holds `documentRanges`, which authenticates the
   marker ranges of the map through the shared pattern in
-  [`markers.ts`](./markers.ts).
+  [`markers.ts`](./markers.ts). The light tree gives the markers of each
+  region that it holds. Only for a region whose markers it lacks does the
+  check read the content of a `template`, where a parsed template keeps its
+  markers, and the region then gets an empty range at the template. So a copy
+  that a script stamps from a template holds its regions.
 - [`inspection.ts`](./inspection.ts) and [`geometry.ts`](./geometry.ts) list
   the instance boundaries, measure their clipped boxes and an instance's
   unclipped box model, and scroll to an instance. One `geometry` call
@@ -132,6 +138,8 @@ commands and the path of the built script.
 - [`layer_walk.ts`](./layer_walk.ts) lists the element layers and the region
   places of the document in one walk of its tree, with the own-text digest,
   and finds the innermost element with a layer that holds a pointer target.
+  A region whose markers only the content of a `template` holds has the
+  place of the template.
 - [`element_requests.ts`](./element_requests.ts) lists the boundaries of
   elements, measures the box model of one, and scrolls to one, by session
   id.

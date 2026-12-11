@@ -1,4 +1,4 @@
-import { MARKER } from "./markers.js";
+import { contentMarkers, isTemplate, MARKER } from "./markers.js";
 import type { ProbeMetadata } from "./metadata.js";
 import type { WireLayer, WireLayers, WirePlace } from "./schema.js";
 import { MAX_LAYERS } from "./values.js";
@@ -85,9 +85,13 @@ export function listLayers(
   const layers: WireLayer[] = [];
   const children: number[] = [];
   const starts: [number | null, number][] = [];
+  // Each template of the tree, with its place.
+  const templates: [HTMLTemplateElement, [number | null, number]][] = [];
   const holds: boolean[] = [];
   const regions: number[] = [];
   let top = 0;
+  const placeIn = ({ __holder: holder }: Level): [number | null, number] =>
+    holder < 0 ? [null, top] : [layers[holder]![0], children[holder]!];
   const stack: Level[] = [];
   let level: Level = { __node: doc, __holder: -1, __open: false };
   let node = doc.firstChild;
@@ -106,10 +110,8 @@ export function listLayers(
     } else if (node.nodeType === 8) {
       const match = MARKER.exec((node as Comment).data);
       if (match?.[2] === "start") {
-        const { __holder: holder } = level;
         const region = Number(match[3]);
-        starts[region] =
-          holder < 0 ? [null, top] : [layers[holder]![0], children[holder]!];
+        starts[region] = placeIn(level);
         regions.push(region);
       } else if (match?.[2]) regions.pop();
     } else if (node.nodeType === 1) {
@@ -122,7 +124,8 @@ export function listLayers(
           __holder: -1,
           __open: element === layerRoot(doc),
         };
-      } else if (!level.__open || isHtml(element, "template")) {
+      } else if (!level.__open || isTemplate(element)) {
+        if (isTemplate(element)) templates.push([element, placeIn(level)]);
         next = { __node: node, __holder: level.__holder, __open: false };
       } else {
         if (layers.length >= MAX_LAYERS) throw "limit";
@@ -160,6 +163,12 @@ export function listLayers(
     const parent = metadata.ranges[index]![1];
     if (holds[index] && parent !== null) holds[parent] = true;
   }
+  // A region whose markers the tree lacks has the place of the template
+  // whose content holds them.
+  if (metadata.ranges.some((_, index) => !starts[index]))
+    for (const [template, place] of templates)
+      for (const [match] of contentMarkers(template))
+        if (match[2] === "start") starts[Number(match[3])] ??= place;
   const places: WirePlace[] = [];
   metadata.ranges.forEach((_, index) => {
     if (!holds[index]) places.push([`r-${index}`, ...starts[index]!]);

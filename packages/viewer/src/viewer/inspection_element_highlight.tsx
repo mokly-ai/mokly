@@ -69,7 +69,8 @@ export function ViewerElementHighlight({
     },
     () => false,
   );
-  // A failed list ends the highlight, and each new list matches it again.
+  // A failed list ends the highlight. Each new list matches it again, and so
+  // does each new presentation whose frames another list already replaced.
   const listed = useSyncExternalStore(
     registry.elements.subscribe,
     () => newLayers(registry, frames),
@@ -77,25 +78,45 @@ export function ViewerElementHighlight({
   );
   useEffect(() => {
     if (listed && listed !== "failed") onRelisted();
-  }, [listed, onRelisted]);
+  }, [frames, listed, onRelisted]);
   const lost = listed === "failed";
   const demand = useMemo(
     () => new Map(frames.map(({ session, elements }) => [session, elements])),
     [frames],
   );
+  const latestDemand = useRef(demand);
+  latestDemand.current = demand;
   useEffect(() => {
     if (!root) return;
-    const release = geometry.acquireElements(owner.current, root, () => demand);
+    const release = geometry.acquireElements(
+      owner.current,
+      root,
+      () => latestDemand.current,
+    );
     const unsubscribe = geometry.subscribe(setCycle);
-    // The highlight empties its frames' shared measurements before it shows.
-    // Joining a scheduler that a marker already holds starts no read, so the
-    // layer reads its frames again, which also gives such a marker its boxes.
-    void geometry.refresh([...demand.keys()]).catch(() => undefined);
     return () => {
       unsubscribe();
       release();
     };
-  }, [demand, geometry, root]);
+  }, [geometry, root]);
+  // The publisher empties the shared measurements of each frame whose match
+  // is new before the highlight shows. Joining a scheduler that a marker
+  // already holds starts no read, so the layer reads those frames again,
+  // which also gives such a marker its boxes. A frame that kept its match
+  // keeps its measurements.
+  const read = useRef<{
+    frames: readonly FrameElementHighlight[];
+    root?: HTMLElement;
+  }>({ frames: [] });
+  useEffect(() => {
+    if (!root) return;
+    const kept = read.current.root === root ? read.current.frames : [];
+    read.current = { frames, root };
+    const matched = frames.flatMap((frame) =>
+      kept.includes(frame) ? [] : [frame.session],
+    );
+    if (matched.length) void geometry.refresh(matched).catch(() => undefined);
+  }, [frames, geometry, root]);
   useEffect(() => {
     if (!mounted || lost) {
       onUnavailable();

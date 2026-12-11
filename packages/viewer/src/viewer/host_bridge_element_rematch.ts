@@ -3,22 +3,57 @@
 import { useCallback, useRef } from "react";
 import type { MutableRefObject } from "react";
 
-import { measureElementHighlight } from "../shell/frame_element_inspection.js";
+import { publishElementHighlight } from "../shell/frame_element_inspection.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
 import type { ShellFrameRegistry } from "../shell/frame_registry.js";
 
-import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
+
+type ShownElements = Extract<
+  ViewerInspectionPresentation,
+  { kind: "elements" }
+>;
 
 interface ElementRematchInput {
   active: MutableRefObject<boolean>;
   /** Clear the element highlight, unless a host call is about to replace it. */
   clearElementHighlight(): void;
-  geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController | undefined;
   presentation: MutableRefObject<ViewerInspectionPresentation | undefined>;
   publish(presentation: ViewerInspectionPresentation): void;
   registry: ShellFrameRegistry | undefined;
+}
+
+/**
+ * Bring the shown element highlight to the latest list of each frame through
+ * the publication step. Only the frames that match again change, and their
+ * shared element measurements empty, so the highlight draws its own boxes
+ * until it reads them again. The other frames keep their matches and their
+ * measurements. A highlight whose frames all stayed current stays as it is.
+ */
+export function refreshElementHighlight(
+  registry: ShellFrameRegistry,
+  inspection: ShellInspectionController,
+  shown: ShownElements,
+  current: () => boolean,
+  publish: (presentation: ViewerInspectionPresentation) => void,
+): Promise<void> {
+  return publishElementHighlight(
+    registry,
+    inspection.visibleSessions(),
+    shown.elements,
+    shown.frames,
+    current,
+    (frames) => {
+      if (frames === shown.frames) return;
+      registry.elementGeometry.supersede(
+        frames.flatMap((frame) =>
+          shown.frames.includes(frame) ? [] : [frame.session],
+        ),
+      );
+      publish({ ...shown, frames });
+    },
+  );
 }
 
 /**
@@ -30,7 +65,6 @@ interface ElementRematchInput {
 export function useElementHighlightRematch({
   active,
   clearElementHighlight,
-  geometry,
   inspection,
   presentation,
   publish,
@@ -45,27 +79,18 @@ export function useElementHighlightRematch({
       active.current &&
       latest.current === request &&
       presentation.current === shown;
-    void measureElementHighlight(
+    void refreshElementHighlight(
       registry,
-      inspection.visibleSessions(),
-      shown.elements,
+      inspection,
+      shown,
       current,
-    ).then(
-      (frames) => {
-        if (!current()) return;
-        const sessions = frames.map(({ session }) => session);
-        registry.elementGeometry.supersede(sessions);
-        geometry.begin(sessions);
-        publish({ ...shown, frames });
-      },
-      () => {
-        if (current()) clearElementHighlight();
-      },
-    );
+      publish,
+    ).catch(() => {
+      if (current()) clearElementHighlight();
+    });
   }, [
     active,
     clearElementHighlight,
-    geometry,
     inspection,
     presentation,
     publish,

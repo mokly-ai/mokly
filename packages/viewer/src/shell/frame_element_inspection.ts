@@ -23,6 +23,7 @@ import {
   captureFrame,
   currentFrameCapture,
   frameIsShown,
+  type ShellFrameCapture,
 } from "./frame_instances.js";
 import type { FrameLayers } from "./frame_layers.js";
 import type {
@@ -41,8 +42,8 @@ export interface FrameElementHighlight {
 }
 
 /**
- * The frames of a highlight whose list changed after their match, so that
- * they match again. A frame whose latest list failed rejects with
+ * The frames of a highlight whose list changed or reset after their match,
+ * so that they match again. A frame whose latest list failed rejects with
  * `unavailable`.
  */
 function staleFrames(
@@ -56,6 +57,76 @@ function staleFrames(
     if (state.kind !== "ready" || state.layers !== layers) stale.push(session);
   }
   return stale;
+}
+
+/** Match descriptions in a frame's latest list, and measure each match. */
+async function measureFrame(
+  registry: ShellFrameRegistry,
+  session: ShellFrameSession,
+  descriptions: readonly ElementRef[],
+  current: () => boolean,
+  limit: number | undefined,
+): Promise<FrameElementHighlight> {
+  const matched = await matchLatestFrameElements(
+    registry,
+    session,
+    descriptions,
+    true,
+    current,
+    limit,
+  );
+  const elements = new Set(matched.elements);
+  const boundaries = matched.boundaries.filter(({ element }) =>
+    elements.has(element),
+  );
+  return { session, elements, layers: matched.state.layers, boundaries };
+}
+
+/**
+ * Bring the match of each frame to that frame's latest list, and give the
+ * frames to `use` in the same task as the last check. A frame whose list
+ * changed or reset matches again, alone, and a frame whose list stayed
+ * current keeps its match. Without a stale frame, `use` gets `frames` itself.
+ */
+async function latestFrames<T>(
+  registry: ShellFrameRegistry,
+  scope: readonly ShellFrameSession[],
+  references: readonly ElementRef[],
+  frames: readonly FrameElementHighlight[],
+  current: () => boolean,
+  limit: number | undefined,
+  captures: readonly ShellFrameCapture[],
+  use: (frames: readonly FrameElementHighlight[]) => T,
+): Promise<T> {
+  let latest = frames;
+  for (;;) {
+    if (
+      !current() ||
+      captures.some((capture) => !currentFrameCapture(registry, capture))
+    )
+      throw new ObsoleteInspection();
+    for (const reference of references)
+      exactElementFrame(scope.filter(frameIsShown), reference);
+    const stale = staleFrames(registry, latest);
+    if (!stale.length) return use(latest);
+    const again = await Promise.all(
+      stale.map((session) =>
+        measureFrame(
+          registry,
+          session,
+          references.filter((reference) =>
+            matchesFrameElement(session, reference),
+          ),
+          current,
+          limit,
+        ),
+      ),
+    );
+    latest = latest.map(
+      (frame) =>
+        again.find(({ session }) => session === frame.session) ?? frame,
+    );
+  }
 }
 
 /**
@@ -80,40 +151,52 @@ export async function measureElementHighlight(
     requested.set(session, descriptions);
   }
   const captures = [...requested.keys()].map(captureFrame);
-  const measure = async (
-    session: ShellFrameSession,
-  ): Promise<FrameElementHighlight> => {
-    const matched = await matchLatestFrameElements(
-      registry,
-      session,
-      requested.get(session)!,
-      true,
-      current,
-      limit,
-    );
-    const elements = new Set(matched.elements);
-    const boundaries = matched.boundaries.filter(({ element }) =>
-      elements.has(element),
-    );
-    return { session, elements, layers: matched.state.layers, boundaries };
-  };
-  let frames = await Promise.all([...requested.keys()].map(measure));
-  for (;;) {
-    if (
-      !current() ||
-      captures.some((capture) => !currentFrameCapture(registry, capture))
-    )
-      throw new ObsoleteInspection();
-    for (const reference of references)
-      exactElementFrame(scope.filter(frameIsShown), reference);
-    const stale = staleFrames(registry, frames);
-    if (!stale.length) return frames;
-    const again = await Promise.all(stale.map(measure));
-    frames = frames.map(
-      (frame) =>
-        again.find(({ session }) => session === frame.session) ?? frame,
-    );
-  }
+  const frames = await Promise.all(
+    [...requested].map(([session, descriptions]) =>
+      measureFrame(registry, session, descriptions, current, limit),
+    ),
+  );
+  return latestFrames(
+    registry,
+    scope,
+    references,
+    frames,
+    current,
+    limit,
+    captures,
+    (latest) => latest,
+  );
+}
+
+/**
+ * The publication step of an element highlight, through which a host's
+ * call, the new match after a list, and the restore after new usage publish.
+ * It matches again only the frames whose list changed or reset since
+ * `frames`, keeps the match of each frame whose list stayed current, and
+ * calls `publish` in the same task as its last check, so each published
+ * match comes from its frame's latest list. Without a stale frame, `publish`
+ * gets `frames` itself. A frame whose latest list failed rejects with
+ * `unavailable`.
+ */
+export function publishElementHighlight(
+  registry: ShellFrameRegistry,
+  scope: readonly ShellFrameSession[],
+  references: readonly ElementRef[],
+  frames: readonly FrameElementHighlight[],
+  current: () => boolean,
+  publish: (frames: readonly FrameElementHighlight[]) => void,
+  limit?: number,
+): Promise<void> {
+  return latestFrames(
+    registry,
+    scope,
+    references,
+    frames,
+    current,
+    limit,
+    frames.map(({ session }) => captureFrame(session)),
+    publish,
+  );
 }
 
 /**

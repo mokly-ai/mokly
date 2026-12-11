@@ -52,6 +52,14 @@ slot's `instance`) are not authenticated, and other comments are not markers.
 A malformed marker, or a marker that disagrees with the map, makes inspection
 fail with `invalid-boundary`.
 
+A parsed HTML `template` keeps its children, markers included, in its
+content, outside the document's tree. A region whose markers the document's
+tree lacks takes them from the content of a template, or of a template inside
+that content, at the place of the template. Its range is empty there, so the
+region has no boxes and holds no pointer target. The markers of the
+document's tree win, so a copy that a script stamps from a template holds the
+region.
+
 On a component entry's document the core writes no marker for the root region
 `r-0`. Its tuple is `[null, null]` at index 0, its range is the content of
 `body`, and its owner is the entry, the page's root component. Every marked

@@ -1,7 +1,7 @@
 import { elementInspection } from "./elements.js";
 import { inspectionError } from "./inspection.js";
 import { probeNavigation } from "./links.js";
-import { sendListParts } from "./list_reply_parts.js";
+import { sendList } from "./list_reply_parts.js";
 import { readMetadata, unavailableMetadata } from "./metadata.js";
 import { probeRuntime } from "./runtime.js";
 import { encodeMessage, validHostMessage, type MessageBody } from "./schema.js";
@@ -19,17 +19,16 @@ let runtime: ReturnType<typeof probeRuntime> | undefined;
 let lastRequest = 0;
 const post = (json: string) => parent.postMessage(json, host!);
 const send = (body: MessageBody): void => {
-  const json = encodeMessage(nonce!, body);
-  const fits = utf8Length(json) <= BYTE_LIMIT;
+  // A list reply never reaches one encoding of the whole list.
   if (
-    !fits &&
-    (body.type === "boundaries" ||
-      body.type === "element-boundaries" ||
-      body.type === "element-layers")
+    body.type === "boundaries" ||
+    body.type === "element-boundaries" ||
+    body.type === "element-layers"
   )
-    return sendListParts(nonce!, body, post);
+    return sendList(nonce!, body, post);
+  const json = encodeMessage(nonce!, body);
   post(
-    fits
+    utf8Length(json) <= BYTE_LIMIT
       ? json
       : encodeMessage(nonce!, {
           type: "error",

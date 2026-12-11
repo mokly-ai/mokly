@@ -2,7 +2,11 @@ import { useCallback, type MutableRefObject } from "react";
 import { flushSync } from "react-dom";
 
 import type { MoklyViewerHandle } from "../host/types.js";
-import { measureElementHighlight } from "../shell/frame_element_inspection.js";
+import {
+  measureElementHighlight,
+  publishElementHighlight,
+  type FrameElementHighlight,
+} from "../shell/frame_element_inspection.js";
 import { NEXT_LIST_LIMIT } from "../shell/frame_element_latest.js";
 import { matchesFrameElement } from "../shell/frame_element_targets.js";
 import type {
@@ -30,7 +34,10 @@ interface ElementHighlightInput {
   visibleCurrentSessions(): readonly ShellFrameSession[];
 }
 
-/** Measure every reference before moving ownership of the highlight. */
+/**
+ * Measure every reference before moving ownership of the highlight, and
+ * publish it through the publication step after the frame modes turn off.
+ */
 export function useHostBridgeElementHighlight({
   cancellation,
   geometry,
@@ -86,13 +93,34 @@ export function useHostBridgeElementHighlight({
           work.check();
           if (inspection.current(claim)) await turnOffFrameHighlights(registry);
         });
-        work.check();
-        const sessions = frames.map(({ session }) => session);
-        registry.elementGeometry.supersede(sessions);
-        geometry.begin(sessions);
-        flushSync(() =>
-          publish({ kind: "elements", elements: references, frames }),
-        );
+        // A frame can list its layers again while the modes turn off, so the
+        // publication step matches such a frame again before the highlight
+        // shows. A call whose highlight showed resolves.
+        let shown = false;
+        const show = (latest: readonly FrameElementHighlight[]) => {
+          const sessions = latest.map(({ session }) => session);
+          registry.elementGeometry.supersede(sessions);
+          geometry.begin(sessions);
+          flushSync(() =>
+            publish({ kind: "elements", elements: references, frames: latest }),
+          );
+          shown = true;
+        };
+        await work
+          .run(() =>
+            publishElementHighlight(
+              registry,
+              scope,
+              references,
+              frames,
+              work.current,
+              show,
+              NEXT_LIST_LIMIT,
+            ),
+          )
+          .catch((error: unknown) => {
+            if (!shown) throw error;
+          });
       } catch (error) {
         throw report(error);
       } finally {

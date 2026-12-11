@@ -55,7 +55,7 @@ then needs the fewest bytes. The adapter gives each layer as an object.
 the message cap comes as several `element-layers` messages with `more`, under
 the list parts rules. Each part holds at least one layer or one place. The
 host joins the layers of the parts in order, and then the places of the parts
-in order. All parts of one list come from one state of the document.
+in order.
 
 The joined list meets these rules, or the request fails with
 `invalid-message`:
