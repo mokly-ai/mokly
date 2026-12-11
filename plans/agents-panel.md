@@ -8162,6 +8162,12 @@ the proof.
         "First Key", says.
   - [ ] Optional: the first version of `mkc-main-preview-title-key`, as
         `docs/ops/secrets.md`, "Session Title Key", says.
+- [ ] Before the switches pull request, Cal confirms in the Stripe Dashboard
+      in test mode that the invoice finalization grace of subscription
+      invoices is 1 hour, as `docs/ops/deploy.md`, "Billing Activation",
+      says, and records the date there. The overage worker uses the same
+      grace to decide whether a report still reaches the invoice of its
+      period. The Milestone 22 comparison of 2026-12-11 added this step.
 - [ ] Add `branchSandboxes` to the repository variable
       `MKC_MAIN_PREVIEW_APP_CONFIG`: `enabled: true`, the reference of
       `mokly-branch-v2` as `template`, `deploymentId: main-preview-branches`
@@ -9184,7 +9190,7 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
   - [ ] Record the date of the test-mode edits in `docs/ops/deploy.md`,
         "Billing Activation", and the date of the live-mode edits in
         `docs/ops/production.md`, "Billing".
-- [ ] Before this pull request merges, compare `docs/ops/`, `infra/` and
+- [x] Before this pull request merges, compare `docs/ops/`, `infra/` and
       `.github/workflows/` with `origin/main`. Make each setup step outside
       the repository that the merged code needs a TODO of this milestone
       before the merge, such as key rights, App permissions and secret
@@ -9192,7 +9198,18 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
       2026-12-11 by the branch
       `calummoore/agents-panel-m17-live-proof-preparation-9apm`, which Cal
       can reverse: it adds a manual step before the merge, no gate, and it
-      changes no answer of Cal.
+      changes no answer of Cal. Branch:
+      `calummoore/agents-panel-m22-first-pull-request-into-m898`.
+  - Result of 2026-12-11: the branch changes no workflow. With every agent
+    switch off, the merged code needs one setup step outside the repository
+    before the merge: the Stripe key rights of the first TODO, which Cal
+    does. The Foundation run and the Deploy run of the merge commit create
+    the three new secret IDs with their reader grants, the three new alerts,
+    and the gateway and Serve stream routes, with no manual step. The other
+    setup steps apply only when an agent switch goes on: Milestone 17 holds
+    those of `main-preview`, and "Post-merge follow-up" holds those of
+    production. The comparison is in
+    `.context/agents-panel/m22-operations-comparison.md`.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
       The main merge resolutions are recorded in `.context/agents-panel/merge-main.md`.
 - [ ] Commit with Conventional Commits and push the branch.
@@ -9201,12 +9218,20 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
       once, and report.
-- [ ] Delete `plans/follow-ups/agent-session-runtime.md` if it is on
-      `main`, because decision 1 answers it.
-- [ ] Check that every environment keeps each agent switch off:
+- [x] Delete `plans/follow-ups/agent-session-runtime.md` if it is on
+      `main`, because decision 1 answers it. Branch:
+      `calummoore/agents-panel-m22-first-pull-request-into-m898`.
+- [x] Check that every environment keeps each agent switch off:
       `agentLogins`, `sessionTitles` and `moklyCredits` in both stable
       overlays, and no `branchSandboxes` member in either app config
-      variable.
+      variable. Branch:
+      `calummoore/agents-panel-m22-first-pull-request-into-m898`.
+  - Result of 2026-12-11: `values.yaml` sets all four switches to `false`,
+    and both stable overlays set `agentLogins`, `sessionTitles` and
+    `moklyCredits` to `false`. Neither `MKC_MAIN_PREVIEW_APP_CONFIG` nor
+    `MKC_PRODUCTION_APP_CONFIG` has a `branchSandboxes` member. Both enable
+    `github`, `billing` and `builds`. PR previews keep `agentLogins` on, as
+    `infra/helm/mokly-cloud/environments/preview-pr.yaml` sets it.
 - [ ] Open the pull request into `main`. Its description gives the decisions
       and the design calls of this plan with their dates, says that the plan
       stays until the last pull request, and lists the follow-up items that
@@ -9355,6 +9380,28 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   - [ ] Confirm that "Expire user authorization tokens" is enabled.
   - [ ] Accept the new permission on its `mokly-ai` installation.
   - [ ] Record the date in `docs/ops/production.md`.
+- [ ] Before the first turn in production, prepare production as Milestone
+      17 prepares `main-preview`. The Milestone 22 comparison of 2026-12-11
+      found these steps outside the repository:
+  - [ ] The first version of `mkc-production-secret-keys`, as
+        `docs/ops/secrets.md`, "Agent Login Encryption Keys", says.
+  - [ ] Cal makes an Anthropic API key for production only. That key
+        becomes the first version of `mkc-production-anthropic-api-key`, as
+        `docs/ops/mokly-keys.md`, "First Key", says.
+  - [ ] Optional: the first version of `mkc-production-title-key`, as
+        `docs/ops/secrets.md`, "Session Title Key", says.
+  - [ ] Cal confirms in the Stripe Dashboard in live mode that the invoice
+        finalization grace of subscription invoices is 1 hour, as
+        `docs/ops/production.md`, "Billing", says, and records the date
+        there.
+  - [ ] Add `branchSandboxes` to `MKC_PRODUCTION_APP_CONFIG`, with
+        `enabled` set to `true`, a released branch template reference as
+        `template`, and a `deploymentId` apart from the build one of
+        production.
+  - [ ] Open the switches pull request of
+        `infra/helm/mokly-cloud/environments/production.yaml` after the
+        secrets and the variable, because a CSI mount of a secret with no
+        version stops the API pods.
 - [ ] Run a branch in production with Claude, push, and open its pull
       request.
 - [ ] Before production takes its first paying customer while its agent
