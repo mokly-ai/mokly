@@ -849,10 +849,14 @@ drop reports a server panic without a second panic, so the test binary does
 not abort. Otherwise, a server panic fails the test.
 
 `RecordedStripe`, the billing suite's local Stripe double, stops and joins its
-thread through the same support. The GitHub suite runs a second API replica in
-a child process. The child binds its own listener. It writes the address to a
-file in its temporary directory. The parent waits for that address before it
-sends a request. The parent fails when the child exits before it is ready.
+thread through the same support.
+
+The GitHub suite runs a second API replica in a child process. The child binds
+its own listener. It writes the address to a file in its temporary directory.
+The parent waits for that address before it sends a request. The parent fails
+when the child exits before it answers, or when the shared start allowance of
+[`mkc-test-support`](../mkc-test-support/README.md) passes first. Each failure
+keeps the output of the child.
 
 Integration tests read `MKC_TEST_DATABASE_URL`, default
 `postgres://postgres:postgres@localhost/mkc_test`, and need Postgres 16, the

@@ -7,6 +7,7 @@ use std::path::Path;
 use std::process::Command;
 
 use diesel::{Connection, PgConnection};
+use mkc_test_support::server_start::pass_server_start_allowance;
 
 #[test]
 fn catalogue_headers_and_grant_check_follow_the_desktop_flag() {
@@ -22,12 +23,12 @@ fn catalogue_headers_and_grant_check_follow_the_desktop_flag() {
     }
     let script = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../scripts/cloud/smoke_catalogue_origins.py");
-    let output = Command::new("python3")
+    let mut command = Command::new("python3");
+    command
         .arg(script)
         .arg(env!("CARGO_BIN_EXE_mkc-catalogue-server"))
-        .env("MKC_TEST_DATABASE_URL", database)
-        .output()
-        .unwrap();
+        .env("MKC_TEST_DATABASE_URL", database);
+    let output = pass_server_start_allowance(&mut command).output().unwrap();
     let report = format!(
         "{}{}",
         String::from_utf8_lossy(&output.stdout),

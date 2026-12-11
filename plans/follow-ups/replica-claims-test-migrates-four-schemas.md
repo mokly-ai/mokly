@@ -27,6 +27,6 @@
 - **Previous examples:** `plans/follow-ups/cloud-database-tests-migrate-every-scratch-schema.md`, which measured the cost of the migrated fixture of each build test.
 - **Related:**
   - `plans/follow-ups/cloud-database-tests-migrate-every-scratch-schema.md`: the same file, the same cause and the wider fix. Every fixture migrates, one at a time behind the migration lock. Its option B, a migrated template database, also ends this test's four waits.
-  - `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same cause. Each API start of those tests also waits for the migration lock behind every other test's migration.
+  - [CI test timing](../../docs/protocol/ci-test-timing.md#assertion-rule): the same cause. The API smoke tests allow 60 seconds for each server start, and each start also waits for the migration lock `739217004` behind every other test's migration.
 - **Recommendation:** A. It removes three of the four waits of this test with a small change, and the wider fix stays with the user's choice in the other item.
 - **Action:** fix after merge, apply A, because the test and its fixture are outside the scope of the branch that saw the failure.
