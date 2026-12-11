@@ -6303,8 +6303,11 @@ decision 2800 A. Cal can reverse each one.
   tabs stay in the slot inventory, and the plural name says that it is a
   list.
 - 2965: the panel's tab is the host's `id` itself, and the strip's element
-  ids use `host-{encodeURIComponent(id)}`. Reason: one value with no
-  mapping, and no `id` can break an id reference.
+  ids carry the `id` escaped by UTF-16 code unit: ASCII letters, digits,
+  `-`, `_` and `.` stay, and each other code unit becomes `%` and four hex
+  digits. Reason: one value with no mapping, and no `id` can throw or break
+  an id reference. Review finding 2980 replaced the first escape,
+  `encodeURIComponent`, which throws on an unmatched surrogate.
 - 2966: each host tab's body keeps the slot name `hostTab`, which the shell
   keys `hostTab:{id}`. Reason: the set of slot names stays fixed, and the
   hosts' rules and tests that find the slot keep working.
@@ -6322,6 +6325,19 @@ decision 2800 A. Cal can reverse each one.
   `host`. Reason: the package has no `host` value now.
 - 2971: the strip's mask uses `black`, not a hex value. Reason: the palette
   test forbids hex values in shell stylesheets, and a mask reads only alpha.
+- 2972: the escape of call 2965 writes lower-case hex and also escapes `%`.
+  Reason: one rule for every code unit, so two different ids never give one
+  element id.
+- 2973: the phone case of the strip's browser spec ends with its wheel
+  steps. Reason: a strip that was already at its end would let the earlier
+  checks pass with no scroll.
+- 2974: the spec reads each fade width from the positions of the computed
+  mask's fully opaque stops. Reason: the check then does not depend on how a
+  browser writes `calc()`, and it reads the product's and the drawing's
+  masks alike.
+- 2975: the spec's check that the selected tab shows whole keeps its fixed
+  24px fade value. Reason: the exact fade checks already fail when the
+  stylesheet's width is not 24px.
 
 My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
 numbered for Cal from 2930. Cal can reverse each one. Calls 2940 and 2941 come

@@ -134,12 +134,28 @@ export function hostTabSheetHeight(
   return hostTabOf(tab, tabs)?.sheetHeight;
 }
 
+/** The characters that a host tab's element id part keeps as they are. */
+const KEPT_IN_KEY = /[A-Za-z0-9_.-]/;
+
 /**
  * The element id part of a tab of the panel: a shell tab's name, or the
  * host tab's `id` in a form that an element id and an id reference can hold.
+ * The `id` is escaped by UTF-16 code unit: ASCII letters, digits, `-`, `_`
+ * and `.` stay, and each other code unit becomes `%` and four hex digits.
+ * No step reads the text as UTF-8, so every string escapes, also one with
+ * an unmatched surrogate. The result is ASCII with no white space, and two
+ * different `id`s give two different results.
  */
 export function panelTabKey(tab: PanelStripTab): string {
-  return isShellTab(tab) ? tab : `host-${encodeURIComponent(tab)}`;
+  if (isShellTab(tab)) return tab;
+  let key = "host-";
+  for (let index = 0; index < tab.length; index += 1) {
+    const unit = tab.charAt(index);
+    key += KEPT_IN_KEY.test(unit)
+      ? unit
+      : `%${tab.charCodeAt(index).toString(16).padStart(4, "0")}`;
+  }
+  return key;
 }
 
 /** The name of a host tab's slot container in the shell's registry. */

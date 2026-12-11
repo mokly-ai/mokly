@@ -131,15 +131,7 @@ export const panelTabs = defineComponent({
     {
       slug: "host-tabs-overflow",
       title: "Host tabs past the width",
-      props: {
-        tabs: [
-          ...all.tabs,
-          { id: "agent", label: "Agent" },
-          { id: "accessibility", label: "Accessibility" },
-        ],
-        selected: "browse",
-        step: "wide",
-      },
+      props: { tabs: hostTabs, selected: "browse", step: "wide" },
     },
   ],
 });

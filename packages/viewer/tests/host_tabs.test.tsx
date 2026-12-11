@@ -69,6 +69,54 @@ test("two host tabs follow Browse, Inspect and Changes in the host's order, and 
   );
 });
 
+test("two host tabs whose ids differ only in an unmatched UTF-16 code unit each name their own body, and the entry stays open", async (t) => {
+  // Each id holds a lone surrogate, which no UTF-8 text can hold.
+  const high: ViewerHostTab = {
+    id: "agent\uD800",
+    label: "High",
+    icon: <svg />,
+    content: <p>High panel</p>,
+  };
+  const low: ViewerHostTab = {
+    id: "agent\uDC00",
+    label: "Low",
+    icon: <svg />,
+    content: <p>Low panel</p>,
+  };
+  const viewer = await renderHostedViewer(t, {
+    defaultSelection: home,
+    onPanelTabChange: () => undefined,
+    panelTab: low.id,
+    slots: { hostTabs: [high, low] },
+  });
+  // A load failure replaces the whole shell with an alert.
+  assert.deepEqual(
+    within(viewer.container)
+      .queryAllByRole("alert")
+      .map((alert) => alert.textContent),
+    [],
+  );
+  const shown = panel(viewer.container);
+  assert.deepEqual(shown.tabs, ["Browse", "Inspect", "Changes", "High", "Low"]);
+  assert.deepEqual(shown.selected, ["Low"]);
+  const bodies = (["High", "Low"] as const).map((name) => {
+    const control = tab(viewer.container, name);
+    const body = document.getElementById(
+      control.getAttribute("aria-controls") ?? "",
+    );
+    return [
+      name,
+      body?.getAttribute("aria-labelledby") === control.id,
+      body?.hidden,
+      body?.textContent,
+    ];
+  });
+  assert.deepEqual(bodies, [
+    ["High", true, true, "High panel"],
+    ["Low", true, false, "Low panel"],
+  ]);
+});
+
 test("panelTab names each host tab and each tab of the shell", async (t) => {
   const props = (panelTab: ViewerPanelTab): HostProps => ({
     defaultSelection: home,
