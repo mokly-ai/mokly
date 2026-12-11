@@ -6206,7 +6206,7 @@ rule numbered 185. Cal can reverse each one.
   changed binary file does not read as a file with no change. It changes the
   chip's rule of `viewer-chrome-agent.md`, which this branch states.
 - 2825: the app imports the build state's types from `@mokly/model` as
-  types only; call 2836 declares the package.
+  types only; call 2837 declares the package.
 - 2826: the stage reads serve's build state at once, every 10 seconds and
   when the browser tab shows again, one read at a time, while the live
   screens show, as the branch poll does.
