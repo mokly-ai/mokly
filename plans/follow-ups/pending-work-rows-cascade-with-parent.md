@@ -38,5 +38,6 @@
   - `plans/follow-ups/absorbed-warning-logs-inside-a-retried-charge.md` and `plans/follow-ups/monthly-usage-comparison-has-no-runbook.md`, weak links: their options D and C keep a record with no foreign key to the workspace, which follows rule A here.
   - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: a case of this class. Its option D keeps the report rows after the workspace deletion until the period end, which follows the rule of A. Neither item waits for the other.
   - `plans/follow-ups/claims-shorter-than-outside-work.md`: another rule for the shared `databases` skill from the same review, for claims that end during outside work. One pull request to the skills repository can carry both rules.
+  - `plans/follow-ups/scoped-token-results-leave-no-log.md`: a weak link. Its option C keeps settled token rows, which changes the delete of each settled row that this item relies on.
 - **Recommendation:** A. One bullet stops the next table from repeating a High-severity loss that two reviews had to find by hand.
 - **Action:** ask the user, because A changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.

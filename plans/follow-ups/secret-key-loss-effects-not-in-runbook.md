@@ -35,5 +35,6 @@
   - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: the same section. Its leak rule for the key list names the effect of a dropped key, which can link the list of A.
   - `plans/follow-ups/operator-docs-pass-300-lines.md`: it splits `docs/ops/secrets.md`, so A adds text that the split moves.
   - `plans/follow-ups/empty-secret-keys-version-starts-silently.md`: a weak link, the same key list. Its option D edits the rotation steps of the same section. Neither item waits for the other.
+  - `plans/follow-ups/scoped-token-results-leave-no-log.md`: the same `settle` code and the same README paragraph of the revoke loop. Its new INFO lines can join the list of log texts of option A here.
 - **Recommendation:** A. The operator reads one list for one operator error, and the feature docs stop repeating it.
 - **Action:** fix after merge, apply A, because the rewrite reaches the agent logins and the GitHub grants, which the branch that found it did not change.

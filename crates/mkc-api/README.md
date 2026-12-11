@@ -186,8 +186,8 @@ front of the gateway, which keeps every other path under `/gateway`. The
 route finds the running turn by the unpadded base64url SHA-256 digest of the
 bearer token, the digest that the issuer keeps. With no such turn, it answers
 `401 turn_token_invalid`. A turn on Mokly credits whose credits are spent
-also gets `401 turn_token_invalid`, by the same rule as the revocation store,
-before any call to the gateway or to GitHub. A turn whose row names no grant
+gets `403 request_refused`, the answer of the request hooks, before any call
+to the gateway or to GitHub. A turn whose row names no grant
 gets `204`. Without the GitHub settings, the route answers
 `403 login_unavailable`. It then
 applies the repository access rule: a failure retires the turn's kept token

@@ -47,6 +47,8 @@
   - Only two approaches remain, because the double either records the calls or it does not, and B only adds refusal modes to A.
 - **Wider fix:** None. Each new provider call adds its own recorded route, and a check that every call has one would be a new gate, which only the user can add.
 - **Previous examples:** `plans/follow-ups/github-double-cannot-open-a-pull-request.md` records the same gap for the pull request create call of Open pull request.
-- **Related:** `plans/follow-ups/github-double-cannot-open-a-pull-request.md`: the same code, the method check and the route table of the double, for another GitHub call of agent branches. One branch can add both recorded routes. Neither item waits for the other.
+- **Related:**
+  - `plans/follow-ups/github-double-cannot-open-a-pull-request.md`: the same code, the method check and the route table of the double, for another GitHub call of agent branches. One branch can add both recorded routes. Neither item waits for the other.
+  - `plans/follow-ups/scoped-token-results-leave-no-log.md`: a weak link. Its kept-token log line goes in the same caller, `Mint::run`. Neither item waits for the other.
 - **Recommendation:** A. It lets the first test or spec of a turn that pushes run against the double, and B can follow with the refusal modes.
 - **Action:** fix after merge, apply A, because no route of the API starts a turn yet, so nothing sends these calls to the double before the work that starts turns.

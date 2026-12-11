@@ -33,5 +33,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/branch-template-record-omits-npm-tree.md`: the same template release record. A record of the npm tree lets a later lookup find the releases that an npm advisory affects.
+  - `plans/follow-ups/branch-template-check-skips-mokly-mcp.md`: a weak link. It covers the same `MOKLY_VERSION` pin, which a release with `mokly mcp` replaces.
 - **Recommendation:** C. Only a daily lookup finds an advisory while a release stays deployed.
 - **Action:** decide after merge, because C adds a check to the shipped Dependency Audit workflow and changes its contract, which only the user can approve.

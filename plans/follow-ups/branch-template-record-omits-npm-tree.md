@@ -31,5 +31,6 @@
 - **Related:**
   - `plans/follow-ups/branch-template-pins-get-no-daily-advisory-lookup.md`: the same release record. A recorded tree lets its daily lookup also cover the npm packages of each release.
   - `plans/follow-ups/branch-template-pass-not-tied-to-deploy.md`: the same check and assertion. Its option B makes a change of the assertion, such as the tree line of B here, need a new pass record for each deployed reference.
+  - `plans/follow-ups/branch-template-check-skips-mokly-mcp.md`: the same check and assertion. Its option A adds `mokly mcp --help` to the assertion, so one change can carry both.
 - **Recommendation:** B. The check already runs in each candidate, so one more line records the tree with no new operator step.
 - **Action:** fix after merge, apply B, because no release of the template exists yet, so no record lacks the tree today.

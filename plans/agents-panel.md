@@ -94,7 +94,9 @@ Cal answered decision 1100 of Milestone 8 on 2026-12-08. Decision 1500 F of
 Milestone 34 is a design call of 2026-12-08 under rule 185, which Cal can
 reverse. Milestone 33 asked decision 2200 on 2026-12-09, and Cal answered it
 and decision 2290 of the serve build state route on 2026-12-09. Cal answered
-decision 2141 of Milestone 9 on 2026-12-09.
+decision 2141 of Milestone 9 on 2026-12-09. Decisions 3402 and 3403 of the
+preparation of Milestone 17 are design calls of 2026-12-11 under rule 185,
+which Cal can reverse.
 
 ### 1. How the agent runs in every place: G
 
@@ -2761,6 +2763,149 @@ Asked 2026-12-11 by part 4 of Milestone 13, whose call 2837 declares
   `shared-types` skill forbids them.
 - **Recommendation:** A.
 - **Action:** ask the user, because the sentence is a rule on `origin/main`.
+
+### 3402. The proof runs on a template with `mokly mcp`: B, a design call
+
+Decided 2026-12-11 by the plan's orchestrator: **B**, as a design call under
+rule 185, which Cal can reverse. After the code of this plan reaches `main`,
+the first `@mokly/mokly` release with `mokly mcp` gets the branch template
+`mokly-branch-v2`. An operator builds, checks and records v2 as
+`docs/ops/branch-template.md` says, and the proof of Milestone 17 runs on v2.
+Option D splits in two. Its `mokly-cli` unit test, which checks that each MCP
+entry of `connect` names a command of the same binary, is a plain test, and
+this branch adds it. Its check of `mokly mcp --help` in the template
+assertion is stricter release validation. That half stays
+`decide after merge` in
+`plans/follow-ups/branch-template-check-skips-mokly-mcp.md`. Reason: the
+proof waits for `main` anyway, so B adds only one release and one template
+build. Only v2 makes the session typical for the cost measurement of
+decision 17. Not chosen: **A**, the proof on v1, because it proves neither
+the Mokly MCP server nor its cost. **C**, a release of `crates/mokly-mcp`
+through its own pull request into `main` before the rest merges, because it
+adds a second review path for one crate.
+
+Asked 2026-12-11 by the preparation of Milestone 17, a read-only
+investigation of the live proof at `47904a0fa`.
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium.
+- **Source:** Implementation.
+- **Category:** Product bug.
+- **Location:** `infra/e2b/branch/e2b.Dockerfile:9` (`MOKLY_VERSION=0.27.0`)
+  and `crates/mokly-cli/src/connect/runner/mcp.rs:86-90`.
+- **Problem:** The only template release, `mokly-branch-v1`, installs
+  `@mokly/mokly` 0.27.0. Its `mokly connect` tells Claude to start
+  `mokly mcp`, but the tags `v0.27.0` and `v0.28.0` have no `mcp` command. In
+  a v1 sandbox the Mokly MCP server cannot start.
+- **Impact if no action:** The proof cannot show Milestone 33 live, and its
+  cost misses the picture calls of a typical session. Each v1 sandbox gives
+  its agent no Mokly tools.
+- **Options:**
+  - **A.** Run the proof on v1, and record that the MCP server and its cost
+    are not proven. Effort: Small.
+  - **B.** After the merge, build, check and record `mokly-branch-v2` from
+    the first release with `mokly mcp`, and run the proof on it. Effort:
+    Medium.
+  - **C.** Send `crates/mokly-mcp` to `main` in its own pull request,
+    release it, and build v2 before the rest merges. Effort: Large.
+  - **D.** A `mokly-cli` test that each MCP entry of `connect` names a
+    command of the same binary, and `mokly mcp --help` in the template
+    check. Effort: Small.
+  - **E.** The API logs a warning when the `moklyVersion` that a branch
+    sandbox's link sends is below the first release with `mcp`, under a
+    floor constant like the build floor `MIN_MOKLY_VERSION`. It sees a
+    lagging template in every environment, but someone must raise the floor
+    for each new command, and a refusal in place of the warning is a new
+    gate. Effort: Small. The options check of 2026-12-11 added E.
+- **Left out:** A template from a workspace build, because the template
+  takes one exact npm release, and the proof waits for `main` anyway, so B
+  is better on every point. A patch of 0.27.0, because a published npm
+  release cannot change. A run on v1 with a local proof of the MCP server,
+  because the cost of decision 17 needs a typical session in a branch
+  sandbox. An npm prerelease from the primary branch, because only `main`
+  publishes.
+- **Recommendation:** B. The options check of 2026-12-11 kept B.
+- **Action:** ask the user, because the template choice blocks the proof
+  plan, and B needs a release and the E2B team key.
+
+### 3403. `gh` in a turn acts with the turn's token: B, a design call
+
+Decided 2026-12-11 by the plan's orchestrator: **B**, as a design call under
+rule 185, which Cal can reverse. B implements decision 180 and the two
+protocol pages as they are written, so it is a fix, not a change of a
+requirement. The `gh` wrapper lives in `mokly connect`, not in the template,
+so that the Mokly release of 3402 B carries it. `mokly connect` finds the
+real `gh` on its own `PATH`. It writes a private `gh` wrapper and an agent
+environment file that puts the wrapper's folder first on the `PATH` of each
+agent process. In a turn, the wrapper takes the turn's token at each call,
+through the same runner request as
+`mokly connect --runner-helper git-credential token`, and runs the real `gh`
+with `GH_TOKEN`. Outside a turn, it runs `gh` with no token.
+No log and no file keeps the token beyond the call. When `mokly connect`
+cannot write the files, it warns and runs without the wrapper. Reason: B
+keeps decision 180 and the token rules as they are written. Not chosen:
+**A**, change the two pages so that only `git` gets the token in a turn,
+because it changes the text of decision 180. **C**, tell Claude in the base
+instructions to run `gh` with the token, because the base instructions say
+nothing about commits, pushes or pull requests, and Claude can print the
+token. **D**, a wrapper script in the template only, because it keeps the
+token logic in an untested shell script that depends on a hidden argument
+list of the pinned release, and a `mokly connect` run on another host gets
+no wrapper. **E**, B plus a fixed template shim at `/usr/local/bin/gh`,
+because B alone reaches `gh` while Claude's shell keeps the `PATH` of the
+agent process.
+
+The options check of 2026-12-11 recommended D. It read that Claude Code
+builds the `PATH` of its shell from a login shell, where Debian's
+`/etc/profile` sets a fixed `PATH` and drops the wrapper folder. The pinned
+Claude Code 2.1.318 does not: on Linux its shell snapshot writes the `PATH`
+of the Claude process, and the `PATH` of the login shell only on Windows.
+On 2026-12-11 the snapshot of Claude Code 2.1.318 in the preparation
+workspace kept the process `PATH`, though the `~/.bashrc` that it sources
+prepends a folder. So B stands. A later pin of Claude Code needs the same
+check, and the proof checks `command -v gh` in a turn.
+
+Asked 2026-12-11 by the preparation of Milestone 17, a read-only
+investigation of the live proof at `47904a0fa`.
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium.
+- **Source:** Implementation.
+- **Category:** Product bug.
+- **Location:** `docs/protocol/cloud/github-app-requests.md`, "Agent
+  Branches", and `docs/protocol/cloud/agent-sessions-sandbox-tools.md`, "Git
+  And GitHub"; `crates/runner-agents/src/environment.rs:21-26` of
+  agent-runner at the pin; `crates/mokly-cli/src/connect/runner/helpers.rs`.
+- **Problem:** Both pages say that `gh` acts with the turn's token in a
+  turn. The runner gives Git a credential helper, and it removes every `gh`
+  token variable from Claude's environment. `gh` does not read Git's helper,
+  so it has no token in a turn, and every `gh` call fails.
+- **Impact if no action:** Claude cannot open or read a pull request with
+  `gh`. **Open pull request** in the panel still works.
+- **Options:**
+  - **A.** Change the two pages: in a turn only `git` gets the token.
+    Effort: Small.
+  - **B.** A `gh` wrapper first on the sandbox `PATH`, in the template or in
+    `mokly connect`, that runs the real `gh` with the turn's token from the
+    Git credential helper. Effort: Medium.
+  - **C.** Tell Claude in the base instructions to run `gh` with that token.
+    Effort: Small.
+  - **D.** A wrapper script at `/usr/local/bin/gh` in the template, with the
+    real `gh` in a root-owned private folder, as Conductive does. It runs
+    `mokly connect --runner-helper git-credential token` at each call. It
+    needs no Mokly release. Effort: Medium. The options check of 2026-12-11
+    added D.
+  - **E.** B, plus a fixed template shim at `/usr/local/bin/gh` that runs
+    `mokly connect --runner-helper gh` with the real `gh`. It works whatever
+    `PATH` the shell has, but it puts the logic in two places and needs the
+    release of 3402 B. Effort: Small. The options check of 2026-12-11 added E.
+- **Left out:** A `GH_TOKEN` set at turn start, because the API makes the
+  token at the first Git request and can replace it within the turn, and the
+  runner forbids secrets in the agent environment. A `hosts.yml` of `gh` for
+  each turn, because it writes the token to a file and goes stale in the
+  same way.
+- **Recommendation:** B. The options check of 2026-12-11 recommended D, for
+  the reason that the record above refutes for the pinned Claude Code.
+- **Action:** ask the user, because the code and the protocol disagree on a
+  part of decision 180, and B needs a release and a template build.
 
 ### Answers of 2026-12-06 recorded in other places
 
@@ -7670,10 +7815,17 @@ Moved to "Later work" on 2026-12-04 by decision 180: v1 runs Claude only.
 
 Depends on: 13, 20, 32, 33, 34, 45
 
-The live proof also needs the first live cloud build of
-`plans/follow-ups/cloud-builds-never-ran-live.md`. It also closes the
-agent-runner follow-up `live-sidecar-turns-unverified`, because no turn has
-gone through the gateway with a real login yet.
+The live proof needs no other cloud build. Cloud builds ran live on
+`main-preview` and in production on 2026-11-26 and 2026-11-27, as the
+"Environments" record of `docs/ops/build-template.md` says. Commit
+`e92acfcc4` (#598) recorded that proof on `main` and deleted the follow-up
+item `cloud-builds-never-ran-live.md`.
+
+The proof records the Claude half of the agent-runner follow-up
+`live-sidecar-turns-unverified`: a Claude turn through the gateway with a
+real login. That item also asks for a Codex turn and a run of
+`agent-runner measure`, which v1 does not run. So the item stays open after
+the proof.
 
 - [ ] Before the first push, Cal prepares the App registration of the
       deployment that the proof uses:
@@ -7688,8 +7840,27 @@ gone through the gateway with a real login yet.
   `plans/follow-ups/github-app-registrations-unverified.md` holds the same
   task for both registrations.
 
-- [ ] Run a branch on a preview with E2B and Claude: make the branch, see the
-      live screens, push, and open the pull request on a test repository.
+- [x] Give `gh` in a turn the GitHub token of that turn through a `gh`
+      wrapper of `mokly connect`, as decision 3403 B says, with tests that
+      fail without the wrapper. Branch:
+      `calummoore/agents-panel-m17-live-proof-preparation-9apm`.
+- [x] Add a `mokly-cli` unit test that each MCP entry of `connect` names a
+      command of the same binary, the plain-test half of option D of
+      decision 3402. Branch:
+      `calummoore/agents-panel-m17-live-proof-preparation-9apm`.
+- [ ] After the code of this plan reaches `main`, release `@mokly/mokly` with
+      `mokly mcp` and the `gh` wrapper, as decisions 3402 B and 3403 B say.
+      Check that the `Cargo.lock` of the release names the agent-runner pin
+      of the root `Cargo.toml`.
+- [ ] Build, check and record `mokly-branch-v2` from that release, as
+      `docs/ops/branch-template.md` says. Pin it in
+      `infra/e2b/branch/e2b.Dockerfile` and `infra/e2b/branch/e2b.toml`. Run
+      the proof below on v2, and check `gh auth status` in a turn.
+- [ ] Run a branch on `main-preview` with E2B and Claude: make the branch,
+      see the live screens, push, and open the pull request on a test
+      repository. Only `main-preview` can run the proof, because the chart
+      and the release values refuse branch sandboxes, Mokly credits and the
+      GitHub App in PR previews.
 - [ ] Prove that a turn on Mokly credits charges the pool, and that a turn on
       an own login does not.
 - [ ] Measure the cost of a typical session for decision 17, and save the
@@ -7706,6 +7877,9 @@ gone through the gateway with a real login yet.
       of item 474, an installation token for each turn, reverses part of
       decision 180. Cal's answer 1790 D of 2026-12-09 moved this check here
       from Milestone 45.
+
+The investigation report and the runbook of the proof are in
+`.context/agents-panel/m17/`.
 
 ## Milestone 18: Usage sink in the agent-runner repository
 
