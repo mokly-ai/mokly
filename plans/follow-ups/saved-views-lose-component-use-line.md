@@ -32,7 +32,7 @@
 - **Wider fix:** B, because its test of a real built family file catches any field that the format drops and a reader still needs.
 - **Previous examples:** `plans/follow-ups/component-variants-copy-family-controls.md`, the same entry detail 5 work dropping a field that a reader needed.
 - **Related:**
-  - The element data change (plan `plans/element-data-from-the-page.md`, decision 3, chosen by Cal on 2026-12-11) drops the own source line of HTML-written elements. So after it merges, every element inside a component depends on this use line, not only React elements.
+  - The element data change (its decision 3, chosen by Cal on 2026-12-11; plan permalink: https://github.com/mokly-ai/mokly/blob/a70739d7a/plans/element-data-from-the-page.md) drops the own source line of HTML-written elements. So after it merges, every element inside a component depends on this use line, not only React elements.
   - `plans/follow-ups/component-variants-copy-family-controls.md`: the same cause, a field that entry detail 5 dropped.
   - `plans/follow-ups/usage-record-format-versions.md`: a released strict reader refuses B's new field under the same format number.
   - `plans/follow-ups/published-source-paths-have-no-validated-type.md`: B and D add new writers of published source paths.
