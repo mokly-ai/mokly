@@ -1,8 +1,10 @@
 # Agents panel
 
 Status: Active. On branch `calummoore/adding-agents-panel-plan-brrd`, no pull
-request yet. The pull request that completes the work deletes this plan, as
-the `plans` skill says. Cal approved the plan on 2026-12-02 ("impl the
+request yet. The work ends with two pull requests into `main` (decision
+3400 A). The first, Milestone 22, merges the code with every agent switch off
+and keeps this plan. The last, Milestone 67, comes after the live proof of
+Milestone 17 and deletes this plan, as the `plans` skill says. Cal approved the plan on 2026-12-02 ("impl the
 plan"), and set the v1 direction on 2026-12-04 (decision 180). Milestone 30
 rewrote the summary, the design and the milestones for that direction on
 2026-12-04. The sandbox milestones wait for the separate plan `mokly-connect`
@@ -96,7 +98,11 @@ reverse. Milestone 33 asked decision 2200 on 2026-12-09, and Cal answered it
 and decision 2290 of the serve build state route on 2026-12-09. Cal answered
 decision 2141 of Milestone 9 on 2026-12-09. Decisions 3402 and 3403 of the
 preparation of Milestone 17 are design calls of 2026-12-11 under rule 185,
-which Cal can reverse.
+which Cal can reverse. Cal answered decisions 3400 and 3401 of the
+preparation of Milestone 17, and decision 3404 of the plan's orchestrator, on
+2026-12-11. The review findings 3404 to 3411 of the branch
+`calummoore/agents-panel-m17-live-proof-preparation-9apm` are numbered apart
+from the decisions of this plan, so decision 3404 is not review finding 3404.
 
 ### 1. How the agent runs in every place: G
 
@@ -2906,6 +2912,202 @@ investigation of the live proof at `47904a0fa`.
   the reason that the record above refutes for the pinned Claude Code.
 - **Action:** ask the user, because the code and the protocol disagree on a
   part of decision 180, and B needs a release and a template build.
+
+### 3400. The proof needs `main`, but the plan runs it first: A
+
+Decided 2026-12-11, Cal: **A**. The work now ends with two pull requests into
+`main`. Milestone 22, the first pull request, merges the code into `main`
+with every agent switch off in every environment, and the plan stays.
+Milestone 17, the live proof, then runs on `main-preview`, and Milestone 67,
+the last pull request, deletes the plan. Review finding 3405 of the branch
+`calummoore/agents-panel-m17-live-proof-preparation-9apm` repeated this item.
+It added one cost of A: a merge into `main` before Milestone 66 would ship the
+interim `hostTab` prop of `@mokly/viewer`
+(`packages/viewer/src/host/types.ts:126`), against decision 2800. So the first
+pull request waits for Milestone 66. Reason: the proof can still change the
+design through option E of item 474, so the plan stays the home of its
+decisions until the proof ends. Not chosen: **B**, Milestone 17 as a
+post-merge follow-up and one pull request that deletes the plan, because a
+design change that the proof forces then needs a restored plan.
+
+Asked 2026-12-11 by the preparation of Milestone 17, a read-only
+investigation of the live proof at `47904a0fa`.
+
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Implementation.
+- **Category:** Process.
+- **Location:** this plan, "Milestone 17: Live proof" and the old "Milestone
+  22: Verification, commit, review, and pull request"; every job of
+  `.github/workflows/deploy.yml`; `.github/workflows/preview.yml:6-8` and
+  `:466-470`; `infra/helm/mokly-cloud/templates/_branch_sandboxes.tpl:3`;
+  `packages/viewer/src/host/types.ts:126`.
+- **Problem:** Only `main-preview` can run the proof, and only `main` deploys
+  it. So Milestone 17 cannot run before Milestone 22, which opened the one
+  pull request and deleted the plan. The release with `mokly mcp` and the
+  `gh` wrapper, and the template `mokly-branch-v2`, also wait for `main`.
+- **Impact if no action:** The plan cannot complete, because Milestone 22
+  waits for a milestone that cannot run first.
+- **Options:**
+  - **A.** Two pull requests. After Milestone 66, merge the code into `main`
+    with every agent switch off, and keep the plan. Run Milestone 17 on
+    `main-preview`, and let the last pull request delete the plan. Effort:
+    Medium.
+  - **B.** Move Milestone 17 to "Post-merge follow-up (non-blocking)". The
+    one pull request deletes the plan, and the proof becomes follow-up items.
+    Effort: Small.
+  - **C.** As A, but open the first pull request before Milestone 66.
+    Milestone 66 then reaches `main` in its own pull request, as a breaking
+    change of the 0.x viewer. Cost: the release that the proof needs
+    publishes `ViewerSlots.hostTab` (`packages/viewer/src/host/types.ts:126`),
+    and the next release replaces it. Release Please gives `@mokly/viewer`
+    the version of `@mokly/mokly`, so that release cannot leave the viewer
+    out. A merge of Milestone 66 while a proof turn runs also restarts the
+    API pods. Effort: Small.
+  - **D.** The first pull request deletes this plan, as B does, and adds a
+    short plan for the proof. The short plan holds Milestone 17, the facts of
+    its runbook and the decisions that the proof can still change. Its last
+    pull request deletes it. Cost: two plan files for one change. A design
+    change that the proof forces, such as option E of item 474, changes part
+    of decision 180, whose record then lives only behind a permalink.
+    Effort: Small.
+
+  The options check of 2026-12-11 added C and D.
+
+- **Left out:** A Deploy of `main-preview` from the primary branch, because
+  only `main` deploys the stable environments and it runs unreviewed code
+  with their credentials. A new environment, because it still deploys only
+  from `main`. A PR preview, and no change, because both fail the goal.
+- **Recommendation:** A. The options check of 2026-12-11 kept A.
+- **Action:** ask the user, because Milestone 22 waits for the answer, and A
+  and B trade an early full review and a dark production release against
+  closing the plan before any live turn.
+
+### 3401. The Stripe keys lack the meter rights of the new code: A
+
+Decided 2026-12-11, Cal: **A**. The first TODO of Milestone 22 asks Cal to
+edit the four restricted Stripe keys before the first pull request into
+`main` merges: Billing Meters write on both catalogue keys, and Billing
+Meters read and Billing Meter Events write on both API keys. An edit keeps
+each key value, so Secret Manager does not change. Reason: one Dashboard
+visit keeps the first Deploy run after the merge green. Not chosen: **B**,
+a sync that skips the overage objects with a warning when Stripe refuses the
+meter call, because it changes a deploy step and keeps overage off until the
+keys change. It does not hide a wrong key: without the overage price, each API
+start logs `billing overage verification failed` with `field_mismatch`, and
+the alert of `infra/terraform/environment/alerts.tf:87-111` fires. **C**,
+no change and a rerun after the first failed run, because every push to
+`main` stops at that job until then.
+
+Asked 2026-12-11 by the preparation of Milestone 17, a read-only
+investigation of the live proof at `47904a0fa`.
+
+- **Severity:** High. **Effort:** Small.
+- **Source:** Implementation.
+- **Category:** Process.
+- **Location:**
+  `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/overage.rs:43-54`;
+  `.github/workflows/deploy.yml:456-543`;
+  `docs/protocol/cloud/billing-catalogue-operations.md:124-133`;
+  `docs/ops/billing-smoke.md:63-93`.
+- **Problem:** The merged catalogue sync lists the meter on every run, so its
+  key needs Billing Meters write. On `main` the catalogue keys hold Products
+  write and Prices write only. No TODO asked for the key change before the
+  merge, and no record said that it happened.
+- **Impact if no action:** The first Deploy run of the merged code fails at
+  "Reconcile main-preview Stripe catalogue" with `permission-denied` on
+  `list-meters`. `main-preview` keeps its old release, and production waits.
+  API keys without the rights start the API with no overage.
+- **Options:**
+  - **A.** Before the merge, edit the four restricted keys in both Stripe
+    modes, with a TODO before the merge. Effort: Small.
+  - **B.** Make the sync skip the overage objects with a warning when Stripe
+    refuses the meter call. Effort: Medium.
+  - **C.** No change. An operator edits the keys and reruns the failed jobs
+    after the first run fails. Effort: Small.
+  - **D.** Add a TODO to Milestone 22, before the merge. It compares
+    `docs/ops/`, `infra/` and `.github/workflows/` with `origin/main`, and it
+    makes each setup step outside the repository that the merged code needs
+    a TODO before the merge, such as key rights, App permissions and secret
+    versions. The same rule in a shared skill for later plans waits for Cal's
+    standing rule of 2026-12-08 on the shared skills. Cost: one read of the
+    operations diff before each merge into `main`. Effort: Small.
+
+  The options check of 2026-12-11 added D.
+
+- **Left out:** None.
+- **Wider fix:** D.
+- **Recommendation:** A, with D as its wider fix. The options check of
+  2026-12-11 kept A and added D.
+- **Action:** ask the user, because the change needs Stripe Dashboard access
+  that only Cal has, and it must happen before the merge into `main`.
+
+### 3404. The billing parts go live with the first merge: A
+
+Decided 2026-12-11, Cal: **A**. The billing parts of the agents work ship
+live with Milestone 22, the first merge into `main`, while `agentLogins`,
+`moklyCredits` and `branchSandboxes` stay off. Reason: the project is not in
+production. Not chosen: **B**, hide the pool and add no overage line while the
+agents are off. **C**, switch the agents on with the merge.
+
+Asked 2026-12-11 by the plan's orchestrator.
+
+- **Severity:** Medium, the grade of the working agent of this branch,
+  because the question gave none. Production then shows a pool and bills an
+  overage line for agents that cannot run there, which is a visible defect
+  with no harm while production has no paying customer. **Effort:** Small.
+- **Source:** Design.
+- **Category:** Product bug.
+- **Location:** `packages/app/src/settings/panes/billing-pane.tsx:252-276`,
+  `crates/mkc-api/src/billing/read.rs:60`,
+  `crates/mkc-api/src/billing/checkout.rs:192` and
+  `crates/mkc-billing/src/seats/overage_item.rs`.
+- **Problem:** The billing parts of the agents work go live with the first
+  merge into `main`, while `agentLogins`, `moklyCredits` and
+  `branchSandboxes` stay off. The Billing pane shows the agent pool on Free
+  and Team, and the overage limit on Team only
+  (`packages/app/src/settings/panes/billing-pool.tsx:55`). The options check
+  of 2026-12-11 corrected the question, which said that Free also shows the
+  overage limit. The Deploy run creates the overage meter and price in live
+  Stripe. Team Checkout and the billing worker add the metered overage line,
+  which stays at zero while no agent runs.
+- **Impact if no action:** The billing parts ship live as built, as option A
+  says.
+- **Options:**
+  - **A.** Merge as built. The project is not in production. Effort: Small.
+  - **B.** Hide the pool and add no overage line while the agents are off.
+    Effort: Medium.
+  - **C.** Switch the agents on with the merge. Effort: Large. As written, C
+    cannot happen in the merge: the Foundation run of the merged commit
+    creates the agent secrets, and a mounted secret with no version stops the
+    API pods (`infra/helm/mokly-cloud/templates/bootstrap.yaml:70-81`). So C
+    is A followed by the switches pull request.
+  - **D.** Hide the pool in the Billing pane while the configuration answer
+    says `branchSandboxes: false`, as the app already hides the Agent tab
+    (`packages/app/src/viewer/agent-access.ts:62-70`). Keep the API, Checkout
+    and the seat worker as built. Cost: a change of the pane rule in
+    `docs/protocol/cloud/billing.md`, a pane test, and a Billing mockup state
+    without the pool. Checkout and invoices still show the overage line at
+    zero. Effort: Medium.
+  - **E.** Let Checkout and the seat worker add the overage line only where
+    branch sandboxes are on, and keep the pane as built. The seat worker
+    already adds a missing line to each live subscription, so the line
+    follows when the agents go on. Cost: one API condition, two Rust tests,
+    and lines in `docs/protocol/cloud/billing-subscriptions.md`,
+    `docs/protocol/cloud/billing-workers.md` and `docs/ops/billing-smoke.md`.
+    The pane still shows a pool that no agent can use.
+    Effort: Medium.
+
+  The options check of 2026-12-11 added D and E.
+
+- **Left out:** None.
+- **Wider fix:** None, because A ships the billing parts on purpose. If B, D
+  or E comes back, it reads the `branchSandboxes` flag of the configuration
+  answer, so that every agent surface follows one switch.
+- **Recommendation:** The question gave none. The options check of 2026-12-11
+  recommends A: while production has no paying customer, B, D and E protect
+  no one.
+- **Action:** ask the user, because it decides what live billing shows, which
+  Cal answered with A.
 
 ### Answers of 2026-12-06 recorded in other places
 
@@ -7813,7 +8015,7 @@ Moved to "Later work" on 2026-12-04 by decision 180: v1 runs Claude only.
 
 ## Milestone 17: Live proof
 
-Depends on: 13, 20, 32, 33, 34, 45
+Depends on: 22
 
 The live proof needs no other cloud build. Cloud builds ran live on
 `main-preview` and in production on 2026-11-26 and 2026-11-27, as the
@@ -7848,14 +8050,49 @@ the proof.
       command of the same binary, the plain-test half of option D of
       decision 3402. Branch:
       `calummoore/agents-panel-m17-live-proof-preparation-9apm`.
-- [ ] After the code of this plan reaches `main`, release `@mokly/mokly` with
-      `mokly mcp` and the `gh` wrapper, as decisions 3402 B and 3403 B say.
-      Check that the `Cargo.lock` of the release names the agent-runner pin
-      of the root `Cargo.toml`.
+- [ ] After Milestone 22 merges, release `@mokly/mokly` with `mokly mcp`
+      and the `gh` wrapper, as decisions 3402 B and 3403 B say. Check that
+      the `Cargo.lock` of the release names the agent-runner pin of the root
+      `Cargo.toml`.
 - [ ] Build, check and record `mokly-branch-v2` from that release, as
       `docs/ops/branch-template.md` says. Pin it in
-      `infra/e2b/branch/e2b.Dockerfile` and `infra/e2b/branch/e2b.toml`. Run
-      the proof below on v2. Check `gh` in a turn. It passes when:
+      `infra/e2b/branch/e2b.Dockerfile` and `infra/e2b/branch/e2b.toml`.
+- [ ] Add the secrets of `main-preview`:
+  - [ ] The first version of `mkc-main-preview-secret-keys`, as
+        `docs/ops/secrets.md`, "Agent Login Encryption Keys", says.
+  - [ ] Cal makes an Anthropic workspace and one API key in it for
+        `main-preview` only.
+  - [ ] That key becomes the first version of
+        `mkc-main-preview-anthropic-api-key`, as `docs/ops/mokly-keys.md`,
+        "First Key", says.
+  - [ ] Optional: the first version of `mkc-main-preview-title-key`, as
+        `docs/ops/secrets.md`, "Session Title Key", says.
+- [ ] Add `branchSandboxes` to the repository variable
+      `MKC_MAIN_PREVIEW_APP_CONFIG`: `enabled: true`, the reference of
+      `mokly-branch-v2` as `template`, `deploymentId: main-preview-branches`
+      and `perProcess: 4`. The deployment ID must differ from
+      `main-preview-builds`. Do it only after Milestone 22 merges, because
+      the renderer of the old `main` refuses an unknown member.
+- [ ] Open the switches pull request into `main`. It sets
+      `agentLogins.enabled: true` and `moklyCredits.enabled: true`, and
+      `sessionTitles.enabled: true` when the title key exists, in
+      `infra/helm/mokly-cloud/environments/main-preview.yaml` only.
+      Production keeps every switch off. Merge it after the secrets and the
+      variable above, because a CSI mount of a secret with no version stops
+      the API pods. Its Deploy run passes when:
+  - [ ] The plan job renders `branchSandboxes.enabled: true` with the
+        reference of `mokly-branch-v2`.
+  - [ ] `GET /v1/configuration` on `https://br-main.preview.api.mokly.ai`
+        answers `agentLogins: true` and `branchSandboxes: true`.
+  - [ ] No start log of a new API pod has
+        `Mokly credits are off: MKC_ANTHROPIC_API_KEY is not set` or
+        `mokly key refused`.
+- [ ] Run a branch on `main-preview` with E2B and Claude: make the branch,
+      see the live screens, push, and open the pull request on a test
+      repository. Only `main-preview` can run the proof, because the chart
+      and the release values refuse branch sandboxes, Mokly credits and the
+      GitHub App in PR previews. Check `gh` in a turn. It passes
+      when:
   - `command -v gh` prints the `gh` wrapper in the `bin` folder of the run
     folder of `mokly connect`.
   - `gh auth status` names the proof member, with the source `GH_TOKEN`.
@@ -7868,11 +8105,6 @@ the proof.
   gives `gh` a fixed value that is not a credential in place of each GitHub
   token, so no saved login is the credential of the call.
 
-- [ ] Run a branch on `main-preview` with E2B and Claude: make the branch,
-      see the live screens, push, and open the pull request on a test
-      repository. Only `main-preview` can run the proof, because the chart
-      and the release values refuse branch sandboxes, Mokly credits and the
-      GitHub App in PR previews.
 - [ ] Prove that a turn on Mokly credits charges the pool, and that a turn on
       an own login does not.
 - [ ] Measure the cost of a typical session for decision 17, and save the
@@ -8823,10 +9055,48 @@ Milestone 12 have.
 The briefs, the reports, the failure proofs and the repeat runs are in
 `.context/m50/`.
 
-## Milestone 22: Verification, commit, review, and pull request
+## Milestone 22: First pull request into `main`
 
-Depends on: every other milestone
+Depends on: every other milestone except 17
 
+Decision 3400 A: this pull request merges the code into `main` as a dark
+release, and the plan stays in `main`. The dark release means that the three
+agent switches `agentLogins`, `moklyCredits` and `branchSandboxes` stay off
+in every environment, and `sessionTitles` stays off too. Billing stays on:
+the billing parts of the agents work ship live, as decision 3404 A says. The
+Billing pane shows the agent pool and the overage limit, the Deploy run
+creates the overage meter and price in live Stripe, and Team Checkout and the
+billing worker add the metered overage line, which stays at zero while no
+agent runs. `agentLogins`, `sessionTitles` and `moklyCredits` are `false` in
+`infra/helm/mokly-cloud/values.yaml` and in the stable overlays
+`infra/helm/mokly-cloud/environments/main-preview.yaml` and
+`infra/helm/mokly-cloud/environments/production.yaml`. `branchSandboxes` is
+`false` in `values.yaml`, and only the repository variables
+`MKC_MAIN_PREVIEW_APP_CONFIG` and `MKC_PRODUCTION_APP_CONFIG` can turn it on.
+Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
+
+- [ ] Before this pull request merges, Cal adds the meter rights to the four
+      restricted Stripe keys, as decision 3401 A says. An edit keeps each key
+      value, so Secret Manager does not change:
+  - [ ] Test mode, the key in `mkc-main-preview-stripe-catalogue-key`: add
+        Billing Meters write.
+  - [ ] Live mode, the key in `mkc-production-stripe-catalogue-key`: add
+        Billing Meters write.
+  - [ ] Test mode, the key in `mkc-main-preview-stripe-secret-key`, and live
+        mode, the key in `mkc-production-stripe-secret-key`: add Billing
+        Meters read and Billing Meter Events write.
+  - [ ] Record the date of the test-mode edits in `docs/ops/deploy.md`,
+        "Billing Activation", and the date of the live-mode edits in
+        `docs/ops/production.md`, "Billing".
+- [ ] Before this pull request merges, compare `docs/ops/`, `infra/` and
+      `.github/workflows/` with `origin/main`. Make each setup step outside
+      the repository that the merged code needs a TODO of this milestone
+      before the merge, such as key rights, App permissions and secret
+      versions, as the wider fix D of decision 3401 says. Design call of
+      2026-12-11 by the branch
+      `calummoore/agents-panel-m17-live-proof-preparation-9apm`, which Cal
+      can reverse: it adds a manual step before the merge, no gate, and it
+      changes no answer of Cal.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
       The main merge resolutions are recorded in `.context/agents-panel/merge-main.md`.
 - [ ] Commit with Conventional Commits and push the branch.
@@ -8837,12 +9107,45 @@ Depends on: every other milestone
       once, and report.
 - [ ] Delete `plans/follow-ups/agent-session-runtime.md` if it is on
       `main`, because decision 1 answers it.
+- [ ] Check that every environment keeps each agent switch off:
+      `agentLogins`, `sessionTitles` and `moklyCredits` in both stable
+      overlays, and no `branchSandboxes` member in either app config
+      variable.
+- [ ] Open the pull request into `main`. Its description gives the decisions
+      and the design calls of this plan with their dates, says that the plan
+      stays until the last pull request, and lists the follow-up items that
+      the change adds.
+- [ ] After the merge, watch the Foundation run and the Deploy run of `main`:
+  - [ ] The Foundation run creates `mkc-{environment}-secret-keys`,
+        `mkc-{environment}-title-key` and
+        `mkc-{environment}-anthropic-api-key` for both stable environments,
+        with the reader grant of each API account.
+  - [ ] "Reconcile main-preview Stripe catalogue" passes and reports the
+        meter and the overage price `created` or `validated`, with the
+        test catalogue key of decision 3401 A.
+  - [ ] "Reconcile production Stripe catalogue" passes and creates or
+        validates the meter and the overage price in live Stripe, with the
+        live catalogue key of decision 3401 A.
+  - [ ] "Deploy main-preview workloads" passes, with `PASS connect-exchange`
+        and `PASS connect-link-upgrade`.
+  - [ ] The API log of `main-preview` has `billing overage verified`.
+  - [ ] The API log of production has `billing overage verified` too, after
+        "Deploy production workloads" in the same Deploy run.
+  - [ ] `GET /v1/configuration` answers `agentLogins: false` and
+        `branchSandboxes: false` on `https://br-main.preview.api.mokly.ai`
+        and on `https://api.mokly.ai`.
+
+## Milestone 67: Last pull request
+
+Depends on: 17
+
 - [ ] Record each item of "Later work" as a follow-up item.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
-- [ ] Open the pull request. Its description gives the decisions and the
-      design calls of this plan with their dates, a permalink to this plan,
-      and the follow-up items that the change adds.
+- [ ] Open the pull request into `main`. Its description gives the decisions
+      and the design calls of this plan with their dates, a permalink to this
+      plan at the commit before the deletion, and the follow-up items that it
+      adds.
 
 ## Later work
 
@@ -8958,3 +9261,7 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   - [ ] Record the date in `docs/ops/production.md`.
 - [ ] Run a branch in production with Claude, push, and open its pull
       request.
+- [ ] Before production takes its first paying customer while its agent
+      switches are off, bring decision 3404 back to Cal. Its reason, that
+      the project is not in production, then ends, and options B, D and E of
+      decision 3404 hide the agent billing while the agents are off.
