@@ -1,6 +1,6 @@
 # Render Store
 
-Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. A head read can still take a document that the base stored under an equal key. The [Serve one-way sharing item](../../plans/follow-ups/serve-head-reads-base-renders.md) keeps the stored documents of the base apart from those of the head. An entry still holds the element map of each document, under entry format version 2, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes the map and takes format version 3.
+Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. A head read can still take a document that the base stored under an equal key. The [Serve one-way sharing item](../../plans/follow-ups/serve-head-reads-base-renders.md) keeps the stored documents of the base apart from those of the head.
 
 The render store keeps the complete documents that `mokly serve` renders, so
 that a later Serve process reuses them instead of rendering them again. It is

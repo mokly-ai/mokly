@@ -1,6 +1,6 @@
 # Build View Pass
 
-Status: A build without Changes does not run the view pass yet. It still renders every head view into a head capture before it writes, and so does a build whose base preparation makes Changes unavailable. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves both into the view pass with no base side. The build still writes the element map of each view in the window, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) stops it.
+Status: A build without Changes does not run the view pass yet. It still renders every head view into a head capture before it writes, and so does a build whose base preparation makes Changes unavailable. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves both into the view pass with no base side.
 
 This page defines the view pass of `mokly build` and `mokly publish`. Several
 views are in the view pass at once, each at its own step. A build with Changes

@@ -76,7 +76,6 @@ fn encoded_views_keep_absent_source_exports_and_optional_annotations() {
 #[test]
 fn encoded_resources_without_documents_restore_exact_bytes() {
     let input = Artifact {
-        elements: None,
         bytes: b"resource\0\xffbytes".to_vec(),
         content_type: "application/octet-stream".into(),
         document: None,

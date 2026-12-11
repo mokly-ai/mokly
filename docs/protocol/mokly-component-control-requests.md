@@ -1,6 +1,6 @@
 # Component Control Requests
 
-Status: Serve without `--host-origin` still keeps the element map bytes of a document after it leaves the map out of the bundle and the budget, until [the preview store item](../../plans/follow-ups/preview-store-keeps-uncharged-bytes.md) frees them. A preview bundle still holds the element map of its document and leaves the map out when the map passes the budget, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes the map.
+Status: Serve without `--host-origin` still keeps the composed tree of a preview document outside the budget, until [the preview store item](../../plans/follow-ups/preview-store-keeps-uncharged-bytes.md) frees it.
 
 This continues the
 [component controls contract](./mokly-component-controls.md#rendering-boundary).

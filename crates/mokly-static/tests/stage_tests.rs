@@ -109,7 +109,6 @@ fn failed_view_pass_abandons_spilled_base_usage_with_the_stage() {
     ));
     let artifact = Artifact {
         bytes: b"<p>Before</p>".to_vec(),
-        elements: None,
         content_type: "text/html".into(),
         fragment: None,
         document: Some(Composed {

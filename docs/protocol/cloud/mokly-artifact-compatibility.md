@@ -1,6 +1,6 @@
 # Mokly Artifact Compatibility
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. Publications still hold an element map of each current screen and component view, and the workspace still holds the crate `mokly-element-match`, until [Milestone 5 of the element data plan](../../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes both.
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check.
 
 The cloud uses the public artifacts and documented exports of the workspace
 packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui`, together. The

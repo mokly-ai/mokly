@@ -261,8 +261,6 @@ fn html_only_changes_need_neither_node_nor_an_extraction_cache() {
     assert!(output.stderr.is_empty());
 }
 
-#[path = "changes_support/part_element_maps_tests.rs"]
-mod part_element_maps_tests;
 #[path = "changes_support/part_shapes.rs"]
 mod part_shapes;
 

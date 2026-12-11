@@ -24,7 +24,6 @@ fn buffer(documents: &[(&str, &[u8])]) -> SegmentBuffer {
     let mut buffer = SegmentBuffer::new(1024 * 1024).unwrap();
     for (name, bytes) in documents {
         let artifact = Artifact {
-            elements: None,
             bytes: bytes.to_vec(),
             content_type: "text/html".into(),
             fragment: None,

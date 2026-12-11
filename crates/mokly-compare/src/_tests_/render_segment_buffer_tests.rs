@@ -14,7 +14,6 @@ use crate::render_segment_buffer::{Append, SegmentBuffer};
 
 fn document(bytes: &[u8]) -> EncodedView {
     EncodedView::encode(&Artifact {
-        elements: None,
         bytes: bytes.to_vec(),
         content_type: "text/html".into(),
         fragment: None,

@@ -1,7 +1,5 @@
 # Static Build Public Files And Package Boundary
 
-Status: `build` still writes element maps under `mokly-viewer/elements/**` into the ownership and upload inventories, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) stops it.
-
 Continuation of [Static Build](./mokly-export.md).
 
 ## Output Inventory

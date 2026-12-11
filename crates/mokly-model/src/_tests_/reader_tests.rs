@@ -1,6 +1,5 @@
 //! Version gates must run before any current-format payload decoding.
 
-use crate::element_map;
 use crate::readers::{ReadError, deployment, detail, detail_lenient, index, index_lenient, live};
 use crate::versions;
 
@@ -14,7 +13,6 @@ fn all_versioned_boundaries_reject_versions_before_payloads() {
         Detail,
         DetailLenient,
         Live,
-        ElementMap,
     }
 
     impl Reader {
@@ -26,10 +24,6 @@ fn all_versioned_boundaries_reject_versions_before_payloads() {
                 Self::Detail => detail(text).map(|_| ()),
                 Self::DetailLenient => detail_lenient(text).map(|_| ()),
                 Self::Live => live(text).map(|_| ()),
-                Self::ElementMap => {
-                    element_map::read(text.as_bytes(), &mut element_map::LookupBudget::new())
-                        .map(|_| ())
-                }
             }
         }
     }
@@ -52,7 +46,6 @@ fn all_versioned_boundaries_reject_versions_before_payloads() {
             Reader::DetailLenient,
         ),
         ("live descriptor", versions::LIVE_DESCRIPTOR, Reader::Live),
-        ("element map", versions::ELEMENT_MAP, Reader::ElementMap),
     ];
     for (boundary, expected, reader) in readers {
         for version in (0..expected).chain([expected + 1, 999]) {
@@ -69,33 +62,20 @@ fn all_versioned_boundaries_reject_versions_before_payloads() {
                 "{reader:?} with {text}: {error:?}"
             );
         }
-        for (text, passes_version_gate) in [
-            ("{}".to_owned(), false),
-            (format!(r#"{{"schemaVersion":"{expected}"}}"#), false),
-            (
-                format!(r#"{{"schemaVersion":{expected}.0}}"#),
-                matches!(reader, Reader::ElementMap),
-            ),
+        for text in [
+            "{}".to_owned(),
+            format!(r#"{{"schemaVersion":"{expected}"}}"#),
+            format!(r#"{{"schemaVersion":{expected}.0}}"#),
         ] {
             let error = reader.read(&text);
-            let expected_error = match (&error, passes_version_gate) {
-                (
-                    Err(ReadError::Invalid {
-                        boundary: actual, ..
-                    }),
-                    true,
-                ) => *actual == boundary,
-                (
-                    Err(ReadError::Version {
-                        boundary: actual,
-                        expected: found,
-                        received: None,
-                    }),
-                    false,
-                ) => *actual == boundary && *found == expected,
-                _ => false,
-            };
-            assert!(expected_error, "{reader:?} with {text}: {error:?}");
+            assert!(
+                matches!(
+                    error,
+                    Err(ReadError::Version { boundary: actual, expected: found, received: None })
+                        if actual == boundary && found == expected
+                ),
+                "{reader:?} with {text}: {error:?}"
+            );
         }
     }
 }

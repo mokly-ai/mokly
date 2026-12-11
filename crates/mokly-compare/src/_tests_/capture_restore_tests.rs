@@ -19,7 +19,6 @@ use super::{CapturedGeneration, CapturedView};
 #[test]
 fn a_failed_capture_restore_reads_its_side_source_instead_of_returning_an_error() {
     let source = Arc::new(Artifact {
-        elements: None,
         bytes: b"base source bytes".to_vec(),
         content_type: "text/html".into(),
         fragment: None,
@@ -60,7 +59,6 @@ fn a_failed_capture_restore_reads_its_side_source_instead_of_returning_an_error(
 #[test]
 fn retained_restore_failure_defers_one_source_document_and_keeps_the_captured_closure() {
     let source = Arc::new(Artifact {
-        elements: None,
         bytes: b"source document".to_vec(),
         content_type: "text/html".into(),
         fragment: None,

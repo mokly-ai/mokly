@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, Weak};
 
-use axum::body::Bytes;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::data::Props;
@@ -32,8 +31,6 @@ pub struct PreviewDocument {
     pub document: String,
     /// Rendered usage, always ready.
     pub usage: CatalogueUsage,
-    /// Canonical map bytes of the temporary document, when available.
-    pub elements: Option<Arc<[u8]>>,
 }
 
 /// Graph work; HTTP runs IO outside its event loop.
@@ -45,8 +42,6 @@ pub trait Documents: Send + Sync {
     }
     /// Read a declared generated document.
     fn generated(&self, route: &str) -> Result<Option<File>>;
-    /// Read a generated document's map through the same foreground render.
-    fn element_map(&self, route: &str) -> Result<Option<Bytes>>;
     /// Read a rendered stylesheet and prepare its validator.
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>>;
     /// Reserve shared storage with no IO before foreground worker admission.
@@ -151,12 +146,6 @@ impl Documents for GraphDocuments {
 
     fn generated(&self, route: &str) -> Result<Option<File>> {
         self.render(route, true, |artifact| self.document_file(route, artifact))
-    }
-    fn element_map(&self, route: &str) -> Result<Option<Bytes>> {
-        Ok(self
-            .render(route, true, |artifact| Ok(artifact.elements.clone()))?
-            .flatten()
-            .map(Bytes::from_owner))
     }
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>> {
         self.read_stylesheet(route)

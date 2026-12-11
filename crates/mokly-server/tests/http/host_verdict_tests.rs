@@ -7,7 +7,6 @@ use mokly_graph::types::RenderGenerationMock;
 use mokly_html::tree;
 use mokly_model::build_state::PendingView;
 use mokly_model::namespace::generated;
-use mokly_model::routes::element_map;
 use mokly_model::usage::CatalogueUsage;
 use mokly_server::publication::{PublicationWriter, Publications};
 use mokly_server::snapshot::Snapshot;
@@ -162,7 +161,7 @@ async fn a_later_hosted_refusal_replaces_ready_usage_and_prevents_rebuild_reuse(
 }
 
 #[tokio::test]
-async fn a_hosted_map_refusal_replaces_usage_reused_by_a_rebuild() {
+async fn a_hosted_refusal_replaces_usage_reused_by_a_rebuild() {
     let (harness, generation, refuse) = switching_host(false).await;
     let old = run_pass(&harness).await;
     let reused = rebuild(&harness, &generation);
@@ -173,11 +172,6 @@ async fn a_hosted_map_refusal_replaces_usage_reused_by_a_rebuild() {
     assert_home_consumer(&reused);
 
     refuse.store(true, Ordering::SeqCst);
-    assert_refusal(
-        &harness,
-        &element_map(&reused.document_keys[DOCUMENT]),
-        &reused,
-    )
-    .await;
+    assert_refusal(&harness, &generated(DOCUMENT), &reused).await;
     harness.close().await;
 }

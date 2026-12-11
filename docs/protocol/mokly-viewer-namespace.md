@@ -1,6 +1,6 @@
 # Portable Viewer Namespace And Version Gates
 
-Status: No receiver rejects `usage` or `resourceEvidence` in an index yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. Serve and the static output still hold element maps at `mokly-viewer/elements/{document key}.json`, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes them.
+Status: No receiver rejects `usage` or `resourceEvidence` in an index yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
 
 ## Paths And Single Ownership
 

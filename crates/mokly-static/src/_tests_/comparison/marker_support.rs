@@ -177,7 +177,6 @@ pub(super) fn generation_with_public_files(
 /// Mocked document bytes and tree from the same HTML source.
 pub(super) fn rendered_artifact(html: &str) -> Arc<Artifact> {
     Arc::new(Artifact {
-        elements: None,
         bytes: rendered_bytes(html),
         content_type: "text/html".into(),
         document: Some(Composed {

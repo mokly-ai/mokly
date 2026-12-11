@@ -1,6 +1,6 @@
 # Static Build
 
-Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both. A build without Changes, and a build whose base preparation makes Changes unavailable, do not write during a view pass yet. They still write their views after a head capture, and their strict check still runs before any write. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass. `build` still writes an element map for each screen and component view at `mokly-viewer/elements/{document key}.json`, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) stops it.
+Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both. A build without Changes, and a build whose base preparation makes Changes unavailable, do not write during a view pass yet. They still write their views after a head capture, and their strict check still runs before any write. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass.
 
 ## Scope
 

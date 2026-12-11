@@ -223,7 +223,6 @@ impl Fixture {
 
 pub(super) fn artifact(html: &str) -> Arc<Artifact> {
     Arc::new(Artifact {
-        elements: None,
         bytes: html.as_bytes().to_vec(),
         content_type: "text/html".into(),
         fragment: None,

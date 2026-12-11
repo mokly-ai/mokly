@@ -1,7 +1,5 @@
 # mokly-model
 
-Status: The crate still reads and checks element maps and derives their paths, as [element maps](./element-maps.md) says, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes the reader, the paths, and that page.
-
 `mokly-model` owns pure data contracts for the Mokly Rust core. Use it when a
 crate must encode canonical JSON, validate props, or share types with the
 React viewer. Every other core crate that writes or reads a public shape
@@ -383,7 +381,8 @@ detail fixture as `EntryDetail` values, to tests.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
 - [`src/paths.rs`](./src/paths.rs) provides `is_repository_path`, which checks
-  invocation, element, and entry source paths.
+  the repository-relative source paths of entries, definitions, and
+  invocations.
 - [`src/public_index.rs`](./src/public_index.rs),
   [`src/public_detail_file.rs`](./src/public_detail_file.rs), and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots

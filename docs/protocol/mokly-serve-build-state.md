@@ -1,7 +1,5 @@
 # Serve Build State
 
-Status: A failed render of a request for an element map still marks its view as failed, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes the element map route.
-
 `mokly serve` answers its build state at `/mokly-viewer/build.json`. The state
 gives the newest rebuild, the failure of the newest finished rebuild, the views
 of the current catalogue that wait for their first render, and the views whose

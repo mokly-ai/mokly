@@ -31,7 +31,6 @@ impl Metadata {
     pub(crate) fn capture(artifact: &Artifact) -> Self {
         let Artifact {
             bytes: _,
-            elements: _,
             document,
             fragment: _,
             content_type,

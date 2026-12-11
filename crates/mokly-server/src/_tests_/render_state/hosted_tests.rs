@@ -32,7 +32,6 @@ fn warning() -> Warning {
 fn artifact() -> Arc<Artifact> {
     Arc::new(Artifact {
         bytes: Vec::new(),
-        elements: Some(Arc::from(b"{}".as_slice())),
         fragment: None,
         content_type: "text/html".into(),
         document: Some(Composed {

@@ -8,8 +8,6 @@ use axum::response::Response;
 use crate::application::Application;
 use crate::asset_response;
 use crate::error::ServerError;
-use crate::json_delivery::JsonBody;
-use crate::publication::Delivery;
 use crate::snapshot::Snapshot;
 use crate::{response, validator};
 
@@ -60,39 +58,6 @@ pub(crate) async fn route(
     app.publisher.completed(snapshot.clone(), route.into());
     match result {
         Ok(Some(file)) => response::bytes(StatusCode::OK, &file.content_type, file.bytes),
-        Ok(None) => response::missing(),
-        Err(error) => view_failed(app, snapshot, &error),
-    }
-}
-
-/// Render a current visual view and deliver its canonical map when available.
-pub(crate) async fn element_map(
-    app: &Application,
-    delivery: &Delivery,
-    path: &str,
-    key: &str,
-    headers: &HeaderMap,
-) -> Response {
-    let snapshot = &delivery.snapshot;
-    let Some((route, _)) = snapshot
-        .document_keys
-        .iter()
-        .find(|(route, document_key)| *document_key == key && snapshot.views.contains_key(*route))
-    else {
-        return response::missing();
-    };
-    let result = app
-        .work
-        .element_map(snapshot.documents.clone(), route.clone())
-        .await;
-    app.publisher.completed(snapshot.clone(), route.clone());
-    match result {
-        Ok(Some(bytes)) => {
-            delivery
-                .gzip
-                .response(path, headers, JsonBody::Whole(bytes))
-                .await
-        }
         Ok(None) => response::missing(),
         Err(error) => view_failed(app, snapshot, &error),
     }

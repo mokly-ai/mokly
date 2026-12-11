@@ -20,8 +20,6 @@ use crate::weight;
 pub struct Artifact {
     /// Complete document, stylesheet, or fragment response bytes.
     pub bytes: Vec<u8>,
-    /// Canonical element map bytes for an inspectable view.
-    pub elements: Option<Arc<[u8]>>,
     /// Parsed tree and evidence for a document, absent for other resources.
     pub document: Option<Composed>,
     /// Memoized JavaScript output before markers are grafted into a document.
@@ -35,10 +33,6 @@ impl Artifact {
     pub fn byte_cost(&self) -> usize {
         mem::size_of::<Self>()
             + self.bytes.capacity()
-            + self
-                .elements
-                .as_ref()
-                .map_or(0, |map| map.len() + 2 * mem::size_of::<usize>())
             + self.content_type.capacity()
             + self.document.as_ref().map_or(0, weight::document)
             + self.fragment.as_ref().map_or(0, weight::fragment)

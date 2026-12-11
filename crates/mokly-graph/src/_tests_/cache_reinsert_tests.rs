@@ -8,7 +8,6 @@ use crate::key::NodeKey;
 #[test]
 fn reinserting_the_same_handle_keeps_charge_counts_and_lru_recency() {
     let value = Arc::new(Artifact {
-        elements: None,
         bytes: b"same".to_vec(),
         document: None,
         fragment: None,

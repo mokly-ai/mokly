@@ -1,6 +1,6 @@
 # mokly-static
 
-Status: In a build with a comparable or removed entry, the comparison generation still holds every before resource, and some before snapshots that no reader opens. The [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md) writes only the before files that the before side rule keeps. A family file above 64 MiB sends no `detail-size` warning yet, only the `Error::FamilyTooLarge` that stops assembly. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) sends the warning before the error. The crate still writes the element map of each current screen and component view, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) stops it.
+Status: In a build with a comparable or removed entry, the comparison generation still holds every before resource, and some before snapshots that no reader opens. The [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md) writes only the before files that the before side rule keeps. A family file above 64 MiB sends no `detail-size` warning yet, only the `Error::FamilyTooLarge` that stops assembly. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) sends the warning before the error.
 
 `mokly-static` assembles complete static catalogues from a validated render
 generation. Use it from the CLI for local builds and the private build used
@@ -195,8 +195,9 @@ exercise retained recovery bytes through debug-only fault adapters.
   into the private stage.
 - [`src/assembly_views.rs`](./src/assembly_views.rs) runs the ordered stream
   of a head-only build and copies the usage of its documents into their
-  details. Its `write_current_view` writes the outputs of one current view,
-  the document with its frame probe, for both build flows: the head-only build and the view pass.
+  details. Its `write_document` writes the current document of one view with
+  its frame probe, for both build flows: the head-only build and the view
+  pass.
 - [`src/assembly_pass.rs`](./src/assembly_pass.rs) provides `ViewOutput` for
   writing both documents in each comparison slot and `PassChanges` for
   closing the stage.

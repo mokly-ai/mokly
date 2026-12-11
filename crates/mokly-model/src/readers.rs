@@ -48,12 +48,6 @@ pub enum ReadError {
         /// Validation detail.
         message: ContractViolation,
     },
-    /// The read needs more than its lookup memory allowance.
-    #[error("[mokly-model/read] {boundary} memory budget exceeded")]
-    TooLarge {
-        /// Versioned boundary name.
-        boundary: &'static str,
-    },
 }
 
 /// Decode a catalogue index after its version gate.

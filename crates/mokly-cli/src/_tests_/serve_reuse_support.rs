@@ -155,7 +155,6 @@ fn generation(html: &'static str) -> Unimock {
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, _| {
                 Ok(Arc::new(Artifact {
-                    elements: None,
                     bytes: html.as_bytes().into(),
                     content_type: "text/html".into(),
                     fragment: None,

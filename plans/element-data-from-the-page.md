@@ -2,7 +2,7 @@
 
 Status: Active. On branch `calummoore/pr-add-new-index-export-json-files-fi1o`,
 no pull request yet. The pull request that completes the work deletes this
-plan, as the `plans` skill says. Decision 3 is open.
+plan, as the `plans` skill says.
 
 Since Mokly 0.28.0 the build writes one element map,
 `mokly-viewer/elements/{documentKey}.json`, for each screen, component and
@@ -320,6 +320,23 @@ element shows the same source as a React element.
   position does not have its shape, such as a reference of an earlier
   release, matches no element. Reason: a host passes back what it stored, and
   the upgrade guide says that such a reference matches no element.
+- 2026-12-11, non-ui implementor call: a stored document of the render store
+  holds five lengths after its magic, without the map length, and takes the
+  magic `MKDOC003`. Reason: entry format 3 changes the layout of the document
+  record, and a magic names one layout.
+- 2026-12-11, non-ui implementor call: the comparison identity of a document
+  takes the domain tag `mokly-comparison-document-v3`, because its preimage no
+  longer holds the map length. Reason: a tag names one preimage layout.
+- 2026-12-11, non-ui implementor call: the core keeps two parts that the
+  element map change added: the repository path in each entry source key, and
+  the start tag location of each element with the separate location of a link
+  control. Reason: the warnings and errors of a render cite these locations,
+  so a moved file must change the keys of the documents that it renders.
+- 2026-12-11, non-ui implementor call: the status line of
+  `docs/protocol/mokly-component-control-requests.md` names the composed tree
+  that a preview keeps outside the budget, not map bytes. Reason: no map bytes
+  remain, and the preview store item still covers the tree and names that
+  status line in its done-when field.
 
 Contract owners:
 
@@ -407,11 +424,15 @@ The searches and the mutation runs of this milestone are under
 
 Depends on: 3
 
-- [ ] Remove the map writers, routes, and render records from the core
+- [x] Remove the map writers, routes, and render records from the core
       crates and the CLI.
-- [ ] Delete `crates/mokly-element-match`.
-- [ ] Regenerate the cloud contract fixtures with
-      `cargo xtask mokly-fixtures`.
+- [x] Delete `crates/mokly-element-match`.
+- [x] Regenerate the cloud contract fixtures with
+      `cargo xtask mokly-fixtures`. The inventories lose their element maps,
+      and the deployment ids change with them.
+
+The searches, the test runs, and the mutation runs of this milestone are
+under `.context/m5-core/`.
 
 ## Milestone 6: Mockups without element lines
 

@@ -48,7 +48,6 @@ fn artifact() -> Arc<Artifact> {
         content_type: "text/html".into(),
         fragment: None,
         document: None,
-        elements: None,
     })
 }
 
@@ -143,12 +142,8 @@ fn a_hosted_render_without_a_document_fails_before_delivery() {
     .with_host_origin(Some(HostHeaders::new(&origin).unwrap()))
     .with_failure_text(text());
     assert!(matches!(
-        documents.element_map(ROUTE),
-        Err(ServerError::Internal(InternalError::MissingDocument { route })) if route == ROUTE
-    ));
-    assert!(matches!(
         documents.generated(ROUTE),
-        Err(ServerError::Internal(InternalError::MissingDocument { .. }))
+        Err(ServerError::Internal(InternalError::MissingDocument { route })) if route == ROUTE
     ));
     assert_eq!(documents.usage(ROUTE), Some(CatalogueUsage::Unavailable));
     assert_eq!(

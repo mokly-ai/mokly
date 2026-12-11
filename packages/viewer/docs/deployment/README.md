@@ -1,7 +1,5 @@
 # Deployment and security
 
-Status: `mokly build` still writes an element map of each saved view at `/mokly-viewer/elements/{documentKey}.json`, until [Milestone 5 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) stops it.
-
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains how to host the catalogue files for the viewer.
 
 `mokly build` writes the shell stub, the index, the deployment file, the detail

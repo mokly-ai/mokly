@@ -1,7 +1,5 @@
 # mokly-compare
 
-Status: The packed view still holds the optional element map of its view, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes the map.
-
 `mokly-compare` classifies Mokly Changes from two rendered source trees. Use
 its traits to prepare a Git base, compare annotated documents, attribute
 component impact, and retain the review result and the change snapshot. Its

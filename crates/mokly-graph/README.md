@@ -1,7 +1,5 @@
 # mokly-graph
 
-Status: The crate still keeps the canonical element map of each screen and component view with its document, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes the map.
-
 `mokly-graph` plans and evaluates catalogue renders for Mokly. Depend on it
 from Serve, comparison, or static output. It uses `mokly-catalogue` for
 prepared definitions, `mokly-html` for composition, and `mokly-css` for
@@ -66,7 +64,6 @@ let cache: Arc<dyn RenderCache> = Arc::new(MemoryCache::new(16 * 1024 * 1024, 4 
 let key = key(NodeKind::Document, &[b"entry-source", b"light"]);
 cache.insert(key.clone(), Arc::new(Artifact {
     bytes: b"<!doctype html>".to_vec(),
-    elements: None,
     document: None,
     fragment: None,
     content_type: "text/html; charset=utf-8".into(),

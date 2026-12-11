@@ -25,22 +25,6 @@ fn dark(scheme: ColorScheme) -> &'static str {
     }
 }
 
-const ELEMENT_MAPS: &str = "elements/";
-
-/// Artifact-root-relative address of a view's element map.
-pub fn element_map(document_key: &str) -> String {
-    namespace::viewer(&format!("{ELEMENT_MAPS}{document_key}.json"))
-}
-
-/// Read a document key from a decoded artifact-root-relative map address.
-pub fn element_map_key(path: &str) -> Option<&str> {
-    path.strip_prefix(namespace::VIEWER_DIRECTORY)?
-        .strip_prefix('/')?
-        .strip_prefix(ELEMENT_MAPS)?
-        .strip_suffix(".json")
-        .filter(|key| !key.is_empty() && !key.contains('/'))
-}
-
 /// Percent-encode UTF-8 path segments, preserving only RFC 3986 unreserved bytes.
 pub fn encode(path: &str) -> String {
     path.bytes()
@@ -113,7 +97,3 @@ pub fn comparison_generations() -> String {
 #[cfg(test)]
 #[path = "_tests_/comparison_routes_tests.rs"]
 mod comparison_routes_tests;
-
-#[cfg(test)]
-#[path = "_tests_/element_routes_tests.rs"]
-mod element_routes_tests;

@@ -1,7 +1,5 @@
 # mokly-server
 
-Status: Serve still answers the element map of each saved view and of each control render, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes the routes.
-
 `mokly-server` delivers a local Mokly catalogue over HTTP. Depend on it from
 the CLI to serve the browser shell, the public read model, graph documents,
 and temporary prop previews. `mokly-graph` owns rendering and resource closure.
@@ -196,7 +194,7 @@ immutable generation files and the `no-store` root and selection.
 - [`src/application.rs`](./src/application.rs) defines `Application`, which
   dispatches every HTTP route over the current publication.
 - [`src/generated_routes.rs`](./src/generated_routes.rs) delivers generated
-  documents, assets, and maps from the pinned render generation.
+  documents, stylesheets, and assets from the pinned render generation.
 - [`src/host_origin.rs`](./src/host_origin.rs) defines `HostHeaders`, the
   exact header values of the host origin that `Application` adds to its
   responses. `HostHeaders::new` builds them from the `HostOrigin` of

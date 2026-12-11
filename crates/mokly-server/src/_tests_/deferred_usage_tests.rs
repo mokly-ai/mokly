@@ -39,7 +39,6 @@ async fn queued_miss_releases_worker_and_usage_lock_then_skips_settled_foregroun
     for failed in [false, true] {
         let resumed = Arc::new(AtomicUsize::new(0));
         let artifact = Arc::new(Artifact {
-            elements: None,
             bytes: b"foreground".to_vec(),
             document: None,
             fragment: None,

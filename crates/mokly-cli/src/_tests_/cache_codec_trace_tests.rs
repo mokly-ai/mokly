@@ -20,7 +20,6 @@ use super::serve_trace_tests::capture;
 #[test]
 fn cache_compaction_has_no_review_span_but_capture_encoding_keeps_its_span() {
     let value = Arc::new(Artifact {
-        elements: None,
         bytes: b"document".repeat(1024),
         content_type: "text/html".into(),
         fragment: None,

@@ -286,7 +286,9 @@ no longer writes element maps, and element inspection needs no extra file.
   `checkElements`, and `@mokly/viewer` no longer exports `ElementCheck`.
   `@mokly/model` no longer exports `MAX_ELEMENT_COUNT`, `tagDigest`,
   `extendTagChecksum`, and `FNV1A_OFFSET_BASIS`, which only the element maps
-  used.
+  used. It also no longer exports the element map types `ElementMapV1`,
+  `ElementRow`, `ElementRegion`, `ElementRegionKind`, `ElementPlace`, and
+  `ElementSource`.
 - An `ElementRef` now describes its element: its owner, its path in the
   owner, its tag, its `id`, its `class`, a digest of its own text, and its
   position in the owner's box. It no longer holds `documentKey` and

@@ -1,7 +1,5 @@
 # mokly-html
 
-Status: The crate still numbers the normalized body of each view into an element map, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes the map.
-
 `mokly-html` composes HTML screens, components, and pages for the Mokly Rust
 core. Depend on it for HTML5 trees, template rendering, Markdown documents,
 and the JavaScript fragment boundary. `mokly-catalogue` prepares definitions.

@@ -42,7 +42,6 @@ fn concurrent_indexed_reads_hit_while_another_thread_owns_maintenance() {
         .map(|(name, bytes)| {
             let key = StoreKey::new(&NodeKey((*name).into()), "build");
             let artifact = Artifact {
-                elements: None,
                 bytes: bytes.to_vec(),
                 content_type: "text/html".into(),
                 fragment: None,

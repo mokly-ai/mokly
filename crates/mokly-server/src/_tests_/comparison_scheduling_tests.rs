@@ -50,7 +50,6 @@ fn frozen_schedulers_run_the_supplied_checked_jobs_and_preserve_index_and_captur
             .each_call(matching!(_))
             .answers(&|_, _| {
                 Ok(Arc::new(Artifact {
-                    elements: None,
                     bytes: b"accepted".to_vec(),
                     content_type: "text/html".into(),
                     document: None,

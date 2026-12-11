@@ -1,7 +1,5 @@
 # Path-Derived Artifact Paths
 
-Status: The element map of each screen and component view still lives at `mokly-viewer/elements/{document key}.json`, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes it.
-
 ## Layout
 
 Every entry owns one directory named by its path under the
