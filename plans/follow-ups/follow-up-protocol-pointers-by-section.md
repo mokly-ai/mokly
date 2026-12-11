@@ -264,6 +264,7 @@
   - **I.** Do E and G in one change: section links for doc rules and symbols
     for code, in follow-up items and in the live content of plans. Effort:
     Small.
+  - **J.** Do I, and extend its rule to pointers into other follow-up items. Such a pointer names the slot and the option, or quotes the opening words, beside the line or in its place. Cost: it changes the shared item template, so the user decides. Added on 2026-12-11 from the review of the branch `calummoore/agents-fh6g`, where one change moved pointers in five items: `follow-up-text-errors-2026-12-03.md`, `follow-up-text-errors-2026-12-08.md`, `follow-up-text-errors-2026-12-09-index-types.md`, `skills-repository-name.md`, and `follow-up-line-references-drift.md`. [follow-up-text-errors-2026-12-11.md](./follow-up-text-errors-2026-12-11.md) records two more such pointers. Effort: Small.
 - **Left out:**
   - A test that resolves each line pointer: the `testing` skill gives plans
     no test apart from the link check, the `testing` skill forbids a test

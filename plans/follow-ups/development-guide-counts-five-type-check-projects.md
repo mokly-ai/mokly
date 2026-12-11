@@ -1,0 +1,31 @@
+# Development guide counts five type-check projects
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-11, from the review of the branch `calummoore/agents-fh6g`, which listed the problem outside its scope. The deleted item `plans/follow-ups/agent-commands-omit-test-type-check.md` recorded the same fact before.
+- **Location:** `docs/development/README.md:65-67`. `scripts/verification/typecheck-runner.mjs:7-15`.
+- **Reason:** The sentence was on `origin/main` before that branch, and its review scope was its own diff.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Required type check:** `npm run typecheck:ci`, which `cargo xtask check` and its `viewer` suite run.
+- **Background:**
+  - `docs/development/README.md:65-67` says that the required type check "checks the five TypeScript projects of the repository with Bun's native checker".
+  - `scripts/verification/typecheck-runner.mjs:7-15` lists seven Mokly projects: `packages/mokly/tsconfig.json`, the root `tsconfig.json`, `packages/ui`, `packages/model`, `packages/frame`, `packages/viewer`, and `tsconfig.scripts-declarations.json`. `docs/protocol/developer-type-checks.md` gives the same list.
+  - The repository also holds six cloud projects, which `npm run cloud:typecheck` checks, at `package.json:62`. So "of the repository" is wrong too.
+  - The cause: #275, commit `76d69b632`, wrote "five" when there were five projects. #286, commit `7058b0dde` of 2026-11-04, added the model and the frame projects and did not update the guide.
+- **Problem:** The developer guide gives the wrong number of projects, and it calls them all the projects of the repository.
+- **Impact if no action:** A reader who adds a project, or who looks for the check of a cloud project, trusts the wrong scope. The check itself runs all seven Mokly projects, whatever the guide says.
+- **Root question:** How does the developer guide state the scope of the required type check?
+- **Options:**
+  - **A.** Change "the five TypeScript projects of the repository" to "the seven Mokly TypeScript projects" in `docs/development/README.md:66`. Effort: Small.
+  - **B.** Drop the number, and say that it checks the Mokly projects that `docs/protocol/developer-type-checks.md` lists. Effort: Small.
+- **Left out:** Fewer than three approaches are real. The sentence either gives the number or points to the list.
+- **Wider fix:** B. A pointer to the one list cannot drift when a project is added.
+- **Previous examples:** None found. The deleted item `agent-commands-omit-test-type-check.md` recorded this same sentence, not an earlier case.
+- **Related:**
+  - [no-gate-step-type-checks-before-ci.md](./no-gate-step-type-checks-before-ci.md): the same source item and the same project list. Neither item waits for the other.
+  - [development-guide-omits-git-tools.md](./development-guide-omits-git-tools.md): the same file. Its lines 55 and 78 describe the same paragraph of the guide. Neither item waits for the other.
+- **Recommendation:** B. The `documentation` skill keeps each fact in one place.
+- **Action:** fix after merge, apply B, because the problem is outside the scope of the branch that found it.

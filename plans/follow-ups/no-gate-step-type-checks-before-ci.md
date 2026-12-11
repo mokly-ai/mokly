@@ -1,0 +1,45 @@
+# No gate step type checks before CI
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from finding 2 of the review of the branch `calummoore/agents-fh6g`. It keeps the blocked wider fix of the deleted item `plans/follow-ups/agent-commands-omit-test-type-check.md`, whose option A that branch applied.
+- **Location:** `AGENTS.md`, the Typecheck line of the section `## Commands`. `package.json:43`, the script `test:browser`. `docs/protocol/developer-test-commands.md:22-28`. `docs/protocol/ci-verification-repository.md:9-37`, the ordered checks of the repository suite. `docs/protocol/ci-verification.md:43`, `:46`, and `:69`. `docs/protocol/developer-type-checks.md:40-42` and `:61-63`. `xtask/src/check/commands.rs:66-73` and `xtask/src/check/cloud_commands.rs:33`.
+- **Reason:** Options B and C each add a check to a command or a gate suite, and only the user can approve a new check.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Early check:** `cargo xtask check --suite repository`, the fast gate suite for format, lint, file length, exports, and Rust.
+  - **Mokly type check:** `npm run typecheck:fast`, which checks the seven Mokly TypeScript projects that `scripts/verification/typecheck-runner.mjs:7-15` lists, the tests under `tests/` included. Without Bun 1.4.4 or newer it falls back to the standard TypeScript check.
+  - **Required type check:** `npm run typecheck:ci`, the same seven projects with the exact Bun of `.bun-version` and no fallback.
+  - **Cloud type check:** `npm run cloud:typecheck`, which checks the six cloud npm projects `packages/tokens`, `packages/app`, `packages/desktop`, `apps/mockups`, `apps/site`, and `apps/worker`.
+- **Background:**
+  - Pull request #732 added the browser spec `tests/browser/viewer_elements.spec.ts`. It passed the local checks of its branch, then failed the required type check of CI run 47463562661 with three errors. Its brief named only `npm run typecheck --workspace @mokly/viewer`, which does not check `tests/browser`.
+  - On 2026-12-11, `AGENTS.md` gained a Typecheck line: `npm run build`, then the Mokly type check and the cloud type check. It says to run both, because the cloud projects type check against the built Mokly packages. An agent can still skip the line.
+  - The complete gate `cargo xtask check` runs the required type check in its `viewer` suite, at `xtask/src/check/commands.rs:66-73`, and the cloud type check in its `cloud-typecheck` suite, at `xtask/src/check/cloud_commands.rs:33`. `cargo xtask check --suite viewer` also runs every viewer test, so it is slower than a type check alone.
+  - The `finish-work` skill lets the CI of an open pull request run the complete gate. So an agent can push with no local type check, and CI then finds the error, as in #732.
+  - `npm run test:browser` and `npm test` already run `npm run build` first, at `package.json:43` and `:32`. `docs/protocol/developer-test-commands.md:22-28` says that `test:browser` builds, then forwards its arguments to Playwright.
+  - In a local run, the early check builds the native target and the packages, as item 10 of `docs/protocol/ci-verification-repository.md` lists. That list is a protocol requirement, and the page has 250 lines, its cap. `xtask/protocol-document-caps.json` holds no exception for it.
+  - `docs/protocol/ci-verification.md:43` gives the type check to the Viewer suite, and `:46` gives cloud checks only to the cloud suites. `:69` says that no suite other than Viewer needs Bun. `docs/protocol/developer-type-checks.md:40-42` says that every gate runs the required type check through the Viewer suite, and `:61-63` rejects a fallback in a gate.
+- **Problem:** No command that an agent runs by habit before it pushes type checks the tests or the cloud projects. Only the Typecheck line, which an agent can skip, or the complete gate does.
+- **Impact if no action:** When an agent skips the line, a type error in a test or a cloud project reaches CI, as in #732.
+- **Root question:** Does a command that agents already run type check every TypeScript project before CI?
+- **Options:**
+  - **A.** Change nothing. The Typecheck line of `AGENTS.md` names both checks, and the complete gate runs them. Effort: Small.
+  - **B.** Run the Mokly type check in `npm run test:browser`, after its build, and change `docs/protocol/developer-test-commands.md:22-28`. Cost: a stricter check of an existing command, which needs the user, and each targeted browser run gets slower. It does not check the cloud projects. Effort: Small.
+  - **C.** Add a type check to the early check, after item 10 of `docs/protocol/ci-verification-repository.md`. Cost: a new gate step, which needs the user, and a slower early check.
+    - The step must choose a checker. The Mokly type check can fall back, which `developer-type-checks.md:61-63` rejects in a gate. The required type check puts Bun in the Repository suite, which `ci-verification.md:69` rejects. Either choice changes a protocol rule.
+    - The step also changes `ci-verification.md:43` and `:46` and `developer-type-checks.md:40-42`, and the complete gate then runs each check twice.
+    - `ci-verification-repository.md` is at its cap, so the new step needs a cut or a split of that page.
+    - Effort: Medium.
+- **Left out:**
+  - A pre-push Git hook. It runs only where a developer installs it, and the repository installs none.
+  - A type check in `npm test`. It has the same trade-off as B, and it slows every targeted Node test run.
+- **Wider fix:** C. A step of the early check type checks every later change, also when an agent skips the rule.
+- **Previous examples:** Pull request #732 and CI run 47463562661.
+- **Related:**
+  - [development-guide-omits-git-tools.md](./development-guide-omits-git-tools.md): the same suite list. Its option B adds a check to the Repository suite list, as C here does, and that page is at its cap. Neither answer depends on the other.
+  - [development-guide-counts-five-type-check-projects.md](./development-guide-counts-five-type-check-projects.md): the same source item and the same project list. Neither item waits for the other.
+  - [python-code-has-no-unused-import-lint.md](./python-code-has-no-unused-import-lint.md) and [native-binary-notices-hand-kept.md](./native-binary-notices-hand-kept.md): weak links. Their options also add a step to the Repository suite list. Neither item waits for the other.
+- **Recommendation:** C. It catches the class without a manual step, at the cost of four protocol rules and a split of one page. A is enough when the user does not want a slower early check.
+- **Action:** decide after merge, because B and C each add a check, which only the user can approve.

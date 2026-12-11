@@ -196,6 +196,7 @@
   - `example-readme-passes-300-lines.md`, which the one mockup catalogue change fixed,:
     its options move the lines `examples/basic/README.md:189-194` that this
     item corrects.
+  - [design-component-rule-has-two-copies.md](./design-component-rule-has-two-copies.md): the same README paragraphs. Its option A replaces the copies in `docs/design/specs/library/README.md`. The branch that lands second re-anchors the pointers.
 - **Recommendation:** C, with E for the glyphs. It follows the contract's
   decision, and the shipped components and glyph strokes then serve the
   product and the mockups.

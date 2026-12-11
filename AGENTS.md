@@ -79,8 +79,10 @@ skill at that moment instead of guessing the rule.
   `cargo nextest run -p <crate>` also runs one `mkc-` crate, whose database
   tests need Postgres. `npm run <script> --workspace @mokly-cloud/<project>`
   runs the tests of one cloud project, as its README says.
-- Typecheck: `npm run build`, then `npm run typecheck:fast`. It checks every
-  TypeScript project, the tests under `tests/` included.
+- Typecheck: `npm run build`, then `npm run typecheck:fast` and
+  `npm run cloud:typecheck`. The first checks the Mokly projects, the tests
+  under `tests/` included. The second checks the cloud projects. Run both,
+  because the cloud projects type check against the built Mokly packages.
 - Early check (format, lint, file length, exports, Rust):
   `cargo xtask check --suite repository`.
 - Complete gate: `cargo xtask check`. It runs every suite, the cloud suites
