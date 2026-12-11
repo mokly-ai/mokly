@@ -78,6 +78,7 @@
 - **Previous examples:** The Bun version check of the required type check, `runRequiredTypecheck` in `scripts/verification/typecheck-ci-runner.mjs`, described in `docs/development/README.md`. For C, the warning of `runFastTypecheck` in `scripts/verification/typecheck-fast-runner.mjs`.
 - **Related:**
   - `plans/follow-ups/workspace-setup-misses-gate-tools.md`, the same code at the start of the gate. Option C of that item adds a check there that names every missing tool of the selected suites. That check is the same kind as option B of this item, so one answer should settle both.
-  - [agent-commands-omit-test-type-check.md](./agent-commands-omit-test-type-check.md): the same commands. That item asks `AGENTS.md` to name `npm run build`, then `npm run typecheck:fast`, as the type check of the tests. Neither answer depends on the other.
+  - [no-gate-step-type-checks-before-ci.md](./no-gate-step-type-checks-before-ci.md): the same suite list. Option B here and option C there each add a step to the Repository suite list of `docs/protocol/ci-verification-repository.md`, which is at its 250-line cap. Neither answer depends on the other.
+  - [development-guide-counts-five-type-check-projects.md](./development-guide-counts-five-type-check-projects.md): the same file. That item fixes the project count of the required type check in `docs/development/README.md:65-67`, the paragraph that this item also describes. Neither item waits for the other.
 - **Recommendation:** B. It names missing Git LFS or an unsupported development Git version before the long checks. C is the best option that adds no gate failure.
 - **Action:** ask the user, because option B adds a new gate failure, and only the user can approve one. On 2026-11-19 the user also asked to decide B.

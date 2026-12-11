@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-06, from the review of branch `calummoore/mokly-connect-201-d-connect-routes-o7bs`, round 2, outside the scope.
-- **Location:** `tests/repository_ratchets.test.ts:166-301`, the tests that option B moves, and `:4-9`, the import that option B narrows. For option C: `xtask/src/check/commands.rs:153`, `xtask/src/check/_tests_/repository_tests.rs:71`, `AGENTS.md:151-155`, `xtask/README.md:18-20` and `:185-192`, `docs/protocol/verification-ratchets.md:37-40`, and `docs/protocol/ci-verification-repository.md:25-26` and `:217-233`.
+- **Location:** `tests/repository_ratchets.test.ts:166-301`, the tests that option B moves, and `:4-9`, the import that option B narrows. For option C: `xtask/src/check/commands.rs:153`, `xtask/src/check/_tests_/repository_tests.rs:71`, the file-length rule under "Repository rules" in `AGENTS.md`, `xtask/README.md:18-20` and `:185-192`, `docs/protocol/verification-ratchets.md:37-40`, and `docs/protocol/ci-verification-repository.md:25-26` and `:217-233`.
 - **Reason:** The file already had 301 lines on `origin/main`, and the branch of the Added line does not edit it.
 - **Category:** Repository rule.
 
@@ -14,11 +14,11 @@
   - **Repository suite:** the suite of `cargo xtask check` that runs the format checks, the lints, the changed-file run and other checks of the repository. CI runs it at `.github/workflows/ci.yml:168`.
   - **Shard weight:** the measured duration of one test file in `scripts/verification/viewer-shard-weights.json`. The viewer suite, which runs the Node test files, uses the weights to split them over parallel CI jobs.
 - **Background:**
-  - `AGENTS.md:151-155`, under "Repository rules", says: "The repository gate caps changed TypeScript and JavaScript files at 300 lines and protocol Markdown at 250 lines." The same rule names the only exceptions: the caps in `xtask/protocol-document-caps.json` and the generated files that the audit excludes by path.
+  - `AGENTS.md`, under "Repository rules", says: "The repository gate caps changed TypeScript and JavaScript files at 300 lines and protocol Markdown at 250 lines." The same rule names the only exceptions: the caps in `xtask/protocol-document-caps.json` and the generated files that the audit excludes by path.
   - The always-on rules of `Firna-AI/skills` say: "Keep files short. Target about 200 lines and split a file that passes 300. Do not remove blank lines or compact code to stay under a limit." The `typescript` skill calls 300 lines the hard limit. It says to split a larger file by responsibility.
   - The length audit reads the `--all` flag at `scripts/verification/source-file-length.mjs:12`. At line 28, it selects every tracked and untracked file with the flag, and only the changed files without it.
   - The Repository suite runs only the changed-file run, at `xtask/src/check/commands.rs:153`. No CI job and no other script runs the `--all` run. A developer runs it with `cargo xtask source-file-length-lint --all`, as `xtask/README.md:48` says.
-  - The Rust file-length audit already checks every Rust file under `xtask/` and `crates/` on every run, as `AGENTS.md:156-158` says.
+  - The Rust file-length audit already checks every Rust file under `xtask/` and `crates/` on every run, as the section "Repository rules" of `AGENTS.md` says.
   - Other texts also say that the gate checks only changed files:
     - `xtask/README.md:18-20` and `:185-192`.
     - `docs/protocol/verification-ratchets.md:37-40`: "The repository suite also runs the changed-file length audit, which fails every changed module above 300 lines." That page has 236 lines.
@@ -51,13 +51,13 @@
     - The new file holds the general cases of `internalExportAudit`. Its CommonJS cases stay in `tests/repository_ratchets_commonjs.test.ts`, and its UI case stays in `tests/ui_export_ratchets.test.ts`.
     - Another split moves the four protocol document cap tests into `tests/protocol_caps_table.test.ts`, which tests the same check. It adds no file, but the old file then keeps about 236 lines, above the 200-line target.
   - **C.** Do B. Then make the Repository suite run the length audit with `--all`, in place of its changed-file run, at `xtask/src/check/commands.rs:153`. The `--all` run also reads every changed file. Change the expected command at `xtask/src/check/_tests_/repository_tests.rs:71`. Cost: the gate gets stricter, and a requirement changes, so C needs the user. Both runs take well under a second. Effort: Small. C makes these texts false, so update them:
-    - `AGENTS.md:151-155`, the rule that caps changed files.
+    - The rule of `AGENTS.md` that caps changed files, under "Repository rules".
     - `xtask/README.md:18-20` and `:185-192`.
     - `docs/protocol/verification-ratchets.md:37-40`.
     - `docs/protocol/ci-verification-repository.md:25-26` and `:217-233`. Keep that page at 250 lines.
 - **Left out:**
   - Compact the file by one line, for example by removing a blank line or joining two lines. The always-on rules forbid it: "Do not remove blank lines or compact code to stay under a limit."
-  - Add an exception for this file, such as an exact path beside the generated OpenAPI schema at `scripts/verification/ratchets/length-policy.mjs:12-15`. The file then stays past the cap, so it fails the goal. `AGENTS.md:151-155` also allows no exception for a hand-written file.
+  - Add an exception for this file, such as an exact path beside the generated OpenAPI schema at `scripts/verification/ratchets/length-policy.mjs:12-15`. The file then stays past the cap, so it fails the goal. The file-length rule of `AGENTS.md` also allows no exception for a hand-written file.
   - Remove a test to get under the cap. It weakens the tests of live code. B is better on every point, because it keeps every test.
   - Check every file only in a change that edits the length rules, such as `length-policy.mjs` or the cap table. C is better on every point: it also catches that case, and it needs no new logic.
 - **Wider fix:** C, a detection fix. The gate then checks every file on each run, so a file past its cap cannot wait for a change that edits it. A later widening of the audit, such as that of `ff376d711`, then fails at once on each long file that it newly covers. C waits for the user, because it makes the gate stricter. The branch that applies B records C as its own item, with the kind Needs decision, unless the user has decided C by then.
@@ -72,7 +72,7 @@
   - Commit `d935e6a66` of PR #199, on 2026-10-25, was the next change to the first four files. It brought each of them under 300 lines. After that commit, and again at `ddb4bd310`, this file was the only one past the cap.
 - **Related:**
   - `plans/follow-ups/changed-files-have-no-length-check.md`: the same code. Its option B adds changed Markdown outside `docs/protocol/` to the length audit, with a cap table for each file past its limit today. If option B there and option C here both apply, the gate checks those Markdown files on each run. So that cap table must hold each of them, as option B there already plans. Neither item waits for the other. Both options change these texts:
-    - The rule at `AGENTS.md:151-155`.
+    - The rule of `AGENTS.md` that caps changed files, under "Repository rules".
     - The summary at `xtask/README.md:18-20` and the scope paragraph at `xtask/README.md:185-192`.
     - The Length Audits section of `docs/protocol/ci-verification-repository.md`, which has 250 lines, its limit.
   - `plans/follow-ups/python-code-has-no-unused-import-lint.md`: the same code. Its option B changes the ast-grep scan in the group of checks at `xtask/src/check/commands.rs:142-155` and in the expected group at `xtask/src/check/_tests_/repository_tests.rs:66-73`. Option C here changes the length audit command in the same two groups. Its options C and D add a check to the Repository suite. Each of its lint options and option C here also change the ordered gate list of `docs/protocol/ci-verification-repository.md`, which has 250 lines, its limit. Neither item waits for the other.

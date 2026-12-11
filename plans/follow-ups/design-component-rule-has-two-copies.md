@@ -1,0 +1,34 @@
+# Design component rule has two README copies
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-11, from the finding checks of the review of the branch `calummoore/agents-fh6g`. That branch removed a further copy from `AGENTS.md`.
+- **Location:** `docs/protocol/mokly-design-components.md:15-21` and `:32-39`. `docs/design/README.md:90-94`. `docs/design/specs/library/README.md:9-13` and `:20-26`.
+- **Reason:** The copies were on `origin/main` before that branch, and its review scope was its own diff.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Shared design component:** a component of the design mockups under `docs/design/specs/library`, which a design screen uses.
+- **Background:**
+  - The rule: a shared design component that `@mokly/ui` provides renders that package component. Its stylesheet imports the package stylesheets of the component and of each package component that it renders, by repository path, and it keeps no copy of that markup or CSS.
+  - `docs/protocol/mokly-design-components.md:15-21` states the rule with its decision: two implementations drift, and one serves the product and its mockups. Its lines 32-39 extend the rule to every other artboard part that a package component provides.
+  - `docs/design/README.md:90-94` states the rule again. `docs/design/specs/library/README.md:9-13` states it a third time. The library README at `:20-26` restates the artboard extension of the protocol page.
+  - Until 2026-12-10, `AGENTS.md` held one more copy. The change that pointed `AGENTS.md` at the shared skills replaced it with a link to `docs/design/README.md`.
+  - The `documentation` skill puts a requirement and its decision in the protocol doc, and keeps each fact in one place.
+- **Problem:** Two READMEs restate a rule that the protocol page owns.
+- **Impact if no action:** A change of the rule can update one copy and leave the others.
+- **Root question:** Where does the rule for shared design components live, and how do the READMEs reach it?
+- **Options:**
+  - **A.** Keep the rule in `docs/protocol/mokly-design-components.md`. Replace the copies in both READMEs with one sentence and a link to it. Effort: Small.
+  - **B.** Keep the rule in `docs/design/specs/library/README.md`, next to the components, and link it from `docs/design/README.md`. The protocol page keeps its copy. Effort: Small.
+  - **C.** Keep the rule in `docs/design/README.md`, and link it from the library README. The protocol page keeps its copy. Effort: Small.
+- **Left out:** Change nothing. The copies can drift.
+- **Wider fix:** None. The `documentation` skill already holds the one-place rule.
+- **Previous examples:** `shown-view-rule-has-two-copies.md` records another rule with two copies.
+- **Related:**
+  - [design-copies-of-package-parts.md](./design-copies-of-package-parts.md): options that conflict. Its option A states an exception to this rule in both READMEs, which A here reduces to links. The branch that lands second states the exception where the rule then lives.
+  - [storybook-row-rule-single-source.md](./storybook-row-rule-single-source.md) and [wrapping-parts-shared-component.md](./wrapping-parts-shared-component.md): they cite the rule at its README lines, which A here moves. The branch that lands second re-anchors them.
+  - [docs-deny-package-canvas-parts.md](./docs-deny-package-canvas-parts.md) and [ui-state-mockup-coverage.md](./ui-state-mockup-coverage.md): they cite the library README paragraphs that A here replaces. The branch that lands second re-anchors them.
+- **Recommendation:** A. The protocol page already owns the rule and its decision.
+- **Action:** fix after merge, apply A, because the problem is outside the scope of the branch that found it.

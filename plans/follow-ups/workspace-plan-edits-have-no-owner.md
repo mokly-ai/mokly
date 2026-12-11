@@ -7,7 +7,7 @@
   - `skills/delegating/SKILL.md:147-149`, the bullet "The plan file is the one shared file", and `:165-172`, step 2 of "Check, merge, and continue".
   - `skills/git-commit/SKILL.md:96-101`, the section "Removals and renames".
   - `skills/implementation-review/references/review-prompt.md:20-22`, the paragraph for a branch that targets a primary branch.
-  - For option B only: the section `## Repository rules` of `AGENTS.md`, at line 136.
+  - For option B only: the section `## Repository rules` of `AGENTS.md`.
 - **Reason:** Each orchestrator brief can still name the editor of the plan by hand, so no branch waits for the shared rule.
 
 - **Source:** Review.

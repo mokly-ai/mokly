@@ -318,9 +318,9 @@ projects of the root npm workspace and their shared scripts.
 - [Protocol docs](../protocol/cloud/README.md) — the requirements and the
   decisions in force that the code must meet.
 - [Docs index](../README.md) — the doc areas and where content lives.
-- [Plans](../../plans/README.md) — the index of plan files; each plan holds the
-  design and the dated history of its change and records its status below its
-  title.
+- Plans — each file under `plans/` holds the design and the dated history of
+  one change and records its status below its title. The items under
+  `plans/follow-ups/` hold the work that waits until after a merge.
 - [Operations runbooks](../ops/README.md) — environments, deployment,
   previews, secrets and recovery.
 - [Product direction](../product-direction.md) — the phases beyond the

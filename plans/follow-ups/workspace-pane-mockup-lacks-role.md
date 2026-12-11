@@ -26,7 +26,9 @@
 - **Left out:** Keep the difference. The drawings then stay short of the pane, which fails the goal.
 - **Wider fix:** `plans/follow-ups/parity-skips-pane-facts-and-links.md` widens the parity suite to fact rows. It is stricter validation, so it waits for the user.
 - **Previous examples:** On 2026-10-29 the workspaces change found that the projects panel mockup named one GitHub account, while the app named every account. Its Milestone 5A redrew the mockup.
-- **Related:** `plans/follow-ups/parity-skips-pane-facts-and-links.md`, same cause. That check would hold the role fact once it is drawn.
+- **Related:**
+  - `plans/follow-ups/parity-skips-pane-facts-and-links.md`, same cause. That check would hold the role fact once it is drawn.
+  - [workspace-deletion-has-no-settings-control.md](./workspace-deletion-has-no-settings-control.md): the same files. It adds a workspace deletion pane beside the workspace pane. Neither item waits for the other.
 - **Recommendation:** A. The app has always shown the role, and the backlog asked for the drawing.
 - **Action:** ask the user, because condition 3 holds: the fix decides between the mockup and the product, which the review-fix rule leaves to the user.
 

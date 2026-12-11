@@ -12,7 +12,7 @@
 - **Terms:**
   - **Break check:** the step of "Prove that each test can fail" that changes the code under test to a wrong form on purpose, to see the test fail.
   - **Restart force stop:** `EmbeddedRunner::force_stop_agents_for_restart`. It kills each agent process of a runner start that stopped early, and it waits for each exit.
-  - **Shared skills repository:** `Firna-AI/skills`, which holds the agent skills, such as `testing`. The section "Shared skills" of `AGENTS.md`, at lines 44 to 63, tells agents when to read each skill. It names `deterministic-tests`, which at commit `435da4b` is the reference `skills/testing/references/deterministic-tests.md` of the `testing` skill.
+  - **Shared skills repository:** `Firna-AI/skills`, which holds the agent skills, such as `testing`. Until 2026-12-10, the section "Shared skills" of `AGENTS.md` told agents when to read each skill. It named `deterministic-tests`, which at commit `435da4b` is the reference `skills/testing/references/deterministic-tests.md` of the `testing` skill.
 - **Background:**
   - `mokly connect` runs an embedded agent runner, and it starts the runner again after each early stop.
   - `docs/protocol/mokly-connect-agents.md:43-49` states three steps in order: the `agent runner stopped` warning, the kill of each agent process of the stopped runner, and the restart delay. The delay starts only after each of these processes has exited.

@@ -5,7 +5,7 @@
 - **Added:** 2026-10-29, from PR #223 and its completed plan, the wider fix
   that its first implementation review split off finding 7.
 - **Location:** None yet. A new check would live under `xtask/src`. The
-  rule comes from the shared `rust` skill that `AGENTS.md` names.
+  rule comes from the shared `rust` skill, whose description says when to read it.
 - **Reason:** The wider fix adds a repository gate, and the repository rules
   reserve a new gate for the user.
 

@@ -77,8 +77,8 @@
     They required the Story row alone on
     `design/canvas/stories/storybook/added`.
   - `AGENTS.md` puts every element of the shell in `@mokly/ui`. A package
-    component takes props in and sends callbacks out. A design library
-    component for a package component renders the package component.
+    component takes props in and sends callbacks out, as `packages/ui/README.md:14-16` says. A design library
+    component for a package component renders the package component, as `docs/design/README.md:90-94` says.
 - **Problem:** The shell and the mockups each compose the Story and
   Storybook rows: their labels, the link words, and their order. A change to
   one copy does not reach the other.
@@ -147,6 +147,7 @@
     the same Storybook row. That item rewords two comments that promise the
     row on every story state. B here moves the rule that leaves the row out
     into one package row.
+  - [design-component-rule-has-two-copies.md](./design-component-rule-has-two-copies.md): its option A moves the README copy that this item cites at `docs/design/README.md:90-94`. The branch that lands second re-anchors the pointer.
 - **Recommendation:** B. One package row serves the shell and the mockups,
   and one package test covers it.
 - **Action:** fix after merge, apply B, because B reaches four packages and

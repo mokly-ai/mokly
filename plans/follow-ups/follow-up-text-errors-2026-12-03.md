@@ -1,4 +1,4 @@
-# Eighteen follow-up items hold stale facts
+# Seventeen follow-up items hold stale facts
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
@@ -19,9 +19,8 @@
   **Background** names:
   - `restore-decoder-charge.md:20-21` and `:41-45`.
   - `sidecar-limit-named-core-count.md:18`, `:30`, and `:48`.
-  - `follow-up-list-approval-state.md:30`.
   - `follow-up-list-hides-item-choices.md:6` and `:42`.
-  - `doc-splits-have-no-removal-audit.md:30`.
+  - `doc-splits-have-no-removal-audit.md:31`.
   - `skills-repository-name.md:6`, `:15`, `:21`, and `:25`.
   - `installed-module-watch-paths.md:163-169`.
   - `storybook-preset-outside-roots.md:111` and `:113`.
@@ -60,7 +59,7 @@
     2026-12-09, in the working tree of the branch
     `calummoore/build-esbuild-memory-after-config-parts-nfgj` after its
     commit `06d2e4a6e` and its merge of #786, commit `4eb670d7f`. Only that
-    branch holds `06d2e4a6e`.
+    branch holds `06d2e4a6e`. Pointers into `doc-splits-have-no-removal-audit.md` hold at the head of the change of 2026-12-10 that pointed `AGENTS.md` at the shared skills.
   - A file name that ends in `.md` and has no directory is an item under
     `plans/follow-ups/`. A pointer that starts with a colon is in the file of
     the pointer before it.
@@ -102,16 +101,16 @@
       lines 23 to 24 of that page say. So the limit bounds the sidecars that
       are alive at one time, not the sidecars that a pool starts.
   - The name and the place of the shared skills repository:
-    - `follow-up-list-approval-state.md:30` says that `AGENTS.md:15-19` names
-      that repository. Those lines now describe the npm packages. The sentence
-      that names `Firna-AI/skills` is at `AGENTS.md:34-36`.
-    - The same item names the repository `futex-ai/skills`, at lines 8, 30,
-      and 155. `skills-repository-name.md` already records that name for it.
+    - `follow-up-list-approval-state.md:30` said that `AGENTS.md:15-19` names
+      that repository. The change of 2026-12-10 fixed that line: it now names
+      `Firna-AI/skills` and the intro of `AGENTS.md`. No fix remains for it.
+    - The same item names the repository `futex-ai/skills`, at lines 8 and
+      162 on 2026-12-10. Line 31 names it only as the old name. `skills-repository-name.md` already records that name for it.
     - `skills-repository-name.md` says that three items name
       `futex-ai/skills`, at lines 6, 15, 21, and 25. The 2026-12-03 review
       found that name in two more items on its branch:
       `follow-up-list-hides-item-choices.md:6` and
-      `doc-splits-have-no-removal-audit.md:30`. The catalogue JSON branch
+      `doc-splits-have-no-removal-audit.md:31`. The catalogue JSON branch
       corrected the first item on 2026-12-02, when it recorded the
       follow-up items of the review of #649. The second
       item still needs the correction.
@@ -263,7 +262,7 @@
       and its option D drops the line. So each of these five texts is false.
     - The fix names that item in place of each false text, and it keeps each
       other fact of these fields.
-- **Problem:** Eighteen items hold facts that the code, a merge, or another
+- **Problem:** Seventeen items hold facts that the code, a merge, or another
   item contradicts, and line pointers that miss their targets. Some facts can
   mislead a fix. One item says that a sidecar page has no free line, and the
   page has 9. Two items describe a stylesheet key that #664 changed, and one
@@ -280,7 +279,7 @@
     Small. The facts:
     - The thread count, the page length, and the limit term.
     - The stylesheet record key in two items.
-    - The repository names, the `AGENTS.md` lines, and the condition number.
+    - The repository names and the condition number.
       Add `doc-splits-have-no-removal-audit.md` to the **Location**, the count,
       and option A of `skills-repository-name.md`. When that item is closed,
       change the name to `Firna-AI/skills` directly.
@@ -325,9 +324,9 @@
     the same cause. Its line 79 names the missing **Location** entry of
     `validation-identity-holds-input-lock.md` as a case for its option D.
   - [skills-repository-name.md](./skills-repository-name.md): the same fix. B
-    here adds two items to its list. Both items edit
-    `follow-up-list-approval-state.md:30`: B here fixes its `AGENTS.md` lines,
-    and that item fixes its repository name. Neither item waits for the other.
+    here adds one item to its list. The change of 2026-12-10 fixed
+    `follow-up-list-approval-state.md:30`: its `AGENTS.md` pointer and its
+    repository name. Neither item waits for the other.
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md):
     a weak link, the same file. Its option A corrects
     `prepare-only-describe.md:57`, and B here corrects line 10 of the same
@@ -344,8 +343,8 @@
     for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     the same class and fix for other items, and both items edit
-    `follow-up-list-approval-state.md` and
-    `follow-up-list-hides-item-choices.md`, so one branch can fix both.
+    `follow-up-list-hides-item-choices.md`, and that item also edits
+    `follow-up-list-approval-state.md`, so one branch can fix both.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same cause and fix, because it records stale line pointers of items,
     the pointer `entry.rs:77` of `restore-decoder-charge.md` here among them,

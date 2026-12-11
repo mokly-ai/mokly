@@ -25,7 +25,7 @@
   - **B.** A, but leave the rollback table out of the list, and add one sentence that a table that only a migration reads has no row. Cost: it changes the rule that each table has one owner of each kind. Effort: Small.
   - **C.** Change nothing. Effort: Small.
 - **Left out:**
-  - A test that compares the tables of the migrations with the rows of the list. It breaks the repository rule that no test asserts the words of a protocol page.
+  - A test that compares the tables of the migrations with the rows of the list. It breaks the `testing` rule that gives a protocol page no test.
   - A new migration that drops `legacy_build_failures`. It removes the rollback path of a merged migration, which is functionality on `origin/main`, and it does not answer the question for the launch intent table.
 - **Wider fix:** None. The `documentation` skill already asks each change to update the docs that describe it, and a check that reads the page breaks the repository rule above.
 - **Previous examples:** The three connect tables `connect_codes`, `connect_links` and `connect_replicas`, which the Mokly connect plan added with no row until its final review.
