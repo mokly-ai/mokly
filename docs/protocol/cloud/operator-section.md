@@ -1,6 +1,6 @@
 # Operator Section
 
-Status: The operator actions are not defined yet. [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines them. The app still opens the section in the settings dialog frame, not as a full page. [Full-page operator screens](../../../plans/operator-section.md#milestone-6c-full-page-operator-screens) moves it to the full page. The history rows do not carry `storedBytes` yet. [Stored bytes in the operator history](../../../plans/operator-section.md#milestone-6f-stored-bytes-in-the-operator-history) adds it.
+Status: The operator actions are not defined yet. [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines them.
 
 The operator section lets the people who run Mokly Cloud read the users, the
 workspaces and the usage of every tenant in one place. The app shows it at

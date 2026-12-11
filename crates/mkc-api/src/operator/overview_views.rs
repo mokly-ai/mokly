@@ -127,4 +127,7 @@ pub(crate) struct DailyRow {
     /// Ready publications.
     #[schema(minimum = 0)]
     pub(crate) publications: i64,
+    /// The bytes of the stored publication files.
+    #[schema(minimum = 0)]
+    pub(crate) stored_bytes: i64,
 }

@@ -1,7 +1,5 @@
 # Viewer Chrome: Account Menu
 
-Status: The app still opens the operator section in the settings dialog frame, not as a full page. [Full-page operator screens](../../../plans/operator-section.md#milestone-6c-full-page-operator-screens) moves it to the full page.
-
 This is the account sub-contract of [Viewer chrome](./viewer-chrome.md): the
 `account` trigger, the account menu that it opens, the Theme choice in that
 menu, and the account rows that end the compact **More** menu, with their

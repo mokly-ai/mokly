@@ -109,5 +109,6 @@ fn daily_row(counts: DailyCounts) -> DailyRow {
         workspaces: counts.workspaces.total(),
         projects: counts.projects,
         publications: counts.publications,
+        stored_bytes: counts.stored_bytes,
     }
 }

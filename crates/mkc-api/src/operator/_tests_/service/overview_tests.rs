@@ -136,6 +136,7 @@ fn the_overview_counts_at_the_read_and_returns_the_newest_stored_days() {
                     "workspaces": 211,
                     "projects": 107,
                     "publications": 108,
+                    "storedBytes": 109,
                 },
                 {
                     "day": "2026-12-07",
@@ -146,6 +147,7 @@ fn the_overview_counts_at_the_read_and_returns_the_newest_stored_days() {
                     "workspaces": 13,
                     "projects": 8,
                     "publications": 9,
+                    "storedBytes": 10,
                 },
             ],
         })

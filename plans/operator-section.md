@@ -362,7 +362,9 @@ Depends on: 6D
 
 Depends on: none
 
-- [ ] Add `storedBytes` to each row of the operator overview history, from the stored daily counts. Regenerate the OpenAPI document and the app client, and update the tests.
+- [x] Add `storedBytes` to each row of the operator overview history, from the stored daily counts. Regenerate the OpenAPI document and the app client, and update the tests.
+
+Check logs and the deliberate-break runs are in `.context/operator-section/m6f/`.
 
 ## Milestone 6G: Operator visual design screens
 

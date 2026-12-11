@@ -170,6 +170,7 @@ pub(super) fn overview() -> Overview {
             workspaces: 1,
             projects: 0,
             publications: 0,
+            stored_bytes: 0,
         }],
     }
 }

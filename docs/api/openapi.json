@@ -7975,7 +7975,8 @@
           "active30Days",
           "workspaces",
           "projects",
-          "publications"
+          "publications",
+          "storedBytes"
         ],
         "properties": {
           "day": {
@@ -8019,6 +8020,12 @@
             "type": "integer",
             "format": "int64",
             "description": "Ready publications.",
+            "minimum": 0
+          },
+          "storedBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The bytes of the stored publication files.",
             "minimum": 0
           }
         },

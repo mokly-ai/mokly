@@ -49,6 +49,7 @@ const overview: OperatorOverview = {
       workspaces: 460,
       projects: 731,
       publications: 18204,
+      storedBytes: 412_600_000_000,
     },
     {
       day: "2026-09-14",
@@ -59,6 +60,7 @@ const overview: OperatorOverview = {
       workspaces: 459,
       projects: 729,
       publications: 18071,
+      storedBytes: 411_000_000_000,
     },
   ],
 };

@@ -1897,6 +1897,11 @@ export interface components {
              * @description Ready publications.
              */
             publications: number;
+            /**
+             * Format: int64
+             * @description The bytes of the stored publication files.
+             */
+            storedBytes: number;
         };
         /** @description A GitHub account connected to the workspace. */
         OperatorGitHubAccount: {
