@@ -153,6 +153,9 @@ Design calls of 2026-12-09 from the mockups, each mine:
   - The daily history table shows the 14 newest stored days. The charts show all 90.
   - The storage tile's trend needs the stored bytes of each day, so each history row of the API gains `storedBytes`. The daily table already stores it.
   - The rail keeps its "Operator" label.
+  - A tile's change compares the newest stored day with the stored day 7 or 30 days before it. When that earlier day is missing, the tile shows no change, because an estimate from another day could mislead.
+  - A relative last-active time reads "Today", "Yesterday", or "N days ago" up to 30 days, then the date, such as "14 Aug", from the stored UTC day.
+  - The 1200px content width is the design token `layout.contentWide`, which Milestone 6G adds to `packages/tokens`.
 - Replaced on 2026-12-10 by decision 5: the section is a full-screen page on desktop, not the settings dialog frame. The link back to Mokly opens `/dashboard`, as Close did.
 
 Design calls of 2026-12-09 from the documentation milestone, each mine:
@@ -353,7 +356,7 @@ Screenshots are in `.context/operator-section/mockups-v3/`.
 
 Depends on: 6D
 
-- [ ] Replace the "tables and no charts" rule in `operator-section.md` with the overview's tiles, trends, build results, success rate, and the 14-day history table, and state `storedBytes` in the history. Add the tile, card, list table, detail header, rail foot, and chart rules to `folio-chrome.md` or a split page. Add the `icon` prop of the design input to the shared-controls doc.
+- [x] Replace the "tables and no charts" rule in `operator-section.md` with the overview's tiles, trends, build results, success rate, and the 14-day history table, and state `storedBytes` in the history. Add the tile, card, list table, detail header, rail foot, and chart rules to `folio-chrome.md` or a split page. Add the `icon` prop of the design input to the shared-controls doc.
 
 ## Milestone 6F: Stored bytes in the operator history
 
@@ -367,6 +370,7 @@ Tags: ui
 
 Depends on: 6D, 6F
 
+- [ ] Add the `layout.contentWide` token of 1200px to `packages/tokens`, and use it in the catalogue and the app.
 - [ ] Build the new components and screens in `packages/app`, as the mockups draw them, with their tests and screenshots.
 
 ## Milestone 7: Operator actions

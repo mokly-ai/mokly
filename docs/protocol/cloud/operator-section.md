@@ -1,6 +1,6 @@
 # Operator Section
 
-Status: The operator actions are not defined yet. [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines them. The app still opens the section in the settings dialog frame, not as a full page. [Full-page operator screens](../../../plans/operator-section.md#milestone-6c-full-page-operator-screens) moves it to the full page.
+Status: The operator actions are not defined yet. [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines them. The app still opens the section in the settings dialog frame, not as a full page. [Full-page operator screens](../../../plans/operator-section.md#milestone-6c-full-page-operator-screens) moves it to the full page. The history rows do not carry `storedBytes` yet. [Stored bytes in the operator history](../../../plans/operator-section.md#milestone-6f-stored-bytes-in-the-operator-history) adds it.
 
 The operator section lets the people who run Mokly Cloud read the users, the
 workspaces and the usage of every tenant in one place. The app shows it at
@@ -84,30 +84,9 @@ address and no search text. A read stores no record in the database.
 
 ## What The Section Shows
 
-The section shows records and counts, never what a customer published. It
-shows no publication file, screen, build output or log, and no credential. A
-project is a row that opens nothing, so the section never opens a catalogue.
-Revenue stays in Stripe: the overview links the Stripe Dashboard, and a
-workspace with a Stripe customer links that customer there.
-
-- **Users**: each row shows the email, the GitHub login when the account has
-  one, the number of workspaces, the creation date and the
-  [last-active date](#last-active-date).
-- **User**: the email, the GitHub login, the creation date, the last-active
-  date, the number of active sessions, the workspaces with the account's role
-  in each, and the project grants with their roles. Each workspace row opens
-  that workspace.
-- **Workspaces**: each row shows the name, the slug, the number of members,
-  the number of projects, the creation date and the plan.
-- **Workspace**: the slug, the plan, the creation date and, for a workspace
-  with a subscription, its state and its editor and collaborator seats; the
-  members with their roles, each opening that user; the GitHub accounts; the
-  projects with their repository and the time of their last publication; and
-  the 10 newest builds and the 10 newest publications, each with its
-  reference, commit, result and time.
-
-An account with no last-active date shows "Not recorded". An unknown or
-deleted user or workspace shows a not-found state with a way back to its list.
+[Operator section: pages](./operator-section-pages.md) defines what the
+overview, the lists and the records show. The section shows records and
+counts, never what a customer published.
 
 ## Counts
 
@@ -137,10 +116,12 @@ no user ID, no email and no other personal data. It holds users, sign-ups,
 builds, 30-day and 90-day active users, workspaces on each plan, projects,
 publications, stored bytes, subscriptions and seats.
 
-The history shows the 90 newest stored rows, newest first, as a table with
-the columns
-day, users, sign-ups, builds, 30-day active, workspaces, projects and
-publications. A phone shows the first four. Sign-ups and builds count that
+The overview reads the 90 newest stored rows, newest first. Each row carries
+its stored bytes as `storedBytes`. The history table shows the 14 newest of
+them with the columns day, users, sign-ups, builds, 30-day active, workspaces,
+projects and publications, and a phone shows the first four. The overview's
+charts and tile trends use all of them, as
+[Overview](./operator-section-pages.md#overview) defines. Sign-ups and builds count that
 day, and builds count the builds that ended that day. Every other column is
 the total at the end of that day. Before the first row, the history says
 **No daily counts yet.**
@@ -186,11 +167,12 @@ the other app routes. A signed-in reader who is not an operator sees the app's
 [not-found screen](./product-navigation.md#resolution-and-fallbacks), so the
 section does not reveal that it exists.
 
-The section uses the [Folio](./folio-chrome.md) compositions with tables and
-no charts. Decision: tables, because the shared controls have a table and no
-chart. A list row that opens a record is one link over its whole frame. Records
-that open nothing, such as projects, builds and publications, are table rows.
-Lists follow the [list pages](./folio-chrome.md#compositions) rule.
+The section uses the [Folio](./folio-chrome.md) compositions and the
+[Folio dashboard](./folio-dashboard.md) compositions: metric tiles, charts,
+cards, list tables, record headers and stat strips. A list row that opens a
+record is one link over its whole frame. Records that open nothing, such as
+projects, builds and publications, are rows that open nothing. Lists follow
+the [list pages](./folio-chrome.md#compositions) rule.
 
 The account menu shows the **Operator** item, which opens `/admin`, only when
 the session read's `operator` is `true`, as [Account menu](./viewer-chrome-account.md#account-menu)

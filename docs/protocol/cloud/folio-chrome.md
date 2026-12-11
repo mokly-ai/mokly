@@ -1,6 +1,6 @@
 # Folio Chrome
 
-Status: The application does not draw the **Full page** composition yet; the operator section still opens in the settings dialog frame. [Full-page operator screens](../../../plans/operator-section.md#milestone-6c-full-page-operator-screens) moves it to the full page.
+Status: The application does not draw the **Full page** composition yet; the operator section still opens in the settings dialog frame. [Full-page operator screens](../../../plans/operator-section.md#milestone-6c-full-page-operator-screens) moves it to the full page. The application does not centre the content at `contentWide` or draw the rail's foot yet, and the `contentWide` token does not exist yet. [Operator visual design screens](../../../plans/operator-section.md#milestone-6g-operator-visual-design-screens) adds them.
 
 The composition rules for Mokly Cloud's product surfaces. Every value here comes
 from [Design tokens](./design-tokens.md); this document says how those values
@@ -20,7 +20,8 @@ hosted package's slots, which the host contract in
 [Viewer host](./viewer-host.md) defines. The stage, the viewer top bar, the
 publication pill, the panel, the publication row, the build card, the settings
 dialog and its mobile layer are in [Viewer compositions](./folio-viewer.md),
-the account menu in [Viewer chrome: account
+the metric tile, card, stat strip, list table, detail header and charts in
+[Folio dashboard](./folio-dashboard.md), the account menu in [Viewer chrome: account
 menu](./viewer-chrome-account.md#composition), and the check card in [Viewer
 chrome: check slot](./viewer-chrome-check.md#composition). The one account
 panel every account screen shares is in
@@ -192,18 +193,23 @@ a pointer viewport, a `topbar` bar, 48px, spans the window and stays at the
 top while the page scrolls. It holds the wordmark, a hairline, the section's
 name in 13px semibold and, at its end, the way back to the product, such as
 **Back to Mokly**: a 13px muted link with the back glyph. Beneath the bar, the
-section's `rail`, 212px, lists the section's places. Its rows match the rows of
-the settings rail, and the current row takes the same `signalSoft` fill with
+section's `rail`, 212px, holds the section's label over its places, and at its
+foot the signed-in reader: the avatar beside "Signed in as" over the address.
+The rail keeps its places and its foot in view while the content scrolls. Its
+rows match the rows of the settings rail, and the current row takes the same `signalSoft` fill with
 its label in semibold `signalDeep`, as the **Dialog** composition in
 [Viewer compositions](./folio-viewer.md#compositions) defines. The content
-beside the rail sits on the page background, left-aligned, and takes the rest
-of the window up to `contentMax`, 1120px. The page's title heads the content
-as the document's one `h1`. The bar and the rail stay outside the `main`
+beside the rail sits on the page background, centred in the rest of the
+window, up to `contentWide`, 1200px. The page's title heads the content as the
+document's one `h1`, with an optional muted line beneath it; a record's page
+draws a detail header in its place, as
+[Folio dashboard](./folio-dashboard.md#compositions) defines. The bar and the rail stay outside the `main`
 landmark. Below `breakpoint`, the page is one column under the 48px bar, which
 holds the way back and then the wordmark. The section's first page goes back
 to the product, every other page goes back one step, and the rail's places are
-rows at the top of the first page. Decision: the content takes the window
-width up to `contentMax`, so that long tables stay readable on a wide window.
+rows at the top of the first page. Decision: the content is centred at up to
+`contentWide`, so that long tables and charts stay readable on a wide window and a
+wide window keeps both margins.
 
 **List pages**. A list of records that can pass one page, such as the
 [operator section](./operator-section.md)'s users and workspaces, shows its

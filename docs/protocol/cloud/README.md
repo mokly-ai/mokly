@@ -128,7 +128,9 @@ Change a doc only when a requirement or a decision changes.
   publication pill, panels, publication rows, build card, dialog and layer,
   [account menu](./viewer-chrome-account.md#composition) and [check
   slot](./viewer-chrome-check.md#composition) own their compositions, and
-  [account entry](./folio-chrome-account.md) the one account panel.
+  [account entry](./folio-chrome-account.md) the one account panel, and
+  [dashboard](./folio-dashboard.md) the metric tile, card, stat strip, list
+  table, detail header and charts.
 - [Public site](./site.md) — public routes, actions, the source rule,
   accessibility and ahead-of-release pages; [chrome](./site-chrome.md) owns
   the header, menu, footer and scheme control,
@@ -162,7 +164,8 @@ Change a doc only when a requirement or a decision changes.
   onboarding, roles, slugs and screen states.
 - [Operator section](./operator-section.md) — operators, the `/v1/operator/`
   reads and their `not-found` rule, `/admin`, the counts, the daily history
-  and the last-active date.
+  and the last-active date; [pages](./operator-section-pages.md) owns the
+  overview's tiles and charts, the lists and the record pages.
 - [Web application](./web-app.md) — the Expo app: pins, document and
   styling, routes and accessibility; the [API client](./web-api-client.md)
   owns the session, requests and the generated client.

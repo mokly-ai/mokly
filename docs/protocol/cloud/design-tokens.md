@@ -1,6 +1,6 @@
 # Design Tokens
 
-Status: No token holds the Canvas depth of the viewer's cards, panels and settings dialog yet, and the application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The [depth tokens item](../../../plans/follow-ups/canvas-depth-has-no-tokens.md) adds the tokens, and the [modal backdrop item](../../../plans/follow-ups/modal-backdrop-misses-canvas-scrim.md) brings the scrim.
+Status: No token holds the Canvas depth of the viewer's cards, panels and settings dialog yet, and the application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The [depth tokens item](../../../plans/follow-ups/canvas-depth-has-no-tokens.md) adds the tokens, and the [modal backdrop item](../../../plans/follow-ups/modal-backdrop-misses-canvas-scrim.md) brings the scrim. The `contentWide` layout token does not exist yet. [Operator visual design screens](../../../plans/operator-section.md#milestone-6g-operator-visual-design-screens) adds it.
 
 Canvas is the product and marketing system: the look of a design file, with a
 dot-grid canvas, white frames and panels with hairlines, near-black ink, one
@@ -60,15 +60,15 @@ line height on the 4px grid. Respect browser text scaling; avoid fixed-height
 text containers. The application-chrome ramp is the product scale, denser
 than the editorial ramp because product screens are read at arm's length:
 
-| Role        | Mobile | Desktop | Weight | Use                                                                                    |
-| ----------- | ------ | ------- | ------ | -------------------------------------------------------------------------------------- |
-| `nano`      | 10/14  | 10/14   | 500    | Depicted product chrome only                                                           |
-| `uiLabel`   | 11/16  | 11/16   | 600    | Group eyebrows, tab labels; `0.08em`, uppercase                                        |
-| `uiSmall`   | 12/18  | 12/18   | 400    | Secondary row copy, metadata, helper text                                              |
-| `ui`        | 13/20  | 13/20   | 400    | Chrome body: nav, breadcrumb, values, facts                                            |
-| `uiTitle`   | 15/22  | 15/22   | 600    | Section and empty-state titles, `-0.006em`; panel, dialog and layer titles, `-0.015em` |
-| `paneTitle` | 18/24  | 20/28   | 600    | Unused in Canvas: panel, dialog and layer titles take `uiTitle`; `-0.018em`            |
-| `pageTitle` | 20/28  | 24/32   | 600    | The one page heading; `-0.022em`                                                       |
+| Role        | Mobile | Desktop | Weight | Use                                                                                          |
+| ----------- | ------ | ------- | ------ | -------------------------------------------------------------------------------------------- |
+| `nano`      | 10/14  | 10/14   | 500    | Depicted product chrome only                                                                 |
+| `uiLabel`   | 11/16  | 11/16   | 600    | Group eyebrows, tab labels; `0.08em`, uppercase                                              |
+| `uiSmall`   | 12/18  | 12/18   | 400    | Secondary row copy, metadata, helper text                                                    |
+| `ui`        | 13/20  | 13/20   | 400    | Chrome body: nav, breadcrumb, values, facts                                                  |
+| `uiTitle`   | 15/22  | 15/22   | 600    | Section and empty-state titles, `-0.006em`; panel, dialog and layer titles, `-0.015em`       |
+| `paneTitle` | 18/24  | 20/28   | 600    | Full-page titles and card figures; panel, dialog and layer titles take `uiTitle`; `-0.018em` |
+| `pageTitle` | 20/28  | 24/32   | 600    | The one page heading; `-0.022em`                                                             |
 
 The product chrome sets `ui` as its document default and turns on tabular
 numerals; numeric and monospace values carry tabular numerals outside the
@@ -89,8 +89,10 @@ illustration material:
 | `editorial` | 52/54  | 82/84   | 400    |
 
 Shared headings use `-0.02em`. Account entry and onboarding titles use
-`heading3`, the one editorial role the product chrome borrows, because the
-account panel holds a single question and its title is the page. The titles
+`heading3`, because the account panel holds a single question and its title
+is the page. A record's [detail header](./folio-dashboard.md#compositions)
+also uses `heading3`, and a metric tile's value uses `heading2`. These are the
+only editorial roles that the product chrome borrows. The titles
 of the viewer's panels, the settings dialog and its layer use `uiTitle`, as
 [Viewer compositions](./folio-viewer.md#compositions) draws them. The serif is
 for the illustration material only; the wordmark sets in `font.sans`, as the
@@ -117,7 +119,8 @@ Spacing is a 4px scale, expressed in rem:
 | Pixels            | 0   | 4   | 8   | 12  | 16  | 20  | 24  | 32  | 40  | 48  | 64  | 80  | 96  |
 
 - `breakpoint` `768px`; below it use the mobile composition.
-- `contentMax` `1120px`; `proseMax` `65ch`; `documentMax` `912px`;
+- `contentMax` `1120px`; `contentWide` `1200px`, the content of a
+  [full page](./folio-chrome.md#compositions); `proseMax` `65ch`; `documentMax` `912px`;
   `dialogMax` `960px`; `formMax` `440px`.
 - `entryMax` `440px`, the one account panel, shared by entry and onboarding.
 - `gutterMobile` `20px`; `gutterDesktop` `40px`.
