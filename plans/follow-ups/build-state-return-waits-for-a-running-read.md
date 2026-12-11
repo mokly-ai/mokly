@@ -1,14 +1,16 @@
-# The build state skips the read of a return to the tab
+# The build state's one read can hold back fresh reads
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review finding 2864 of round 5 of part 4 of Milestone 13.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review finding 2864 of round 5 of part 4 of Milestone 13. Review finding 2880 of round 6 added the read that never answers, and this item holds both findings.
 - **Location:**
-  - `packages/app/src/viewer/agent/build-state.ts:134-160`: `watchBuildState`, the live stage's read of serve's build state. `ask` (about lines 142-151) returns at once while a read runs, and the return to the tab calls the same `ask`.
-  - `packages/app/src/_tests_/viewer/agent/build-state.test.ts:111-148`: the watch's test, which ends the old read before the tab hides.
+  - `packages/app/src/viewer/agent/build-state.ts:134-160`: `watchBuildState`, the live stage's read of serve's build state. `ask` (about lines 142-151) returns at once while a read runs, and the return to the tab calls the same `ask`. Only the end of the running read frees the slot.
+  - `packages/app/src/viewer/agent/build-state.ts:111-126` and `packages/app/src/viewer/catalogue-source.web.ts:185-225`: the read waits for the fetch, the body and any cookie renewal (`renewing`), and `hostRead` sets no time limit. Only the stop signal ends a read.
+  - `packages/app/src/_tests_/viewer/agent/build-state.test.ts`: the watch's tests. The case at about lines 111-148 ends the old read before the tab hides, and the case "a read that never answered" (about line 90) throws at once.
   - The other polled reads of the app, each with a read slot of its own: the build card (`packages/app/src/viewer/build-poll.ts:22-50`), the stage's branch poll (`packages/app/src/viewer/use-agent-stage.ts:56-111`) and the Agent tab's watch (`packages/app/src/data/agent-watch.ts:72-105`).
-  - `docs/protocol/cloud/viewer-chrome-live-stage.md:60-64` and call 2826 of `plans/agents-panel.md`: the read "when the tab shows again, one read at a time".
-- **Reason:** A return to the tab must come while a read still runs, and the next 10-second read shows the newer state.
+  - `docs/protocol/cloud/viewer-chrome-live-stage.md:60-64` and calls 2826 and 2827 of `plans/agents-panel.md`: the read "when the tab shows again, one read at a time", and a failed read that keeps Live.
+  - `infra/helm/tests/golden/production-branch-sandboxes.yaml:1075-1089` and `:1132-1136`, with `docs/protocol/cloud/catalogue-session-host.md:139-145`: the production `catalogue` backend ends a request after 30 seconds. PR previews allow 300 seconds.
+- **Reason:** Both cases need a read that is still running at a return or that stalls, and in stable environments the backend ends a stalled request after 30 seconds.
 
 - **Terms:**
   - **Serve:** Mokly's local server in the agent branch's sandbox, which rebuilds the catalogue and serves the newest screens that built.
@@ -17,22 +19,27 @@
 - **Background:**
   - While the stage shows the live screens, the app reads the build state once, every 10 seconds while the tab shows, and when the tab shows again, one read at a time (call 2826, "as the branch poll does").
   - The stage's branch poll keeps a return that comes during a read as one catch-up read. The Agent tab's watch reads at once for a return, also while a read runs (`readNow`, since review finding 2743).
-- **Problem:** A return to the tab during a running read leaves no trace. The old read's answer applies, and the next read waits for the 10-second timer. A controlled probe of review round 5 hid and showed the tab, then ended the old read, and no second read started.
-- **Screenshot:** On the live stage after the return while the old read runs, the box marks the stale "Build failed" tag after serve has rebuilt.
-- **Impact if no action:** The stage can show the older build state for up to 10 seconds after the reader returns to check a rebuild.
-- **Root question:** How does the viewer get a fresh build state on every return to the tab?
+- **Problem:**
+  - A return to the tab during a running read leaves no trace. The old read's answer applies, and the next read waits for the 10-second timer. A controlled probe of review round 5 hid and showed the tab, then ended the old read, and no second read started (finding 2864).
+  - A read that never answers keeps the slot, so every later timer read and return read does nothing until the live screens stop (finding 2880). In production, the backend's 30-second limit ends such a request with an error, which keeps Live. In a PR preview, or on a dead client connection, the read can stay pending much longer.
+- **Screenshot:** On the live stage after serve has rebuilt, the box marks the stale "Build failed" tag while the old read still runs.
+- **Impact if no action:** The stage can show an older build state for up to 10 seconds after a return, and for the rest of the visit after a read that never answers.
+- **Root question:** How does the stage get a fresh build state on each return to the tab, and how long may one read hold back the next?
 - **Options:**
   - **A.** Keep one pending read when the tab shows again during a read, and start it when that read ends. Effort: Small.
   - **B.** End the running read when the tab hides, and read again when it shows. Effort: Medium.
   - **C.** Share the read rule of the live stage and the build card: timer polls and returns are separate triggers, with one pending read for a return. Effort: Medium.
   - **D.** On the return, end the running read through its own abort signal, and start a new read at once. Drop the answer of the ended read, and keep its `false` from the catch of `readBuildFailed` from counting as an answer. A timer read during a read still does nothing. Test: show the tab while a read runs, and check that the old signal aborted, a second read started, and only its answer applies. Effort: Small.
-  - **E.** One read-slot helper in `packages/app/src/data/` for each polled read of the app: the build card, the live stage's build state, the stage's branch poll and the Agent tab's watch. It runs one read at a time and keeps one catch-up read for a timer, a notice or a resync. It starts a reader's own trigger, a return or a selection, at once: it ends the running read where the read takes a signal, and else it applies only the newest answer, as `readNow` does. It also holds the slot time limit of option A of `plans/follow-ups/app-reads-have-no-time-limit.md`. The moved reads keep their behaviour, so their tests cover the move, and D's test case is new. Effort: Medium.
-- **Left out:** A second read at once beside the running read, because D is better on every point. A build state that serve pushes, which call 2771 rejected. A tag that clears on each return, because it would flicker while the failure stays.
-- **Wider fix:** E. One helper keeps every polled read's slot rule in one place.
-- **Previous examples:** Review finding 2743 found a trigger of the Agent tab's watch that waited behind a running read, and its fix added `readNow`.
+  - **E.** One read-slot helper in `packages/app/src/data/` for each polled read of the app: the build card, the live stage's build state, the stage's branch poll and the Agent tab's watch. It runs one read at a time and keeps one catch-up read for a timer, a notice or a resync. It starts a reader's own trigger, a return or a selection, at once: it ends the running read where the read takes a signal, and else it applies only the newest answer, as `readNow` does. It holds a slot time limit, as option A of `plans/follow-ups/app-reads-have-no-time-limit.md` asks: a read that the limit ends counts as a failed read, which keeps Live under call 2827, and a read that a return ends drops its answer. The branch states the limit on `viewer-chrome-live-stage.md`; the check of 2880 proposes the 10-second poll interval, which ends before the backend's 30-second limit. The moved reads keep their behaviour, so their tests cover the move. New tests: D's return case, and a read that stays pending frees its slot at the limit and a later answer updates the tag. Effort: Medium.
+  - **F.** A time limit on each host read, in `hostRead`: the stop or the limit aborts the fetch, `renewing` stops its wait when the request aborts, and `readBuildFailed` answers `false`, which keeps Live. It covers the stall only. Effort: Small.
+  - **G.** A read can run through one timer tick, but not two: a tick that finds the same read as the tick before ends it and starts a new one, and the ended read counts as failed. It covers the stall only, with no new timer. Effort: Small.
+  - **H.** Change nothing for the stall, and rely on the backend's 30-second limit. Rename the test case "a read that never answered" to "a failed fetch". PR previews and a dead client connection still hold the tag. Effort: Small.
+- **Left out:** A second read at once beside the running read, because D and F are better on every point. A build state that serve pushes, which call 2771 rejected, and whose stream has no stall rule. A tag that clears on each return, because it would flicker while the failure stays.
+- **Wider fix:** E. One helper keeps every polled read's slot rule and its time limit in one place.
+- **Previous examples:** Review finding 2743 found a trigger of the Agent tab's watch that waited behind a running read, and its fix added `readNow`. `plans/follow-ups/billing-wait-limit-ignores-pending-read.md` records a wait that a pending read holds.
 - **Related:**
   - `plans/follow-ups/app-reads-have-no-time-limit.md`, shared fix: E holds its option A, so one branch can take both.
   - `plans/follow-ups/agent-tab-and-stage-read-the-branch-twice.md`, same code: its wider fix changes the stage's branch poll, which E moves onto the helper. One branch rebases on the other.
   - `plans/follow-ups/visibility-callbacks-drop-the-event-type.md`, weak link: it wraps the same visibility registration. They do not conflict.
-- **Recommendation:** E. Each polled read then follows one rule for a return, and D's rule reaches the build state.
-- **Action:** fix after merge, apply E, because a Medium product bug with the likelihood Rare can wait.
+- **Recommendation:** E. Each polled read then follows one rule for a return and one time limit, and the rules of D and F reach the build state.
+- **Action:** fix after merge, apply E, because both cases are Medium product bugs with the likelihood Rare, which can wait.

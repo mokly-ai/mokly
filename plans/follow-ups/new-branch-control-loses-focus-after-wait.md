@@ -41,5 +41,6 @@
   - `plans/follow-ups/start-from-press-drops-search-focus.md`, same code: a press on Try again drops the search's focus (review finding 2861). Apply both in one change, because B and D replace the `retried` flag. One browser step can test both: a press on Try again, typed text, then Escape.
   - `plans/follow-ups/start-search-reads-after-a-failed-read.md`, same code: C here also stops the wasted search reads after a failed read.
   - `plans/follow-ups/start-search-retries-a-refused-text.md`, weak link: its option B and C here both change `rows` in `new-branch-state.ts`. Neither waits for the other.
-- **Recommendation:** D. The control keeps one element through every read and every end of a wait, so the list's anchor and the focus of Escape never go.
+  - `plans/follow-ups/new-branch-name-wait-names-the-branches.md`, same code and a shared wider fix (review finding 2882): its option D gives each read of the row its own waiting region, so the row never waits as a whole. With that D, B here fixes this item, and the one-element wrapper of D here is not needed. Take both items in one branch.
+- **Recommendation:** D. The control keeps one element through every read and every end of a wait, so the list's anchor and the focus of Escape never go. When the branch also takes D of `new-branch-name-wait-names-the-branches.md`, B here is enough.
 - **Action:** fix after merge, apply D, because a Medium product bug with the likelihood Rare can wait.

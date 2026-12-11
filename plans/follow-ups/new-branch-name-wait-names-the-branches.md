@@ -1,0 +1,41 @@
+# The name's wait names the read of the branches
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review finding 2882 of round 6 of part 4 of Milestone 13, with a new problem that its check found.
+- **Location:**
+  - `packages/app/src/viewer/panels/new-branch-top.tsx:120` and `:151-155`: the New branch dialog's top row is one waiting region while the branch control or the proposed name waits, named "Reading the branches".
+  - `packages/app/src/viewer/panels/start-from-list.tsx:46`: `BranchesWait`, the list's own wait of a search, with the same name.
+  - `packages/app/src/viewer/panels/project-address.tsx:76`: the suggested project address, which waits on its own line, the form of option D.
+  - `docs/protocol/cloud/viewer-chrome-new-branch.md:29-32` and `:70-72`, call 3003 of `plans/agents-panel.md`, the drawing `product/viewer/standalone/agent/new-branch/reading` (`docs/mockups/src/screens/product/viewer/agent-new-branch-top.tsx`) and `docs/mockups/src/fixtures/agent-copy.ts`: the wait's name.
+  - `docs/protocol/cloud/folio-chrome.md:100`: every control in a waiting region draws its placeholder form.
+  - `packages/app/src/_tests_/viewer/panels/new-branch-top.test.ts:130-153`: the cases of the row's wait.
+- **Reason:** It is a Low wording defect of a short wait, and its fix redraws the top row's wait together with the fix of the same row in `new-branch-control-loses-focus-after-wait.md`.
+
+- **Terms:**
+  - **Top row:** the New branch dialog's first row: the branch control, the proposed name and the project.
+  - **Proposed name:** the name that Mokly suggests for the new branch, which Create sends.
+  - **Waiting region:** the app's `Pending`, which draws a read's placeholder form and names the read once for screen readers.
+- **Background:**
+  - The dialog reads the proposed name and the start branches at the same time, and either can answer first.
+  - Since call 2841, the top row waits while either read waits, and call 3003 names that wait "Reading the branches" for screen readers only.
+- **Problem:**
+  - While only the proposed name waits, the row still names "Reading the branches", although that read has answered. A search in the open list during that wait gives a second status with the same name.
+  - While only the name waits, the branch control is live inside the row's waiting region, against `folio-chrome.md:100` (found by the check of 2882).
+- **Screenshot:** In New branch while only the proposed name waits, the box marks the row whose wait a screen reader hears as "Reading the branches", beside the live branch control.
+- **Impact if no action:** A screen reader user hears one name for two reads, and cannot tell that the proposed name still keeps Create disabled.
+- **Root question:** How does the dialog name each read that still waits?
+- **Options:**
+  - **A.** Give the row a name of its own while only the proposed name waits, and keep the list's name for a search. Effort: Small.
+  - **B.** Give the name-only wait its own component with a fixed name, and keep the name of the branches with the branch controls. Effort: Small.
+  - **C.** Pass the waiting reads from the dialog's data hook to one status component, which names the row's and the list's waits. Effort: Medium.
+  - **D.** Give each read its own waiting region in the slot that it fills, as the suggested project address does. The branch control's slot waits with "Reading the branches", and the name's slot with its own name, such as "Finding a branch name". Each region is a pass-through `Pending` for screen readers only. The row itself never waits, so the branch control keeps its element when the name's wait ends. Change call 3003, `viewer-chrome-new-branch.md`, the `reading` drawing, `agent-copy.ts`, the parity sentences of `reading` and the app README. Update the row's test cases, and add a search during the name's wait that gives two different statuses, and a check that the focus stays on the branch control when the name's wait ends. Effort: Medium.
+  - **E.** Keep the row's one region with one name that is true for either read, such as "Preparing the new branch". A screen reader still does not hear which read waits. Effort: Small.
+- **Left out:** Hiding the list's status during the name's wait, because the page names each read of the branches, a search included. A row that waits with no name, because the Wait composition names each wait once.
+- **Wider fix:** D. Each read gets its own region, so a later read of the row cannot borrow another read's name.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/new-branch-control-loses-focus-after-wait.md`, same code and a shared wider fix: D here and its option B fix both items, and with D here that item needs no one-element wrapper. B here adds a third form of the row's wrapper, which its D must merge again. Take both items in one branch.
+  - `plans/follow-ups/start-from-press-drops-search-focus.md`, weak link: it changes `start-from-list.tsx`, the file of `BranchesWait`.
+- **Recommendation:** D. Each read waits in its own slot with its own name, and the end of the name's wait keeps the branch control.
+- **Action:** fix after merge, apply D, because the wording defect is Low and D belongs with the fix of `new-branch-control-loses-focus-after-wait.md` in one later change of the top row.
