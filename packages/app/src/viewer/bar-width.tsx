@@ -17,16 +17,20 @@ import type { ReactNode, RefObject } from "react";
  * elsewhere, which is 23px wider, so each kind of platform has its own rooms.
  * A drawing's search draws `⌘K` and no tag picker, so a drawing's caps keep
  * the sheet's own rooms, and so does the cloud's own bar, which has no search
- * and whose last group is the drawings'.
+ * and whose last group is the drawings'. While other people show, the shared
+ * `viewer-canvas-presence.css` sets `--fo-presence-room`, the room of their
+ * stack, and each room grows by it.
  */
 const endRooms = {
   apple: {
-    "--fo-viewer-end-room": "21.8125rem",
-    "--fo-viewer-end-room-glyphs": "18.125rem",
+    "--fo-viewer-end-room": "calc(21.8125rem + var(--fo-presence-room, 0rem))",
+    "--fo-viewer-end-room-glyphs":
+      "calc(18.125rem + var(--fo-presence-room, 0rem))",
   },
   other: {
-    "--fo-viewer-end-room": "23.25rem",
-    "--fo-viewer-end-room-glyphs": "19.5625rem",
+    "--fo-viewer-end-room": "calc(23.25rem + var(--fo-presence-room, 0rem))",
+    "--fo-viewer-end-room-glyphs":
+      "calc(19.5625rem + var(--fo-presence-room, 0rem))",
   },
 } as const;
 

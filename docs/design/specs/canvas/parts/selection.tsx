@@ -36,7 +36,7 @@ export function drawnFrame(selection: DrawnSelection): string {
 }
 
 /** The box of a selection over a frame, in the sketch's pixels. */
-function SelectionPlace({
+export function SelectionPlace({
   box,
   children,
 }: {

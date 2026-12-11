@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from round 2 of the review of the branch `calummoore/element-inspection-host-transport-m10-cin5`, the blocked wider fix E of finding 10. Updated on 2026-12-04 on the branch `calummoore/json-data-views-mm0d`, after a call on the compile-time checks of internal code.
-- **Location:** `packages/app/src/_tests_/viewer/viewer-transport.test.ts`, the tests "a private viewer read that succeeds sends the cookie and needs no renewal", "a private viewer read renews after 401 and returns the repeated response", "a second 401 ends a private viewer read after one renewal", "a refused viewer renewal fails the read without fetching again", and "an aborted viewer read makes no second request after a shared renewal". `packages/viewer/src/host/types.ts:142-146`, the `ViewerRead` type.
+- **Location:** `packages/app/src/_tests_/viewer/viewer-transport.test.ts`, the tests "a private viewer read that succeeds sends the cookie and needs no renewal", "a private viewer read renews after 401 and returns the repeated response", "a second 401 ends a private viewer read after one renewal", "a refused viewer renewal fails the read without fetching again", and "an aborted viewer read makes no second request after a shared renewal". `packages/viewer/src/host/types.ts:212-216`, the `ViewerRead` type.
 - **Reason:** The fix adds a test for a whole class of defect, which only the user may approve.
 - **Category:** Test.
 

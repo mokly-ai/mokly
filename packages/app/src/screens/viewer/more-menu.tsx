@@ -1,19 +1,19 @@
 import { Popover } from "@firna/ui/popover";
-import { useRef } from "react";
 
 import { Icon } from "../../components/icons";
 import { useCompact } from "../../layout/viewport";
-import {
-  AccountRows,
-  menuPopover,
-  popoverBody,
-} from "../../viewer/account-menu";
+import { AccountRows } from "../../viewer/account-menu";
 import type { AccountReader } from "../../viewer/account-menu";
 import type { BarPlacement, MoreAction } from "../../viewer/bar";
 import { BarAction } from "../../viewer/chrome";
 import { ShareGlyph } from "../../viewer/glyphs";
 import { MenuBody, MenuList } from "../../viewer/menu-list";
 import type { MenuItem } from "../../viewer/menu-list";
+import {
+  MenuPopover,
+  menuPopover,
+  popoverBody,
+} from "../../viewer/menu-popover";
 import { ViewerPanel } from "../../viewer/panel";
 import type { PanelId } from "../../viewer/selection";
 
@@ -123,16 +123,14 @@ export function MoreMenu({
   reader: AccountReader;
 }) {
   const touch = useCompact();
-  const first = useRef<HTMLElement | null>(null);
   const rows = moreItems(input);
   return (
-    <Popover
-      {...menuPopover}
+    <MenuPopover
       label="More"
       open={input.moreOpen && !touch}
+      another={input.menuOpen && !input.moreOpen}
       onOpenChange={input.onMoreOpen}
-      initialFocusRef={first}
-      trigger={() => (
+      trigger={(control) => (
         <BarAction
           label="More"
           testID="viewer-more"
@@ -142,20 +140,21 @@ export function MoreMenu({
           onPress={() => input.onMoreOpen(!input.moreOpen)}
           slot="more"
           slotRef={input.refs.more}
+          buttonRef={control}
         />
       )}
     >
-      {({ placement }) => (
+      {({ placement, firstRef }) => (
         <MenuBody
           first={firstRow(rows)}
-          firstRef={first}
+          firstRef={firstRef}
           className="fo-canvas-menu-body"
           style={popoverBody(placement)}
         >
           <MoreRows input={input} rows={rows} reader={reader} />
         </MenuBody>
       )}
-    </Popover>
+    </MenuPopover>
   );
 }
 

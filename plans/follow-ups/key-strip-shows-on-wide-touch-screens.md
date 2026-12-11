@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707). A finding check of its second review round found this problem inside the change's scope, after the change's last fix round.
-- **Location:** the media rule at `docs/mockups/styles/product/viewer-canvas-keys.css:46-50` and the sheet's header comment at `:8-9`, the comment on `PanelKeyFooter` at `packages/app/src/viewer/panel.tsx:116-122`, the desktop-only strip of the catalogue's `ViewerPanelScreen` at `docs/mockups/src/screens/product/viewer/screen.tsx:272-274`, the strip sentence of the **Panel** paragraph at `docs/protocol/cloud/folio-viewer.md:147-149`, the `PanelKeys` sentence of `packages/app/README.md:266`, and the compact step at `packages/app/src/_tests_/viewer/switcher-keys.spec.ts:227-231`.
+- **Location:** the media rule at `docs/mockups/styles/product/viewer-canvas-keys.css:46-50` and the sheet's header comment at `:8-9`, the comment on `PanelKeyFooter` at `packages/app/src/viewer/panel.tsx:116-122`, the desktop-only strip of the catalogue's `ViewerPanelScreen` at `docs/mockups/src/screens/product/viewer/screen.tsx:287-289`, the strip sentence of the **Panel** paragraph at `docs/protocol/cloud/folio-viewer.md:147-149`, the `PanelKeys` sentence of `packages/app/README.md:267`, and the compact step at `packages/app/src/_tests_/viewer/switcher-keys.spec.ts:227-231`.
 - **Reason:** A finding check found it after the branch's last fix round, and the review rule sends such a finding after the merge unless it is critical, which a Low product bug is not.
 
 - **Terms:**
@@ -13,7 +13,7 @@
   - Cal's task for the switcher keys, on 2026-12-03, asked for a key-hint footer "whose keys work", hidden on the phone's bottom sheet.
   - The strip's sheet hides it only below 768px wide, in the media rule at `viewer-canvas-keys.css:46-50`. 768px is the shared `breakpoint` of `docs/protocol/cloud/design-tokens.md:119`.
   - The sheet's comment and the comment on `PanelKeyFooter` give the same reason: a touch reader has no keys.
-  - The catalogue's `ViewerPanelScreen` draws the strip only in a desktop drawing, at `screen.tsx:272-274`, for the same reason. A phone drawing has no strip in its markup. So no drawing needs the media rule, which matters only for the application's compact sheet.
+  - The catalogue's `ViewerPanelScreen` draws the strip only in a desktop drawing, at `screen.tsx:287-289`, for the same reason. A phone drawing has no strip in its markup. So no drawing needs the media rule, which matters only for the application's compact sheet.
   - The strip sentence at `folio-viewer.md:147` starts "On desktop only, a key strip". The cloud docs choose the desktop composition by width alone.
   - An iPad is 768px wide or wider in landscape, and also in portrait except the iPad mini, at 744px. With no trackpad or mouse, it has no input that can hover.
   - The cloud styles already ask about the input once. `docs/mockups/styles/product/viewer-controls.css:56` draws the pill's hover only under `@media (hover: hover)`, so a touch draws none.

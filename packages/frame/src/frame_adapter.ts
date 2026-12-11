@@ -104,6 +104,13 @@ export type FrameEvent =
       deltaMode: 0 | 1 | 2;
     }
   | { type: "canvas-press" }
+  | {
+      type: "canvas-pointer";
+      x: number | null;
+      y: number | null;
+      scrollX: number;
+      scrollY: number;
+    }
   | { type: "error"; code: FrameErrorCode };
 export interface MountedFrame {
   /** Refresh validated usage for the same document without replacing its session. */

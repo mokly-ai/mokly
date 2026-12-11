@@ -206,8 +206,9 @@ Published pages load `mokly-viewer/client/frame-probe.js` on channel
 its own deploy, as [catalogue hosting](./catalogue-hosting.md#frame-probe) says,
 so the probe speaks the [listed](../mokly-format-versions.md#version-inventory)
 wire version. Element inspection needs that version and an element map. The
-page data that the probe reads has no version of its own. A change to it
-raises a catalogue format version. Stored publications keep their original format.
+adapter also runs [version 5 and version 4 sessions](../mokly-frame-probe-wire-earlier.md).
+The probe's page data has no separate version. A change to it raises a
+catalogue format version. Stored publications keep their original format.
 
 The public index and detail readers gate versions and return copies.
 They do not validate content. The receiver checks the content, as

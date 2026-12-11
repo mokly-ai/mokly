@@ -24,20 +24,39 @@ export const DEFAULT_EVENTS = [
   "pick-end",
   "geometry",
 ] as const;
-export const CANVAS_EVENTS = [
+const EARLIER_DEFAULT_EVENTS = DEFAULT_EVENTS.filter(
+  (event) => event !== "external-link",
+);
+const VERSION_4_CANVAS_EVENTS = [
   "canvas-wheel",
   "canvas-pinch",
   "canvas-key",
   "canvas-focus",
   "canvas-blur",
+] as const;
+/** Canvas input used also by comparison and removed preview documents. */
+export const CANVAS_EVENTS = [
+  ...VERSION_4_CANVAS_EVENTS,
   "canvas-scroll",
   "canvas-press",
 ] as const;
-/** The event names that wire version 5 adds to version 4. */
-export const VERSION_5_EVENTS = ["canvas-scroll", "canvas-press"] as const;
-/** The event names that wire version 6 adds to version 5. */
-export const VERSION_6_EVENTS = ["external-link"] as const;
-export const EVENTS = [...DEFAULT_EVENTS, ...CANVAS_EVENTS] as const;
+/** Canvas input of a mounted frame: also the pointer of live presence. */
+export const MOUNT_CANVAS_EVENTS = [
+  ...CANVAS_EVENTS,
+  "canvas-pointer",
+] as const;
+/** Every event name that a wire version 4 session can subscribe. */
+export const VERSION_4_EVENTS = [
+  ...EARLIER_DEFAULT_EVENTS,
+  ...VERSION_4_CANVAS_EVENTS,
+] as const;
+/** Every event name that a wire version 5 session can subscribe. */
+export const VERSION_5_EVENTS = [
+  ...EARLIER_DEFAULT_EVENTS,
+  ...CANVAS_EVENTS,
+] as const;
+/** Every event name of the current wire version. */
+export const EVENTS = [...DEFAULT_EVENTS, ...MOUNT_CANVAS_EVENTS] as const;
 export type ProbeEventType = (typeof EVENTS)[number];
 export type JsonObject = Record<string, unknown>;
 export const object = (value: unknown): value is JsonObject =>

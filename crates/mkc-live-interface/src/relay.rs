@@ -1,6 +1,8 @@
 //! Tick publication and live subscription contracts for relay adapters.
 
 use std::collections::BTreeMap;
+use std::future::Future;
+use std::pin::Pin;
 
 use mkc_domain::ids::ProjectId;
 use serde::{Deserialize, Serialize};
@@ -8,7 +10,8 @@ use tokio::sync::{broadcast, watch};
 use uuid::Uuid;
 
 use crate::error::Result;
-use crate::messages::{ClientEvent, Notice};
+use crate::messages::{Notice, PeerEvent};
+use crate::presence::Participant;
 
 /// The identity of a running hub. Each replica uses its own value.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -28,41 +31,68 @@ pub struct ProjectNotice {
     pub notice: Notice,
 }
 
-/// The events of one replica and project in one relay message.
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+/// Updates from one replica for one project.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct RelayMessage {
-    /// The hub that sent the events.
+    /// The hub that sent the updates.
     pub replica: ReplicaId,
-    /// The project of every event in this message.
+    /// The project of every update in this message.
     pub project: ProjectId,
-    /// The events to send to the project's sockets.
-    pub events: Vec<ClientEvent>,
-    /// The sender dropped client events of this project.
+    /// The updates to apply after the gap mark.
+    #[serde(flatten)]
+    pub updates: ProjectBatch,
+    /// The sender dropped updates of this project.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub gap: bool,
 }
 
-/// The client events from one tick, grouped by project.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// The updates collected for one project.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+pub struct ProjectBatch {
+    /// The participants of the sending replica, with their current state.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub present: Vec<Participant>,
+    /// The events to send to the project's sockets.
+    pub events: Vec<PeerEvent>,
+    /// The connections that left the sending replica.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub left: Vec<Uuid>,
+    /// Ask the other replicas for a presence heartbeat.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sync: bool,
+}
+
+impl ProjectBatch {
+    /// Whether the batch has any updates or a sync request.
+    pub fn is_empty(&self) -> bool {
+        self.present.is_empty() && self.events.is_empty() && self.left.is_empty() && !self.sync
+    }
+}
+
+/// Updates to publish in one transaction, grouped by project.
+#[derive(Clone, Debug, PartialEq)]
 pub struct TickBatch {
-    /// The hub that collected these events.
+    /// The hub that collected these updates.
     pub replica: ReplicaId,
-    /// The events to publish together, in receive order within each project.
-    pub projects: BTreeMap<ProjectId, Vec<ClientEvent>>,
+    /// The updates to publish together.
+    pub projects: BTreeMap<ProjectId, ProjectBatch>,
 }
 
 /// An item received from the relay.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum InboundEvent {
     /// A committed change to a stored record.
     Notice(ProjectNotice),
-    /// A batch of client events from one replica and project.
+    /// Updates from one replica for one project.
     Relay(RelayMessage),
     /// The listener subscribed again after it could have missed messages.
     Gap,
 }
 
-/// The transport for project notices and client events between replicas.
+/// Completion of a relay's final publication.
+pub type RelayShutdown = Pin<Box<dyn Future<Output = Result<()>> + Send>>;
+
+/// The transport for project notices, presence and client events between replicas.
 #[unimock::unimock(api = LiveRelayMock)]
 pub trait LiveRelay: Send + Sync {
     /// Report whether the relay has subscribed at least once.
@@ -71,12 +101,18 @@ pub trait LiveRelay: Send + Sync {
     /// it stays true across listener reconnects.
     fn readiness(&self) -> watch::Receiver<bool>;
 
-    /// Submit all events from one tick as a single publication.
+    /// Submit a batch of updates as a single publication.
     ///
     /// Return without waiting for transport I/O. The adapter can split the
     /// batch into messages for the same transport transaction. An empty batch
     /// needs no transport operation.
     fn publish(&self, batch: TickBatch) -> Result<()>;
+
+    /// Stop admitting this replica's updates and queue its final departures.
+    ///
+    /// The returned future reports the result after the sender processes its
+    /// earlier publications and completes the final one. The caller limits the wait.
+    fn shutdown(&self, departures: TickBatch) -> RelayShutdown;
 
     /// Subscribe to new notices, relay messages, and gaps.
     ///

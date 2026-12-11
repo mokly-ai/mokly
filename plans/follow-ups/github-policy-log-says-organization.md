@@ -23,5 +23,6 @@
 - **Left out:** Not recorded.
 - **Wider fix:** C is the structural option (estimate), because one helper holds the one context text. B is a detection fix. PR #77 left A, B and C for the user. None has a recorded answer.
 - **Previous examples:** None found in the commit history. The store crates keep the old wording on purpose, for example `"read organizations"` at `crates/mkc-store-pg/src/organization.rs:71`. PR #77 decided that the persistence layer keeps the organization names. The PR #77 review found no other case in the string literals of `crates/mkc-api/src`.
+- **Related:** `plans/follow-ups/socket-rechecks-load-every-membership-row.md`: a shared wider fix. Its option D, which it applies, gives every single-reader role check one lookup that reads only the rows of that reader, the six workspace role checks of option C here included. So the change that applies that D also does C here. The text of this log line stays this item's own question.
 - **Recommendation:** A. One word completes the rename inside the crate boundary that PR #77 set.
-- **Action:** ask the user, because condition 6 holds for this internal code-structure choice. PR #77 left it for Cal, and no answer is recorded. A, B and C remain proposals.
+- **Action:** ask the user, because PR #77 left this internal code-structure choice for Cal, and no answer is recorded. A, B and C remain proposals.

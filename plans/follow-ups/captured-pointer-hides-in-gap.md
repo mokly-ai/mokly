@@ -1,0 +1,53 @@
+# A captured pointer disappears in the gap
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 404.
+- **Location:**
+  - `packages/viewer/src/shell/canvas_stage_pointer.ts` lines 113 to 142 (`stagePointer`), with the area check at line 126 and the exact-point return at lines 131 to 137. Lines 172 to 186 move the reader's pointer for each frame report.
+  - `packages/viewer/src/shell/remote_cursor_places.ts` lines 79 to 105 (`sectionPoint`), where the receiver hides a point with zero offsets outside the shown part of the document, at lines 89 to 94.
+  - `docs/protocol/mokly-frame-canvas-pointer-focus.md` lines 9 to 34, the Pointer section, with the null rule at lines 15 and 16.
+  - `packages/viewer/tests/stage_presence.test.tsx` lines 190 to 289, the pointer test.
+- **Reason:** The likelihood is Rare: the defect needs a page control that captures a drag, and a drag past the preview's edge while another reader watches.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Pointer capture:** a browser feature that lets a pressed control receive the pointer's events after the pointer leaves the control's area, until the press ends.
+  - **Frame report:** a `canvas-pointer` event of a frame's document: the pointer's point in the document and the document's scroll, under the Pointer section of `docs/protocol/mokly-frame-canvas-pointer-focus.md`.
+  - **Stage pointer report:** the value that `onStagePointer` gives the host: a frame, a point of its document, and an offset `dx`, `dy` in screen pixels.
+  - **Gap:** the empty canvas between and around the frames of a section.
+- **Background:**
+  - Live presence shows each reader the pointers of the other readers on the canvas. The sending viewer builds a stage pointer report in `stagePointer` (`canvas_stage_pointer.ts` lines 113 to 142). The host sends it to the other readers.
+  - `docs/protocol/mokly-viewer-presence.md` lines 38 to 44 give the report. Over a frame that takes part, it gives the pointer's point in the frame's document, with `dx` and `dy` at 0. Elsewhere on the stage, it names the nearest frame, the nearest point of its area plus the document's scroll, and the offset in screen pixels.
+  - Lines 48 to 53 of the same doc give the reason. The gaps keep their size at every zoom. So a document point past the frame's edge lands on the next frame for a reader at another zoom. Hidden pointers between frames were rejected, because readers would lose every pointer in a gap.
+  - While the pointer is over a frame, the host document hears no pointer events. The viewer then takes the pointer from the frame reports. At `canvas_stage_pointer.ts` lines 172 to 186, it maps each report to a screen point with `framePagePoint` (`packages/viewer/src/shell/canvas_input.ts` lines 118 to 129).
+  - A control in the frame can capture a drag. The browser then sends the pointer's events only to the frame's document, also after the pointer leaves the frame. The frame probe records `clientX` and `clientY` of each document `pointermove` with no bound (`packages/frame/src/probe/canvas_pointer.ts` line 37, through `packages/frame/src/probe/runtime.ts` lines 168 to 174). It accepts each value from -1000000 to 1000000 (`canvas_pointer.ts` lines 57 to 62, with `coordinate` in `packages/frame/src/probe/values.ts` lines 86 and 87). So the frame keeps reporting a point past its viewport.
+  - While the frame has not moved, the exact-point return at lines 131 to 137 sends the frame's own point. So a point over a frame has no rounding noise. The fix of the cursor that stuck to a panned document, in commit `54f6bb057`, added it. The code before that fix also gave zero offsets for each fresh report, so that fix kept this defect but did not cause it.
+  - At the receiver, `sectionPoint` takes a report with `dx` and `dy` at 0 as a point over the frame. It hides that point while the point falls outside the shown part of the document (`remote_cursor_places.ts` lines 89 to 94). `mokly-viewer-presence.md` lines 115 to 117 require this.
+- **Problem:** `stagePointer` checks at line 126 whether the pointer is over the area of its frame. The branch at lines 131 to 137 does not read that check. When a fresh report matches the host's screen point, the branch returns the frame's point with `dx` and `dy` at 0, also past the frame's edge. The receiver then takes that point as a point over the frame and hides it.
+- **Screenshot:** None, because nobody ran the case: it needs a page control that captures a drag, a drag from the frame into the gap, and a second live reader.
+- **Impact if no action:** Other readers lose a valid pointer while a drag stays past the preview's edge. `onStagePointer` also gives a host a point with zero offsets for a pointer in a gap, against lines 40 to 44 of the contract.
+- **Root question:** How does the sending viewer report a pointer that its frame still reports after the pointer has left the frame's area? The contract already places a pointer beside a frame, so the open choice is the input that the sender trusts.
+- **Options:**
+  - **A.** Require the pointer to be inside the area of the reporting frame before the branch uses the frame's point. Send a point outside it through the existing gap path, `canvasPointer` (lines 92 to 111). This guards only the branch that failed. Effort: Small.
+  - **B.** Resolve the frame or the gap from the pointer's stage point before choosing its coordinates. Use the point of a frame report only when the area of that frame holds the pointer. Effort: Small.
+    - Keep the exact point over the frame, and keep `packages/viewer/tests/stage_pointer_motion.test.tsx` passing.
+    - Extend the pointer test of `packages/viewer/tests/stage_presence.test.tsx`, which starts at line 190. Move the pointer over Desktop, then send a frame report 8 pixels past its right edge: `x: 1299, y: 66, scrollY: 26`, with the test's `scrollX: 11`.
+    - Expect the same report as the host move at that screen point: the `gap` value at line 242, `{ frame: DESKTOP, x: 1291, y: 66, dx: 8, dy: 0 }`. By the code, the report today is `{ frame: DESKTOP, x: 1299, y: 66, dx: 0, dy: 0 }`.
+    - Add one sentence to the Pointer section of `docs/protocol/mokly-frame-canvas-pointer-focus.md`. It says that a captured pointer outside the viewport still reports its point, and that this point can lie outside the shown part of the document. The probe already does this. Without the sentence, a later probe change that follows the current words can clear the pointer at the edge again.
+    - The sentence at lines 126 and 127 says that `x` and `y` are both null while no mouse or pen pointer is over the document. Read literally, it forbids a point for a captured pointer outside the document. So the new sentence changes that stated rule, and it needs the user's agreement. The code part of B and its test need no agreement, because they follow the viewer contract.
+  - **C.** Give frame reports explicit facts about a captured drag and its viewport point. Keep the host responsible for the choice of the area under the point. This needs a wire change and the handling of earlier probe versions. Effort: Large.
+  - **D.** Make each report from the host's screen point and the stage layout, with no exact-point branch. A frame report then only moves that screen point and gives the frame's scroll. The gap path already works this way. Cost: a point over a frame can move by the sub-pixel rounding of the layout, divided by the zoom. D also gives up the exact point that the fix of the panned-document cursor chose. Effort: Small.
+- **Left out:**
+  - Clear the pointer at the frame's edge. It fails the goal, and it breaks the decision that keeps pointers in gaps, at `mokly-viewer-presence.md` lines 48 to 53.
+  - Widen the bound on the receiver. It breaks the hide rule at `mokly-viewer-presence.md` lines 115 to 117. A reader cannot tell a point past the sender's frame from a point that the reader's own scroll hides. When the reader scrolled that frame further than the sender, the point can land inside the reader's frame. It then stands on content that the sender's pointer is not over.
+  - Clamp the point to the viewport in the probe. It fails the goal, because the pointer sticks at the edge with zero offsets.
+  - Hit-test the page at the pointer's screen point. B is better on every point. B gives the same result with the areas that `canvasPointer` already uses. A hit test adds a second source that can disagree with those areas at an edge.
+  - The receiving viewer and the host app are not real places for the fix. The report carries no scroll or zoom of the sender. The cloud app only relays the report, and it has no stage layout.
+- **Wider fix:** B. It puts the area check before each choice of coordinates, so a later path for frame reports also passes it. D is wider still, because no branch uses the point of a frame, but D gives up the exact point over a frame.
+- **Previous examples:** None found for a report that skips the area check. `plans/follow-ups/gap-cursor-lands-on-diagonal-frame.md` records a different defect: where the receiver draws a gap offset that the sender reported correctly.
+- **Related:**
+  - `plans/follow-ups/gap-cursor-lands-on-diagonal-frame.md`: the same feature at the receiver. Both items concern how `sectionPoint` places a pointer. The options here change only the sender, so they do not conflict with that item. After this fix, a captured drag in a gap reaches the readers as a gap offset. The diagonal-frame defect then applies to it, as to any gap pointer.
+  - `plans/follow-ups/gap-pointer-anchors-past-idle-frames.md`: the same sender code. `stagePointer` calls `canvasPointer`, whose gap anchor that item changes, while this item changes when the sender reports a gap offset. Neither answer depends on the other.
+- **Recommendation:** B. It takes the report from where the pointer is, and it keeps the exact point while the pointer is over the frame. A gives the same output today, but it guards only the one branch that failed. C adds a wire change for no new fact, because the host already has the frame's screen rectangle and the viewport point of each report. D gives up the exact point over a frame.
+- **Action:** fix after merge, apply B, because the likelihood is Rare: the case needs a page control that captures a drag beyond the preview's edge.

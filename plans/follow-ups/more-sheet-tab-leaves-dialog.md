@@ -4,12 +4,12 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope that the finding check of review finding 20 found.
 - **Location:**
-  - `MoreSheet` at `packages/app/src/screens/viewer/more-menu.tsx:167-185`, which `useViewerMenus` opens at `packages/app/src/viewer/menus.ts:34`.
-  - More's rows at `more-menu.tsx:82-103`, and the account rows with the Theme choice at `packages/app/src/viewer/account-menu.tsx:120-136`.
-  - The one current row of `MenuBody` at `packages/app/src/viewer/menu-list.tsx:96`, and the rows' roving `tabIndex` at `:163-169`.
+  - `MoreSheet` at `packages/app/src/screens/viewer/more-menu.tsx:166-184`, which `useViewerMenus` opens at `packages/app/src/viewer/menus.ts:71`.
+  - More's rows at `more-menu.tsx:82-103`, and the account rows with the Theme choice at `packages/app/src/viewer/account-menu.tsx:118-134`.
+  - The one current row of `MenuBody` at `packages/app/src/viewer/menu-list.tsx:126`, and the rows' roving `tabIndex` at `:208-214`.
   - Firna's focusable selector and Tab trap in the installed 4.0.0: `node_modules/@firna/ui/dist/modal/WebModalFrame.web.js:13-21` and `:213-248`. The same selector in the source repository `futex-ai/ui` at 5.3.0: `src/modal/webModalFocusTrap.ts:4-12`.
   - The four pins: `package.json:71`, `packages/app/package.json:21`, `apps/mockups/package.json:25` and `packages/tokens/package.json:29`. The recorded release: `docs/protocol/cloud/shared-controls.md:10`.
-  - The rules: `docs/protocol/cloud/viewer-chrome-account.md:90-93`, `docs/protocol/cloud/viewer-chrome.md:187-188` and `docs/protocol/cloud/shared-controls.md:76-79`.
+  - The rules: `docs/protocol/cloud/viewer-chrome-account.md:90-93`, `docs/protocol/cloud/viewer-chrome.md:189-190` and `docs/protocol/cloud/shared-controls.md:76-79`.
 - **Reason:** The More sheet, its rows and Firna's trap are on `origin/main`, and the switcher keys change that found it did not touch them.
 
 - **Terms:**

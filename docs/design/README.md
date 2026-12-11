@@ -103,8 +103,8 @@ adapts design artboards, each a different tree. A product screen derives its
 states from real props instead. `specs/components/controls/parts/copy.ts`
 holds the settled copy of the controls in Inspect's Props section.
 
-`specs/canvas/` holds the Canvas viewer family: 58 screens and 109 saved
-variants in fifteen folders, which the
+`specs/canvas/` holds the Canvas viewer family: 60 screens and 110 saved
+variants in sixteen folders, which the
 [Canvas inventory](../protocol/mokly-shell-canvas-inventory.md) lists. A
 screen opens as four frames on a dot-grid canvas, between the floating
 catalogue and the right panel. The tabs of the right panel, Browse, Inspect,
@@ -119,14 +119,11 @@ the catalogue arrives.
 
 The family's shared scaffolds, instance records, and destinations live in
 `specs/canvas/parts/`, and each folder keeps the parts of its own states in its
-own `parts/` directory. The family's twelve shared parts implement their own
-markup, because `@mokly/ui` does not provide them yet. These parts are the
-`canvas` and `panels` groups of `specs/library/` and the inspector's Frames
-filter and box model. The `canvas` group's pointer pictures the reader's
-input, which the viewer never draws. The inspector's Layers tree renders the
-package tree. The
+own `parts/` directory. The
 [Canvas viewer parts](./specs/library/canvas-parts.md)
-page describes these parts. `specs/parts/canvas_palette.ts` maps the Canvas
+page lists the shared parts and explains which ones render `@mokly/ui`
+components. The Presence folder shows other readers' pointers, selections,
+and avatars on catalogue rows. `specs/parts/canvas_palette.ts` maps the Canvas
 palette of `@mokly/ui`, imported by repository path, to the custom properties
 of a Canvas root. The `design/canvas/**` rule links the Canvas sheets, and
 `design.css` imports Geist from `design-fonts/` on every design route. The

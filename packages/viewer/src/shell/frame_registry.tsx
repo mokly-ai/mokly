@@ -55,6 +55,7 @@ export interface ShellFrameSession {
   layout?: FrameLayout;
   sources?: readonly string[];
   mounted?: MountedFrame;
+  pointer?: FramePointerEvent;
   ready: Promise<MountedFrame>;
   source: string;
   status: "error" | "loading" | "ready";
@@ -62,10 +63,13 @@ export interface ShellFrameSession {
   usageRevision: number;
 }
 
+export type FramePointerEvent = Extract<FrameEvent, { type: "canvas-pointer" }>;
+
 type RegistryListener = () => void;
 type FrameEventListener = (
   session: ShellFrameSession,
   event: FrameEvent,
+  previousPointer?: FramePointerEvent,
 ) => void;
 
 /** Per-shell registry; sessions never leak across independent viewer roots. */
@@ -111,7 +115,7 @@ export class ShellFrameRegistry {
     return () => this.listeners.delete(listener);
   }
 
-  /** Observe authenticated events together with the session that emitted them. */
+  /** Observe authenticated events and the previous sample for pointer reports. */
   subscribeEvents(listener: FrameEventListener): () => void {
     this.eventListeners.add(listener);
     return () => this.eventListeners.delete(listener);
@@ -122,11 +126,15 @@ export class ShellFrameRegistry {
 
   emit(session: ShellFrameSession, event: FrameEvent): void {
     if (!this.sessions.has(session)) return;
+    const previousPointer =
+      event.type === "canvas-pointer" ? session.pointer : undefined;
+    if (event.type === "canvas-pointer") session.pointer = event;
     if (event.type === "geometry") {
       this.elements.geometry(session);
       this.refreshGeometry([session]);
     }
-    for (const listener of this.eventListeners) listener(session, event);
+    for (const listener of this.eventListeners)
+      listener(session, event, previousPointer);
   }
 
   refreshGeometry(sessions?: readonly ShellFrameSession[]): void {

@@ -7,8 +7,7 @@ use mkc_store_interface::store::Callback;
 use tungstenite::Message;
 
 use super::fixtures::{MEMBER_TOKEN, PUBLIC};
-use super::harness::{Harness, assert_notice, receive};
-use super::route_tests::close_code;
+use super::harness::{Harness, assert_notice, close_code, receive};
 
 #[tokio::test]
 async fn reopening_a_socket_does_not_record_session_activity() {

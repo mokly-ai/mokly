@@ -94,6 +94,9 @@ Change a doc only when a requirement or a decision changes.
 - [Live channel](./live-channel.md) — the WebSocket of each open project:
   authentication, access checks, messages, notices, client events, resync,
   limits, reconnect and close codes.
+- [Live presence](./live-presence.md) — the people who have a project open:
+  the client event kinds, the participant list, expiry across replicas, Go to,
+  Follow and selections.
 - [Persistence boundaries](./persistence-boundaries.md) — table ownership;
   [transactions, migrations and retention](./persistence-transactions.md)
   owns atomic work, the migration lifecycle and the retention of

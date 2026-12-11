@@ -1,11 +1,11 @@
-//! Monotonic clock used for socket keepalive and periodic access checks.
+//! Monotonic clock for live socket timers and relay shutdown.
 
 use std::future::Future;
 use std::pin::Pin;
 
 use tokio::time::{Instant, sleep_until};
 
-/// Timing boundary for a running WebSocket.
+/// Timing boundary for the live channel.
 pub trait LiveClock: Send + Sync {
     /// The current monotonic instant.
     fn now(&self) -> Instant;

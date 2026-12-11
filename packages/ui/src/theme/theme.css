@@ -39,6 +39,14 @@
   --cv-people-orange-ink: #1f0e02;
   --cv-people-violet-fill: #7c3aed;
   --cv-people-violet-ink: #ffffff;
+  --cv-people-cyan-fill: #0891b2;
+  --cv-people-cyan-ink: #00161b;
+  --cv-people-red-fill: #b91c1c;
+  --cv-people-red-ink: #ffffff;
+  --cv-people-yellow-fill: #eab308;
+  --cv-people-yellow-ink: #1f1400;
+  --cv-people-fuchsia-fill: #c026d3;
+  --cv-people-fuchsia-ink: #ffffff;
   --cv-sans:
     "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --cv-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -155,6 +163,14 @@
     --cv-people-orange-ink: #111113;
     --cv-people-violet-fill: #a07aff;
     --cv-people-violet-ink: #111113;
+    --cv-people-cyan-fill: #22d3ee;
+    --cv-people-cyan-ink: #111113;
+    --cv-people-red-fill: #ef4444;
+    --cv-people-red-ink: #111113;
+    --cv-people-yellow-fill: #facc15;
+    --cv-people-yellow-ink: #111113;
+    --cv-people-fuchsia-fill: #e879f9;
+    --cv-people-fuchsia-ink: #111113;
     --chrome-bg: #111113;
     --chrome-surface: #1b1b1e;
     --chrome-raised: #1b1b1e;
@@ -232,6 +248,14 @@
   --cv-people-orange-ink: #111113;
   --cv-people-violet-fill: #a07aff;
   --cv-people-violet-ink: #111113;
+  --cv-people-cyan-fill: #22d3ee;
+  --cv-people-cyan-ink: #111113;
+  --cv-people-red-fill: #ef4444;
+  --cv-people-red-ink: #111113;
+  --cv-people-yellow-fill: #facc15;
+  --cv-people-yellow-ink: #111113;
+  --cv-people-fuchsia-fill: #e879f9;
+  --cv-people-fuchsia-ink: #111113;
   --chrome-bg: #111113;
   --chrome-surface: #1b1b1e;
   --chrome-raised: #1b1b1e;

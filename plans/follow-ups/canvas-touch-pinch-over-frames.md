@@ -3,12 +3,12 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-23, from `calummoore/canvas-redesign-m25-canvas-gestures-mp0s`. The primary orchestrator kept the touch pinch out of that branch on 2026-11-23.
-- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:136-137`, `docs/protocol/mokly-shell-canvas-active-frame.md:73-74` (section "Page Without Input"), `docs/protocol/mokly-shell-device-chrome.md:143`, `docs/protocol/mokly-frame-canvas-input.md:59-91`, `packages/frame/src/probe/canvas_input.ts:109-120` and `:133-167`, `packages/frame/src/probe/runtime.ts:118-123`
+- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:136-137`, `docs/protocol/mokly-shell-canvas-active-frame.md:73-74` (section "Page Without Input"), `docs/protocol/mokly-shell-device-chrome.md:143`, `docs/protocol/mokly-frame-canvas-input.md:70-102`, `packages/frame/src/probe/canvas_input.ts:109-120` and `:133-167`, `packages/frame/src/probe/runtime.ts:102-107`
 - **Reason:** A touch pinch needs a non-passive touch listener in every canvas frame, and that trade against touch scrolling needs its own decision.
 
 - **Terms:**
   - **Frame probe:** the script that the static build adds to each published page, from `packages/frame/src/probe/index.ts`. The section "Delivery Constraints" of `docs/protocol/mokly-frame-probe.md` gives its size budget.
-  - **Canvas input:** the `canvas-wheel`, `canvas-pinch`, `canvas-scroll`, `canvas-press`, `canvas-key`, `canvas-focus` and `canvas-blur` frame events of `docs/protocol/mokly-frame-canvas-input.md`. A frame's document sends them to the host when its mount sets `canvasInput: true`. The plain wheel also needs `canvasScroll: true`.
+  - **Canvas input:** the `canvas-wheel`, `canvas-pinch`, `canvas-scroll`, `canvas-press`, `canvas-pointer`, `canvas-key`, `canvas-focus` and `canvas-blur` frame events of `docs/protocol/mokly-frame-canvas-input.md`. A frame's document sends them to the host when its mount sets `canvasInput: true`. The plain wheel also needs `canvasScroll: true`.
   - **Non-passive listener:** an event listener that may call `preventDefault`. The browser waits for it before each scroll that the event can start.
   - **Shared runtime:** `probeRuntime` in `packages/frame/src/probe/runtime.ts`, the event core that both built-in frame adapters run in each frame's document, which starts the canvas input of `canvas_input.ts`.
 - **Background:**
@@ -20,10 +20,11 @@
   - The frame listens for the wheel on its `window` in the capture phase (`packages/frame/src/probe/canvas_input.ts:149-159`), and for the gesture events on its document (`:134-143` and lines 160-169). The [input listeners](../../docs/protocol/mokly-frame-canvas-input.md#input-listeners) of the frame name the press, the click, and the wheel, and no touch listener.
   - Chrome on Android and the browsers of touch-screen Windows report a two-finger touch pinch only as touch and pointer events.
   - Frame wire version 4 adds the canvas input events, `canvas-pinch` included. Release 0.22.0 of 2026-11-27, commit `a03541019`, shipped it first. Releases 0.23.0 of 2026-11-29, commit `fe43e4a04`, and 0.24.0 of 2026-12-01, commit `66b35ddd8`, carry it too. All three releases are on npm.
-  - #642 adds `canvas-scroll` and `canvas-press` in wire version 5. Both versions carry `canvas-pinch`.
+  - #642 adds `canvas-scroll` and `canvas-press` in wire version 5. Both versions carry `canvas-pinch`. Frame wire version 6, the current version, carries it too.
   - A probe rejects a `subscribe` request that names an event that it does not know. Option A sends the touch pinch as `canvas-pinch`, an event that version 4 already has, so it needs no new event name and no new wire version.
   - On 2026-12-02 this item changed its **Harder later** grade from Yes to No. The grade rested on the claim that a new event name would need a new wire version after version 4 ships. Option A reuses `canvas-pinch`, so the fix costs the same later.
   - On 2026-12-01 Cal chose option B of decision 4 of the element inspection plan, "grow as needed". A change that needs more room raises the probe budget to the measured size of the built probe, rounded up to the next 256 bytes. So the probe bytes of a fix need no decision of their own.
+  - On 2026-12-05, before the merge, the presence branch's probe had 13,263 bytes under the 13,312-byte cap of that day.
 - **Problem:** On Android and on touch-screen Windows, a two-finger pinch that starts over a frame does not reach the canvas. The browser zooms the whole page instead.
 - **Impact if no action:** In the compact layout the frame fills most of the canvas, so most pinches on an Android phone zoom the page and not the canvas.
 - **Root question:** How does a two-finger touch pinch over a frame zoom the canvas in browsers that report it only as touch and pointer events?
@@ -45,5 +46,7 @@
   - [frame-wheel-forwarding-state-walk-test.md](./frame-wheel-forwarding-state-walk-test.md): the same code. Its option B walks the state calls of the shared runtime and checks the wheel rule of `packages/frame/src/probe/canvas_input.ts` after each step. Option A here adds a `touchmove` listener to the same file under the `canvas-pinch` subscription, which that walk can check too. Neither answer depends on the other.
   - [frame-input-listener-order-table-test.md](./frame-input-listener-order-table-test.md): the same file and the same section. Option A here adds a non-passive `touchmove` listener on the document, which the section "Input Listeners" of `docs/protocol/mokly-frame-canvas-input.md` does not name. The table of that item must then cover that input or leave it out. Neither answer depends on the other.
   - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: a weak link. Its option C also adds probe bytes under the same budget rule, so the first fix to land reduces the bytes left for A here.
+  - [wheel-pan-keeps-stale-hover.md](./wheel-pan-keeps-stale-hover.md): the same file and budget rule. Its option B follows the forwarded plain-wheel pan of `canvas_input.ts` with a null hover, and option A here adds a touch pinch to the same file. Both add probe bytes under the same budget rule. The change that lands second measures the probe again.
+  - [frame-probe-answers-previous-wire-version.md](./frame-probe-answers-previous-wire-version.md): the same budget rule. The user chose its fix on 2026-12-02: the probe also answers the previous wire version. That work adds probe bytes too. Each later wire version then adds rules that the probe keeps, so a new event name for the touch pinch costs more bytes.
 - **Recommendation:** A. The compact layout depends on the pinch, and the scroll delay touches only canvas frames on touch screens. Measure the scroll delay on an Android phone first.
 - **Action:** ask the user, because option A trades touch scrolling for the pinch, and no option is clearly best before a measurement of the scroll delay.

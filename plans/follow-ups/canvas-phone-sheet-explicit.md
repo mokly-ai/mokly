@@ -32,7 +32,7 @@
   - `docs/design/design-canvas-compact.css:7-37`, the compact form, and
     `docs/design/specs/library/panels/floating-panel.view.tsx:45-63`,
     the sheet form of a floating panel.
-  - `docs/protocol/mokly-shell-canvas-inventory.md:28-32` and `:152-160`, the
+  - `docs/protocol/mokly-shell-canvas-inventory.md:30-34` and `:154-162`, the
     Phone sheet column and its family rule.
   - The pan of G: `docs/design/design-canvas-pan.css:24` and `:32`, the
     `:has()` tests of the open sheet; `useSheetPan` at
@@ -100,7 +100,7 @@
     sheet is open. So a narrow desktop document shows the stage and the dock,
     and never the sheet that its state specifies.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:152-153`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:154-155`.
     The Phone sheet column names only the sheet of the mobile render. The
     compact layout of `docs/protocol/mokly-shell-device-chrome.md` says that
     the floating panels close below the breakpoint.
@@ -194,7 +194,7 @@
       the same viewport.
     - F changes what a desktop render shows below the breakpoint. The Phone
       sheet column then names the sheet of the compact form in both renders,
-      so `docs/protocol/mokly-shell-canvas-inventory.md:28-32` and `:152-160`
+      so `docs/protocol/mokly-shell-canvas-inventory.md:30-34` and `:154-162`
       change. No requirement covers a sheet in a desktop render today, so F
       needs the user's decision.
     - F fits with E: E states the sheet of each artboard, and F shows it in
@@ -240,6 +240,12 @@
   `design-views-draw-unregistered-links.md` recorded that the former
   adoption table listed pages by hand. Option D also used that table.
   Both checks closed when the design tests were removed.
+  [design-canvas-parts-copy-package-parts.md](design-canvas-parts-copy-package-parts.md)
+  changes the same code. Its options C and D make the design floating panel
+  render the package `FloatingPanel`, which writes `data-sheet-open` in
+  place of the `data-sheet` of `floating-panel.view.tsx:45-63`. The compact
+  rules at `design-canvas-compact.css:7-37` then move to that hook. They do
+  not conflict.
   [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md): its
   option C makes each Canvas state name its entry, its tab, and its sheet
   once, in one record. E here can use that record.

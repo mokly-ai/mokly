@@ -1,0 +1,47 @@
+# Drawn initials of one-word names differ from the app
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the branch `calummoore/live-presence-cursors-implementation-degj`, the viewer components milestone of live presence.
+- **Location:**
+  - `docs/mockups/src/fixtures/product.ts` lines 8 and 17 to 19, the initials of the product fixture.
+  - `docs/mockups/src/screens/product/settings/members-sections.tsx` lines 86 and 101, which build instance keys from those initials.
+  - `docs/mockups/src/fixtures/presence.ts` lines 47 and 56, the initials of the presence fixture.
+  - The app rules: `readerInitials` in `packages/app/src/viewer/account-trigger.tsx` lines 8 to 18, and `PersonAvatar` in `packages/app/src/components/controls.tsx` lines 51 to 66.
+  - The package rule: `personInitials` in `packages/ui/src/person-avatar/person-avatar.tsx` lines 47 to 57, its test at `packages/ui/tests/person-avatar.test.tsx` line 23, and its export at `packages/ui/package.json` line 187.
+  - `packages/app/package.json` line 23, and the import rule of `packages/app/README.md` in the paragraph before its section "What This Package Does". They keep the app to the `@mokly/viewer` entry.
+- **Reason:** The severity is Low and the fix is not harder later.
+
+- **Terms:**
+  - **Drawing:** one page of the cloud mockup catalogue under `docs/mockups`. The app follows the drawings as its design.
+  - **Product fixture:** `docs/mockups/src/fixtures/product.ts`, the sample reader and members that every product drawing uses.
+  - **Presence avatar:** the avatar of another reader in the cloud viewer bar and on catalogue rows, drawn by `PersonAvatar` of `@mokly/ui`.
+  - **Instance key:** the name that a drawing gives one rendered part, such as `member-sa`.
+- **Background:**
+  - `readerInitials`, the rule of the app's account trigger, takes the first letter of each of the first two words of the name, in capitals. For an address, it reads only the part before the `@`. So "Cal" gives `C`, and `sam@example.com` gives `S`.
+  - `personInitials` of `@mokly/ui`, added on 2026-12-04 for the presence avatars, is the same code. So "Sam" gives `S`.
+  - The app's own `PersonAvatar` splits the whole name on spaces, `@`, `.`, `_` and `-`, at `controls.tsx` lines 58 to 63. It agrees for a name, but it gives `SE` for `sam@example.com`.
+  - The app's `PersonAvatar` draws the member rows, at `packages/app/src/settings/panes/member-rows.tsx` line 47, and the header of the account shell, at `packages/app/src/components/brand.tsx` line 110. A member or a reader without a display name is named by their address there.
+  - The product fixture gives the reader Cal `CA`, and the members Alex and Sam `AL` and `SA`. Every viewer drawing shows the reader's avatar, and the settings drawings show the members.
+  - Lines 86 and 101 of `members-sections.tsx` build the instance keys `member-` and `manage-` from the lower-case initials, such as `member-sa`. No other file names such a key.
+  - The presence fixture gives Sam `S` and Alex `A`. `person-avatar.test.tsx` line 23 expects `S` for "Sam".
+  - The app depends only on `@mokly/viewer`, at `packages/app/package.json` line 23. The import rule of `packages/app/README.md`, in the paragraph before its section "What This Package Does", lets the app import only the `@mokly/viewer` entry, its readers, its stylesheet and its frame adapter.
+  - The `@mokly/viewer` entry already passes on the frame adapters of `@mokly/frame`, at `packages/viewer/src/index.ts` line 32.
+- **Problem:** The drawings show two letters for a one-word name, and the app and the presence avatars show one. The presence drawings now show `CA` beside `S` and `A`. The app's two rules also differ for an address: `S` and `SE` for `sam@example.com`.
+- **Impact if no action:** The drawings specify initials that the product does not draw, and one drawing shows two rules side by side. A reader without a display name gets two different avatars in the app.
+- **Root question:** How do the drawings, the app and the presence avatars draw the same initials for one person?
+- **Options:**
+  - **A.** Change the product fixture to the app's rule: `C`, `A` and `S`. The instance keys then change, such as `member-sa` to `member-s`, and no file names the old keys. To keep the old keys, lines 86 and 101 of `members-sections.tsx` build them from another field, such as the name. Effort: Small.
+  - **B.** Change `readerInitials`, the app's `PersonAvatar` and `personInitials` of `@mokly/ui` to two letters for a one-word name, as the product fixture draws. Change the presence fixture at `presence.ts` lines 47 and 56 to `SA` and `AL`, and the expected `S` at `person-avatar.test.tsx` line 23. Effort: Small.
+  - **C.** A, and one shared rule. The app's account trigger and its `PersonAvatar` call `personInitials` of `@mokly/ui`, which the presence avatars use. Effort: Medium.
+    - The app does not depend on `@mokly/ui` today. So the `@mokly/viewer` entry passes `personInitials` on, as it passes on the frame adapters, which adds a public export to `@mokly/viewer`.
+    - Or the app adds `@mokly/ui` as a dependency, which changes that import rule of `packages/app/README.md`.
+    - The avatar of a person named `sam@example.com` then changes from `SE` to `S` in the member rows and in the header of the account shell.
+- **Left out:** Keep the drawings and the app apart, because a person then has two different avatars.
+- **Wider fix:** C. One rule then draws the initials of every avatar, so the copies cannot differ again. The two app rules already differ for an address.
+- **Previous examples:** The app's two rules already differ for an address: `readerInitials` gives `S` for `sam@example.com`, and the app's `PersonAvatar` gives `SE`.
+- **Related:**
+  - `plans/follow-ups/display-name-defaults-to-email.md`, the same code: both items change what the account avatar shows. Under its recommended C, a magic-link account such as `sam@example.com` gets the one-word name `sam`. The answer here, one letter or two, then sets the avatar of each such account. Neither item waits for the other.
+  - `plans/follow-ups/parity-reads-presence-through-fixture-values.md`: the same lines, `presence.ts` lines 47 and 56. That item records that the one-letter initials `S` and `A` count as data in every label of the parity check. B here changes them to `SA` and `AL`, which narrows that check. Neither answer depends on the other.
+- **Recommendation:** C. One rule then draws every avatar of a person, and the drawings follow it.
+- **Action:** decide after merge, because the fix decides which side of a mismatch between the drawings and the app is right, and C also adds a public export or an app dependency.

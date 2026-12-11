@@ -19,9 +19,9 @@ component and of each package component that it renders. The component keeps
 no copy of that markup or CSS. Decision: the mockup renders
 the package component, not its own copy kept aligned by tests, because two
 implementations drift and one serves the product and its mockups. The
-[Canvas viewer parts](./mokly-design-component-library-canvas.md), which the
-package does not provide, implement their own markup and stylesheet. The other
-inventory components render a package component.
+[Canvas viewer parts](./mokly-design-component-library-canvas.md) page says
+which Canvas parts render their package part and which keep their own markup
+and stylesheet. The other inventory components render a package component.
 
 A desktop render follows the shell's
 [layout breakpoint](./mokly-shell-device-chrome.md#responsive-behavior), so

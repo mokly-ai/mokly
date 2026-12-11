@@ -20,8 +20,10 @@ import {
   shape,
   textMatch,
   unique,
-  type CANVAS_EVENTS,
   EVENTS,
+  type MOUNT_CANVAS_EVENTS,
+  VERSION_4_EVENTS,
+  VERSION_5_EVENTS,
   type ProbeEventType,
 } from "./values.js";
 export type ProbeError =
@@ -101,7 +103,7 @@ export type MessageBody =
       type: "pick-end";
       reason: "escape";
     }
-  | Extract<FrameEvent, { type: (typeof CANVAS_EVENTS)[number] }>
+  | Extract<FrameEvent, { type: (typeof MOUNT_CANVAS_EVENTS)[number] }>
   | {
       type: "error";
       requestId: number | null;
@@ -124,6 +126,11 @@ export type HostMessage = Message & {
 export type WireVersion = 4 | 5 | 6;
 /** The wire version of this probe. */
 export const WIRE_VERSION = 6;
+/** The event names that a `subscribe` of wire `version` may hold. */
+export const subscriptionNames = (
+  version: WireVersion,
+): readonly ProbeEventType[] =>
+  version === 4 ? VERSION_4_EVENTS : version === 5 ? VERSION_5_EVENTS : EVENTS;
 export type Message = MessageBody & {
   channel: "mokly-frame-probe";
   version: WireVersion;
@@ -143,8 +150,20 @@ export const validHostMessage = (
   value: unknown,
   nonce?: string,
   version: WireVersion = WIRE_VERSION,
-): value is HostMessage => {
-  if (!envelope(value, nonce, version)) return false;
+): value is HostMessage =>
+  envelope(value, nonce, version) &&
+  validHostFields(value, version, subscriptionNames(version));
+/** The in-frame script reads only its own wire version. */
+export const validCurrentHostMessage = (
+  value: unknown,
+  nonce?: string,
+): value is HostMessage =>
+  envelope(value, nonce) && validHostFields(value, WIRE_VERSION, EVENTS);
+const validHostFields = (
+  value: Record<string, unknown>,
+  version: WireVersion,
+  events: readonly ProbeEventType[],
+): boolean => {
   const { type } = value;
   if (type === "hello" || type === "dispose") return shape(value, 4);
   if (!requestId(value.requestId)) return false;
@@ -175,8 +194,8 @@ export const validHostMessage = (
   }
   return (
     type === "subscribe" &&
-    uniqueList(value.events, EVENTS.length, (event) =>
-      EVENTS.includes(event as ProbeEventType),
+    uniqueList(value.events, events.length, (event) =>
+      events.includes(event as ProbeEventType),
     )
   );
 };

@@ -72,6 +72,7 @@
 - **Previous examples:** Commits `e4c6d2c8` and `14c6f9ec`, and the tag chip
   and tag button fixes of 2026-10-30.
 - **Related:**
+  - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: the same picture forms. Its options B, C and D make the design views draw the picture forms of `@mokly/ui`, such as the compare modes with `interactive={false}`. The one picture rule of B here then styles them in the design views too. They do not conflict.
   - [hover-fill-covers-selected-state.md](./hover-fill-covers-selected-state.md): a shared rule of the same kind for the hover of selected forms, whose element filter also keeps the fill off pictures. One later branch can build both. Neither waits for the other.
   - [separator-misses-splitter-pattern.md](./separator-misses-splitter-pattern.md): a weak link. It changes the same `ResizeHandle`, whose picture form this item changes.
 - **Recommendation:** B. One rule then covers every picture, also the ones

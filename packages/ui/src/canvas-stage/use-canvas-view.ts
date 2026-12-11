@@ -10,10 +10,11 @@
 
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
-  useState,
   type RefObject,
 } from "react";
 
@@ -25,7 +26,14 @@ import {
   type CanvasSize,
 } from "../canvas-section/section-layout.js";
 
-import type { CanvasCommand } from "./canvas-keys.js";
+import {
+  applyCanvasCommand,
+  type CanvasFitFilter,
+  type CanvasStageHandle,
+  type CanvasViewChange,
+  type CanvasViewCommand,
+  type CanvasViewState,
+} from "./canvas-view-command.js";
 import {
   fitView,
   panView,
@@ -34,51 +42,11 @@ import {
   stepZoom,
   zoomAbout,
   type CanvasExtent,
-  type CanvasMover,
   type CanvasRect,
   type CanvasView,
   type FitAlign,
 } from "./canvas-view.js";
-
-/** What the host can ask of the canvas, such as from its keys or a dock. */
-export interface CanvasStageHandle {
-  /** Refit the stage, as the pill's Fit and Shift+1 do. */
-  fit(): void;
-  /**
-   * Move the section by a distance in CSS pixels, as the reader, such as for
-   * a wheel that a frame's document forwards, or as the host, such as to show
-   * a selection above a sheet. Without a mover, the reader moves. A host move
-   * does not carry to the next section, unless the reader had placed the
-   * view.
-   */
-  panBy(dx: number, dy: number, by?: CanvasMover): void;
-  /** Run the command of a key, from `canvasKeyCommand`. */
-  run(command: CanvasCommand): void;
-  /** Zoom in one step about the stage's centre. */
-  zoomIn(): void;
-  /** Zoom out one step about the stage's centre. */
-  zoomOut(): void;
-  /** Show a zoom about the stage's centre, such as 1 for 100%. */
-  zoomTo(zoom: number): void;
-  /**
-   * Multiply the zoom by a factor about the stage's centre, such as for a
-   * pinch over a host's chrome, which points at no frame.
-   */
-  zoomBy(factor: number): void;
-  /**
-   * Multiply the zoom by a factor about a point of the page, in CSS pixels
-   * from the viewport's top left, so the point stays in its place, as a
-   * wheel or a pinch that a frame's document forwards does.
-   */
-  zoomAt(factor: number, clientX: number, clientY: number): void;
-}
-
-/** A change of the view, from the shown section's extent and the stage. */
-export type CanvasViewChange = (
-  view: CanvasView,
-  extent: CanvasExtent,
-  stage: CanvasRect,
-) => CanvasView;
+import { isMeasuredStage, useMeasuredStage } from "./use-measured-stage.js";
 
 /**
  * A view that the reader left on a section, and that section's tracks, which
@@ -111,47 +79,6 @@ function openedView(
     : fitView(extent, stage, align);
 }
 
-function measured(stage: CanvasRect | undefined): stage is CanvasRect {
-  return stage !== undefined && stage.width > 0 && stage.height > 0;
-}
-
-function sameRect(first: CanvasRect | undefined, second: CanvasRect): boolean {
-  return (
-    first !== undefined &&
-    first.left === second.left &&
-    first.top === second.top &&
-    first.width === second.width &&
-    first.height === second.height
-  );
-}
-
-/**
- * The stage that a box covers, kept while it resizes. A change of the
- * canvas's insets resizes the box, so it refits like a change of the
- * canvas.
- */
-function useStage(box: RefObject<HTMLDivElement | null>) {
-  const [stage, setStage] = useState<CanvasRect>();
-  useLayoutEffect(() => {
-    const element = box.current;
-    if (!element) return;
-    const measure = () => {
-      const next = {
-        height: element.clientHeight,
-        left: element.offsetLeft,
-        top: element.offsetTop,
-        width: element.clientWidth,
-      };
-      setStage((current) => (sameRect(current, next) ? current : next));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [box]);
-  return stage;
-}
-
 /**
  * The handle's zoom about a point of the page, which a host forwards from a
  * frame's document, where the canvas's own gestures cannot reach. The stage
@@ -179,9 +106,9 @@ function pointZoom(
  * the shown section, less its point zoom.
  */
 function commands(
-  change: (next: CanvasViewChange) => void,
+  change: (next: CanvasViewChange, source?: "layout" | "reader") => void,
   align: () => FitAlign,
-): Omit<CanvasStageHandle, "zoomAt"> {
+): Omit<CanvasStageHandle, "zoomAt" | "applyHostView"> {
   const zoomTo = (zoom: number) =>
     change((view, extent, stage) =>
       zoomAbout(view, extent, zoom, stageCentre(stage)),
@@ -190,16 +117,23 @@ function commands(
     change((view, extent, stage) =>
       zoomAbout(view, extent, view.zoom * factor, stageCentre(stage)),
     );
-  const fit = () =>
-    change((_view, extent, stage) => fitView(extent, stage, align()));
+  const fit = () => {
+    const alignment = align();
+    change((_view, extent, stage) => fitView(extent, stage, alignment));
+  };
   const zoomIn = () =>
     change((view, extent, stage) => stepZoom(view, extent, stage, "in"));
   const zoomOut = () =>
     change((view, extent, stage) => stepZoom(view, extent, stage, "out"));
   return {
     fit,
+    // A host's move is no input of the reader, so its report is not the
+    // reader's and it leaves the host's pending moves.
     panBy: (dx, dy, by = "reader") =>
-      change((view) => panView(view, dx, dy, by)),
+      change(
+        (view) => panView(view, dx, dy, by),
+        by === "host" ? "layout" : "reader",
+      ),
     run: (command) => {
       if (command === "fit") fit();
       else if (command === "actual-size") zoomTo(1);
@@ -218,26 +152,28 @@ function commands(
  * section that opens, by its first measurement or a new `fitKey`, takes the
  * view that `kept` gives when its tracks are the same, and fits otherwise.
  */
-export function useCanvasView(
+export function useCanvasView<Frame extends CanvasCell>(
   box: RefObject<HTMLDivElement | null>,
   section:
     | {
         compact?: boolean | undefined;
-        frames: readonly CanvasCell[];
+        frames: readonly Frame[];
         kind: CanvasSectionKind;
       }
     | undefined,
   fitKey: string,
-  kept?: (() => CanvasKeptView | undefined) | undefined,
+  kept: (() => CanvasKeptView | undefined) | undefined,
+  fitFilter: CanvasFitFilter | undefined,
 ): {
   change(next: CanvasViewChange): void;
   extent: CanvasExtent | undefined;
-  handle: CanvasStageHandle;
+  handle: CanvasStageHandle<Frame>;
   reading: CanvasSize;
+  readerRevision: number;
+  stage: CanvasRect | undefined;
   view: CanvasView;
 } {
-  const stage = useStage(box);
-  const [view, setView] = useState(UNMEASURED);
+  const stage = useMeasuredStage(box);
   const compact = section?.compact ?? false;
   const reading = useMemo(
     () => readingSize(stage ?? { height: 0, width: 0 }, compact),
@@ -250,11 +186,28 @@ export function useCanvasView(
   // host's render that changes no length refits nothing.
   const extentKey = computed ? JSON.stringify(computed) : "";
   const extent = useMemo(() => computed, [extentKey]);
-  const latest = useRef<{ extent?: CanvasExtent; stage?: CanvasRect }>({});
-  latest.current = {
-    ...(extent ? { extent } : {}),
-    ...(stage ? { stage } : {}),
-  };
+  const [state, dispatch] = useReducer(
+    (
+      current: CanvasViewState<Frame>,
+      command: CanvasViewCommand<Frame>,
+    ): CanvasViewState<Frame> =>
+      section && extent && isMeasuredStage(stage)
+        ? applyCanvasCommand(current, command, {
+            extent,
+            stage,
+            frames: section.frames,
+          })
+        : current,
+    { view: UNMEASURED, readerRevision: 0, hostRevision: 0, pendingHosts: [] },
+  );
+  const committedHost = useRef(0);
+  useLayoutEffect(() => {
+    committedHost.current = state.hostRevision;
+  }, [state.hostRevision]);
+  useEffect(() => {
+    if (state.pendingHosts.length > 0)
+      dispatch({ source: "host", settle: state.hostRevision });
+  }, [state.hostRevision, state.pendingHosts]);
 
   // The compact layout stands its section at the stage's top.
   const align: FitAlign = compact ? "start" : "centre";
@@ -263,33 +216,75 @@ export function useCanvasView(
 
   const keep = useRef(kept);
   keep.current = kept;
-  const fittedKey = useRef<string | null>(null);
+  const fitted = useRef<
+    | {
+        align: FitAlign;
+        extent: CanvasExtent;
+        fitKey: string;
+        filter: CanvasFitFilter | undefined;
+        stage: CanvasRect;
+      }
+    | undefined
+  >(undefined);
   useLayoutEffect(() => {
-    if (!extent || !measured(stage)) return;
-    const opened = fittedKey.current !== fitKey;
-    fittedKey.current = fitKey;
+    if (!extent || !isMeasuredStage(stage)) return;
+    const previous = fitted.current;
+    const opens = previous?.fitKey !== fitKey;
+    fitted.current = { align, extent, fitKey, filter: fitFilter, stage };
+    if (
+      !opens &&
+      previous.extent === extent &&
+      previous.stage === stage &&
+      previous.align === align
+    )
+      return;
+    const readerFit =
+      opens &&
+      previous?.stage === stage &&
+      previous.align === align &&
+      fitFilter &&
+      previous.filter?.section === fitFilter.section &&
+      previous.filter.filter !== fitFilter.filter;
     // The host's kept view is read once, as the section opens.
-    const left = opened ? keep.current?.() : undefined;
-    setView((current) =>
-      opened
-        ? openedView(left, extent, stage, align)
-        : current.placedBy === "fit"
-          ? fitView(extent, stage, align)
-          : current,
-    );
-  }, [align, extent, fitKey, stage]);
+    const left = opens ? keep.current?.() : undefined;
+    dispatch({
+      source: readerFit ? "reader" : "layout",
+      opens,
+      move: (current, extent, stage) =>
+        opens
+          ? openedView(left, extent, stage, align)
+          : current.placedBy === "fit"
+            ? fitView(extent, stage, align)
+            : current,
+    });
+  }, [align, extent, fitFilter, fitKey, stage]);
 
-  const change = useCallback((next: CanvasViewChange) => {
-    const { extent: shown, stage: room } = latest.current;
-    if (!shown || !measured(room)) return;
-    setView((current) => next(current, shown, room));
-  }, []);
-  const handle = useMemo(
+  const change = useCallback(
+    (move: CanvasViewChange, source: "layout" | "reader" = "reader") => {
+      dispatch({ source, move });
+    },
+    [],
+  );
+  const handle = useMemo<CanvasStageHandle<Frame>>(
     () => ({
       ...commands(change, () => alignment.current),
       ...pointZoom(change, box),
+      applyHostView: (move, reportedReaderRevision) =>
+        dispatch({
+          source: "host",
+          afterCommit: committedHost.current,
+          request: { move, reportedReaderRevision },
+        }),
     }),
     [box, change],
   );
-  return { change, extent, handle, reading, view };
+  return {
+    change,
+    extent,
+    handle,
+    reading,
+    readerRevision: state.readerRevision,
+    stage,
+    view: state.view,
+  };
 }

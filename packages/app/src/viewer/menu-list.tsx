@@ -11,6 +11,7 @@ import type {
   KeyboardEvent,
   PointerEvent,
   ReactNode,
+  Ref,
   RefObject,
 } from "react";
 
@@ -20,8 +21,10 @@ import { Icon } from "../components/icons";
  * One row of a cloud menu. An action runs a press handler, and a link is a
  * real link to a page of the public site, which the browser follows as it
  * follows any link; it draws the external glyph in place of a glyph of its
- * own. `@firna/ui` menu rows take no address, so the cloud draws these rows
- * itself, in the package's menu row metrics.
+ * own. A person is an action that draws the person's avatar, their name and,
+ * in muted ink, where they read: at the row's end while both fit on one line,
+ * and else below the name. `@firna/ui` menu rows take no address, so the
+ * cloud draws these rows itself, in the package's menu row metrics.
  */
 export type MenuItem =
   | {
@@ -39,6 +42,19 @@ export type MenuItem =
       href: string;
       /** What following the link does in this page: close the menu. */
       onFollow: () => void;
+    }
+  | {
+      kind: "person";
+      id: string;
+      /** The person's name. */
+      label: string;
+      /** Where the person reads; absent while their page shows no publication. */
+      place?: string;
+      /** The person's avatar, in the glyph column. */
+      glyph: ReactNode;
+      /** A person's row is never disabled. */
+      disabled?: never;
+      onSelect: () => void;
     };
 
 /** The roving focus that every menu of one popover or sheet shares. */
@@ -69,6 +85,12 @@ function documentOrder(first: HTMLElement, second: HTMLElement): number {
     : 1;
 }
 
+/** Give `element` to a ref of either kind. */
+function assignRef<T>(ref: Ref<T> | undefined, element: T | null) {
+  if (typeof ref === "function") ref(element);
+  else if (ref) ref.current = element;
+}
+
 /**
  * The body of a popover or a sheet that holds menus, and the one keyboard
  * model over all of their rows. Each menu is one tab stop: the row that last
@@ -77,17 +99,25 @@ function documentOrder(first: HTMLElement, second: HTMLElement): number {
  * and End go to the first and the last. Enter and Space press a row, as a
  * button and a link take them, and Space follows a link too. A key pressed
  * anywhere else in the body, such as in the Theme choice, is left alone.
- * `firstRef` receives the first row, which a popover focuses as it opens.
+ * `firstRef` receives the first row, which a popover focuses as it opens, and
+ * `bodyRef` the body itself. A body that holds no row and is `named` is a
+ * group with that name, which `firstRef` receives in place of a row, so a
+ * popover still has a place for focus inside it.
  */
 export function MenuBody({
   first,
   firstRef,
+  bodyRef,
+  named,
   className,
   style,
   children,
 }: {
   first: string;
   firstRef?: RefObject<HTMLElement | null>;
+  bodyRef?: Ref<HTMLDivElement>;
+  /** The body's name, while it holds no row. */
+  named?: string;
   className: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -101,6 +131,13 @@ export function MenuBody({
       if (firstRef && id === first) firstRef.current = element;
     },
     [first, firstRef],
+  );
+  const holdBody = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (firstRef && named !== undefined) firstRef.current = element;
+      assignRef(bodyRef, element);
+    },
+    [bodyRef, firstRef, named],
   );
   const focus = useMemo(
     () => ({ current, setCurrent, register }),
@@ -124,7 +161,15 @@ export function MenuBody({
   };
   return (
     <MenuFocusContext.Provider value={focus}>
-      <div className={className} style={style} onKeyDown={onKeyDown}>
+      <div
+        ref={holdBody}
+        className={className}
+        style={style}
+        role={named === undefined ? undefined : "group"}
+        aria-label={named}
+        tabIndex={named === undefined ? undefined : -1}
+        onKeyDown={onKeyDown}
+      >
         {children}
       </div>
     </MenuFocusContext.Provider>
@@ -154,7 +199,7 @@ function followPointer(event: PointerEvent<HTMLElement>) {
 function MenuRow({ item }: { item: MenuItem }) {
   const focus = useContext(MenuFocusContext);
   const register = focus?.register;
-  const enabled = item.kind === "link" || item.disabled !== true;
+  const enabled = item.kind !== "action" || item.disabled !== true;
   const ref = useCallback(
     (element: HTMLElement | null) =>
       register?.(item.id, enabled ? element : null),
@@ -172,6 +217,29 @@ function MenuRow({ item }: { item: MenuItem }) {
       <a {...shared} ref={ref} href={item.href} onClick={item.onFollow}>
         <RowParts glyph={<Icon name="external" />} label={item.label} />
       </a>
+    );
+  if (item.kind === "person")
+    return (
+      <button
+        {...shared}
+        className="fo-canvas-menu-row fo-presence-menu-row"
+        ref={ref}
+        type="button"
+        aria-label={
+          item.place === undefined ? item.label : item.label + ", " + item.place
+        }
+        onClick={item.onSelect}
+      >
+        <span className="fo-canvas-menu-glyph">{item.glyph}</span>
+        <span className="fo-presence-menu-labels">
+          <span className="fo-canvas-menu-text">{item.label}</span>
+          {item.place !== undefined && (
+            <span className="fo-presence-menu-place" title={item.place}>
+              {item.place}
+            </span>
+          )}
+        </span>
+      </button>
     );
   return (
     <button

@@ -1,0 +1,299 @@
+/* The people in the viewer's bar: the avatars in the bar's end slot, the
+   follow chip, the reconnect status and the menus that the people open.
+   `viewer.css` imports this sheet, so the application and every product
+   drawing draw the people from the same rules. Every rule is scoped to the
+   element that carries `data-color-scheme`, the renderer's wrapper in a
+   drawing and the document root in the application, and styles cloud
+   elements only. */
+
+/* A person's colour: one of the eight people roles of the Canvas palette. */
+[data-color-scheme] [data-person-color="pink"] {
+  --fo-person-fill: var(--mk-color-people-pink-fill);
+  --fo-person-ink: var(--mk-color-people-pink-ink);
+}
+[data-color-scheme] [data-person-color="blue"] {
+  --fo-person-fill: var(--mk-color-people-blue-fill);
+  --fo-person-ink: var(--mk-color-people-blue-ink);
+}
+[data-color-scheme] [data-person-color="orange"] {
+  --fo-person-fill: var(--mk-color-people-orange-fill);
+  --fo-person-ink: var(--mk-color-people-orange-ink);
+}
+[data-color-scheme] [data-person-color="violet"] {
+  --fo-person-fill: var(--mk-color-people-violet-fill);
+  --fo-person-ink: var(--mk-color-people-violet-ink);
+}
+[data-color-scheme] [data-person-color="cyan"] {
+  --fo-person-fill: var(--mk-color-people-cyan-fill);
+  --fo-person-ink: var(--mk-color-people-cyan-ink);
+}
+[data-color-scheme] [data-person-color="red"] {
+  --fo-person-fill: var(--mk-color-people-red-fill);
+  --fo-person-ink: var(--mk-color-people-red-ink);
+}
+[data-color-scheme] [data-person-color="yellow"] {
+  --fo-person-fill: var(--mk-color-people-yellow-fill);
+  --fo-person-ink: var(--mk-color-people-yellow-ink);
+}
+[data-color-scheme] [data-person-color="fuchsia"] {
+  --fo-person-fill: var(--mk-color-people-fuchsia-fill);
+  --fo-person-ink: var(--mk-color-people-fuchsia-ink);
+}
+
+/* The people widen the end slot, so the centre's cap leaves them their room
+   beside History, Share and the avatar: the stack of three avatars and its
+   overflow. The bar keeps its centre in the middle, so the stack takes twice
+   its width from the centre. */
+[data-color-scheme] .fo-viewer-screen:has(.fo-presence) {
+  --fo-presence-room: 6.5rem;
+  --fo-viewer-end-room: calc(20.125rem + var(--fo-presence-room));
+  --fo-viewer-end-room-glyphs: calc(16.4375rem + var(--fo-presence-room));
+}
+/* The retry glyph of a reconnect stands before the stack. */
+[data-color-scheme] .fo-viewer-screen:has(.fo-presence-waiting) {
+  --fo-presence-room: 7.875rem;
+}
+/* Keep the SHA step 3px above the History label step while people show.
+   History's clock leaves room for the full reference on a 1280px bar. */
+@container fo-viewer-bar (width < 86.1875rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-presence)
+    .fo-canvas-pill
+    .mono-value {
+    display: none;
+  }
+}
+@container fo-viewer-bar (width < 86rem) {
+  [data-color-scheme] .fo-viewer-screen:has(.fo-presence) .fo-bar-label-only {
+    display: none;
+  }
+  [data-color-scheme] .fo-viewer-screen:has(.fo-presence) .fo-bar-glyph-only {
+    display: flex;
+  }
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-presence)
+    .fo-package-slot-center:not(.fo-package-slot-compact) {
+    --fo-centre-room: var(--fo-viewer-end-room-glyphs);
+  }
+}
+
+/* A person's avatar: a circle in their colour with their initials, on a 2px
+   ring of the bar's surface, so each avatar of the stack stays whole beside
+   the one it overlaps. */
+[data-color-scheme] .fo-presence-avatar {
+  background: var(--fo-person-fill);
+  color: var(--fo-person-ink);
+  box-shadow: 0 0 0 2px var(--mk-color-surface);
+}
+[data-color-scheme] .fo-presence-bar {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+[data-color-scheme] .fo-presence-small {
+  width: 20px;
+  height: 20px;
+  font-size: 8px;
+  letter-spacing: 0;
+}
+[data-color-scheme] .fo-presence-large {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+  box-shadow: none;
+}
+/* The overflow: the count of the people the stack has no room for, on the
+   muted surface with a hairline. */
+[data-color-scheme] .fo-presence-count {
+  background: var(--mk-color-surface-muted);
+  color: var(--mk-color-text-secondary);
+  box-shadow:
+    0 0 0 2px var(--mk-color-surface),
+    inset 0 0 0 1px var(--mk-color-border);
+  letter-spacing: 0;
+}
+
+/* The people of one composition, before the end slot's other controls. */
+[data-color-scheme] .fo-presence {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mk-space-2);
+  margin-inline-end: var(--mk-space-2);
+}
+[data-color-scheme] .fo-presence-stack {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+/* Each avatar is laid over the registered Button that is its control, as
+   the account's avatar is, and overlaps the one before it by 3px, which
+   keeps both of its initials clear of the next avatar's ring. */
+[data-color-scheme] .fo-presence-person {
+  position: relative;
+  display: flex;
+  flex: none;
+  width: 26px;
+}
+[data-color-scheme] .fo-presence-person + .fo-presence-person {
+  margin-inline-start: -3px;
+}
+/* In the Mac app an avatar takes the press with the Button beneath it, as
+   the account's avatar does. It would otherwise take the bar's drag region
+   from its parent and, lying over the Button, move the window. */
+[data-color-scheme] .fo-presence-person .fo-presence-avatar {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  pointer-events: none;
+  -webkit-app-region: no-drag;
+}
+/* The person whom the reader follows: a ring in their colour outside the
+   surface ring. */
+[data-color-scheme] .fo-presence-followed .fo-presence-avatar {
+  box-shadow:
+    0 0 0 2px var(--mk-color-surface),
+    0 0 0 3.5px var(--fo-person-fill);
+}
+
+/* While the live channel reconnects, the people wait: their controls are
+   disabled, their avatars fade, and the retry glyph stands before them in
+   muted ink. */
+[data-color-scheme] .fo-presence-waiting .fo-presence-avatar,
+[data-color-scheme] .fo-presence-waiting .fo-presence-face {
+  opacity: 0.45;
+}
+[data-color-scheme] .fo-presence-status {
+  display: flex;
+  flex: none;
+  color: var(--mk-color-text-muted);
+}
+
+/* The compact bar's control: the first avatar and the count of the rest. */
+[data-color-scheme] .fo-presence-face {
+  display: flex;
+  align-items: center;
+}
+[data-color-scheme]
+  .fo-presence-face
+  .fo-presence-avatar
+  + .fo-presence-avatar {
+  margin-inline-start: -5px;
+}
+[data-color-scheme] .fo-presence-face-count {
+  margin-inline-start: 6px;
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-small-size);
+  font-weight: var(--mk-font-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The follow chip: a box with a full border in the person's colour and a
+   faint tint of it, holding the avatar, whom the reader follows, and Stop.
+   It keeps its width while the pill's reference gives way. Whom it names
+   takes at most 10rem, so a long name ends with an ellipsis and leaves the
+   pill its reference, and Stop stays whole. */
+[data-color-scheme] .fo-presence-follow {
+  display: flex;
+  flex: 0 0.001 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 1px 1px 4px;
+  border: 1.5px solid var(--fo-person-fill);
+  border-radius: var(--mk-radius-pill);
+  background: color-mix(
+    in srgb,
+    var(--fo-person-fill) 10%,
+    var(--mk-color-surface)
+  );
+}
+[data-color-scheme] .fo-presence-follow .fo-presence-avatar {
+  box-shadow: none;
+}
+[data-color-scheme] .fo-presence-follow > :not(.fo-presence-follow-text) {
+  flex: none;
+}
+[data-color-scheme] .fo-presence-follow > .fo-presence-follow-text {
+  min-width: 0;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-color-scheme] .fo-presence-follow-text {
+  color: var(--mk-color-text);
+  font-size: var(--mk-type-ui-small-size);
+  font-weight: var(--mk-font-semibold);
+  line-height: var(--mk-type-ui-small-line);
+  white-space: nowrap;
+}
+/* The compact bar's control that stops following: the avatar in a ring of
+   the person's colour and the close glyph, with Following between them
+   where the bar has room, inside the quiet Button. */
+[data-color-scheme] .fo-presence-follow-compact {
+  display: flex;
+  flex: none;
+}
+[data-color-scheme] .fo-presence-follow-face {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-color-scheme] .fo-presence-follow-face .fo-presence-avatar {
+  box-shadow:
+    0 0 0 1.5px var(--mk-color-surface),
+    0 0 0 3px var(--fo-person-fill);
+}
+/* A phone's bar keeps the room for the pill's reference, so the word shows
+   only on a compact bar of at least 30rem. */
+[data-color-scheme] .fo-presence-follow-word {
+  display: none;
+}
+@container fo-viewer-bar (width >= 30rem) {
+  [data-color-scheme] .fo-presence-follow-word {
+    display: inline;
+  }
+}
+
+/* A person's menu and the list of people: the avatar in a wider glyph
+   column, and the place in muted ink. A row of the list draws the name and
+   the place on one line while both fit, with the place at the row's end, and
+   otherwise the place below the name, so a long place never hides the name.
+   The place breaks anywhere, also inside a path, and shows at most three
+   lines, whose title holds it whole; a person's menu draws its place below
+   the name in the same way. */
+[data-color-scheme] .fo-presence-menu-row .fo-canvas-menu-glyph {
+  width: 20px;
+}
+[data-color-scheme] .fo-presence-menu-row .fo-presence-avatar,
+[data-color-scheme] .fo-presence-menu-head .fo-presence-avatar {
+  box-shadow: none;
+}
+[data-color-scheme] .fo-presence-menu-labels {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  min-width: 0;
+}
+[data-color-scheme] .fo-presence-menu-labels .fo-canvas-menu-text {
+  flex: 0 1 auto;
+}
+[data-color-scheme] .fo-presence-menu-labels .fo-presence-menu-place,
+[data-color-scheme] .fo-presence-menu-head .fo-presence-menu-place {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  font-weight: var(--mk-font-regular);
+}
+[data-color-scheme] .fo-presence-menu-head {
+  padding-bottom: 0;
+}

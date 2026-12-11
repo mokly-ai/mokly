@@ -68,7 +68,21 @@ test("Try again on a failed row's frame requests that row again", async (t) => {
       sync: () => createComparisonScrollSync(),
       wording: entryWording("component"),
     },
-    [{ column: 0, height: 800, key: KEY, node: null, row: 0, width: 1280 }],
+    [
+      {
+        column: 0,
+        frame: {
+          screenPath: OUTLINE,
+          viewport: "desktop",
+          colorScheme: "light",
+        },
+        height: 800,
+        key: KEY,
+        node: null,
+        row: 0,
+        width: 1280,
+      },
+    ],
   );
   const failed = cells.find((cell) => !cell.hidden);
   const view = render(<>{failed?.node}</>);

@@ -100,7 +100,7 @@ negotiates a session. Local script-disabled frames keep the same-origin
 adapter's inspection even when published copies contain the inert script.
 No React, server module, cookie, network request, or host-specific integration is
 included in the IIFE. The built `client/frame-probe.js` stays within its
-script budget of **19,200 bytes, minified and uncompressed**. A change that
+script budget of **19,968 bytes, minified and uncompressed**. A change that
 needs more room raises the budget to the measured size of the built probe,
 rounded up to the next 256 bytes, and the unit stays minified, uncompressed
 bytes. Decision: the budget follows the probe's measured size, because the

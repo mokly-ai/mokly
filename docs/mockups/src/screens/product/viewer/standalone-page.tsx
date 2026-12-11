@@ -7,6 +7,7 @@ import type { ScreenState } from "../../../fixtures/product-states";
 import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
+import type { BarPresence } from "./presence-person";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta } from "./slots";
 import { BranchSlot } from "./slots";
@@ -51,6 +52,7 @@ export function StandalonePage({
   reference,
   unnamed = false,
   macApp,
+  presence,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -87,6 +89,8 @@ export function StandalonePage({
   unnamed?: boolean;
   /** Whether the page draws the Mac app window around the viewer. */
   macApp?: boolean;
+  /** The people who have the project open, which a ready viewer's bar shows. */
+  presence?: BarPresence;
 }) {
   const current: SlotMeta = publicationMeta ?? meta[state];
   const name = reference ?? subject;
@@ -107,6 +111,7 @@ export function StandalonePage({
       <ViewerScreen
         {...shared}
         published
+        {...(presence === undefined ? {} : { presence })}
         publishedSubject={{
           label: name,
           meta: current,

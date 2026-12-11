@@ -60,7 +60,7 @@
     a card that opens and closes, with the open rule.
     `docs/protocol/mokly-css-evidence-shell.md:48-54` states the open rule.
     It says nothing about a move between two entries that share a workspace.
-  - `packages/ui/README.md:206-210` says that a reader's choice holds while
+  - `packages/ui/README.md:211-215` says that a reader's choice holds while
     the evidence stays mounted.
   - `workspaceKey` mounts a component under its own path. It mounts a variant
     with an eligible parent under the parent's path. So every move inside a

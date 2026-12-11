@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the new problem of the check of finding 157 of review round 2.
-- **Location:** `docs/protocol/mokly-viewer-markers.md:106-116`, section "Refresh And Scheduling", the paragraphs that start "Refreshes are coalesced" and "Highlight masks, workspace inspection labels, and host markers share one boundary read". `docs/protocol/mokly-frame-elements.md`, section "Measurement" (lines 113-135). `packages/viewer/src/shell/frame_registry.tsx:91-92` (the two geometry schedulers) and lines 132-135 (`refreshGeometry` refreshes both).
+- **Location:** `docs/protocol/mokly-viewer-markers.md:106-116`, section "Refresh And Scheduling", the paragraphs that start "Refreshes are coalesced" and "Highlight masks, workspace inspection labels, and host markers share one boundary read". `docs/protocol/mokly-frame-elements.md`, section "Measurement" (lines 113-135). `packages/viewer/src/shell/frame_registry.tsx:95-96` (the two geometry schedulers) and lines 140-143 (`refreshGeometry` refreshes both).
 - **Reason:** The fix round that found it limited its doc edits to other pages, and the page change keeps the behaviour that the element contracts already state.
 
 - **Source:** Review.
@@ -15,7 +15,7 @@
   - The markers page says: "Refreshes are coalesced to at most one boundary measurement per animation frame per frame session." It names only `listInstanceBoundaries` for the trailing read. It also says that highlight masks, workspace inspection labels, and host markers share one boundary read when they target the same session (`docs/protocol/mokly-viewer-markers.md:106-114`).
   - The page predates element markers. Pull request #732 built element markers and element highlights, and it removed the page's status-line clause that said element markers did not exist yet. Cal chose on 2026-12-01 that hosts get element markers and element highlights with the contracts of their instance forms.
   - The frame elements page makes element boundaries a separate frame request, `listElementBoundaries` (`docs/protocol/mokly-frame-elements.md:115`). It says that the viewer measures again after a `geometry` event, as it lists instance boundaries again (lines 134-135). So instance and element boundaries cannot share one read.
-  - The viewer has one geometry scheduler for each boundary kind (`frame_registry.tsx:91-92`). A `geometry` event refreshes both (lines 132-135).
+  - The viewer has one geometry scheduler for each boundary kind (`frame_registry.tsx:95-96`). A `geometry` event refreshes both (lines 140-143).
 - **Problem:** A frame session with instance consumers and element consumers gets one list of each kind in one animation frame. The literal rule of the markers page allows one measurement. A reading of the code found this, and nobody ran it.
 - **Impact if no action:** A reviewer or a later change can take the viewer as a breach of the markers page, or merge the two schedulers to meet the literal rule, against the frame elements page.
 - **Root question:** What does the markers page say about the boundary reads of a session that has instance and element consumers?

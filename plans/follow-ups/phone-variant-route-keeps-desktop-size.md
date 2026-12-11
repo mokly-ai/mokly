@@ -6,8 +6,8 @@
 - **Location:**
   - `packages/viewer/src/shell/canvas_live_frame.tsx:61-70`, `sizeListener`, which measures each document of a component frame once its session is ready, and line 103, where a component frame gets it.
   - `packages/viewer/src/shell/canvas_frame_size.ts:37-43`, `componentFrameSize`, and lines 50-58, `measuredFrameSize`, which give the desktop size when the measurement has no box.
-  - `packages/viewer/src/shell/workspace_selection_view.tsx:62-69`, `nominalSize`, and line 95, `measured`, the record of measured sizes of the canvas selection.
-  - `packages/viewer/src/shell/canvas_workspace.tsx:53-60`, `frameSize`, the same rule for the drawn frames.
+  - `packages/viewer/src/shell/workspace_selection_view.tsx:65-72`, `nominalSize`, and line 98, `measured`, the record of measured sizes of the canvas selection.
+  - `packages/viewer/src/shell/canvas_workspace.tsx:54-61`, `frameSize`, the same rule for the drawn frames.
   - `docs/protocol/mokly-shell-device-chrome.md`, section "Canvas Frames", which says that a component's frame holds its document at the document's own size.
 - **Reason:** The problem predates the branch that found it: a run of 2026-12-08 shows the same wrong size on that branch's base, so it is not a defect of that branch's own changes.
 

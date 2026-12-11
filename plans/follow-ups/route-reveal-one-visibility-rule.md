@@ -8,7 +8,7 @@
 - **Location:** `packages/viewer/src/shell/selection.ts:99-172`,
   `packages/viewer/src/shell/nav_model.ts:74-134` and `:143-156`,
   `packages/viewer/src/shell/nav_reveal.ts:32-66`,
-  `packages/viewer/src/shell/store_host.ts:137-143` and `:187-198`, and
+  `packages/viewer/src/shell/store_host.ts:143-148` and `:186-196`, and
   `packages/viewer/src/shell/store_filters.ts:26-50`, and
   `packages/viewer/src/shell/changes_activation.ts:103-124`.
 - **Reason:** The change reaches folder reveal and every test fixture that

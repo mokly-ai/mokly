@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the first new problem of the check of finding 154 of review round 2.
-- **Location:** `packages/viewer/src/viewer/host_bridge.tsx:161-167` (`clearElementHighlight`, which skips the clear while `pendingOperation.current` is not 0). `packages/viewer/src/viewer/inspection_element_highlight.tsx:95-99` (the layer calls `onUnavailable` when its frame fails a runtime check) and lines 110-111 (the render guard that hides the masks while the check fails).
+- **Location:** `packages/viewer/src/viewer/host_bridge.tsx:172-178` (`clearElementHighlight`, which skips the clear while `pendingOperation.current` is not 0). `packages/viewer/src/viewer/inspection_element_highlight.tsx:95-99` (the layer calls `onUnavailable` when its frame fails a runtime check) and lines 110-111 (the render guard that hides the masks while the check fails).
 - **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the severity Medium and the likelihood Rare.
 
 - **Source:** Review.
@@ -13,7 +13,7 @@
   - **Runtime check:** the check that a frame's page still matches its element map. The viewer runs it again after a `geometry` event of the frame.
   - **Pending call:** a `highlightElements` call that has not settled. The bridge marks it with `pendingOperation.current`.
 - **Background:**
-  - When the frame of a shown element highlight fails a later runtime check, the layer calls `onUnavailable` (`inspection_element_highlight.tsx:95-99`). The bridge passes `clearElementHighlight` there, which calls `clearInspection` only when the shown presentation is an element highlight and no call is pending (`host_bridge.tsx:161-167`).
+  - When the frame of a shown element highlight fails a later runtime check, the layer calls `onUnavailable` (`inspection_element_highlight.tsx:95-99`). The bridge passes `clearElementHighlight` there, which calls `clearInspection` only when the shown presentation is an element highlight and no call is pending (`host_bridge.tsx:172-178`).
   - While the check fails, the layer hides its masks and labels with a render guard (`inspection_element_highlight.tsx:110-111`), but the presentation stays.
   - A rejected `highlightElements` call changes nothing, so the old presentation stays after it (`docs/protocol/mokly-viewer-element-host-features.md:144-148`).
   - The element host features page says that element highlights follow the lifecycle of their instance forms (`docs/protocol/mokly-viewer-element-host-features.md:149-150`). The markers page says that every mask and label of a highlight clears when ready evidence disappears (`docs/protocol/mokly-viewer-markers.md:142-144`).

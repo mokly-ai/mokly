@@ -1,3 +1,4 @@
+import { PresenceWithoutPlace } from "../../presence/page";
 import {
   ProjectCreatedScreen,
   ProjectCreatedWait,
@@ -7,7 +8,8 @@ import { ProjectRoute } from "./project-route";
 
 /**
  * The finished project: what it publishes, and the way into its viewer. The
- * session read and the project read draw the screen's own wait.
+ * session read and the project read draw the screen's own wait. A member is
+ * present in the project here, with no place.
  */
 export function ProjectSetupRoute({
   workspaceSlug,
@@ -24,7 +26,10 @@ export function ProjectSetupRoute({
       waiting={(identity) => <ProjectCreatedWait identity={identity} />}
     >
       {({ session, project }) => (
-        <ProjectCreatedScreen user={session.user} project={project} />
+        <>
+          <PresenceWithoutPlace session={session} project={project} />
+          <ProjectCreatedScreen user={session.user} project={project} />
+        </>
       )}
     </ProjectRoute>
   );

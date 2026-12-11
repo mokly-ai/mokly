@@ -7,8 +7,10 @@
    below mix those roles; no rule here names a colour. The shell's layout,
    its floating panels, its compact form, and the package parts that it
    restyles follow the component sheets, in design-canvas-shell.css. The
-   stage's rule for the active frame comes from design-canvas-active.css. */
+   active frame rules come from design-canvas-active.css. Presence marks
+   come from design-canvas-presence.css. */
 @import "./design-canvas-active.css";
+@import "./design-canvas-presence.css";
 
 /* Roles the palette lacks: the hover fill, a stronger hairline, the frame
    ring, the screen section, and the shadows, mixed from Canvas roles. The

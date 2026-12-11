@@ -7,7 +7,7 @@
   `packages/viewer/tests/document_details.test.tsx:96`,
   `packages/viewer/src/shell/README.md:128-134`,
   `packages/viewer/src/catalogue/index_reader.ts:25`,
-  `packages/viewer/src/host/types.ts:126-133`,
+  `packages/viewer/src/host/types.ts:196-203`,
   `packages/viewer/src/catalogue/sources.ts:132` and `:163`,
   `crates/mokly-model/src/projection.rs:49`,
   `crates/mokly-model/src/projection_details.rs:33`,

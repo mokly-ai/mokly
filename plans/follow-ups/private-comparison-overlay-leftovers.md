@@ -20,13 +20,13 @@
   - On 2026-12-02 the branch `calummoore/element-inspection-answered-follow-ups-b9o4` applied Cal's answers of that day. It deleted the `.fo-viewer-overlay` rule with the other style rules that no code wrote. It removed the **Related** references to the deleted overlay item from five items. Its task kept the other stale facts of those items for this item.
 - **Problem:** Eight open items still describe the overlay, state the transport as future work, cite lines and names that moved, or lack a return link:
   - `blocked-cookie-message-has-no-words.md:6` cites the blocked-cookie card of the mockups at `stage-access.tsx:55-61`, which is now lines 49-67.
-  - `preview-sample-project-needs-log-access.md:19` says that the overlay hides the sample project's Changes, cites `published.web.tsx:16-27` and `:128-135`, and says that `docs/ops/preview.md` and `docs/development/cloud.md` describe an overlay. Lines 20, 21, 23-24, 27, 38, and 40 still state the transport as future work.
+  - `preview-sample-project-needs-log-access.md:19` says that the overlay hides the sample project's Changes, cites `published.web.tsx:30-43` and `:128-135`, and says that `docs/ops/preview.md` and `docs/development/cloud.md` describe an overlay. Lines 20, 21, 23-24, 27, 38, and 40 still state the transport as future work.
   - `stage-overlay-has-no-static-mode.md:21-22` says that the app still fills the stage overlay slot at `published.web.tsx:128-135` until the change that adds the transport lands.
   - The **Related** fields of `private-catalogues-lose-changes-and-blocked-cookie-access.md` and `private-frames-break-after-cookie-expiry.md` do not name `private-reads-renew-twice-after-a-late-401.md`, although that item names both of them in its own **Related** field.
   - `compact-viewer-hides-pull-request-context.md:27` says not to change the overlay item, which is deleted.
   - `private-catalogues-lose-changes-and-blocked-cookie-access.md:6` and `:20` cite the blocked-cookie step at `access.spec.ts:183-196`, which is now `access-refusals.spec.ts:31-44`. Its line 52 and `viewer-access-cookie-check-reads-no-cookies.md:6` cite `access.spec.ts:31` and `:67`, which are now `:47` and `:108`.
   - `viewer-access-cookie-check-reads-no-cookies.md:14` quotes the old title of the first test of `access.spec.ts`. Its line 15 cites a comparison step "at about line 222" that is gone. The comparison steps now read `allHeaders()` at `access.spec.ts:82`.
-  - `viewer-credential-rule.md:6`, `:55`, `:68`, and `:77` cite `packages/viewer/README.md:203-204`. The sentence that they name, "reads no cookie, and uses no ambient credential", is now at `README.md:213-214`.
+  - `viewer-credential-rule.md:6`, `:55`, `:68`, and `:77` cite `packages/viewer/README.md:225-226`. The sentence that they name, "reads no cookie, and uses no ambient credential", is now at `README.md:235-236`.
 - **Impact if no action:** Readers of the eight items mistake delivered work for pending work, and follow line pointers to code that moved.
 - **Root question:** How does the repository finish the removal of the private comparison overlay, so that no open item still describes it?
 - **Options:**

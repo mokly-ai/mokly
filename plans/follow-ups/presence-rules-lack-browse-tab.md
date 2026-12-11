@@ -1,0 +1,47 @@
+# Presence rules lack the Browse tab
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/live-presence-cursors-implementation-degj`, the audit of its merge of `main` (commit `775386396`), item 2.
+- **Location:**
+  - `packages/viewer/src/shell/workspace_presence.tsx` lines 58 to 67, the report of the reader's selection, and line 70, the check that draws the other readers' selections only in Inspect.
+  - `packages/viewer/src/shell/canvas_modes.ts` lines 39 to 45, `drawnSelection`, the selection that each tab draws.
+  - `packages/viewer/src/shell/workspace_selection_view.tsx` line 106, where the drawn selection comes from `drawnSelection`, and line 135, where the hook gets only `inspecting: tab === "inspect"`.
+  - `docs/protocol/mokly-viewer-presence.md` lines 90 to 95, the section "Stage Selection", and lines 138 to 156, the section "Remote Selections", with its decision at lines 155 and 156.
+- **Reason:** The rule for the new Browse tab adds behaviour that a host sees, and no requirement or recorded decision of the user covers it, because the presence work wrote its rules before the element inspection work added Browse.
+
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Browse, Inspect and Changes:** the three tabs of the viewer's right panel. The element inspection work, merged into `main` as #808, added Browse, where the canvas acts as the page.
+  - **Stage selection report:** `onStageSelectionChange` of `@mokly/viewer`. It tells an embedded viewer's host the reader's canvas selection, so that the cloud app can send it to the other readers of the project.
+  - **Remote selection:** a selection of another reader. The canvas draws it as an outline in that reader's colour, with their name.
+- **Background:**
+  - `docs/protocol/mokly-component-inspector-design.md` line 41 says: "A full page load selects the Browse tab."
+  - `docs/protocol/mokly-viewer-selection-canvas.md` line 44 says: "The Browse tab keeps and draws the selection of a frame." `drawnSelection` gives Inspect's whole selection, a frame selection in Browse, and nothing in Changes.
+  - `mokly-viewer-presence.md` line 140 says that in Inspect the canvas draws each remote selection "as it draws the reader's own selection". Lines 152 and 153 say that Changes draws no remote selection, "as it draws no selection of the reader's own". The presence work wrote these rules when Inspect and Changes were the only tabs.
+  - Since the merge of 2026-12-09, the report carries the selection that the shown tab draws, so a frame that the reader selects in Browse reaches the host. The canvas still draws remote selections only in Inspect.
+- **Problem:** The protocol gives no rule for Browse. The report and the drawing now follow different rules in Browse: the reader's selected frame reaches the other readers, but the reader sees no frame that the others select. The code holds the two tab rules apart: the report follows `drawnSelection` at `workspace_selection_view.tsx` line 106, and the drawing follows the boolean of line 135.
+- **Screenshot:** None, because the problem is a missing outline: Browse draws no selection of another reader, so a picture shows only the frames without a mark.
+- **Impact if no action:** A reader whose full page load opens an entry with no instance in its route lands on Browse and sees the other readers' pointers but not their selections, until the reader picks Inspect. No requirement tells the next change which behaviour is right.
+- **Root question:** In each tab, which selections take part in presence: the one that the reader reports, and the ones that the reader sees?
+- **Options:**
+  - **A.** Keep the merged code and state it in the protocol. The report carries the selection that the shown tab draws, and only Inspect draws remote selections. Browse then draws the reader's own selected frame but hides the frames that the others select. Effort: Small.
+  - **B.** Use one rule for the report and the drawing: what the shown tab draws of the reader's own selection. Inspect draws every remote selection, Browse draws the remote frame selections, and Changes draws none. Effort: Small.
+    - Write the rule once in `canvas_modes.ts`, beside `drawnSelection`, so that the report and the drawing read the same rule.
+    - Pass the tab, or that rule, in place of the boolean `inspecting: tab === "inspect"` at `workspace_selection_view.tsx` line 135.
+    - Change the check at `workspace_presence.tsx` line 70. In Browse, drop the instance and element selections of other readers, so that only their frame selections draw. A change of line 70 alone does not do that.
+    - Correct the module comment of `workspace_presence.tsx`, lines 6, 7 and 32 to 35, and `packages/viewer/src/shell/README.md` lines 676 to 678, which say "in Inspect" only.
+    - Add one test beside the remote selection tests of `packages/viewer/tests/remote_presence.test.tsx`, from line 148: Browse draws a remote frame selection and no remote instance selection.
+    - State the rule in the sections "Stage Selection" and "Remote Selections" of `docs/protocol/mokly-viewer-presence.md`.
+  - **C.** Use Inspect only for the report and the drawing, as the presence work did before the merge. Change the report back, and open Inspect in the two tests of `packages/viewer/tests/stage_presence.test.tsx` that select a variant on Browse. A frame that the reader selects in Browse then reaches nobody. Effort: Small.
+- **Left out:**
+  - Every remote selection in Browse, because Browse draws no component or element selection of the reader's own, and the protocol draws remote selections as the reader's own.
+  - A report of the kept selection in every tab, because the others then see a selection that the reader's own canvas does not draw.
+- **Wider fix:** B. Written as one rule of `canvas_modes.ts` that the report and the drawing both read, B is a structural fix for the class of two tab rules that drift apart. The protocol half needs no other fix, because the `documentation` skill already requires a protocol page to state each changed behaviour.
+- **Previous examples:** `plans/follow-ups/canvas-tab-rules-lack-a-class-test.md` records earlier tab rules that missed one tab after Browse came: two Changes specs that opened only Browse, and the phone pill.
+- **Related:**
+  - `plans/follow-ups/element-selections-reach-readers-as-frames.md`: the same section "Stage Selection" and the same hook. Both answers change the rule of that section, so they must agree.
+  - `plans/follow-ups/canvas-tab-rules-lack-a-class-test.md`: the same rule set and the same class, a tab rule that misses a tab. Its option B table already takes rules from outside `canvas_modes.ts`, such as the compare rule and the phone pill. The remote selection rule of B here is one more rule for that table. Neither answer depends on the other.
+  - `plans/follow-ups/use-case-steps-share-cursor-identity.md`: the same remote selections. That item decides which selections reach a frame, at `packages/viewer/src/shell/remote_selections.tsx` lines 40 to 43, and B here decides in which tabs they draw. The fixes do not conflict.
+- **Recommendation:** B. It applies the protocol's own reason, "as it draws the reader's own selection", to the new tab, so all three tabs follow one rule.
+- **Action:** ask the user, because the diff adds the report of a frame that the reader selects in Browse, which no requirement covers, and the recommended B also adds remote selections in Browse, which no requirement covers.

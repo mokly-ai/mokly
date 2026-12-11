@@ -6,14 +6,13 @@ import type { Dispatch, SetStateAction } from "react";
 import type { FrameNavigation } from "@mokly/frame";
 
 import type { ViewerEvents, ViewerSelection } from "../host/types.js";
-import { folderTitleLookup } from "../registry/folder_titles.js";
 
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
 import type { NavSectionNode } from "./nav_tree.js";
 import { useShellRoot } from "./root_context.js";
 import { routeFromUrl, type ShellRoute } from "./routes.js";
-import { mergeSelection, sameSelection, selectionQuery } from "./selection.js";
+import { sameSelection, selectionQuery } from "./selection.js";
 import type { ShellBrowserActions } from "./store_browser.js";
 import { withFilterSelection } from "./store_filters.js";
 import {
@@ -22,6 +21,7 @@ import {
   hostClick,
   hostRoute,
   hostSelectionRouteChanged,
+  proposeHostSelection,
   type PendingNavigation,
   withHostRoute,
 } from "./store_host_routes.js";
@@ -40,7 +40,11 @@ export interface EmbeddedShellEnvironment {
 }
 
 export interface ShellHostActions extends ShellBrowserActions {
-  select(selection: Partial<ViewerSelection>, rawQuery?: string): void;
+  select(
+    selection: Partial<ViewerSelection>,
+    rawQuery?: string,
+    readerFrames?: true,
+  ): void;
 }
 
 interface HostStoreInput {
@@ -96,11 +100,7 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
       );
       const fragment =
         pending?.fragment ??
-        (current.selection.screenPath === selection.screenPath &&
-        current.selection.snapshotId === selection.snapshotId &&
-        routeAligned
-          ? current.route.fragment
-          : undefined);
+        (!routeChanged && routeAligned ? current.route.fragment : undefined);
       const displayChanged = hostSelectionRouteChanged(
         input.catalogue,
         current,
@@ -108,6 +108,8 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
         fragment,
       );
       let next = withFilterSelection(current, selection);
+      if (pending?.readerFrames)
+        next.viewportFilterRevision = (current.viewportFilterRevision ?? 0) + 1;
       if (displayChanged) {
         const route = hostRoute(input.catalogue, selection, fragment);
         next = withHostRoute(next, route, input.sections, input.catalogue);
@@ -130,14 +132,17 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
   );
 
   const select = useCallback(
-    (partial: Partial<ViewerSelection>, rawQuery?: string) => {
+    (
+      partial: Partial<ViewerSelection>,
+      rawQuery?: string,
+      readerFrames?: true,
+    ) => {
       const environment = environmentRef.current;
       if (!environment) return;
       const current = stateRef.current.selection;
       const catalogue = catalogueRef.current;
-      const next = mergeSelection(
-        catalogue.publicModel,
-        folderTitleLookup(catalogue.hierarchy),
+      const next = proposeHostSelection(
+        catalogue,
         sectionsRef.current,
         current,
         partial,
@@ -159,16 +164,10 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
       const routeChanged =
         current.screenPath !== next.screenPath ||
         current.snapshotId !== next.snapshotId;
-      const navigation = routeChanged
-        ? {
-            selection: next,
-            ...(current.screenPath === next.screenPath &&
-            current.snapshotId === next.snapshotId &&
-            stateRef.current.route.fragment
-              ? { fragment: stateRef.current.route.fragment }
-              : {}),
-          }
-        : undefined;
+      const navigation =
+        routeChanged || readerFrames
+          ? { selection: next, ...(readerFrames ? { readerFrames } : {}) }
+          : undefined;
       pendingNavigation.current = navigation;
       if (rawQuery !== undefined)
         pendingQuery.current = { raw: rawQuery, selection: next };
@@ -185,9 +184,8 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
       const screenPath =
         route.view.kind === "target" ? route.view.target.entry.path : null;
       const catalogue = catalogueRef.current;
-      const next = mergeSelection(
-        catalogue.publicModel,
-        folderTitleLookup(catalogue.hierarchy),
+      const next = proposeHostSelection(
+        catalogue,
         sectionsRef.current,
         stateRef.current.selection,
         {

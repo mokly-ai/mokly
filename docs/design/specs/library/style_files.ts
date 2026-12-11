@@ -23,6 +23,8 @@ export const libraryStyleFiles = {
   "swipe-divider": "design-library/canvas/swipe-divider.css",
   "change-stepper": "design-library/panels/change-stepper.css",
   "compare-modes": "design-library/panels/compare-modes.css",
+  cursor: "design-library/canvas/cursor.css",
+  "row-readers": "design-library/chrome/row-readers.css",
 } as const;
 
 export type LibraryStyle = keyof typeof libraryStyleFiles;

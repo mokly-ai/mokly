@@ -66,7 +66,9 @@ opaque `#rrggbb` value: the surfaces `background`, `surface`,
 `textSecondary`, and `textMuted`, the lines `border` and `borderStrong`, the
 signal roles `signal`, `onSignal`, `signalSoft`, and `signalDeep`, the button
 pair `signalFill` and `onSignalFill`, and in `people` the `fill` and `ink` of
-each person colour. The inks and `signalDeep` read at 4.5:1 on every surface,
+each of the eight people colours. `PEOPLE_COLORS` names them in the order of
+the `PersonColorIndex` by which a host names a person's colour, from 0 to 7.
+The inks and `signalDeep` read at 4.5:1 on every surface,
 as do the labels on `signal` and on each person colour; `borderStrong` and the
 button label reach 3:1. A test holds each pair. `canvas`, the look of a design
 file, is the only palette. It names Geist and Geist Mono but ships no font
@@ -155,7 +157,10 @@ component, so that the design catalogue records each chip.
 
 `CatalogueNavigation` renders the column around `CatalogueTree`, which draws
 plain records that the host builds: sections, folders, and entry rows, each
-with its keys, label, depth, address, and open, hidden, and changed states. Each disclosure choice reaches
+with its keys, label, depth, address, and open, hidden, and changed states. An
+entry row's `readers` draw at its end, before its changed mark, through
+`RowReaders`: the first two avatars and the count of the rest, which
+assistive technology skips. Each disclosure choice reaches
 `onDisclosure` with its key and its new open state, and the resize separator
 reports widths through `onWidth` and `onWidthCommit`. A double click restores
 `startingWidth`, 252px by default, or asks a host that passes `onWidthReset`
@@ -315,7 +320,11 @@ element has eight handles, a tag above its top-left corner that names it,
 and the redline of its left padding, which hides while the padding is too
 narrow on screen to read. An instance's tag names its component, and an
 element's tag gives its tag and first class, such as `a.firna-view`, after
-the element glyph. A selected frame has a handle at each corner.
+the element glyph. A selected frame has a handle at each corner. With
+`people`, it draws the selection of other readers instead: an outline in each
+person's colour, the first 3px outside the box and each further one 3px
+further out, and one tag at the top right that lists every name, with no
+handle, size tag or redline, so the reader's own selection hides none of them.
 `CanvasHoverOutline` draws what a click at the pointer would select, an element
 or an instance: a 1px outline at its box with its name in a soft tag, and no
 handles, size tag, or redline. It lets the pointer through to the frame, and
@@ -364,8 +373,15 @@ section as
 `fitKey`: a new name fits the canvas again, a view that Fit placed refits
 when its stage or the section's lengths change, and a view that the reader
 or the host moved stays, and `onViewChange` hears of each pan,
-zoom, and Fit with the section's tracks, after the stage is measured. A host
-that keeps the reader's view across sections gives `keptView`: as a section
+zoom, and Fit with the section's tracks, after the stage is measured.
+`onViewCommit` also gives the measured stage and the reader move revision.
+A `panBy` with `"host"` is not a reader move, so it leaves that revision as it is.
+`applyHostView` computes a move from the frames and view that the canvas
+currently shows. Pass the revision last reported to the host to give a reader
+move priority until its report. A host can pass `fitFilter` to count a refit
+from its reader's filter as a reader move.
+
+A host that keeps the reader's view across sections gives `keptView`: as a section
 opens, the canvas asks it for a `CanvasKeptView`, a view and its section's
 tracks, and keeps that view when the tracks are the same and the reader
 moved it, so a host's own move does not carry to the next section. The stage is the canvas less `--mbk-canvas-inset-top`,
@@ -384,7 +400,38 @@ top. `onEmptyClick` hears of each click on the empty canvas, away from the
 frames and the controls, that no drag made. While the zoom is below
 `CANVAS_TAG_ZOOM`, 60%, the canvas hides the fixed-size tags on its frames,
 such as a highlight's labels and the selection's tags, and the marks that they
-name stay. `canvasTagsShown` gives the same rule for a frame's scale.
+name stay. `canvasTagsShown` gives the same rule for a frame's scale. A host's
+`overlay` draws over the section in the stage's box, under the zoom pill, and
+takes no press, such as the pointers of other readers.
+
+The parts of presence draw the other readers that a host passes, each with a
+name, a kind, `person` or `agent`, and the index of one of the eight people
+colours, which each part reads from the theme's `--cv-people-*` roles.
+`PersonAvatar` draws a person's initials, from `personInitials`, on a
+circle of their colour. `CanvasCursors` stands each pointer's tip on its point
+of the stage, and puts a tag on the left of its arrow where the tag would pass
+the stage's right edge, so a floating panel does not cut it; `CanvasCursor`
+draws one pointer, whose agent tag ends with the Agent badge. A host places
+the other three in the viewer's bar slots. `AvatarStack` draws the people
+in the order in which they arrived: three avatars at most and the count of
+the rest on a full bar, or one control on a compact bar. A person's avatar
+opens `AvatarMenu`, their identity and place with Go to and Follow, and the
+count opens `PeopleMenu`, whose rows open a person's menu; each opens as a
+popover under its control. The first action takes focus when the popover
+opens. The named identity popover takes focus when it has no actions.
+Escape and Tab close the popover. In a list, a long place moves beneath the
+name and wraps to fit the popover. An open list follows the people behind
+its control. When the overflow control disappears, focus in the control or
+its menu moves to the last visible avatar or to the compact control.
+
+A compact host can use `onSheet` to open its own sheet. Pass `sheetOpen` to
+reflect the sheet's state on the compact control. Draw the sheet's list from
+the current `people`.
+
+The person whom the reader follows carries a ring in their colour. While the
+host's channel reconnects, the people wait, disabled and faded after the retry
+glyph. `FollowBar` draws whom the reader follows with Stop, as the full bar's
+chip or the compact bar's control.
 
 `FloatingPanel` draws a panel that floats over the canvas at its `side`, the
 catalogue at the left or the right panel at the right, and below the layout
@@ -786,11 +833,28 @@ override the desktop layout rules.
   are unavailable
 - [`src/canvas-selection/canvas-selection.tsx`](./src/canvas-selection/canvas-selection.tsx)
   — `CanvasSelection`: the outline, the handles, the name and size tags, and
-  the padding redline of the selection on a frame; `selection-readers.ts`
-  holds `canvasSelectionBoxes`, `canvasSelectionNameTag`, and
-  `canvasSelectionMarkAreas`, the readers of a drawn selection;
-  `canvas-hover-outline.tsx` holds `CanvasHoverOutline`, and
-  `selection-box.ts` the box that both place
+  the padding redline of the selection on a frame, or the outlines and the
+  tag of other readers' selection; `selection-readers.ts` holds
+  `canvasSelectionBoxes`, `canvasSelectionNameTag`, and
+  `canvasSelectionMarkAreas`, the functions that read the boxes of a drawn
+  selection from the page; `canvas-hover-outline.tsx` holds
+  `CanvasHoverOutline`, and `selection-box.ts` the box that both place
+- [`src/person-avatar/person-avatar.tsx`](./src/person-avatar/person-avatar.tsx)
+  — `PersonAvatar`, `personInitials`, and `personColorStyle`: another
+  reader's avatar, initials, and colour
+- [`src/canvas-cursor/canvas-cursor.tsx`](./src/canvas-cursor/canvas-cursor.tsx)
+  — `CanvasCursor` and `CanvasCursors`: another reader's pointer, and the
+  layer that places the pointers on the stage and flips their tags
+- [`src/row-readers/row-readers.tsx`](./src/row-readers/row-readers.tsx) —
+  `RowReaders`: the people who read the entry of a catalogue row
+- [`src/avatar-stack/avatar-stack.tsx`](./src/avatar-stack/avatar-stack.tsx)
+  — `AvatarStack`: the people in the bar with their menus, the followed
+  ring, and the reconnect state; `stack-control.tsx` draws one control
+- [`src/avatar-menu/avatar-menu.tsx`](./src/avatar-menu/avatar-menu.tsx) —
+  `AvatarMenu` and `PeopleMenu`: a person's menu with Go to and Follow, and
+  the list of people, with their keys
+- [`src/follow-bar/follow-bar.tsx`](./src/follow-bar/follow-bar.tsx) —
+  `FollowBar`: whom the reader follows, with Stop
 - [`src/selection-pill/selection-pill.tsx`](./src/selection-pill/selection-pill.tsx)
   — `SelectionPill`: the compact layout's pill of the selected instance or
   element
@@ -853,7 +917,9 @@ override the desktop layout rules.
   click on the empty canvas, the zoom rule of the fixed-size tags, and the
   view that a static depiction gives
 - [`src/canvas-stage/use-canvas-view.ts`](./src/canvas-stage/use-canvas-view.ts)
-  — the measured stage, the fitted view, and the handle's commands
+  — Fit and the handle's commands for the measured stage
+- [`src/canvas-stage/canvas-view-command.ts`](./src/canvas-stage/canvas-view-command.ts)
+  — the rules for applying reader, layout, and host moves in order
 - [`src/canvas-stage/canvas-view.ts`](./src/canvas-stage/canvas-view.ts) —
   Fit, the zoom steps, a zoom about a point, and a pan, over the section's
   fixed and scaled lengths

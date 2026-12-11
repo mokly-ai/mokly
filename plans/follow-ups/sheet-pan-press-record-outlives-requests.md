@@ -5,7 +5,7 @@
 - **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 2: the new problem of the check of finding 253, with the wider fix E of the check of finding 251 and C of the check of finding 253.
 - **Location:**
   - `packages/viewer/src/shell/root_context.tsx`, `ShellElements`: `pressRoute`, `onPanelPress`, and `takePanelRoute`, which keep the press record.
-  - `packages/viewer/src/shell/store_host.ts`, `navigateFrame` and the controlled commit of `PendingNavigation`, which `packages/viewer/src/shell/store_host_routes.ts:23-27` defines: the requests of an embedded root that skip `pressRoute`.
+  - `packages/viewer/src/shell/store_host.ts`, `navigateFrame` and the controlled commit of `PendingNavigation`, which `packages/viewer/src/shell/store_host_routes.ts:25-45` defines: the requests of an embedded root that skip `pressRoute`.
   - `packages/viewer/src/shell/use_sheet_pan.ts`, the effect that takes the record at each route installation.
   - `packages/viewer/src/shell/store_browser_actions.ts` and `packages/viewer/src/shell/store_host_routes.ts`, the click handlers that call `pressRoute`.
   - `packages/viewer/src/shell/store_routes.ts`, `installShellRoute`, which option B makes store the mark.

@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 
+import type { Project } from "../api/types";
 import { readReferenceRow } from "../data/publications";
 import type { PublicationRef } from "../data/publications";
+import { publicationPath } from "../navigation/paths";
+
+import type { ViewerEntry } from "./entry";
 
 /**
  * How often the viewer asks whether this reference has published again. One
@@ -80,4 +84,35 @@ export function useLatestPublication(input: {
   }, [projectId, currentId, branch, pullRequest, enabled]);
 
   return latest;
+}
+
+/**
+ * What View latest does while a newer publication of the reader's reference
+ * has arrived: `open` that publication's address. A pull request's address
+ * polls its pull request, and any other address the branch that produced the
+ * publication.
+ */
+export function useViewLatest(
+  project: Pick<Project, "id" | "workspaceSlug" | "slug">,
+  entry: ViewerEntry,
+  publicationRef: PublicationRef | undefined,
+  open: (href: string) => void,
+): (() => void) | undefined {
+  const publication =
+    entry.kind === "publication" ? entry.publication : undefined;
+  const pullRequest =
+    publicationRef?.kind === "pull-request" ? publicationRef.number : undefined;
+  const latest = useLatestPublication({
+    projectId: project.id,
+    currentId: publication?.id,
+    branch:
+      pullRequest === undefined
+        ? (publication?.branch ?? undefined)
+        : undefined,
+    pullRequest,
+    enabled: entry.kind === "publication",
+  });
+  return latest
+    ? () => open(publicationPath(project.workspaceSlug, project.slug, latest))
+    : undefined;
 }

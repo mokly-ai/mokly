@@ -1,6 +1,7 @@
 /**
  * What a workspace shows of its canvas selection: the selection and the
- * hover outline over their frames, a variant set's selectable frame names,
+ * hover outline over their frames, the selections of other readers over
+ * theirs in Inspect, a variant set's selectable frame names,
  * the empty canvas that clears it, the canvas's Escape that steps it up,
  * Inspect's Selection section with the chip that selects a selected
  * element's holding component, Inspect's Layers tree, the variant set's
@@ -13,7 +14,8 @@
  * a Layers row also scrolls the frame's page to it, and the row under the
  * pointer outlines what its press selects. On a phone, a selection that a
  * control of the open panel sheet makes, such as a Layers row or the
- * holder's chip, pans above the sheet.
+ * holder's chip, pans above the sheet. The selection that the canvas draws
+ * reaches an embedded viewer's host.
  */
 
 import { useCallback, useMemo, useState } from "react";
@@ -57,6 +59,7 @@ import { holderPress, useWorkspaceElement } from "./workspace_element.js";
 import { workspaceInspectable } from "./workspace_inspect.js";
 import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
 import { workspaceLayersInput } from "./workspace_layers_input.js";
+import { useWorkspacePresence } from "./workspace_presence.js";
 
 /** The nominal size of a frame, by its kind and its measured size. */
 function nominalSize(
@@ -126,6 +129,15 @@ export function useWorkspaceSelection({
   const name = record
     ? (titles.get(record.instance.componentId) ?? record.instance.componentId)
     : element?.name;
+  const remote = useWorkspacePresence({
+    drawn,
+    frames,
+    inspecting: tab === "inspect",
+    picks,
+    plan,
+    previewViews,
+    titles,
+  });
   const details = selectionDetails({
     data,
     element,
@@ -168,9 +180,9 @@ export function useWorkspaceSelection({
           : { ...current, [key]: size },
       ),
     overlay:
-      drawn || hover
-        ? (frame, size) =>
-            selectionOverlay({
+      drawn || hover || remote
+        ? (frame, size) => {
+            const own = selectionOverlay({
               hover,
               name,
               plan: frame,
@@ -178,7 +190,16 @@ export function useWorkspaceSelection({
               ref: selectionRef,
               selected: drawn,
               size,
-            })
+            });
+            // Without other readers' selections, the overlay is the own one.
+            if (!remote) return own;
+            return (
+              <>
+                {own}
+                {remote(frame, size)}
+              </>
+            );
+          }
         : undefined,
   };
   const pill = pillDetails(details, reading, element);

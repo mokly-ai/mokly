@@ -3,7 +3,7 @@
 This continues the
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md). It
 defines version 6 of the wire: its element messages, its Inspect state
-message, its external link event, and its list replies in parts.
+message, its list replies in parts, its external link event, and its pointer event.
 
 ## Version 6
 
@@ -21,9 +21,30 @@ Version 6 also adds the `inspect` request, which turns the frame's
 its reply.
 
 Version 6 also adds the `external-link` event. A `subscribe` request can name
-it, and its list holds at most 13 unique names. The probe sends
+it, and its list holds at most 14 unique names. The probe sends
 `external-link` with one field, `url`, under the
 [external link rules](./mokly-frame-link-navigation.md#external-links).
+
+## Pointer
+
+Version 6 also adds the `canvas-pointer` event. A `subscribe` request can name it.
+
+| Type             | Direction | Additional fields                                                              |
+| ---------------- | --------- | ------------------------------------------------------------------------------ |
+| `canvas-pointer` | F → H     | `x: number \| null`, `y: number \| null`, `scrollX: number`, `scrollY: number` |
+
+`x`, `y`, `scrollX` and `scrollY` are finite numbers in
+`[-1000000, 1000000]`. `x` and `y` are both numbers or both null. The host
+ignores a pointer message with an invalid value or an extra field, as it
+ignores other malformed event messages. The probe reports the pointer and the
+scroll position under the
+[canvas pointer rules](./mokly-frame-canvas-pointer-focus.md#pointer). It
+sends at most one pointer message per animation frame and at most 60 per
+second.
+
+Decision: `canvas-pointer` joins version 6, not version 5, because version 5
+shipped in a release, and its probe refuses a subscription that names an event
+that it does not know.
 
 ## List Parts
 
@@ -71,7 +92,9 @@ JSON from inside a string.
 ## Related Docs
 
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
+- [Frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame elements](./mokly-frame-elements.md)
 - [Frame Inspect state](./mokly-frame-inspect-state.md)
+- [Frame canvas pointer and focus](./mokly-frame-canvas-pointer-focus.md)
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Frame probe](./mokly-frame-probe.md)

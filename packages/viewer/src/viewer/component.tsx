@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { sameOriginAdapter } from "@mokly/frame";
 import { RootState } from "@mokly/ui/shell-layout";
 
+import { keepEqualJson } from "../catalogue/json_values.js";
 import {
   MoklyVersionError,
   VERSION_ERROR_MESSAGE,
@@ -14,7 +22,23 @@ import {
   useHostProps,
 } from "../shell/catalogue_boundary.js";
 import { memoryScrollTogether } from "../shell/comparison_scroll_preference.js";
+import {
+  HostContentProvider,
+  useHostSlotLayout,
+} from "../shell/host_content.js";
+import {
+  CatalogueReadersContext,
+  NO_CURSORS,
+  NO_READERS,
+  NO_SELECTIONS,
+  RemoteCursorsContext,
+  RemoteSelectionsContext,
+} from "../shell/remote_presence.js";
 import { RetryContent, useRetryFocus } from "../shell/retry_focus.js";
+import {
+  StagePresence,
+  StagePresenceContext,
+} from "../shell/stage_presence.js";
 import { normalizeTheme } from "../shell/theme.js";
 
 import {
@@ -30,11 +54,30 @@ export function MoklyViewer(props: MoklyViewerProps) {
   const source = useIndexSource(props.index, props.baseUrl);
   const [errors] = useState(hostErrors);
   const hosted = useHostProps(props, errors);
+  const slotLayout = useHostSlotLayout(props.slots);
+  const selection = useRef(props.selection);
+  selection.current = keepEqualJson(selection.current, props.selection);
+  const defaultSelection = useRef(props.defaultSelection);
+  defaultSelection.current = keepEqualJson(
+    defaultSelection.current,
+    props.defaultSelection,
+  );
+  const [presence] = useState(
+    () => new StagePresence(() => hosted.callbacks.current),
+  );
+  useLayoutEffect(() => presence.start(), [presence]);
+  const pointerEvents = Boolean(props.onStagePointer);
+  const viewEvents = Boolean(props.onStageViewChange);
+  useEffect(() => presence.refresh(), [pointerEvents, presence, viewEvents]);
   const focus = useRetryFocus();
   const [detailVersion, setDetailVersion] = useState<{
     key: unknown;
     error: MoklyVersionError;
   }>();
+  const onVersionError = useCallback(
+    (error: MoklyVersionError) => setDetailVersion({ key: source.key, error }),
+    [source.key],
+  );
   // A source that the shell cannot render fails until Try again reloads it.
   const [renderFailure, setRenderFailure] = useState<{ key: unknown }>();
   const versionError =
@@ -160,20 +203,48 @@ export function MoklyViewer(props: MoklyViewerProps) {
       markCleanup={props.frameAdapter ? errors.mark : undefined}
       onFailure={() => setRenderFailure({ key: source.key })}
     >
-      <RetryContent value={focus}>
-        <ReadyViewer
-          {...hosted}
-          loaded={source.loaded}
-          adapter={selectedAdapter}
-          bridgeOwner={bridgeOwner.current}
-          identifierPrefix={identifierPrefix}
-          onVersionError={(error) =>
-            setDetailVersion({ key: source.key, error })
-          }
-          replaced={replaced}
-          scrollTogether={scrollTogether}
-        />
-      </RetryContent>
+      <StagePresenceContext value={presence}>
+        <RemoteCursorsContext value={props.remoteCursors ?? NO_CURSORS}>
+          <RemoteSelectionsContext
+            value={props.remoteSelections ?? NO_SELECTIONS}
+          >
+            <CatalogueReadersContext value={props.readers ?? NO_READERS}>
+              <RetryContent value={focus}>
+                <HostContentProvider
+                  handleRef={hosted.ref}
+                  markers={hosted.markers}
+                  slots={hosted.slots}
+                >
+                  <ReadyViewer
+                    adapter={selectedAdapter}
+                    bridgeOwner={bridgeOwner.current}
+                    callbacks={hosted.callbacks}
+                    defaultSelection={defaultSelection.current}
+                    detail={props.detail}
+                    identifierPrefix={identifierPrefix}
+                    index={
+                      props.index instanceof URL
+                        ? props.index.href
+                        : props.index
+                    }
+                    loaded={source.loaded}
+                    onVersionError={onVersionError}
+                    replaced={replaced}
+                    scrollTogether={scrollTogether}
+                    selection={selection.current}
+                    slotLayout={slotLayout}
+                    theme={root.theme}
+                    transport={props.transport}
+                    hostListens={Boolean(
+                      props.onInstanceHover || props.onInstanceClick,
+                    )}
+                  />
+                </HostContentProvider>
+              </RetryContent>
+            </CatalogueReadersContext>
+          </RemoteSelectionsContext>
+        </RemoteCursorsContext>
+      </StagePresenceContext>
     </CatalogueBoundary>
   );
 }

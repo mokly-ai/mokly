@@ -10,6 +10,7 @@ import { projectSettingsSituations } from "./situations/project-settings";
 import { publishingSituations } from "./situations/publishing";
 import { pullRequestSituations } from "./situations/pull-request";
 import { viewerPanelSituations } from "./situations/viewer-panels";
+import { viewerPresenceSituations } from "./situations/viewer-presence";
 import { viewerStageSituations } from "./situations/viewer-stage";
 import { workspaceSettingsSituations } from "./situations/workspace-settings";
 
@@ -22,6 +23,7 @@ export const productSituations = [
   ...memberRemovalSituations,
   ...projectSettingsSituations,
   ...viewerStageSituations,
+  ...viewerPresenceSituations,
   ...buildSituations,
   ...publishingSituations,
   ...pullRequestSituations,

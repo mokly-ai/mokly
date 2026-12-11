@@ -6,10 +6,10 @@
   `calummoore/mokly-website-redesign-plan-af84` (PR #488), CI run
   45343539672, job Site Lighthouse.
 - **Location:** `apps/site/src/styles/buttons.css` (the filled `.site-button`),
-  `packages/ui/src/palette/palette.ts:104` and `:128` (`signalFill`), the home
+  `packages/ui/src/palette/palette.ts:120` and `:148` (`signalFill`), the home
   demo depiction's `.site-acme-*` rules under `apps/site/src/styles/`,
   `apps/site/src/lighthouse.ts:110` (`SKIPPED_AUDITS`),
-  `docs/protocol/mokly-viewer-palette.md:62-70`,
+  `docs/protocol/mokly-viewer-palette.md:66-74`,
   `docs/protocol/cloud/site-design.md:85-92`
 - **Reason:** Part of the cause is a user decision, and Cal chose on
   2026-11-24 to keep it open as a follow-up item.

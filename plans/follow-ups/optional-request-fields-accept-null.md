@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-25, from the branch `calummoore/preview-password-sign-in-jofl`, round 1 review, finding 7, "Preview exchange accepts undeclared null destinations", joined with the same gap in four older fields that its check found outside the scope. The check lowered the severity to Low.
-- **Location:** `crates/mkc-api/src/input.rs:121-122` and `:140-141`, `crates/mkc-api/src/github/input.rs:10-11` and `:23-24`, `crates/mkc-api/src/desktop_grant_input.rs:14-15`, `crates/mkc-api/src/input.rs:82-85` and `:152-154` (`present_boolean`), `crates/mkc-api/src/github/input.rs:19-22` and `:56-60` (`candidate_installation`), `docs/api/openapi.json:6308`, `:6943`, `:7081`, `:7515` and `:8517`, `packages/app/src/api/generated/schema.ts:1337`, `:1491`, `:1545`, `:1653` and `:1990`, and `crates/mkc-api/src/contract/_tests_/request_tests.rs:28` and `:71`.
+- **Location:** `crates/mkc-api/src/input.rs:121-122` and `:140-141`, `crates/mkc-api/src/github/input.rs:10-11` and `:23-24`, `crates/mkc-api/src/desktop_grant_input.rs:14-15`, `crates/mkc-api/src/input.rs:82-85` and `:152-154` (`present_boolean`), `crates/mkc-api/src/github/input.rs:19-22` and `:56-60` (`candidate_installation`), `docs/api/openapi.json:6307`, `:6943`, `:7081`, `:7515` and `:8517`, `packages/app/src/api/generated/schema.ts:1329`, `:1483`, `:1537`, `:1650` and `:2158`, and `crates/mkc-api/src/contract/_tests_/request_tests.rs:28` and `:71`.
 - **Reason:** The recommended option refuses requests that the API accepts today, and the always-on rules leave a new rejection to the user.
 - **Category:** Docs or spec.
 
@@ -17,7 +17,7 @@
     - `returnTo` of `Start`, the body of `POST /v1/auth/github` and `POST /v1/github/connection`, in `crates/mkc-api/src/github/input.rs:10-11`.
     - `returnTo` of `Install`, the body of `POST /v1/github/installations`, in `crates/mkc-api/src/github/input.rs:23-24`.
     - `returnTo` of the desktop grant request, `POST /v1/auth/desktop/grants`, in `crates/mkc-api/src/desktop_grant_input.rs:14-15`.
-  - OpenAPI declares each of them as an optional `{"type": "string"}` that is not nullable, at `docs/api/openapi.json:6308`, `:6943`, `:7081`, `:7515` and `:8517`. The generated app types say `returnTo?: string`.
+  - OpenAPI declares each of them as an optional `{"type": "string"}` that is not nullable, at `docs/api/openapi.json:6307`, `:6943`, `:7081`, `:7515` and `:8517`. The generated app types say `returnTo?: string`.
   - serde decodes JSON null into `None` for an `Option` field. So the API treats `"returnTo": null` as an omitted field, admits the request and uses `/dashboard`.
   - Two fields already refuse null with a present decoder: `automaticBuilds` of the project update, through `present_boolean`, and `installationId` of `Install`, through `candidate_installation`.
   - `no_optional_request_property_becomes_nullable` in `request_tests.rs:71` checks that no optional request property of the OpenAPI document accepts null. `serde_optional_inputs_stay_optional_and_nonnullable` in `request_tests.rs:28` checks that three of these fields decode an omitted value to `None`. No test sends null to the decoders.

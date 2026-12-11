@@ -7,18 +7,20 @@ use mkc_auth::service::Authenticator;
 use mkc_auth::session_policy::expired;
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_store_interface::store::{Queries, Store};
+use mkc_store_interface::user::User;
 
 use crate::builds::reads::member_role;
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::store_work::ApiWork;
 
+#[cfg_attr(test, unimock::unimock)]
 pub(crate) trait SocketAccess: Send + Sync {
     fn open(
         &self,
         project: ProjectId,
         origin: Option<&str>,
         credential: Option<&str>,
-    ) -> Result<LiveSession>;
+    ) -> Result<(LiveSession, String)>;
 
     fn recheck(&self, session: &LiveSession) -> Result<()>;
 }
@@ -41,20 +43,36 @@ impl SocketAccess for DatabaseSocketAccess {
         project: ProjectId,
         origin: Option<&str>,
         credential: Option<&str>,
-    ) -> Result<LiveSession> {
+    ) -> Result<(LiveSession, String)> {
         self.auth.origin(origin)?;
         let hash = hash(credential.ok_or(ApiError::Unauthenticated)?);
-        let user = self.check(project, &hash, None)?;
-        Ok(LiveSession {
-            project,
-            user,
-            hash,
-        })
+        let mut participant = None;
+        self.check(project, &hash, None, &mut |queries, id| {
+            let user = queries
+                .user(id)
+                .context("read live participant")?
+                .ok_or(ApiError::Unauthenticated)?;
+            participant = Some((id, participant_name(user)));
+            Ok(())
+        })?;
+        let (user, name) = participant.ok_or(ApiError::Unauthenticated)?;
+        Ok((
+            LiveSession {
+                project,
+                user,
+                hash,
+            },
+            name,
+        ))
     }
 
     fn recheck(&self, session: &LiveSession) -> Result<()> {
-        self.check(session.project, &session.hash, Some(session.user))?;
-        Ok(())
+        self.check(
+            session.project,
+            &session.hash,
+            Some(session.user),
+            &mut |_, _| Ok(()),
+        )
     }
 }
 
@@ -64,9 +82,9 @@ impl DatabaseSocketAccess {
         project: ProjectId,
         hash: &str,
         expected_user: Option<UserId>,
-    ) -> Result<UserId> {
+        authorized: &mut dyn FnMut(&mut dyn Queries, UserId) -> Result<()>,
+    ) -> Result<()> {
         let now = self.runtime.now();
-        let mut user = None;
         let mut operation = |queries: &mut dyn Queries| {
             let current = queries
                 .session(hash)
@@ -77,12 +95,17 @@ impl DatabaseSocketAccess {
                 return Err(ApiError::SessionExpired);
             }
             member_role(queries, Some(current.user_id), project)?;
-            user = Some(current.user_id);
-            Ok(())
+            authorized(queries, current.user_id)
         };
         let mut work = ApiWork::new(&mut operation);
         self.store.read(&mut work).context("read live access")?;
-        work.finish()?;
-        user.ok_or(ApiError::Unauthenticated)
+        work.finish()
     }
+}
+
+fn participant_name(mut user: User) -> String {
+    if user.name == user.email {
+        user.name.truncate(user.name.find('@').unwrap_or(0));
+    }
+    user.name
 }

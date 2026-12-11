@@ -29,7 +29,7 @@
     Inspect.
   - `docs/mockups/src/screens/product/viewer/published-browse.tsx`, a cloud
     mockup that draws the Browse tab with the package Inspect panel.
-  - `packages/ui/README.md:220-221`, the sentence of `InspectPanel`, in the
+  - `packages/ui/README.md:225-226`, the sentence of `InspectPanel`, in the
     paragraph at lines 214-256.
   - `tests/browser/storybook_links.spec.ts` and
     `tests/browser/storybook_links_fixture.ts`, the browser test of the Story
@@ -100,7 +100,7 @@
   - The cloud mockup `published-browse.tsx` draws the Browse tab with the
     package Inspect panel.
     Its view, `published-viewer.tsx:7`, loads `@mokly/ui/styles.css`, which
-    imports `inspect-panel.css` at `packages/ui/src/styles.css:18`.
+    imports `inspect-panel.css` at `packages/ui/src/styles.css:23`.
   - The design mockups under `examples/basic` draw their own Inspect parts,
     and they do not load `inspect-panel.css`.
   - The cloud contract fixtures under `crates/mkc-mokly-contract/fixtures/`

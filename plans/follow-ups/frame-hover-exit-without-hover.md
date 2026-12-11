@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from the implementation review of the branch `calummoore/live-channel-foundation-implementation-n1hi`: a question that PR #507 left in its description only.
-- **Location:** `docs/protocol/mokly-viewer-selection.md:93-96`, the frame probe under `packages/frame/src/probe/`.
+- **Location:** `docs/protocol/mokly-viewer-selection.md` lines 93 to 95, the frame probe under `packages/frame/src/probe/`.
 - **Reason:** The question is about the frame probe, which the live channel work does not touch.
 
 - **Source:** Implementation.
@@ -24,5 +24,8 @@
 - **Left out:** No third approach is real: the exit either needs an earlier hover or it does not.
 - **Wider fix:** B. Listeners then never see an unpaired exit.
 - **Previous examples:** PR #507, the flaky readiness spec.
+- **Related:**
+  - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: options that interact. Its option C and its wider fix make the probe send a null hover when a hit test fails. Under B here, the probe may send that null hover only when the last hover of the document named an instance.
+  - `plans/follow-ups/wheel-pan-keeps-stale-hover.md`: a related case, and options that interact. A plain-wheel pan moves a frame under a still pointer, and the host's hover stays on an old instance. Its options A and B send a null hover. B here sets the rule for those null hovers too, and both options already send one only when the last hover named an instance.
 - **Recommendation:** B. An exit that pairs with a hover is the simpler contract for every listener.
 - **Action:** ask the user, because both options set a rule that the protocol does not state today.

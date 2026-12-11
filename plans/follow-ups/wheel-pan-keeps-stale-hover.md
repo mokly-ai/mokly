@@ -1,0 +1,46 @@
+# A wheel pan keeps a stale hover
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from the finding check of finding 3 in the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`.
+- **Location:**
+  - `packages/frame/src/probe/runtime.ts` line 83, where the probe tick hit-tests only after a pointer move, and lines 168 to 174, the pointer handlers that set that move.
+  - `packages/frame/src/probe/canvas_input.ts` lines 76 to 108, the forwarded plain-wheel pan.
+  - `packages/viewer/src/viewer/host_bridge_events.ts` line 87, where the viewer passes each hover to the host's `onInstanceHover`.
+  - `packages/viewer/src/shell/canvas_stage.tsx` lines 179 to 185, `viewChange`, which hears each canvas move through `onViewChange` at line 222. Option A needs that signal.
+- **Reason:** `origin/main` has had the same code since commit `30f5f86d7`, so the fix belongs to its own branch.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Host:** a page that embeds the Mokly viewer and passes its callbacks, such as `onInstanceHover` (`packages/viewer/src/host/types.ts` line 175).
+  - **Frame probe:** the script inside each catalogue page that measures instances and sends hover, click and canvas input events to the host.
+  - **Probe tick:** the animation-frame callback in `runtime.ts` lines 71 to 97, which sends at most one hover and one geometry event in each frame.
+  - **Active frame:** the canvas frame that the reader works in. Over a frame that is not active, a plain wheel pans the canvas.
+- **Background:**
+  - Commit `30f5f86d7` let a plain wheel pan the canvas over a frame that is not active. The probe forwards the wheel as `canvas-scroll`, and the viewer moves the canvas, so the frame moves under a pointer that stays still (`canvas_input.ts` lines 76 to 98).
+  - The hover rule says that a hover names the instance that a click at the same point would report (`docs/protocol/mokly-viewer-selection.md` line 110). A pointer exit reports `key: null` (`docs/protocol/mokly-frame-probe-wire.md` lines 119 and 120).
+  - The probe hit-tests in its tick only when a `pointermove` or `pointerleave` stored a pointer (`runtime.ts` lines 83 and 168 to 170). A browser need not send a `pointermove` when only the frame moves under the pointer.
+  - The viewer passes each hover to `onInstanceHover` (`host_bridge_events.ts` line 87). No host in this repository passes `onInstanceHover`. External hosts of the public `@mokly/viewer` can.
+  - On 2026-12-05, before the merge, the presence branch's probe had 13,263 bytes under the 13,312-byte cap of that day.
+- **Problem:** After a plain-wheel pan over a frame that is not active, a host's `onInstanceHover` keeps the instance that was under the pointer before the pan. It changes only when the pointer moves again, because the probe hit-tests only after a pointer move.
+- **Screenshot:** None, because no host in this repository passes `onInstanceHover`, so no screen here shows the hover.
+- **Impact if no action:** A host's hover label or outline can stay on a component that is no longer under the pointer, until the reader moves the mouse.
+- **Root question:** What does a host's hover name after the canvas moves a frame under a still pointer?
+- **Options:**
+  - **A.** In the viewer, send the host a null hover for a frame after the canvas moves under it, once, when the last hover of that frame named an instance. The next pointer move then reports the new instance. The viewer hears each canvas move in `viewChange` of `canvas_stage.tsx` lines 179 to 185, which the canvas calls through `onViewChange` at line 222. A must carry that signal to `host_bridge_events.ts`, which today hears only frame events. Cost: the host shows no hover until the pointer moves, not the new instance. It adds one piece of state for each session. Effort: Small.
+  - **B.** In the probe, send a null hover after the probe forwards a plain-wheel pan, when its last hover named an instance. Every adapter host then gets the null hover. Cost: probe bytes. After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints), which `packages/frame/tests/probe_budget.test.ts` checks. Regenerate the fixtures with `cargo xtask mokly-fixtures`. It covers only the pans that the frame forwards, not the canvas moves that the host makes, such as a key or Follow. Effort: Small.
+  - **C.** After each canvas move, send the frame the corrected point of the pointer in a new host-to-frame message. The probe then hit-tests at that point, so the hover names the new instance, and its later pointer reports use the point too. Cost: a new wire message in a new wire version, a change in both adapters, and probe bytes under the same [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints). Effort: Large.
+- **Left out:** Report the wheel's own point as the pointer. A forwarded plain-wheel pan carries no point, and a wheel's point is from before its own pan, so the last step stays stale.
+- **Wider fix:** C. The frame then knows the pointer's point after every canvas move, from any source, so its hover follows the hover rule.
+- **Previous examples:** `plans/follow-ups/viewer-hover-keeps-instance-after-error.md` records another hover that stays on after the frame can no longer name the instance under the pointer.
+- **Related:**
+  - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: the same class and a shared fix. Its option A sends a null hover from the viewer when the last hover named an instance. A here can use the same state of each session.
+  - `plans/follow-ups/viewer-label-click-shares-boxes.md`: the same code. Its fix also edits `host_bridge_events.ts`, at the line that passes hovers to the host.
+  - `plans/follow-ups/probe-error-withholds-geometry.md`: the same probe tick and budget rule. Its option A changes the `catch` of the tick at `runtime.ts` lines 86 to 90, which runs before the tick sends its hover at line 96, where option B here would add its null hover. Both change the probe's size, so the change that lands second measures the probe again.
+  - `plans/follow-ups/probe-highlight-double-measurement.md`: the same probe tick. Its option A removes the tick's measurement of an active pick at `runtime.ts` line 85, in the tick where option B here would send its null hover. Both change the probe's size, so the change that lands second measures the probe again.
+  - `plans/follow-ups/canvas-touch-pinch-over-frames.md`: the same file and budget rule. Its option A adds a touch pinch to `canvas_input.ts`, whose forwarded plain-wheel pan option B here follows with a null hover. Both need probe bytes.
+  - `plans/follow-ups/probe-nested-range-candidate-search.md`: the same budget rule. Its recommended D needs probe bytes, as B and C here do.
+  - `plans/follow-ups/frame-hover-exit-without-hover.md`: a related case, and options that interact. That open item's example also has a resting pointer while the canvas moves the frame, with a new document that loads under the pointer. Its option B lets the probe send a hover exit only after a hover of the same document. That rule then also covers the null hovers that A and B here send. Both already send one only when the last hover named an instance.
+  - `plans/follow-ups/frame-probe-answers-previous-wire-version.md`: the same budget rule, for B and C. The user chose its option C on 2026-12-02: the probe also answers the previous wire version. That work adds probe bytes too, and the new wire version of C here adds one more version that the probe keeps. A, the recommended option, needs no probe bytes.
+- **Recommendation:** A. It clears the stale hover for every canvas move, the host's own moves included, without a change of the probe or the wire. C best protects the codebase, because the hover then names the right instance.
+- **Action:** fix after merge, apply A, because the code is on `origin/main` and outside the live presence change.

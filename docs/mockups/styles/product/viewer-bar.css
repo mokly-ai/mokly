@@ -116,6 +116,7 @@
 /* As the full bar narrows, it gives up labels in the prototype's order: first
    the pill's short SHA, then History's label, whose rule is at the end of
    this sheet, then the state's phrase and its rule. The state's mark stays.
+   The presence sheet adjusts the first two widths when people show.
    Each width holds the pill of `calummoore/sydney-v1` with a phrase such as
    `Publishing now`, whole with the Mac window's buttons at one side: the
    phrase's width beside History's glyph and the label rule's width beside

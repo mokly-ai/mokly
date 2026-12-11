@@ -20,6 +20,7 @@ const names = [
   "canvas-focus",
   "canvas-blur",
   "canvas-press",
+  "canvas-pointer",
 ];
 
 test("ready, listener changes, and canvasScroll share the latest subscription state", async (t) => {
@@ -40,7 +41,12 @@ test("ready, listener changes, and canvasScroll share the latest subscription st
   assert.deepEqual(fake.bodies().at(-1), {
     type: "subscribe",
     requestId: 3,
-    events: [...names.slice(0, -1), "canvas-scroll", "canvas-press"],
+    events: [
+      ...names.slice(0, -2),
+      "canvas-scroll",
+      "canvas-press",
+      "canvas-pointer",
+    ],
   });
   fake.ack(3);
   offNext();
@@ -88,7 +94,12 @@ test("replacing a waiting usage update call keeps the stop, highlight, and subsc
       name: "subscription",
       replace: (frame) => frame.canvasScroll!(true),
       replacementId: 5,
-      events: [...names.slice(0, -1), "canvas-scroll", "canvas-press"],
+      events: [
+        ...names.slice(0, -2),
+        "canvas-scroll",
+        "canvas-press",
+        "canvas-pointer",
+      ],
     },
   ];
   for (const { name, replace, replacementId, events } of cases) {

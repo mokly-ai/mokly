@@ -10,6 +10,7 @@ import {
   destination,
   enumOptions,
   flag,
+  personColor,
   text,
   type LibraryProps,
 } from "../schemas.js";
@@ -30,6 +31,8 @@ const propSchema = {
     kind: { enum: ["instance", "frame", "element"] },
     hover: flag,
     destination,
+    person: text,
+    color: personColor,
   },
 } as const;
 export type SelectionProps = LibraryProps<typeof propSchema>;
@@ -61,7 +64,7 @@ export const selection = defineComponent({
     "canvas",
     "selection",
     "Selection",
-    "The selected instance or element on a frame, with its outline and handles, its name and size, and its padding, or the selected frame, with its corners and size. Under the pointer, a thin outline and the name show what the next click selects.",
+    "The selected instance or element on a frame, with its outline and handles, its name and size, and its padding, or the selected frame, with its corners and size. Under the pointer, a thin outline and the name show what the next click selects. Another person's selection draws their outline and their name in their colour.",
   ),
   propSchema,
   props: { name: action.name, width: action.width, height: action.height },
@@ -77,6 +80,12 @@ export const selection = defineComponent({
       options: enumOptions(propSchema.properties.kind),
     },
     hover: { kind: "boolean", label: "Under the pointer" },
+    person: { kind: "text", label: "Person" },
+    color: {
+      kind: "select",
+      label: "Colour",
+      options: enumOptions(propSchema.properties.color),
+    },
   },
   render: SelectionView,
   variants: [
@@ -103,6 +112,11 @@ export const selection = defineComponent({
         height: 132,
         kind: "frame",
       },
+    },
+    {
+      slug: "remote",
+      title: "Another person's",
+      props: { ...action, person: "Maya Chen", color: "blue" },
     },
   ],
 });

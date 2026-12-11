@@ -6,6 +6,7 @@ import { FLOW_PAGES } from "../flows/parts/destinations.js";
 import { LAYERS_PAGES } from "../layers/parts/destinations.js";
 import { LOADING_PAGES } from "../loading/parts/destinations.js";
 import { OUTCOME_PAGES } from "../outcomes/parts/destinations.js";
+import { PRESENCE_PAGES } from "../presence/parts/destinations.js";
 import { PROPS_PAGES } from "../props/parts/destinations.js";
 import { SEARCH_PAGES } from "../search/parts/destinations.js";
 import { STORY_PAGES } from "../stories/parts/destinations.js";
@@ -79,6 +80,7 @@ export const CANVAS_PAGES = {
   ...BROWSE_PAGES,
   ...LAYERS_PAGES,
   ...STORY_PAGES,
+  ...PRESENCE_PAGES,
 } as const;
 
 export type CanvasDestination =

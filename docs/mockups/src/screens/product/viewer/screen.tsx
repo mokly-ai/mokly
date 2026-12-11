@@ -11,6 +11,7 @@ import { Action } from "../page-parts";
 
 import type { AccountLabel } from "./account-trigger";
 import { ViewerChrome } from "./chrome";
+import type { BarPresence } from "./presence-person";
 import type { PublishedSubject } from "./published-slots";
 
 /**
@@ -24,8 +25,9 @@ export function isPublishedPath(state: ScreenState, body: ReactNode): boolean {
 
 /**
  * The two forms of a viewer entry. The published form draws the ready viewer,
- * whose own slots name the publication, so it takes the subject and the view,
- * and refuses a `publication` and a stage body. The fallback form draws the
+ * whose own slots name the publication, so it takes the subject, the view
+ * and the people in the bar of that viewer, and refuses a `publication` and a
+ * stage body. The fallback form draws the
  * cloud's bar, which shows the `publication` that it requires, above the stage
  * body, and refuses the ready viewer's props. While the route reads the
  * project, the fallback form takes that read as `waiting` in place of the
@@ -49,6 +51,8 @@ type ViewerScreenProps = {
       heading: string;
       publishedSubject?: PublishedSubject;
       view?: "all" | "changes";
+      /** The people who have the project open, which the bar shows. */
+      presence?: BarPresence;
       publication?: never;
       children?: never;
       waiting?: never;
@@ -58,6 +62,7 @@ type ViewerScreenProps = {
       publication: ReactNode;
       publishedSubject?: never;
       view?: never;
+      presence?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
       /**
@@ -88,6 +93,7 @@ export function ViewerScreen({
   published,
   publishedSubject,
   view,
+  presence,
   publication,
   waiting,
   children,
@@ -114,6 +120,7 @@ export function ViewerScreen({
           published
           publishedSubject={publishedSubject}
           view={view}
+          {...(presence === undefined ? {} : { presence })}
         />
       ) : (
         <main id="main" className="fo-viewer-main">
@@ -202,6 +209,7 @@ export function ViewerPanelScreen({
   screen,
   search,
   keys,
+  presence,
   children,
 }: {
   id: string;
@@ -216,6 +224,8 @@ export function ViewerPanelScreen({
   search?: ReactNode;
   /** The panel's keys, when its keys move through its rows. */
   keys?: PanelKeys;
+  /** The people in the bar of the viewer beneath. */
+  presence?: BarPresence;
   children: ReactNode;
 }) {
   return (
@@ -224,7 +234,12 @@ export function ViewerPanelScreen({
       data-mkc-screen={screen ?? stateScreenPath(id, state)}
     >
       <LayerBeneath className="fo-viewer-backdrop">
-        <ViewerChrome viewport={viewport} published layered />
+        <ViewerChrome
+          viewport={viewport}
+          published
+          layered
+          {...(presence === undefined ? {} : { presence })}
+        />
       </LayerBeneath>
       <div
         id="main"

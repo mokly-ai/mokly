@@ -41,16 +41,19 @@ Each scheme has these roles, each an opaque six-digit hex value:
 | `signalFill`    | `#109f5c` | `#109f5c` | The fill of a filled button                |
 | `onSignalFill`  | `#ffffff` | `#ffffff` | The label of a filled button               |
 
-The `people` roles colour each person or agent on a shared canvas: a `fill`
-for the cursor, the selection and the name label, and an `ink` for text on
-that fill.
+Eight `people` roles, indexed 0 to 7 in table order, colour people and agents:
+a `fill` for the cursor, selection and name label, and an `ink` for text on it.
 
-| Person   | Light fill and ink   | Dark fill and ink    |
-| -------- | -------------------- | -------------------- |
-| `pink`   | `#d61f69`, `#ffffff` | `#f0528f`, `#111113` |
-| `blue`   | `#2563eb`, `#ffffff` | `#5b8cff`, `#111113` |
-| `orange` | `#f97316`, `#1f0e02` | `#ff8b3d`, `#111113` |
-| `violet` | `#7c3aed`, `#ffffff` | `#a07aff`, `#111113` |
+| Person    | Light fill and ink   | Dark fill and ink    |
+| --------- | -------------------- | -------------------- |
+| `pink`    | `#d61f69`, `#ffffff` | `#f0528f`, `#111113` |
+| `blue`    | `#2563eb`, `#ffffff` | `#5b8cff`, `#111113` |
+| `orange`  | `#f97316`, `#1f0e02` | `#ff8b3d`, `#111113` |
+| `violet`  | `#7c3aed`, `#ffffff` | `#a07aff`, `#111113` |
+| `cyan`    | `#0891b2`, `#00161b` | `#22d3ee`, `#111113` |
+| `red`     | `#b91c1c`, `#ffffff` | `#ef4444`, `#111113` |
+| `yellow`  | `#eab308`, `#1f1400` | `#facc15`, `#111113` |
+| `fuchsia` | `#c026d3`, `#ffffff` | `#e879f9`, `#111113` |
 
 The `sans` stack is `"Geist", ui-sans-serif, system-ui, -apple-system,
 "Segoe UI", sans-serif`, and the `mono` stack is `"Geist Mono", ui-monospace,

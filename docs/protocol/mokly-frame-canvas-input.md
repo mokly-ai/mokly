@@ -27,6 +27,13 @@ type CanvasInputEvent =
     }
   | { type: "canvas-press" }
   | {
+      type: "canvas-pointer";
+      x: number | null;
+      y: number | null;
+      scrollX: number;
+      scrollY: number;
+    }
+  | {
       type: "canvas-key";
       key: "zoom-in" | "zoom-out" | "zoom-100" | "fit" | "escape" | "search";
     }
@@ -36,9 +43,13 @@ type CanvasInputEvent =
 
 Both built-in adapters forward the same events while a listener is subscribed.
 The events need no instance usage. The cross-origin adapter forwards them
-through the [wire protocol](./mokly-frame-probe-wire.md#wire-protocol-v5).
+through the [wire protocol](./mokly-frame-probe-wire-v6.md).
 Decision: forward the input, not a zoom value, because the canvas owns its
 zoom, its limits and its speed.
+
+The [pointer and focus rules](./mokly-frame-canvas-pointer-focus.md) give
+the reports of the document's state: `canvas-pointer`, `canvas-focus` and
+`canvas-blur`.
 
 `FrameMount.canvasScroll: true` asks a mount with `canvasInput` to forward
 `canvas-scroll` from the start. `MountedFrame.canvasScroll(forward)` turns the
@@ -212,38 +223,11 @@ same key pressed in the shell, under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) and the
 [search keys](./mokly-shell-design-top-bar.md#search-keys).
 
-## Focus
-
-`canvas-focus` reports that the document holds focus. Its boolean `visible`
-reports whether the active element matches `:focus-visible`. `canvas-blur`
-reports that the document no longer holds focus.
-
-Decision: the frame reports its focus, not the host page, because the host
-page matches no focus rule while the frame's document holds focus.
-Decision: `visible` follows `:focus-visible`, not the probe's own record of
-the last input, because the browser's rule also covers focus that arrives
-by Tab from the host page. The frame's focus glow follows the same rule as
-the viewer's focus rings. A text field focused by the pointer also counts
-as visible.
-
-The frame reports focus while the subscription names `canvas-focus`. It sends
-`canvas-blur` only while the subscription also names `canvas-blur`. A new
-`canvas-focus` subscription reports the current state at the next animation
-frame when the subscription names that state's event.
-
-The frame reports a focus change at the next animation frame, within the rate
-limit. Later reports require a change in whether the document holds focus or
-shows focus. A move between two elements can produce a single report for the
-final state. The frame sends at most one focus or blur report per animation
-frame and at most 60 combined per second.
-
-Focus reporting leaves focus and its default actions intact. Disposal ends
-reporting. The host clears its focus state when it disposes or replaces
-the mount.
-
 ## Related Docs
 
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
+- [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
+- [Frame canvas pointer and focus](./mokly-frame-canvas-pointer-focus.md)
 - [Frame Inspect state](./mokly-frame-inspect-state.md)
 - [Canvas pan, zoom and fit](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)

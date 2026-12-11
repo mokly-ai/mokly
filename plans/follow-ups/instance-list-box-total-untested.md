@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding check of finding 84 of review round 1 of Milestone 5, outside the scope. Review round 2 found the gap again as finding 89.
-- **Location:** `packages/frame/src/probe/inspection.ts:38-53` (`measure`), `packages/frame/src/probe/box_budget.ts:1-11`, `packages/frame/src/probe/elements.ts:116-120` (the element list's calls, for option B), `packages/frame/tests/probe_elements.test.ts:152-195`, `packages/frame/tests/probe_element_pick.test.ts:87-95`, `tests/probe_schema.test.ts:228-233`
+- **Location:** `packages/frame/src/probe/inspection.ts:38-53` (`measure`), `packages/frame/src/probe/box_budget.ts:1-11`, `packages/frame/src/probe/elements.ts:116-120` (the element list's calls, for option B), `packages/frame/tests/probe_elements.test.ts:152-195`, `packages/frame/tests/probe_element_pick.test.ts:87-95`, `tests/probe_schema.test.ts:246-251`
 - **Reason:** The remaining test gap is older than the branch that found it.
 
 - **Terms:**
@@ -20,7 +20,7 @@
   - The element list has a boundary pair: the test "an element list accepts 1,024 numbers with 8,192 boxes and rejects the next box" (`packages/frame/tests/probe_elements.test.ts:152-195`). In it, 128 elements hold 64 boxes each and the others none, and the list returns 8,192 boxes. Then one more element gets one box, and the list fails with `limit`.
   - The boxes of that pair are 1 by 1 pixel, 8 pixels apart in a row and 4 pixels apart between rows, so that no box covers another and the cover check stays fast. In a scratch run on 2026-12-02, the pair took about 0.19 s.
   - The test "element picking continues when the instance list exceeds 8,192 boxes" (`packages/frame/tests/probe_element_pick.test.ts:87-95`) checks an explicit instance list with one key and 8,193 boxes. It catches a dropped total check by requiring `limit`.
-  - The wire test at `tests/probe_schema.test.ts:228-233` uses 128 and 129 ranges of 64 boxes. It checks the host's `boundaries` decoder at `packages/frame/src/probe/frame_messages.ts:127`. Its `validBoundaries` check applies the total at line 75.
+  - The wire test at `tests/probe_schema.test.ts:246-251` uses 128 and 129 ranges of 64 boxes. It checks the host's `boundaries` decoder at `packages/frame/src/probe/frame_messages.ts:127`. Its `validBoundaries` check applies the total at line 75.
   - The total check is older than the branch that found the gap. On `main` at `41d89192c`, `inspection.ts:30` held `if (boxes.length > 64 || count > 8192) throw "limit";`, and no runtime test reached the total.
   - The element pair covers the number and the comparison in `box_budget.ts`. Since 2026-12-03, the test "the built probe splits one instance key across bounded list parts from one measurement" (`packages/frame/tests/probe_element_oversize.test.ts:96-160`) runs the built probe on one key with 128 ranges of 64 boxes and checks that all 8,192 boxes come back. So the call site in `measure` accepts 8,192 boxes for one key. Only an instance pair across keys also checks that `measure` uses one budget across instance keys.
   - `runtimeFixture` (`packages/frame/tests/probe_runtime_fixture.ts:47-54`) takes the frame metadata as its third argument. The metadata needs `ranges` and `links: []`, as in `packages/frame/tests/probe_runtime.test.ts:185-188`. For the two-key layout of option A, `ranges` holds 64 entries of `[outer, null]` and then 65 entries of `[inner, null]`. `outer` and `inner` are the keys that `probe_runtime_fixture.ts:14-16` exports.
@@ -48,7 +48,7 @@
 - **Wider fix:** B, for a dropped total call: one operation leaves no separate call to drop. Since 2026-12-02 one shared budget in `box_budget.ts` holds both limits for both lists, and only the call sites stay outside it. A budget for each instance stays possible under B, and only the two-key case catches it.
 - **Previous examples:**
   - On 2026-12-02 the review of the same branch found the same gap in the element list: a change that removed its total check left every element-list test passing. The fix added the element pair and the shared budget.
-  - `tests/probe_schema.test.ts:228-233` pins the same total on the host side with a pair of 128 and 129 ranges.
+  - `tests/probe_schema.test.ts:246-251` pins the same total on the host side with a pair of 128 and 129 ranges.
 - **Related:**
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): the same function. Its fix changes how `measure` gets the boxes of each range, and A runs that work for up to 8,193 boxes. With boxes that do not overlap, the count of A does not depend on that fix.
   - [probe-error-withholds-geometry.md](./probe-error-withholds-geometry.md) and [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same code. Their **Background** cites `box_budget.ts:1-11` and the calls at `inspection.ts:41` and `:47-48`, which option B here rewrites. When B lands, update those citations.

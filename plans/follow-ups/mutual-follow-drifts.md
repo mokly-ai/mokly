@@ -1,0 +1,62 @@
+# Mutual Follow pans both canvases
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 609.
+- **Location:**
+  - `packages/viewer/src/shell/canvas_stage_view.ts` lines 35 to 65: `update`, `readView` and `setView`.
+  - `packages/viewer/src/shell/canvas_stage_geometry.ts` lines 58 to 64 (`stageCentre` and `drawnOrigin`), lines 130 to 144 (`readStageView`) and lines 146 to 183 (`stageMove`), with the rounding of the new origin at lines 175 to 178.
+  - `packages/ui/src/canvas-stage/canvas-view-command.ts` lines 55 to 61 (`CanvasViewCommit`) and lines 89 to 173, the one command path of reader, layout and host moves.
+  - `packages/app/src/presence/store.ts` lines 184 to 199 (`stageViewChange`), which sends each stage view, and `packages/app/src/presence/follow-session.ts` line 87, which sets the person's views.
+  - `docs/protocol/mokly-viewer-presence.md` lines 55 to 88, the Stage View section.
+- **Reason:** The likelihood is Rare: the drift needs a ring of Follows between stages whose centres differ by a fraction of a pixel.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Follow:** the cloud app's mode that keeps a reader's view in step with another person's place and view, under `docs/protocol/cloud/live-presence.md` lines 223 to 238.
+  - **Stage view:** a `StageView`: the canvas's zoom and the point under the stage's centre, as a point of the frame nearest that centre.
+  - **Ring:** readers who follow each other, such as two readers who each follow the other, or three readers who each follow the next.
+  - **Drawn origin:** where the canvas draws the section: the position of the view, rounded to whole pixels.
+- **Background:**
+  - A follower sets its stage to the leader's view: `follow-session.ts` line 87 calls `setStageView` for each view of the person.
+  - The viewer reports the result with `reader` false, also when a host command made it (`docs/protocol/mokly-viewer-presence.md` lines 61 to 69). The app sends each stage view of the reader as the reader's own view (`store.ts` lines 184 to 199, `docs/protocol/cloud/live-presence.md` lines 169 to 171). A reader who follows a follower moves only through these views.
+  - Follow stops only on a move of the reader's own (`live-presence.md` lines 228 to 231). `startFollowing` checks only that the person has a place (`store.ts` lines 223 to 229), and the Follow rules say nothing about rings. So two readers can follow each other.
+  - The canvas draws the section on whole pixels, so that its head and its labels stay sharp (`packages/ui/src/canvas-stage/canvas-view.ts` lines 203 to 210). `stageMove` rounds the origin that it sets (`canvas_stage_geometry.ts` lines 175 to 178). `readStageView` measures the point from the rounded drawn origin (lines 133 and 134).
+  - The stage centre is the middle of the stage's room (lines 58 to 60), so an odd stage size puts the centre on a half pixel.
+  - The canvas has one command path for reader, layout and host moves, each with an explicit source (`packages/ui/src/canvas-stage/canvas-view-command.ts` lines 96 to 107). A host move counts in `hostRevision` (lines 115 to 125), but the commit that the viewer reads carries only `readerRevision` (lines 55 to 61). `setView` passes `stageMove` to that path through `applyHostView` (`canvas_stage_view.ts` lines 58 to 65). The host path sets the zoom of the view as given, within the zoom range.
+  - `setStageView` takes `exactFrame`: with it, the viewer applies a view only if the stage shows its frame (`mokly-viewer-presence.md` lines 76 to 78). Go to uses it to restore the reader's kept view (`follow-session.ts` lines 115 to 117). Follow keeps the default, a zoom about the centre when the frame is missing.
+- **Problem:** Each follower rounds the view that it receives and then passes on the rounded result, so a ring can move with no input. An example at 100% zoom: two readers measure the same frame with stage centres at 450 and 450.5 pixels. The second reader rounds the first reader's point of 400 to a drawn origin of 51 and reports 399.5. The first reader rounds that view to the origin 51 and reports 399. Each round trip moves both canvases one more pixel.
+- **Screenshot:** None, because nobody ran the case: it needs two live readers who follow each other, with stage widths that differ by one pixel.
+- **Impact if no action:** The canvases drift away from the content that the readers review, until one reader stops Follow or moves the view.
+- **Root question:** How does a ring of Follows settle when each follower passes on the view that Follow set on its stage? A ring of three can drift in the same way, for example when one of the three stages has an odd width.
+- **Options:**
+  - **A.** Treat a pan of the same frame by at most half a CSS pixel, at the same zoom, as already applied. Compare with the actual stage view, so that real moves still add up and apply. Test reciprocal reports at the two centre positions. Effort: Medium.
+    - A names no place. In the app, it must compare frame references and zooms.
+    - It needs an inclusive bound, because the difference in the example is exactly half a pixel. It also needs a floating-point tolerance at zooms other than 100%.
+  - **B.** Keep the frame point of a view that the host set through the rounded drawing, and pass that view on unchanged. Effort: Medium.
+    - The viewer reports the host's frame and point while the committed view, the extent, the room and the section stay as the host move left them. A later layout change reports a measured view again. The zoom-only fallback reports a measured view, as today.
+    - The viewer must tie the committed view to the host move that made it. Either the commit carries the host revision, or `CanvasStageView` keeps the view that its last host move produced and compares it in `readView` (lines 48 to 56).
+    - Restate the Stage View rule of `docs/protocol/mokly-viewer-presence.md` lines 57 to 59 in the same change. After a view that the host set, the report names the host's frame and point. It does not name a measured point of the frame nearest the centre. B adds no API.
+    - Test a host view on a stage whose centre is on a half pixel: the report gives back the host's frame and point. Test that a resize then reports a measured view.
+  - **C.** Give each Follow view an origin ID, and carry it through the followers, so that a move does not come back to its source. This changes the live message contract and both sides of it. As written, C also drops a view that a follower changed as it applied it. An example is the measured view of a stage that could take only the zoom. That ring then stays out of step, although each reader follows the other. Effort: Large.
+  - **D.** Measure the stage view from a centre on whole CSS pixels. In `stageCentre`, take the whole pixel at or before the middle of an odd stage size. Effort: Small.
+    - Two stages whose frames lie on the same pixel grid then pass a view on unchanged. This holds for the same layout at any zoom, and for any layout at 100% when the frame sizes are whole.
+    - Test reciprocal views at stage widths 900 and 901 with the viewer fixture `stageViewer` (`packages/viewer/tests/stage_presence_fixture.tsx` line 93). It fixes its room at lines 102 to 104, so the test needs a room size input.
+    - Cost: readers whose frame offsets differ by a fraction of a pixel keep a rounding step. A pair then still drifts when the fraction is exactly half, and a ring of three can drift at other fractions.
+  - **E.** Put A in the viewer. In `stageMove`, keep the drawn origin on an axis when the unrounded target is exactly half a pixel from it, within a floating-point tolerance. Both pixels are then equally near the target, so no real move is lost. Restate the sentence on a view that changes nothing, at `mokly-viewer-presence.md` lines 81 and 82. Each host gets the rule, and nothing converts frames or zooms. Cost: a ring of three or more readers whose offsets differ by other fractions, such as thirds of a pixel, still drifts. Effort: Small.
+  - **F.** Do not allow Follow rings. Send whom each tab follows in the presence state. Refuse a Follow, or end the other person's Follow, when it would close a ring, and say so in the people menu. Cost: a change to the live message contract, the hub state, the menu copy and the drawings. It needs the user's decision, and it removes a use that no rule forbids today. Effort: Large.
+- **Left out:**
+  - Drop each view that the host set. It breaks the rule at `live-presence.md` lines 169 to 171, which a reader who follows a follower needs. The app also cannot single out the reports of Follow. A refit after a resize and an entry that opens also report with `reader` false (`mokly-viewer-presence.md` lines 66 and 67).
+  - Let the app pass the leader's view on as it got it. It is B in the wrong place, because the app cannot tell which report its own `setStageView` caused.
+  - Draw the section at sub-pixel positions to remove the rounding. It breaks the reason at `canvas-view.ts` lines 203 to 210, because the section head and its labels blur.
+  - End one Follow when a tab sees its own view come back. A and E are better on every point: the same check keeps both Follows and adds no stop rule.
+- **Wider fix:** B. It prevents the drift whatever the rounding of each layout, and it needs no change to the live message contract. A and E are guards that must know the half-pixel detail. D holds only for stages on one pixel grid. C also drops a view that a follower changed as it applied it.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/compare-panes-share-frame-identity.md`: the same code. Its options change `readStageView` and `stageMove`, which B, D and E here also change. The fixes do not conflict, and one test harness with two stages that exchange views can serve both items.
+  - `plans/follow-ups/use-case-steps-share-cursor-identity.md`: the same file. Its option C changes `sameFrameRef`, which the frame match of `stageMove` uses (`canvas_stage_geometry.ts` lines 158 to 160). B here passes the host's frame reference on unchanged, so it also carries a field that C adds. The fixes do not conflict.
+- **Recommendation:** B. It is the structural wider fix: it settles each ring at each offset, for the same Medium effort as A.
+  - A model of the rounding of `stageMove` and `readStageView` at 100% zoom gives these results. Today a pair with centre offsets of 450 and 450.5 pixels drifts 1 pixel for each round trip, with no end. A ring of three with one odd width drifts too.
+  - A and E settle the pair, and they settle that ring of three after a 1-pixel move. They do not settle a ring of three whose frame offsets differ by thirds of a pixel. D settles each ring of stages on one pixel grid, but not a ring whose frame offsets differ by a fraction. B settles all of these.
+  - B changes the stated Stage View rule at `mokly-viewer-presence.md` lines 57 to 59 for a view that the host set. No recorded user decision covers that change, so the new rule needs the user's agreement. If the user keeps the rule, or if a direct fix must come first, D is the Small one.
+- **Action:** fix after merge, apply B, because the likelihood is Rare: the drift needs a ring of Follows between stages whose centres differ by a fraction of a pixel.

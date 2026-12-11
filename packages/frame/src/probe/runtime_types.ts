@@ -1,5 +1,6 @@
 import type { FrameEvent, FrameNavigation } from "../frame_adapter.js";
 
+import type { CanvasPointerState } from "./canvas_pointer.js";
 import type { elementInspection } from "./elements.js";
 import type { inspectionError } from "./inspection.js";
 
@@ -24,4 +25,6 @@ export type ProbeSubscription = Exclude<ProbeRuntimeEvent["type"], "error">;
 export interface ProbeRuntimeOptions {
   elements?: ReturnType<typeof elementInspection>;
   onDispose?: () => void;
+  /** Keeps the pointer across the runtimes of one mounted document. */
+  pointerState?: CanvasPointerState;
 }

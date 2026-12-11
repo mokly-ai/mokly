@@ -35,6 +35,8 @@ export interface ShellState {
    * viewport toggles show the selection's viewport.
    */
   frames: FramesSchemes;
+  /** Advances when an embedded host commits a viewport from the Frames filter. */
+  viewportFilterRevision?: number;
   /**
    * The share of the panel's body that the reader chose for Inspect's Layers
    * tree, from 0 to 1. Without it the tree takes its starting share.

@@ -14,7 +14,7 @@
 - **Terms:**
   - **Origin:** the scheme, the host, and the port of a URL, so `http://127.0.0.1:4000` and `http://127.0.0.1:4001` are two origins.
   - **Site:** the scheme and the registrable domain of a URL, without the port, so two ports of `127.0.0.1` are one site.
-  - **`postMessageAdapter`:** the frame adapter that talks to a frame of another origin through `postMessage`, as Mokly Cloud mounts every frame (`packages/app/src/viewer/published.web.tsx:52`).
+  - **`postMessageAdapter`:** the frame adapter that talks to a frame of another origin through `postMessage`, as Mokly Cloud mounts every frame (`packages/app/src/viewer/published.web.tsx:69`).
 - **Background:**
   - Mokly Cloud serves the viewer from one origin and the published pages from a separate sandbox origin, which is another site (`docs/protocol/cloud/catalogue-hosting.md:44-45`).
   - The browser fixtures serve the host and the frames from `127.0.0.1` on two ports. So each `postMessage` spec runs across two origins of one site.

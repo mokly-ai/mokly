@@ -24,7 +24,7 @@ import type { CanvasSelected } from "./canvas_selection.js";
 import type { BoxReading } from "./frame_box_reader.js";
 
 /** The part of a box that stands on a frame of a size, if any. */
-function boxOnFrame(
+export function boxOnFrame(
   box: CanvasSelectionBox,
   size: CanvasFrameSize,
 ): CanvasSelectionBox | undefined {

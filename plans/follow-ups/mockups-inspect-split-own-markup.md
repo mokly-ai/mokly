@@ -13,7 +13,7 @@
   (the `.cv-layers` wrapper rule),
   `docs/design/specs/library/inspector/layers-tree.view.tsx:105-117`
   (the wrapper `div.cv-layers` and its `--cv-layers-share` style),
-  `docs/design/specs/library/canvas-parts.md:65-67` (the text on the wrapper).
+  `docs/design/specs/library/canvas-parts.md:75-77` (the text on the wrapper).
 - **Reason:** The files of the mockups' Inspect body were outside the scope
   of the session that moved the Layers tree into `@mokly/ui`, and the change
   replaces mockup markup that the merge brings to `origin/main`.
@@ -68,7 +68,7 @@
     and the `.cv-layers` wrapper of the design part with its rule. Update
     the remaining styles that use `.cv-layers` or `.cv-ins-details` to use
     the package classes. Correct
-    `docs/design/specs/library/canvas-parts.md:65-67`. The
+    `docs/design/specs/library/canvas-parts.md:75-77`. The
     `.cv-ins-copy` rules must keep working. Effort: Medium.
   - **B.** Keep the mockups' split, and record it in the library README as an
     exception, with its reason. Effort: Small.

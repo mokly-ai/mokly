@@ -9,6 +9,7 @@ entry's path-derived `index.<viewport>.html` views under the
 one Canvas family of designs of the Browse shell, under the
 [shell design contract](./mokly-shell-design.md#design-mockups). The
 [Canvas design inventory](./mokly-shell-canvas-inventory.md), the
+[presence inventory](./mokly-shell-canvas-inventory-presence.md), the
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
 and the [component design inventory](./mokly-component-design-inventory.md)
 list that family. Together the pages define the complete set of Mokly shell
@@ -92,6 +93,7 @@ transitions live in the [depicted design catalogue](./mokly-shell-design-catalog
 
 - [Canvas design inventory](./mokly-shell-canvas-inventory.md)
 - [Canvas loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
+- [Canvas presence inventory](./mokly-shell-canvas-inventory-presence.md)
 - [Component design inventory](./mokly-component-design-inventory.md)
 - [Depicted design catalogue](./mokly-shell-design-catalogue.md)
 - [Shell design contract](./mokly-shell-design.md)

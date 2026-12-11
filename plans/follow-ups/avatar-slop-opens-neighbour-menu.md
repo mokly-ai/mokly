@@ -1,0 +1,70 @@
+# An avatar can open its neighbour's menu
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 701. It also holds the problem outside the scope that its finding check found: the bar's slots space History, Share and the account control 4 pixels apart.
+- **Location:**
+  - `docs/mockups/styles/product/viewer-canvas-presence.css` lines 126 to 144, the stack's controls, which the drawings and the app share.
+  - `packages/app/src/viewer/presence-stack.tsx` lines 30 to 76 and 109 to 150, the app's controls of the stack.
+  - `docs/mockups/src/screens/product/viewer/presence-stack.tsx` lines 71 to 109 and 115 to 150, the drawings' controls of the stack.
+  - `packages/app/src/components/action.tsx` lines 201 to 204, where each desktop `Action` takes `hitSlop={8}`, and `docs/mockups/src/components/button.tsx` line 179, the same slop in the drawings.
+  - `node_modules/@firna/ui/dist/node/button/HitSlopExpander.js` lines 10 to 18, the transparent child that holds the slop.
+  - `docs/mockups/styles/product/viewer-bar.css` lines 53 to 59, the gap of 4 pixels between the controls of a slot.
+  - `docs/protocol/cloud/shared-control-registrations.md` lines 87 to 93, the target rule.
+  - `docs/protocol/cloud/product-mockups-viewer-presence.md` lines 37 to 39, the overlap, and lines 48 to 60, what each control opens.
+- **Reason:** The severity is Medium and the fix is not harder later.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Stack:** the full viewer bar's people: an avatar for each of the first three other people who have the project open, then the count of the rest. Each is a control that opens a menu.
+  - **Hit slop:** the area outside a button that takes the same press as the button. Firna draws it on the web as a transparent child of the button, inset by the negative slop.
+  - **Packed row:** controls that stand closer to each other than their hit slop reaches.
+- **Background:**
+  - Each avatar of the full bar opens the menu of the person that it shows. The shared sheet gives each control 26 pixels, and its overlap rule takes 3 pixels off each control after the first (lines 126 to 134).
+  - In the app, that overlap rule does not match today, because each control sits in its own Firna anchor. `plans/follow-ups/full-bar-avatars-lose-overlap.md` records it.
+  - Each desktop `Action` takes 8 pixels of hit slop on each side, in the app and in the drawings. The Firna note on the slop says that slop is for a control with room around it, not one packed against its neighbours.
+  - The avatar over each Button lets pointer events pass through to the Button (`pointer-events: none`, lines 138 to 144). Each control's anchor has `position: relative` and `z-index: 0` from Firna's view reset, so a later control paints above an earlier one.
+  - The target rule says that a desktop control keeps the visible height of its size. Its `hitSlop={8}` holds the effective target at or above 44 pixels (`shared-control-registrations.md` lines 87 to 93).
+  - The bar's slots space their controls 4 pixels apart, with `--mk-space-1`, 0.25rem (`viewer-bar.css` lines 53 to 59). This rule is on `origin/main`.
+  - An agent's design call of the live presence work, on 2026-12-04, chose 26-pixel avatars with a 3-pixel overlap. It is not a user decision.
+- **Problem:**
+  - The hit slop of each later control starts inside the avatar before it and paints over part of its face. A press on the last 8 pixels of an earlier avatar opens the next person's menu. With the overlap restored, that strip is 11 pixels.
+  - No control of the stack meets the 44-pixel target today. A lone 26-pixel control reaches 42 pixels with its slop. Beside a neighbour, an avatar keeps 23 pixels, or 26 pixels without the overlap. No exception is recorded.
+  - The same class is on `origin/main`. In the end slot, the slop of History, Share and the account control each covers 4 pixels of the control before it.
+- **Screenshot:** None, because the review took no picture. The case needs the live viewer at full width with two other readers, and a press on the first avatar's face.
+- **Impact if no action:** A reader can choose Go to or Follow for another person than the one they pressed. In the end slot, a press on the edge of History can open Share.
+- **Root question:** How does each control of the bar's end slot, each avatar included, take only the presses on its own face and keep a usable pointer target?
+- **Options:**
+  - **A.** Reduce the horizontal hit slop of the stack's controls through the registered Button, and keep the vertical slop. The compact artwork stays, but the new target widths need a recorded exception to the 44-pixel rule. Effort: Small.
+  - **B.** Give the desktop stack adjacent targets that do not overlap and that each meet the 44-pixel rule. Effort: Medium.
+    - Centre one avatar in each target, and budget the extra width in the bar. Change the overlap sentence of the inventory.
+    - Add a case to the live browser journey that presses the part of the first avatar that its neighbour covers today.
+    - Cost: the stack grows by about 65 to 80 pixels, and the centred bar loses twice that width from its centre. The room of the people and the threshold of History's label move too (`viewer-canvas-presence.css` lines 43 to 72).
+  - **C.** Open the people menu from one shared control on the desktop when several people are present. It keeps a large target in less space. Cost: choosing a person takes one more step, and the inventory changes at `product-mockups-viewer-presence.md` lines 48 to 60. Effort: Medium.
+  - **D.** Split the slop at shared edges only. Effort: Small.
+    - Each control of the stack keeps 8 pixels at the top, at the bottom and at its outer edge, and none on an edge that it shares. The overlap, the room of 6.5rem and the design calls stay.
+    - Give the app's `Action` and the drawings' `Action` one input of slop for each edge. Pass it to the public `hitSlop` insets of Firna's Button.
+    - The first avatar keeps its start edge, and the count or the last avatar keeps its end edge. A lone avatar keeps 42 pixels. The count gets 34 pixels, where A gives it 26.
+    - With the 3-pixel overlap, the inner slices stay 23 by 46 pixels, so D needs the same recorded exception as A. An overlap of 2 pixels makes each slice 24 pixels, the minimum target size of WCAG 2.2 at level AA.
+    - Add a third member to the live journey in `packages/app/src/_tests_/viewer/presence.spec.ts`, with `member` of `packages/app/src/_tests_/viewer/presence-readers.ts`. Press the end of the first avatar's visible face, and expect that person's menu.
+  - **E.** Give the bar one owner of the slop of packed controls. Effort: Medium.
+    - A row part in the app tells each `Action` in it its slop from its place in the row. An outer edge keeps 8 pixels. A shared edge takes at most half the gap, so an overlap takes none.
+    - A new control or a new gap then cannot take a neighbour's presses.
+    - In the end slot, E also changes the slop of History, Share and the account control, which `origin/main` gives 8 pixels on each side. That part overrides behaviour on `origin/main`, so it needs the user's approval.
+    - For the stack alone, E is D through a shared part.
+- **Left out:**
+  - More slop, or another paint order. Each gives a strip of one face to another control.
+  - A hover fan-out that spreads the avatars. It moves each target under the arriving pointer, so a press can still land on the wrong person.
+  - Clipping or restyling Firna's slop child from the app's CSS. It styles Firna's private markup.
+  - Slop only at the top and the bottom of every desktop `Action`. Square icon controls and avatars then fall below the 44-pixel rule, which stays.
+  - A change in Firna's Button. The Button cannot see its neighbours, and its note leaves the packing to the consumer.
+- **Wider fix:** E. It puts the slop of every packed row under one owner, so the class cannot come back when a row gets a new control or a new gap. B and D fix only the geometry of the stack.
+- **Previous examples:**
+  - Commit `618153c06` fixed another part of the account avatar's hit area, where a Mac window drag region took the press.
+  - The gaps of 4 pixels in the end slot on `origin/main`, as **Problem** says.
+- **Related:**
+  - `plans/follow-ups/full-bar-avatars-lose-overlap.md`: the same code, options that conflict, and work that waits for the answer. B here replaces the overlap that that item restores, and C here removes the rule between controls. A, D and E keep the overlap and work with its option D. One row part that owns the item offsets of its option C and the slop of E here is a shared wider fix.
+  - `plans/follow-ups/full-bar-clips-follow-stop.md`: work that waits for the answer. B here makes the stack about 65 to 80 pixels wider, and the centred bar takes that width twice from its centre. The fixed widths of options A and B there must include the answer here. Its option C measures the drawn controls and needs no change. A, D and E here keep the stack's width, and C makes it smaller.
+  - `plans/follow-ups/viewer-more-menu-targets-below-required-size.md`: the same requirement page. That item asks whether the rows of More get an exception from the 44-pixel target or a new floor in `shared-control-registrations.md`. A or D here needs an exception for the stack's controls on the same page. Answer the two items together, so that the page states one consistent rule.
+- **Recommendation:** D. It removes every wrong press at Small effort and keeps today's target widths, the overlap and the bar's width budget. It needs the user to record an exception for 23 by 46 pixel targets, which today's code also needs. B or C is right if the user keeps the 44-pixel rule for these controls. E best protects the codebase.
+- **Action:** decide after merge, because the recommended D needs an exception to the 44-pixel desktop target rule of `shared-control-registrations.md`, while B and C keep that rule at a cost of bar width, so no option is clearly best.

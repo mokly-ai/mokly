@@ -7,9 +7,9 @@ that the `design/canvas/**` family composes.
 
 ## Parts
 
-The `canvas` group, the `panels` group, and the inspector's Frames filter,
-box model, and Layers tree draw the Canvas viewer that the `design/canvas/**`
-family depicts: `canvas/canvas-frame`, a bare frame with its mono label and its
+The `canvas` group, the `panels` group, the inspector's Frames filter,
+box model, and Layers tree, and the row readers of the `chrome` group draw the
+Canvas viewer that the `design/canvas/**` family depicts: `canvas/canvas-frame`, a bare frame with its mono label and its
 size tag in whole CSS pixels that holds a screen at its nominal size scaled
 by the zoom, in the frame's own scheme, and an unclipped overlay, such as a
 selection, that its caller places at the frame's scale; a component's frame
@@ -25,18 +25,28 @@ after its name; while another frame is active, a frame dims, with a veil of
 the canvas colour over its document that takes no input, at 40% over a frame
 of the canvas's own scheme and at 25% over a frame of the other scheme,
 while its label stays clear and its overlay stays above the veil;
-`canvas/zoom-pill`, zoom out, the zoom level, zoom in and Fit, whose
-Fit-only form the dock holds; `canvas/selection`, the selected instance's or
-element's outline with eight handles, its name and size tags, and the
-redline of its padding from inside its border to its content, where an
-element's name tag reads its tag and first class, a selected frame's outline
-with a handle at each corner and its size, or, under the pointer, the thin
-outline and soft name tag of what the next click selects, whose marks keep
-their size at every zoom; `canvas/pointer`, the reader's pointer over a
-frame, which an artboard draws where its state depends on it, the hand of a
-mouse with its fingertip on the point or the ring of a tap on a phone, and
-which the viewer itself never draws; `canvas/swipe-divider`, Swipe's divider
-over a frame, with its grip and the Before and Current tags;
+`canvas/zoom-pill`, zoom out, the zoom level, zoom in
+and Fit, whose Fit-only form the dock holds; `canvas/selection`, the
+selected instance's or element's outline with eight handles, its name and
+size tags, and the redline of its padding from inside its border to its
+content, where an element's name tag reads its tag and first class, a
+selected frame's outline with a handle at each corner and its size, or,
+under the pointer, the thin outline and soft name tag of what the next
+click selects, whose marks keep their size at every zoom, or another
+person's selection, the package's selection of other readers: their outline
+3px outside the element and their name in a tag of their colour;
+`canvas/pointer`, the reader's pointer over a frame, which an artboard draws
+where its state depends on it, the hand of a mouse with its fingertip on the
+point or the ring of a tap on a phone, and which the viewer itself never
+draws; `canvas/cursor`, the package's pointer of another person, the arrow in
+their colour with their name in a tag, which an agent's tag ends with the
+Agent badge, and whose tip its caller places at a frame point plus a screen
+offset; `chrome/row-readers`, the package's readers of a catalogue row, the
+first avatars of the people who have the row's entry open and the count of
+the rest, which a drawing anchors to the end of the shipped row, because the
+rows of the navigation part carry no readers;
+`canvas/swipe-divider`,
+Swipe's divider over a frame, with its grip and the Before and Current tags;
 `panels/floating-panel`, the floating catalogue and right panel, and their
 bottom sheets with a grabber and a close control; `panels/panel-tabs`, the
 right panel's text tabs, which also set what a click on a frame does:

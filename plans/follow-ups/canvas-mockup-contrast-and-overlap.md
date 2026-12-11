@@ -46,6 +46,11 @@
 - **Previous examples:** The grabber fix in Milestone 15 of the Canvas plan.
 - **Related:**
   - `plans/follow-ups/design-copies-of-package-parts.md`: the resting variant mark of this item is the design copy `.cv-variant-mark` of the package `InspectVariants`. That item's option B renders the package part, which already uses `--cv-border-strong`, so it also fixes this edge.
+  - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: the same
+    code. Its options C and D make the design floating panel render the
+    package `FloatingPanel`. The two sheet fixes here, the scrollbar edge and
+    the close button's column, then move to the package sheet,
+    `packages/ui/src/floating-panel/floating-panel.css`.
   - `plans/follow-ups/scroll-thumb-theme-role.md`: a theme role for scroll
     thumbs, which would give the panel body's thumb its colour.
   - `plans/follow-ups/docs-deny-package-canvas-parts.md`: the same panel body

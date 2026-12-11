@@ -4,31 +4,11 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-29, from PR #243 and its completed plan, the follow-up
   of finding 1 of its first review.
-- **Location:** the 27 repository-path imports of `@mokly/ui` in the 22
-  files of the design library:
-  `docs/design/specs/library/canvas/frame_compare.tsx:7-8`,
-  `docs/design/specs/library/chrome/appearance-selector.view.tsx:3`,
-  `docs/design/specs/library/chrome/catalogue-navigation-sections.ts:8`,
-  `docs/design/specs/library/chrome/catalogue-navigation.view.tsx:8`,
-  `docs/design/specs/library/chrome/top-bar.view.tsx:5`,
-  `docs/design/specs/library/controls/change-status.view.tsx:4`,
-  `docs/design/specs/library/controls/tag-chip.view.tsx:3`,
-  `docs/design/specs/library/controls/tag-picker.view.tsx:5`,
-  `docs/design/specs/library/inspector/metadata-row.tsx:6`,
-  `docs/design/specs/library/inspector/metadata-row.view.tsx:1`,
-  `docs/design/specs/library/inspector/prop-field.view.tsx:1`,
-  `docs/design/specs/library/preview/empty-state.view.tsx:3`,
-  `docs/design/design-library/canvas/canvas-frame.css:8-9`,
-  `docs/design/design-library/chrome/appearance-selector.css:3-4`,
-  `docs/design/design-library/chrome/catalogue-navigation.css:3-4`,
-  `docs/design/design-library/chrome/top-bar.css:4`,
-  `docs/design/design-library/controls/change-status.css:2`,
-  `docs/design/design-library/controls/tag-chip.css:2`,
-  `docs/design/design-library/controls/tag-picker.css:4`,
-  `docs/design/design-library/inspector/metadata-row.css:4-5`,
-  `docs/design/design-library/inspector/prop-field.css:3`, and
-  `docs/design/design-library/preview/empty-state.css:3`. The
-  decision in force is at `docs/protocol/mokly-design-components.md:75-78`.
+- **Location:** 39 repository-path imports of `@mokly/ui` in 33
+  design library files. The shared design sheets and screen files have
+  56 more imports in 41 files. Search the TypeScript and CSS files
+  under `docs/design` for `packages/ui/src` to list them. The decision in
+  force is in `docs/protocol/mokly-design-components.md`.
 - **Reason:** On 2026-10-28 the user chose repository-path imports for now,
   and no choice approves the switch, which needs the core fix for built
   repository packages in Changes.
@@ -49,12 +29,21 @@
     and the catalogue navigation with its tree through the package. It also
     renders the change status, the tag chip, the tag picker, the metadata
     row, the prop field, the empty state, and the comparison panes through
-    the package. The appearance selector sheet also imports the CSS of the
-    change mark, which the selector renders. The views
+    the package. Since PR #664 of 2026-12-03, it renders the external link
+    through the package. Since the live presence branch of 2026-12-04, it
+    renders the cursor, the row readers and the selection of another reader
+    through the package, and its schemas read the people colours of the
+    package palette. The reader's own selection stays a design copy. The
+    appearance
+    selector sheet also imports the CSS of the change mark, which the
+    selector renders. The views
     import the package sources by repository path, such as
-    `../../../../../../packages/ui/src/appearance-selector/appearance-selector.js`.
+    `../../../../../packages/ui/src/appearance-selector/appearance-selector.js`.
     The sheets import the package CSS by repository path too. These imports
-    grew from 5 lines at `f93afcea` to 27 lines in 22 files.
+    started with five lines at `f93afcea`. The location above gives the current count.
+  - The decision in force names the sheets of the design library. Its reason,
+    that the base side of a comparison renders from Git, holds for every
+    design file.
   - On 2026-10-28 the user chose this repository-path import, option A,
     "for now". A package-name import resolves to `dist`, and the base side
     of a later Changes comparison renders from Git, which has no `dist`. The
@@ -84,7 +73,8 @@
     package-name import resolves to its sources. The CSS keeps the relative
     import. Effort: Medium.
   - **D.** After the core fix for built repository packages lands, import
-    `@mokly/ui` by package name in the design library. Update the design
+    `@mokly/ui` by package name in the design library, the shared design
+    sheets and the design screens: all 95 lines. Update the design
     components contract. Effort: Large.
 - **Left out:** None. The options keep the letters of the user's decision of
   2026-10-28.
@@ -98,11 +88,20 @@
   - `plans/follow-ups/storybook-row-rule-single-source.md`: its
     option B adds design library files that import a new `@mokly/ui` row by
     repository path. The answer here decides the form of those imports.
+  - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: its option
+    B makes five design parts and the design glyphs render `@mokly/ui`
+    parts, and its options C and D make all eleven parts do so. Each moved
+    part adds at least one view import and one sheet import by repository
+    path. The answer here decides the form of those imports.
   - [docs-deny-package-canvas-parts.md](docs-deny-package-canvas-parts.md):
     its option C makes eleven Canvas library parts render package
     components, which adds a view import and a sheet import for each part.
     The answer here decides the form of those imports too.
   - `plans/follow-ups/wrapping-parts-shared-component.md`: the same imports. Its option C adds repository-path imports of a new package sheet to `docs/design/design-canvas-changes.css` and `docs/design/design-library/inspector/metadata-row.css`, in the form that this item settles. Neither item waits for the other.
+  - `plans/follow-ups/design-rows-anchor-readers-by-css.md`: the steps that
+    its options B, C and D share add the readers and avatar stylesheets of
+    `@mokly/ui` to the catalogue navigation sheet by repository path. The
+    answer here decides their form.
 - **Recommendation:** D. It removes the deep paths without losing Changes,
   once its prerequisite lands.
 - **Action:** decide after merge, because D changes the repository-path import

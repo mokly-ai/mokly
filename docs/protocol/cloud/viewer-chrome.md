@@ -57,7 +57,9 @@ Changes tab's [check slot](./viewer-chrome-check.md). It leaves `railStart`,
 comparison that fails shows the package's own failure state, as the [private
 artifact limit](./viewer.md#private-artifact-limit) defines. Each panel trigger opens one
 cloud overlay, the account trigger and **More** open a menu, and only one
-overlay is open at a time.
+overlay is open at a time. The controls of the people who have the project
+open also open menus. One menu of the bar is open at a time: a menu that opens
+closes the open one and takes the focus. An overlay that opens closes the menu.
 
 In the Mac desktop app, the cloud gives the package bar its window insets, so
 the package's mark starts after the window buttons that [Desktop bundle and

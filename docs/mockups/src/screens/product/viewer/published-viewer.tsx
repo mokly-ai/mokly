@@ -15,6 +15,7 @@ import { useMockupRenderContext } from "../../../render-context";
 import { defaultReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
+import type { BarPresence } from "./presence-person";
 import {
   catalogueFilter,
   catalogueSections,
@@ -84,6 +85,7 @@ export function PublishedViewer({
   project = sample.project,
   view = "all",
   layered = false,
+  presence,
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
@@ -93,6 +95,8 @@ export function PublishedViewer({
   view?: CatalogueView;
   /** Whether a panel or a sheet is open over the viewer. */
   layered?: boolean;
+  /** The people who have the project open, which the bar's end shows. */
+  presence?: BarPresence;
 }) {
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "browse";
@@ -151,13 +155,18 @@ export function PublishedViewer({
             />
           ),
           topBarCenter: (
-            <PublishedSlotCenter viewport={viewport} subject={subject} />
+            <PublishedSlotCenter
+              viewport={viewport}
+              subject={subject}
+              {...(presence === undefined ? {} : { presence })}
+            />
           ),
           topBarEnd: (
             <PublishedSlotEnd
               viewport={viewport}
               account={account}
               layered={layered}
+              {...(presence === undefined ? {} : { presence })}
             />
           ),
         }}

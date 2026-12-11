@@ -24,6 +24,7 @@ import { clearTagTerm, parseSearchQuery, setTagTerm } from "./search_query.js";
 import type { ShellBrowserActions } from "./store_browser.js";
 import type { ShellStore } from "./store_context.js";
 import { withFilterSelection } from "./store_filters.js";
+import type { ShellHostActions } from "./store_host.js";
 import { inspectSplitActions } from "./store_inspect_split.js";
 import { openDisclosures, type ShellState } from "./store_state.js";
 import { forget, persist } from "./store_storage.js";
@@ -36,7 +37,7 @@ interface StoreActionsInput {
   embedded: boolean;
   interactive: boolean;
   navigation: ShellBrowserActions;
-  propose(selection: Partial<ViewerSelection>, rawQuery?: string): void;
+  propose: ShellHostActions["select"];
   sections: readonly NavSectionNode[];
   setState: Dispatch<SetStateAction<ShellState>>;
   state: ShellState;
@@ -162,8 +163,11 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     toggleFrame(name, checked) {
       const { frames, selection } = input.stateRef.current;
       const next = toggledFilter(frames, selection.viewport, name, checked);
-      if (next.viewport !== selection.viewport)
-        updateSelection({ viewport: next.viewport });
+      if (next.viewport !== selection.viewport) {
+        const axes = { viewport: next.viewport };
+        if (input.embedded) input.propose(axes, undefined, true);
+        else updateSelection(axes);
+      }
       if (
         next.schemes.dark !== frames.dark ||
         next.schemes.light !== frames.light

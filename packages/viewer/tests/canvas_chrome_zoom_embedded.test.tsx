@@ -19,7 +19,17 @@ import {
  */
 function Root() {
   const root = useShellRoot();
-  const frame = { ...DESKTOP_FRAME_SIZE, column: 0, key: "desktop", row: 0 };
+  const frame = {
+    ...DESKTOP_FRAME_SIZE,
+    column: 0,
+    frame: {
+      colorScheme: "light",
+      screenPath: "screens/welcome",
+      viewport: "desktop",
+    },
+    key: "desktop",
+    row: 0,
+  } as const;
   return (
     <div ref={root?.ref}>
       <nav data-testid="panel" />

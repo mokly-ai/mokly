@@ -1,19 +1,28 @@
 /** Public viewer handle and event bridge over the shared shell frame registry. */
 
 import type { MutableRefObject, RefObject } from "react";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { FrameError } from "@mokly/frame/internal";
 import { LabelLayer } from "@mokly/ui/highlight-label";
 
 import { viewerFailures } from "../host/failures.js";
-import type { MoklyViewerProps, PickEnd } from "../host/types.js";
+import type { MoklyViewerProps, PickEnd, ViewerEvents } from "../host/types.js";
 import { useShellComparisonMode } from "../shell/comparison_mode.js";
 import {
   useOptionalShellFrameRegistry,
   useOptionalShellInspectionController,
   type ShellFrameSession,
 } from "../shell/frame_registry.js";
+import { HostHandleRef } from "../shell/host_content.js";
+import { StagePresenceContext } from "../shell/stage_presence.js";
 import { useShellStore } from "../shell/store_context.js";
 
 import { useHostBridgeElementHighlight } from "./host_bridge_element_highlight.js";
@@ -33,9 +42,9 @@ import {
 import { Picking } from "./picking.js";
 
 interface HostBridgeProps {
-  callbacks: MutableRefObject<MoklyViewerProps>;
+  callbacks: RefObject<ViewerEvents>;
   failureOwner: object;
-  handleRef: MoklyViewerProps["ref"];
+  handleRef?: MoklyViewerProps["ref"];
   navigationEnd: MutableRefObject<(() => void) | undefined>;
   replaced(): boolean;
   root: RefObject<HTMLElement | null>;
@@ -69,6 +78,8 @@ export function ViewerHostBridge({
     [registry],
   );
   const store = useShellStore();
+  const presence = useContext(StagePresenceContext);
+  const hostedRef = useContext(HostHandleRef);
   const latestStore = useRef(store);
   const active = useRef(false);
   const [presentation, setPresentation] = useState<
@@ -251,7 +262,7 @@ export function ViewerHostBridge({
     clearInspection,
     elementPick,
     geometry,
-    handleRef,
+    handleRef: handleRef ?? hostedRef,
     highlightElements,
     highlightInstances,
     latestStore,
@@ -260,6 +271,7 @@ export function ViewerHostBridge({
     pickClaim,
     picking,
     pickSessions,
+    presence,
     publish: publishPresentation,
     registry,
     report,

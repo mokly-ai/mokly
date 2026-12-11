@@ -42,9 +42,8 @@ export function postMessageAdapter(options: {
       let usage = frameUsage(view.usage);
       const { canvasInput } = view;
       let canvasScroll = view.canvasScroll;
-      // The events that the mount asks for, of those that the session's
-      // wire version knows. A version 4 page keeps its own scroll, and a
-      // page of version 5 or 4 keeps its own external links.
+      // A mount asks only for events that its wire version knows.
+      // Version 4 keeps its own scroll. Versions 4 and 5 keep their links.
       const permitted = () =>
         wireEvents(
           frameEvents(usage, canvasInput, canvasScroll),

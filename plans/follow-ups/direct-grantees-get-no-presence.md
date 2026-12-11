@@ -1,0 +1,62 @@
+# Direct project grantees get no presence
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 201.
+- **Location:**
+  - `packages/app/src/session/member-access.ts` lines 3 to 16, `memberAccess`.
+  - `packages/app/src/screens/viewer/viewer-screen.tsx` lines 92 and 93, `packages/app/src/screens/viewer/presence.tsx` lines 145 and 146, `packages/app/src/presence/page.tsx` lines 16 to 30, and `packages/app/src/presence/use-presence.ts` lines 17 to 30, its users.
+  - `crates/mkc-api/src/platform/projection.rs` lines 69 to 95, the project read, and `crates/mkc-api/src/views/projects.rs` lines 9 to 37, its type `ProjectView`.
+  - `crates/mkc-api/src/builds/reads.rs` lines 20 to 28 and `crates/mkc-api/src/live/access.rs` line 97, the server's check.
+  - `docs/protocol/cloud/viewer-builds.md` lines 12 to 16 and `docs/protocol/cloud/live-channel.md` lines 221 to 223, the documented inference.
+  - `packages/app/src/_tests_/viewer/presence-readers.ts` lines 38 to 68 (`member` and `twoReaders`) and `packages/app/src/_tests_/members.ts` lines 17 to 42 (`grantProject`), the browser case.
+- **Reason:** The likelihood is Rare and the severity is Medium, and the field that it adds belongs to the project read, which this branch does not add, so the merge does not make the fix harder.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Member access:** an active workspace membership of any role, or a direct project grant of any role. Public visibility alone never grants it (`docs/protocol/cloud/cloud-build-api.md` lines 13 and 14).
+  - **Direct project grant:** access to one project without a membership of its workspace.
+  - **Project read:** the API's answer for one project, `ProjectView`, which `projection::project` builds. It carries capabilities such as `canAdmin` and `canRequestBuilds`, but no role.
+  - **Presence:** the live list of the other readers of a project, with their cursors, Go to and Follow. Only a reader with a live socket takes part.
+- **Background:**
+  - Only a signed-in reader with member access gets a live socket (`docs/protocol/cloud/live-channel.md` lines 39 to 43, `docs/protocol/cloud/live-presence.md` lines 7 and 8). The server checks it with `member_role` (`reads.rs` lines 20 to 28), which accepts any role, through `access.rs` line 97.
+  - The project read does not name the reader's role. So `memberAccess` infers member access from `canRequestBuilds`, `canAdmin`, or the `workspaceIds` of the session (`member-access.ts` lines 10 to 16). `viewer-builds.md` lines 12 to 16 and `live-channel.md` lines 221 to 223 document the inference and its limit.
+  - `canAdmin` needs the admin or owner role (`projection.rs` line 86). `canRequestBuilds` needs three things: builds that are available, a plan and a visibility that allow publishing, and the member, admin or owner role (lines 75 and 89 to 92). Builds are available when builds are configured and the project's repository link names an active repository in an active, connected installation of its workspace (`docs/protocol/cloud/cloud-builds.md` lines 26 to 30).
+  - Three project pages pass this answer to presence: the viewer (`viewer-screen.tsx` line 92, `presence.tsx` line 146), the project settings on a compact surface, and the setup step. The last two use `PresenceWithoutPlace` (`page.tsx` lines 16 to 30), from `packages/app/src/settings/layer-screen.tsx` and `packages/app/src/screens/app/project-setup-route.tsx`. Without member access, `useProjectPresence` holds no store (`use-presence.ts` lines 24 to 29).
+  - The build cards and the build watch read the same answer (`viewer-screen.tsx` lines 92 and 93).
+  - The app has no screen that grants one project. The invite form adds workspace members, whose `workspaceIds` already pass `memberAccess`. So only the project grant REST calls make the readers of this item today.
+- **Problem:**
+  - A reader with only a direct project grant has no workspace ID in the session. A project grant is `admin`, `member` or `reviewer` (`docs/protocol/cloud/platform-model.md` lines 148 and 149). Unless the grant is `admin`, or `member` on a project with available builds whose plan allows publishing, the reader matches neither capability. The app then opens no socket, although the server admits that reader.
+  - The browser case grants its guest the `admin` role (`members.ts` line 36, called from `presence-readers.ts` line 51), so it passes with this gap.
+  - The same answer also hides build cards from these readers. It misses a direct `member` grant on a project that reports `canRequestBuilds: false`, such as a project without available builds, or a private project on a plan that cannot publish (`crates/mkc-api/tests/github/build_api/project_tests.rs` lines 41 to 44).
+- **Screenshot:** None, because nobody ran the case: no screen of the app grants one project, so it needs a grant through the REST call and two live readers.
+- **Impact if no action:** A reader invited to one project cannot see colleagues, use Go to or Follow, or show their own presence, and does not see the build cards.
+- **Root question:** How does the app learn that a reader has member access when that access comes only from a project grant?
+- **Options:**
+  - **A.** Read the reader's live access from a dedicated endpoint before the app subscribes. This adds a request when the reader enters a project. Effort: Medium.
+  - **B.** Return a live-access capability of the project from the same access rule as the socket. Use it on all project pages. Extend the browser case to a direct reviewer. Effort: Medium.
+  - **C.** Return the reader's effective project role in the project read. Use that role for presence, and answer `plans/follow-ups/project-read-hides-role-from-grant-readers.md` in the same work. This reaches other role-based screens. Effort: Large.
+  - **D.** Return the documented member access as a capability of the project read. Effort: Medium.
+    - Compute it from the role that `projection::project` already receives (`projection.rs` lines 69 to 95). The socket and the build reads check that same role.
+    - Add the field to `ProjectView` in `crates/mkc-api/src/views/projects.rs` lines 9 to 37. Run `cargo xtask openapi`, which writes `docs/api/openapi.json` and regenerates `packages/app/src/api/generated/schema.ts`.
+    - Make `memberAccess` return the field. Presence on the three project pages, the build cards and the build watch then use one server answer.
+    - Remove the inference and its limit from `viewer-builds.md` lines 12 to 16 and `live-channel.md` lines 221 to 223.
+    - Assert the field in the role matrix of `crates/mkc-api/tests/github/build_api/project_tests.rs`. Give the browser case a reviewer grant.
+    - Cost: an API field and a regenerated OpenAPI document, the field in the 17 test files under `packages/app/src/_tests_` that build a `Project` with `canRequestBuilds`, and a build-card change for direct grantees. That change answers the build-card item with a capability, not a role.
+  - **E.** Count a successful read of a private project as member access in `memberAccess`. The server returns a private project only to a reader with a role (`crates/mkc-api/src/platform/project_access.rs` lines 41 to 43), the slug lookup at `crates/mkc-api/src/platform/slugs.rs` line 77 included. Narrow the documented limit to public projects. Add the case to `packages/app/src/_tests_/presence/scope.test.ts`, and give the browser case, whose project is private, a reviewer grant. Cost: project-only guests of public projects still get no presence and no build cards, and the app keeps an inference beside the server rule. It also shows build cards to direct grantees of private projects, which the server already permits. Use it when the user wants no API change. Effort: Small.
+  - **F.** Let the socket decide. Open presence for every signed-in reader of a readable project. The server accepts the upgrade for a project that the reader can read, and closes it at once with a code that the client treats as final when the reader has no member access. Cost: it changes the live channel contract, with its upgrade checks, close codes and reconnect rule. It also costs one upgrade and one access read for each page visit of each signed-in reader of a public project who is not a member. Effort: Large.
+- **Left out:**
+  - Infer access from the build permissions. It repeats the gap.
+  - Add a list of granted project IDs to the session read, beside `workspaceIds`. D is better on every point: it costs the same API change, the server computes it from the role that it already has, the app keeps no copy of the rule, and it is never stale until the next session read.
+  - Open the socket for every signed-in reader, and hide presence after failed opens. The page cannot tell a refusal from an outage (`live-channel.md` lines 60 to 68). So members lose presence in an outage, and readers who are not members retry without end.
+- **Wider fix:** C. One role from the server serves every project screen that needs the effective role, also beyond member access. D serves every screen that needs member access.
+- **Previous examples:** `plans/follow-ups/project-read-hides-role-from-grant-readers.md` records the same cause for build cards. `plans/follow-ups/projects-panel-offers-reviewer-create-project.md` records another inference of a role in the app.
+- **Related:**
+  - `plans/follow-ups/project-read-hides-role-from-grant-readers.md`: the same cause and one decision. Its open choice is a project role or a capability. Its option B, a role, is option C here. Its option C, a build capability, is a narrow form of D here, and both items grade that work Medium. That item recommends its B, the role, which is the wider fix here. So the user chooses between a role and a capability once. One answer settles both items, so ask the user about both together.
+  - `plans/follow-ups/projects-panel-offers-reviewer-create-project.md`: the same cause. The project read names no role, so the app infers who may create a project there, as it infers member access here. Neither item waits for the other.
+  - `plans/follow-ups/waiting-card-rule-omits-readers.md`: the same rule. Its **Location** cites `viewer-builds.md` lines 12 to 16, the inference that option D here removes. After D, direct grantees have member access, so the readers without it that the waiting card item asks about are only readers of public projects. Answer this item first, or ask about both together.
+  - `plans/follow-ups/socket-rechecks-load-every-membership-row.md`: the same code, for F only. F lets every signed-in reader of a readable project open a socket, so each page visit of a reader who is not a member also runs the access check that that item makes cheaper.
+  - `plans/follow-ups/display-name-defaults-to-email.md`: the same file, `crates/mkc-api/src/live/access.rs`. Once project-only guests get presence, the other readers see them through the `participant_name` rule at `access.rs` lines 106 to 111, which that item keeps. Neither item waits for the other.
+  - `plans/follow-ups/presence-holder-lost-on-slug-correction.md`: the same code. Both items change `useProjectPresence` in `use-presence.ts`: this item its `member` input, and that item when it holds the presence. The fixes do not conflict.
+- **Recommendation:** D. It costs about the same as B, takes its answer from the rule that the socket and the build reads already share, and closes the same gap for build cards in one change. C best protects the codebase, because one role also serves the role-based screens beyond member access.
+- **Action:** decide after merge, because the recommended D adds a field to the project read, a boundary that no requirement covers, and the open item `plans/follow-ups/project-read-hides-role-from-grant-readers.md` asks the same question for build cards.

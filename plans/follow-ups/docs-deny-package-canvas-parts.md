@@ -8,10 +8,10 @@
   2026-12-09 from the branch `calummoore/json-data-views-mm0d`, review round
   5, finding 903: the design library's copy of the Canvas glyphs, and
   options D and E.
-- **Location:** `docs/protocol/mokly-design-component-library-canvas.md:6-8`,
+- **Location:** `docs/protocol/mokly-design-component-library-canvas.md:6-10`,
   `docs/protocol/mokly-design-components.md:14-23`,
-  `docs/design/specs/library/README.md:11-13`, and
-  `docs/design/README.md:119-125`; the package
+  `docs/design/specs/library/README.md:12-18`, and
+  `docs/design/README.md:117-123`; the package
   components under `packages/ui/src`; and the library parts under
   `docs/design/specs/library/canvas/`, `panels/`, and `inspector/`;
   the glyph module `docs/design/specs/library/canvas/glyphs.tsx`
@@ -42,17 +42,26 @@
     (`docs/protocol/mokly-design-components.md:14-20`). Eleven library
     components render a package component in this way: the ten of the
     library inventory, and since 2026-12-09 the Layers tree.
-  - Four places say that `@mokly/ui` does not provide the Canvas viewer
-    parts, so each part implements its own markup and stylesheet:
-    - `docs/protocol/mokly-design-component-library-canvas.md:6-8`, about
-      the parts that the table of its section "Components And Saved
-      Examples" lists;
-    - `docs/protocol/mokly-design-components.md:20-22`, about "the Canvas
-      viewer parts";
-    - `docs/design/specs/library/README.md:11-13`, about "the
-      eleven parts of the Canvas viewer" and the pointer;
-    - `docs/design/README.md:119-125`, about "twelve shared parts", the
-      pointer among them.
+  - Four places said that `@mokly/ui` does not provide the Canvas viewer
+    parts, so each part implements its own markup and stylesheet. The merge
+    of `main` into the live presence branch,
+    `calummoore/live-presence-cursors-implementation-degj`, reworded them,
+    because that branch's cursor, row readers and remote selection render
+    `@mokly/ui` parts. They no longer say that the package lacks the parts:
+    - `docs/protocol/mokly-design-component-library-canvas.md:6-10`: each
+      part implements its own markup and stylesheet, apart from the cursor
+      and the row readers, which render the `@mokly/ui` parts, and the
+      selection draws another person's selection with the package selection
+      of other readers;
+    - `docs/protocol/mokly-design-components.md:20-23`: the Canvas viewer
+      parts page says which Canvas parts render their package part and which
+      keep their own markup and stylesheet;
+    - `docs/design/specs/library/README.md:12-18`: that page says
+      which parts render their package part, and the pointer implements its
+      own markup;
+    - `docs/design/README.md:117-123`: that page lists the shared parts
+      and says which of them render their `@mokly/ui` part, and the pointer
+      pictures the reader's input.
   - `packages/ui/src` exports a component for eleven of these parts. Each
     library part keeps its own markup:
     - `canvas/canvas-frame`: `CanvasFrame`, in `canvas-frame/`;
@@ -71,8 +80,8 @@
     tree part. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) added
     `LayersTree` of `@mokly/ui/layers-tree` on 2026-12-09. The Layers tree
     part now renders it, and its sheet imports the package stylesheet. The
-    canvas page `docs/protocol/mokly-design-component-library-canvas.md:8-10`
-    and `docs/design/specs/library/README.md:14-15` say that the
+    canvas page `docs/protocol/mokly-design-component-library-canvas.md:10-12`
+    and `docs/design/specs/library/README.md:16-17` say that the
     Layers tree renders the package tree, and its row and its data item moved
     to `docs/protocol/mokly-design-component-library.md`.
   - One drift of this kind, which the check of finding 201 of review round 1
@@ -114,25 +123,29 @@
   - The package components and the statements both came with the Canvas
     redesign, commit `6d4f4f6cf` of 2026-11-24. No record says why the parts
     keep their own markup.
-- **Problem:** The four statements are false for the eleven parts that a
-  package component matches, and those parts do not follow the contract's
-  rule for a component that the package provides. For the pointer, the
-  statements hold. They no longer name the Layers tree. The design library
+- **Problem:** The eleven parts that a package component matches keep their
+  own markup and stylesheet, so they do not follow the contract's rule for a
+  component that the package provides. Since the merge of live presence, the
+  four statements no longer say that the package lacks the parts. They say
+  that each part keeps its own markup, apart from the cursor and the row
+  readers, and they record no exception to the rule. The design library
   also keeps a second copy of the package's Canvas glyphs, and a glyph can
   lose its last drawer and stay, as `slot` did.
-- **Impact if no action:** Readers believe that the package lacks these
-  parts, and the mockup copies can drift from the shipped components.
+- **Impact if no action:** The mockup copies can drift from the shipped
+  components, and the docs keep an unexplained exception to the contract's
+  rule.
 - **Root question:** How do the Canvas viewer parts of the design library
   relate to the `@mokly/ui` components that already exist?
 - **Options:**
-  - **A.** Correct the four statements: the package provides these
-    components, and the library parts still keep their own markup. It records
-    a known exception to the contract's rule. Effort: Small.
+  - **A.** State in the four statements that the package provides these
+    components and that the library parts still keep their own markup. It
+    records a known exception to the contract's rule. Effort: Small.
   - **B.** Keep the parts, and add a decision to the contract that the Canvas
     viewer parts keep their own markup, with its reason. It changes the
     contract's rule for these parts. Effort: Small.
   - **C.** Make the eleven library parts render the package components, as
-    the ten other components do, and correct the four statements. Each
+    the ten other components do, and state in the four statements that they
+    render them. Each
     part's samples and stylesheet change, and the Canvas mockups must keep
     their static props. Effort: Large.
   - **D.** Do C, and draw the package's `CanvasIcon` in the Canvas parts and
@@ -160,7 +173,8 @@
       same.
     - Cost: one export of package source that only the mockups use, and the
       mockup check build and a smoke of the Canvas pages.
-- **Left out:** Change nothing, because the four statements stay false.
+- **Left out:** Change nothing, because the eleven parts then keep their own
+  markup against the contract's rule, and the glyph copy stays.
 - **Wider fix:** C, with E for the glyphs. One implementation of each part
   cannot drift. E removes the glyph copy and the glyph table and keeps each
   part's markup, and the existing unused-code rule then catches an own glyph
@@ -175,6 +189,11 @@
   `docs/design/design-library/chrome/catalogue-navigation.css`, with
   imports of the package stylesheets.
 - **Related:**
+  - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: the same
+    problem, from the live presence branch. Its options B, C and D also make
+    the design parts render the `@mokly/ui` parts, and they change the same
+    four statements. Answer the two items together, and let the branch of
+    the answer close both.
   - `plans/follow-ups/canvas-glyphs-lack-shape-test.md`: the same glyph copy. Under E, the mockups draw the package strokes, so the claim of that item that most mockups draw their own copy no longer holds, and its table test covers the mockups too. Neither answer depends on the other.
   - [scroll-thumb-theme-role.md](scroll-thumb-theme-role.md): the mockups' panel body thumb, which that item's role also serves.
   - [mockups-inspect-split-own-markup.md](mockups-inspect-split-own-markup.md):
@@ -193,8 +212,8 @@
     that item on 2026-12-09 and deleted the item. Under that answer, the name
     tag and the size tag keep the places where `CanvasSelection` draws them,
     so C here moves no tag.
-  - `example-readme-passes-300-lines.md`, which the one mockup catalogue change fixed,:
-    its options move the lines `examples/basic/README.md:189-194` that this
+  - The one mockup catalogue change closed `example-readme-passes-300-lines.md`.
+    It moved the design catalogue section to `docs/design/README.md`, which this
     item corrects.
 - **Recommendation:** C, with E for the glyphs. It follows the contract's
   decision, and the shipped components and glyph strokes then serve the

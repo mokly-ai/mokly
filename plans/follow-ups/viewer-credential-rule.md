@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Updated on 2026-12-01 after the decision on the host transport. Rewritten on 2026-12-02 in the index 11 branch and after round 2 of `calummoore/comparison-copies-by-reference-nvrk`: the user decided the credential rule on 2026-11-12, so the item no longer needs a decision. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the **Related** link to the deleted item of the private comparison overlay went, because that overlay is gone.
-- **Location:** `packages/viewer/README.md:217-218`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md` (Fetch And Fences and Host Transport), `docs/protocol/mokly-comparison-panes.md` (Presentation), `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `fetchDocument` in `packages/viewer/src/previews/presentation.ts`, and `renewPreview` in `packages/viewer/src/previews/request.ts`.
+- **Location:** `packages/viewer/README.md:239-240`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md` (Fetch And Fences and Host Transport), `docs/protocol/mokly-comparison-panes.md` (Presentation), `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `fetchDocument` in `packages/viewer/src/previews/presentation.ts`, and `renewPreview` in `packages/viewer/src/previews/request.ts`.
 - **Reason:** Each line to fix is an unchanged line of the branch that found it.
 
 - **Source:** Review.
@@ -52,7 +52,7 @@
     build: with the index, the details, the deployment file, the live
     routes, the Serve selection and its renewal, the element maps, and the
     pane and preview documents.
-  - `packages/viewer/README.md:217-218` says that the viewer "reads no
+  - `packages/viewer/README.md:239-240` says that the viewer "reads no
     cookie, and uses no ambient credential".
   - `renewPreview` asks for `omit`. The standalone shell sends `same-origin`,
     as `packages/viewer/src/previews/README.md` now states.
@@ -65,7 +65,7 @@
     `crates/mokly-server/src/security.rs:27-42`. A proxy can still need its
     own cookie. Viewer code itself reads no cookies, as the viewer contract
     states.
-- **Problem:** `packages/viewer/README.md:217-218` promises no ambient
+- **Problem:** `packages/viewer/README.md:239-240` promises no ambient
   credential. The comment above `fetchJson` also says the request has no
   credentials. The standalone shell sends `same-origin` with every read.
 - **Impact if no action:** A reader of the README trusts a promise that the
@@ -74,7 +74,7 @@
 - **Root question:** How do the viewer README and doc comment describe the
   credentials that each viewer request sends?
 - **Options:**
-  - **A.** Correct the README and comment. In `packages/viewer/README.md:217-218`, say
+  - **A.** Correct the README and comment. In `packages/viewer/README.md:239-240`, say
     that the standalone shell sends same-origin credentials with every read,
     in Serve and in a static build. The embedded viewer omits them by default.
     A host transport chooses the credentials of its reads.

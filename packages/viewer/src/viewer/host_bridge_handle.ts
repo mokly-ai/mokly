@@ -21,6 +21,7 @@ import type {
   ShellFrameSession,
 } from "../shell/frame_registry.js";
 import { scrollToInstanceForHost } from "../shell/host_instance_scrolls.js";
+import type { StagePresence } from "../shell/stage_presence.js";
 import type { useShellStore } from "../shell/store_context.js";
 
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
@@ -44,6 +45,7 @@ interface HostHandleInput {
   pickClaim: ViewerPickClaim;
   picking: Picking;
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
+  presence: StagePresence | undefined;
   publish(presentation: ViewerInspectionPresentation | undefined): void;
   registry: ShellFrameRegistry | undefined;
   report: ReturnType<typeof viewerFailures>;
@@ -66,6 +68,7 @@ export function useViewerHostHandle({
   pickClaim,
   picking,
   pickSessions,
+  presence,
   publish,
   registry,
   report,
@@ -165,6 +168,7 @@ export function useViewerHostHandle({
         if (picking.active || picking.activating)
           clearInspection({ reason: "cancelled" });
       },
+      setStageView: (view, options) => presence?.setView(view, options),
     }),
     [
       cancellation,
@@ -180,6 +184,7 @@ export function useViewerHostHandle({
       pickClaim,
       picking,
       pickSessions,
+      presence,
       publish,
       registry,
       report,

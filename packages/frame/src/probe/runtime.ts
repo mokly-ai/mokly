@@ -1,7 +1,9 @@
 import type { ElementCheck } from "../frame_adapter.js";
 import { linkEvent, type LinkEvent } from "../navigation/external.js";
 
+import { canvasFocus } from "./canvas_focus.js";
 import { canvasKey, canvasPointerInput } from "./canvas_input.js";
+import { canvasPointer } from "./canvas_pointer.js";
 import { contentBox } from "./content_box.js";
 import { inspection, inspectionError } from "./inspection.js";
 import type { ProbeMetadata } from "./metadata.js";
@@ -22,12 +24,13 @@ export const probeRuntime = (
   environment: ProbeEnvironment,
   navigate: ProbeNavigation,
   send: ProbeRuntimeCallback,
-  { elements, onDispose }: ProbeRuntimeOptions = {},
+  { elements, onDispose, pointerState = {} }: ProbeRuntimeOptions = {},
 ) => {
   const doc = win.document,
     reader = inspection(doc, metadata, () => (pickingElement = false));
   const controller = new environment.AbortController();
   const options = { signal: controller.signal, capture: true };
+  const passive = { ...options, passive: true };
   let events: readonly ProbeSubscription[] = [],
     keys: readonly string[] = [];
   let active = false,
@@ -37,8 +40,6 @@ export const probeRuntime = (
     last = 0,
     dirty = false;
   let pointer: MouseEvent | null | false = false;
-  let focusPending = false;
-  let lastFocus: boolean | null | undefined;
   const emit = (event: Exclude<ProbeRuntimeEvent, { type: "error" }>) => {
     if (events.includes(event.type)) send(event);
   };
@@ -70,13 +71,14 @@ export const probeRuntime = (
   );
   const tick = (time: number) => {
     pending = 0;
+    position.__flush(time);
     if (time - last < 1000 / 60) {
       schedule();
       return;
     }
     last = time;
     canvas.__flush();
-    flushFocus();
+    focus.__flush();
     let hover: ReturnType<typeof point>[0] | undefined;
     try {
       if (pointer !== false && events.includes("hover"))
@@ -97,41 +99,20 @@ export const probeRuntime = (
   const schedule = () => {
     pending ||= environment.requestAnimationFrame(tick);
   };
-  const focusChanged = () => {
-    if (!events.includes("canvas-focus")) return;
-    focusPending = true;
-    schedule();
-  };
-  const flushFocus = () => {
-    if (!focusPending) return;
-    focusPending = false;
-    const visible = doc.hasFocus()
-      ? (doc.activeElement?.matches(":focus-visible") ?? false)
-      : null;
-    if (visible === lastFocus) return;
-    lastFocus = visible;
-    emit(
-      visible === null
-        ? { type: "canvas-blur" }
-        : { type: "canvas-focus", visible },
-    );
-  };
+  const focus = canvasFocus(doc, schedule, emit);
   const canvas = canvasPointerInput(
     win,
     environment.AbortController,
     schedule,
     emit,
   );
+  const position = canvasPointer(win, pointerState, schedule, emit);
   const subscribe = (subscribed: readonly ProbeSubscription[]) => {
     if (controller.signal.aborted) return;
     canvas.__subscribe(subscribed);
-    const focus = subscribed.includes("canvas-focus");
-    if (focus !== events.includes("canvas-focus")) {
-      lastFocus = undefined;
-      focusPending = focus;
-      if (focus) schedule();
-    }
+    focus.__subscribe(subscribed.includes("canvas-focus"));
     events = subscribed;
+    position.__subscribe(events.includes("canvas-pointer"));
   };
   const changed = () => {
     reader.__invalidate();
@@ -185,12 +166,13 @@ export const probeRuntime = (
     name: K,
     listener: (event: DocumentEventMap[K]) => void,
   ) => doc.addEventListener(name, listener, options);
-  const move = (event: MouseEvent | null) => {
-    pointer = event;
+  const move = (event: PointerEvent, outside = false) => {
+    pointer = outside ? null : event;
     if (events.includes("hover")) schedule();
+    position.__move(event, outside);
   };
-  on("pointermove", move);
-  on("pointerleave", () => move(null));
+  doc.addEventListener("pointermove", move, passive);
+  doc.addEventListener("pointerleave", (event) => move(event, true), passive);
   win.addEventListener(
     "pointerdown",
     (event) => {
@@ -217,11 +199,18 @@ export const probeRuntime = (
     (event) => event.defaultPrevented || forward(event, true),
     { signal: controller.signal },
   );
-  on("scroll", changed);
+  doc.addEventListener(
+    "scroll",
+    (event) => {
+      changed();
+      if (event.target === doc) position.__scroll();
+    },
+    passive,
+  );
   on("load", changed);
   win.addEventListener("resize", changed, options);
-  win.addEventListener("focus", focusChanged, options);
-  win.addEventListener("blur", focusChanged, options);
+  win.addEventListener("focus", focus.__changed, options);
+  win.addEventListener("blur", focus.__changed, options);
   doc.fonts.addEventListener("loadingdone", changed, options);
   const mutated = (records: MutationRecord[]) => {
     if (elements && records.some(({ type }) => type === "childList"))

@@ -7,7 +7,7 @@ import {
   instanceKey,
 } from "../../../tests/helpers/fake_frame.js";
 import { postMessageAdapter } from "../dist/adapters/post_message_adapter.js";
-import type { FrameEvent } from "../dist/frame_adapter.js";
+import type { FrameEvent, MountedFrame } from "../dist/frame_adapter.js";
 import { encodeMessage, type MessageBody } from "../dist/probe/schema.js";
 
 /** A message of the version 3 probe that Mokly 0.21.0 embeds in its pages. */
@@ -39,6 +39,43 @@ function mount(canvas = false) {
   fake.load();
   return { fake, promise, nonce: fake.nonce() };
 }
+
+async function checkContentBox(
+  fake: ReturnType<typeof fakeFrame>,
+  mounted: MountedFrame,
+  version: 4 | 5,
+  firstRequestId: number,
+) {
+  const nonce = fake.nonce();
+  const box = { x: 10, y: 20, width: 160, height: 40 };
+  for (const [index, contentBox] of [box, null].entries()) {
+    const requestId = firstRequestId + index;
+    const result = mounted.contentBox!();
+    assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
+      channel: "mokly-frame-probe",
+      version,
+      nonce,
+      type: "measure-content",
+      requestId,
+    });
+    fake.raw(
+      encodeMessage(
+        nonce,
+        { type: "content-box", requestId, contentBox },
+        version,
+      ),
+    );
+    assert.deepEqual(await result, contentBox);
+  }
+}
+
+const pointer = {
+  type: "canvas-pointer",
+  x: 5,
+  y: 49,
+  scrollX: 1,
+  scrollY: 30,
+} as const;
 
 test("a page whose probe answers only the version 3 handshake rejects the mount as outdated", async () => {
   const { fake, promise, nonce } = mount();
@@ -119,16 +156,13 @@ test("a page whose probe answers the version 4 handshake runs a version 4 sessio
   ]);
   fake.raw(encodeMessage(nonce, { type: "ack", requestId: 1 }, 4));
   const scrolling = mounted.canvasScroll!(true);
-  assert.equal(
-    (
-      JSON.parse(fake.posts.at(-1)!.data) as { events: string[] }
-    ).events.includes("canvas-scroll"),
-    false,
-  );
+  assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data).events, request.events);
   fake.raw(encodeMessage(nonce, { type: "ack", requestId: 2 }, 4));
   await scrolling;
   fake.raw(encodeMessage(nonce, { type: "canvas-blur" }, 4));
   fake.raw(encodeMessage(nonce, { type: "canvas-blur" }));
+  fake.raw(encodeMessage(nonce, pointer, 4));
+  fake.send(pointer, nonce);
   const click = { type: "click", key: instanceKey, boxes: [] } as const;
   const hover = { type: "hover", key: instanceKey, boxes: [] } as const;
   for (const body of [
@@ -141,12 +175,14 @@ test("a page whose probe answers the version 4 handshake runs a version 4 sessio
   ] as const)
     fake.raw(encodeMessage(nonce, body, 4));
   assert.deepEqual(events, [{ type: "canvas-blur" }, click, hover]);
+  await checkContentBox(fake, mounted, 4, 3);
 });
 
-test("a version 5 probe keeps component inspection and canvas scroll and press", async (t) => {
+test("a version 5 probe keeps component inspection and canvas scroll and press without the pointer", async (t) => {
   const { fake, promise, nonce } = mount(true);
   const send = (body: MessageBody) => fake.raw(encodeMessage(nonce, body, 5));
   send({ type: "ready" });
+  assert.equal(fake.timers.size, 0);
   const mounted = await promise;
   t.after(mounted.dispose);
   assertNoVersion6Methods(mounted);
@@ -208,10 +244,18 @@ test("a version 5 probe keeps component inspection and canvas scroll and press",
     { ...hover, element: 0 },
     { ...click, key: null, element: 0 },
     { ...click, key: null },
+    pointer,
   ])
     send(body);
   fake.raw(encodeMessage(nonce, press));
+  fake.send(pointer, nonce);
   assert.deepEqual(events, [click, hover, exit, press, scroll]);
+  await checkContentBox(fake, mounted, 5, 4);
+  mounted.dispose();
+  assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
+    ...envelope,
+    type: "dispose",
+  });
 });
 
 test("a page whose probe answers the version 5 handshake runs a version 5 session that keeps the page's external links", async (t) => {

@@ -1,4 +1,5 @@
-import type { LiveNotice, LiveSignal } from "../api/types";
+import { readLiveMessage } from "../api/live-messages";
+import type { ClientEvent, LiveNotice, PresenceMessage } from "../api/types";
 import { apiOrigin } from "../config";
 import { liveProjectPath } from "../navigation/paths";
 
@@ -15,6 +16,10 @@ export interface LiveSubscription {
   onNotice?: (notice: LiveNotice) => void;
   onResync?: () => void;
   onState?: (state: LiveState) => void;
+  /** Hear the project's presence list, joins, leaves and others' events. */
+  onPresence?: (message: PresenceMessage) => void;
+  /** Hear each socket of the project that closes before it opens. */
+  onFailedOpen?: () => void;
   /** Keep the project connected while the tab is hidden. */
   background?: boolean;
 }
@@ -22,10 +27,14 @@ export interface LiveSubscription {
 export interface LiveClient {
   /** Follow a project and return the function that leaves it. */
   subscribe: (projectId: string, subscription: LiveSubscription) => () => void;
+  /** Send a client event on the project's open socket; false when none is. */
+  send: (projectId: string, event: ClientEvent) => boolean;
 }
 
+/** A socket that only hears notices, such as a test's, may leave out `send`. */
 interface Socket extends EventTarget {
   close: () => void;
+  send?: (data: string) => void;
 }
 
 interface LiveClientOptions {
@@ -44,6 +53,8 @@ interface ProjectSocket {
   reconnect: LiveReconnect;
   closeSocket?: () => void;
   cancelHiddenClose?: () => void;
+  /** The newest socket; it is the open one while the state is up. */
+  socket?: Socket;
 }
 
 // A short tab switch keeps the socket and avoids another upgrade and catch-up read.
@@ -57,33 +68,6 @@ export function liveProjectUrl(origin: string, projectId: string): URL {
   return url;
 }
 
-function isLiveSignal(message: unknown): message is LiveSignal {
-  if (message === null || typeof message !== "object" || !("type" in message)) {
-    return false;
-  }
-  return (
-    message.type === "resync" ||
-    (message.type === "notice" &&
-      "kind" in message &&
-      typeof message.kind === "string" &&
-      "id" in message &&
-      typeof message.id === "string" &&
-      "sequence" in message &&
-      typeof message.sequence === "number" &&
-      Number.isInteger(message.sequence))
-  );
-}
-
-function readSignal(data: unknown): LiveSignal | undefined {
-  if (typeof data !== "string") return undefined;
-  try {
-    const message: unknown = JSON.parse(data);
-    return isLiveSignal(message) ? message : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 function setState(project: ProjectSocket, state: LiveState) {
   if (project.state === state) return;
   project.state = state;
@@ -92,6 +76,24 @@ function setState(project: ProjectSocket, state: LiveState) {
 
 function resync(project: ProjectSocket) {
   for (const subscriber of project.subscribers) subscriber.onResync?.();
+}
+
+/**
+ * Keep the newest socket for `send`, and report one that closes before it
+ * opens. These listeners run before the client's own, which mark it down.
+ */
+function watchOpen(
+  project: ProjectSocket,
+  socket: Socket,
+  signal: AbortSignal,
+) {
+  project.socket = socket;
+  const failed = () => {
+    if (project.state !== "down") return;
+    for (const subscriber of project.subscribers) subscriber.onFailedOpen?.();
+  };
+  socket.addEventListener("close", failed, { signal });
+  socket.addEventListener("error", failed, { signal });
 }
 
 /** Share one socket per subscribed project. The caller owns member admission. */
@@ -158,6 +160,7 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
 
     const events = new AbortController();
     const listener = { signal: events.signal };
+    watchOpen(project, socket, events.signal);
     project.closeSocket = () => {
       events.abort();
       if (project.state === "down") failed("failed-open");
@@ -193,10 +196,15 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
       "message",
       (event) => {
         if (project.state !== "up" || !(event instanceof MessageEvent)) return;
-        const signal = readSignal(event.data);
+        const signal = readLiveMessage(event.data);
         if (!signal) return;
         if (signal.type === "resync") {
           resync(project);
+          return;
+        }
+        if (signal.type !== "notice") {
+          for (const subscriber of project.subscribers)
+            subscriber.onPresence?.(signal);
           return;
         }
         for (const subscriber of project.subscribers) {
@@ -209,12 +217,21 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
   }
 
   return {
+    send(projectId, event) {
+      const project = projects.get(projectId);
+      const socket = project?.state === "up" ? project.socket : undefined;
+      if (!socket?.send) return false;
+      socket.send(JSON.stringify(event));
+      return true;
+    },
     subscribe(projectId, subscription) {
       if (
         !subscription.kinds?.length &&
         !subscription.onNotice &&
         !subscription.onResync &&
-        !subscription.onState
+        !subscription.onState &&
+        !subscription.onPresence &&
+        !subscription.onFailedOpen
       )
         return () => undefined;
 

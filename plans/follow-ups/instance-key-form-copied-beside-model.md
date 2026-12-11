@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, round 6 of the review of the complete element inspection branch: a problem outside the scope of that review.
 - **Location:**
-  - `packages/frame/src/probe/values.ts:17` (`const KEY = /^[a-f\d]{64}$/`) and lines 54-55 (`key`, which checks each instance key of a frame message).
+  - `packages/frame/src/probe/values.ts:17` (`const KEY = /^[a-f\d]{64}$/`) and lines 69-70 (`key`, which checks each instance key of a frame message).
   - `packages/viewer/src/shell/routes.ts:56` (`routeFromUrl`, which keeps the `instance` query parameter only when it is one 64-hex key).
   - `packages/model/src/catalogue/element_map.ts:18` (`REGION_KEY`) and lines 43-46 (`isRegionKey`), and `packages/model/src/index.ts:9-15`, which exports it.
   - Option B only: `docs/protocol/mokly-model-package.md:23-26` and `packages/model/README.md:40` and `:114`, which name the rule as the key form of a region.
@@ -20,10 +20,10 @@
 - **Background:**
   - `docs/protocol/mokly-model-package.md`, section "Package Boundary", records the decision of one home for each rule that the frame package and the viewer share: "a separate lockstep package, not a home inside the frame package, rules that the viewer passes in, or one private source built into each package, so that each rule has one home that later packages can use". Both packages depend on `@mokly/model`.
   - On 2026-12-09, commit `1327763c2` of the element inspection branch moved the element map rules into `packages/model/src/catalogue/element_map.ts`. `isRegionKey` checks that a key has 64 lowercase hexadecimal digits, with `/^[0-9a-f]{64}$/`. The map reader of the viewer calls it (`packages/viewer/src/catalogue/element_map_validation.ts:46`). The commit message says that the two older copies below stay as they are. It gives no reason.
-  - The frame probe checks each instance key of a frame message with `key` at `packages/frame/src/probe/values.ts:54-55`: `textMatch(value, KEY, 64)`, a string of at most 64 characters that matches `/^[a-f\d]{64}$/`. `docs/protocol/mokly-frame-probe-wire.md:93` states the same form. The pattern has its current text since commit `6d4f4f6cf` of #488, of 2026-11-24.
+  - The frame probe checks each instance key of a frame message with `key` at `packages/frame/src/probe/values.ts:69-70`: `textMatch(value, KEY, 64)`, a string of at most 64 characters that matches `/^[a-f\d]{64}$/`. `docs/protocol/mokly-frame-probe-wire.md:93` states the same form. The pattern has its current text since commit `6d4f4f6cf` of #488, of 2026-11-24.
   - `routeFromUrl` at `packages/viewer/src/shell/routes.ts:56` keeps the `instance` query parameter of a route only when there is one and it matches `/^[a-f0-9]{64}$/`. This copy dates from commit `b5c9f07dc` of #95, of 2026-09-21.
   - The three patterns accept the same strings today.
-  - The built probe has a byte budget of 18,688 bytes, minified and uncompressed (`packages/frame/tests/probe_budget.test.ts:11`). A change that needs more room raises the budget to the measured size of the built probe, rounded up to the next 256 bytes, under `docs/protocol/mokly-frame-probe.md:99-103`.
+  - The built probe has a byte budget of 19,456 bytes, minified and uncompressed (`packages/frame/tests/probe_budget.test.ts:11`). A change that needs more room raises the budget to the measured size of the built probe, rounded up to the next 256 bytes, under `docs/protocol/mokly-frame-probe.md:99-103`.
   - The cloud contract fixtures carry a frozen viewer client, so a change of the probe source leaves them unchanged (`crates/mkc-mokly-contract/fixtures/README.md:77-79`).
 - **Problem:** The instance key form has three copies in three packages: `isRegionKey` in `@mokly/model`, `KEY` in the frame probe, and an inline pattern in the viewer routes. Two copies stand beside the shared rule, against the decision of one home for each shared rule.
 - **Impact if no action:** A later change of the key form in one copy leaves the other two behind, so a frame message or a route could accept a key that the map reader rejects, or the reverse. The keys are SHA-256 digests, so the form changes only with the key scheme of the usage records, and the harm is small.

@@ -16,9 +16,9 @@
   - `docs/design/specs/library/canvas/canvas-frame.view.tsx:100-113`,
     which writes the frame name to `data-cv-frame`.
   - The compact picker rules: `docs/design/design-canvas-compact.css:130-139`
-    and `:206-239`, and `docs/design/design-canvas-components.css:167-188`
+    and `:213-246`, and `docs/design/design-canvas-components.css:167-188`
     and `:266-280`.
-  - `docs/design/design-canvas-shell.css:142`, the wide container query.
+  - `docs/design/design-canvas-shell.css:143`, the wide container query.
 - **Reason:** B replaces the selection rules of comparisons across the Canvas
   family, outside the Storybook mockups that the branch draws.
 
@@ -130,9 +130,10 @@
   - Generated per-frame rules: a generated stylesheet needs a drift check,
     which is a new gate, and B removes the list without one.
   - A test or a lint for the class: B is structural and needs no guard.
-- **Wider fix:** B. It prevents the class, because one mark from the shared
-  stage and one generic rule hide the other frames of every Side by side
-  stage, whatever its frame name.
+- **Wider fix:** B. It is a structural fix that prevents the class: one mark
+  from the shared stage and one generic rule hide the other frames of every
+  Side by side stage, whatever its frame name, so a new comparison needs no
+  rule of its own and no guard.
 - **Previous examples:** The Canvas redesign, commit `6d4f4f6cf`, added
   separate rules for Default and Compact in the same stylesheet. Commit
   `54e0a948e` added the failed story comparison without a rule for
@@ -150,14 +151,26 @@
   - [canvas-fitted-zooms-ignore-stage-width.md](canvas-fitted-zooms-ignore-stage-width.md):
     the same stage. Both items come from the same review, both rewrite
     `CanvasStage`, and both use the Side by side pairs. Option B there
-    computes the fitted zoom from the frames that the stage shows, so it must
-    fit only the pair that B here marks.
+    computes the fitted zoom from the frames that the stage shows, at
+    `stage.tsx:252` and `stage_frame.tsx:76`. A Side by side stage holds
+    every pair, so that zoom must fit only the pair that B here marks. They do
+    not conflict.
   - [evidence-paired-props-unstyled.md](evidence-paired-props-unstyled.md):
     the same stylesheet. Its option A deletes
     `docs/design/design-canvas-components.css:111-140`, which moves the
     compact picker rules that this item cites at `:167-188` and `:266-280`.
     Update those line pointers after that change. The options can land in
     either order.
+  - [design-rows-anchor-readers-by-css.md](design-rows-anchor-readers-by-css.md):
+    the same class. Its drawings key one CSS anchor rule to each catalogue row
+    with readers, because the shared navigation part takes no readers.
+  - [design-canvas-parts-copy-package-parts.md](design-canvas-parts-copy-package-parts.md):
+    the same code. Its options C and D make the design frame render the
+    package `CanvasFrame`, which replaces the markup at
+    `canvas-frame.view.tsx:100-113`. Its option B keeps the design frame. The
+    package frame writes `data-canvas-frame` with the frame's kind only, not
+    the frame name. So C and D must keep the frame name that B here derives,
+    and the branch that lands second moves the derivation.
 - **Recommendation:** B. One mark and one rule cover every Side by side
   stage, so a new comparison needs no change of a stylesheet.
 - **Action:** fix after merge, apply B, because B replaces the selection

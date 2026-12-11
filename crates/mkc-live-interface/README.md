@@ -7,18 +7,22 @@ The hub and relay adapters use this crate to exchange events between replicas.
 
 - Define the JSON messages that project sockets send and receive.
 - Pass each tick to the relay as one batch.
-- Deliver notices, relayed client events and subscription gaps to the hub.
+- Deliver notices, client events, presence updates and subscription gaps to the hub.
 
 ## What This Crate Does
 
-`ServerMessage` carries a notice, a resync signal or an event from another
-socket of the project. `ClientEvent` carries a kind and its fields in one JSON
-object. The `openapi` feature exposes schemas for both socket message types.
+`ClientEvent` carries a kind and its fields in one JSON object. `ServerMessage`
+carries notices, presence lists and changes, or events from other sockets.
+The hub adds a connection ID to each delivered presence event. The
+`openapi` feature exposes schemas for the socket message types.
 
 `LiveRelay` accepts batches grouped by project. Its subscription delivers
 notices, relayed events and gaps as they occur. Its readiness signal becomes
 true after the first subscription. A relay message can mark lost events for
 its project.
+Relay messages can also carry participant heartbeats, departures and requests
+to sync presence. `LiveRelay::shutdown` closes publication for the replica
+and reports completion after the final departures.
 
 ## Quick Start
 
@@ -43,11 +47,14 @@ cargo clippy -p mkc-live-interface --all-targets --all-features -- -D warnings
 ### Key Code
 
 - The socket message envelopes and their schemas. [messages.rs](./src/messages.rs)
+- Participant and presence event fields. [presence.rs](./src/presence.rs)
+- The shared entry-path rules and presence length limit. [presence_path.rs](./src/presence_path.rs)
 - `LiveRelay` and the batches and events it exchanges. [relay.rs](./src/relay.rs)
 - The errors shared by the hub and relay. [error.rs](./src/error.rs)
 
 ### Related Docs
 
 - [Live channel](../../docs/protocol/cloud/live-channel.md)
+- [Live presence](../../docs/protocol/cloud/live-presence.md)
 - [Cloud architecture](../../docs/architecture/cloud.md#the-live-channel)
 - [mkc-live](../mkc-live/README.md)

@@ -23,8 +23,8 @@
     `docs/protocol/mokly-design-links-navigation.md:30` and `:37`, the rows
     of the dock and the selection pill.
   - `docs/protocol/mokly-design-links-navigation.md:98-103` and
-    `docs/protocol/mokly-shell-canvas-inventory.md:189-190`, `:202-205`, and
-    `:219-221`, which name the dock destinations of three Inspect states.
+    `docs/protocol/mokly-shell-canvas-inventory.md:191-192`, `:204-207`, and
+    `:221-223`, which name the dock destinations of three Inspect states.
 - **Reason:** The links lie in the shared Canvas shell and in sixteen states
   outside the Storybook mockups that the branch draws.
 
@@ -59,7 +59,7 @@
     and `:189-208` (`CanvasWork`) show. A desktop render draws both panels
     as floating panels.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:152-153`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:154-155`.
     There, `design-canvas-compact.css:7-10` hides each floating panel that is
     not a sheet, and `:26-37` shows the dock while no sheet is open.
   - So a desktop document never shows a sheet. In its compact form it shows
@@ -173,13 +173,13 @@
       draws these controls as pictures. Say it also in the statements that
       name a dock destination:
       `docs/protocol/mokly-design-links-navigation.md:98-103` and
-      `docs/protocol/mokly-shell-canvas-inventory.md:189-190`, `:202-205`,
-      and `:219-221`. The link rules of `docs/protocol/mokly-design-links.md`
+      `docs/protocol/mokly-shell-canvas-inventory.md:191-192`, `:204-207`,
+      and `:221-223`. The link rules of `docs/protocol/mokly-design-links.md`
       already require it, so no requirement changes.
   - **E.** Let a desktop document keep the wide layout at every width, so
     that only a mobile render draws the compact form. The panels then cover
     most of a narrow stage. E changes the family rule at
-    `docs/protocol/mokly-shell-canvas-inventory.md:152-153`, so it needs the
+    `docs/protocol/mokly-shell-canvas-inventory.md:154-155`, so it needs the
     user's decision. Effort: Medium.
 - **Left out:** A link to the mobile document switches the viewport. A design
   link opens its target in the same viewport. Option F proposed a design

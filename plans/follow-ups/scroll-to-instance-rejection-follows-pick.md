@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: finding 156 of review round 2, with option C of its check.
-- **Location:** `packages/viewer/src/viewer/host_bridge_handle.ts:91-100` (`scrollToInstance`, with the branch `reportedPickError` at lines 96-97). `packages/viewer/src/host/failures.ts:17-52` (`viewerFailures`, which keeps the first failure of each error at lines 25-26). `packages/viewer/src/viewer/host_bridge.tsx:104-110` (`reportElement`). `packages/viewer/src/shell/frame_element_controller.ts:196-200` (`reportedPickError`). `packages/viewer/tests/frame_element_pick.test.tsx:242-259` (the test that asserts the code).
+- **Location:** `packages/viewer/src/viewer/host_bridge_handle.ts:94-103` (`scrollToInstance`, with the branch `reportedPickError` at lines 99-100). `packages/viewer/src/host/failures.ts:17-52` (`viewerFailures`, which keeps the first failure of each error at lines 25-26). `packages/viewer/src/viewer/host_bridge.tsx:115-121` (`reportElement`). `packages/viewer/src/shell/frame_element_controller.ts:196-200` (`reportedPickError`). `packages/viewer/tests/frame_element_pick.test.tsx:242-259` (the test that asserts the code).
 - **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the likelihood Rare, and the fix belongs in one change with `plans/follow-ups/element-failures-name-an-instance.md`.
 
 - **Source:** Review.
@@ -13,11 +13,11 @@
   - **`FrameError`:** the error class of `@mokly/frame`, with a `code` such as `invalid-boundary`, `missing-instance`, or `limit`.
 - **Background:**
   - `scrollToInstance` rejects with the product-safe `Error` of the failure report, "This instance is unavailable in the current view." This `Error` has no `code`.
-  - The element methods `scrollToElement` and `highlightElements` reject with the frame's `FrameError` and its `code` (`reportElement`, `host_bridge.tsx:104-110`). The element host features page documents that for the element methods only (`docs/protocol/mokly-viewer-element-host-features.md:144-148`).
+  - The element methods `scrollToElement` and `highlightElements` reject with the frame's `FrameError` and its `code` (`reportElement`, `host_bridge.tsx:115-121`). The element host features page documents that for the element methods only (`docs/protocol/mokly-viewer-element-host-features.md:144-148`).
   - An instance request that meets a usage or marker error during an element pick ends the pick once with `error` and reports one `frame` error. A design call of 2026-12-05 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) chose this, and `docs/protocol/mokly-frame-elements.md`, section "Element Pick", says that a usage or marker error ends the frame's pick also when a request meets it.
   - The end of the element pick reports the error first, through `reportElement`. The failure report then returns that first failure to each later caller (`failures.ts:25-26`).
 - **Problem:**
-  - When an element pick is active and the scroll error ends the pick, `scrollToInstance` rejects with the `FrameError` and its `code` instead. `host_bridge_handle.ts:96-97` asks `reportedPickError` and then throws `reportElement(error)`.
+  - When an element pick is active and the scroll error ends the pick, `scrollToInstance` rejects with the `FrameError` and its `code` instead. `host_bridge_handle.ts:99-100` asks `reportedPickError` and then throws `reportElement(error)`.
   - A run against the real viewer showed both states. With no pick, `code` is `undefined`. With an active element pick, `code` is `invalid-boundary`.
   - The test "an instance request with broken markers ends an element pick and reports one frame error" asserts the code (`frame_element_pick.test.tsx:250-252`).
 - **Impact if no action:** A host that reads `error.code` from `scrollToInstance` gets a code in one state and none in the other.
@@ -35,6 +35,6 @@
 - **Related:**
   - `plans/follow-ups/element-failures-name-an-instance.md`: options that conflict. That item gives element failures their own `onError` message. With A here, the rejection of `scrollToInstance` then still changes with the pick state. Build C here and that item in one change.
   - `plans/follow-ups/instance-call-rejections-lack-missing-instance.md`: the same rejection. That item makes an instance call for an absent key reject with the `missing-instance` `FrameError`, as two contract pages say. C here must return that error for an absent key, not the plain instance `Error`.
-  - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same end. The `end` of the element pick at `host_bridge_handle.ts:146-150` reports its error first, through `reportElement`, and that order causes the `reportedPickError` branch at lines 96-97. Options D and E of that item change the order.
+  - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same end. The `end` of the element pick at `host_bridge_handle.ts:149-153` reports its error first, through `reportElement`, and that order causes the `reportedPickError` branch at lines 99-100. Options D and E of that item change the order.
 - **Recommendation:** C. It gives the same result as A for the same Small effort, and it stays true after `element-failures-name-an-instance.md` gives element failures their own message. A run of C showed a plain `Error`, the pick end with `error`, and one `frame` error.
 - **Action:** fix after merge, apply C, because the fix rule defers a product bug with the likelihood Rare, and C belongs in one change with `plans/follow-ups/element-failures-name-an-instance.md`.

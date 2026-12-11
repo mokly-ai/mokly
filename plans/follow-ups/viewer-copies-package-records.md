@@ -8,7 +8,7 @@
 - **Location:** `packages/viewer/src/shell/view_status.ts:5` (`EntryStatus`),
   a copy of `ChangeStatusValue` at
   `packages/ui/src/change-status/change-status.tsx:9`, which reaches
-  `ChangeStatus` at `packages/viewer/src/shell/canvas_stage.tsx:264`; and
+  `ChangeStatus` at `packages/viewer/src/shell/canvas_stage.tsx:237`; and
   `packages/viewer/src/shell/comparison_scroll_owner.ts:4` (`ComparisonSide`),
   a copy of `ComparisonSide` at
   `packages/ui/src/comparison-pane/comparison-pane.tsx:13`, which reaches

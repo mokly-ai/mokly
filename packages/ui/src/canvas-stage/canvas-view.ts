@@ -220,6 +220,7 @@ export function zoomAbout(
   point: CanvasPoint,
 ): CanvasView {
   const next = clampZoom(zoom);
+  if (next === view.zoom) return { ...view, placedBy: "reader" };
   const drawn = drawnPosition(view);
   return {
     placedBy: "reader",

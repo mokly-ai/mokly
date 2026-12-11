@@ -26,7 +26,7 @@
   - **D.** Renew right before a private read when the last renewal is older than four minutes. The detail loader checks before each read, and a small cloud frame adapter that wraps the public `postMessageAdapter` checks before each frame loads. One renewal serves reads that arrive together. A file that an open frame loads late is not covered. The wrapper replaces the plain `postMessageAdapter` that `docs/protocol/cloud/viewer-host.md`, section "Sources", names as the frame boundary, so that rule changes too. Effort: Medium.
   - **E.** Tie catalogue access to the reader's app session. The catalogue server checks on each request that the session is still active, so it must read the session store. Effort: Large.
 - **Left out:**
-  - Renew and remount after a frame error, because the viewer reports no event when a frame fails to load. Its `onError` code `frame` covers only a navigation to a missing entry and a failure of a frame under inspection, at `packages/viewer/src/shell/store_host.ts:263-266` and `packages/viewer/src/viewer/host_bridge_events.ts:125-129`.
+  - Renew and remount after a frame error, because the viewer reports no event when a frame fails to load. Its `onError` code `frame` covers only a navigation to a missing entry and a failure of a frame under inspection, at `packages/viewer/src/shell/store_host.ts:261-264` and `packages/viewer/src/viewer/host_bridge_events.ts:126-130`.
   - A service worker, because a worker on the app's address never sees the catalogue's frame loads.
   - A frame-failure event of `@mokly/viewer`, because D is better on every point.
   - A token in frame addresses, because tokens never go in URLs.

@@ -10,7 +10,7 @@ use mkc_domain::ids::ProjectId;
 use mkc_live::connection::ClientEventKind;
 use mkc_live::memory::MemoryRelay;
 use mkc_live_interface::messages::Notice;
-use mkc_live_interface::relay::ProjectNotice;
+use mkc_live_interface::relay::{LiveRelay, ProjectNotice};
 use mkc_store_interface::store::{Callback, Store};
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime::SystemRuntime;
@@ -52,6 +52,13 @@ impl Harness {
     }
 
     pub(super) fn start_with_relay(relay: Arc<MemoryRelay>) -> Option<Self> {
+        Self::start_with_transport(relay.clone(), relay)
+    }
+
+    pub(super) fn start_with_transport(
+        relay: Arc<MemoryRelay>,
+        transport: Arc<dyn LiveRelay>,
+    ) -> Option<Self> {
         let schema = ScratchSchema::create("live_api")?;
         let listener = BoundListener::bind();
         let address = listener.address;
@@ -59,7 +66,7 @@ impl Harness {
         let clock = Arc::new(Clock::new());
         let app = ConfiguredApplicationFactory {
             runtime: clock.clone(),
-            live_relay: Some(relay.clone()),
+            live_relay: Some(transport),
             live_event_kinds: &[ClientEventKind {
                 name: TEST_EVENT_KIND,
                 coalesce_key: None,
@@ -132,12 +139,22 @@ impl Harness {
         project: ProjectId,
         credential: &str,
     ) -> WebSocketStream<MaybeTlsStream<TcpStream>> {
-        let (socket, response) =
+        self.open_with_presence(project, credential).await.0
+    }
+
+    pub(super) async fn open_with_presence(
+        &self,
+        project: ProjectId,
+        credential: &str,
+    ) -> (WebSocketStream<MaybeTlsStream<TcpStream>>, Value) {
+        let (mut socket, response) =
             connect_async(self.request(&project.to_string(), ORIGIN, Some(credential)))
                 .await
                 .unwrap();
         assert_eq!(response.status(), 101);
-        socket
+        let presence = receive_json(&mut socket).await;
+        assert_eq!(presence["type"], "presence");
+        (socket, presence)
     }
 
     pub(super) fn notice(&self, project: ProjectId) {
@@ -158,14 +175,19 @@ pub(super) async fn receive(
     socket.next().await.unwrap().unwrap()
 }
 
+pub(super) async fn receive_json(
+    socket: &mut (impl Stream<Item = tungstenite::Result<Message>> + Unpin),
+) -> Value {
+    let Message::Text(text) = receive(socket).await else {
+        panic!("expected a text message");
+    };
+    serde_json::from_str(&text).unwrap()
+}
+
 pub(super) async fn assert_notice(
     socket: &mut (impl Stream<Item = tungstenite::Result<Message>> + Unpin),
 ) {
-    let frame = receive(socket).await;
-    let Message::Text(text) = frame else {
-        panic!("expected a text notice, got {frame:?}");
-    };
-    let body: Value = serde_json::from_str(&text).unwrap();
+    let body = receive_json(socket).await;
     assert_eq!(
         body,
         json!({
@@ -175,4 +197,24 @@ pub(super) async fn assert_notice(
             "sequence": 12
         })
     );
+}
+
+pub(super) async fn close_or_peer_left(
+    socket: &mut (impl Stream<Item = tungstenite::Result<Message>> + Unpin),
+    peer: &Value,
+) -> u16 {
+    let first = receive(socket).await;
+    if let Message::Text(text) = first {
+        let message: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(message, json!({"type": "leave", "connection": peer}));
+        return close_code(receive(socket).await);
+    }
+    close_code(first)
+}
+
+pub(super) fn close_code(message: Message) -> u16 {
+    let Message::Close(Some(frame)) = message else {
+        panic!("expected a close code, got {message:?}");
+    };
+    u16::from(frame.code)
 }

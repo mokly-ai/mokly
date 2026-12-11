@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: Milestone 5 of the plan for the viewer's leftover layers kept this difference under its design call 1.
-- **Location:** `packages/viewer/src/shell/selection.ts:62`, `packages/viewer/src/shell/store_host.ts:258`, and `packages/viewer/src/shell/store_routes.ts`.
+- **Location:** `packages/viewer/src/shell/selection.ts:62`, `packages/viewer/src/shell/store_host.ts:256`, and `packages/viewer/src/shell/store_routes.ts`.
 - **Reason:** No protocol doc states what a shell link to an absent entry does, so the merged code kept each root's behaviour.
 
 - **Source:** Implementation.

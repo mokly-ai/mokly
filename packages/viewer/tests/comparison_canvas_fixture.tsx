@@ -11,11 +11,14 @@ import type { TestContext } from "node:test";
 import type { ReactNode } from "react";
 
 import type { FrameAdapter } from "@mokly/frame";
-import type { CanvasSectionFrame } from "@mokly/ui/canvas-section";
 
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
 import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
 import { CanvasEntryStage } from "../src/shell/canvas_stage.js";
+import {
+  stageFrameRef,
+  type StageFrame,
+} from "../src/shell/canvas_stage_geometry.js";
 import { ComparisonCanvas } from "../src/shell/comparison_canvas.js";
 import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
 import type { ComparisonFramePlan } from "../src/shell/comparison_rows.js";
@@ -57,13 +60,15 @@ const PLANS: readonly ComparisonFramePlan[] = (
  * Home's live frames, as the workspace gives them to the canvas stage, each
  * with the key of its compared frame.
  */
-function liveFrames(): CanvasSectionFrame[] {
+function liveFrames(): StageFrame[] {
   const plans = canvasPlans(HOME);
   return PLANS.map(({ key }) => {
     const plan = plans.find((each) => each.key === key);
     assert.ok(plan, key);
     return {
       column: plan.column,
+      current: true,
+      frame: stageFrameRef(plan),
       height: DESKTOP_FRAME_SIZE.height,
       key,
       node: (

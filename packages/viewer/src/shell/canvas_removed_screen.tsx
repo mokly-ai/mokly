@@ -135,6 +135,11 @@ export function RemovedScreenSection({
           plan.viewport === "desktop" ? DESKTOP_FRAME_SIZE : MOBILE_FRAME_SIZE;
         return {
           column: plan.column,
+          frame: {
+            screenPath: data.path,
+            viewport: plan.viewport,
+            colorScheme: plan.scheme,
+          },
           height: size.height,
           key: plan.key,
           node: (

@@ -13,11 +13,12 @@
 - **Background:**
   - When the grants load, the Access pane draws `PaneLink` "Manage members" to the `members` pane, at `access-pane.tsx:105`.
   - The grant read, `GET /v1/projects/{projectId}/members`, needs project administration. `project_admin` in `crates/mkc-api/src/platform/policy.rs:49-59` accepts each reader whose project role can administer.
-  - `project_access` in `crates/mkc-api/src/platform/project_access.rs` takes the higher of the workspace role and the direct grant. A grant can carry admin, member or reviewer, as `docs/protocol/cloud/product-accounts-and-roles.md:134` says.
-  - So a project-only guest with an admin grant can open the Access pane. `grantProject` in `packages/app/src/_tests_/members.ts:18-38` gives the guest of `settings/project-guest.spec.ts` such an admin grant.
+  - `project_access` in `crates/mkc-api/src/platform/project_access.rs` takes the higher of the workspace role and the direct grant. A grant can carry admin, member or reviewer, as `docs/protocol/cloud/product-accounts-and-roles.md:137-138` says.
+  - So a project-only guest with an admin grant can open the Access pane. `grantProject` in `packages/app/src/_tests_/members.ts:18-42` gives the guest of `settings/project-guest.spec.ts` such an admin grant.
   - `availablePanes` in `panes.ts:128-139` gives that reader no workspace pane, so no Members pane. The member read also needs workspace administration, in `crates/mkc-api/src/platform/members.rs:75`.
   - A press on Manage members asks for `members`. In the dialog, `resolvePane` in `panes.ts:145-154` then opens the first available pane, which is Account.
   - The Access drawing draws Manage members for a workspace member. No drawing shows the settings of a project-only guest.
+  - Since 2026-11-27 the Access drawing's grant rows are plain rows, as in the app, so Manage members is the only way from the Access pane to the Members pane.
 - **Problem:** A project-only guest with an admin grant sees Manage members. Its press opens the Account pane, not a Members pane.
 - **Impact if no action:** The control promises a pane that the reader cannot open, and the press lands on a pane that has nothing to do with members.
 - **Root question:** How does a pane offer the way to another pane only when the reader can open that pane?
@@ -27,6 +28,6 @@
 - **Left out:** Keep Manage members, and let it say that the workspace manages its members. It adds copy to a control that leads nowhere for this reader. Fewer than three approaches are real, because the control can only hide in the pane or in `PaneLink`.
 - **Wider fix:** B. A `PaneLink` that hides for an unavailable pane removes the case for every pane link.
 - **Previous examples:** None found.
-- **Related:** None. Since 2026-11-27 the Access drawing's grant rows are plain rows, as in the app, so Manage members is the only way from the Access pane to the Members pane.
+- **Related:** `plans/follow-ups/display-name-defaults-to-email.md`: the same reader and code. A project-only guest with an admin grant opens the Access pane, which reads the grant read through `project_admin` and shows the names of the grantees. That item's default name decides whether those rows show account emails. Neither item waits for the other.
 - **Recommendation:** B. One rule in `PaneLink` covers this control and each later pane link.
 - **Action:** fix after merge, apply B, because the control was on `origin/main`, and `settings-dialog.md` already says that a project-only guest sees no Members pane.

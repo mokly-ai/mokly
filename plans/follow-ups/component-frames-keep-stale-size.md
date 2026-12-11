@@ -6,10 +6,10 @@
   `calummoore/storybook-track-f-failed-stories-omid`, round 2, outside the
   scope. The finding check of finding 13 found it.
 - **Location:**
-  - `packages/viewer/src/shell/canvas_workspace.tsx:59`, `frameSize`, which
+  - `packages/viewer/src/shell/canvas_workspace.tsx:60`, `frameSize`, which
     gives a component frame its last measured size, or the desktop size when
     the frame has no measurement yet.
-  - `packages/viewer/src/shell/workspace_selection_view.tsx:68`,
+  - `packages/viewer/src/shell/workspace_selection_view.tsx:71`,
     `nominalSize`, the same rule for the canvas selection, from its own
     record of measured sizes.
   - `packages/viewer/src/shell/canvas_frame_size.ts:1-7`, the module comment.

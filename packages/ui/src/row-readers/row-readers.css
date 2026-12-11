@@ -1,0 +1,24 @@
+/* The readers of a catalogue row: the first avatars, each on a ring of the
+   panel's surface and overlapping the one before it by 3px, and the count
+   of the rest in muted ink. They take no press, so the row stays one link. */
+.mbk-row-readers {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  pointer-events: none;
+}
+
+.mbk-row-readers > .mbk-person-avatar {
+  box-shadow: 0 0 0 1.5px var(--cv-surface);
+}
+
+.mbk-row-readers > .mbk-person-avatar + .mbk-person-avatar {
+  margin-left: -3px;
+}
+
+.mbk-row-readers-more {
+  margin-left: 4px;
+  color: var(--cv-text-muted);
+  font: 500 11px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+}

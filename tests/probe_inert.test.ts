@@ -34,6 +34,7 @@ test("before a valid handshake only the bounded message listener exists", () => 
     "{",
     "x".repeat(262145),
     encodeMessage(nonce, { type: "list", requestId: 1 }),
+    encodeMessage(nonce, { type: "hello" }, 4),
     encodeMessage(nonce, { type: "hello" }, 5),
     JSON.stringify({
       channel: "mokly-frame-probe",
@@ -92,7 +93,7 @@ test("missing, duplicate, opaque and noncanonical host parameters remain inert",
   }
 });
 
-test("the built probe installs canvas pointer listeners on subscription and forwards wheel with its nonce", () => {
+test("the built probe installs wheel and pinch listeners on subscription and forwards wheel with its nonce", () => {
   const fixture = harness("?mokly-host=https%3A%2F%2Fapp.test");
   const isPointerListener = (name: string) =>
     name === "wheel" || name.startsWith("gesture");

@@ -111,6 +111,18 @@
   min-height: 0;
   width: 240px;
 }
+/* A cursor sample stands on the canvas, with room for its tag on either
+   side of the arrow; the readers sample stands on a panel's surface. */
+.mbk-library[data-library-component="cursor"] .mbk-library-host {
+  background: var(--cv-background);
+  min-height: 0;
+  padding: 20px 24px 24px;
+}
+.mbk-library[data-library-component="row-readers"] .mbk-library-host {
+  background: var(--cv-surface);
+  min-height: 0;
+  padding: 12px 16px;
+}
 /* A pointer sample stands over a link of a document: the host draws the
    link's box on the document, and the mark stands at its centre. */
 .mbk-library[data-library-component="pointer"] .mbk-library-host {

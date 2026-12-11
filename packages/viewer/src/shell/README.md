@@ -673,12 +673,13 @@ named by its source file, through the mount hook of `document_stage_frame.tsx`.
 A Markdown document without a dark render keeps its light document under
 Dark, and while the catalogue has a dark axis its reading frame's label adds
 `Light only` after the file name. `canvas_stage.tsx`
-gives the section the head band's title, path chip copy and status, binds the
+gives the section the head band's title, path chip copy and status. Through
+the hooks of `canvas_stage_input.ts`, it binds the
 canvas's keys on the whole document of a standalone shell and only on an
-embedded root while the canvas shows, binds the zoom wheel and Safari's pinch
+embedded root while the canvas shows, and binds the zoom wheel and Safari's pinch
 over the chrome on the same target, through `canvas_chrome_zoom.ts`, to zoom the
 canvas about the stage's centre with the handle's `zoomBy`, and leaves a touch
-pinch to the page, and asks the registry's geometry for one
+pinch to the page. `canvas_stage.tsx` also asks the registry's geometry for one
 refresh per animation frame after each pan or zoom, which fire no scroll or
 resize event. The canvas clips the frames and their highlights. The frames'
 stage is the canvas stage's invisible box, the canvas between the floating
@@ -686,6 +687,25 @@ panels and above the zoom pill, from `stageRef`, so a marker under a panel is
 cut at the panel's edge, and one fully under it is hidden. A compare mode
 draws on the canvas's frames, so the canvas keeps its pan, zoom, Fit and
 keys; while the state of a comparison covers the canvas, its keys stop.
+
+`use_stage_presence.ts` connects the visible canvas to the embedded viewer's
+stage callbacks. `canvas_stage_view.ts` reads each committed view and applies
+host commands through the canvas handle. `canvas_stage_pointer.ts` keeps the
+pointer in host coordinates and maps it through the current layout and scroll.
+`stage_presence.ts` sends the last clears when the viewer unmounts.
+`workspace_presence.tsx` sends the selection that the canvas draws in the
+shown tab, under `canvas_modes.ts`, to the same host, and gives
+`workspace_selection_view.tsx` the overlay of the other readers' selections
+in Inspect. [Viewer presence](../../../../docs/protocol/mokly-viewer-presence.md)
+
+`remote_presence.ts` carries the host's other readers to the containers.
+`stage_cursor_feed.ts` gives `remote_cursor_layer.tsx` the stage's layout and
+the frames that take part, and `remote_cursor_places.ts` maps each pointer
+into the reader's stage: the reader's own scroll of its frame, the offset
+shortened to the gap beside the frame, and no pointer outside the shown part
+of its document or the stage. `remote_selections.tsx` draws the selections of
+other readers in a frame's overlay, and `nav_leaf_rows.ts` gives each row its
+readers.
 
 Static route parsing accepts the canonical slash, extensionless, and
 `index.html` forms; the shared parser resolves each selection through

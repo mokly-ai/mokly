@@ -6,7 +6,11 @@
    pointer through. Its marks keep their size at every zoom; the redline
    starts after the border and runs the padding's length, both at the frame's
    scale, which a sample without a frame takes as 1. A handle takes the
-   surface of the document under it. */
+   surface of the document under it. Another person's selection is the
+   shipped selection of other readers, from the @mokly/ui stylesheet of the
+   selection. */
+@import "../../../../packages/ui/src/canvas-selection/canvas-selection.css";
+
 .cv-sel {
   box-shadow: 0 0 0 1.5px var(--cv-signal);
   inset: 0;

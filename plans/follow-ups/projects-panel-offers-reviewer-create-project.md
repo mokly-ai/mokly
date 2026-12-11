@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-27, from an outside-the-scope note of the review of the branch `calummoore/adding-new-workspace-not-possible-8n58`.
-- **Location:** `packages/app/src/viewer/panels/projects.tsx` (the Create project action in the panel footer), `packages/app/src/settings/panes/workspace-projects.tsx:105-112`, `crates/mkc-api/src/platform/project_creation.rs:28`, `docs/protocol/cloud/platform-model.md:132`, `docs/mockups/src/entries/product/viewer/projects.mockup.tsx`.
+- **Location:** `packages/app/src/viewer/panels/projects.tsx:203-213` (the Create project action in the panel footer) and `:48` (the panel's own `administers`), `packages/app/src/screens/account/connect-destination.ts:16` (the exported `administers`), `packages/app/src/settings/panes/workspace-projects.tsx:105-112`, `crates/mkc-api/src/platform/project_creation.rs:28`, `docs/protocol/cloud/platform-model.md:132`, `docs/mockups/src/entries/product/viewer/projects.mockup.tsx`.
 - **Reason:** The problem is on `origin/main` before that branch, so it needs its own branch.
 - **Category:** Product bug.
 
@@ -17,15 +17,19 @@
 - **Root question:** Which readers does the viewer offer Create project to?
 - **Options:**
   - **A.** In the panel, find the viewer's workspace in the panel's workspaces read by its id, and offer Create project only when that role is owner, admin or member. A reader with no role there gets no action. Draw a reviewer state as the fourth variant of `product/viewer/projects`. Effort: Small.
-  - **B.** Add one shared `canCreateProject(role)` helper next to `administers` in the app, and use it in the panel and in the settings Workspace pane. Effort: Small.
+  - **B.** A, with the role rule in one shared helper. Effort: Small.
+    - The app has two functions named `administers` with the same owner-or-admin rule: a private one in the panel (`projects.tsx:48`) and an exported one in `packages/app/src/screens/account/connect-destination.ts:16`. Move the exported one into a new module beside `memberAccess` in `packages/app/src/session/`. Add `canCreateProject(role)` there, true for owner, admin and member. The panel then imports both and drops its private copy.
+    - Keep the steps of A in the panel: find the viewer's workspace in the panel's workspaces read by its id, offer no action to a reader with no role there, and draw the reviewer state as the fourth variant of `product/viewer/projects`.
+    - In the settings Workspace pane, offer Create project only when `canCreateProject(workspace.role)` holds (`workspace-projects.tsx:105-112`).
   - **C.** Keep the action for everyone, and let the repository step explain the refusal. Effort: Small.
 - **Left out:** None.
 - **Wider fix:** B, because two actions already skip the role check, and one helper keeps them in step.
 - **Previous examples:** `packages/app/src/settings/panes/workspace-projects.tsx:105-112` offers Create project with no role check.
 - **Related:**
-  - `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md`: both add a state to `product/viewer/projects`, which has room for one more variant. The reader there also sees Create project.
+  - `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md`: the same entry and the same panel. Both items add a state as a variant of `product/viewer/projects`. The entry has three variants, and `docs/protocol/cloud/mockups.md:156-158` allows at most four, so only one of the two states fits as a variant. The other needs a sibling screen, or one drawing shows both. The reader without workspaces there also sees Create project today. A and B here remove it for that reader, who has no role in the viewer's workspace.
   - `plans/follow-ups/project-read-hides-role-from-grant-readers.md`: the same cause. The app cannot read the role of a reader who has only a project grant. Its option B would give A a direct source for the role.
   - `plans/follow-ups/projects-panel-unused-workspace-id.md`: the same component. A uses the `workspaceId` value, so do that item first or together.
+  - `plans/follow-ups/direct-grantees-get-no-presence.md`: the same cause. The project read names no role, so the app infers member access from `canAdmin`, `canRequestBuilds` and `workspaceIds`, and misses project-only guests, as it infers who may create a project here. Neither item waits for the other.
   - `plans/follow-ups/connect-a-machine.md`: a weak link, the same class. Its "Connect a machine" action must not show to a reviewer, who cannot connect, and option B here gives one rule of the roles table that it can use.
 - **Recommendation:** B. It fixes both actions with one rule from the roles table, and it best protects the codebase.
 - **Action:** fix after merge, apply B, because the defect predates that branch and needs its own change.

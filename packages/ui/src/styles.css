@@ -6,8 +6,13 @@
 @import "./change-stepper/change-stepper.css";
 @import "./compared-rail/compared-rail.css";
 @import "./compare-modes/compare-modes.css";
+@import "./person-avatar/person-avatar.css";
 @import "./top-bar/top-bar.css";
+@import "./avatar-menu/avatar-menu.css";
+@import "./avatar-stack/avatar-stack.css";
+@import "./follow-bar/follow-bar.css";
 @import "./tag-picker/tag-picker.css";
+@import "./row-readers/row-readers.css";
 @import "./catalogue-tree/catalogue-tree.css";
 @import "./catalogue-navigation/catalogue-navigation.css";
 @import "./tag-chip/tag-chip.css";
@@ -33,6 +38,7 @@
 @import "./canvas-frame/canvas-frame.css";
 @import "./canvas-frame-dimmed/canvas-frame-dimmed.css";
 @import "./canvas-selection/canvas-selection.css";
+@import "./canvas-cursor/canvas-cursor.css";
 @import "./canvas-missing-view/canvas-missing-view.css";
 @import "./canvas-section/canvas-section.css";
 @import "./canvas-stage/canvas-stage.css";

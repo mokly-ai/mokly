@@ -11,11 +11,10 @@ use tokio::time::advance;
 use tracing::subscriber::with_default;
 use tracing_subscriber::prelude::*;
 
-use crate::hub::LiveHub;
 use crate::limits::check_frame_size;
 use crate::memory::MemoryRelay;
 use crate::test_support::{
-    PROJECT, USER, Warnings, client_message, hub, poll_receive, receive, submit,
+    PROJECT, USER, Warnings, client_message, hub, join, open, poll_receive, receive, submit,
 };
 
 #[tokio::test(start_paused = true)]
@@ -27,7 +26,7 @@ async fn a_client_frame_can_hold_4096_bytes() {
     ));
 
     let hub = hub(1, Arc::new(MemoryRelay::default()), 8);
-    let mut socket = hub.register(PROJECT, USER).unwrap();
+    let mut socket = open(&hub, PROJECT, USER).await;
     let oversized = "é".repeat(2_049);
     assert!(matches!(
         socket.submit_text(&oversized),
@@ -38,8 +37,9 @@ async fn a_client_frame_can_hold_4096_bytes() {
 #[tokio::test(start_paused = true)]
 async fn unknown_and_malformed_messages_are_ignored_with_one_warning() {
     let hub = hub(1, Arc::new(MemoryRelay::default()), 8);
-    let mut sender = hub.register(PROJECT, USER).unwrap();
-    let mut peer = hub.register(PROJECT, USER).unwrap();
+    let mut sender = open(&hub, PROJECT, USER).await;
+    let mut peer = open(&hub, PROJECT, USER).await;
+    join(&mut sender).await;
     let warnings = Warnings::default();
 
     with_default(
@@ -63,8 +63,9 @@ async fn unknown_and_malformed_messages_are_ignored_with_one_warning() {
 #[tokio::test(start_paused = true)]
 async fn a_socket_drops_messages_above_120_per_second_and_warns_once() {
     let hub = hub(1, Arc::new(MemoryRelay::default()), 256);
-    let mut sender = hub.register(PROJECT, USER).unwrap();
-    let mut peer = hub.register(PROJECT, USER).unwrap();
+    let mut sender = open(&hub, PROJECT, USER).await;
+    let mut peer = open(&hub, PROJECT, USER).await;
+    join(&mut sender).await;
     let warnings = Warnings::default();
 
     with_default(

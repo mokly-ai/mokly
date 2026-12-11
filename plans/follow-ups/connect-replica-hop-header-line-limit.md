@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from branch `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`, item 309.
-- **Location:** `crates/mkc-api/src/connect/link/internal.rs:126-129`, `crates/mkc-api/src/connect/link/replica_client.rs:65-77` and `:89-93`, `crates/mkc-api/src/connect/link/screen_request.rs:87-92`, `crates/mkc-api/src/connect/link/screen.rs:12-47`, `crates/mokly-link/src/limits.rs:14`, `crates/mkc-api/tests/connect/listener/replica_tests.rs:26`, and the paragraph at `crates/mkc-api/README.md:202-205`.
+- **Location:** `crates/mkc-api/src/connect/link/internal.rs:126-129`, `crates/mkc-api/src/connect/link/replica_client.rs:65-77` and `:89-93`, `crates/mkc-api/src/connect/link/screen_request.rs:87-92`, `crates/mkc-api/src/connect/link/screen.rs:12-47`, `crates/mokly-link/src/limits.rs:14`, `crates/mkc-api/tests/connect/listener/replica_tests.rs:26`, and the paragraph at `crates/mkc-api/README.md:207-210`.
 - **Reason:** A Rare product bug of Low severity waits until after the merge, and no production code calls `screen` yet.
 - **Category:** Product bug.
 
@@ -21,7 +21,7 @@
   - The internal screen route parses each request head with `http1::Builder::new()`, at `internal.rs:126-129`. hyper 1.12.0 then allows 100 field lines, its `DEFAULT_MAX_HEADERS` in `src/proto/h1/role.rs:31`. A head with more lines fails to parse, and hyper answers 431 itself, before the handler of the route runs. That answer has no `mokly-screen-error` marker.
   - `HyperReplicaScreenClient` sends the request with the pooled client of hyper-util 0.1.21, which adds `Host`. For `CONNECT`, it sends `POST` and adds `mokly-screen-method: CONNECT`, at `replica_client.rs:65-68`. For a body of unknown length with no `Content-Length`, it adds `Transfer-Encoding: chunked`, at `replica_client.rs:69-77`. hyper adds no `Content-Length` to an empty body.
   - `screen_result` at `replica_client.rs:89-93` maps an answer with a marker to a `ScreenError`. It gives each answer with no marker to the caller as the answer of the machine.
-  - The `mkc-api` README, at `crates/mkc-api/README.md:202-205`, gives this 431 for a request with very many field lines as an example of an answer with no marker. Each option except E moves or removes that limit, so its fix also updates that paragraph.
+  - The `mkc-api` README, at `crates/mkc-api/README.md:207-210`, gives this 431 for a request with very many field lines as an example of an answer with no marker. Each option except E moves or removes that limit, so its fix also updates that paragraph.
   - Serve parses with the same default of 100 field lines, at `crates/mokly-server/src/clients.rs:74`. The machine sets `Host` before it forwards, at `forward.rs:62`. So for each method except `CONNECT`, both paths refuse at the same count with 431, except the case in the problem below.
   - The test `connect_screen_gets_the_machine_405_from_either_replica`, at `crates/mkc-api/tests/connect/listener/replica_tests.rs:26`, sends `CONNECT` with an empty body through the holding replica and through the other replica, and expects 405 from both.
   - No production code calls `screen` yet. The session host of the agents panel will be its first caller.

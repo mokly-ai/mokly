@@ -8,7 +8,7 @@
   - `packages/viewer/src/catalogue/sources.ts:77`, where `fetchJson` takes the requested URL when `response.url` is empty.
   - `packages/viewer/src/catalogue/catalogue_response.ts:13`, `readCatalogueResponse`, the one helper of every transport read, and `:49`, `sameResponseUrl`, which rejects an empty final URL for maps and documents.
   - `packages/viewer/src/previews/README.md:42-50`, which describes the helper.
-  - `packages/viewer/docs/api/README.md:73-78`, the transport section of the API guide.
+  - `packages/viewer/docs/api/README.md:82-87`, the transport section of the API guide.
   - `docs/protocol/mokly-shell-fences.md:88-92`, the rule of the section "Host Transport".
 - **Reason:** Only a host transport that builds its own `Response` meets the gap, no host in the repository does, and B changes the shared read helper that two other open items also change.
 

@@ -1,0 +1,49 @@
+# Element selections reach other readers as frames
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/live-presence-cursors-implementation-degj`, its merge of `main` after the element inspection work merged as #808.
+- **Location:**
+  - `packages/viewer/src/shell/workspace_presence.tsx` lines 58 to 67, the effect that reports the reader's canvas selection, with the key rule at line 63.
+  - `packages/viewer/src/host/types.ts` lines 75 to 78, `StageSelection`.
+  - `packages/viewer/src/shell/canvas_selection.ts` line 38, the element selection of the canvas.
+  - `docs/protocol/mokly-viewer-presence.md` lines 90 to 95, the section "Stage Selection".
+  - `docs/protocol/cloud/live-presence.md` line 49, the `selection` event of the live channel.
+- **Reason:** No requirement and no recorded decision of the user says what other readers see for an element selection, because the presence work and the element inspection work defined their selections apart, and only their merge on 2026-12-09 joined them.
+
+- **Category:** Product bug.
+- **Terms:**
+  - **Stage selection report:** `onStageSelectionChange` of `@mokly/viewer`. It tells an embedded viewer's host the reader's canvas selection, so that the cloud app can send it to the other readers of the project.
+  - **Remote selection:** a selection of another reader. In Inspect, the canvas draws it as an outline in that reader's colour, with their name (`packages/viewer/src/shell/remote_selections.tsx`).
+  - **Element selection:** the selection of one plain element of a frame, such as a heading or a button. The element inspection work added it. Its element number comes from the publication's element map (`docs/protocol/mokly-element-map.md`), so each reader of one publication has the same numbers.
+- **Background:**
+  - The section "Stage Selection" of `docs/protocol/mokly-viewer-presence.md` says: a selected instance reports its frame and its key, a selected frame reports its frame alone, and the report is null when the selection clears.
+  - The cloud app sends the report as the `selection` event of the live channel. Its fields are `frame`, and `key` for an instance (`docs/protocol/cloud/live-presence.md` line 49). The canvas of each other reader draws it in Inspect.
+  - Since the element inspection work, the canvas selection in Inspect holds a frame, an instance, or an element (`docs/protocol/mokly-viewer-element-selection.md`, section "Clicks"). The type is `{ kind: "element"; frame: string; element: number }` at `canvas_selection.ts` line 38.
+- **Problem:** The merged report sends an element selection as its frame alone, because it adds a key only for an instance (`workspace_presence.tsx` line 63). The other readers then see an outline around the whole frame with the person's name, but the person selected one element.
+- **Screenshot:** A smoke test of 2026-12-09 recorded what the second reader saw after the first reader selected the `h1` "Publish the draft" of the Start desktop frame: an outline in the first reader's colour around the whole Desktop · Light frame, with the name tag "Ada Lovelace" and the accessible name "Ada Lovelace selected Desktop · Light", and no outline around the heading. The picture has no marked box.
+- **Impact if no action:** In Inspect, each element pick shows the other readers an outline that names the wrong thing.
+- **Root question:** What do other readers see when a person selects a page element?
+- **Options:**
+  - **A.** Keep the merged code: an element selection reports its frame alone, and other readers see a frame outline. State this in the section "Stage Selection". Effort: Small.
+  - **B.** Report null for an element selection, so that other readers see no selection until the person selects an instance or a frame. Effort: Small.
+    - Add one sentence to the section "Stage Selection" of `docs/protocol/mokly-viewer-presence.md`.
+    - `docs/protocol/cloud/live-presence.md` line 49 says that a null `selection` means "Nothing is selected". Say there that a selection that other readers cannot draw, such as an element, also sends null.
+    - In `useWorkspacePresence`, at `packages/viewer/src/shell/workspace_presence.tsx` lines 58 to 67, send null when the drawn selection is an element.
+    - Correct the module comment of the same file, lines 2 to 7, and `packages/viewer/src/shell/README.md` lines 675 and 676. Both say that the viewer sends each drawn selection, an element with its frame alone.
+    - Add a test beside the report tests of `packages/viewer/tests/stage_presence.test.tsx`, from line 115: an element selection reports null.
+  - **C.** Add the element number to `StageSelection`, to the `selection` event of the live channel and to its server check, and draw a remote element outline from the element's box. This changes the public viewer API, the cloud wire and both protocol pages, and each remote element selection needs an element measurement in its frame. Effort: Large.
+    - The server check is `PresenceSelection` in `crates/mkc-live-interface/src/presence.rs` lines 204 to 221, which accepts only an instance `key`.
+    - The app turns the report into the event in `presenceSelection`, at `packages/app/src/presence/place.ts` lines 116 to 127.
+    - Regenerate `docs/api/openapi.json` and `packages/app/src/api/generated/schema.ts` with `cargo xtask openapi`.
+- **Left out:** A report of the element's holding instance in its place, because it names a component that the person did not select.
+- **Wider fix:** C, because each kind of selection then has its own report.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/selection-burst-exceeds-frame-request-limit.md`: the same remote selections. C adds one element measurement for each remote element selection, which adds to the pending frame requests that that item counts.
+  - `plans/follow-ups/compare-panes-share-frame-identity.md`: the same `StageSelection` and its `frame`. C adds a field to the same type, so the two changes must agree on its shape.
+  - `plans/follow-ups/presence-rules-lack-browse-tab.md`: the same section "Stage Selection" and the same hook. That item decides which tab reports and draws a selection, and this item decides what an element selection reports, so the two rules must agree.
+  - `plans/follow-ups/use-case-steps-share-cursor-identity.md`: the same type and event. Its option C changes the frame identity inside `StageSelection`, `FrameRef` at `packages/viewer/src/host/types.ts` lines 43 to 49, and the frame anchor `PresenceFrame` of the `selection` event. C here adds a field to the same type and event. `compare-panes-share-frame-identity.md` already plans one change of the frame identity with that item, so one contract revision and one run of `cargo xtask openapi` can carry C here too. Neither answer depends on the other.
+  - `plans/follow-ups/remote-outlines-repeat-page-measurements.md`: the same remote outline readers, at `packages/viewer/src/shell/remote_selections.tsx` lines 62 to 89. C here adds an element measurement for each remote element outline, so the fix of that item, one page measurement for each frame, must cover it too. Neither answer depends on the other.
+- **Recommendation:** B. It stops the wrong outline with a small change, and C can follow as a separate feature.
+- **Action:** ask the user, because the diff adds the stage selection report, and no requirement says what an element selection reports, and B and C change the rule of the section "Stage Selection" of `docs/protocol/mokly-viewer-presence.md`, while A states a new one.

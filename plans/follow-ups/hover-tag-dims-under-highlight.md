@@ -57,7 +57,7 @@
   its component, as above the component's top-left corner, the scrim dims
   the tag. The selection's name tag in the same place reads crisp, so the two
   tags read with different contrast over the same scrim. Under the scrim
-  `rgba(244, 246, 244, 0.72)` of `packages/ui/src/theme/theme.css:119`, the
+  `rgba(244, 246, 244, 0.72)` of `packages/ui/src/theme/theme.css:127`, the
   hover tag's text reads at 1.47:1 in the Light scheme and 1.57:1 in the
   Dark scheme. Without the scrim it reads at 4.81:1 and 9.45:1. The section
   "Palette And Ownership" of `docs/protocol/mokly-viewer-appearance.md` asks

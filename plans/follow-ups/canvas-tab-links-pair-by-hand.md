@@ -9,16 +9,16 @@
   #727, branch `calummoore/element-inspection-phone-sheet-mockups-ui49`,
   added the wider fix of its finding 1.
 - **Location:** `docs/design/specs/canvas/parts/tab_pairs.ts`, the
-  pair record; `docs/design/specs/canvas/parts/navigation_states.ts:68-72`,
-  `:82-84`, and `:180-198`, the tab targets of Welcome's states, and
-  `:115-117` and `:204-233`, those of Details' states;
+  pair record; `docs/design/specs/canvas/parts/navigation_states.ts:69-73`,
+  `:83-85`, and `:182-200`, the tab targets of Welcome's states, and
+  `:116-118` and `:206-235`, those of Details' states;
   `docs/design/specs/canvas/elements/parts/navigation.ts:12-17`;
   `docs/design/specs/canvas/layers/parts/navigation.ts:8`, and
   `:41`, the dock of `design/canvas/layers/default/closed`; the target of the
   selection pill at `docs/design/specs/canvas/parts/selection.tsx:173`
   and of the dock at `docs/design/specs/canvas/parts/shell.tsx:215`,
   which both read the one `panelSheet` field at
-  `docs/design/specs/canvas/parts/navigation_states.ts:52-56`;
+  `docs/design/specs/canvas/parts/navigation_states.ts:53-57`;
   `docs/design/specs/canvas/layers/default.tsx:44`, the expanded
   sheet of `design/canvas/layers/default`;
   `docs/design/specs/canvas/browse/parts/navigation.ts:13-17`; the
@@ -84,7 +84,7 @@
     links and the Variants links of these states read the record.
   - Every other state names its tab targets by hand: 46 lines in 11
     navigation files set a `browseTab` or an `inspectTab` value. For example,
-    Welcome's shared `tabs` object (`navigation_states.ts:68-72`) sends the
+    Welcome's shared `tabs` object (`navigation_states.ts:69-73`) sends the
     Browse tab of a Welcome state to the overview and its Inspect tab to
     `design/canvas/layers/default`. Only `inspect/selection` and
     `inspect/sections` override it, with `design/canvas/browse/selection`,
@@ -119,7 +119,7 @@
     `design/canvas/components/usage` without Overlay. The Inspect tab of
     `design/canvas/inspect/frames`, where Highlight components is on and the
     Frames filter turns Dark off, opens `design/canvas/layers/default`, where
-    the highlight is off and every frame shows (`navigation_states.ts:195-198`
+    the highlight is off and every frame shows (`navigation_states.ts:197-200`
     and `:68-72`). Only `design/canvas/browse/highlight` pairs with an
     Inspect state that keeps the highlight.
   - A second review of 2026-12-03 found three more defects of this class. The
@@ -168,7 +168,7 @@
     on 2026-12-04 found a defect of this class in these links. Its finding 1:
     the pill and the dock of `design/canvas/inspect/selection` opened
     `design/canvas/inspect/sections`, which drew the sheet expanded over the
-    selected View details Action (`navigation_states.ts:182`). Fix round 1 of
+    selected View details Action (`navigation_states.ts:184`). Fix round 1 of
     that review redrew `inspect/sections` at the compact height, with its
     phone details open at the Usage section.
   - The check of that finding found one more case. The dock of

@@ -1,0 +1,42 @@
+/* Where the menus that the people open stand in a drawing. A drawing opens
+   each menu in a layer at the viewer's root, as `viewer-canvas-menu.css`
+   says, and draws the control that opened it open, with the class
+   `fo-presence-open` on its wrapper. The live menu stands under its control
+   through its popover, so only the menu drawings import this sheet. Every
+   rule is scoped to the renderer's wrapper, the element that carries
+   `data-color-scheme`. */
+
+/* The open control is the anchor of its menu. The menu stands under it with
+   its end edge on the control's end edge, wherever History's label or the
+   other people move the control. Only one composition of the bar shows, so
+   one anchor name serves both. */
+[data-color-scheme] .fo-presence-open {
+  anchor-name: --fo-presence-open;
+}
+
+/* A browser without anchor positioning keeps the offset of the open control
+   on a bar where History draws its clock alone: after the people, the full
+   bar's end slot holds History's clock, Share and the avatar, and the
+   compact bar holds More. `fo-presence-menu-avatar` names the stack's last
+   avatar and `fo-presence-menu-overflow` the overflow. */
+[data-color-scheme] .fo-presence-menu-layer.fo-full-bar-only {
+  inset-inline-end: calc(
+    var(--fo-canvas-bar-end) + var(--fo-presence-menu-end)
+  );
+}
+[data-color-scheme] .fo-presence-menu-layer.fo-compact-bar-only {
+  inset-inline-end: calc(var(--fo-canvas-compact-end) + 5.75rem);
+}
+[data-color-scheme] .fo-presence-menu-avatar {
+  --fo-presence-menu-end: 10.6875rem;
+}
+[data-color-scheme] .fo-presence-menu-overflow {
+  --fo-presence-menu-end: 9.25rem;
+}
+@supports (anchor-name: --fo-presence-open) {
+  [data-color-scheme]
+    .fo-presence-menu-layer:is(.fo-full-bar-only, .fo-compact-bar-only) {
+    position-anchor: --fo-presence-open;
+    inset-inline-end: anchor(end);
+  }
+}

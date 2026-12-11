@@ -7,6 +7,7 @@ import type { ScreenState } from "../../../fixtures/product-states";
 import { pullRequest } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
+import type { BarPresence } from "./presence-person";
 import { StageUnpublishedPullRequest } from "./pull-request-stage";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta, SlotPullRequest } from "./slots";
@@ -36,6 +37,7 @@ export function PullRequestPage({
   screen,
   stage,
   account,
+  presence,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -47,6 +49,8 @@ export function PullRequestPage({
   stage?: ReactNode;
   /** Who the bar calls the reader, when it is not Cal. */
   account?: AccountLabel;
+  /** The people who have the project open, which a ready viewer's bar shows. */
+  presence?: BarPresence;
 }) {
   const title = pull.number + " " + pull.title;
   // A pull request's publication is also somebody's, so its author leads.
@@ -66,6 +70,7 @@ export function PullRequestPage({
         {...shared}
         published
         view="changes"
+        {...(presence === undefined ? {} : { presence })}
         publishedSubject={{
           label: title,
           meta: status,

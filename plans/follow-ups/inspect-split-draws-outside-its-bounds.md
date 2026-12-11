@@ -72,7 +72,7 @@
   - The catalogue's width, which the layout page names as the split's model,
     keeps its bound at each width (`useNavigationBounds` at
     `packages/viewer/src/shell/nav_resize.ts:92-113`, and
-    `setNavigationMaximum` at `packages/viewer/src/shell/store_actions.ts:185-193`).
+    `setNavigationMaximum` at `packages/viewer/src/shell/store_actions.ts:189-197`).
 - **Problem:** The drawn split can leave the bounds in four cases, found by a
   read of the code and the CSS, not run in a browser:
   - A kept share at one window height and a shorter split later. A share at

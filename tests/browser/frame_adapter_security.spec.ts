@@ -56,6 +56,7 @@ test("frame probe ignores wrong-origin/source/nonce, unknown fields and oversize
         [JSON.stringify({ ...request, extra: true }), host, window.parent],
         [JSON.stringify({ ...request, version: 5 }), host, window.parent],
         [JSON.stringify({ ...request, version: 3 }), host, window.parent],
+        [JSON.stringify({ ...request, version: 4 }), host, window.parent],
         [
           JSON.stringify({
             ...request,
@@ -176,6 +177,7 @@ test("host rejects forged frame events and accepts only its active subscribed se
         [JSON.stringify(event), origin, window],
         [JSON.stringify({ ...event, nonce: "f".repeat(32) }), origin, source],
         [JSON.stringify({ ...event, extra: true }), origin, source],
+        [JSON.stringify({ ...event, version: 4 }), origin, source],
         [JSON.stringify({ ...event, version: 5 }), origin, source],
         [" ".repeat(262145), origin, source],
       ] as const)

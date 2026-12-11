@@ -32,7 +32,7 @@
   (`ACTION_LAYERS`),
   `docs/design/specs/canvas/parts/component_props.tsx:53-63`
   (`ACTION_SAVED`), `docs/design/design-canvas-compact.css:123-139`,
-  `:141-178`, and `:206-239`, and
+  `:141-178`, and `:213-246`, and
   `docs/design/design-canvas-components.css:175-180` and `:266-280`, the
   picker rules,
   `docs/design/specs/canvas/parts/inspect_layers.tsx:33-52`
@@ -74,7 +74,7 @@
     opens no destination (`docs/protocol/mokly-design-links.md:51-52` and
     `:82-83`). On a phone artboard, a CSS rule for each picker option shows
     the frame whose `data-cv-frame` matches the picked option:
-    `design-canvas-compact.css:130-139` for a screen's frames, `:218-239` for
+    `design-canvas-compact.css:130-139` for a screen's frames, `:225-246` for
     the frames of the Action and the Toolbar, and
     `design-canvas-components.css:175-180` and `:266-280` for the frames of
     Compact and of the Menu.

@@ -1,9 +1,9 @@
 # An active pick or highlight measures twice
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 2.
-- **Location:** `packages/frame/src/probe/runtime.ts:83`, `packages/frame/src/probe/runtime.ts:260`, `packages/viewer/src/viewer/host_bridge_events.ts:125-129`, `packages/viewer/src/shell/workspace_inspection_runtime.ts:207-208` (`receiveWorkspaceFrameEvent`)
+- **Location:** `packages/frame/src/probe/runtime.ts:85`, `packages/frame/src/probe/runtime.ts:249`, `packages/viewer/src/viewer/host_bridge_events.ts:126-130`, `packages/viewer/src/shell/workspace_inspection_runtime.ts:207-208` (`receiveWorkspaceFrameEvent`)
 - **Reason:** A removes the error event that the frame sends on its own today, and B changes the wire protocol rule that a `list` measures again.
 
 - **Terms:**
@@ -12,9 +12,9 @@
   - **List:** one `list` request, which measures the boxes of every component instance in a page.
   - **Pick:** the mode where a click selects an instance. The Browse "Highlight components" switch (`docs/protocol/mokly-component-explorer.md:125`) puts the probe in pick mode (`presentWorkspaceInspection` at `packages/viewer/src/shell/workspace_inspection_runtime.ts:176-180`). Cal chose on 2026-12-03 that in the Browse tab every highlight only draws and the frames stay in mode `off` (`docs/protocol/mokly-component-explorer.md:173-177`), so the switch picks only in Inspect and Changes. The shell builds that rule: `ShellHighlightModes` in `packages/viewer/src/shell/frame_highlight_modes.ts` gives the frames of a highlight mode `off` while the Browse tab shows, so the tick measures only in Inspect and Changes.
 - **Background:**
-  - While an instance pick or highlight is active, the tick measures the page after each geometry event to find errors, also while the pointer is still (`runtime.ts:83`). `fail` reports measurement errors and applies the element pick exception for box limits (`runtime.ts:52-62`).
-  - Two viewer paths act on that event. The host bridge ends a host pick with the reason "error" (`host_bridge_events.ts:125-129`). The shell turns the Browse switch off in `receiveWorkspaceFrameEvent` (`packages/viewer/src/shell/workspace_inspection_runtime.ts:207-208`), on a frame `error` or `pick-end` event while the switch is on.
-  - The viewer then sends `list` for each frame that a layer needs (`packages/viewer/src/shell/frame_geometry.ts:116-128`), and `list` measures again (`runtime.ts:260`).
+  - While an instance pick or highlight is active, the tick measures the page after each geometry event to find errors, also while the pointer is still (`runtime.ts:85`). `fail` reports measurement errors and applies the element pick exception for box limits (`runtime.ts:53-63`).
+  - Two viewer paths act on that event. The host bridge ends a host pick with the reason "error" (`host_bridge_events.ts:126-130`). The shell turns the Browse switch off in `receiveWorkspaceFrameEvent` (`packages/viewer/src/shell/workspace_inspection_runtime.ts:207-208`), on a frame `error` or `pick-end` event while the switch is on.
+  - The viewer then sends `list` for each frame that a layer needs (`packages/viewer/src/shell/frame_geometry.ts:116-128`), and `list` measures again (`runtime.ts:249`).
 - **Problem:** Each geometry change runs two full measurements. On 2026-12-01, one desktop list of the published Conductive marketing page, with 895 instances, took 171 to 227 ms in headless Chrome.
 - **Impact if no action:** Scrolling with Highlight components on in Inspect or Changes costs twice the measurement time on large pages.
 - **Root question:** How does an active pick find measurement errors without measuring twice for each change?
@@ -26,15 +26,17 @@
 - **Previous examples:** The pull request of `calummoore/page-unresponsive-3p0k` stopped hover from measuring the page on every animation frame.
 - **Related:**
   - `plans/follow-ups/first-click-large-page-long-task.md`: the same cost. One full measurement of a large page held a long task of 145–320 ms at the first canvas click. B here, which lets a later list reuse a kept result, can lower it.
-  - `plans/follow-ups/probe-error-withholds-geometry.md`: the active measurement at `runtime.ts:83` is in the `try` block whose `catch` that item changes.
+  - `plans/follow-ups/probe-error-withholds-geometry.md`: the active measurement at `runtime.ts:85` is in the `try` block whose `catch` that item changes.
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: both change how frame errors reach the host.
   - [viewer-label-click-shares-boxes.md](./viewer-label-click-shares-boxes.md): the same code. Its options edit `host_bridge_events.ts` and `inspection_layer.tsx`, the files of the failed-list path that A adds here.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): the same cost of one list. The two full measurements of each geometry change double the list cost that it cuts.
-  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same rule of the runtime. Its option B drops the measurement of a click without `click` in the subscription (`runtime.ts:152`), and A here drops the measurement of the tick (`runtime.ts:83`).
-  - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same code, the frame `error` path at `packages/viewer/src/viewer/host_bridge_events.ts:125-129`. A here adds a path that ends a pick inside the viewer's work, and the owner of pick events of that item covers it.
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same rule of the runtime. Its option B drops the measurement of a click without `click` in the subscription (`runtime.ts:133`), and A here drops the measurement of the tick (`runtime.ts:85`).
+  - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same code, the frame `error` path at `packages/viewer/src/viewer/host_bridge_events.ts:126-130`. A here adds a path that ends a pick inside the viewer's work, and the owner of pick events of that item covers it.
   - [element-highlight-clears-at-measurement-error.md](./element-highlight-clears-at-measurement-error.md): the same rule of the instance highlight. A here changes the error path of `packages/viewer/src/viewer/inspection_layer.tsx:130-153`, which that item asks the element highlight to copy. Do the two in order.
   - [element-highlight-measures-twice.md](./element-highlight-measures-twice.md): the same class for element highlights. An element highlight lists its boundaries once to check its targets and once more in its layer. Neither answer depends on the other.
   - [frame-mode-clears-lack-one-owner.md](./frame-mode-clears-lack-one-owner.md): the same `ShellHighlightModes`. Its option B makes one owner of the frame modes, which sets when the tick measures. Neither answer depends on the other.
   - [workspace-presentation-copies-usage-guard.md](./workspace-presentation-copies-usage-guard.md): the same function. `presentWorkspaceInspection` puts the probe in pick mode, and that item replaces its own test of a usable frame with the guard of a session's usage. Neither answer depends on the other.
+  - `plans/follow-ups/remote-outlines-repeat-page-measurements.md`: the same cost. Each remote selection outline of an instance without one element root sends its own `list` after each geometry event. Its option B shares one list for each frame.
+  - `plans/follow-ups/wheel-pan-keeps-stale-hover.md`: the same probe tick. Its option B sends a null hover from the tick whose measurement of an active pick A here removes. Both change the probe's size under the same budget rule, so the change that lands second measures the probe again.
 - **Recommendation:** A. It keeps the wire rule and moves error handling to the one list that the viewer already makes, if the viewer ends the pick and turns the switch off on a failed list.
 - **Action:** ask the user, because A deletes functionality on `main` that hosts see, which needs the user's approval: the frame stops sending its own `error` event after a geometry change while the pointer is still.

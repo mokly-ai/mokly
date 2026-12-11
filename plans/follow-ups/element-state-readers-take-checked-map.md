@@ -32,7 +32,7 @@
     - `shell/use_selection_frames.ts:65`, which passes the raw state to
       `canvasFrameStates`, which reads `elements.map.count` at
       `shell/canvas_selection_frames.ts:85-86`.
-  - `packages/viewer/src/shell/frame_registry.tsx:157-164`, `changed`, and
+  - `packages/viewer/src/shell/frame_registry.tsx:165-172`, `changed`, and
     `packages/viewer/src/shell/frame_session_usage.ts:31-99`, `adoptUsage`.
   - `packages/viewer/src/shell/frame_element_controller.ts:138-143`,
     `preparePick`, and its caller

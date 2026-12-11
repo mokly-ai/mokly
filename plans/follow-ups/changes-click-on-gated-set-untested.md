@@ -8,7 +8,7 @@
   - `packages/viewer/src/shell/workspace.tsx:76-103`: the `mode` ref, its
     getter, the set gate, and the shown tab. The canvas mode of that tab
     comes from `useWorkspaceSelection` at
-    `packages/viewer/src/shell/workspace_selection_view.tsx:102`, and line 158
+    `packages/viewer/src/shell/workspace_selection_view.tsx:105`, and line 158
     of `workspace.tsx` writes it to the ref.
   - `packages/viewer/src/shell/workspace_picks.ts:28-37`: `useWorkspacePicks`
     takes `mode` and returns the canvas's frames.
@@ -20,7 +20,7 @@
   - `packages/viewer/src/shell/canvas_active_frame.ts:79-81`, the canvas's
     one Escape listener, through `useCanvasEscape` of
     `packages/viewer/src/shell/canvas_escape.ts`. It asks `escape`, which
-    `packages/viewer/src/shell/workspace_selection_view.tsx:161` gives as
+    `packages/viewer/src/shell/workspace_selection_view.tsx:173` gives as
     `onEscape`.
   - `packages/viewer/src/shell/canvas_modes.ts`: `clickSelects`,
     `canvasClears`, and `workspaceCanvasMode`, the rules of each tab.
@@ -86,7 +86,7 @@
   - `packages/viewer/src/shell/workspace.tsx` computes the shown tab after the
     set gate. At line 158 it writes to a ref, `mode`, the canvas mode of the
     shown tab, which `useWorkspaceSelection` computes at
-    `workspace_selection_view.tsx:102`. A removed entry gets the mode of Changes in every tab
+    `workspace_selection_view.tsx:105`. A removed entry gets the mode of Changes in every tab
     (`workspaceCanvasMode`). The getter reads that ref. A comment at lines
     77-78 says why.
   - The Serve comparison fixture in `tests/helpers/comparison_catalogue.ts`

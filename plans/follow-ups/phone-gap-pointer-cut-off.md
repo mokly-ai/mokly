@@ -1,0 +1,48 @@
+# A gap pointer is cut off on a phone
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`: a new problem that the finding check of finding 703 found, and that the mockups fix round measured.
+- **Location:**
+  - `docs/design/specs/canvas/presence/cursors.tsx` lines 22 to 40, Maya Chen's two pointers and their comment, and line 125, the description of Between frames.
+  - `docs/design/specs/canvas/presence/many.tsx` lines 70 to 74, Sam's gap pointer, and its comment at lines 18 to 34.
+  - `docs/design/design-canvas-presence.css` lines 15 to 31, the place of a pointer and the tag on the left.
+- **Reason:** The drawings are right in their opening states, and the cut-off shows only after a reader of a phone artboard picks Desktop · Light.
+- **Category:** Mockup.
+
+- **Terms:**
+  - **Gap pointer:** another reader's pointer beside a frame, not over it. Its place is a point of the frame's edge plus an offset in screen pixels.
+  - **Phone artboard:** the 390-pixel-wide mobile render of a design page. Its stage shows one frame, which the Frame picker of its entry bar chooses.
+  - **Work area:** `.cv-work`, the part of a Canvas drawing that holds the stage. It clips what passes its edge.
+- **Background:**
+  - The design catalogue under `docs/design/specs/canvas/presence` draws the marks of live presence as static pages. Between frames is the variant of the Cursors page that shows Maya Chen's pointer in the gap between Desktop · Light and Mobile · Light.
+  - The drawings place a pointer as the viewer does. They hold the point inside its frame, scale it by the frame's scale, and then add the offset in screen pixels (`design-canvas-presence.css` lines 15 to 27). So a gap pointer keeps its distance from its frame at every zoom.
+  - Maya's gap pointer names Desktop · Light, at the point (1280, 300) with the offset (22, 0) (`cursors.tsx` lines 35 to 39). Sam's gap pointer in Many people names the same frame at (1280, 330) with the offset (22, 0) (`many.tsx` lines 70 to 74).
+  - The desktop frames of a screen stand 44 pixels left of its mobile frames at every zoom (`docs/design/design-canvas.css` lines 191 to 199).
+  - On a phone, the stage shows one frame, centred (`docs/design/design-canvas-compact.css` lines 90 to 98). Mobile frames draw at 72% and desktop frames at 27% (lines 180 to 186). The opening frame is the reader's own Mobile frame in the artboard's scheme, so neither gap pointer shows in an opening phone state.
+  - The viewer puts a tag on the left of the arrow near the right edge of the stage (`docs/protocol/mokly-viewer-presence.md` lines 126 and 127). A static drawing cannot measure that. So the drawing part takes a `flip` prop, which moves the tag to the left of the arrow (`design-canvas-presence.css` lines 29 to 31).
+  - Before the drawings kept the offset in screen pixels, the arrow showed about 6 pixels past the frame's edge in this phone state. The tag was cut off.
+- **Problem:** On the phone artboard of Between frames with Desktop · Light picked, the frame stands from about x=22 to x=368. Maya's pointer has its point at x=390, the right edge of the work area, and its tag spans x=405 to 486. So the arrow and the tag are both cut off, and the pointer does not show. Sam's pointer in Many people has the same anchor and offset, so a picked Desktop · Light cuts it off in the same way.
+- **Screenshot:** The phone artboard of Between frames with Desktop · Light picked shows the frame and no pointer.
+- **Impact if no action:** A reader who picks Desktop · Light on a phone sees no gap pointer in the drawing whose subject is the gap pointer. The opening states stay correct.
+- **Root question:** What does a phone drawing show when a picked frame puts a gap pointer at the edge of the artboard?
+- **Options:**
+  - **A.** Change nothing. The opening states are right, and the measured place of the pointer follows the viewer's rule. Effort: Small.
+  - **B.** Anchor Maya's gap pointer to Mobile · Light, the nearer frame, with a negative offset. Her pointer then stands at a point of its left edge, moved 21 screen pixels to the left. Effort: Small.
+    - 21 pixels, not 22, make Mobile · Light the nearer frame, as the viewer's rule for a pointer beside a frame requires (`mokly-viewer-presence.md` lines 40 to 44). On the wide artboards she then stands 23 pixels right of Desktop · Light, 1 pixel from her place today.
+    - The light phone artboard then shows her gap pointer beside its one frame at 72% in its opening state. By the centring rule, her point stands about 34 pixels from the left edge of the work area. No picked frame puts her point at the edge of the artboard. The dark phone artboard still shows no pointer, because her marks name light frames.
+    - Change her pointer data and its comment (`cursors.tsx` lines 22 to 40) and the Between frames description (line 125) from Desktop · Light to Mobile · Light.
+    - Open the light phone artboard with Mobile · Light selected. Check that Maya's pointer is 21 pixels left of the frame's left edge and inside the work area.
+    - Sam keeps his pointer on Desktop · Light, so Many people keeps the cut-off when a reader picks Desktop · Light on a phone.
+    - No protocol page names the anchor frame. The Canvas presence inventory row at `docs/protocol/mokly-shell-canvas-inventory-presence.md` line 14 and its Presence rules at lines 24 to 41 stay true.
+  - **C.** B, and anchor Sam's gap pointer in Many people to Mobile · Light in the same way. Change his data at `many.tsx` lines 70 to 74 and the comment at lines 18 to 34. Cost: the drawn story of Many people changes too, in a page whose phone artboard is about the readers in the catalogue sheet. Effort: Small.
+- **Left out:**
+  - Put the tag on the left on a phone, as `flip` does near the canvas's right edge. It fails the goal, because the arrow's tip still stands at the edge of the work area, so the arrow stays cut off. A rule for the phone alone would also copy the package's flip in CSS, while the package part takes `flip` as a prop.
+  - Hide gap pointers on a phone. It fails the goal, because the viewer draws a gap pointer beside the one compact frame. `frameGaps` in `packages/viewer/src/shell/remote_cursor_places.ts` lines 49 to 73 sets no limit where no frame faces it.
+  - Compute a different point for each zoom. It fails the goal, because the Frame picker changes the scale in CSS, and a static sample runs no script.
+  - Scale the offset in the viewer, so that the drawings fit. It breaks the rule in force at `mokly-viewer-presence.md` lines 48 to 53.
+- **Wider fix:** None. A static drawing cannot measure the stage, so no shared part can place a pointer by the edge of the stage.
+- **Previous examples:** None found.
+- **Related:** `plans/follow-ups/design-rows-anchor-readers-by-css.md`: the same drawing files, at other lines. That item changes how the drawings place the readers of a row, through the readers of `many.tsx` lines 43 to 46 and of `cursors.tsx` line 83. The fixes do not conflict.
+- **Recommendation:** B. Between frames is the state whose subject is the gap pointer. B gives it a pointer that shows on the light phone artboard in its opening state, and no picked frame then hides it. C also changes Many people. Its phone artboard opens the catalogue sheet over the lower 64% of the canvas, so its phone story is the readers, not the pointers.
+- **Action:** fix after merge, apply B, because the defect costs little: it shows only after a reader picks Desktop · Light on a phone artboard.

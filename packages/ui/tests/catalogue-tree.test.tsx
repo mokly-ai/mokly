@@ -200,3 +200,42 @@ test("each entry kind has its own glyph", () => {
   );
   assert.equal(new Set(kinds.map(([, svg]) => svg)).size, 5);
 });
+
+test("a row draws its first two readers and the count of the rest before its changed mark", () => {
+  const { container } = render(
+    <CatalogueTree
+      {...tree({
+        sections: [
+          specs([
+            leaf(
+              link("welcome", {
+                changed: true,
+                readers: [
+                  { color: 1, id: "maya", name: "Maya Chen" },
+                  { color: 2, id: "sam", name: "Sam" },
+                  { color: 4, id: "tomas", name: "Tomás Ruiz" },
+                ],
+              }),
+            ),
+            leaf(link("details")),
+          ]),
+        ],
+      })}
+    />,
+  );
+  const row = container.querySelector('[data-entry-id="welcome"]');
+  assert.ok(row);
+  assert.equal(row.hasAttribute("data-nav-readers"), true);
+  // The readers are the row's last element, so the mark that its ::after
+  // draws follows them.
+  const readers = row.lastElementChild;
+  assert.equal(readers?.getAttribute("aria-hidden"), "true");
+  assert.deepEqual(
+    [...(readers?.children ?? [])].map((part) => part.textContent),
+    ["MC", "S", "+1"],
+  );
+  const other = container.querySelector('[data-entry-id="details"]');
+  assert.ok(other);
+  assert.equal(other.hasAttribute("data-nav-readers"), false);
+  assert.equal(other.querySelectorAll(".mbk-row-readers").length, 0);
+});

@@ -1,0 +1,57 @@
+# A selection burst exceeds the frame request limit
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 7 and its finding check.
+- **Location:**
+  - `packages/frame/src/adapters/message_transport.ts` lines 114 and 115, where the 17th pending request fails with `limit`.
+  - `packages/viewer/src/shell/remote_selections.tsx` lines 62 to 89 and 114 to 125, one measurement reader for each selected instance.
+  - `packages/viewer/src/shell/frame_box_reader.ts` lines 97 to 102, where each reader measures again after each geometry event, and lines 171 to 207, `measure`. `measureTarget` in `packages/viewer/src/shell/instance_box_model.ts` lines 51 to 77 asks for the box model at line 65, with the `list` fallback at line 75.
+  - `packages/frame/src/adapters/post_message_adapter.ts` lines 134 to 140, 162 to 168 and 175, the adapter's own requests on the same transport.
+  - `docs/protocol/mokly-frame-probe-wire.md` line 49, "At most 16 requests are pending."
+  - `tests/post_message_adapter.test.ts` line 185, the test of the immediate rejection.
+- **Reason:** The likelihood is Rare and the fix is not harder later.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Remote outline:** the outline that Inspect draws around an instance or a frame that another reader selected, under `docs/protocol/mokly-viewer-presence.md` lines 140 to 156.
+  - **Pending request:** a request of the host to a cross-origin frame that has no reply yet. The frame wire allows at most 16.
+  - **Box model:** the border box of one instance with one element root, from a `measure` request. Clipping and occlusion do not cut it.
+  - **`list`:** the request that measures the boxes of every instance of a page.
+- **Background:**
+  - Inspect draws an outline for each distinct instance that another reader selects (`remote_selections.tsx` lines 106 to 125). Each outline has its own reader, an `InstanceBoxModelReader` through `useSelectionBoxModel`, at line 84. The reader measures when it starts and again after each geometry event of its frame (`packages/viewer/src/shell/frame_box_reader.ts` lines 97 to 102).
+  - A reader asks for the box model of its instance (`instance_box_model.ts` line 65). When the instance has no single element root, the probe gives no box model (`packages/frame/src/probe/inspection.ts` lines 111 to 130), and the reader sends a full `list` (line 75). Both requests take a pending slot.
+  - The post-message transport rejects a request at once with `limit` while 16 are pending (`message_transport.ts` line 115). Its test asserts that rejection (`tests/post_message_adapter.test.ts` line 185). The wire doc caps the pending requests at line 49, but no protocol doc requires the rejection.
+  - The same transport carries the reader's own selection measurement and the adapter's subscription requests (`post_message_adapter.ts` lines 134 to 140, 162 to 168 and 175).
+  - The remote outline stands 3 pixels outside the box that the reader's own selection outlines, so that neither hides the other (`mokly-viewer-presence.md` lines 141 to 143 and 155 to 156). The canvas draws each selection (line 140).
+- **Problem:**
+  - A presence update can add more than 16 selected instances on a ready frame in one render. The later measurements fail at once. Their readers publish no box, and they wait for a geometry change to measure again.
+  - When the remote readers hold all 16 slots as the reader's own measurement starts, that measurement fails too, and the reader's own outline hides (`packages/viewer/src/shell/selection_overlay.tsx` line 86). A `canvasScroll` update that fails with `limit` is dropped silently (`packages/viewer/src/shell/frame_mount_hook.ts` lines 220 and 261).
+- **Screenshot:** None, because nobody ran the case: it needs 17 distinct remote selections on one cross-origin frame that stays still.
+- **Impact if no action:** A reader can miss valid selections for as long as the preview stays still, and pending inspection requests can make the cutoff happen with fewer selections.
+- **Root question:** How does the viewer keep the measurements that it sends to one frame within the frame's bound of 16 pending requests, so that no caller loses a request?
+- **Options:**
+  - **A.** Limit the concurrent measurements of the remote outlines of each frame, and start queued work as replies arrive. The reader's own measurements still run separately. Effort: Small.
+  - **B.** Share one measurement queue for the local and the remote selections of each mounted frame. Reuse an in-flight measurement of the same instance, and discard queued work when its document or its usage changes. Since the merge of 2026-12-09, a later load ends the frame's session through the merged load watch (`watchSameOriginRemount` in `packages/frame/src/adapters/frame_mount.ts` lines 13 to 34, which calls `endSession` in `packages/viewer/src/shell/frame_mount_hook.ts`), so the discard rule can build on that session end. Effort: Medium.
+  - **C.** Add a batched box request to the frame protocol. It sends fewer messages for a new group of selections. It needs a wire change and a fallback for earlier probes. Effort: Large.
+  - **D.** Queue the requests over the bound in `messageTransport`, and post each one when an earlier request settles. The queue lives in the transport of each mount, which `dispose` already clears (`post_message_adapter.ts` line 94), so D needs no session end. Effort: Small.
+    - Give each request its ID and start its 5-second timer when it is posted. The probe ignores an ID at or below the last ID that it saw (`packages/frame/src/probe/index.ts` line 84), and a timeout disposes the session.
+    - Reject the queued requests on dispose. State the queue in the wire contract.
+    - Keep `limit` for a full queue of 240 waiting requests, so that one transport holds at most 256 requests: 16 on the wire and 240 waiting. The fixed length bounds the memory of a caller that loops. Each other tab of the project selects at most one instance, so a frame gets at most one remote outline for each other open tab, far fewer than 240 in a team.
+    - Every caller of the frame then shares the bound and loses no request, and the viewer code does not change.
+    - Cost: it replaces the tested immediate `limit` rejection of a 17th request in the published `@mokly/frame`, so it needs the user's approval. A request can wait behind a long queue, as it already waits behind the requests on the wire.
+  - **E.** Wrap the mounted frame of each session in one call scheduler, where the frame mount hook stores it (`frame_mount_hook.ts` line 210). Give the scheduler a budget below 16 that leaves room for the adapter's own requests. Every viewer feature then shares the bound, and `@mokly/frame` does not change. Cost: it must count `updateUsage` as two requests, it cannot order the adapter's subscription requests, and it adds a layer to every frame call. Effort: Medium.
+- **Left out:**
+  - Raise the limit of pending requests. It fails the goal, because a larger burst still loses requests, and it changes an existing protocol limit.
+  - Draw every remote outline from one boundary list for each frame, with no box model. It breaks the requirement that the outline stands outside the box of the reader's own selection, because clipping and occlusion cut the boundary boxes but not the box model (`docs/protocol/mokly-frame-box-model.md` lines 12 to 14).
+  - Retry a measurement that fails with `limit` on a later animation frame. It fails the goal, because it keeps the transport full and keeps taking the slots that the other requests need.
+  - Draw at most a fixed number of remote outlines on a frame, or send fewer selections from the app. It breaks the rule that the canvas draws each selection.
+- **Wider fix:** D. Only the transport sees every request against the bound, the adapter's subscription requests included, so D also holds when the next burst comes from another feature.
+- **Previous examples:** `plans/follow-ups/probe-highlight-double-measurement.md` records another case where independent features send overlapping frame measurements, with no owner that sees them all.
+- **Related:**
+  - `plans/follow-ups/use-case-steps-share-cursor-identity.md`: the same code. That item decides which selections reach a frame at `remote_selections.tsx` lines 40 to 43, and this item decides how the frame measures them. The fixes do not conflict.
+  - `plans/follow-ups/remote-outlines-repeat-page-measurements.md`: the same code and the same fan-out of one reader for each remote outline. That item asks how the remote outlines of one frame share one page measurement. Its options send fewer `list` requests, but they bound no `measure` request, so they do not answer this item. Neither item waits for the other.
+  - The element inspection work, merged into `main` as #808 on 2026-12-09: the same code. It rewrote `packages/frame/src/adapters/message_transport.ts`, where option D queues the requests, and it took frame wire version 6, which the live presence `canvas-pointer` event joins. Cal decided on 2026-12-08 that it merges into `main` first, so the references here name the merged transport. Its `elements.inspect` of `packages/viewer/src/shell/frame_element_controller.ts` wraps each measurement of the readers but queues none, so the burst stays.
+  - `plans/follow-ups/element-selections-reach-readers-as-frames.md`: the same remote selections. Its option C draws a remote element outline from one element measurement for each remote element selection, which adds to the pending frame requests that this item counts. Neither answer depends on the other.
+- **Recommendation:** D. It keeps the bound where the transport counts it, so every caller, the reader's own selection included, waits for a slot instead of failing. If the user declines D, apply A, because A bounds the only burst source in the current code and does not wait for the reload item.
+- **Action:** decide after merge, because the recommended D replaces the tested immediate `limit` rejection of the published `@mokly/frame` transport, which is functionality on `origin/main`.

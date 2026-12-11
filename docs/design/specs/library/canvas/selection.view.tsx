@@ -2,7 +2,9 @@ import type { CSSProperties } from "react";
 
 import { mockLink } from "@mokly/mokly";
 
+import { CanvasSelection } from "../../../../../packages/ui/src/canvas-selection/canvas-selection.js";
 import type { DesignDestination } from "../../parts/destinations.js";
+import { personColorIndex } from "../schemas.js";
 
 import { CanvasGlyph } from "./glyphs.js";
 import type { SelectionProps } from "./selection.js";
@@ -72,18 +74,36 @@ function HoverView({
  * label names it, so it draws no name tag and no redline. The selection fills
  * the box that its caller places, and its marks keep their size at every
  * zoom; the redline's length follows the frame's scale.
+ *
+ * With a person, it is another person's selection, which the shipped
+ * selection of other readers draws: an outline in their colour 3px outside
+ * the element, clear of the reader's own selection of the same element, and
+ * their name in a tag of their colour over the top-right corner, with no
+ * handles, size or redline. Its tag is one of the frame's fixed-size tags.
  */
 export function SelectionView({
   border = 0,
+  color = "blue",
   destination,
   height,
   hover = false,
   kind = "instance",
   name,
   padding,
+  person,
   width,
 }: SelectionProps) {
   if (hover) return <HoverView kind={kind} name={name} to={destination} />;
+  if (person !== undefined)
+    return (
+      <CanvasSelection
+        kind={kind}
+        name={name}
+        people={[
+          { color: personColorIndex(color), kind: "person", name: person },
+        ]}
+      />
+    );
   const frame = kind === "frame";
   const redline:
     | (CSSProperties & Record<`--cv-sel-${"border" | "pad"}`, number>)

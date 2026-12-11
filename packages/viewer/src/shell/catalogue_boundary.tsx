@@ -5,7 +5,7 @@
  * so a host keeps its own error handling for its callbacks and its content.
  */
 
-import { Component, useMemo } from "react";
+import { Component, useMemo, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 
 import type {
@@ -133,6 +133,15 @@ function hostEvents(events: ViewerEvents, errors: HostErrors): ViewerEvents {
     guarded.onScreenNavigate = hostCall(events.onScreenNavigate, errors);
   if (events.onSelectionChange)
     guarded.onSelectionChange = hostCall(events.onSelectionChange, errors);
+  if (events.onStagePointer)
+    guarded.onStagePointer = hostCall(events.onStagePointer, errors);
+  if (events.onStageViewChange)
+    guarded.onStageViewChange = hostCall(events.onStageViewChange, errors);
+  if (events.onStageSelectionChange)
+    guarded.onStageSelectionChange = hostCall(
+      events.onStageSelectionChange,
+      errors,
+    );
   return guarded;
 }
 
@@ -188,10 +197,9 @@ function hostMarkers(
  * The host's props for the shell below the catcher. Each host callback, ref,
  * slot, and marker records the value that it throws in `errors`.
  */
-export function useHostProps(
-  props: MoklyViewerProps,
-  errors: HostErrors,
-): MoklyViewerProps {
+export function useHostProps(props: MoklyViewerProps, errors: HostErrors) {
+  const callbacks = useRef<ViewerEvents>({});
+  callbacks.current = hostEvents(props, errors);
   const ref = useMemo(() => hostRef(props.ref, errors), [props.ref, errors]);
   const slots = useMemo(
     () => props.slots && hostSlots(props.slots, errors),
@@ -201,11 +209,5 @@ export function useHostProps(
     () => props.markers && hostMarkers(props.markers, errors),
     [props.markers, errors],
   );
-  return {
-    ...props,
-    ...hostEvents(props, errors),
-    ...(ref === undefined ? {} : { ref }),
-    ...(slots ? { slots } : {}),
-    ...(markers ? { markers } : {}),
-  };
+  return { callbacks, ref, slots, markers };
 }

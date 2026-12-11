@@ -61,8 +61,8 @@
     `packages/ui/tests/inspect-element.test.tsx:158`.
   - `tests/browser/shell_styles_page.ts`, `renderWithShellStyles`, the harness
     of the bare-page browser tests.
-  - `packages/ui/README.md:233-235`, the sentence of `MetadataPath`, and
-    `:829-831`, the file entry of `wrap-parts.ts`.
+  - `packages/ui/README.md:238-240`, the sentence of `MetadataPath`, and
+    `:893-895`, the file entry of `wrap-parts.ts`.
 - **Reason:** The wider fix changes `MetadataPath`, which is outside the diff
   of the branch that found it and outside the scope of its task.
 
@@ -169,7 +169,7 @@
       parts with it, and `.mbk-inspect-source-part` goes. Update the three
       files that name that class. `SourceLine` stays in
       `selection-parts.tsx`, so the entry of `InspectSelection` at
-      `packages/ui/README.md:770-774`, which names the source line of
+      `packages/ui/README.md:817-821`, which names the source line of
       `selection-parts.tsx`, stays true and does not change. Keep the checks of
       `tests/browser/inspect_source_wrap.spec.ts`: each folder and file name
       stays whole, a name with a hyphen does not break at the hyphen, and a
@@ -189,7 +189,7 @@
       `tests/helpers/evidence_card_markup.ts:38`,
       `packages/ui/tests/evidence-card-fixture.tsx:19`, and
       `tests/browser/comparison_evidence_wrap.spec.ts:33`.
-    - Update the sentence of `MetadataPath` at `packages/ui/README.md:233-235`.
+    - Update the sentence of `MetadataPath` at `packages/ui/README.md:238-240`.
       Add the entry of the new component to the file entries of the evidence
       at lines 819-834.
     - Import the new component sheet in each sheet that loads the parts:
@@ -278,6 +278,10 @@
     `WrappingPath` render the shared parts component. The branch that lands
     second keeps the Path row on the package parts. Neither item waits for
     the other.
+  - `plans/follow-ups/bounded-host-text-part.md`: the same class. Its option
+    B gives `@mokly/ui` one bounded text part for a name or a place beside a
+    fixed control. The component of C here can use that part, or stand beside
+    it. They do not conflict.
   - `plans/follow-ups/canvas-component-heads-details-rows.md`: the same
     mockup code. Its recommended option C draws the Details rows of the
     design heads with one package component, which replaces `WrappingPath`

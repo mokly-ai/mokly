@@ -9,7 +9,7 @@
   which measures every range of every component key of the page),
   `:56-68` (`refresh` and `cached`), and `:76-109` (`__hit`, which a click
   calls and which calls `cached` at line 81);
-  `packages/frame/src/probe/runtime.ts:261-274` (`__highlight`, which ends the
+  `packages/frame/src/probe/runtime.ts:250-263` (`__highlight`, which ends the
   kept measurement and measures again); `packages/frame/src/probe/geometry.ts:65-90`
   (`covers`, with the `elementsFromPoint` call at line 77) and `:120-153`
   (`geometry`, the measure of one range); `packages/frame/src/probe/clipping.ts:152-173`

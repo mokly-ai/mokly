@@ -181,7 +181,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Embeddable Mokly Viewer](./mokly-viewer.md)
 - [Embeddable Viewer API](./mokly-viewer-api.md)
 - [Frame Box Model](./mokly-frame-box-model.md)
-- [Frame Canvas Input](./mokly-frame-canvas-input.md)
+- [Frame Canvas Input](./mokly-frame-canvas-input.md) and its [pointer and focus reports](./mokly-frame-canvas-pointer-focus.md)
 - [Frame Content Box](./mokly-frame-content-box.md)
 - [Frame Elements](./mokly-frame-elements.md)
 - [Frame Inspect State](./mokly-frame-inspect-state.md)

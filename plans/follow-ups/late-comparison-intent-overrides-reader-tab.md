@@ -11,7 +11,7 @@
   effect that selects Changes once the eligibility is known, and lines 16-26
   of that file, which wait for the route's details.
   `packages/viewer/src/shell/right_panel.tsx:113` and
-  `packages/viewer/src/shell/store_actions.ts:173-177`, which carry a
+  `packages/viewer/src/shell/store_actions.ts:177-181`, which carry a
   reader's tab pick to the store.
   `packages/viewer/src/shell/workspace_usage.tsx:36-37`, which adds the
   intent to a usage link. `docs/protocol/mokly-component-inspector-design.md:41-59`,

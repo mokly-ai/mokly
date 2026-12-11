@@ -26,7 +26,7 @@
   - `playwright.config.ts:11`, the one Chromium project of the browser specs.
   - `docs/protocol/mokly-design-links.md:55-56`, "Design documents carry no
     consumer scripts".
-  - `docs/design/design-library/README.md:56-61`, which records the limit
+  - `docs/design/design-library/README.md:57-62`, which records the limit
     since 2026-12-05.
 - **Reason:** The work waits until after the merge, because the limit comes
   from rules that predate Milestone 30 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-30-mockups-of-answer-144), and
@@ -203,7 +203,7 @@
     region under B here shows the first section last. The branch that comes
     second keeps the order that the other one sets. Neither answer depends
     on the other.
-- **Recommendation:** B. `docs/design/design-library/README.md:56-61`
+- **Recommendation:** B. `docs/design/design-library/README.md:57-62`
   already records the limit as a fact of the mockups. No protocol page states
   the browsers that design documents support, and this item adds no such
   requirement. B shows a last section that fits its region in every browser.

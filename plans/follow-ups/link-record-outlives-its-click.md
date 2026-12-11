@@ -11,7 +11,7 @@
     listener of `useCanvasClicks`: the record `click` at lines 48-50, the
     restore at a `navigation` event at lines 52-57, the reset at each `click`
     event at line 59, and the new record at line 74.
-  - `packages/frame/src/probe/runtime.ts:146-174`, `activate`, which sends the
+  - `packages/frame/src/probe/runtime.ts:127-155`, `activate`, which sends the
     `click` event only under the condition at lines 169-170, and the
     `navigation` event at line 172. Line 273 sets `active` while the frame's
     highlight mode is not `off`.
@@ -52,7 +52,7 @@
     click follows its link. The section "Clicks By Tab" of
     `docs/protocol/mokly-viewer-selection-canvas.md` states these rules.
   - For a click that follows a link, the probe sends a `click` event and then
-    a `navigation` event, in one call (`runtime.ts:169-172`).
+    a `navigation` event, in one call (`runtime.ts:150-153`).
   - `useCanvasClicks` drops the record at each `click` event, and sets a new
     one when that click selects. At a `navigation` event of the record's
     session, it restores the record's selection and drops the record. So a
@@ -146,7 +146,7 @@
     take a probe change, one probe change can serve both. Neither item waits
     for the other.
   - The same cause, without an open item: before the runtime check passes,
-    a click outside every component sends no event (`runtime.ts:169-170`).
+    a click outside every component sends no event (`runtime.ts:150-151`).
     For that click, Cal chose option A of
     [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md)
     on 2026-12-04: Inspect shows that element details are loading. He did

@@ -11,7 +11,7 @@ import type { IconName } from "../components/icons";
 
 import { useCompactBar } from "./bar-width";
 import type { PublicationState } from "./resolution";
-import { publicationTones } from "./resolution";
+import { compactName, publicationTones } from "./resolution";
 
 /** The kind of reference a pill names, which its leading glyph shows. */
 export type ReferenceKind = "branch" | "pullRequest";
@@ -193,17 +193,6 @@ export function PillChevron() {
       <Icon name="switcher" size={glyphSize} />
     </span>
   );
-}
-
-/**
- * The compact bar's name for a reference: a pull request's number, or the
- * last segment of a branch.
- */
-function compactName(label: string): string {
-  const slash = label.lastIndexOf("/");
-  const space = label.indexOf(" ");
-  if (label.startsWith("#") && space > 0) return label.slice(0, space);
-  return slash >= 0 ? label.slice(slash + 1) : label;
 }
 
 /**

@@ -114,6 +114,13 @@
   text-decoration: none;
   cursor: pointer;
 }
+/* A drawn row that leads nowhere, because no drawing shows what it opens,
+   is a plain element, which the application never draws. It keeps the row's
+   look, and the mark of the row that a popover opens on, but not the pointer
+   of a control. */
+[data-color-scheme] span.fo-canvas-menu-row {
+  cursor: default;
+}
 [data-color-scheme] .fo-canvas-menu-text {
   flex: 1;
   min-width: 0;
@@ -123,9 +130,11 @@
 }
 /* The keyboard's row, which a pointer moves too: the package's ring and soft
    fill, with the label in the accent ink. A drawing marks the row that a
-   popover opens on. */
+   popover opens on, while no row of its menu holds real focus. */
+[data-color-scheme] .fo-canvas-menu-row:focus:not(:disabled),
 [data-color-scheme]
-  .fo-canvas-menu-row:is(:focus, .fo-canvas-menu-row-marked):not(:disabled) {
+  .fo-canvas-menu-list:not(:has(:focus))
+  .fo-canvas-menu-row-marked:not(:disabled) {
   background: var(--mk-color-accent-soft);
   box-shadow: inset 0 0 0 1.5px var(--mk-color-accent-solid);
   color: var(--mk-color-accent);

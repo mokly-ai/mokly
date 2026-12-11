@@ -1,0 +1,229 @@
+import { useMemo } from "react";
+import type { ReactNode } from "react";
+
+import type {
+  PresenceLocation,
+  Project,
+  PullRequest,
+  Session,
+} from "../../api/types";
+import { useCompact } from "../../layout/viewport";
+import { publicationPath } from "../../navigation/paths";
+import type { Person } from "../../presence/people";
+import { placeLabel, readerLocation } from "../../presence/place";
+import type { ProjectPresence, ReaderPlace } from "../../presence/store";
+import {
+  usePresenceBar,
+  usePresencePage,
+  useProjectPresence,
+} from "../../presence/use-presence";
+import type { BarPlacement } from "../../viewer/bar";
+import type { ViewerEntry } from "../../viewer/entry";
+import type { HostedCatalogue, ViewerSelection } from "../../viewer/host";
+import type { PeopleMenu } from "../../viewer/menus";
+import { ViewerPanel } from "../../viewer/panel";
+import type { PresenceSlotInput } from "../../viewer/presence-control";
+import { usePresenceMenu } from "../../viewer/presence-controls";
+import { PresenceMenuBody, menuPeople } from "../../viewer/presence-menu";
+import type { BarPerson, OpenMenu } from "../../viewer/presence-menu";
+import { viewerHref } from "../../viewer/selection";
+import type { PanelId } from "../../viewer/selection";
+
+import type { ViewerAddressState } from "./address-state";
+
+/** What the viewer screen gives its presence. */
+export interface ViewerPresenceInput {
+  session: Session;
+  project: Project;
+  member: boolean;
+  entry: ViewerEntry;
+  /** The pull request that the route's address names, once it is read. */
+  pullRequest?: PullRequest;
+  address: ViewerAddressState;
+  catalogue?: HostedCatalogue;
+  placement: BarPlacement;
+  /** The menu of the people from the bar's one open menu. */
+  menu: PeopleMenu;
+  /** Whether a menu of the bar is open, one of the people's or another. */
+  menuOpen: boolean;
+  /** Write a selection and an overlay to this page's address. */
+  go: (
+    next: { selection: ViewerSelection; panel?: PanelId },
+    push: boolean,
+  ) => void;
+  /** Open another page of the application. */
+  open: (href: string) => void;
+}
+
+/** Each entry's title, by its path, from the catalogue that the stage shows. */
+function catalogueTitles(catalogue?: HostedCatalogue): Map<string, string> {
+  if (!catalogue) return new Map();
+  const { screens, pages, documents, useCases, components } = catalogue.index;
+  return new Map(
+    [...screens, ...pages, ...documents, ...useCases, ...components].map(
+      ({ path, title }) => [path, title],
+    ),
+  );
+}
+
+/**
+ * Where the reader's page is: undefined while it resolves, the publication
+ * and the selection on it, or no place while it shows no publication. The bar
+ * names the pull request that the publication came from, else the one that
+ * the address names.
+ */
+function useReaderPlace(input: ViewerPresenceInput): ReaderPlace | undefined {
+  const { entry, pullRequest } = input;
+  const { screen, viewport, scheme } = input.address.state.selection;
+  return useMemo(() => {
+    if (entry.kind === "loading" || entry.kind === "redirect") return undefined;
+    if (entry.kind !== "publication")
+      return { publication: undefined, location: null };
+    const { publication } = entry;
+    return {
+      publication: publication.id,
+      location: readerLocation({
+        publication: publication.id,
+        branch: publication.branch,
+        pullRequest: (publication.pullRequest ?? pullRequest)?.number ?? null,
+        selection: { screen, viewport, scheme },
+      }),
+    };
+  }, [entry, pullRequest, screen, viewport, scheme]);
+}
+
+/**
+ * Open a person's place: on this publication, its screen, viewport and
+ * scheme, as the viewer's own navigation writes them; on another, that
+ * publication's address with them. The reader's own view, search and tags
+ * stay on the same publication.
+ */
+function placeOpener(input: ViewerPresenceInput, publication?: string) {
+  return (location: PresenceLocation) => {
+    const { state, defaults, panel } = input.address;
+    const same = location.publication === publication;
+    const selection: ViewerSelection = {
+      view: same ? state.selection.view : "all",
+      screen: location.screenPath ?? undefined,
+      viewport: location.viewport,
+      scheme: location.colorScheme,
+      search: same ? state.selection.search : "",
+      tags: same ? state.selection.tags : [],
+    };
+    if (same) return input.go({ selection, panel }, false);
+    const { workspaceSlug, slug } = input.project;
+    const path = publicationPath(workspaceSlug, slug, location.publication);
+    input.open(viewerHref(path, { selection }, defaults));
+  };
+}
+
+function barPerson(
+  person: Person,
+  reader: PresenceLocation | null,
+  titles: ReadonlyMap<string, string>,
+): BarPerson {
+  const { id, name, color, location } = person;
+  return location
+    ? { id, name, color, place: placeLabel(location, reader, titles) }
+    : { id, name, color };
+}
+
+/**
+ * The viewer screen's presence: the project's presence for a member, the
+ * reader's place that it sends, the people that the bar draws with the menu
+ * that is open, and that menu as the panel's bottom sheet on a touch
+ * viewport. A menu shows the current people of its control. It closes when
+ * its control goes, while the channel reconnects, when an overlay opens and
+ * when the bar changes composition. The bar shows whom the reader follows
+ * for as long as Follow lasts, also while that person's tabs are away.
+ */
+export function useViewerPresence(input: ViewerPresenceInput): {
+  store: ProjectPresence | undefined;
+  slot: PresenceSlotInput | undefined;
+  sheet: ReactNode;
+} {
+  const { session, project, member, catalogue, placement } = input;
+  const store = useProjectPresence(project.id, session.user.id, member);
+  const place = useReaderPlace(input);
+  const publication = place?.publication;
+  usePresencePage(store, place, placeOpener(input, publication));
+  const bar = usePresenceBar(store);
+  const titles = useMemo(() => catalogueTitles(catalogue), [catalogue]);
+  const reader = place?.location ?? null;
+  const people = useMemo(
+    () => bar.people.map((person) => barPerson(person, reader, titles)),
+    [bar.people, reader, titles],
+  );
+  const following = bar.following;
+  const overlaid = input.address.settingsRequested || input.address.panel;
+  const shown = usePresenceMenu(
+    people,
+    {
+      compact: placement.compact,
+      following: following !== undefined,
+      closed: bar.reconnecting || Boolean(overlaid),
+    },
+    input.menu,
+  );
+  const touch = useCompact();
+  if (!store) return { store, slot: undefined, sheet: undefined };
+  const close = () => input.menu.choose(undefined);
+  const slot: PresenceSlotInput = {
+    people,
+    reconnecting: bar.reconnecting,
+    following,
+    menu: shown,
+    menuOpen: input.menuOpen,
+    onMenu: input.menu.choose,
+    onGoTo: (id) => {
+      close();
+      store.goTo(id);
+    },
+    onFollow: (id) => {
+      close();
+      store.startFollowing(id);
+    },
+    onStop: () => store.stopFollowing(),
+  };
+  const sheet = shown && touch && (
+    <PresenceSheet slot={slot} menu={shown} onClose={close} />
+  );
+  return { store, slot, sheet: sheet || undefined };
+}
+
+/**
+ * A menu of the people on a touch viewport: the registered panel's bottom
+ * sheet, titled with the person and their place or with People here, whose
+ * rows are 44px touch targets.
+ */
+function PresenceSheet({
+  slot,
+  menu,
+  onClose,
+}: {
+  slot: PresenceSlotInput;
+  menu: OpenMenu;
+  onClose: () => void;
+}) {
+  const [person] =
+    menu.target.kind === "person" ? menuPeople(menu.target, slot.people) : [];
+  return (
+    <ViewerPanel
+      id="presence"
+      title={person ? person.name : "People here"}
+      subtitle={person?.place}
+      onClose={onClose}
+    >
+      <PresenceMenuBody
+        target={menu.target}
+        people={slot.people}
+        actions={{
+          onPerson: (person) => slot.onMenu({ control: menu.control, person }),
+          onGoTo: slot.onGoTo,
+          onFollow: slot.onFollow,
+        }}
+        sheet
+      />
+    </ViewerPanel>
+  );
+}

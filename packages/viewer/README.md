@@ -174,6 +174,28 @@ catalogue.
 Read [Deployment and security](./docs/deployment/README.md) before you ship this
 configuration.
 
+### Read and set the stage
+
+Use `onStagePointer` to read the pointer's position relative to a frame. Use
+`onStageSelectionChange` to read the selected frame or instance. Use
+`onStageViewChange` to read the canvas zoom and centre. Its `reader` flag
+identifies changes from reader input. Call `setStageView` on the viewer ref
+to apply a view from the host. Pass `{ exactFrame: true }` to restore a view
+only when its frame is visible. A reader move takes priority until its report.
+The viewer clears its active reports when it unmounts.
+[Viewer presence](../../docs/protocol/mokly-viewer-presence.md)
+
+### Show other readers
+
+Pass the other readers of the same catalogue as `remoteCursors`,
+`remoteSelections` and `readers`. Each names a `ViewerPerson`: an `id` across
+the person's tabs, a name, a kind, and `color`, the index from 0 to 7 of one of
+the palette's eight people colours. The canvas draws each pointer at its point
+of the frame that it names, in the reader's own scroll of that frame. Inspect
+draws each selection outside the reader's own, and the catalogue draws each
+reader on the row of their entry. The viewer sends nothing; the host carries
+presence.
+
 ### Authenticate viewer reads
 
 Embedded viewer reads omit credentials by default. Pass `transport` to choose

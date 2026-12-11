@@ -4,11 +4,11 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope, found while `plans/follow-ups/more-sheet-tab-leaves-dialog.md` was written from the finding check of review finding 20.
 - **Location:**
-  - `MenuFocus` with its comment at `packages/app/src/viewer/menu-list.tsx:44-51`.
-  - `MenuBody` with its comment at `menu-list.tsx:72-132`, its one current row at `:96`, and the rows' `tabIndex` and focus at `:163-169`.
-  - One `menu` for each list: `MenuList` at `menu-list.tsx:190-205`.
-  - More's two menus: `MoreRows` at `packages/app/src/screens/viewer/more-menu.tsx:82-103`, and the account rows with the Theme choice at `packages/app/src/viewer/account-menu.tsx:120-136`.
-  - More's two bodies: the popover's at `more-menu.tsx:148-157` and the sheet's at `:177-182`, which start on `firstRow` at `:105-108`.
+  - `MenuFocus` with its comment at `packages/app/src/viewer/menu-list.tsx:60-67`.
+  - `MenuBody` with its comment at `menu-list.tsx:94-177`, its one current row at `:126`, and the rows' `tabIndex` and focus at `:208-214`.
+  - One `menu` for each list: `MenuList` at `menu-list.tsx:258-273`.
+  - More's two menus: `MoreRows` at `packages/app/src/screens/viewer/more-menu.tsx:82-103`, and the account rows with the Theme choice at `packages/app/src/viewer/account-menu.tsx:118-134`.
+  - More's two bodies: the popover's at `more-menu.tsx:147-155` and the sheet's at `:176-181`, which start on `firstRow` at `:105-108`.
   - The rule: `docs/protocol/cloud/shared-controls.md:72-79`.
   - The tests: the Tab step of the account popover at `packages/app/src/_tests_/viewer/account-menu.spec.ts:84-88`, and the More sheet at `packages/app/src/_tests_/viewer/account-menu-mobile.spec.ts`.
 - **Reason:** The rule, the comments and `MenuBody` are on `origin/main` since commit `6d4f4f6cf` of PR #488, and the switcher keys change that found the problem did not touch them.
@@ -22,23 +22,23 @@
   - **Firna:** `@firna/ui`, the shared control library, whose source is the repository `futex-ai/ui`.
 - **Background:**
   - `shared-controls.md:72-79` gives the account menu and More one `menu` for each group of rows. Its keyboard rule says: "ArrowDown and ArrowUp move through the items in order and wrap, Home and End reach the first and the last, Enter and Space activate the item, and Tab moves between the Theme choice and the menus." The rule is on `origin/main`, so it is a requirement in force.
-  - The `MenuBody` comment at `menu-list.tsx:74-75` says: "Each menu is one tab stop: the row that last had focus, at first `first`."
-  - The `MenuFocus` comment at `menu-list.tsx:44-47` says that every menu of one popover or sheet shares one roving focus, and that Tab reaches the last focused row, else the first. This comment matches the code.
-  - The code keeps one current row in `MenuFocus` for the whole body (`menu-list.tsx:96`). A row holds `tabIndex` 0 only while it is that current row, and a row that takes the focus becomes it (`:166-167`). So the rows of all menus of one body hold one Tab stop together.
+  - The `MenuBody` comment at `menu-list.tsx:96-97` says: "Each menu is one tab stop: the row that last had focus, at first `first`."
+  - The `MenuFocus` comment at `menu-list.tsx:60-63` says that every menu of one popover or sheet shares one roving focus, and that Tab reaches the last focused row, else the first. This comment matches the code.
+  - The code keeps one current row in `MenuFocus` for the whole body (`menu-list.tsx:126`). A row holds `tabIndex` 0 only while it is that current row, and a row that takes the focus becomes it (`:211-212`). So the rows of all menus of one body hold one Tab stop together.
   - The Theme choice takes one Tab stop, because only its checked option holds `tabIndex` 0 (`node_modules/@firna/ui/dist/segmented/SegmentedControl.js:47-49`).
   - The account menu that the full bar's avatar opens holds one `menu`, so its one row stop and the Theme choice meet the rule. `account-menu.spec.ts:84-88` checks that Tab moves between them there.
-  - More opens as a popover in a wider window and as a bottom sheet in a window narrower than 768px (`packages/app/src/viewer/menus.ts:34`). Both bodies hold the same rows.
-  - More's own rows are the project, History and Share. More's body holds two menus, with the Theme choice between them: More's own menu, then the Theme choice, then the account menu (`more-menu.tsx:82-103` and `account-menu.tsx:120-136`). It starts on More's first own row (`more-menu.tsx:105-108`).
-  - So while the row stop is in More's own menu, Tab from the Theme choice skips every account row. While it is in the account menu, Shift+Tab from the Theme choice skips every row of More's own menu. The arrows still move through every row of both menus (`menu-list.tsx:109-124`).
+  - More opens as a popover in a wider window and as a bottom sheet in a window narrower than 768px (`packages/app/src/viewer/menus.ts:71`). Both bodies hold the same rows.
+  - More's own rows are the project, History and Share. More's body holds two menus, with the Theme choice between them: More's own menu, then the Theme choice, then the account menu (`more-menu.tsx:82-103` and `account-menu.tsx:118-134`). It starts on More's first own row (`more-menu.tsx:105-108`).
+  - So while the row stop is in More's own menu, Tab from the Theme choice skips every account row. While it is in the account menu, Shift+Tab from the Theme choice skips every row of More's own menu. The arrows still move through every row of both menus (`menu-list.tsx:146-161`).
   - No spec presses Tab in More. `account-menu-mobile.spec.ts` checks the sheet's heading, landmark, width, rows, Theme choice and 44px rows, the inert viewer, the unchanged address and history length, and Close.
   - History: commit `6d4f4f6cf` of PR #488, of 2026-11-24, added the rule, both comments and `MenuBody`, and `menu-list.tsx` has not changed since. Its message records the keyboard model under "Design calls, 2026-11-23". No later change or decision asks for one Tab stop across More's menus.
   - This is read from the code. Nobody has pressed Tab in More.
-- **Problem:** In More, the two menus hold one Tab stop together, so Tab never reaches the account menu while that stop is in More's own menu. This breaks the rule at `shared-controls.md:76-79`, which moves Tab between the Theme choice and the menus, and the `MenuBody` comment at `menu-list.tsx:74-75`, which gives each menu a Tab stop.
+- **Problem:** In More, the two menus hold one Tab stop together, so Tab never reaches the account menu while that stop is in More's own menu. This breaks the rule at `shared-controls.md:76-79`, which moves Tab between the Theme choice and the menus, and the `MenuBody` comment at `menu-list.tsx:96-97`, which gives each menu a Tab stop.
 - **Screenshot:** None, because nobody has run it.
 - **Impact if no action:** A keyboard reader who uses Tab in More cannot reach Settings, Docs, Changelog or Sign out until it uses the arrows. The `MenuBody` comment and the rule keep promising a Tab stop that does not exist.
 - **Root question:** Which elements of More does Tab reach: one stop for all of its rows, or one stop for each of its menus?
 - **Options:**
-  - **A.** Give each menu its own Tab stop. `MenuFocus` keeps a current row for each menu, not one for the whole body, and its comment at `menu-list.tsx:44-47` says so. A row becomes the current row of its own menu when it takes the focus, and the arrows still move through every row of the body. Tab then moves from More's row to the Theme choice and on to the account row, as the rule and the `MenuBody` comment say. Add a browser step in the More popover, and one in the sheet, that tabs from the Theme choice to the account menu. Its cost: More gets one more Tab stop, and the shared focus model of every menu body changes, while the account popover keeps its one row stop. Effort: Small.
+  - **A.** Give each menu its own Tab stop. `MenuFocus` keeps a current row for each menu, not one for the whole body, and its comment at `menu-list.tsx:60-63` says so. A row becomes the current row of its own menu when it takes the focus, and the arrows still move through every row of the body. Tab then moves from More's row to the Theme choice and on to the account row, as the rule and the `MenuBody` comment say. Add a browser step in the More popover, and one in the sheet, that tabs from the Theme choice to the account menu. Its cost: More gets one more Tab stop, and the shared focus model of every menu body changes, while the account popover keeps its one row stop. Effort: Small.
   - **B.** Keep one Tab stop for all rows of a body, and change the `MenuBody` comment and the sentence of `shared-controls.md:76-79` to say so: Tab moves between the Theme choice and the rows, and the arrows reach every menu. The account menu then has no Tab stop of its own in More, and the change of a requirement in force needs the owner. Effort: Small.
   - **C.** Make More's own rows and the account rows one `menu` with two groups, so that one Tab stop serves one menu, and move the Theme choice before or after it. It changes the order that More shows and its drawings, and the rule at `shared-controls.md:72-73` that gives each group of rows its own `menu`. Effort: Medium.
 - **Left out:** Changing nothing: the code keeps breaking the rule in force and the `MenuBody` comment.

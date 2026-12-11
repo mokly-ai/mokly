@@ -124,7 +124,7 @@
       of two answers.
       - A new index version. An earlier viewer then rejects the catalogue
         with its version error before it reads a file. Mokly Cloud reads
-        catalogue v11, under `docs/protocol/mokly-format-versions.md:93`.
+        catalogue v11, under `docs/protocol/mokly-format-versions.md:94`.
         Its receiver answers HTTP 426 to a version that it does not
         support, under line 90 of that page. So its gate changes too.
       - The layout rule of `docs/protocol/mokly-format-versions.md`
@@ -134,6 +134,7 @@
         rejected a new number, because the viewer then rejects stored
         publications, and Mokly Cloud refuses or cannot show uploads from
         released CLIs.
+  - On 2026-12-05, before the merge, the presence branch's probe had 13,263 bytes under the 13,312-byte cap of that day.
 - **Problem:** When a host that replaces files in place replaces them while a
   Current stage frame loads, the frame can show the page of the new
   deployment. The shell keeps the index and the details of the old
@@ -173,7 +174,7 @@
     - The postMessage adapter needs a new wire version. The wire rejects
       unknown keys, under `docs/protocol/mokly-frame-probe-wire.md:59-60`,
       and the probe sends `ready` with no fields, at
-      `packages/frame/src/probe/index.ts:74`. To keep cross-origin inspection
+      `packages/frame/src/probe/index.ts:78`. To keep cross-origin inspection
       for pages from earlier releases, the adapter needs to support their
       wire versions. The [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes)
       give the example of version 6 supporting versions 5 and 4.
@@ -257,6 +258,12 @@
     `static-stage-frame-deployment-mix.md` and
     `static-tabs-mix-held-details.md`, so a branch asks the user before it
     applies either fix.
+  - [frame-probe-answers-previous-wire-version.md](./frame-probe-answers-previous-wire-version.md):
+    option B here needs a new wire version and probe bytes. Option C there,
+    which the user chose on 2026-12-02, keeps the previous wire version in the
+    probe and adds probe bytes too. The change that lands second measures the
+    probe again under the
+    [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints).
   - [frame-probe-trusts-any-framing-origin.md](./frame-probe-trusts-any-framing-origin.md):
     the same probe map. Its option C adds a host field to the map, at
     `crates/mokly-static/src/frame_probe.rs:14-20`, and changes the key count

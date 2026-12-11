@@ -1,0 +1,78 @@
+# The relay drops departures during backoff
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 501.
+- **Location:**
+  - `crates/mkc-live-pg/src/sender.rs` lines 64 to 126 (`run_sender`):
+    - the reconnect wait at lines 91 to 95
+    - a batch that cannot encode at lines 97 to 104
+    - a failed send at lines 114 to 123
+    - the final publication at lines 77 to 89
+  - `sender.rs` lines 137 to 160 (`send_tick`), which add the kept gap marks to each transaction and keep them after a failed send.
+  - `crates/mkc-live-pg/src/pending_gaps.rs` lines 13 to 30 (`PendingGaps`).
+  - `crates/mkc-live-pg/src/payload.rs` lines 142 to 154 (`encode_gaps`).
+  - `crates/mkc-live-pg/src/publications.rs` lines 38 to 77 (`PendingPublications::publish`) and lines 94 to 120 (`recv`).
+  - `docs/protocol/cloud/live-presence.md` lines 138 to 143, the departure rule and the shutdown rule.
+  - `crates/mkc-live-pg/README.md` lines 28 to 35.
+- **Reason:** The likelihood is Rare, because the loss needs a relay outage or a failed relay transaction while a reader closes a socket.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Relay:** the Postgres channel through which the API replicas exchange presence and client events, in `crates/mkc-live-pg`. A replica is one running API server. The relay's sender sends each publication in one transaction.
+  - **Departure:** the relay update that tells the other replicas that a connection closed. A relay message carries it in its `left` field.
+  - **Heartbeat:** a relay message that lists the connections of a replica with their kept state. A heartbeat entry adds a connection or replaces its state, and never removes one.
+  - **Gap mark:** a mark that the relay adds to its next transaction for each project whose updates it dropped. Each other replica then sends `resync` to its sockets of that project and asks for a heartbeat.
+  - **Reconnect wait:** the time after a failed send in which the sender opens no new connection. It starts at 500 milliseconds and doubles up to 15 seconds.
+- **Background:**
+  - `docs/protocol/cloud/live-presence.md` lines 138 to 140: a connection that closes leaves at once. Its replica sends `leave` to its own sockets and relays the departure. A full send queue keeps the departure until the sender can send it.
+  - Lines 131 to 137 of the same page: each replica sends a heartbeat every 10 seconds. Lines 144 and 145: a remote connection without a heartbeat entry for 30 seconds leaves. So only a departure or this expiry removes a connection.
+  - The hub publishes each batch of departures at once, outside the 50 ms tick (`crates/mkc-live/src/hub.rs` lines 151 to 157). `LiveRelay::publish` returns without waiting for Postgres (`crates/mkc-live-interface/src/relay.rs` lines 104 to 109).
+  - The relay hands each publication to its sender through a queue that holds one waiting publication (`crates/mkc-live-pg/src/relay.rs` line 21). When the queue is full, `PendingPublications::publish` keeps the departures in its pending list and drops the other parts with gap marks (`publications.rs` lines 59 to 75). While kept departures wait, it treats each later publication in the same way (lines 48 to 58).
+  - `recv` gives the sender the older queued publication first, then the kept departures, then the final publication (`publications.rs` lines 94 to 120). So a kept departure goes through the same send path as any other publication.
+  - After a failed send, the sender sets a reconnect wait (`sender.rs` lines 114 to 123). In the wait, it drops each publication that it takes and records only the gap marks of its projects (lines 91 to 95). It does the same for a batch that it cannot encode (lines 97 to 104). It connects again only when a publication arrives after the wait ends.
+  - `PendingGaps` keeps each gap mark until a transaction commits. `send_tick` adds the kept marks to each transaction, the final one included, and keeps them after a failed send (`sender.rs` lines 137 to 160). `encode_gaps` writes each mark as a relay message with no updates (`payload.rs` lines 142 to 154). `docs/protocol/cloud/live-channel.md` lines 175 to 179 require each drop path to record its gap mark.
+  - `live-presence.md` lines 118 to 127 let a relay message carry `left` beside its gap mark. The receiving replica applies the gap mark first and the leaves after it (`crates/mkc-live/src/state.rs` lines 169 to 185).
+  - On graceful shutdown, the final publication sends the final departures with the kept gap marks (`sender.rs` lines 77 to 89). It returns at once when its batch holds no update (lines 80 to 82), also while the gap store holds marks. The API waits at most five seconds for it (`RELAY_SHUTDOWN_LIMIT` at `crates/mkc-api/src/live/handler.rs` line 33, `RelayDrain::wait` at lines 91 to 103).
+  - After an earlier review found that a full queue lost departures, the live presence work made a full queue keep them. It also added the final publication. The test `a_full_queue_preserves_a_departure_after_its_queued_heartbeat` (`crates/mkc-live-pg/tests/postgres/departures.rs` line 19) sends with a working connection. The test `disconnected_sender_drains_ticks_and_backs_off_connection_attempts` (`crates/mkc-live-pg/src/_tests_/relay_tests.rs` line 30) publishes only client events. No test sends a departure while the sender fails.
+- **Problem:** In its reconnect wait, in a failed transaction and in a batch that cannot encode, the sender drops the departures and keeps only the gap marks. A gap mark makes the other replicas resync, but a resync removes no connection, because a heartbeat only adds or replaces entries (`crates/mkc-live/src/project.rs` lines 110 to 141). When the replica has no other live socket, no later publication comes, so the sender does not even send the gap mark.
+- **Screenshot:** None, because nobody ran the case: it needs two replicas and a Postgres outage while a reader closes a tab.
+- **Impact if no action:** Readers on the other replicas keep seeing the person who left, with their place, until the 30-second heartbeat expiry. They can choose Go to or Follow for a person who is gone.
+- **Root question:** How can the relay remove a departed reader on the other replicas as soon as Postgres can send the update again? It covers each loss point: a kept departure, a departure in the reconnect wait, and a departure in a failed or unencodable batch.
+- **Options:**
+  - **A.** Save the departures of skipped or failed batches in the sender. Retry them at the reconnect deadline, also when no later batch arrives, and include them in the final publication. This adds a second place that holds pending departures. Effort: Medium.
+  - **B.** Keep each departure in the relay's pending list until Postgres confirms its commit. Keep earlier updates ahead of it, and let pending departures start a retry and take part in shutdown. Test a kept departure with a failed send, a controlled reconnect, and no later publication. Effort: Medium.
+    - As written, B keeps each departure until its commit in the list that gates admission (`publications.rs` lines 48 to 58). In normal use, B then refuses each tick that arrives while a departure commits.
+    - Each refused tick adds a gap mark (lines 71 to 75). The other replicas then resync that project and clear its remote cursors (`live-presence.md` lines 157 to 160).
+    - In an outage, B refuses every tick after a departure, and the hub logs one warning for each refused tick (`crates/mkc-live/src/hub.rs` lines 188 to 193). Today the sender drops those ticks with no hub warning.
+    - Two details remove these costs. A departure that the sender holds does not gate admission. A departure returns to the store at every end other than a commit, and goes out in the next transaction. A guard that only a commit consumes can do this.
+  - **C.** Keep the departures as now, and also exchange complete connection lists after a reconnect. Mark a list as complete, an empty list included, so that a receiver can remove each connection that the list does not hold. This changes the replica protocol and its documentation. Effort: Large.
+  - **D.** Keep each dropped departure with the gap mark of its project. Effort: Medium.
+    - Each place that drops a batch already records the gap marks of its projects in `PendingGaps` (`sender.rs` lines 92, 100 and 115). One helper replaces those calls and also records the `left` IDs of the batch, before `encode_batch` takes the batch.
+    - `encode_gaps` writes the IDs as `left` in the gap message of their project, and splits them at the payload limit.
+    - The protocol already lets a relay message carry leaves beside its gap mark, and the hub applies them. So the wire format and the hub do not change.
+    - `send_tick` already keeps these records after a failed send and adds them to every transaction, the final one included.
+    - Add a wake at the reconnect deadline while the store holds departures, because the sender now connects again only when a publication arrives.
+    - Let the final publication send when only the store holds work. Today it returns at once for an empty final batch. The final send must stay immediate and ignore the reconnect wait, because the API waits at most five seconds for it. The test `a_stalled_relay_only_holds_shutdown_until_five_seconds_from_start` (`crates/mkc-api/src/live/_tests_/handler_tests.rs` line 20) covers that deadline.
+    - Keep the full-queue store of `publications.rs` for its order, and leave its admission gate as it is.
+    - A departure older than the 30-second expiry plus a margin can leave the store, because every receiver has expired its connection by then.
+    - A departure needs no order behind a later publication, because such a publication cannot list its connection. `State::remove` takes the connection out of the pending introductions (`state.rs` lines 48 to 62). `finish_tick` drops the presence events of a closed socket (lines 120 to 126). A heartbeat lists only open connections. So a departure that the sender already took can go out in any later transaction.
+    - Name the other drop paths in the departure rule at `live-presence.md` lines 138 to 140, which names only a full queue. The rule "A connection that closes leaves at once" already settles that the relay sends each departure as soon as it can. So this edit states a detail of that rule and changes no requirement. The README lines 28 to 35 describe the mechanism, so they change with the code.
+    - Test with a connector that fails and then reaches Postgres, with a held clock as in `crates/mkc-live-pg/tests/postgres/clock.rs`. Close a socket while the sender waits, publish nothing else, and expect the `leave` on the other replica after the deadline.
+    - Cost: departures wait in two stores, the full-queue list and the gap store.
+- **Left out:**
+  - A larger queue. It fails the goal, because the sender drops a departure in its reconnect wait whatever the size of the queue.
+  - A gap mark alone. It fails the goal, because a heartbeat only adds or updates entries, so a resync does not remove the departed connection. D is not a gap mark alone, because the mark carries the departures.
+  - Send a departure at once in the reconnect wait, as the final publication does. A connect in an outage fails again, so this still needs the store of B or D, and that store already sends at the deadline.
+  - Keep the departures in the hub. `LiveRelay::publish` returns before any transport work, so the hub cannot see a commit, and B or D give the same result inside the relay.
+  - Give the connections of a replica a shorter expiry at the receivers after its gap mark, with no wire change. The departed reader still stays for at least one 10-second heartbeat, and a lost sync answer would then remove readers who are still present.
+  - Store the departures in a Postgres table. Its write fails in the same outage, so it still needs the store of B or D, and it adds a migration.
+- **Wider fix:** B, built with its two details. Only B removes a departure from its store at a commit and nowhere else, so it needs no help from the drop paths. D relies on each drop path recording its gap mark, which `docs/protocol/cloud/live-channel.md` lines 175 to 179 already require.
+- **Previous examples:** Commit `54f6bb057` made a full queue keep its departures, after a review found that a full queue lost them. `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md` records another loss of pending work at a worker boundary.
+- **Related:**
+  - [presence-sync-bursts-drop-replies.md](./presence-sync-bursts-drop-replies.md): the same pending list and sender, and options that interact. While kept departures wait, `publish` refuses each later publication and drops its sync answers (`publications.rs` lines 48 to 75). B here, as written, keeps each departure in that list until its commit. So it drops more sync answers, the loss that that item is about. Its fallback E drains the queue into one transaction, in `PendingPublications::recv` and `run_sender`, which D here also changes. Its wider fix G keeps every presence part in the hub until the relay accepts it. This item covers the part after the relay accepts it. The change that lands second keeps one send order: a kept departure goes after the older queued publications.
+  - [refused-relay-ticks-flood-the-hub-log.md](./refused-relay-ticks-flood-the-hub-log.md): the same code. Its recommended B moves the warning for each refused publication from the hub into the relay. B here, as written, refuses each tick after a departure in an outage, so it adds hub warnings that that fix removes. D here leaves the admission gate and the hub's warning as they are.
+  - [client-event-bytes-have-no-single-owner.md](./client-event-bytes-have-no-single-owner.md): the same file. D here changes `encode_gaps` in `crates/mkc-live-pg/src/payload.rs`, and the fix there changes how `encode` in the same file writes each event. The fixes do not conflict.
+  - [live-relay-ignores-tls-and-libpq-url-settings.md](./live-relay-ignores-tls-and-libpq-url-settings.md): the same file. Its wider fix moves both relay workers, `sender.rs` included, to another driver. The change that lands second keeps the store of departures that D adds.
+- **Recommendation:** D. It reaches every drop path and the final publication through `PendingGaps`, the store of the gap marks. Each drop path already writes to that store, as the live channel requires, and `send_tick` already keeps its records until a commit. D changes neither the wire format nor the admission gate. B best protects the codebase, because it removes a departure only at a commit. But B needs both of its details to avoid refused ticks. It must split the pending list into departures that gate admission and departures that the sender holds. It must also add a guard that only a commit consumes. That is more change than D for a Rare defect, because D reuses a store that already works in this way.
+- **Action:** fix after merge, apply D, because the likelihood is Rare: the loss needs a relay outage or a failed relay transaction while a reader closes a socket.

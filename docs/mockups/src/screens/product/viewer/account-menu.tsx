@@ -5,7 +5,6 @@ import { View } from "react-native";
 import type { ViewStyle } from "react-native";
 
 import type { ColorScheme } from "@mokly/mokly";
-import { MockLink } from "@mokly/mokly";
 
 import { Segmented } from "../../../entries/design/segmented.mockup";
 import { sample } from "../../../fixtures/product";
@@ -14,6 +13,8 @@ import { Icon } from "../icons";
 
 import { ReaderAvatar } from "./account-trigger";
 import { ShareGlyph } from "./glyphs";
+import { Menu } from "./menu-rows";
+import type { DrawnRow } from "./menu-rows";
 
 /**
  * The open account menu and the open More menu. The live menus portal from
@@ -24,7 +25,8 @@ import { ShareGlyph } from "./glyphs";
  * menu's list itself: one menu per group of rows, each row a menu item.
  * Docs and Changelog are links to the site, as the application draws them;
  * every other row leads to the drawing of what it opens, so a press in the
- * catalogue goes where the row goes in the product.
+ * catalogue goes where the row goes in the product. `menu-rows.tsx` draws
+ * each menu's list and its rows.
  */
 
 /**
@@ -32,60 +34,6 @@ import { ShareGlyph } from "./glyphs";
  * menu's width.
  */
 const placement: ViewStyle = { top: 0, right: 0, width: 260 };
-
-/**
- * One menu row: its glyph, its label, and where it leads: the catalogue
- * entry its action opens, or the page of the public site that it links.
- */
-type DrawnRow = { id: string; label: string; glyph: ReactNode } & (
-  { to: string; href?: undefined } | { href: string; to?: undefined }
-);
-
-/**
- * One menu: its rows, each with its glyph in a column of one width, so every
- * label starts at one edge. A popover marks the keyboard's row, the first as
- * it opens, with the library's ring; the sheet has no keyboard and marks
- * none.
- */
-function Menu({
-  label,
-  rows,
-  marked,
-}: {
-  label: string;
-  rows: readonly DrawnRow[];
-  marked?: string;
-}) {
-  return (
-    <div className="fo-canvas-menu-list" role="menu" aria-label={label}>
-      {rows.map((row) => {
-        const className =
-          "fo-canvas-menu-row" +
-          (row.id === marked ? " fo-canvas-menu-row-marked" : "");
-        const parts = (
-          <>
-            <span className="fo-canvas-menu-glyph">{row.glyph}</span>
-            <span className="fo-canvas-menu-text">{row.label}</span>
-          </>
-        );
-        return row.href === undefined ? (
-          <MockLink
-            key={row.id}
-            className={className}
-            to={row.to}
-            role="menuitem"
-          >
-            {parts}
-          </MockLink>
-        ) : (
-          <a key={row.id} className={className} href={row.href} role="menuitem">
-            {parts}
-          </a>
-        );
-      })}
-    </div>
-  );
-}
 
 /** Who is signed in: the avatar, the name and the address. */
 function Identity() {
@@ -224,7 +172,13 @@ function MoreRows({ marked }: { marked: boolean }) {
 }
 
 /** A popover in the package's surface chrome, named by its trigger's menu. */
-function Popover({ label, children }: { label: string; children: ReactNode }) {
+export function Popover({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   const chrome = useDropdownSurfaceStyles();
   return (
     <View style={[chrome.surface, placement]}>

@@ -3,10 +3,12 @@
 This continues the
 [design component library inventory](./mokly-design-component-library.md). It
 lists the parts of the Canvas viewer in the design library. The
-[Canvas screens](./mokly-shell-canvas-inventory.md) compose them. The
-`@mokly/ui` package does not provide these parts, so each part implements its
-own markup and its own stylesheet. The Layers tree, a part of the Canvas
-viewer that renders the package tree, is in the
+[Canvas screens](./mokly-shell-canvas-inventory.md) compose them. Each part
+implements its own markup and its own stylesheet, apart from the cursor and
+the row readers, which render the `@mokly/ui` parts and import their
+stylesheets. The selection draws another person's selection in the same way,
+with the `@mokly/ui` selection of other readers. The Layers tree, a part of
+the Canvas viewer that renders the package tree, is in the
 [library inventory](./mokly-design-component-library.md#components-and-saved-examples). The
 [design components contract](./mokly-design-components.md) gives the rules
 that every library component follows.
@@ -21,8 +23,10 @@ under the same rules as the
 | ------------------------- | ------------------------------------------------------------------------------------ |
 | canvas / canvas-frame     | `desktop-light`, `mobile-dark`, `dimmed`, `component`, `document`, `swipe`, `before` |
 | canvas / zoom-pill        | `fitted`, `zoomed`, `fit`                                                            |
-| canvas / selection        | `action`, `toolbar`, `small`, `frame`                                                |
+| canvas / selection        | `action`, `toolbar`, `small`, `frame`, `remote`                                      |
 | canvas / pointer          | `mouse`, `touch`                                                                     |
+| canvas / cursor           | `person`, `flipped`, `agent`                                                         |
+| chrome / row-readers      | `one`, `two`, `overflow`                                                             |
 | canvas / swipe-divider    | `centred`, `moved`                                                                   |
 | panels / floating-panel   | `catalogue`, `panel`, `sheet`                                                        |
 | panels / panel-tabs       | `changed`, `unchanged`, `document`                                                   |
@@ -63,16 +67,21 @@ its switch are native controls that work in place.
    out, Zoom in and Fit destinations. Controls: zoom and presentation. The
    `fit` presentation is Fit alone, as the phone dock holds it.
 3. **Selection:** name, width and height, optional padding and border, the
-   selected kind `instance/frame/element`, an under-the-pointer flag, and an
-   optional destination. Controls: name, width, height, padding, border, kind
-   and the under-the-pointer flag. An instance or an element draws an outline
-   with eight handles, its name tag, its size tag, and the redline of its
-   padding where it is large enough to read. An element's name tag gives its
-   tag and its first class. A frame draws an outline with a handle at each
-   corner and its size. Under the pointer, the part draws what the next click
-   selects: a thin outline with no handles, no size and no redline, and its
-   name in a soft tag. That tag links to the destination, the artboard that
-   shows the click's outcome, or is a picture of itself. The marks keep their
+   selected kind `instance/frame/element`, an under-the-pointer flag, an
+   optional destination, and another person's name and colour
+   `pink/blue/orange/violet/cyan/red/yellow/fuchsia`. Controls: name, width,
+   height, padding, border, kind, the under-the-pointer flag, person and
+   colour. An instance or an element draws an outline with eight handles, its
+   name tag, its size tag, and the redline of its padding where it is large
+   enough to read. An element's name tag gives its tag and its first class. A
+   frame draws an outline with a handle at each corner and its size. Under the
+   pointer, the part draws what the next click selects: a thin outline with no
+   handles, no size and no redline, and its name in a soft tag. That tag links
+   to the destination, the artboard that shows the click's outcome, or is a
+   picture of itself. Another person's selection is the `@mokly/ui` selection
+   of other readers with that one person: their outline in their colour 3px
+   outside the element, and their name in a tag of their colour over the
+   top-right corner, with no handles, size or redline. The marks keep their
    size at every zoom.
 4. **Pointer:** kind `mouse/touch`. Control: kind. It draws the reader's
    pointer over a frame, where the state of an artboard depends on it: the
@@ -121,6 +130,16 @@ its switch are native controls that work in place.
 12. **Box model:** the padding of each side and the content width and height.
     Controls: each side, the content width and the content height. It is one
     image whose name gives the same numbers in words.
+13. **Cursor:** another person's name and colour, an agent flag and a flag
+    that puts the tag on the left. Controls: name, colour, agent and the tag's
+    side. It draws the arrow in the person's colour and the name in a tag of
+    their colour below the arrow's tail, which an agent's tag ends with the
+    Agent badge. The tip is the part's origin, and the part keeps its size at
+    every zoom.
+14. **Row readers:** the people who have a row's entry open, each with a name
+    and a colour, and the number of avatars from 1 to 4, two by default.
+    Control: avatars. It draws the first avatars, each the initials of the
+    name, and the count of the rest, at the end of a catalogue row.
 
 ## Related Docs
 

@@ -12,7 +12,7 @@
 - **Location:**
   - `packages/ui/src/reset/reset.css`, the stylesheet that gets the shared
     class.
-  - The six copies that hide their element in every state, with the element
+  - The seven copies that hide their element in every state, with the element
     that each one hides:
     - `packages/ui/src/external-link/external-link.css:13`,
       `.mbk-external-link-note`, drawn at
@@ -32,12 +32,15 @@
     - `packages/ui/src/comparison-evidence/comparison-evidence.css:173`,
       `.mbk-evidence-count-text`, drawn at
       `packages/ui/src/comparison-evidence/file-card.tsx:62`.
+    - `packages/ui/src/avatar-stack/avatar-stack.css:122`,
+      `.mbk-avatar-stack-status-text`, drawn at
+      `packages/ui/src/avatar-stack/avatar-stack.tsx:57`.
   - `packages/ui/src/shell-layout/shell-layout.css:40`, `.mbk-route-status`,
     the same rule in an older form, drawn at
     `packages/ui/src/shell-layout/shell-layout.tsx:86`.
   - The three copies that hide their element in some states only, which
     stay: `packages/ui/src/appearance-selector/appearance-selector.css:85`,
-    `packages/ui/src/catalogue-tree/catalogue-tree.css:205-210`, and
+    `packages/ui/src/catalogue-tree/catalogue-tree.css:216-221`, and
     `packages/ui/src/entry-bar/entry-bar.css:62`.
   - `docs/design/design-library/canvas/canvas-frame.css:94`,
     `.cv-frame-step-word`, a mockup copy in every state, drawn at
@@ -95,12 +98,12 @@
   - Every design view loads `reset.css` too. Both design rules of
     `mokly.config.json` start with `design.css`, which imports
     `reset.css` at `docs/design/design.css:17`.
-  - Ten rules under `packages/ui/src` hide text from sight. Nine use the
+  - Eleven rules under `packages/ui/src` hide text from sight. Ten use the
     clipping rule. The route status uses the older form
     `clip: rect(0, 0, 0, 0)`, with `padding: 0`, `margin: -1px`, and
     `border: 0`.
-  - Six of the nine copies and the route status hide their element in every
-    state. Two of the six came after 2026-11-29:
+  - Seven of the ten copies and the route status hide their element in every
+    state. Three of the seven came after 2026-11-29:
     - Commit `a52bb078a` of 2026-12-02 added
       `.mbk-inspect-variant-changed-text`, the word `Changed` of a changed
       variant row of Inspect, and its mockup copy `.cv-variant-changed-text`.
@@ -109,6 +112,11 @@
       which assistive technology skips, and the count label names it.
       `docs/protocol/mokly-css-evidence-shell.md:45-46` requires that
       assistive technology reads the count as words.
+    - Commit `fdc20df03` of 2026-12-04, on the branch
+      `calummoore/live-presence-cursors-implementation-degj`, added
+      `.mbk-avatar-stack-status-text`. It is the word `Reconnecting`, in a
+      `span` with `role="status"`, that the people stack gives assistive
+      technology while the people wait for a reconnect.
   - The other three copies hide their element in some states only:
     - the value of the Appearance control, below a window width of 56.25rem;
     - the changed text of a catalogue row, only in a changed row, with
@@ -119,7 +127,7 @@
     `docs/design/design-canvas-inspect.css` hide in every state. The value
     of the Appearance control of the design library hides under the compact
     flag.
-  - `packages/ui/README.md:641` says that the reset class is last in the class
+  - `packages/ui/README.md:688` says that the reset class is last in the class
     list of each element.
   - On 2026-11-29 the branch extended `tests/browser/storybook_links.spec.ts`.
     It takes a screenshot of Details, removes the new-tab label in the page,
@@ -150,8 +158,8 @@
     Effort: Medium.
     - Add one class, for example `mbk-visually-hidden`, with the clipping rule
       to `packages/ui/src/reset/reset.css`.
-    - Give the class to the six elements whose copy hides them in every
-      state, and delete those six copies. Move the route status to the class
+    - Give the class to the seven elements whose copy hides them in every
+      state, and delete those seven copies. Move the route status to the class
       too.
     - Put the class before `mbk-reset`, which stays last in each class list.
     - Keep the three copies that hide their element in some states only,
@@ -185,7 +193,7 @@
       it takes the class directly.
     - Cost: one more component, its export, its test, and its README entry.
     - Gain: the component sets the class order that
-      `packages/ui/README.md:641` requires, and authors find it among the
+      `packages/ui/README.md:688` requires, and authors find it among the
       package components.
 - **Left out:**
   - A, which the branch applied on 2026-11-29: the browser check of the
@@ -209,13 +217,13 @@
   `span` labels of the design mockups included. F draws only a `span`, so it
   still needs the class for those, and it adds a second way to apply one
   rule. Its one gain, the class order, is already a rule at
-  `packages/ui/README.md:641`.
+  `packages/ui/README.md:688`.
 - **Previous examples:**
   - `design-views-draw-unregistered-links.md` recorded the same visible
     label in a design view that missed the link stylesheet. Its proposed
     checks closed when the design tests were removed.
   - The route status keeps an older form of the same rule.
-  - Since 2026-11-29, two more package copies and one more mockup copy came
+  - Since 2026-11-29, three more package copies and one more mockup copy came
     in, as **Background** says.
 - **Related:**
   - `plans/follow-ups/reset-class-coverage-check.md`: the same
@@ -280,6 +288,17 @@
     Its option C lets a frame label and its tags run past the edge of a narrow
     frame, in `packages/ui/src/canvas-frame/canvas-frame.css` and
     `frame-label.tsx`, where C here changes the clipping of hidden labels.
+  - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: the same
+    code. Its options C and D make the design frame render the package
+    `CanvasFrame`, which removes the mockup copy `.cv-frame-step-word` at
+    `docs/design/design-library/canvas/canvas-frame.css:94`. C here then
+    covers the step word through the package copy only. They do not
+    conflict.
+  - `plans/follow-ups/bounded-host-text-part.md`: the same approach and
+    possibly the same file. Its option B gives `@mokly/ui` one bounded text
+    part for host text, such as a name or a place, and can put its class in
+    `packages/ui/src/reset/reset.css` beside the class of C. They do not
+    conflict, and neither waits for the other.
 - **Recommendation:** C. Every view loads the one rule before its component
   stylesheets. So each hidden label stays out of sight, also in a view that
   misses a component stylesheet.

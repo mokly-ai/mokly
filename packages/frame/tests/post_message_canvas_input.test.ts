@@ -22,6 +22,7 @@ const canvasEvents = [
   { type: "canvas-focus", visible: false },
   { type: "canvas-blur" },
   { type: "canvas-press" },
+  { type: "canvas-pointer", x: null, y: null, scrollX: -5, scrollY: 49 },
 ] as const satisfies readonly MessageBody[];
 const canvasNames = canvasEvents.map(({ type }) => type);
 /** The keys of the shell, which a document forwards as canvas keys too. */
@@ -61,6 +62,21 @@ test("a postMessage canvas subscription survives a usage update and empties on u
   fake.send({ type: "ack", requestId: 2 }, fake.sessionNonce);
   fake.send({ type: "ack", requestId: 3 }, fake.sessionNonce);
   await updating;
+
+  const scrolling = fake.mounted.canvasScroll!(true);
+  assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data).events, [
+    ...defaultEvents,
+    "canvas-wheel",
+    "canvas-pinch",
+    "canvas-key",
+    "canvas-focus",
+    "canvas-blur",
+    "canvas-scroll",
+    "canvas-press",
+    "canvas-pointer",
+  ]);
+  fake.send({ type: "ack", requestId: 4 }, fake.sessionNonce);
+  await scrolling;
   unsubscribe();
   assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data).events, []);
 });
@@ -95,6 +111,12 @@ test("a canvas mount ignores invalid event values without settling pending reque
     JSON.stringify({
       ...JSON.parse(encodeMessage(fake.sessionNonce, canvasEvents[3])),
       visible: "true",
+    }),
+  );
+  fake.raw(
+    JSON.stringify({
+      ...JSON.parse(encodeMessage(fake.sessionNonce, canvasEvents[6])),
+      x: 5,
     }),
   );
   assert.deepEqual(events, []);

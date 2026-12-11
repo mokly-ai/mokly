@@ -6,7 +6,7 @@
   `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, review round 1,
   finding 3. The branch split off the wider catalogue fix from its direct fix.
 - **Location:**
-  - `docs/design/specs/canvas/parts/catalogue.tsx:62-85`, where
+  - `docs/design/specs/canvas/parts/catalogue.tsx:99-122`, where
     `CanvasCatalogue` gets each row's destination.
   - `docs/design/specs/canvas/stories/parts/branch.ts:167-205` and
     `:228-243`, where the stories branch sets the Menu's rows and targets.
@@ -92,7 +92,7 @@
     tree renders `data-changed="true"` on Action. See
     `tests/browser/comparison_variants.spec.ts:62-63`,
     `tests/browser/serve_removed_evidence.spec.ts:189-191`, and
-    `packages/ui/src/catalogue-tree/tree-link.tsx:91-92`.
+    `packages/ui/src/catalogue-tree/tree-link.tsx:100-101`.
 - **Problem:** Fixture code still selects destinations separately for each
   branch. The Action row opens Compact from Farewell on each tab and links to
   the shown artboard when Compact is selected. The removal fixture also
@@ -170,6 +170,11 @@
   rule can produce.
   [storybook-row-rule-single-source.md](storybook-row-rule-single-source.md)
   shares the stories branch file and covers its link to published Storybook.
+  [design-rows-anchor-readers-by-css.md](design-rows-anchor-readers-by-css.md)
+  changes the same code: its options B, C and D share the steps that merge
+  readers into the row mapping of `CanvasCatalogue` and set them in the record
+  that `rowLink` builds. The two
+  items do not conflict, so one branch rebases on the other.
   [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md) puts
   every catalogue row target in one record in its option D. `rowTarget` in
   `docs/design/specs/canvas/parts/row_targets.ts` already gives a

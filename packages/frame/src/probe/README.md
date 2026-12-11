@@ -66,11 +66,15 @@ listeners exist only while subscribed. One wheel listener on the window, in
 the capture phase, serves both the zoom wheel and, while the subscription
 names `canvas-scroll`, the plain wheel. The gesture listeners are on the
 document. The press listener reports only while the subscription names
-`canvas-press`. The runtime batches the pointer and
-focus reports on the same animation-frame tick as geometry. It sends canvas
-key events immediately through the same rule that the shell can call. The
+`canvas-press`. The runtime batches pointer and focus reports on the same
+animation-frame tick as geometry. The pointer report includes the document's
+scroll position, also when there is no pointer over the document. The runtime
+sends canvas key events immediately through the same rule that the shell can
+call. See the
 [canvas input contract](../../../../docs/protocol/mokly-frame-canvas-input.md)
-defines the events, default actions and rate limits.
+and its
+[pointer and focus rules](../../../../docs/protocol/mokly-frame-canvas-pointer-focus.md)
+for the events, default actions and rate limits.
 
 ## Development
 
@@ -94,6 +98,10 @@ commands and the path of the built script.
   child list changes.
 - [`canvas_input.ts`](./canvas_input.ts) holds the wheel, scroll and pinch
   input handlers and `canvasKey`, which `@mokly/frame/internal` also exports.
+- [`canvas_focus.ts`](./canvas_focus.ts) reports the document's focus and
+  its visibility while a subscription names `canvas-focus`.
+- [`canvas_pointer.ts`](./canvas_pointer.ts) reports the latest pointer and
+  document scroll position while a subscription names `canvas-pointer`.
 - [`runtime_types.ts`](./runtime_types.ts) defines the core's event callback,
   link classifier, and observer and timer environment. The caller supplies
   the callback realm separately from the measured window.

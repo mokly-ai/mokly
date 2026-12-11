@@ -6,15 +6,17 @@ It lists the `design/canvas` family, which depicts the Canvas viewer: the
 [right panel's](./mokly-component-inspector-design.md#right-panel) Browse,
 Inspect, and Changes tabs, the [Layers tree](./mokly-viewer-layers.md), and
 the [compact layout](./mokly-shell-device-chrome.md#compact-layout). This page
-lists nine of the family's fifteen folders: the `Canvas viewer` folder and its
+lists nine of the family's sixteen folders: the `Canvas viewer` folder and its
 Canvas stage, Browse, Browse and Inspect, Layers, Element selection, Changes,
 Change outcomes, and Use cases folders. The
+[presence inventory](./mokly-shell-canvas-inventory-presence.md) lists the
+Presence folder. The
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
 lists the Loading and recovery, Search, and Comparison evidence folders, and it
 holds the rules of the use case and the removed entries. The
 [component design inventory](./mokly-component-design-inventory.md) lists the
 Component explorer, Props and controls, and Storybook stories folders. The
-family rules below apply to every entry of the three pages.
+family rules below apply to every entry of the four pages.
 
 ## Inventory
 
@@ -129,7 +131,7 @@ compact height unless the column says expanded.
 | `design/canvas/flows/tour/failed`                             | Use cases (variant)          | The tour's details failed, with Try again                              | Browse  | Browse            |
 
 The entries marked as variants stay under their parent screen in authored
-order rather than becoming folder members. The family holds 58 screens and 109
+order rather than becoming folder members. The family holds 60 screens and 110
 saved variants. `design/canvas/overview` is the family's canonical screen,
 and each folder holds at most five screens.
 
@@ -232,6 +234,7 @@ and each folder holds at most five screens.
 
 - [Shell design inventory](./mokly-shell-design-inventory.md)
 - [Canvas loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
+- [Canvas presence inventory](./mokly-shell-canvas-inventory-presence.md)
 - [Component design inventory](./mokly-component-design-inventory.md)
 - [Depicted design catalogue](./mokly-shell-design-catalogue.md)
 - [Shell design contract](./mokly-shell-design.md)

@@ -51,14 +51,19 @@ is the contract. Client failures (4xx) log at warn and internal or unavailable
 failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
 
 `GET /v1/live/projects/{projectId}` opens a project WebSocket for an authorized
-member. The API starts one hub with the Postgres relay when it begins serving.
+member. The API reads the participant's display name during admission and
+removes the domain when the stored name equals the account email. It registers
+the four presence event kinds with the hub.
+The API starts one hub with the Postgres relay when it begins serving.
 Each replica opens two dedicated relay connections on `MKC_DATABASE_URL`, one
 to listen and one to send.
 [Environments](../../docs/ops/environment.md#workload-settings) counts every
 database session of an API pod. Tests can inject an in-memory relay.
 On SIGTERM or Ctrl-C, the hub signals close code 1001. The server waits for
-the upgraded sockets to finish during graceful shutdown.
-[Live channel](../../docs/protocol/cloud/live-channel.md)
+the upgraded sockets to finish. It also gives the relay up to five seconds
+from the start of shutdown to send final presence departures.
+[Live channel](../../docs/protocol/cloud/live-channel.md) and
+[live presence](../../docs/protocol/cloud/live-presence.md)
 
 The platform service runs each command in one transaction and executes its
 recorded effects, such as the invitation mail, after the commit. Workspace
@@ -540,7 +545,7 @@ setting or test detection that selects the fake runner. The
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
 - [application.rs](./src/application.rs) defines `ApplicationFactory`, `SystemApplicationFactory` and `ConfiguredApplicationFactory`. The configured factory accepts GitHub, billing and build provider factories, a live relay and clock, and `WorkerIntervals` for embedded use.
 - [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers. It creates one connect link listener for each application, with a new replica ID, `HyperReplicaScreenClient` and the link cap of the settings.
-- [application_server.rs](./src/application_server.rs) binds the connect internal listener, then serves it beside the router and runs the workers and the connect link listener's `maintain` loop. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. Shutdown closes the live sockets and runs the connect link listener's `shut_down` beside the build hand-off.
+- [application_server.rs](./src/application_server.rs) binds the connect internal listener, then serves it beside the router and runs the workers and the connect link listener's `maintain` loop. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. Shutdown closes the live sockets, runs the connect link listener's `shut_down` beside the build hand-off, and waits for the live channel to stop.
 - [application_shutdown.rs](./src/application_shutdown.rs) handles SIGTERM and Ctrl-C.
 - [contract/document.rs](./src/contract/document.rs) — `ApiDoc` merges the area contracts, schema adapters, security schemes and deferred types.
 - [contract/parameters.rs](./src/contract/parameters.rs) — shared header and pagination parameters for the operation stubs.
@@ -550,7 +555,7 @@ setting or test detection that selects the fake runner. The
 - [contract/metadata.rs](./src/contract/metadata.rs) — derives deferred operation markers from `Operation::implemented()` after the area merges.
 - [contract/builds.rs](./src/contract/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
 - The project WebSocket operation and message components. [contract/live.rs](./src/contract/live.rs)
-- WebSocket admission, hub and Postgres relay composition, and tracking of upgraded sockets. [live/handler.rs](./src/live/handler.rs)
+- WebSocket admission, relay composition, and shutdown of the sockets and relay. [live/handler.rs](./src/live/handler.rs)
 - Read-only session and project access checks. [live/access.rs](./src/live/access.rs)
 - Socket message delivery, keepalive, and close codes. [live/socket.rs](./src/live/socket.rs)
 - `src/contract/deferred/` — request and response types for comment and approval operations that return 503 until implemented.

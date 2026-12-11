@@ -66,7 +66,7 @@
     focused chip, else it stays out with its own effect. Cost: under the
     Layers rule, the panel tabs would move the focus when the host changes the
     selected tab while a tab holds the focus (`store.setPanelTab` at
-    `packages/viewer/src/shell/workspace_selection_view.tsx:231` and
+    `packages/viewer/src/shell/workspace_selection_view.tsx:252` and
     `comparison_intent.ts:54`), a behaviour that no page states, so the
     helper's contract must say when a preferred item takes the focus.
     Effort: Medium.

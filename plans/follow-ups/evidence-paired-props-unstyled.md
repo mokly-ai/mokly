@@ -45,7 +45,7 @@
     mono on the code fill. Its `pre` blocks set `white-space: pre-wrap` and
     `overflow-wrap: anywhere`, so they wrap in the narrow panel.
   - The rules of the mockup fill each block with `--cv-hover`, which only
-    `docs/design/design-canvas.css:16` declares, as 5% of `--cv-text` in
+    `docs/design/design-canvas.css:18` declares, as 5% of `--cv-text` in
     `--cv-surface`. That mix gives `#f3f3f3` in light and `#262629` in dark.
     The package token `--chrome-hover` has the same two values in
     `packages/ui/src/theme/theme.css`.

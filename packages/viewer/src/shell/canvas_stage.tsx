@@ -12,26 +12,25 @@
  * canvas through `CanvasControlContext`, and the active
  * frame, the one frame whose document takes the plain wheel, through
  * `CanvasActiveFrameContext`. In the compact layout the section takes its
- * compact form.
+ * compact form. In an embedded viewer, the other readers' pointers stand
+ * over the stage.
  */
 
 import {
   createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import type { RefObject } from "react";
 
-import type {
-  CanvasSectionFrame,
-  CanvasSectionKind,
-} from "@mokly/ui/canvas-section";
+import type { CanvasSectionKind } from "@mokly/ui/canvas-section";
 import {
   CanvasStage,
-  canvasKeyCommand,
   type CanvasExtent,
   type CanvasStageHandle,
   type CanvasView,
@@ -42,17 +41,23 @@ import {
   CanvasActiveFrameContext,
   useCanvasActiveFrame,
 } from "./canvas_active_frame.js";
-import { bindChromeZoom } from "./canvas_chrome_zoom.js";
 import { withFrameShown } from "./canvas_frame_shown.js";
 import { useCanvasLayout } from "./canvas_layout.js";
+import type { StageFrame } from "./canvas_stage_geometry.js";
+import { useCanvasKeys, useChromeZoom } from "./canvas_stage_input.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import {
   useOptionalShellFrameRegistry,
   type ShellFrameRegistry,
 } from "./frame_registry.js";
-import { useShellRoot, useShownCanvas } from "./root_context.js";
+import { RemoteCursorLayer } from "./remote_cursor_layer.js";
+import { useShownCanvas } from "./root_context.js";
+import { StageCursorFeed } from "./stage_cursor_feed.js";
+import { useStageFrameGeometry } from "./stage_frame_geometry.js";
+import { StagePresenceContext } from "./stage_presence.js";
 import { useShellStore } from "./store_context.js";
+import { useStagePresence } from "./use_stage_presence.js";
 
 /**
  * The canvas that holds the routed entry's section, for a frame that forwards
@@ -68,70 +73,6 @@ export interface CanvasControl {
 export const CanvasControlContext = createContext<CanvasControl | undefined>(
   undefined,
 );
-
-/** Whether the canvas shows, which a comparison's state in its place hides. */
-function shown(canvas: HTMLElement): boolean {
-  return typeof canvas.checkVisibility === "function"
-    ? canvas.checkVisibility()
-    : canvas.offsetParent !== null;
-}
-
-/**
- * Bind the canvas's keys: on the whole document of a standalone shell, and
- * only on an embedded root, so the host page keeps its own keys. The keys
- * act while the canvas shows.
- */
-function useCanvasKeys(
-  canvas: RefObject<HTMLDivElement | null>,
-  handle: RefObject<CanvasStageHandle | null>,
-  embedded: boolean,
-): void {
-  const root = useShellRoot()?.elements.root;
-  useEffect(() => {
-    const element = canvas.current;
-    if (!element) return;
-    const target: EventTarget | null | undefined = embedded
-      ? root?.current
-      : element.ownerDocument;
-    if (!target) return;
-    const keydown = (event: Event) => {
-      const key = event as KeyboardEvent;
-      const command = canvasKeyCommand(key);
-      if (!command || !shown(element)) return;
-      key.preventDefault();
-      handle.current?.run(command);
-    };
-    target.addEventListener("keydown", keydown);
-    return () => target.removeEventListener("keydown", keydown);
-  }, [canvas, embedded, handle, root]);
-}
-
-/**
- * Zoom the canvas about the stage's centre for the zoom input over the
- * shell's chrome, such as the panels and the top bar, which `bindChromeZoom`
- * reads. The listener binds on the whole document of a standalone shell,
- * and only on an embedded root, so the host page keeps its own input.
- */
-function useChromeZoom(
-  canvas: RefObject<HTMLDivElement | null>,
-  handle: RefObject<CanvasStageHandle | null>,
-  embedded: boolean,
-): void {
-  const root = useShellRoot()?.elements.root;
-  useEffect(() => {
-    const element = canvas.current;
-    if (!element) return;
-    const target: EventTarget | null | undefined = embedded
-      ? root?.current
-      : element.ownerDocument;
-    if (!target) return;
-    return bindChromeZoom(target, {
-      canvas: element,
-      shown: () => shown(element),
-      zoomBy: (factor) => handle.current?.zoomBy(factor),
-    });
-  }, [canvas, embedded, handle, root]);
-}
 
 /**
  * Measure the frames again after a pan or a zoom, once for each animation
@@ -173,10 +114,11 @@ export function CanvasEntryStage({
   quietLabel,
   status,
   title,
+  useCaseAxes,
 }: {
   /** Names the shown section; a new name fits the canvas again. */
   fitKey: string;
-  frames: readonly CanvasSectionFrame[];
+  frames: readonly StageFrame[];
   kind: CanvasSectionKind;
   /** Hears of a click on the empty canvas, such as to clear a selection. */
   onEmptyClick?: (() => void) | undefined;
@@ -190,6 +132,8 @@ export function CanvasEntryStage({
   quietLabel?: string | undefined;
   status?: ChangeStatusValue | undefined;
   title: string;
+  /** The use case's private Frames filter, independent of public selection. */
+  useCaseAxes?: string;
 }) {
   const store = useShellStore();
   const comparison = useCanvasComparison();
@@ -200,12 +144,37 @@ export function CanvasEntryStage({
   // The frames' stage: the canvas between the floating panels and above
   // the zoom pill, to which the markers clip.
   const stage = useRef<HTMLDivElement>(null);
-  const handle = useRef<CanvasStageHandle>(null);
+  const handle = useRef<CanvasStageHandle<StageFrame>>(null);
   const control = useMemo(() => ({ canvas, handle }), []);
   const embedded = store.context.embedded ?? false;
   useCanvasKeys(canvas, handle, embedded);
   useChromeZoom(canvas, handle, embedded);
-  const refresh = useGeometryRefresh(useOptionalShellFrameRegistry());
+  const registry = useOptionalShellFrameRegistry();
+  const refresh = useGeometryRefresh(registry);
+  const compact = !useCanvasLayout();
+  const [cursors] = useState(() => new StageCursorFeed());
+  // Only a host that hears the stage's presence draws the remote cursors.
+  const presence = useContext(StagePresenceContext) !== undefined;
+  const filterScope = JSON.stringify([path, store.state.selection.snapshotId]);
+  const filterKey = JSON.stringify([
+    store.state.frames,
+    useCaseAxes,
+    store.state.viewportFilterRevision,
+  ]);
+  const fitFilter = useMemo(
+    () => ({ section: filterScope, filter: filterKey }),
+    [filterScope, filterKey],
+  );
+  const frameGeometry = useStageFrameGeometry(frames);
+  const reportView = useStagePresence(
+    canvas,
+    stage,
+    handle,
+    registry,
+    frameGeometry,
+    store.interactive && !covered,
+    cursors,
+  );
   const shownCanvas = useShownCanvas();
   const last = shownCanvas?.last;
   const viewChange = useCallback(
@@ -235,7 +204,6 @@ export function CanvasEntryStage({
     const shown = handle.current;
     return shown && show && !covered ? show(shown) : undefined;
   }, [covered, show]);
-  const compact = !useCanvasLayout();
   const active = useCanvasActiveFrame(compact, path, onEscape);
   const end = active.end;
   const emptyClick = useCallback(() => {
@@ -248,10 +216,15 @@ export function CanvasEntryStage({
         <CanvasActiveFrameContext value={active.context}>
           <CanvasStage
             canvasRef={canvas}
+            fitFilter={fitFilter}
             fitKey={fitKey}
             keptView={keptView}
             onEmptyClick={emptyClick}
             onViewChange={viewChange}
+            onViewCommit={reportView}
+            overlay={
+              presence ? <RemoteCursorLayer feed={cursors} /> : undefined
+            }
             ref={handle}
             routed
             stageRef={stage}

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, found while the closed [PR #70](https://github.com/mokly-ai/mokly-cloud/pull/70) edited the file, outside its scope.
-- **Location:** `docs/mockups/README.md:240-329`, the Key Code section, and the doc comments of the code files that it names. Option D also covers `docs/mockups/README.md:156-173`, the steps under "Add Or Change A Registered Component", and `:186-207`, the test harness paragraphs under Commands.
+- **Location:** `docs/mockups/README.md:241-331`, the Key Code section, and the doc comments of the code files that it names. Option D also covers `docs/mockups/README.md:157-174`, the steps under "Add Or Change A Registered Component", and `:187-208`, the test harness paragraphs under Commands.
 - **Reason:** The user's approval of 2026-11-03 applied option A and kept B and C for the user, and the later options D and E each include B.
 - **Checked:** 2026-11-04, after option A and the merge of the overlay changes from `main` at `b2b30715`. The README has 290 lines. Its Key Code section at lines 195-262 still holds long entries of mechanics.
 - **Checked:** 2026-11-06, after the merge of `origin/main` at `967ab6c8` into `calummoore/skeleton-sizing-mismatch`. The README has 295 lines (291 on `main`). Its Key Code section is at lines 195-268 and still holds long entries of mechanics.

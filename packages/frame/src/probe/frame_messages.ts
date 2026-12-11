@@ -194,6 +194,15 @@ export const validFrameMessage = (
       );
     case "canvas-press":
       return version >= 5 && messageFields(value, 0);
+    case "canvas-pointer":
+      return (
+        version >= 6 &&
+        messageFields(value, 4) &&
+        coordinate(value.scrollX, -1000000) &&
+        coordinate(value.scrollY, -1000000) &&
+        ((value.x === null && value.y === null) ||
+          (coordinate(value.x, -1000000) && coordinate(value.y, -1000000)))
+      );
     case "external-link":
       return version >= 6 && messageFields(value, 1) && webUrl(value.url);
     case "error":

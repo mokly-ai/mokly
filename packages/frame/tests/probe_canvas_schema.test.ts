@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { validMessage } from "../dist/probe/frame_messages.js";
-import type { WireVersion } from "../dist/probe/schema.js";
+import {
+  validFrameMessage,
+  validMessage,
+} from "../dist/probe/frame_messages.js";
+import { validHostMessage, type WireVersion } from "../dist/probe/schema.js";
 
+const wire = (fields: object, version: WireVersion = 6) => ({
+  channel: "mokly-frame-probe",
+  version,
+  nonce: "1".repeat(32),
+  ...fields,
+});
 const valid = (fields: object, version: WireVersion = 6) =>
-  validMessage(
-    {
-      channel: "mokly-frame-probe",
-      version,
-      nonce: "1".repeat(32),
-      ...fields,
-    },
-    undefined,
-    version,
-  );
+  validMessage(wire(fields, version), undefined, version);
 
 test("canvas pointer messages enforce signed coordinate and wheel delta bounds", () => {
   const wheel = {
@@ -110,4 +110,75 @@ test("canvas scroll and press messages take their exact fields in versions 5 and
   assert.equal(valid({ type: "canvas-blur" }, 4), true);
   assert.equal(valid(scroll, 4), false);
   assert.equal(valid({ type: "canvas-press" }, 4), false);
+});
+
+test("a version 6 frame pointer has exact, bounded fields and a complete point or no point", () => {
+  const pointer = {
+    type: "canvas-pointer",
+    x: -1_000_000,
+    y: 1_000_000,
+    scrollX: 1_000_000,
+    scrollY: -1_000_000,
+  };
+  assert.equal(validFrameMessage(wire(pointer)), true);
+  assert.equal(validFrameMessage(wire({ ...pointer, x: null, y: null })), true);
+  assert.equal(validHostMessage(wire(pointer)), false);
+  assert.equal(validFrameMessage(wire({ ...pointer, extra: 1 })), false);
+  for (const field of ["x", "y", "scrollX", "scrollY"] as const) {
+    const missing: Record<string, unknown> = wire(pointer);
+    delete missing[field];
+    assert.equal(validFrameMessage(missing), false, `missing ${field}`);
+    for (const value of [-1_000_001, 1_000_001, Infinity, NaN, "1", null]) {
+      assert.equal(
+        validFrameMessage(wire({ ...pointer, [field]: value })),
+        false,
+        `${field}: ${value}`,
+      );
+    }
+  }
+  for (const version of [4, 5] as const)
+    assert.equal(
+      validFrameMessage(wire(pointer, version), undefined, version),
+      false,
+    );
+});
+
+test("only a version 6 subscription accepts the pointer and all thirteen unique names", () => {
+  const events = [
+    "hover",
+    "click",
+    "navigation",
+    "pick-end",
+    "geometry",
+    "canvas-wheel",
+    "canvas-pinch",
+    "canvas-key",
+    "canvas-focus",
+    "canvas-blur",
+    "canvas-scroll",
+    "canvas-press",
+    "canvas-pointer",
+  ];
+  const subscribe = (names: readonly string[], version: WireVersion = 6) =>
+    wire({ type: "subscribe", requestId: 1, events: names }, version);
+  assert.equal(validHostMessage(subscribe(events)), true);
+  assert.equal(validFrameMessage(subscribe(events)), false);
+  assert.equal(
+    validHostMessage(subscribe([...events, "canvas-pointer"])),
+    false,
+  );
+  assert.equal(
+    validHostMessage(subscribe(["canvas-pointer", "canvas-pointer"])),
+    false,
+  );
+  assert.equal(validHostMessage(subscribe(["canvas-pointer", "other"])), false);
+  for (const version of [4, 5] as const)
+    assert.equal(
+      validHostMessage(
+        subscribe(["canvas-pointer"], version),
+        undefined,
+        version,
+      ),
+      false,
+    );
 });

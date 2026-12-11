@@ -28,7 +28,6 @@
 - **Wider fix:** None, because the cause is a plan that waits on another branch, and the merge of that branch removes it.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/presence-resync-rule-omits-one-socket-resyncs.md`: the same plan file, another passage. Neither item waits for the other.
   - `plans/follow-ups/frame-wire-release-rule-conflicts-with-presence-order.md`: the same presence event. That item decides whether presence may join version 6 in the same release window. The answer there sets the number that the corrected plan gives. Neither item waits for the other.
 - **Recommendation:** A. The live presence branch already holds the calls that replace the clause, and a copy on `main` only adds a merge conflict.
 - **Action:** fix after merge, apply A, because the live presence branch carries the correction, and this item ends when that branch merges.

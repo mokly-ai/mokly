@@ -25,6 +25,7 @@ export default defineConfig({
     "**/viewer-recovery.spec.ts",
     "**/viewer-builds.spec.ts",
     "**/viewer-panels.spec.ts",
+    "**/viewer-presence.spec.ts",
     "**/emails.spec.ts",
   ],
   tsconfig: "./tsconfig.runtime.json",

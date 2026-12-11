@@ -34,7 +34,7 @@
     draws the Install guide. The header's **Docs** has done this since
     `6d4f4f6cf`. The viewer's account menu mockup does the same, while the
     app's **Docs** opens the site's `/docs/`
-    (`packages/app/src/viewer/account-menu.tsx:53`).
+    (`packages/app/src/viewer/account-menu.tsx:51`).
   - The mockup tests `docs/mockups/src/_tests_/design-site-home.test.ts:91`
     and `docs/mockups/src/_tests_/design-site-pricing-copy.ts:16` expect
     `design/site/docs`, so they accept the mismatch.

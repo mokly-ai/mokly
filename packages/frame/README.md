@@ -94,15 +94,20 @@ unavailable inspection. The
 ### Canvas input
 
 A mount with `canvasInput: true` forwards modified wheel input, WebKit
-pinches, presses, canvas keys and document focus while it has a listener. Both
-adapters do this while instance usage is pending or unavailable. The canvas
-keys are the zoom keys of the canvas, and Escape and the search keys of the
-shell. With `canvasScroll: true`, or after `canvasScroll(true)` on the
+pinches, presses, canvas keys and document focus while it has a listener.
+It also reports the mouse or pen pointer in document coordinates and the
+document's scroll position as `canvas-pointer`. Both adapters do this while
+instance usage is pending or unavailable. A cross-origin mount needs a
+version 6 probe for `canvas-pointer`. The canvas keys are the zoom keys of
+the canvas, and Escape and the search keys of the shell. With
+`canvasScroll: true`, or after `canvasScroll(true)` on the
 mounted frame, the mount also forwards the plain wheel as `canvas-scroll` in
 place of the document's own scroll. A page that an earlier Mokly built with
 wire version 4 keeps its own scroll. The
 [canvas input contract](../../docs/protocol/mokly-frame-canvas-input.md)
-defines the reports and the keys that qualify.
+defines the reports and the keys that qualify. The
+[pointer and focus rules](../../docs/protocol/mokly-frame-canvas-pointer-focus.md)
+define the reports of the document's state.
 
 ### Inspect state
 
@@ -233,7 +238,7 @@ of spelling them in source.
 - [`src/adapters/earlier_probe.ts`](./src/adapters/earlier_probe.ts) — the
   version 5, 4, and 3 handshakes and the check of their replies. Through them
   `postMessageAdapter` runs a version 5 or 4 session without element
-  inspection and external links, runs a version 4 session also without the plain-wheel
+  inspection, external links, or pointer reporting, runs a version 4 session also without the plain-wheel
   forwarding, and rejects a version 3 page with `version`.
 - [`src/adapters/message_elements.ts`](./src/adapters/message_elements.ts) —
   the element methods of a version 6 mount and the check that a boundary
@@ -285,6 +290,7 @@ of spelling them in source.
 - [Frame elements contract](../../docs/protocol/mokly-frame-elements.md)
 - [Frame content box contract](../../docs/protocol/mokly-frame-content-box.md)
 - [Frame canvas input contract](../../docs/protocol/mokly-frame-canvas-input.md)
+- [Frame canvas pointer and focus](../../docs/protocol/mokly-frame-canvas-pointer-focus.md)
 - [Frame Inspect state contract](../../docs/protocol/mokly-frame-inspect-state.md)
 - [Frame probe contract](../../docs/protocol/mokly-frame-probe.md)
 - [Frame probe wire protocol](../../docs/protocol/mokly-frame-probe-wire.md)

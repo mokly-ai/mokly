@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope of the review of area B of review round 2. Rewritten on 2026-12-08, after the branch `calummoore/element-inspection-element-selection-ui-2bh9` applied the former option A (finding 204 of its review round 2). Option B is the wider fix that stays.
-- **Location:** `packages/frame/src/adapters/frame_usage.ts:24-42` (`frameUsage`, which throws `FrameError("invalid-boundary")` at lines 29, 37, and 40). The callers of `frameUsage`: `packages/frame/src/adapters/post_message_adapter.ts:41` and `:161`, `packages/frame/src/adapters/same_origin_adapter.ts:32` and `:83`, and `validFrameUsage` at `packages/viewer/src/shell/frame_instances.ts:152-166` (its doc comment at lines 152-157, the function at lines 158-166). `packages/frame/src/internal.ts:21`, which exports `frameUsage`.
+- **Location:** `packages/frame/src/adapters/frame_usage.ts:27-45` (`frameUsage`, which throws `FrameError("invalid-boundary")` at lines 32, 37, and 40). The callers of `frameUsage`: `packages/frame/src/adapters/post_message_adapter.ts:41` and `:160`, `packages/frame/src/adapters/same_origin_adapter.ts:33` and `:85`, and `validFrameUsage` at `packages/viewer/src/shell/frame_instances.ts:152-166` (its doc comment at lines 152-157, the function at lines 158-166). `packages/frame/src/internal.ts:21`, which exports `frameUsage`.
 - **Reason:** The fix changes `@mokly/frame` and both built-in adapters, which the branch that applied A did not touch, and no reader in the viewer meets the throw any more.
 
 - **Source:** Review.

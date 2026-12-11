@@ -51,6 +51,14 @@ export function probeFrameEvent(message: Message): FrameEvent | undefined {
         deltaY: message.deltaY,
         deltaMode: message.deltaMode,
       };
+    case "canvas-pointer":
+      return {
+        type: message.type,
+        x: message.x,
+        y: message.y,
+        scrollX: message.scrollX,
+        scrollY: message.scrollY,
+      };
     case "canvas-blur":
     case "canvas-press":
       return { type: message.type };

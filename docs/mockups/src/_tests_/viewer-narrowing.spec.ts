@@ -2,6 +2,8 @@ import { pathToFileURL } from "node:url";
 
 import { expect, test } from "@playwright/test";
 
+import { manyPath } from "../screens/product/viewer/presence-destinations";
+
 import { screenFile } from "./catalogue-paths";
 
 /**
@@ -11,6 +13,28 @@ import { screenFile } from "./catalogue-paths";
  */
 
 const size = { width: 1440, height: 900 } as const;
+
+test("with people the full bar drops the SHA before History's label", async ({
+  page,
+}) => {
+  await page.setViewportSize(size);
+  await page.goto(pathToFileURL(screenFile(manyPath, "desktop")).href);
+  const viewer = page.locator(".mokly-viewer");
+  const history = viewer
+    .getByRole("button", { name: "History", exact: true })
+    .filter({ visible: true });
+  const sha = viewer.locator(
+    ".fo-package-slot-center:not(.fo-package-slot-compact) .fo-canvas-pill .mono-value",
+  );
+  await expect(sha).toBeVisible();
+  // At 1378px, the bar is between the SHA and History label thresholds.
+  await page.setViewportSize({ width: 1378, height: size.height });
+  await expect(sha).toBeHidden();
+  await expect(history).toHaveText("History");
+  await page.setViewportSize({ width: 1280, height: size.height });
+  await expect(sha).toBeHidden();
+  await expect(history).toHaveText("");
+});
 
 for (const scheme of ["light", "dark"] as const) {
   const url = (screen: string, state?: string) =>

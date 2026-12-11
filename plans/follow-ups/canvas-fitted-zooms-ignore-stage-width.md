@@ -24,7 +24,7 @@
     and `stageTags`, which hide the tags of the frames below 60%.
   - `docs/design/specs/canvas/parts/shell.tsx:177-188`, where
     `CanvasShell` prints its own `zoom` in the zoom pill.
-  - `docs/design/design-canvas-shell.css:42-51` and `:149-167`, the stage
+  - `docs/design/design-canvas-shell.css:42-51` and `:156-174`, the stage
     between the panels.
   - `docs/protocol/mokly-shell-canvas-stage.md:121-169`, the section "Pan,
     Zoom And Fit".
@@ -160,8 +160,10 @@
     `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, and both
     rewrite `CanvasStage` in
     `docs/design/specs/canvas/parts/stage.tsx`. Both use the Side
-    by side pairs. B here must fit only the pair that the stage shows, which
-    option B there marks.
+    by side pairs. Option B there makes `CanvasStage` mark the chosen pair of
+    a Side by side stage, which holds every pair. B here must then fit only
+    that pair, as the example of the Expanded pair does, so it can read that
+    mark. The two items do not conflict.
   - `plans/follow-ups/compare-controls-cover-small-frames.md`: the same section
     and the same Fit calculation. That item asks how a reader reads the labels
     of a very small frame and compares its two versions. Its option B changes

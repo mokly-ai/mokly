@@ -1,0 +1,59 @@
+# Hiding a tab can strand its cursor
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 608.
+- **Location:**
+  - `packages/app/src/presence/outbox.ts` line 22 (`sendSpacingMs`) and lines 29 to 72 (`Throttle`):
+    - `push` at lines 40 to 43
+    - `soon` at lines 46 to 52
+    - `flush` at lines 61 to 71, which waits for an animation frame at lines 65 to 67 when it runs before the spacing ends
+  - `outbox.ts` lines 160 to 165 (`hidden`), which arm the clear with `soon`.
+  - `packages/app/src/presence/document.ts` lines 8 to 18, the browser clock, whose `later` calls `setTimeout`.
+  - `packages/app/src/_tests_/presence/fixture.ts` lines 24 to 59 (`TestClock`), whose `tick` runs each due timer and then each animation frame.
+  - `packages/app/src/_tests_/presence/store-send.test.ts` line 99, the test of the clear on hide.
+  - `docs/protocol/cloud/live-presence.md` lines 169 to 175, the send rule of a tab.
+- **Reason:** The likelihood is Rare: the defect needs a hide within the send spacing after a pointer send, and a timer that wakes early.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Send spacing:** the least time between two sends of one kind, `1000 / 30` milliseconds or about 33.3, so that at most 30 go in a second.
+  - **Clear on hide:** the null `cursor` that a tab sends as it hides, so that the other readers stop drawing its pointer.
+  - **Animation frame:** a browser callback before the next paint. A browser runs none in a hidden tab.
+- **Background:**
+  - `docs/protocol/cloud/live-presence.md` lines 169 to 175: the app sends a null `cursor` when the tab hides. It sends at most one `cursor` and one `view` for each animation frame, and at most 30 of each in a second. This keeps the socket under the rate limit of the live channel.
+  - Lines 166 and 167 of the same page: a tab that stays hidden for 30 seconds closes its socket, and its connection leaves. Until then, the socket stays open.
+  - The server keeps no `cursor` (lines 60 to 62). A reader drops a cursor only at its null or at the leave of its connection (`packages/app/src/presence/roster.ts` lines 86 to 98).
+  - The `Throttle` of the outbox sends the newest value of one kind. `push` waits for the next animation frame. `soon` sends at once when the spacing allows, and else arms a timer for the rest of the spacing.
+  - `hidden` arms the clear with `soon`, because a hidden tab can stop getting animation frames (`outbox.ts` lines 160 to 165).
+  - When `flush` runs before the spacing ends, it waits for the next animation frame (`outbox.ts` lines 65 to 67).
+  - The browser clock arms `later` with `setTimeout(run, delayMs)` (`document.ts` lines 14 to 17). The browser turns a fractional delay into whole milliseconds, so the timer can run up to 1 millisecond before the spacing ends. The browser also coarsens `performance.now()`, which `now` reads (line 9).
+  - A design call of the live presence work, on 2026-12-04, made a hidden tab send nothing that counts as activity. A hidden tab keeps its place changes until it shows, and the view of a hidden tab waits for an animation frame. So a hidden follower does not take the person's place. A null cursor removes only the cursor and marks no activity (`roster.ts` lines 93 to 98).
+  - So a fix keeps two limits. `push` stays on frames, so that the view of a hidden follower waits until the tab shows. Only a send that `soon` armed may move to a timer. Each option below keeps both.
+  - The test clock runs each due timer and then each animation frame that was asked for (`fixture.ts` lines 47 to 58). It never wakes a timer early, and it never stops the frames.
+- **Problem:** When a tab hides within the spacing after a pointer send, the timer of the clear can wake before the spacing ends. `flush` then waits for an animation frame, which a hidden tab does not get. So the clear waits until the tab shows or its socket closes.
+- **Screenshot:** None, because nobody ran the case: it needs a hide within 33 milliseconds of a pointer send, and a browser timer that wakes early.
+- **Impact if no action:** The other readers can see the person's pointer parked on the canvas after the person left the tab. It can stay for up to 30 seconds, until the hidden tab closes its socket.
+- **Root question:** How does a tab that hides always take its cursor off the canvases of the other readers, when the tab gets no animation frames?
+- **Options:**
+  - **A.** Round the delay of the timer up before the browser clock arms it. This fixes the conversion to whole milliseconds at the browser boundary. Effort: Small.
+  - **B.** Keep the scheduler of a pending send with that send. When a timer wakes before the spacing ends, wait for the rest with a timer again, not with a frame. Test an early wake with the frames stopped. Effort: Small.
+    - For the test, let the test clock wake a timer before its time and stop its frames. `TestClock` can do neither now.
+  - **C.** Send the clear at once in `hidden`, outside the throttle, and drop the pending cursor. Change the send rule at `live-presence.md` lines 169 to 175, so that the clear on hide does not count against the spacing. Test that the clear goes in the same call as the hide, right after a pointer send. Effort: Small.
+    - A second can then hold more than 30 cursor messages, one more for each hide. The live channel allows 120 messages a second for each socket (`docs/protocol/cloud/live-channel.md` lines 212 to 214, `crates/mkc-live/src/limits.rs` line 16).
+    - Each 50 ms tick also keeps only the last event of each socket and coalesce key (`live-channel.md` lines 159 to 161), and `cursor` has a key (`live-presence.md` line 47). So one more clear for each hide keeps the socket far below the limit.
+    - A null cursor marks no activity, so a clear that goes at once cannot take the person's place.
+    - The early-wake fallback of the throttle stays for a view that `soon` arms when a socket opens or a tab shows, where frames run.
+    - Cost: it changes a requirement, so it needs the user's decision.
+  - **D.** Make the browser clock keep the wait that `later` promises. Read `performance.now()` when the timer is armed, and when it wakes before the requested time, arm the rest again. Move the browser clock into its own module, so that a test can drive it with a fake timer that truncates the delay. Effort: Small.
+    - Cost: the throttle still falls back to a frame if the wake of a clock and its `now()` disagree. The change also reaches the Follow and grace timers, where an early wake does no harm today.
+- **Left out:**
+  - Clear the cursor only when the socket closes. It fails the goal, because the cursor then stays for the 30 seconds of a hidden socket.
+  - Expire a still remote cursor at the receivers. It breaks the meaning of a cursor, because only a null says that the pointer left the stage (`live-presence.md` line 47). A resting pointer then disappears too, and a receiver cannot tell a resting pointer from a stranded one.
+  - Let the server clear the cursor. C is better on every point. In both, the tab must send a signal at once, but C sends the null itself, with no new field. The decision at `live-presence.md` lines 182 to 185 avoids a new field in the hub and the wire format.
+  - Use timers for every send of a hidden tab. It breaks the hidden-tab design call, because the view of a hidden follower then goes and takes the person's place.
+- **Wider fix:** B. B does not need to know why a timer wakes early, so it still holds when the cause changes shape. A must know the conversion to whole milliseconds, so it is a direct fix. D holds the class only for the browser clock.
+- **Previous examples:** None found.
+- **Related:** [grace-reopen-null-view-counts-as-activity.md](./grace-reopen-null-view-counts-as-activity.md): the same code. That item changes which view `opened` and `shown` send through `Throttle.soon` (`outbox.ts` lines 118 and 178). B here changes how the throttle keeps a send that `soon` armed. The fixes do not conflict.
+- **Recommendation:** B. It repairs the throttle for every send that a timer arms, with no change to a requirement. C also takes the timer out of the clear, but it changes a requirement. In the same rare timing, it saves at most the delay of a throttled timer in a hidden tab. D leaves the frame fallback in reach of any clock whose wake and `now()` disagree. Browsers often throttle the timers of a hidden tab, so the timer often wakes late, not early. That keeps the defect Rare.
+- **Action:** fix after merge, apply B, because the likelihood is Rare: the defect needs a hide soon after a pointer send, and a timer that wakes early.

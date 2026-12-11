@@ -1,13 +1,20 @@
 //! A shared in-memory relay for live channel tests.
 
-use mkc_live_interface::error::Result;
-use mkc_live_interface::relay::{InboundEvent, LiveRelay, ProjectNotice, RelayMessage, TickBatch};
+use std::collections::BTreeSet;
+use std::future::ready;
+
+use mkc_live_interface::error::{Error, Result};
+use mkc_live_interface::relay::{
+    InboundEvent, LiveRelay, ProjectNotice, RelayMessage, RelayShutdown, ReplicaId, TickBatch,
+};
+use parking_lot::Mutex;
 use tokio::sync::{broadcast, watch};
 
 /// Connects any number of hubs in the same process.
 pub struct MemoryRelay {
     events: broadcast::Sender<InboundEvent>,
     ready: watch::Receiver<bool>,
+    stopped: Mutex<BTreeSet<ReplicaId>>,
 }
 
 impl Default for MemoryRelay {
@@ -22,6 +29,7 @@ impl MemoryRelay {
         Self {
             events: broadcast::Sender::new(256),
             ready,
+            stopped: Mutex::default(),
         }
     }
 
@@ -35,8 +43,19 @@ impl MemoryRelay {
         self.send(InboundEvent::Gap);
     }
 
-    fn send(&self, event: InboundEvent) {
+    pub(super) fn send(&self, event: InboundEvent) {
         let _ = self.events.send(event);
+    }
+
+    fn send_batch(&self, batch: TickBatch) {
+        for (project, updates) in batch.projects {
+            self.send(InboundEvent::Relay(RelayMessage {
+                replica: batch.replica,
+                project,
+                updates,
+                gap: false,
+            }));
+        }
     }
 }
 
@@ -46,15 +65,21 @@ impl LiveRelay for MemoryRelay {
     }
 
     fn publish(&self, batch: TickBatch) -> Result<()> {
-        for (project, events) in batch.projects {
-            self.send(InboundEvent::Relay(RelayMessage {
-                replica: batch.replica,
-                project,
-                events,
-                gap: false,
-            }));
+        let stopped = self.stopped.lock();
+        if stopped.contains(&batch.replica) {
+            return Err(Error::HubStopped);
         }
+        self.send_batch(batch);
         Ok(())
+    }
+
+    fn shutdown(&self, departures: TickBatch) -> RelayShutdown {
+        let mut stopped = self.stopped.lock();
+        if !stopped.insert(departures.replica) {
+            return Box::pin(ready(Err(Error::HubStopped)));
+        }
+        self.send_batch(departures);
+        Box::pin(ready(Ok(())))
     }
 
     fn subscribe(&self) -> broadcast::Receiver<InboundEvent> {

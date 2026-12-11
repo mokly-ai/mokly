@@ -17,7 +17,7 @@
 - **Background:**
   - Decision 180, Cal, 2026-12-04, sets the direction of v1. In his words: "for v1, lets only support using our own cloud sandboxes (which will use connect - which will function like serve over the remote) later we will enable support for running locally, and running connect yourself", and "we can just support claude for now".
   - `docs/protocol/cloud/connected-machines.md:10-11` states v1: "Only Mokly's own branch sandboxes connect. No route lets a member create a code."
-  - The same page says that the API creates one code for each start of a branch sandbox. `create_code` makes such a code, but no production code calls it yet, as its doc comment and `crates/mkc-api/README.md:119-120` say.
+  - The same page says that the API creates one code for each start of a branch sandbox. `create_code` makes such a code, but no production code calls it yet, as its doc comment and `crates/mkc-api/README.md:124-125` say.
   - A code is 128 random bits in URL-safe base64. It expires 10 minutes after the API creates it, and the API stores only its SHA-256.
   - Each code belongs to a sandbox record, its project and its branch. The table `connect_codes` requires `sandbox_id` and `branch`.
   - The page requires that a code of a sandbox record that ended counts as unknown, at `docs/protocol/cloud/connected-machines.md:22-23`.

@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-03, from the branch `calummoore/rust-viewer-checks-plan`: finding 4 of its first review round, confirmed by an independent check.
-- **Location:** `packages/viewer/src/shell/catalogue_boundary.tsx:54-79`, `:87-102`, `:151-183`, and `:189-209`; `packages/viewer/src/viewer/component.tsx:162-167`; `packages/viewer/src/viewer/ready.tsx:86-91`; `packages/viewer/src/shell/marker_layer.tsx:26-33`.
+- **Location:** `packages/viewer/src/shell/catalogue_boundary.tsx:54-79`, `:87-102`, `:160-192`, and `:198-213`; `packages/viewer/src/viewer/component.tsx:205-219`; `packages/viewer/src/viewer/ready.tsx:111-116`; `packages/viewer/src/shell/marker_layer.tsx:26-33`.
 - **Reason:** The fix moves host content out of the shell's composition. That is a Large change for an error that needs an unusual host cleanup exception, so the fix rule for a Rare product bug defers it to its own change.
 
 - **Source:** Review.

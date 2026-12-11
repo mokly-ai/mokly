@@ -56,8 +56,9 @@ function useBarPlacement(): BarPlacement {
 }
 
 /**
- * History, Share and the account where the placement gives each its own
- * trigger, then More when it carries any action.
+ * The other people who have the project open, then History, Share and the
+ * account where the placement gives each its own trigger, then More when it
+ * carries any action.
  *
  * More sits in a cloud-owned wrapper that the row centres, whichever menu
  * fills the slot: a menu can align its own trigger to the top of a row that is
@@ -74,6 +75,7 @@ function EndTriggers({
   const own = (action: MoreAction) => !carriedByMore(placement, action);
   return (
     <>
+      {slots.people}
       {own("history") && slots.history}
       {own("share") && slots.share}
       {own("account") && slots.account}

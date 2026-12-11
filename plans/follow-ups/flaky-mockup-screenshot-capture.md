@@ -9,7 +9,7 @@
     and its screenshot call.
   - `docs/mockups/src/_tests_/emails.spec.ts:34` and `:91`: the email test
     and its screenshot call.
-  - `apps/mockups/playwright.config.ts:30-31`: `fullyParallel: true` and
+  - `apps/mockups/playwright.config.ts:31-32`: `fullyParallel: true` and
     `workers: 2`.
 - **Reason:** The failure comes and goes in CI on a branch that changes no
   code, so one fix in its own branch reaches every open branch.

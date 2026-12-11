@@ -1,0 +1,49 @@
+# Remote outlines repeat full page measurements
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`: a new problem that the finding check of finding 7 found. Until the check of the follow-up items, it was a second question of `plans/follow-ups/selection-burst-exceeds-frame-request-limit.md`.
+- **Location:**
+  - `packages/viewer/src/shell/instance_box_model.ts` line 75, where a reader whose instance has no box model sends its own `list`, and `packages/viewer/src/shell/frame_box_reader.ts` lines 97 to 102, where each reader measures again after each geometry event.
+  - `packages/viewer/src/shell/remote_selections.tsx` lines 62 to 89, one reader for each remote outline of an instance.
+  - `packages/frame/src/probe/runtime.ts` line 249, where each `list` measures the whole page.
+  - `packages/viewer/src/shell/frame_geometry.ts` lines 74 to 76 (`setDemand`) and 116 to 129 (`refresh`), and `packages/viewer/src/shell/frame_geometry_controller.ts` lines 47 to 58 (`acquire`) and 100 to 106 (the joined demand): the shared list of each frame.
+- **Reason:** The cost needs several remote selections of instances without one element root on a large page, and the fix reaches the shared frame geometry outside the files of the presence change.
+- **Category:** Performance.
+
+- **Terms:**
+  - **Remote outline:** the outline that Inspect draws around an instance or a frame that another reader selected, under `docs/protocol/mokly-viewer-presence.md` lines 140 to 156.
+  - **Box model:** the border box of one instance with one element root, from a `measure` request. Clipping and occlusion do not cut it.
+  - **`list`:** the request that measures the boxes of every instance of a page.
+  - **Frame geometry:** `ShellFrameGeometry` in `packages/viewer/src/shell/frame_geometry.ts`, which keeps one `list` result for each frame in its demand. The host markers and Inspect read it.
+- **Background:**
+  - Inspect draws an outline for each distinct instance that another reader selects. Each outline has its own `InstanceBoxModelReader`, through `useSelectionBoxModel` (`remote_selections.tsx` line 84). The reader measures when it starts and again after each geometry event of its frame (`packages/viewer/src/shell/frame_box_reader.ts` lines 97 to 102).
+  - A reader asks for the box model of its instance (`instance_box_model.ts` line 65). When the instance has no single element root, the probe gives no box model (`packages/frame/src/probe/inspection.ts` lines 111 to 130), and the reader sends a full `list` and takes the boxes of its instance from it (line 75).
+  - The probe measures the whole page for each `list` (`runtime.ts` line 249). On 2026-12-01, one desktop `list` of the published Conductive marketing page, with 895 instances, took 171 to 227 ms in headless Chrome.
+  - The registry refreshes the frame geometry on each geometry event (`packages/viewer/src/shell/frame_registry.tsx` lines 132 to 135), and the marker layer reads its list (`packages/viewer/src/shell/frame_markers.ts` line 161).
+  - A feature joins the demand of the frame geometry through `registry.geometry.acquire` (`frame_geometry_controller.ts` lines 47 to 58), as the marker layer does at `packages/viewer/src/shell/frame_marker_layer.tsx` line 76. The controller gives the joined demand of every feature to `ShellFrameGeometry.setDemand` (`frame_geometry_controller.ts` lines 100 to 106 and 122). `refresh` measures only the frames in that demand (`frame_geometry.ts` lines 121 to 123).
+  - On 2026-12-04, before the merge, the presence branch's probe had 13,263 bytes under the 13,312-byte cap of that day.
+- **Problem:** Each remote outline of an instance without one element root sends its own full `list` after every geometry event of its frame. So N such outlines cost N page measurements for each scroll or resize, where one measurement gives every box.
+- **Screenshot:** None, because the cost shows in the measurement time of the probe, not on one picture, and nobody measured it with several outlines.
+- **Impact if no action:** On a large page, each scroll or resize costs about 200 ms of page measurement for each such outline, so the preview can stutter while several readers select such instances.
+- **Root question:** How do the remote outlines of one frame cost one page measurement for each geometry change?
+- **Options:**
+  - **A.** Share one `list` in flight among the readers of one session. A reader that needs a `list` while another reader of the same session waits for one that started after the latest geometry event takes that answer. The readers measure after the same event, so N outlines then cost one measurement. Cost: a cache of the promise for each session, which a new geometry event, a new usage or a new mount must clear. A later load inside a ready mount gives none of these, but the merged load watch (`watchSameOriginRemount` in `packages/frame/src/adapters/frame_mount.ts` lines 13 to 34, which calls `endSession` in `packages/viewer/src/shell/frame_mount_hook.ts`) ends the session at that load and removes it with its cache. Effort: Small.
+  - **B.** Give the remote outlines of one frame one boundary list for each geometry event, from the frame geometry. Effort: Medium.
+    - A reader whose instance has no single element root takes its boxes from the shared list of its frame, in place of its own `list`.
+    - The outline layer joins the demand through `registry.geometry.acquire` with the frames that hold such an outline, and only those, because each frame in the demand gets a full `list` on each geometry change.
+    - N such outlines then cost one page measurement for each change, which the marker layer and Inspect share.
+    - Test that two outlines of instances without one element root on one frame cause one `list` for each geometry event.
+  - **C.** Add a probe request that measures the boundary boxes of one instance, as `measure` gives the box model of one. A reader then never needs a full `list`. Cost: a new wire message in a new wire version, a change in both adapters, and probe bytes. After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints), which `packages/frame/tests/probe_budget.test.ts` checks. Regenerate the fixtures with `cargo xtask mokly-fixtures`. Effort: Large.
+- **Left out:**
+  - Draw every remote outline from one boundary list for each frame, with no box model. It breaks the requirement that the outline stands outside the box of the reader's own selection, because clipping and occlusion cut the boundary boxes but not the box model (`docs/protocol/mokly-frame-box-model.md` lines 12 to 14). B keeps the box model and uses the list only where the reader already uses it.
+  - Measure each outline less often, such as once a second. It fails the goal, because the outlines then lag behind the geometry that they follow.
+- **Wider fix:** B. Every feature that needs the boxes of a frame then reads one list for each geometry change, so a later feature that reads the boxes of a frame adds no page measurement.
+- **Previous examples:** `plans/follow-ups/probe-highlight-double-measurement.md` records two full measurements of a page for each geometry change while a pick or a highlight is active.
+- **Related:**
+  - `plans/follow-ups/selection-burst-exceeds-frame-request-limit.md`: the same code and the same fan-out of one reader for each remote outline. That item asks how the requests to one frame stay within the bound of 16 pending requests. The options here send fewer `list` requests, but they bound no `measure` request, so they do not answer that item. Neither item waits for the other.
+  - `plans/follow-ups/probe-highlight-double-measurement.md`: the same cost. While a pick or a highlight is active, each geometry change already costs two full measurements, and each remote outline of this item adds one more.
+  - `plans/follow-ups/frame-probe-answers-previous-wire-version.md`: the same budget rule, for option C here. The user chose option C of that item on 2026-12-02: the probe also answers the previous wire version. That work adds probe bytes too, and the new wire version of C here adds one more version that the probe keeps. B, the recommended option, needs no probe bytes.
+  - `plans/follow-ups/element-selections-reach-readers-as-frames.md`: the same remote outline readers. Its option C adds an element measurement for each remote element outline, so a fix here that shares one page measurement for each frame must cover the element outlines too. Neither answer depends on the other.
+- **Recommendation:** B. It reuses the list that the marker layer and Inspect already share, so N outlines cost one page measurement for each change, with no wire change. A is smaller, but each other feature still sends its own `list`.
+- **Action:** fix after merge, apply B, because B is Medium and reaches the shared frame geometry outside the files of the presence change.

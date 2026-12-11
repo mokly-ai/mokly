@@ -47,7 +47,8 @@ screen sketches and the component documents that a frame holds, and
 the stage. It imports `design-canvas-active.css`, which keeps every frame of
 the compact form clear, because every frame is active there, and every frame
 clear while the Frames filter hides the active frame, which the stage marks
-on its slot.
+on its slot. It also imports `design-canvas-presence.css`, which places
+people's pointers and anchors their avatars to catalogue rows.
 
 `design-canvas-inspect.css` styles the right panel's sections.
 `design-canvas-sections.css` splits Inspect between the Layers tree and the
@@ -85,11 +86,16 @@ between the entry bar and the sheet, it moves the frame until the top of the
 selection's name tag, or of a selected frame's label, meets the bottom of the
 entry bar.
 
-The Canvas part sheets under `canvas/`, `panels/`, `inspector/frames-filter.css`,
+The Canvas part sheets under `canvas/`, `panels/`, `inspector/frames-filter.css`
 and `inspector/box-model.css` read the `--cv-*` roles, and a frame's document
 reads the preview tokens of its own scheme; a selection's handles and the
 Swipe divider's line and grip take the surface of the document under them,
 and the pointer's hand takes the Canvas surface with an ink outline.
+`canvas/selection.css` also imports the package sheet of the selection, which
+draws another person's selection. `canvas/cursor.css` and
+`chrome/row-readers.css` only import the package stylesheets of the pointer,
+and of the readers and their avatars. These package parts take a person's
+colour from the theme's people roles by the index of the colour.
 `canvas/canvas-frame.css` imports the package stylesheets of the comparison
 panes and stage, whose stacked layers a frame holds in a comparison.
 `inspector/layers-tree.css` imports the package stylesheet of the Layers

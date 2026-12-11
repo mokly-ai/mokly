@@ -17,7 +17,7 @@
     `FileList` keys the item of each file by the file's path.
   - `packages/ui/src/comparison-evidence/file-card.tsx:88`, where `FileCard`
     renders `<details open={open}>`.
-  - `packages/ui/README.md:206-210`, the sentences on the open state of a
+  - `packages/ui/README.md:211-215`, the sentences on the open state of a
     card.
   - `packages/viewer/tests/page_evidence_fixture.tsx:135`, `published`, the
     shell model of a published index with its loaded details, for the
@@ -50,7 +50,7 @@
     `docs/protocol/mokly-css-evidence-shell.md:48-54` states the open rule.
     The status line at line 3 of that page names this bug and links this
     item.
-  - `packages/ui/README.md:206-210` says that a card takes the open rule when
+  - `packages/ui/README.md:211-215` says that a card takes the open rule when
     it first renders. It takes the rule again when the list changes between
     one stylesheet with outcomes and several. Between those times, a reader's
     choice holds while the evidence stays mounted.
@@ -160,7 +160,8 @@
     and restart only the file list when the identity changes. Effort: Medium.
     - Make the prop required. Every evidence host then names the entry that
       its evidence describes, as a new `fitKey` fits `CanvasStage` again, at
-      `packages/ui/src/canvas-stage/canvas-stage.tsx:126` and `:139-143`.
+      `packages/ui/src/canvas-stage/canvas-stage.tsx` and
+      `packages/ui/src/canvas-stage/canvas-stage-props.ts:26-30`.
     - It also covers the moves inside a variant set, if the user chooses that
       their cards restart, as the variant set item asks. Its identity, the
       routed entry's path, then also restarts the cards on a move between a
@@ -174,7 +175,7 @@
     way, by `workspaceKey`, but that key holds no snapshot. Effort: Small.
     - Cost: each move also remounts the stepper, the tabs, and the host's
       `changesStart` content, which is the Mokly Cloud check at
-      `packages/app/src/viewer/bar.tsx:155`.
+      `packages/app/src/viewer/bar.tsx:157`.
     - The panel's scroll returns to the top.
     - In Mokly Cloud, a keyboard reader who presses Next change loses focus,
       because the embedded viewer moves no focus after a navigation. B keeps

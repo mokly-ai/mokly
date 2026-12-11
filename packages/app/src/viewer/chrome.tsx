@@ -1,4 +1,5 @@
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode, Ref, RefObject } from "react";
+import type { View } from "react-native";
 
 import { Action } from "../components/action";
 import type { ActionIcon } from "../components/action";
@@ -144,6 +145,7 @@ export function BarAction({
   popup = "dialog",
   slot,
   waiting,
+  buttonRef,
 }: BarPress & {
   label: string;
   chevron?: boolean;
@@ -153,6 +155,8 @@ export function BarAction({
   filled?: boolean;
   popup?: "dialog" | "menu";
   slot: ViewerSlotName;
+  /** Takes the control, to which a menu that it opens returns focus. */
+  buttonRef?: Ref<View>;
 }) {
   const ready = useViewerSlotSource() === "package";
   const labels = useBarLabels();
@@ -173,6 +177,7 @@ export function BarAction({
           disabled={waiting === true || disabled}
           onPress={onPress}
           testID={testID}
+          buttonRef={buttonRef}
         />
       </span>
     </Slot>

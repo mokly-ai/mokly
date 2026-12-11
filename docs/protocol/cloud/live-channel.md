@@ -101,7 +101,7 @@ The server sends these messages:
 | A client event kind | The fields of that kind  | A client event from another socket of the same project |
 
 The client sends only client events. The `type` of a client event is its
-kind. Later plans add client event kinds.
+kind. Later plans add client event kinds, such as those of [live presence](./live-presence.md).
 
 The client ignores a server message with an unknown `type`. The server ignores
 a client message that is not a JSON object with a known `type`, and it logs one

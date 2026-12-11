@@ -11,8 +11,7 @@ import { test } from "node:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act, render } from "@testing-library/react";
 
-import type { CanvasSectionFrame } from "@mokly/ui/canvas-section";
-
+import type { StageFrame } from "../src/shell/canvas_stage_geometry.js";
 import { ComparisonCanvas } from "../src/shell/comparison_canvas.js";
 import { useCanvasComparison } from "../src/shell/comparison_canvas_context.js";
 import type { ComparisonFramePlan } from "../src/shell/comparison_rows.js";
@@ -75,14 +74,17 @@ function rows() {
 /** The keys of the frames that the canvas shows, as the compare gives them. */
 function Probe({ shown }: { shown: readonly ComparisonFramePlan[] }) {
   const comparison = useCanvasComparison();
-  const live: CanvasSectionFrame[] = shown.map(({ column, key, row }) => ({
-    column,
-    height: 800,
-    key,
-    node: null,
-    row,
-    width: 1280,
-  }));
+  const live: StageFrame[] = shown.map(
+    ({ column, entry, key, row, scheme, viewport }) => ({
+      column,
+      frame: { screenPath: entry.path, viewport, colorScheme: scheme },
+      height: 800,
+      key,
+      node: null,
+      row,
+      width: 1280,
+    }),
+  );
   const frames = comparison ? comparison.frames(live) : live;
   const visible = frames.filter((frame) => !frame.hidden);
   return <p data-testid="frames">{visible.map((frame) => frame.key).join()}</p>;

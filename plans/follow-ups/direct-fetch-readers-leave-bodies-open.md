@@ -14,7 +14,7 @@
 - **Background:**
   - A `Response` holds its body as a stream. Until a reader reads the stream to its end or cancels it, the stream can keep its connection or its producer active.
   - The branch that found this problem fixes it, in the same pull request, for the readers of `readCatalogueResponse` in `packages/viewer/src/catalogue/catalogue_response.ts`. Under its call of 2026-12-05, that function takes the reader's consumer, and it cancels an unread body when the consumer returns or throws. The element map read, the snapshot read, and the preview metadata read move onto it.
-  - `readCatalogueResponse` sends each read to the host transport by its read kind, when the host gives a transport (`catalogue_response.ts:13-31`, and the kinds of `ViewerRead` at `packages/viewer/src/host/types.ts:142-146`). `fetchJson` also reads the index, the details, and the deployment file (`sources.ts:97`, line 143, and line 158). These reads have no read kind, and they must not go to the transport.
+  - `readCatalogueResponse` sends each read to the host transport by its read kind, when the host gives a transport (`catalogue_response.ts:13-31`, and the kinds of `ViewerRead` at `packages/viewer/src/host/types.ts:212-216`). `fetchJson` also reads the index, the details, and the deployment file (`sources.ts:97`, line 143, and line 158). These reads have no read kind, and they must not go to the transport.
   - Four readers call Fetch directly and leave the body of a rejected answer open:
     - `fetchJson` throws `DeliveryFetchError` for a status that is not OK, another origin, or another content type (`sources.ts:79-84`).
     - `requestComparison` throws for a status that is not OK (`comparison_request.ts:60`). It reads the empty body only for an OK answer (line 62).

@@ -5,6 +5,7 @@ import { validMessage } from "../packages/frame/dist/probe/frame_messages.js";
 import {
   encodeMessage,
   type MessageBody,
+  type WireVersion,
 } from "../packages/frame/dist/probe/schema.js";
 import { boundedJson } from "../packages/frame/dist/probe/values.js";
 
@@ -60,9 +61,9 @@ const messages: MessageBody[] = [
   { type: "error", requestId: null, code: "limit" },
   { type: "dispose" },
 ];
-const wire = (body: object) => ({
+const wire = (body: object, version: WireVersion = 6) => ({
   channel: "mokly-frame-probe",
-  version: 6,
+  version,
   nonce,
   ...body,
 });
@@ -76,19 +77,24 @@ for (const body of messages) {
         : body.type;
   test(`probe schema: ${name} accepts only its exact envelope`, () => {
     assert.ok(validMessage(boundedJson(encodeMessage(nonce, body)), nonce));
-    for (const mutation of [
-      { extra: true },
-      { nonce: "f".repeat(32) },
-      { channel: "other" },
-      { version: 3 },
-      { nonce: "INVALID" },
-      { type: "unknown" },
-    ])
-      assert.equal(validMessage({ ...wire(body), ...mutation }, nonce), false);
-    for (const field of Object.keys(wire(body))) {
-      const value = wire(body) as Record<string, unknown>;
-      delete value[field];
-      assert.equal(validMessage(value, nonce), false);
+    for (const version of [4, 5, 6] as const) {
+      const message = wire(body, version);
+      const valid = (value: unknown) => validMessage(value, nonce, version);
+      assert.ok(valid(boundedJson(encodeMessage(nonce, body, version))));
+      for (const mutation of [
+        { extra: true },
+        { nonce: "f".repeat(32) },
+        { channel: "other" },
+        { version: 3 },
+        { nonce: "INVALID" },
+        { type: "unknown" },
+      ])
+        assert.equal(valid({ ...message, ...mutation }), false);
+      for (const field of Object.keys(message)) {
+        const value: Record<string, unknown> = { ...message };
+        delete value[field];
+        assert.equal(valid(value), false);
+      }
     }
   });
 }
@@ -107,12 +113,11 @@ test("probe rejects malformed envelopes before parsing and counts UTF-8 bytes", 
   assert.equal(boundedJson(`"${"é".repeat(131071)}"`), "é".repeat(131071));
 });
 
-test("probe subscribe accepts thirteen unique names and rejects unknown and duplicate names", () => {
-  const events = [
+test("probe subscribe accepts the full list of names for its version and rejects unknown and duplicate names", () => {
+  const version4 = [
     "hover",
     "click",
     "navigation",
-    "external-link",
     "pick-end",
     "geometry",
     "canvas-wheel",
@@ -120,15 +125,25 @@ test("probe subscribe accepts thirteen unique names and rejects unknown and dupl
     "canvas-key",
     "canvas-focus",
     "canvas-blur",
-    "canvas-scroll",
-    "canvas-press",
   ];
-  const subscribe = (names: string[]) =>
-    validMessage(wire({ type: "subscribe", requestId: 1, events: names }));
-  assert.equal(subscribe(events), true);
-  assert.equal(subscribe([...events, "canvas-key"]), false);
-  assert.equal(subscribe(["canvas-key", "canvas-key"]), false);
-  assert.equal(subscribe(["canvas-key", "other"]), false);
+  const version5 = [...version4, "canvas-scroll", "canvas-press"];
+  const version6 = [...version5, "canvas-pointer", "external-link"];
+  for (const [version, allowed] of [
+    [4, version4],
+    [5, version5],
+    [6, version6],
+  ] as const) {
+    const subscribe = (names: string[]) =>
+      validMessage(
+        wire({ type: "subscribe", requestId: 1, events: names }, version),
+        nonce,
+        version,
+      );
+    assert.equal(subscribe(allowed), true, `version ${version}`);
+    assert.equal(subscribe([...allowed, "canvas-key"]), false);
+    assert.equal(subscribe(["canvas-key", "canvas-key"]), false);
+    assert.equal(subscribe(["canvas-key", "other"]), false);
+  }
 });
 
 test("box-model rejects unknown fields, missing sides and invalid numeric bounds", () => {

@@ -202,6 +202,17 @@ span[data-nav-row][data-changed-variants="true"]:where(.mbk-reset)::after {
   background: var(--mokly-accent, var(--_mokly-private-accent-default));
 }
 
+/* A row's readers stand at its end, and its changed mark follows them, so
+   the readers take the free room before them and the mark takes none. */
+.mbk-nav-row > .mbk-row-readers {
+  margin-left: auto;
+}
+
+a.mbk-nav-row[data-nav-row][data-nav-readers]::after,
+span.mbk-nav-row[data-nav-row][data-nav-readers]::after {
+  margin-left: 0;
+}
+
 a[data-nav-row][data-changed="true"]:not([data-nav-removed])
   .mbk-nav-changed-text,
 a[data-nav-row][data-changed-variants="true"] .mbk-nav-changed-text,

@@ -8,9 +8,9 @@
 - **Location:** `packages/viewer/src/shell/store_interactions.ts:12`
   (`shellKeyDown`), `:25` (`dismissOverlays`) and `:38-66`
   (`useShellBindings` and its document `click` and `keydown` listeners);
-  `packages/viewer/src/shell/embedded_viewer.tsx:97` (the embedded root's
+  `packages/viewer/src/shell/embedded_viewer.tsx:118` (the embedded root's
   `onKeyDown`, which reaches `shellKeyDown` through
-  `packages/viewer/src/shell/store_host.ts:286`);
+  `packages/viewer/src/shell/store_host.ts:284`);
   `packages/viewer/src/shell/canvas_input.ts:91` (`listenForShellKeys`);
   `packages/ui/src/tag-picker/tag-picker.tsx:125-130` (the focus move to a
   chip when the picker opens) and `:139-145` (the picker's own Escape);
@@ -63,8 +63,8 @@
   selection up one level, and it clears the selection of an outermost
   component. Since 2026-12-02 a canvas frame also sends `canvas-press` for
   each primary press while its subscription names it
-  (`docs/protocol/mokly-frame-canvas-input.md:109-114`,
-  `packages/frame/src/probe/runtime.ts:193-201`). The viewer hears it at
+  (`docs/protocol/mokly-frame-canvas-input.md:120-125`,
+  `packages/frame/src/probe/runtime.ts:175-183`). The viewer hears it at
   `canvas_frame_input.tsx:84-89` and only activates the frame.
 - **Problem:** With the picker open, a click on an element in a canvas frame
   leaves the picker open. Escape pressed in that frame then steps the canvas
@@ -133,7 +133,7 @@
     element sends, which that item makes the only sender of a shell key.
     Neither answer depends on the other.
   - [sheet-pan-press-record-outlives-requests.md](./sheet-pan-press-record-outlives-requests.md):
-    the same code, `onShellKeyDown` at `store_host.ts:286`, which its option B
+    the same code, `onShellKeyDown` at `store_host.ts:284`, which its option B
     splits, so the branch that applies that B corrects the pointer here.
     Neither answer depends on the other.
   - [canvas-note-frames-skip-dimming.md](./canvas-note-frames-skip-dimming.md):

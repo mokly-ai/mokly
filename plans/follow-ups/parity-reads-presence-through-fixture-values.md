@@ -1,0 +1,38 @@
+# Parity reads presence through fixture values
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/live-presence-cursors-implementation-degj`, Milestone 7 "App presence" of `plans/live-presence-cursors.md`, open item P14 of its presence review.
+- **Location:**
+  - `docs/mockups/src/_tests_/app-parity-reads.ts` line 116, `interpolated`, the fixture values that a label may carry, with `presenceValues` at lines 102 to 106 and the pull request author entry `pullRequest.author + " · "` at line 118.
+  - `docs/mockups/src/_tests_/app-parity-reads.ts` lines 190 to 195, `stemOf`, which takes every fixture value out of a label before the comparison.
+  - `docs/mockups/src/fixtures/presence.ts` lines 47 and 56, the one-letter initials `S` and `A`.
+  - `docs/mockups/src/_tests_/owners/viewer-presence.ts` lines 3 to 10, the comment that states this design: a person's control shows only data, "which the comparison reads through the presence fixture's values". B and C must change it.
+- **Reason:** The diff already widens the values that the parity check accepts, and only the user can approve a weaker gate check, so the item waits for the user's answer.
+
+- **Source:** Implementation.
+- **Category:** Test.
+- **Terms:**
+  - **Parity check:** the mockup tests under `docs/mockups/src/_tests_/` that compare the labels of each cloud drawing with the words that its app owner files write, so that a drawing and the app cannot drift apart.
+  - **Fixture value:** a value of the mockup fixtures, such as a name, a SHA or a count, that a label may carry. `stemOf` removes each such value from a label, and the check then looks for the rest of the label in the app's source.
+- **Background:**
+  - The parity check compares the stem of each drawn label with the literals of the app owner files. A label that holds data, such as a person's name, would otherwise never match a literal.
+  - `docs/mockups/src/_tests_/app-parity.test.ts` reads the built catalogue in `mokly-static/`. Run `npm run mockups:build`, then `npm run test:policy --workspace @mokly-cloud/mockups`, which `apps/mockups/package.json` line 19 defines.
+  - To compare the presence drawings, Milestone 7 of the live presence work, commit `b3470c43d` of 2026-12-04, gave the seven presence pages their real app owners in `owners/viewer-presence.ts` lines 25 to 33, in place of a pending owner. It added the presence names, their initials, the counts of the people that the bar has no room for, and the fields of a pull request to `interpolated`. `presenceValues` holds the names, the initials and the counts.
+  - The fixture `manyPeople` gives two people the one-letter initials `S` and `A`. The pull request entry adds one value, `Alex · `, because `pullRequest.author` is the second product member, Alex (`docs/mockups/src/fixtures/publications.ts` line 59, `docs/mockups/src/fixtures/product.ts` line 18).
+- **Problem:** `stemOf` removes every value of `interpolated` from every label, not only from the labels of the presence drawings. So each name, initials and count of the presence fixture, and the text `Alex · `, now count as data in every label of every drawing. The one-letter initials `S` and `A` are the widest: `stemOf` takes each capital S and A out of every label.
+- **Impact if no action:** The check is a little looser: a drawn label can differ from the app by a capital S or A, by a presence name, initials or count, or by `Alex · `, and still pass. No record in the tree shows whether another drawing changed its result when the values came.
+- **Root question:** How does the parity check compare the words of the presence bar?
+- **Options:**
+  - **A.** Keep the fixture values as they are, and accept the looser comparison. Effort: Small.
+  - **B.** Add a matcher that reads the accessible text of the presence controls and compares it with the fixture people directly, and remove the presence values from `interpolated`. Effort: Medium.
+  - **C.** Make the presence owners pending again in `docs/mockups/src/_tests_/owners/viewer-presence.ts`, so that the check does not compare the presence labels, and remove the presence values from `interpolated`. C reverses the Milestone 7 change, which gave the seven pages their real owners. It also makes `person-menu` and `person-menu/from-list` pending. Effort: Medium.
+- **Left out:** An allowance for each presence label in `docs/mockups/src/_tests_/app-parity-allowances.ts`, because it adds one exception for each word.
+- **Wider fix:** B. It compares the presence words as data where they draw, so no fixture value widens the comparison of other labels.
+- **Previous examples:** The earlier entries of `interpolated` at `app-parity-reads.ts` lines 121 to 124, `Mokly`, `Sam`, `Cal` and `Alex`, from commit `5cba4dc4b` of 2026-11-20, already take these words out of every label.
+- **Related:**
+  - `plans/follow-ups/parity-skips-presence-menu-rows.md`: the same parity check, the same presence drawings and options that conflict. That item covers the menu rows that the check does not read, and this item covers how it reads the bar's words. Its options A and D give `person-menu` and `person-menu/from-list` the real owner `viewer/presence-menu.tsx`, and its option D edits the comment at `owners/viewer-presence.ts` lines 3 to 10. C here makes those two pages pending, so C conflicts with A and D there. A and B here do not conflict with that item.
+  - `plans/follow-ups/drawn-initials-of-one-word-names.md`: the same lines, `presence.ts` lines 47 and 56. Its option B changes `S` and `A` to `SA` and `AL`, which removes the one-letter values that widen the check most. Neither answer depends on the other.
+  - `plans/follow-ups/parity-skips-pane-facts-and-links.md`: the same file, `app-parity-reads.ts`. Its option B compares fact values, so more text goes through `stemOf` and meets the looser match of this item. Neither answer depends on the other.
+- **Recommendation:** A. It is the only option that is not blocked: B adds a stricter comparison to a gate check, and C weakens the gate by skipping the presence labels, and only the user may make either change. B best protects the codebase.
+- **Action:** ask the user, because the diff already widens the values that the parity check accepts, which weakens a gate check, and only the user approves that.

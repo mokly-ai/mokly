@@ -1,9 +1,11 @@
 # A frame's ready status can hide an earlier error
 
-- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-17, from branch `calummoore/preview-cannot-be-loaded-fov6`, the round 2 review.
-- **Location:** `packages/viewer/src/shell/frame_mount_hook.ts` (the `finishMountedUsage` callback that sets `ready`) and `packages/viewer/src/shell/frame_session_usage.ts` (`finishMountedUsage`).
+- **Location:**
+  - `packages/viewer/src/shell/frame_mount_hook.ts` lines 224 to 233, the callback of `finishMountedUsage` that sets `ready`, and lines 164 to 171, where a failure event sets `error`.
+  - `packages/viewer/src/shell/frame_session_usage.ts` lines 107 to 136, `finishMountedUsage`, and lines 77 to 87, where `adoptUsage` sets `ready`.
 - **Reason:** The defect exists on `origin/main`, and the branch that found it did not change this path.
 
 - **Source:** Review.
@@ -14,12 +16,15 @@
   - After the adapter's mount resolves, the hook subscribes to the frame's events. Then it waits in `finishMountedUsage` until every usage revision adopted during the mount reaches the frame. Then it sets the status to `ready`.
   - An `error` event that marks the preview failed sets the status to `error` at once.
   - When a usage update is pending, `finishMountedUsage` awaits it. A failure event can arrive during that wait.
-- **Problem:** The callback that sets `ready` does not check whether the session already failed, so a failure that arrives during the wait is overwritten by `ready`.
+  - `adoptUsage`, at line 31 of `frame_session_usage.ts`, sends a later usage change to a frame that already mounted. When that update resolves, it sets `ready` at lines 77 to 87. It checks the abort signal and the usage revision, but not an earlier failure.
+- **Problem:** The callback that sets `ready` does not check whether the session already failed, so a failure that arrives during the wait is overwritten by `ready`. `adoptUsage` has the same gap for a failure that arrives while a later usage update waits.
 - **Impact if no action:** A preview that failed during a usage update can show as ready, with no failed line and no Try again.
 - **Root question:** How does a failure during mount completion stay visible?
 - **Options:**
-  - **A.** In the `ready` callback, keep `error` when the session already failed. Add a hook harness test with a deferred usage update and a failure event during it. Effort: Small.
-  - **B.** Keep one status reducer per session that never moves from `error` to `ready` without a new mount. Effort: Medium.
+  - **A.** In each of the two places that set `ready`, keep `error` when the session already failed: the callback at `frame_mount_hook.ts` lines 224 to 233, and `adoptUsage` at `frame_session_usage.ts` lines 77 to 87. Test both paths with a deferred usage update and a failure event during it. Effort: Small.
+    - The frame hook harness is `packages/viewer/tests/frame_hook_harness.tsx`. `packages/viewer/tests/browser_entry.tsx` line 23 installs it in the browser fixture page as `window.frameHookHarness`.
+    - A browser spec drives it, as `tests/browser/frame_hook_usage_race.spec.ts` does with a deferred mount.
+  - **B.** Keep one status reducer per session that never moves from `error` to `ready` without a new mount. Each place that sets the status of a session goes through it: `frame_mount_hook.ts` lines 156, 169, 229 and 239, and `adoptUsage` at `frame_session_usage.ts` lines 83 and 93. Test both paths with the harness of A. Effort: Medium.
 - **Left out:** Fewer than three approaches exist, because the choice is where the guard lives.
 - **Wider fix:** B. One reducer removes every status race of the session.
 - **Previous examples:** None found.
@@ -27,6 +32,9 @@
   - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same code, the frame hook in `frame_mount_hook.ts`. Its option B ends the hold of refreshes at the frame's `load` or `error`, at its unmount, or at a new `documentKey`.
   - [flaky-marker-event-list-before-frame-ready.md](./flaky-marker-event-list-before-frame-ready.md): the same code. Its fix waits for the `ready` state that `finishMountedUsage` sets, before the test sets its marker. A fix here keeps `error`, so that wait must also end on `error` and fail there.
   - [frame-record-lacks-mount-rejection-code.md](./frame-record-lacks-mount-rejection-code.md): the same code. Its option D carries the code of the cause in the `error` state of each frame. B here keeps one status reducer for each session, and that reducer can carry the code, so one design can serve both.
-  - [shell-learns-of-mount-ends-only-at-loads.md](./shell-learns-of-mount-ends-only-at-loads.md): the same status updates during mount completion, a different race. There, a later load that ends a `postMessageAdapter` mount while `finishMountedUsage` waits gives the status `error`, although the section "Later Loads" of `docs/protocol/mokly-frame-mount-lifecycle.md` states `ready`. Its option B ends the session at each end of a built-in mount and sets the status itself. B here, one status reducer for each session, can hold that rule too. No option of either item depends on the other.
-- **Recommendation:** A. It fixes the race in one place with a direct test.
-- **Action:** fix after merge, apply A, because the defect exists on `origin/main` and is outside the change that found it.
+  - [shell-learns-of-mount-ends-only-at-loads.md](./shell-learns-of-mount-ends-only-at-loads.md): the same status updates during mount completion, a different race. There, a later load that ends a `postMessageAdapter` mount while `finishMountedUsage` waits gives the status `error`, although the section "Later Loads" of `docs/protocol/mokly-frame-mount-lifecycle.md` states `ready`. Its option B ends the session at each end of a built-in mount and sets the status itself. B here, one status reducer for each session, can hold that rule too. No option of either item depends on the other. A later load of a ready frame cannot meet the race of this item: since the merge of 2026-12-09, the merged load watch (`watchSameOriginRemount` in `packages/frame/src/adapters/frame_mount.ts` lines 13 to 34, which calls `endSession` in `packages/viewer/src/shell/frame_mount_hook.ts`) ends the session at that load with no `error`. A later load while `finishMountedUsage` waits still can:
+    - The load disposes the transport, which rejects each pending request, at `packages/frame/src/adapters/message_transport.ts` line 174.
+    - The pending usage update then throws, at `packages/frame/src/adapters/post_message_adapter.ts` lines 162 to 169, and `finishMountedUsage` throws it again, at `frame_session_usage.ts` lines 131 and 132.
+    - So the callback that sets `ready` never runs.
+- **Recommendation:** B. One reducer covers both places that set `ready`, and each later place that sets the status of a session. A is the direct fix, and it must guard each place on its own.
+- **Action:** fix after merge, apply B, because the defect exists on `origin/main` and is outside the change that found it.

@@ -10,10 +10,10 @@
   `:186-187` (the `onPointerEnter` and `onPointerLeave` of each row);
   `packages/viewer/src/shell/workspace_layers.tsx:96-98` (the viewer's
   `onHover`, which maps a row id through the current rows);
-  `packages/viewer/src/shell/workspace_selection_view.tsx:99` (the state
+  `packages/viewer/src/shell/workspace_selection_view.tsx:102` (the state
   `row`, which keeps the last target until a leave clears it);
   `packages/viewer/src/shell/canvas_hover_reader.ts:93-99` (a held row takes
-  the place of the frame's hover); and `packages/ui/README.md:274`.
+  the place of the frame's hover); and `packages/ui/README.md:279`.
 - **Reason:** The bug needs a resting pointer and a change of the tree at the
   same moment, which normal use seldom meets.
 
@@ -81,7 +81,7 @@
     frame each end or move the outline, in every host, with no viewer change.
     The effect runs on a change of `rows` only, because the viewer's
     callbacks are new at each render. Update the comment of `onHover` and
-    `packages/ui/README.md:274`. Add a case to
+    `packages/ui/README.md:279`. Add a case to
     `packages/ui/tests/layers-tree-keys.test.tsx`: enter a row, update the
     rows without it, and expect `["hover", undefined]`. Add a case to
     `packages/viewer/tests/workspace_layers_hover.test.tsx`, with the

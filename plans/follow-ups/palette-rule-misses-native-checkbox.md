@@ -7,7 +7,7 @@
   check of finding 502.
 - **Location:** `packages/ui/src/prop-field/prop-field.css:53-58`, the Props
   checkbox with `accent-color: var(--mbk-accent-deep)`; and
-  `docs/protocol/mokly-viewer-palette.md:182-187`, section "Recorded
+  `docs/protocol/mokly-viewer-palette.md:185-190`, section "Recorded
   Contrast", the control rule.
 - **Reason:** The checkbox and the older words of the rule are older than the
   branch that found the gap.

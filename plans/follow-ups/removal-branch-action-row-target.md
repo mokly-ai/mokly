@@ -15,7 +15,7 @@
   - `docs/design/specs/canvas/components/removed.tsx:32-104`
     (`RemovedSet` and `RemovedComparison`), where the three Compact artboards
     select Compact.
-  - `docs/design/specs/canvas/parts/catalogue.tsx:62-85` and
+  - `docs/design/specs/canvas/parts/catalogue.tsx:99-122` and
     `docs/design/specs/library/chrome/catalogue-navigation-sections.ts:96-109`,
     which assign the row's link and derive its current state.
   - The Action links from `/consumer` and `/consumer-changes` under
@@ -127,6 +127,11 @@
   target among them.
   `example-readme-passes-300-lines.md`, which the one mockup catalogue change fixed,
   moves the totals of `examples/basic/README.md:173-174` that B recounts.
+  [design-rows-anchor-readers-by-css.md](design-rows-anchor-readers-by-css.md)
+  changes the same code: its options B, C and D share the steps that merge
+  readers into the row mapping of `CanvasCatalogue` that assigns these links.
+  The two items do not conflict,
+  so one branch rebases on the other.
 - **Recommendation:** A. It depicts the correct control where the current
   mockup has no parent outcome. Option C of the Canvas item prevents a repeat.
 - **Action:** decide after merge, because A and B replace the removal mockup links that #646 put on `main` and revise their documented behaviour.

@@ -4,18 +4,20 @@ Status: The Canvas artboards still copy Browse's head, with its waiting and fail
 
 ## Scope
 
-These twenty-three components render both Mokly's design artboards and the
+These twenty-five components render both Mokly's design artboards and the
 independent pages under **Components → Design → Shared components**. This is
-the consumer's mockup library. Eleven render the `@mokly/ui` component that the
-shipped shell uses: each view imports its component, and each component sheet
-imports the package stylesheets of the component and of each package component
-that it renders, each by its repository path under `packages/ui/src`, so each
-side of a comparison renders its own package files. The eleven parts of the
-Canvas viewer, which `@mokly/ui` does not provide yet, and the pointer, which
-pictures the reader's input over a frame, implement their own markup.
-[Canvas viewer parts](./canvas-parts.md) describes them, with the Layers
-tree, a part of the Canvas viewer that renders the package tree. The Mokly
-browser shell itself remains in the package source.
+the consumer's mockup library. The ten outside the Canvas viewer render the
+`@mokly/ui` component that the shipped shell uses: each view imports its
+component, and each component sheet imports the package stylesheets of the
+component and of each package component that it renders, each by its
+repository path under `packages/ui/src`, so each side of a comparison renders
+its own package files. The
+[Canvas viewer parts inventory](../../../protocol/mokly-design-component-library-canvas.md)
+says which parts of the Canvas viewer render their package part in the same
+way. The pointer, which pictures the reader's input over a frame, implements
+its own markup. [Canvas viewer parts](./canvas-parts.md) describes them, with
+the Layers tree, a part of the Canvas viewer that renders the package tree.
+The Mokly browser shell itself remains in the package source.
 
 The artboards follow the same rule for every other part that a package component
 provides, such as the Canvas scaffolds of `../canvas/parts/`, the panels and

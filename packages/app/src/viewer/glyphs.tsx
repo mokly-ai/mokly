@@ -1,11 +1,12 @@
-import { CircleCheck, Link } from "lucide-react-native";
+import { CircleCheck, Eye, Link, LocateFixed } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 
 import { iconSize, iconStroke } from "../components/icons";
 
 /**
  * The viewer's glyphs that the product's icon set has no name for: Share's
- * link in More, and the success glyph of the Mokly check, as the catalogue's
+ * link in More, the success glyph of the Mokly check, and Go to and Follow in
+ * a person's menu, as the catalogue's
  * `docs/mockups/src/screens/product/viewer/glyphs.tsx` draws them. Each is
  * drawn exactly as the product's icons are, from the same family at one
  * stroke width in the inherited text colour, and assistive technology skips
@@ -33,4 +34,14 @@ export function ShareGlyph() {
  */
 export function SuccessGlyph() {
   return <Glyph shape={CircleCheck} />;
+}
+
+/** Go to's glyph: a target, the place that a person looks at. */
+export function GoToGlyph() {
+  return <Glyph shape={LocateFixed} />;
+}
+
+/** Follow's glyph: an eye, the view that keeps in step with a person's. */
+export function FollowGlyph() {
+  return <Glyph shape={Eye} />;
 }

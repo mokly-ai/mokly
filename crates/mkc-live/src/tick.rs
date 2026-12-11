@@ -4,20 +4,21 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use mkc_domain::ids::ProjectId;
-use mkc_live_interface::messages::ClientEvent;
+use mkc_live_interface::messages::PeerEvent;
+use uuid::Uuid;
 
 pub(super) const TICK_INTERVAL: Duration = Duration::from_millis(50);
 
 pub(super) struct PendingEvent {
-    pub(super) connection: u64,
+    pub(super) connection: Uuid,
     pub(super) project: ProjectId,
-    pub(super) event: ClientEvent,
+    pub(super) event: PeerEvent,
 }
 
 #[derive(Default)]
 pub(super) struct PendingEvents {
     events: Vec<Option<PendingEvent>>,
-    positions: HashMap<(u64, &'static str), usize>,
+    positions: HashMap<(Uuid, &'static str), usize>,
 }
 
 impl PendingEvents {

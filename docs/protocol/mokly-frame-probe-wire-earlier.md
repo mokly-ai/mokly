@@ -11,7 +11,8 @@ After the first load of a mount, the adapter sends `hello` for versions 6, 5,
 probe ignores messages of another version. Only a `ready` with the mount's
 nonce, from the exact frame and origin, counts.
 
-- A version 6 `ready` starts a session with element inspection.
+- A version 6 `ready` starts a session with element inspection and the
+  pointer.
 - A version 5 `ready` starts a version 5 session with canvas scroll and press.
   Its subscription omits `external-link`, so the page's external links stay
   frame-owned.
@@ -28,10 +29,13 @@ keep component inspection and omit the five
 [element methods](./mokly-frame-elements.md#public-interface). Hover and click
 omit `element`. Each click has an instance key. Each list reply is one message
 under the message cap. A list whose reply does not fit rejects with `limit`.
+Their subscription never names `canvas-pointer`, so the frame reports no
+[pointer](./mokly-frame-canvas-pointer-focus.md#pointer).
 
-The adapter runs earlier sessions to preserve component inspection. It rejects
-a version 3 page and names it as built by an earlier Mokly, because a version 3
-session would lose measurement and canvas input.
+The adapter runs earlier sessions to preserve component inspection. Such a
+session loses the pointer, and a version 4 session also loses the plain-wheel
+pan. It rejects a version 3 page and names it as built by an earlier Mokly,
+because a version 3 session would lose measurement and canvas input.
 
 ## Pages Of Earlier Releases
 

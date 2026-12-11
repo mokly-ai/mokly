@@ -1,4 +1,5 @@
 import type { FrameAdapter } from "../frame_adapter.js";
+import type { CanvasPointerState } from "../probe/canvas_pointer.js";
 import { elementInspection } from "../probe/elements.js";
 import { probeRuntime } from "../probe/runtime.js";
 
@@ -39,6 +40,7 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
         url,
         (doc, emit) => {
           const elements = elementInspection(doc);
+          const pointerState: CanvasPointerState = {};
           const start = () => {
             const runtime = probeRuntime(
               doc.defaultView,
@@ -46,7 +48,7 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
               win,
               classifyLocalActivation,
               emit,
-              { elements },
+              { elements, pointerState },
             );
             runtime.__inspect(inspecting);
             return runtime;
