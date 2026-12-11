@@ -45,7 +45,7 @@ test("a cross-origin mount checks its published map and measures its numbered el
           (message) => message.type === "ready",
         )?.version,
     ),
-  ).toBe(6);
+  ).toBe(7);
 
   // This fixture acts as an embedding host and calls the mounted frame API.
   const results = await awaitViewerWork(

@@ -4,6 +4,7 @@ import type {
   Box,
   ElementBoundary,
   ElementCheck,
+  ElementLayers,
   FrameEvent,
   InstanceBoundary,
   InstanceBoxModel,
@@ -30,6 +31,7 @@ interface LocalOperations {
   scroll(key: string): void;
   boxModel(key: string): InstanceBoxModel | null;
   contentBox(): Box | null;
+  listLayers(): ElementLayers;
   checkElements(check: ElementCheck): void;
   listElements(elements: readonly number[]): readonly ElementBoundary[];
   elementBoxModel(element: number): InstanceBoxModel | null;
@@ -220,6 +222,7 @@ export function mountLocalDocument(
         scrollTo: (key) => run(() => operations!.scroll(key)),
         boxModel: (key) => run(() => operations!.boxModel(key)),
         contentBox: () => run(() => operations!.contentBox()),
+        listElements: () => run(() => operations!.listLayers()),
         checkElements: (check) => run(() => operations!.checkElements(check)),
         listElementBoundaries: (elements) =>
           run(() => operations!.listElements(elements)),

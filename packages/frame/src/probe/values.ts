@@ -1,4 +1,4 @@
-import { isEntryPath, MAX_ELEMENT_COUNT } from "@mokly/model";
+import { isEntryPath } from "@mokly/model";
 
 import type {
   Box,
@@ -9,11 +9,13 @@ import type {
 /** Small, shared validators; no DOM or server dependency enters the wire schema. */
 
 /**
- * The message limit in UTF-8 bytes. Outgoing fields are validated ASCII, so a
- * sender may compare a message's character count; `boundedJson` still
- * measures every incoming string in UTF-8 bytes.
+ * The message limit in UTF-8 bytes. The element layers of version 7 carry
+ * strings of the page, so every sender and `boundedJson` measure a message in
+ * UTF-8 bytes, not in characters.
  */
 export const BYTE_LIMIT = 262144;
+/** The most element layers of one list. */
+export const MAX_LAYERS = 1_000_000;
 const KEY = /^[a-f\d]{64}$/;
 const RANGE = /^r-\d+$/;
 export const DEFAULT_EVENTS = [
@@ -23,6 +25,7 @@ export const DEFAULT_EVENTS = [
   "external-link",
   "pick-end",
   "geometry",
+  "layers",
 ] as const;
 export const CANVAS_EVENTS = [
   "canvas-wheel",
@@ -37,6 +40,8 @@ export const CANVAS_EVENTS = [
 export const VERSION_5_EVENTS = ["canvas-scroll", "canvas-press"] as const;
 /** The event names that wire version 6 adds to version 5. */
 export const VERSION_6_EVENTS = ["external-link"] as const;
+/** The event names that wire version 7 adds to version 6. */
+export const VERSION_7_EVENTS = ["layers"] as const;
 export const EVENTS = [...DEFAULT_EVENTS, ...CANVAS_EVENTS] as const;
 export type ProbeEventType = (typeof EVENTS)[number];
 export type JsonObject = Record<string, unknown>;
@@ -65,8 +70,12 @@ export const boundedInteger = (value: unknown, max: number): value is number =>
   Number.isInteger(value) &&
   value >= 0 &&
   value <= max;
-export const elementNumber = (value: unknown): value is number =>
-  boundedInteger(value, MAX_ELEMENT_COUNT - 1);
+/**
+ * An element of a version 7 request, reply, or pointer event: a session id,
+ * or an element number of the map converter, which starts at 0.
+ */
+export const elementId = (value: unknown): value is number =>
+  boundedInteger(value, Number.MAX_SAFE_INTEGER);
 export const array = (value: unknown, max: number): value is unknown[] =>
   Array.isArray(value) && value.length <= max;
 export const unique = (value: readonly unknown[]): boolean =>
@@ -104,11 +113,13 @@ export const navigation = (value: unknown): value is FrameNavigation =>
   shape(value, 3 + Number(Object.hasOwn(value, "fragment"))) &&
   identity(value) &&
   ["primary", "modified", "middle"].includes(value.activation as string);
+export const utf8Length = (text: string): number =>
+  new TextEncoder().encode(text).length;
 export const boundedJson = (value: unknown): unknown => {
   if (
     typeof value !== "string" ||
     value.length > BYTE_LIMIT ||
-    new TextEncoder().encode(value).length > BYTE_LIMIT
+    utf8Length(value) > BYTE_LIMIT
   )
     return;
   try {

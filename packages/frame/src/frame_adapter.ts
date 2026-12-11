@@ -23,9 +23,39 @@ export interface InstanceBoxModel {
   border: BoxSides;
   padding: BoxSides;
 }
+/**
+ * The element map check of the map converter. A passed `checkElements` makes
+ * the element numbers of a mount map numbers until `listElements` runs.
+ */
 export interface ElementCheck {
   count: number;
   tagChecksum: number;
+}
+export interface ElementLayer {
+  /** The session id of the element. */
+  element: number;
+  tag: string;
+  namespace: "html" | "svg" | "mathml" | "other";
+  /** The session id of the parent layer, or null for a child of `body`. */
+  parent: number | null;
+  /** The `r-n` id of the owner region, or null outside every region. */
+  region: string | null;
+  id: string | null;
+  className: string | null;
+  /** The own-text digest. */
+  text: number;
+}
+/** The place of a region that holds no layer. */
+export interface RegionPlace {
+  region: string;
+  /** The session id of the nearest layer that holds the region, or null. */
+  parent: number | null;
+  /** The children with a layer of `parent`, or of `body`, before the region. */
+  position: number;
+}
+export interface ElementLayers {
+  layers: readonly ElementLayer[];
+  places: readonly RegionPlace[];
 }
 export interface ElementBoundary {
   element: number;
@@ -70,6 +100,10 @@ export type FrameEvent =
       type: "hover";
       key: string | null;
       boxes: readonly Box[];
+      /**
+       * The session id of the element under the pointer, or its map number
+       * after a passed `checkElements`.
+       */
       element?: number;
     }
   | {
@@ -78,6 +112,8 @@ export type FrameEvent =
       boxes: readonly Box[];
       element?: number;
     }
+  /** The element layers or the region places of the document changed. */
+  | { type: "layers" }
   | { type: "navigation"; navigation: FrameNavigation }
   /** An activated link to another web origin, for the host to open in a new tab. */
   | { type: "external-link"; url: string }
@@ -118,6 +154,12 @@ export interface MountedFrame {
   boxModel?(key: string): Promise<InstanceBoxModel | null>;
   /** Measure the document's content in CSS pixels from its origin. */
   contentBox?(): Promise<Box | null>;
+  /** List the element layers of the document, by session id. */
+  listElements?(): Promise<ElementLayers>;
+  /**
+   * The map converter: check the document against an element map. The
+   * element methods then take map numbers until `listElements` runs.
+   */
   checkElements?(check: ElementCheck): Promise<void>;
   listElementBoundaries?(
     elements: readonly number[],

@@ -5,7 +5,7 @@ import { sendListParts } from "./list_reply_parts.js";
 import { readMetadata, unavailableMetadata } from "./metadata.js";
 import { probeRuntime } from "./runtime.js";
 import { encodeMessage, validHostMessage, type MessageBody } from "./schema.js";
-import { boundedJson, BYTE_LIMIT, hostOrigin } from "./values.js";
+import { boundedJson, BYTE_LIMIT, hostOrigin, utf8Length } from "./values.js";
 /** The sole pre-handshake effect is this bounded message listener. */
 const win = window,
   parent = win.parent;
@@ -20,13 +20,16 @@ let lastRequest = 0;
 const post = (json: string) => parent.postMessage(json, host!);
 const send = (body: MessageBody): void => {
   const json = encodeMessage(nonce!, body);
+  const fits = utf8Length(json) <= BYTE_LIMIT;
   if (
-    json.length > BYTE_LIMIT &&
-    (body.type === "boundaries" || body.type === "element-boundaries")
+    !fits &&
+    (body.type === "boundaries" ||
+      body.type === "element-boundaries" ||
+      body.type === "element-layers")
   )
     return sendListParts(nonce!, body, post);
   post(
-    json.length <= BYTE_LIMIT
+    fits
       ? json
       : encodeMessage(nonce!, {
           type: "error",
@@ -113,6 +116,13 @@ const receive = (event: MessageEvent<unknown>): void => {
           count: message.count,
           tagChecksum: message.tagChecksum,
         });
+        break;
+      case "list-layers":
+        reply = {
+          type: "element-layers",
+          requestId,
+          ...runtime.__listLayers(),
+        };
         break;
       case "list-elements":
         reply = {

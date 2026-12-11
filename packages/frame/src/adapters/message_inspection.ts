@@ -15,6 +15,20 @@ type InspectionMethods = Pick<
   | "contentBox"
 >;
 
+/** The Inspect state of a version 6 or 7 session, through its state channel. */
+export function messageInspect(
+  channel: ReturnType<typeof messageStateChannel>,
+  disposed: () => boolean,
+): Pick<MountedFrame, "inspect"> {
+  const inspecting = channel.kind();
+  return {
+    async inspect(on) {
+      const reply = await inspecting(() => ({ body: { type: "inspect", on } }));
+      if (reply && disposed()) throw new FrameError("disposed");
+    },
+  };
+}
+
 export function messageInspection(
   transport: ReturnType<typeof messageTransport>,
   channel: ReturnType<typeof messageStateChannel>,

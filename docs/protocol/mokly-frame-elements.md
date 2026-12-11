@@ -1,6 +1,6 @@
 # Frame Elements
 
-Status: No frame lists its element layers or binds session ids yet, and the frames still number elements against an element map and run a runtime check, until [Milestone 2 of the element data plan](../../plans/element-data-from-the-page.md#milestone-2-frame-element-layers) builds the layers. `postMessageAdapter` still rejects some invalid element requests with `invalid-message`, such as a list of more than 1,024 elements or a negative number, where this page states another code, until [the request codes item](../../plans/follow-ups/element-request-codes-differ-by-adapter.md) gives both adapters the same codes.
+Status: Both adapters still offer `checkElements` and accept element numbers of an element map beside the session ids, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes them. `postMessageAdapter` still rejects some invalid element requests with `invalid-message`, such as a list of more than 1,024 elements or a negative number, where this page states another code, until [the request codes item](../../plans/follow-ups/element-request-codes-differ-by-adapter.md) gives both adapters the same codes.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines the element methods of a mounted frame: the element layers of its

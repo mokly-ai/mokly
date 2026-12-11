@@ -16,6 +16,7 @@ import {
   EVENTS,
   VERSION_5_EVENTS,
   VERSION_6_EVENTS,
+  VERSION_7_EVENTS,
   type ProbeEventType,
 } from "../probe/values.js";
 
@@ -81,16 +82,20 @@ export function validateBoundaryUsage(
     );
   });
 }
+/** The event names that each wire version adds to the version before it. */
+const ADDED_EVENTS = [
+  [5, VERSION_5_EVENTS],
+  [6, VERSION_6_EVENTS],
+  [7, VERSION_7_EVENTS],
+] as const;
+
 /** The events of `events` that a probe of wire `version` knows. */
 export function wireEvents(
   events: readonly ProbeEventType[],
   version: WireVersion,
 ): readonly ProbeEventType[] {
-  const newer: readonly ProbeEventType[] =
-    version === 6
-      ? []
-      : version === 5
-        ? VERSION_6_EVENTS
-        : [...VERSION_5_EVENTS, ...VERSION_6_EVENTS];
+  const newer: readonly ProbeEventType[] = ADDED_EVENTS.flatMap(
+    ([since, names]) => (since > version ? names : []),
+  );
   return events.filter((type) => !newer.includes(type));
 }

@@ -80,6 +80,24 @@ test("element hover and click omit numbers until a runtime check passes", (t) =>
   assert.deepEqual(fixture.pointBoth(), numberedEvents);
 });
 
+test("a layer list makes hover and click name session ids until the next map check", (t) => {
+  const fixture = elementEvents(t);
+  const { runtime } = fixture;
+  const button = runtime.__listLayers().layers[0]![0];
+  const sessionEvents = instanceEvents.map((event) => ({
+    ...event,
+    element: button,
+  }));
+  const listed = fixture.pointBoth();
+  runtime.__checkElements(check);
+  const checked = fixture.pointBoth();
+  runtime.__listLayers();
+  assert.deepEqual(
+    { listed, checked, relisted: fixture.pointBoth() },
+    { listed: sessionEvents, checked: numberedEvents, relisted: sessionEvents },
+  );
+});
+
 test("a failed runtime check removes element numbers from hover and click", (t) => {
   const fixture = elementEvents(t);
   fixture.runtime.__checkElements(check);

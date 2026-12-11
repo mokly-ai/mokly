@@ -106,6 +106,7 @@ test("loads restart the limit until acceptance, then an unaccepted load ends the
     inspect: () => undefined,
     boxModel: () => null,
     contentBox: () => null,
+    listLayers: () => ({ layers: [], places: [] }),
     checkElements: () => undefined,
     listElements: () => [],
     elementBoxModel: () => null,

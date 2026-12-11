@@ -1,6 +1,6 @@
 # Frame Probe Handshake And Wire Protocol
 
-Status: The probe and the adapter still speak version 6 at most, until [Milestone 2 of the element data plan](../../plans/element-data-from-the-page.md#milestone-2-frame-element-layers) builds version 7.
+Status: Version 7 still carries the map-based `check-elements` request and element numbers of an element map beside the session ids, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes them.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin and

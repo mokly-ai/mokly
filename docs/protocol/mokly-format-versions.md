@@ -1,6 +1,6 @@
 # Combined Path And Output Format Versions
 
-Status: The frame probe wire is still version 6, until [Milestone 2 of the element data plan](../../plans/element-data-from-the-page.md#milestone-2-frame-element-layers) builds version 7. Serve and `build` still write element map 1, and the render store entry is still version 2 with element maps, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) stops the maps.
+Status: Serve and `build` still write element map 1, and the render store entry is still version 2 with element maps, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) stops the maps.
 
 ## Version Inventory
 

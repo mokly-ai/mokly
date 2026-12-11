@@ -13,7 +13,7 @@ import type {
 import {
   array,
   boundedInteger,
-  elementNumber,
+  elementId,
   key,
   object,
   requestId,
@@ -26,8 +26,31 @@ import {
 } from "./values.js";
 export type ProbeError =
   "unavailable" | "invalid-boundary" | "limit" | "missing-instance";
+/** One element layer on the wire of version 7, in the field order of the wire. */
+export type WireLayer = [
+  element: number,
+  tag: string,
+  namespace: 0 | 1 | 2 | 3,
+  parent: number | null,
+  region: string | null,
+  id: string | null,
+  className: string | null,
+  text: number,
+];
+/** The place of a region that holds no layer. */
+export type WirePlace = [
+  region: string,
+  parent: number | null,
+  position: number,
+];
+// A type, not an interface, so that a message with it narrows from a record.
+export type WireLayers = {
+  layers: readonly WireLayer[];
+  places: readonly WirePlace[];
+};
 export type ElementRequest =
   | ({ type: "check-elements" } & ElementCheck)
+  | { type: "list-layers" }
   | { type: "list-elements"; elements: readonly number[] }
   | { type: "measure-element" | "scroll-to-element"; element: number }
   | { type: "pick-elements"; active: boolean };
@@ -41,6 +64,9 @@ export type MessageBody =
     }
   | {
       type: "geometry";
+    }
+  | {
+      type: "layers";
     }
   | {
       type: "dispose";
@@ -62,6 +88,11 @@ export type MessageBody =
       boundaries: readonly ElementBoundary[];
       more?: true;
     }
+  | ({
+      type: "element-layers";
+      requestId: number;
+      more?: true;
+    } & WireLayers)
   | {
       type: "highlight";
       requestId: number;
@@ -121,9 +152,9 @@ export type HostMessage = Message & {
     | ElementRequest["type"];
 };
 /** The current and earlier wire versions supported in a mounted session. */
-export type WireVersion = 4 | 5 | 6;
+export type WireVersion = 4 | 5 | 6 | 7;
 /** The wire version of this probe. */
-export const WIRE_VERSION = 6;
+export const WIRE_VERSION = 7;
 export type Message = MessageBody & {
   channel: "mokly-frame-probe";
   version: WireVersion;
@@ -148,7 +179,12 @@ export const validHostMessage = (
   const { type } = value;
   if (type === "hello" || type === "dispose") return shape(value, 4);
   if (!requestId(value.requestId)) return false;
-  if (type === "list" || type === "measure-content") return shape(value, 5);
+  if (
+    type === "list" ||
+    type === "measure-content" ||
+    (version === 7 && type === "list-layers")
+  )
+    return shape(value, 5);
   if (type === "highlight")
     return (
       shape(value, 7) &&
@@ -157,7 +193,8 @@ export const validHostMessage = (
         ? !value.keys.length
         : value.mode === "highlight" || value.mode === "pick")
     );
-  if (version === 6 && type === "check-elements")
+  // The map converter keeps the element check in version 7.
+  if (version === 7 && type === "check-elements")
     return (
       shape(value, 7) &&
       boundedInteger(value.count, MAX_ELEMENT_COUNT) &&
@@ -165,14 +202,14 @@ export const validHostMessage = (
     );
   if (!shape(value, 6)) return false;
   if (type === "scroll-to" || type === "measure") return key(value.key);
-  if (version === 6) {
+  if (version === 7) {
     if (type === "list-elements")
-      return uniqueList(value.elements, 1024, elementNumber);
+      return uniqueList(value.elements, 1024, elementId);
     if (type === "measure-element" || type === "scroll-to-element")
-      return elementNumber(value.element);
+      return elementId(value.element);
     if (type === "pick-elements") return typeof value.active === "boolean";
-    if (type === "inspect") return typeof value.on === "boolean";
   }
+  if (version >= 6 && type === "inspect") return typeof value.on === "boolean";
   return (
     type === "subscribe" &&
     uniqueList(value.events, EVENTS.length, (event) =>

@@ -1,136 +1,106 @@
-import {
-  extendTagChecksum,
-  FNV1A_OFFSET_BASIS,
-  MAX_ELEMENT_COUNT,
-  tagDigest,
-} from "@mokly/model";
+import type { ElementCheck } from "../frame_adapter.js";
 
-import type { ElementBoundary, ElementCheck } from "../frame_adapter.js";
+import { elementNumbers } from "./element_numbers.js";
+import { elementRequests } from "./element_requests.js";
+import { layerAt, layerRoot, listLayers } from "./layer_walk.js";
+import type { ProbeMetadata } from "./metadata.js";
 
-import { boxListBudget, checkBoxEntry } from "./box_budget.js";
-import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
-import { elementGeometry } from "./geometry.js";
+/**
+ * Whether a mutation can change the element layers or the region places: a
+ * change of the tree, of a text, or of a marker outside the head, or a new
+ * `id` or `class` value of an element in `body`.
+ */
+export const changesLayers = (
+  doc: Document,
+  { type, target, attributeName }: MutationRecord,
+): boolean =>
+  type === "attributes"
+    ? (attributeName === "id" || attributeName === "class") &&
+      target !== doc.body &&
+      !!doc.body?.contains(target)
+    : !doc.head?.contains(target);
 
-const HTML = "http://www.w3.org/1999/xhtml";
-
-function indexElements(doc: Document) {
-  const elements: Element[] = [];
-  const numbers = new WeakMap<Element, number>();
-  const siblings: Element[] = [];
-  const body = doc.body;
-  let node =
-    body?.localName === "body" && body.namespaceURI === HTML
-      ? body.firstElementChild
-      : null;
-  while (node) {
-    const html = node.namespaceURI === HTML;
-    const template = html && node.localName === "template";
-    if (!template) {
-      numbers.set(node, elements.length);
-      elements.push(node);
-    }
-    const child =
-      !template && !(html && node.localName === "noscript")
-        ? node.firstElementChild
-        : null;
-    const sibling = node.nextElementSibling;
-    if (child && sibling) siblings.push(sibling);
-    node = child ?? sibling ?? siblings.pop() ?? null;
-  }
-  return { elements, numbers };
-}
-
-function checksum(elements: readonly Element[]): number {
-  const digests = new Map<string, number>();
-  let hash = FNV1A_OFFSET_BASIS;
-  for (const { localName } of elements) {
-    let digest = digests.get(localName);
-    if (digest === undefined) {
-      digest = tagDigest(localName);
-      digests.set(localName, digest);
-    }
-    hash = extendTagChecksum(hash, digest);
-  }
-  return hash;
-}
-
+/**
+ * The element state of one document, which outlives the runtimes that a
+ * same-origin mount starts for it. The frame binds a session id to each
+ * element that it reports, in a list or in an event, for the life of the
+ * document, and never gives an id twice.
+ *
+ * The map converter keeps the map numbers of `elementNumbers` beside the
+ * session ids. An element check makes the numbers of the requests and the
+ * events map numbers, and a layer list makes them session ids. A document
+ * starts with map numbers, so the events of a viewer that checks a map carry
+ * no session id.
+ */
 export function elementInspection(doc: Document) {
-  let index: ReturnType<typeof indexElements> | undefined;
-  let tagChecksum: number | undefined;
-  let accepted: ElementCheck | undefined;
-  const read = () => (index ??= indexElements(doc));
-  const verify = (check: ElementCheck | undefined) => {
-    if (!check) throw "invalid-boundary";
-    const { elements } = read();
-    if (
-      elements.length > MAX_ELEMENT_COUNT ||
-      elements.length !== check.count ||
-      (tagChecksum ??= checksum(elements)) !== check.tagChecksum
-    )
-      throw "invalid-boundary";
-    return elements;
+  const numbers = elementNumbers(doc);
+  const ids = new WeakMap<Element, number>();
+  let elements = new Map<number, Element>();
+  let last = 0;
+  let scanned = false;
+  let layered = false;
+  const idOf = (element: Element): number => {
+    let id = ids.get(element);
+    if (id === undefined) ids.set(element, (id = ++last));
+    elements.set(id, element);
+    return id;
   };
-  const checked = () => verify(accepted);
-  const at = (elements: readonly Element[], number: number): Element => {
-    const element = elements[number];
-    if (!element) throw "missing-instance";
+  const inTree = (element: Element | undefined): element is Element => {
+    const body = layerRoot(doc);
+    return !!element && element !== body && !!body?.contains(element);
+  };
+  // A moved element keeps its id, so one scan of the tree finds an element
+  // that the last list did not hold.
+  const find = (id: number): Element => {
+    let element = elements.get(id);
+    if (!inTree(element) && !scanned) {
+      scanned = true;
+      for (const node of layerRoot(doc)?.querySelectorAll("*") ?? []) {
+        const known = ids.get(node);
+        if (known !== undefined) elements.set(known, node);
+      }
+      element = elements.get(id);
+    }
+    if (!inTree(element)) throw "missing-instance";
     return element;
   };
+  const requests = elementRequests(doc, find);
   return {
-    invalidate() {
-      index = undefined;
-      tagChecksum = undefined;
+    /** Forget what a change of the tree can make stale. */
+    __invalidate() {
+      numbers.invalidate();
+      scanned = false;
     },
-    numberAt(target: Element | null): number | undefined {
-      if (!target || target === doc.body || target === doc.documentElement)
-        return undefined;
-      const { numbers } = read();
-      for (let node: Element | null = target; node; node = node.parentElement) {
-        const number = numbers.get(node);
-        if (number !== undefined)
-          return number < MAX_ELEMENT_COUNT ? number : undefined;
+    /**
+     * Whether `target` is in an element with a layer, and the number of that
+     * element for a pointer event, if any.
+     */
+    __at(target: Element | null): readonly [boolean, number | undefined] {
+      if (!layered) {
+        const number = numbers.numberAt(target);
+        return [number !== undefined, numbers.__eventElement(number)];
       }
+      const element = layerAt(doc, target);
+      return [!!element, element && idOf(element)];
     },
-    __eventElement(number: number | undefined): number | undefined {
-      try {
-        checked();
-        return number;
-      } catch {
-        return undefined;
-      }
+    __check(check: ElementCheck, validate: () => void): void {
+      layered = false;
+      numbers.check(check, validate);
     },
-    check(check: ElementCheck, validate: () => void): void {
-      accepted = undefined;
-      validate();
-      verify(check);
-      accepted = { ...check };
+    __layers(metadata: ProbeMetadata) {
+      layered = true;
+      elements = new Map();
+      scanned = false;
+      return listLayers(doc, metadata, idOf);
     },
-    checked,
-    list(requested: readonly number[]): readonly ElementBoundary[] {
-      const elements = checked();
-      if (requested.length > 1024) throw "limit";
-      const sorted = [...new Set(requested)].sort((a, b) => a - b);
-      if (sorted.length === 0) return [];
-      const nodes = sorted.map((number) => at(elements, number));
-      const boxesFor = elementGeometry(doc);
-      const addBoxes = boxListBudget();
-      return nodes.map((node, index) => {
-        const boxes = boxesFor(node);
-        checkBoxEntry(boxes.length);
-        addBoxes(boxes.length);
-        return { element: sorted[index]!, boxes };
-      });
-    },
-    boxModel(number: number) {
-      return measureBoxModel(at(checked(), number));
-    },
-    scroll(number: number): void {
-      const element = at(checked(), number);
-      scrollFirstBox(
-        doc,
-        () => element.getClientRects()[0],
-        element.parentElement,
-      );
+    list: (requested: readonly number[]) =>
+      (layered ? requests : numbers).list(requested),
+    boxModel: (element: number) =>
+      (layered ? requests : numbers).boxModel(element),
+    scroll: (element: number) => (layered ? requests : numbers).scroll(element),
+    /** Throw when an element pick cannot start or end in this numbering. */
+    __pickable(): void {
+      if (!layered) numbers.checked();
     },
   };
 }

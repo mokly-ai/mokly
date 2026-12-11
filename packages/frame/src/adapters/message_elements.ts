@@ -1,12 +1,15 @@
 import type { FrameErrorCode, MountedFrame } from "../frame_adapter.js";
+import type { ProbeMetadata } from "../probe/metadata.js";
 import type { ElementRequest, Message } from "../probe/schema.js";
 
+import { layerObjects, validLayers } from "./element_layers.js";
 import { FrameError } from "./frame_error.js";
 import type { messageStateChannel } from "./message_state_channel.js";
 import type { messageTransport, Request } from "./message_transport.js";
 
 type ElementMethods = Pick<
   MountedFrame,
+  | "listElements"
   | "checkElements"
   | "listElementBoundaries"
   | "elementBoxModel"
@@ -40,6 +43,7 @@ export function elementPickState() {
         (reply.code === "unavailable" ||
           (reply.code === "invalid-boundary" &&
             (type === "list" ||
+              type === "list-layers" ||
               type === "highlight" ||
               type === "scroll-to" ||
               type === "measure")))
@@ -54,12 +58,16 @@ export function elementPickState() {
   };
 }
 
-/** The element methods of a negotiated version 6 session. */
+/**
+ * The element methods of a negotiated version 7 session: the element layers
+ * by session id, and the map converter's `checkElements`.
+ */
 export function messageElements(
   transport: ReturnType<typeof messageTransport>,
   inspectionFailure: () => FrameErrorCode | undefined,
   pick: ReturnType<typeof elementPickState>,
   channel: ReturnType<typeof messageStateChannel>,
+  usage: () => ProbeMetadata,
 ) {
   const picking = channel.kind();
   const checkUsage = (initial?: FrameErrorCode) => {
@@ -82,7 +90,7 @@ export function messageElements(
   };
   const setPicking = (active: boolean) =>
     picking(() => {
-      if (!active && (transport.version !== 6 || !pick.couldBeActive)) return;
+      if (!active && (transport.version !== 7 || !pick.couldBeActive)) return;
       return {
         body: { type: "pick-elements", active },
         acceptErrorReply: !active,
@@ -90,6 +98,13 @@ export function messageElements(
     });
   const stop = () => setPicking(false);
   const methods: ElementMethods = {
+    async listElements() {
+      const reply = await request({ type: "list-layers" });
+      checkUsage();
+      if (reply.type !== "element-layers" || !validLayers(reply, usage()))
+        throw new FrameError("invalid-message");
+      return layerObjects(reply);
+    },
     checkElements: ({ count, tagChecksum }) =>
       acknowledge({ type: "check-elements", count, tagChecksum }),
     async listElementBoundaries(elements) {

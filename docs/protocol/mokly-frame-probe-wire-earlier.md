@@ -1,7 +1,5 @@
 # Frame Probes Of Earlier Releases
 
-Status: The adapter still starts element inspection in a version 6 session and sends no version 7 `hello`, until [Milestone 2 of the element data plan](../../plans/element-data-from-the-page.md#milestone-2-frame-element-layers) builds version 7.
-
 This continues the [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md).
 It defines how the adapter runs a probe that speaks an earlier wire version,
 and which probe rules a page of an earlier release keeps.

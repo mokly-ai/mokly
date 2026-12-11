@@ -2,6 +2,7 @@ import type { FrameAdapter } from "../frame_adapter.js";
 import { elementInspection } from "../probe/elements.js";
 import { probeRuntime } from "../probe/runtime.js";
 
+import { layerObjects } from "./element_layers.js";
 import { FrameError } from "./frame_error.js";
 import { frameUrl, temporaryFrameUrl } from "./frame_mount.js";
 import { frameEvents, frameUsage } from "./frame_usage.js";
@@ -64,6 +65,7 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
             scroll: (key) => runtime.__scroll(key),
             boxModel: (key) => runtime.__boxModel(key),
             contentBox: () => runtime.__contentBox(),
+            listLayers: () => layerObjects(runtime.__listLayers()),
             checkElements: (check) => runtime.__checkElements(check),
             listElements: (elements) => runtime.__listElements(elements),
             elementBoxModel: (element) => runtime.__elementBoxModel(element),
@@ -82,7 +84,8 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
             updateUsage(next) {
               const metadata = frameUsage(next);
               runtime.__dispose();
-              elements.invalidate();
+              // The session ids of the document outlive the runtime.
+              elements.__invalidate();
               usage = metadata;
               runtime = start();
               subscribe(subscribed);

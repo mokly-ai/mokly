@@ -14,6 +14,7 @@ const names = [
   "external-link",
   "pick-end",
   "geometry",
+  "layers",
   "canvas-wheel",
   "canvas-pinch",
   "canvas-key",

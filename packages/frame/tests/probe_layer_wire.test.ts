@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { validFrameMessage } from "../dist/probe/frame_messages.js";
+import type { Message } from "../dist/probe/schema.js";
+
+import { probeDocument, probeWire } from "./probe_element_wire_fixture.js";
+
+/** The own-text digests of "" and "a", from FNV-1a. */
+const EMPTY = 2166136261;
+const A = 3826002220;
+
+test("the built probe lists layers, names a hovered layer, and reports a layer change", (t) => {
+  const { doc, win } = probeDocument(t);
+  doc.body.innerHTML = '<p id="a" class="é">a</p>';
+  const target = doc.querySelector("p")!;
+  doc.elementFromPoint = () => target;
+  const { assertReply, reports, report, send, flush } = probeWire(t, win);
+  assertReply(
+    { type: "subscribe", requestId: 1, events: ["hover", "layers"] },
+    { type: "ack", requestId: 1 },
+  );
+  reports.length = 0;
+  send({ type: "list-layers", requestId: 2 });
+  const listed = reports.splice(0);
+  const data = listed[0]?.data;
+  if (!validFrameMessage(data) || data.type !== "element-layers")
+    throw new Error("Expected a layer list");
+  const id = data.layers[0]![0];
+  assert.deepEqual(listed, [
+    report({
+      type: "element-layers",
+      requestId: 2,
+      layers: [[id, "p", 0, null, null, "a", "é", A]],
+      places: [],
+    }),
+  ]);
+
+  // The next list takes the change, and the frame then reports it once.
+  target.dispatchEvent(new win.MouseEvent("pointermove", { bubbles: true }));
+  doc.body.append(doc.createElement("i"));
+  send({ type: "list-layers", requestId: 3 });
+  reports.length = 0;
+  flush();
+  assert.deepEqual(reports, [
+    report({ type: "layers" }),
+    report({ type: "hover", key: null, boxes: [], element: id }),
+  ]);
+});
+
+test("the built probe sends a layer list over the cap in UTF-8 bytes in parts", (t) => {
+  const { doc, win } = probeDocument(t);
+  const key = "a".repeat(64);
+  doc.querySelector<HTMLTemplateElement>("template")!.content.textContent =
+    JSON.stringify({
+      ranges: Array.from({ length: 3 }, () => [key, null]),
+      links: [],
+    });
+  // Each class holds 60 two-byte characters, so the list has fewer
+  // characters than the cap but more bytes.
+  const className = "é".repeat(60);
+  doc.body.innerHTML =
+    `<i class="${className}"></i>`.repeat(2000) +
+    [0, 1, 2]
+      .map(
+        (region) =>
+          `<!--mokly-instance:start id="r-${region}" instance="${key}"--><!--mokly-instance:end id="r-${region}"-->`,
+      )
+      .join("");
+  const { reports, send } = probeWire(t, win);
+  reports.length = 0;
+  send({ type: "list-layers", requestId: 1 });
+
+  const parts = reports
+    .map(({ data }) => data)
+    .filter((data): data is Message => validFrameMessage(data));
+  const layers = parts.flatMap((part) =>
+    part.type === "element-layers" ? part.layers : [],
+  );
+  assert.deepEqual(
+    {
+      parts: [parts.length, reports.length],
+      fits: parts.map(
+        (part) => Buffer.byteLength(JSON.stringify(part)) <= 262_144,
+      ),
+      more: parts.map((part) => Reflect.get(part, "more")),
+      layers: layers.map(([, ...fields]) => fields),
+      ascending: layers.every(
+        ([id], index) => !index || id > layers[index - 1]![0],
+      ),
+      places: parts.flatMap((part) =>
+        part.type === "element-layers" ? part.places : [],
+      ),
+    },
+    {
+      parts: [2, 2],
+      fits: [true, true],
+      more: [true, undefined],
+      layers: Array.from({ length: 2000 }, () => [
+        "i",
+        0,
+        null,
+        null,
+        null,
+        className,
+        EMPTY,
+      ]),
+      ascending: true,
+      places: [
+        ["r-0", null, 2000],
+        ["r-1", null, 2000],
+        ["r-2", null, 2000],
+      ],
+    },
+  );
+});

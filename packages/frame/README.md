@@ -1,5 +1,7 @@
 # @mokly/frame
 
+Status: Both adapters still offer `checkElements`, and after a passed check their element methods and pointer events still use the element numbers of the element maps, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) deletes them.
+
 `@mokly/frame` holds Mokly's frame adapter interface, the built-in adapters,
 and the frame probe that runs inside published pages. The Browse shell uses
 these adapters to read and inspect catalogue previews. A host that embeds a
@@ -45,9 +47,9 @@ authenticate the current document and support scroll restoration and temporary
 control previews. The viewer's workspace, Browse state, and controls never
 read a frame document directly.
 
-The same-origin mount also checks, measures, scrolls to, and picks numbered
-elements. The [frame elements contract](../../docs/protocol/mokly-frame-elements.md)
-defines the methods and their events.
+The same-origin mount also lists the element layers of its document, and
+measures, scrolls to, and picks its elements by session id, under the
+[frame elements contract](../../docs/protocol/mokly-frame-elements.md).
 
 `normalizedHtmlPath` in `same_origin_identity.ts` treats a page's `index.html`
 and its directory, with or without a trailing slash, as one resource. It also
@@ -69,8 +71,10 @@ define the cross-origin session, and the
 [frame link navigation contract](../../docs/protocol/mokly-frame-link-navigation.md)
 defines the navigation and external link events that the host resolves.
 
-Version 6 sessions offer the five element methods and `inspect`. In them, a
-list whose reply passes the message cap comes in parts under the
+Version 7 sessions offer the element methods and `inspect`. Version 6
+sessions offer `inspect` only, because a version 6 probe names elements by
+build numbers. In both, a list whose reply passes the message cap comes in
+parts under the
 [list parts rules](../../docs/protocol/mokly-frame-probe-wire-v6.md#list-parts).
 Versions 5 and 4 keep component inspection and one reply for each list, under
 the [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes).
@@ -107,7 +111,7 @@ defines the reports and the keys that qualify.
 ### Inspect state
 
 `inspect(on)` turns a frame's Inspect state on and off. Every same-origin
-mount and each version 6 cross-origin mount has it. While the state is on, the
+mount and each version 7 or 6 cross-origin mount has it. While the state is on, the
 shared runtime stops the default action and the propagation of each unmodified
 primary press and click, and it still reports the click. A same-origin mount
 applies the state at once, also to each runtime that it starts later, and a
@@ -192,78 +196,11 @@ of spelling them in source.
   cancels pending work.
 - [`src/frame_adapter.ts`](./src/frame_adapter.ts) — the public
   `FrameAdapter`, `FrameMount`, `MountedFrame`, and `FrameEvent` types, which
-  the built-in adapters implement and `@mokly/viewer` re-exports
-- [`src/adapters/same_origin_adapter.ts`](./src/adapters/same_origin_adapter.ts)
-  — `sameOriginAdapter`, the default adapter for script-disabled frames,
-  `temporaryPreviewAdapter` for control previews, and `localFramePath` for
-  preview expiration checks. Both adapters measure instance box models and
-  document content boxes, and both give a mount's Inspect state to each
-  runtime that the mount starts.
-- [`src/adapters/same_origin_mount.ts`](./src/adapters/same_origin_mount.ts) —
-  `mountLocalDocument`, which owns the load and the session of one same-origin
-  mount. Before acceptance, an unaccepted load waits while `src` names the
-  assignment. After acceptance, an unaccepted load disposes the mount without
-  an event. Later calls reject with `disposed`, even after the assigned
-  resource returns. An accepted reload keeps the mount and its Inspect state.
-- [`src/adapters/same_origin_identity.ts`](./src/adapters/same_origin_identity.ts)
-  — `createMountAuthentication`, the single document-authentication boundary
-  for same-origin mounts
-- [`src/adapters/same_origin_load.ts`](./src/adapters/same_origin_load.ts) —
-  `initialFrameLoad`, which decides whether a mount adopts, waits for, or
-  replaces the visible document
-- [`src/adapters/same_origin_access.ts`](./src/adapters/same_origin_access.ts)
-  — `localFrameAccess`, the only same-origin adapter code that reads a frame's
-  document or window
-- [`src/adapters/same_origin_navigation.ts`](./src/adapters/same_origin_navigation.ts)
-  — classifies served logical links and owns their activation until the
-  shared core starts
-- [`src/adapters/post_message_adapter.ts`](./src/adapters/post_message_adapter.ts)
-  — `postMessageAdapter`, the opt-in adapter for documents on a separate
-  origin. It runs the handshake and the session of a mount, and it joins the
-  inspection methods, the element methods, `inspect`, and the state channel.
-- [`src/adapters/message_inspection.ts`](./src/adapters/message_inspection.ts)
-  — `messageInspection`, the instance methods of a cross-origin mount: the
-  boundary list, the highlight, the scroll, the box model, and the content
-  box. The highlight changes through the state channel.
-- [`src/adapters/message_state_channel.ts`](./src/adapters/message_state_channel.ts)
-  — `messageStateChannel`, which sends at most one request of each state
-  kind, resolves a replaced call with no request, keeps the place of a
-  replaced call of a usage update, and gives a waiting state the next free
-  request slot
-- [`src/adapters/earlier_probe.ts`](./src/adapters/earlier_probe.ts) — the
-  version 5, 4, and 3 handshakes and the check of their replies. Through them
-  `postMessageAdapter` runs a version 5 or 4 session without element
-  inspection and external links, runs a version 4 session also without the plain-wheel
-  forwarding, and rejects a version 3 page with `version`.
-- [`src/adapters/message_elements.ts`](./src/adapters/message_elements.ts) —
-  the element methods of a version 6 mount and the check that a boundary
-  reply matches its request. The element pick changes through the state
-  channel.
-- [`src/adapters/probe_events.ts`](./src/adapters/probe_events.ts) —
-  `probeFrameEvent`, which turns a validated probe event message into its
-  frame event
-- [`src/adapters/message_transport.ts`](./src/adapters/message_transport.ts)
-  — `messageTransport`, the bounded request and reply state of one
-  cross-origin session. A list request stays pending until its last part. It
-  tells the state channel when a request settles and when a slot is free.
-- [`src/adapters/list_reply_parts.ts`](./src/adapters/list_reply_parts.ts) —
-  `listReplyParts`, which joins the parts of a version 6 list reply and stops
-  at the first part that breaks the order or a bound of the list
-- [`src/adapters/frame_usage.ts`](./src/adapters/frame_usage.ts) —
-  `frameUsage`, `frameEvents` and `wireEvents`, which turn validated usage
-  into frame probe metadata and the allowed events of a wire version
-- [`src/adapters/frame_mount.ts`](./src/adapters/frame_mount.ts) — `ownFrame`,
-  which keeps one owner for each frame across adapter kinds, and
-  `cancelFrameMount`. `watchSameOriginRemount` installs a session's load watch
-  only when a built-in mount owns the frame at registration. It reports the
-  first later load that ends that built-in mount, then reports a later load
-  whose readable document matches the assigned resource. It reads through
-  `localFrameAccess` and compares the URL with `sameFrameResource`. Custom
-  mounts get no watch. Inaccessible documents trigger no return callback. The
-  effect's abort signal removes the listener after recovery.
-- [`src/adapters/frame_session.ts`](./src/adapters/frame_session.ts) — the
-  frame session registry, which shares private shell metadata with the
-  same-origin adapter outside the public adapter contract
+  the built-in adapters implement and `@mokly/viewer` re-exports, and the
+  `ElementLayers` that the element methods return
+- [`src/adapters`](./src/adapters/README.md) — the built-in adapters,
+  their mounts, and the cross-origin session: the handshake, the transport,
+  the state channel, and the instance and element methods
 - [`src/probe`](./src/probe/README.md) — the frame probe IIFE and
   `probeRuntime`, the shared core for inspection, geometry, picks, the Inspect
   state, Escape, navigation, external links and canvas input
@@ -289,6 +226,7 @@ of spelling them in source.
 - [Frame probe contract](../../docs/protocol/mokly-frame-probe.md)
 - [Frame probe wire protocol](../../docs/protocol/mokly-frame-probe-wire.md)
 - [Frame probe wire protocol v6](../../docs/protocol/mokly-frame-probe-wire-v6.md)
+- [Frame probe wire protocol v7](../../docs/protocol/mokly-frame-probe-wire-v7.md)
 - [Frame link navigation](../../docs/protocol/mokly-frame-link-navigation.md)
 - [Logical navigation](../../docs/protocol/mokly-navigation.md)
 - [Selection and events](../../docs/protocol/mokly-viewer-selection.md#selection-events-and-imperative-use)

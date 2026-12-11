@@ -178,6 +178,43 @@ element shows the same source as a React element.
 - 2026-12-11, docs implementor call: the layers hold the light tree only. The
   content of a shadow root is not a layer, as the map left out the content of
   a declarative shadow root.
+- 2026-12-11, non-ui implementor call: the converter of Milestone 2 keeps one
+  set of element requests, element methods, and pointer event fields in
+  version 7. A frame reads their element numbers as session ids after a layer
+  list, and as map numbers after an element check. A frame starts with map
+  numbers, so hover and click carry no `element` until a host lists the layers
+  or passes a check. Reason: the old and the new methods share their names
+  and their wire messages, and a session id in an event before the viewer's
+  check would name a wrong element in the viewer of Milestone 2. Milestone 3
+  removes the map numbers, and events then carry session ids from the start.
+- 2026-12-11, non-ui implementor call: until Milestone 3, the version 7
+  validators accept element numbers from 0 to 2^53 − 1 in requests, element
+  boundaries, and hover and click. Reason: the map numbers of the converter
+  start at 0, and a validator cannot tell which numbering a frame uses. The
+  layer list itself accepts session ids from 1 only.
+- 2026-12-11, non-ui implementor call: a version 6 session has no element
+  methods now, as the earlier probes page states, and only version 7 keeps
+  the converter. Reason: the brief can be read either way, and the design
+  call above keeps no converter for the maps of 0.28.0 publications.
+- 2026-12-11, non-ui implementor call: the frame raises `layers` for each
+  change of the tree or of a text outside the head, and for each new `id` or
+  `class` value of an element in `body`. It does not compare the layers.
+  Reason: a comparison needs the last list in the frame. A change that keeps
+  the layers sends one extra event, and the host lists again.
+- 2026-12-11, non-ui implementor call: `places` come in the order of their
+  region ids, and a request finds an element by its id while the element is
+  in the light tree under `body`, also when it has no layer, such as after a
+  script moved it into a `template`. Reason: the spec gives no order, and its
+  rule for a missing element names only the light tree under `body`.
+- 2026-12-11, non-ui implementor call: the Key Code of the adapters moved
+  from `packages/frame/README.md` to `packages/frame/src/adapters/README.md`,
+  as the probe has its own README. Reason: the package README passed 300
+  lines.
+- 2026-12-11, non-ui implementor call: the cloud contract fixtures keep their
+  frozen viewer client, so they keep its version 5 probe. Reason: their README
+  asks for a client refresh only when the CLI refuses the client or its file
+  set changes, and neither holds. `cargo xtask mokly-fixtures` wrote equal
+  bytes, and its check passed.
 
 Contract owners:
 
@@ -230,13 +267,14 @@ the milestones that build them.
 
 Depends on: 1
 
-- [ ] Add the wire version 7 layer list and session ids to the probe and to
+- [x] Add the wire version 7 layer list and session ids to the probe and to
       both adapters, with tests.
-- [ ] Keep the map-based element methods and the runtime check working as a
+- [x] Keep the map-based element methods and the runtime check working as a
       converter for one milestone, so that the viewer keeps working until
       Milestone 3 moves it. Version 7 sessions offer both sets of methods.
-- [ ] Keep the probe within its budget, under the probe budget rule, and
-      regenerate the cloud contract fixtures, which hold the probe bytes.
+- [x] Keep the probe within its budget, under the probe budget rule, and
+      regenerate the cloud contract fixtures. The budget is now 21,760 bytes.
+      The fixtures hold a frozen viewer client, so they did not change.
 
 ## Milestone 3: Viewer reads layers from the frame
 

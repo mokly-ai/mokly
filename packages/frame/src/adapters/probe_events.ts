@@ -19,6 +19,8 @@ export function probeFrameEvent(message: Message): FrameEvent | undefined {
     }
     case "geometry":
       return { type: "geometry" };
+    case "layers":
+      return { type: "layers" };
     case "pick-end":
       return { type: "pick-end", reason: message.reason };
     case "navigation":

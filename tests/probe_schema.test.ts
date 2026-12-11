@@ -62,7 +62,7 @@ const messages: MessageBody[] = [
 ];
 const wire = (body: object) => ({
   channel: "mokly-frame-probe",
-  version: 6,
+  version: 7,
   nonce,
   ...body,
 });
@@ -107,7 +107,7 @@ test("probe rejects malformed envelopes before parsing and counts UTF-8 bytes", 
   assert.equal(boundedJson(`"${"é".repeat(131071)}"`), "é".repeat(131071));
 });
 
-test("probe subscribe accepts thirteen unique names and rejects unknown and duplicate names", () => {
+test("probe subscribe accepts fourteen unique names and rejects unknown and duplicate names", () => {
   const events = [
     "hover",
     "click",
@@ -115,6 +115,7 @@ test("probe subscribe accepts thirteen unique names and rejects unknown and dupl
     "external-link",
     "pick-end",
     "geometry",
+    "layers",
     "canvas-wheel",
     "canvas-pinch",
     "canvas-key",

@@ -5,7 +5,11 @@ import vm from "node:vm";
 
 import { Window as BrowserWindow } from "happy-dom";
 
-import { encodeMessage, type MessageBody } from "../dist/probe/schema.js";
+import {
+  encodeMessage,
+  WIRE_VERSION,
+  type MessageBody,
+} from "../dist/probe/schema.js";
 
 const bundle = readFileSync(
   new URL("../dist/browser/frame-probe.js", import.meta.url),
@@ -65,7 +69,12 @@ export function probeWire(t: TestContext, win: Window & typeof globalThis) {
     );
   const report = (body: MessageBody) => ({
     origin: host,
-    data: { channel: "mokly-frame-probe", version: 6, nonce, ...body },
+    data: {
+      channel: "mokly-frame-probe",
+      version: WIRE_VERSION,
+      nonce,
+      ...body,
+    },
   });
   const assertReply = (request: MessageBody, reply: MessageBody) => {
     reports.length = 0;

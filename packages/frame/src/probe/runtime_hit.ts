@@ -20,19 +20,20 @@ export const runtimePoint = (
   flushMutations: () => void,
   handleInstanceBoxLimit: (error: unknown) => boolean,
 ) => {
+  /** The hit of a pointer event, and whether its target has a layer. */
   return (
     event: MouseEvent | null,
     keys?: readonly string[],
-  ): readonly [Hit, number | undefined] => {
-    if (!event) return [{ key: null, boxes: [] }, undefined];
+  ): readonly [Hit, boolean] => {
+    if (!event) return [{ key: null, boxes: [] }, false];
     if (elements) flushMutations();
     const target = activationTarget(event);
-    const numbered = elements?.numberAt(
-      target === undefined
-        ? doc.elementFromPoint(event.clientX, event.clientY)
-        : target,
-    );
-    const element = elements?.__eventElement(numbered);
+    const [layered = false, element] =
+      elements?.__at(
+        target === undefined
+          ? doc.elementFromPoint(event.clientX, event.clientY)
+          : target,
+      ) ?? [];
     let instance: Hit;
     try {
       instance = reader.__hit(event, target, keys);
@@ -42,7 +43,7 @@ export const runtimePoint = (
     }
     return [
       element === undefined ? instance : { ...instance, element },
-      numbered,
+      layered,
     ];
   };
 };

@@ -14,6 +14,7 @@ const defaultEvents = [
   "external-link",
   "pick-end",
   "geometry",
+  "layers",
 ];
 const canvasEvents = [
   { type: "canvas-wheel", deltaY: -42, deltaMode: 2, x: 73, y: 38 },
@@ -46,7 +47,7 @@ test("a postMessage canvas subscription survives a usage update and empties on u
   const unsubscribe = fake.mounted.subscribe(() => {});
   assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
     channel: "mokly-frame-probe",
-    version: 6,
+    version: 7,
     nonce: fake.sessionNonce,
     type: "subscribe",
     requestId: 1,

@@ -1,6 +1,6 @@
 # Frame Probe
 
-Status: The probe still numbers elements against an element map, runs a runtime check, and lists no element layers, until [Milestone 2 of the element data plan](../../plans/element-data-from-the-page.md#milestone-2-frame-element-layers) builds the layers.
+Status: The probe and the adapters still accept element numbers of an element map and a runtime check beside the session ids, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes them.
 
 The frame probe is the in-frame script of the cross-origin
 [frame adapter](./mokly-frame-adapter.md). The
@@ -103,7 +103,7 @@ negotiates a session. Local script-disabled frames keep the same-origin
 adapter's inspection even when published copies contain the inert script.
 No React, server module, cookie, network request, or host-specific integration is
 included in the IIFE. The built `client/frame-probe.js` stays within its
-script budget of **19,200 bytes, minified and uncompressed**. A change that
+script budget of **21,760 bytes, minified and uncompressed**. A change that
 needs more room raises the budget to the measured size of the built probe,
 rounded up to the next 256 bytes, and the unit stays minified, uncompressed
 bytes. Decision: the budget follows the probe's measured size, because the

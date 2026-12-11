@@ -16,7 +16,7 @@ const boxModel = {
   padding: { top: 6, right: 12, bottom: 6, left: 12 },
 };
 
-test("version 6 mounts send every element request and resolve its matching reply", async (t) => {
+test("version 7 mounts send every map converter element request and resolve its matching reply", async (t) => {
   const fake = await mounted();
   const frame = fake.mounted;
   t.after(frame.dispose);
@@ -69,7 +69,7 @@ test("version 6 mounts send every element request and resolve its matching reply
     ].map((body) => [
       {
         channel: "mokly-frame-probe",
-        version: 6,
+        version: 7,
         nonce: fake.sessionNonce,
         ...body,
       },
@@ -135,7 +135,7 @@ test("element replies reject the wrong number set, preserve probe codes, and obe
   assert.equal(fake.timers.size, 0);
 });
 
-test("version 6 forwards element hover, null-key click, and hover exit", async (t) => {
+test("version 7 forwards element hover, null-key click, and hover exit", async (t) => {
   const fake = await mounted();
   t.after(fake.mounted.dispose);
   const events: FrameEvent[] = [];
@@ -207,7 +207,7 @@ test("an element stop reaches the frame and still reports unavailable usage", as
     [
       {
         channel: "mokly-frame-probe",
-        version: 6,
+        version: 7,
         nonce: fake.sessionNonce,
         type: "pick-elements",
         requestId: 5,
@@ -248,7 +248,7 @@ test("a ready-to-ready usage update stops a pending element pick and accepts the
     messages.find(({ type }) => type === "pick-elements"),
     {
       channel: "mokly-frame-probe",
-      version: 6,
+      version: 7,
       nonce: fake.sessionNonce,
       type: "pick-elements",
       requestId: 2,
