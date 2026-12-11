@@ -1,14 +1,11 @@
-import type {
-  BuildState,
-  OperatorPublication,
-  Subscription,
-} from "../api/types";
+import { formatCount } from "../components/charts/format";
 
 /**
- * How the operator section writes the numbers and the days the API answers
- * with. Written out rather than taken from a locale formatter, so a count and
- * a day read the same wherever the product is built and whatever ICU data it
- * finds, as the billing facts do.
+ * How the operator section writes the days and the times the API answers
+ * with. Written out rather than taken from a locale formatter, so a day reads
+ * the same wherever the product is built and whatever ICU data it finds, as
+ * the billing facts do. The words and tones of each state are in
+ * `states.ts`.
  */
 
 const months = [
@@ -29,36 +26,12 @@ const months = [
 /** What a last-active date reads for an account with none. */
 export const notRecorded = "Not recorded";
 
-/** A count with a comma between each group of three digits: 18,204. */
-export function count(value: number): string {
-  const digits = String(Math.trunc(Math.abs(value)));
-  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return (value < 0 ? "-" : "") + grouped;
-}
-
-/** A count and its noun, singular for one: 1 workspace, 2 workspaces. */
+/** A count and its noun, singular for one: 1 sign-up, 2 sign-ups. */
 export function counted(value: number, noun: string): string {
-  return count(value) + " " + noun + (value === 1 ? "" : "s");
+  return formatCount(value) + " " + noun + (value === 1 ? "" : "s");
 }
 
-const byteUnits = ["KB", "MB", "GB", "TB", "PB"];
-
-/**
- * Stored bytes in decimal units with one decimal place: 0 B, 950 B, 412.6 GB.
- * A value that rounds up to the next unit takes that unit.
- */
-export function bytes(value: number): string {
-  if (value < 1000) return count(value) + " B";
-  let scaled = value / 1000;
-  let unit = 0;
-  while (Number(scaled.toFixed(1)) >= 1000 && unit < byteUnits.length - 1) {
-    scaled /= 1000;
-    unit += 1;
-  }
-  return scaled.toFixed(1) + " " + byteUnits[unit];
-}
-
-/** The parts of a calendar date the API answers as `YYYY-MM-DD`. */
+/** The year, month and day of a calendar date the API answers as `YYYY-MM-DD`. */
 function calendarParts(date: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match) return undefined;
@@ -68,14 +41,48 @@ function calendarParts(date: string) {
 }
 
 /**
- * A UTC calendar day, such as a daily-history row or a last-active date: 15
- * Sep, or 15 Sep 2026 with its year. A date the API cannot have sent reads as
- * it arrived, so nothing is invented.
+ * A UTC calendar day, such as a stored day or a last-active date: 15 Sep, or
+ * 15 Sep 2026 with its year. A date the API cannot have sent reads as it
+ * arrived, so nothing is invented.
  */
 export function calendarDay(date: string, withYear = false): string {
   const parts = calendarParts(date);
   if (!parts) return date;
   return parts.day + " " + parts.month + (withYear ? " " + parts.year : "");
+}
+
+/** The year of a calendar date, or nothing for one the API cannot have sent. */
+export function calendarYear(date: string): string | undefined {
+  return calendarParts(date)?.year;
+}
+
+/** The calendar date `days` days before a `YYYY-MM-DD` date, in UTC. */
+export function daysBefore(date: string, days: number): string {
+  const time = Date.parse(date + "T00:00:00Z");
+  if (Number.isNaN(time)) return date;
+  return new Date(time - days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Today's UTC calendar date, as the API writes a stored day. */
+export function utcToday(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+/**
+ * A last-active date as the lists say it, from the stored UTC day: "Today",
+ * "Yesterday" or "N days ago" up to 30 days, then the date, such as "14 Aug".
+ * A day after `today`, which only a clock behind the API's gives, reads as
+ * today.
+ */
+export function relativeDay(date: string, today: string): string {
+  const then = Date.parse(date + "T00:00:00Z");
+  const now = Date.parse(today + "T00:00:00Z");
+  if (Number.isNaN(then) || Number.isNaN(now)) return date;
+  const days = Math.round((now - then) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days <= 30) return days + " days ago";
+  return calendarDay(date);
 }
 
 /** The day of an instant in the reader's own time zone: 2 Sep 2026. */
@@ -108,54 +115,6 @@ export function instantShortDay(instant: string): string {
   const date = new Date(instant);
   if (Number.isNaN(date.getTime())) return instant;
   return date.getDate() + " " + months[date.getMonth()];
-}
-
-/** How a build ended, or the state it is in, as a table cell names it. */
-export const buildResults = {
-  queued: "Queued",
-  running: "Running",
-  published: "Published",
-  failed: "Failed",
-  "timed-out": "Timed out",
-  superseded: "Superseded",
-  cancelled: "Cancelled",
-} as const satisfies Record<BuildState, string>;
-
-/** The state of a publication or an upload attempt, as a table cell names it. */
-export const publicationStates = {
-  uploading: "Uploading",
-  validating: "Validating",
-  ready: "Ready",
-  failed: "Failed",
-  expired: "Expired",
-} as const satisfies Record<OperatorPublication["state"], string>;
-
-/** What Stripe reports about a subscription, in the product's own words. */
-const subscriptionStates = {
-  trialing: "Trial",
-  active: "Active",
-  past_due: "Past due",
-  canceled: "Cancelled",
-  unpaid: "Unpaid",
-  incomplete: "Incomplete",
-  incomplete_expired: "Expired",
-  paused: "Paused",
-} as const satisfies Record<Subscription["status"], string>;
-
-/**
- * A subscription's state, with the day it renews, ends or leaves its trial
- * where Stripe reports one: Active, renews 15 Oct.
- */
-export function subscriptionState(subscription: Subscription): string {
-  const state = subscriptionStates[subscription.status];
-  const end = subscription.currentPeriodEnd;
-  if (subscription.status === "trialing" && subscription.trialEnd)
-    return state + ", ends " + instantShortDay(subscription.trialEnd);
-  if (subscription.cancelAtPeriodEnd && end)
-    return state + ", ends " + instantShortDay(end);
-  if (subscription.status === "active" && end)
-    return state + ", renews " + instantShortDay(end);
-  return state;
 }
 
 /** The branch or the pull request a build or a publication is for. */

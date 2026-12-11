@@ -91,6 +91,9 @@ test("Operator in an operator's account menu opens the overview as a full page, 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const bar = page.getByRole("banner");
   await expect(bar).toContainText("Operator");
+  // The rail's foot names who is signed in.
+  await expect(page.getByText("Signed in as", { exact: true })).toBeVisible();
+  await expect(page.getByText(operatorEmail, { exact: true })).toBeVisible();
   const home = bar.getByRole("link", { name: "Back to Mokly" });
   await expect(home).toHaveAttribute("href", "/dashboard");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Overview");
@@ -138,7 +141,7 @@ test("a search, Next page and the browser's back step walk the user list one pag
   await expect(page).toHaveURL((url) => url.searchParams.has("cursor"));
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText(prefix + "001@example.com");
-  await expect(rows.first()).toContainText("Active: Not recorded");
+  await expect(rows.first()).toContainText("Not recorded");
   await expect(page.getByRole("button", { name: "Next page" })).toHaveCount(0);
 
   await page.goBack();
@@ -174,7 +177,11 @@ test("a workspace row opens the workspace, a member opens the user, and an unkno
   await expect(recordLinks(page, "/admin/workspaces")).toHaveCount(1);
   await workspace.click();
   await readyScreen(page, "operator-workspace");
-  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  // On a wide page, the header leads back to the list it came from.
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Workspaces" }),
+  ).toHaveAttribute("href", "/admin/workspaces");
   await expect(page.getByText("No projects yet.")).toBeVisible();
   const rail = page.getByRole("navigation", { name: "Operator sections" });
   await expect(rail.getByRole("link", { name: "Workspaces" })).toHaveAttribute(

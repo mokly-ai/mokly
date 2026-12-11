@@ -29,7 +29,10 @@ test("on a phone the overview lists Users and Workspaces, each screen's bar goes
   await recordLinks(page, "/admin/users")
     .filter({ hasText: operatorEmail })
     .click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("User");
+  // A record's page is headed by the record's name.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    operatorEmail,
+  );
 
   await page.getByRole("link", { name: "Users", exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === "/admin/users");

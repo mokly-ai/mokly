@@ -372,8 +372,22 @@ Tags: ui
 
 Depends on: 6D, 6F
 
-- [ ] Add the `layout.contentWide` token of 1200px to `packages/tokens`, and use it in the catalogue and the app.
-- [ ] Build the new components and screens in `packages/app`, as the mockups draw them, with their tests and screenshots.
+- [x] Add the `layout.contentWide` token of 1200px to `packages/tokens`, and use it in the catalogue and the app.
+- [x] Build the new components and screens in `packages/app`, as the mockups draw them, with their tests and screenshots.
+
+Design calls of 2026-12-11 from Milestone 6G, each by its implementor:
+
+- The app's dashboard and chart parts are its own components beside the catalogue's, under `components/dashboard` and `components/charts`, with the catalogue's classes and stylesheets, as `FullPage` is. The token package emits `contentWide` at run time, so no generated token file changes.
+- The charts keep the drawn static form: each time chart is one image named by its summary, and each column carries its day and count as title text. A focusable readout was left out, because 90 columns would need a roving keyboard model that the drawing does not show.
+- The active users chart's summary says "rising to", "falling to" or "holding at" by the newest day against the first.
+- The builds card's count line says "1 build" for one, where the drawing writes "builds" for any count.
+- Every build, publication and subscription state is a badge with a dot, also the publication states that the drawing writes as a plain word. Each badge's tone comes from one table in `states.ts`.
+- A project with no ready publication says "Not published" in its last-publication cell.
+- The rail's foot stays empty until the session read answers, because a placeholder there would draw a part that the loaded page has elsewhere.
+- The relative last-active day reads today's UTC day from the reader's clock. A day after it, which only a clock behind the API's gives, reads "Today".
+- The app's `RecordTable` loses the alignment, muted and mono columns that Milestone 6 added, because nothing uses them now.
+
+Check logs, the deliberate-break runs, the 10-run record and the screenshots are in `.context/operator-section/m6/` (the `g-` files) and `.context/operator-section/app-v3/`.
 
 ## Milestone 7: Operator actions
 

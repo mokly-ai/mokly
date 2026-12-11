@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 
 import { Action } from "../components/action";
+import { ListTable } from "../components/dashboard/list-table";
+import type {
+  ListColumn,
+  ListLayout,
+  ListRow,
+} from "../components/dashboard/list-table";
 import { Pending, StateMessage } from "../components/page-parts";
 import { PaneError } from "../components/resource-state";
 import type { OperatorListQuery } from "../data/operator";
@@ -10,8 +16,7 @@ import { operatorPath } from "../navigation/paths";
 import { NotFoundScreen } from "../screens/app/not-found-screen";
 
 import { useListAddress } from "./list-address";
-import { NextPage, NoneYet, RecordList, SearchField } from "./parts";
-import type { RecordRow } from "./parts";
+import { NextPage, NoneYet, SearchField } from "./parts";
 import { refusedOperator } from "./route";
 import { OperatorSurface } from "./surface";
 
@@ -31,6 +36,9 @@ export interface ListCopy {
   loading: string;
   /** The failed read's title. */
   failed: string;
+  /** The table's layout and its columns. */
+  layout: ListLayout;
+  columns: readonly ListColumn[];
 }
 
 /** One page of a list, as the API answers it. */
@@ -41,7 +49,7 @@ export interface ListPage<T> {
 
 /** What the list's layout needs from the list's read and its address. */
 interface ListState {
-  page: Resource<{ rows: readonly RecordRow[]; next: string | null }>;
+  page: Resource<{ rows: readonly ListRow[]; next: string | null }>;
   /** Whether the search field waits too: only on the list's first read. */
   fieldWaits: boolean;
   /** Whether a search is in force, so an empty page matched nothing. */
@@ -74,7 +82,13 @@ function ListLayout({ copy, state }: { copy: ListCopy; state: ListState }) {
   );
   const waitingRows = (
     <>
-      <RecordList label={copy.title} rows={[]} waiting />
+      <ListTable
+        label={copy.title}
+        layout={copy.layout}
+        columns={copy.columns}
+        rows={[]}
+        waiting
+      />
       <NextPage onPress={undefined} waiting />
     </>
   );
@@ -111,7 +125,12 @@ function ListLayout({ copy, state }: { copy: ListCopy; state: ListState }) {
         <NoneYet>{copy.none}</NoneYet>
       ) : (
         <>
-          <RecordList label={copy.title} rows={page.value.rows} />
+          <ListTable
+            label={copy.title}
+            layout={copy.layout}
+            columns={copy.columns}
+            rows={page.value.rows}
+          />
           <NextPage
             onPress={next === null ? undefined : () => state.onNext(next)}
           />
@@ -159,7 +178,7 @@ export function ListPane<T>({
 }: {
   copy: ListCopy;
   read: (query: OperatorListQuery) => Promise<ListPage<T>>;
-  row: (item: T) => RecordRow;
+  row: (item: T) => ListRow;
 }) {
   const address = useListAddress();
   const { search, cursor } = address;

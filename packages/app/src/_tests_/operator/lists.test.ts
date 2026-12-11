@@ -12,6 +12,10 @@ import { reader } from "./session-doubles";
 
 const sam = "01994f10-0000-7000-8000-00000000b001";
 const riley = "01994f10-0000-7000-8000-00000000b002";
+const alex = "01994f10-0000-7000-8000-00000000b003";
+
+/** Today's UTC day, as test data: Riley was active on it. */
+const today = new Date().toISOString().slice(0, 10);
 
 /** The first page of accounts, newest first, with a page after it. */
 const users: OperatorUserPage = {
@@ -21,7 +25,7 @@ const users: OperatorUserPage = {
       email: "riley@example.com",
       githubLogin: null,
       createdAt: "2026-09-15T12:00:00Z",
-      lastActiveOn: "2026-09-15",
+      lastActiveOn: today,
       workspaceCount: 0,
     },
     {
@@ -31,6 +35,14 @@ const users: OperatorUserPage = {
       createdAt: "2026-09-02T12:00:00Z",
       lastActiveOn: null,
       workspaceCount: 1,
+    },
+    {
+      id: alex,
+      email: "alex@example.com",
+      githubLogin: "alexrivera",
+      createdAt: "2026-03-04T12:00:00Z",
+      lastActiveOn: "2026-08-14",
+      workspaceCount: 2,
     },
   ],
   nextCursor: "cursor-2",
@@ -73,16 +85,23 @@ test("each account row opens that account and says when it was last active, or N
     createElement(OperatorUsersScreen),
   );
   const rows = links(html).filter(([href]) => href.startsWith("/admin/users/"));
+  // Each cell names its column; the mark draws the initials.
   assert.deepEqual(rows, [
     [
       "/admin/users/" + riley,
-      "riley@example.com 0 workspaces · Joined 15 Sep 2026 Active: 15 Sep",
+      "User RI riley@example.com Workspaces 0 Joined 15 Sep 2026 Last active Today",
     ],
     [
       "/admin/users/" + sam,
-      "sam@example.com samokafor · 1 workspace · Joined 2 Sep 2026 Active: Not recorded",
+      "User SA sam@example.com samokafor Workspaces 1 Joined 2 Sep 2026 Last active Not recorded",
+    ],
+    [
+      "/admin/users/" + alex,
+      "User AL alex@example.com alexrivera Workspaces 2 Joined 4 Mar 2026 Last active 14 Aug",
     ],
   ]);
+  // The exact day is the relative day's tooltip.
+  assert.match(html, /<span title="14 Aug 2026">14 Aug<\/span>/);
   assert.deepEqual(
     buttons.map((button) => button.label),
     ["Next page"],
@@ -129,7 +148,7 @@ test("Next page reads the page after this one as a new history entry, and the la
   assert.ok(texts(last.html).includes("Northwind Labs"));
   assert.ok(
     texts(last.html).includes(
-      "northwind · 12 members · 1 project · Created 19 Aug 2026 Team",
+      "Workspace N Northwind Labs northwind Plan Team Members 12 Projects 1 Created 19 Aug 2026",
     ),
   );
   assert.deepEqual(

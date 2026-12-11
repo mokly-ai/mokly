@@ -1,34 +1,52 @@
+import { visibilityLabel } from "../api/labels";
 import type { OperatorWorkspaceDetail } from "../api/types";
-import type { RecordColumn } from "../components/controls";
-import { Section } from "../components/page-parts";
+import { CardNote, DataCard } from "../components/dashboard/card";
+import { ListTable } from "../components/dashboard/list-table";
+import type { ListRow } from "../components/dashboard/list-table";
+import { StateBadge } from "../components/dashboard/record-cells";
 
-import {
-  buildResults,
-  instantMoment,
-  publicationStates,
-  referenceName,
-  shortCommit,
-} from "./format";
-import { NoneYet, OperatorTable } from "./parts";
+import { instantMoment, referenceName, shortCommit } from "./format";
+import { buildStates, publicationStates } from "./states";
+import type { StateWords } from "./states";
 
-/**
- * The columns of both activity tables: the branch or pull request, the
- * commit, how it ended and when. A build or a publication is a record here;
- * its output and its screens stay with the customer.
- */
-function columns(result: string): readonly RecordColumn[] {
+/** The columns of both activity tables: reference, commit, result and time. */
+function columns(heading: string) {
   return [
-    { key: "reference", label: "Reference", flex: 2 },
-    { key: "commit", label: "Commit", flex: 1, mono: true },
-    { key: "result", label: result, flex: 1 },
-    { key: "time", label: "Time", flex: 1, muted: true },
+    { key: "reference", label: "Reference" },
+    { key: "commit", label: "Commit" },
+    { key: "result", label: heading },
+    { key: "time", label: "Time" },
   ];
 }
 
+/** One build or publication as its row reads. */
+function activityRow(
+  record: {
+    id: string;
+    branch: string | null;
+    pullRequest: number | null;
+    headSha: string | null;
+    createdAt: string;
+  },
+  state: StateWords,
+): ListRow {
+  return {
+    id: record.id,
+    cells: {
+      reference: referenceName(record),
+      commit: <span className="fo-mono">{shortCommit(record.headSha)}</span>,
+      result: <StateBadge label={state.label} tone={state.tone} />,
+      time: <span className="fo-muted">{instantMoment(record.createdAt)}</span>,
+    },
+  };
+}
+
 /**
- * A workspace's newest builds and publications across its projects, newest
- * first. A workspace with neither says so once each. Without a workspace,
- * each table draws its one waiting row.
+ * A workspace's projects, then its newest builds and publications across
+ * them, newest first, as the catalogue's `workspace-activity.tsx` draws them.
+ * A build or a publication is a record here: its result as a badge whose
+ * word carries it, its commit in mono and its time; its output and its
+ * screens stay with the customer. Without a workspace, each table waits.
  */
 export function WorkspaceActivity({
   workspace,
@@ -36,48 +54,75 @@ export function WorkspaceActivity({
   workspace: OperatorWorkspaceDetail | undefined;
 }) {
   const waiting = workspace === undefined;
+  const lists = [
+    {
+      title: "Recent builds",
+      heading: "Result",
+      none: "No builds yet.",
+      rows: workspace?.builds.map((build) =>
+        activityRow(build, buildStates[build.state]),
+      ),
+    },
+    {
+      title: "Recent publications",
+      heading: "State",
+      none: "No publications yet.",
+      rows: workspace?.publications.map((publication) =>
+        activityRow(publication, publicationStates[publication.state]),
+      ),
+    },
+  ] as const;
   return (
     <>
-      <Section title="Recent builds">
-        {workspace?.builds.length === 0 ? (
-          <NoneYet>No builds yet.</NoneYet>
+      <DataCard title="Projects" flush>
+        {workspace?.projects.length === 0 ? (
+          <CardNote>No projects yet.</CardNote>
         ) : (
-          <OperatorTable
-            label="Recent builds"
-            columns={columns("Result")}
-            rows={(workspace?.builds ?? []).map((build) => ({
-              id: build.id,
+          <ListTable
+            label="Projects"
+            layout="projects"
+            waiting={waiting}
+            columns={[
+              { key: "name", label: "Project" },
+              { key: "repository", label: "Repository" },
+              { key: "visibility", label: "Visibility" },
+              { key: "published", label: "Last publication" },
+            ]}
+            rows={(workspace?.projects ?? []).map((project) => ({
+              id: project.id,
               cells: {
-                reference: referenceName(build),
-                commit: shortCommit(build.headSha),
-                result: buildResults[build.state],
-                time: instantMoment(build.createdAt),
+                name: <strong className="fo-strong">{project.name}</strong>,
+                repository: (
+                  <span className="fo-mono">{project.repository}</span>
+                ),
+                visibility: visibilityLabel(project.visibility),
+                published: (
+                  <span className="fo-muted">
+                    {project.lastPublishedAt === null
+                      ? "Not published"
+                      : instantMoment(project.lastPublishedAt)}
+                  </span>
+                ),
               },
             }))}
-            waiting={waiting}
           />
         )}
-      </Section>
-      <Section title="Recent publications">
-        {workspace?.publications.length === 0 ? (
-          <NoneYet>No publications yet.</NoneYet>
-        ) : (
-          <OperatorTable
-            label="Recent publications"
-            columns={columns("State")}
-            rows={(workspace?.publications ?? []).map((publication) => ({
-              id: publication.id,
-              cells: {
-                reference: referenceName(publication),
-                commit: shortCommit(publication.headSha),
-                result: publicationStates[publication.state],
-                time: instantMoment(publication.createdAt),
-              },
-            }))}
-            waiting={waiting}
-          />
-        )}
-      </Section>
+      </DataCard>
+      {lists.map((list) => (
+        <DataCard key={list.title} title={list.title} flush>
+          {list.rows !== undefined && list.rows.length === 0 ? (
+            <CardNote>{list.none}</CardNote>
+          ) : (
+            <ListTable
+              label={list.title}
+              layout="activity"
+              waiting={waiting}
+              columns={columns(list.heading)}
+              rows={list.rows ?? []}
+            />
+          )}
+        </DataCard>
+      ))}
     </>
   );
 }

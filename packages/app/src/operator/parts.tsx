@@ -1,29 +1,27 @@
 import type { ReactNode } from "react";
 
 import { Action } from "../components/action";
-import { ContentList, RecordTable } from "../components/controls";
-import type { ContentRow, RecordColumn } from "../components/controls";
+import { ContentList } from "../components/controls";
+import type { ContentRow } from "../components/controls";
 import { Field } from "../components/field";
-import { ExternalLink, Facts } from "../components/page-parts";
-import {
-  ControlPlaceholder,
-  TextBar,
-  factPlaceholder,
-} from "../components/placeholders";
+import { ControlPlaceholder } from "../components/placeholders";
 
 /**
- * The parts every operator screen composes from the shared Folio parts, as
- * the catalogue's `screens/product/operator/parts.tsx` draws them: the search
- * field over a list, the list's page control, a list of records, a group of
- * counts and a table.
+ * The parts the operator screens compose from the shared Folio parts, as the
+ * catalogue's `screens/product/operator/parts.tsx` draws them: the search
+ * field over a list, the list's page control, the phone's list of the
+ * section's parts and the line a list says when it has no record. The
+ * tables, tiles, charts and cards are the shared parts under
+ * `components/dashboard` and `components/charts`.
  */
 
-/** One record row of a list: its title, its line, its end and where it leads. */
+/** One row of the phone's list of the section's parts. */
 export type RecordRow = ContentRow;
 
 /**
- * A list's search field, on the Form composition's column. While the list's
- * first read runs, it draws its waiting form, as every control in a wait does.
+ * A list's search field, with its leading search glyph, on the Form
+ * composition's column. While the list's first read runs, it draws its
+ * waiting form, as every control in a wait does.
  */
 export function SearchField({
   label,
@@ -47,6 +45,7 @@ export function SearchField({
           label={label}
           name={name}
           type="identifier"
+          icon="search"
           value={value}
           onChange={onChange}
         />
@@ -76,111 +75,22 @@ export function NextPage({
   );
 }
 
-/** Records in a panel; while the read runs, one placeholder row. */
+/** Rows in a panel, such as the phone's list of the section's parts. */
 export function RecordList({
   label,
   rows,
-  waiting = false,
 }: {
   label: string;
   rows: readonly RecordRow[];
-  waiting?: boolean;
 }) {
   return (
     <div className="fo-panel">
-      <ContentList
-        label={label}
-        rows={
-          waiting
-            ? [{ id: "waiting", title: "", detail: "", meta: true, waiting }]
-            : rows
-        }
-      />
+      <ContentList label={label} rows={rows} />
     </div>
   );
 }
 
-/** One labelled count, or another fact, as a fact row shows it. */
-export type CountRow = readonly [label: string, value: string];
-
-/** A fact whose value leaves for another service, such as Stripe. */
-export interface FactLink {
-  label: string;
-  text: string;
-  to: string;
-}
-
-/**
- * Counts on the ruled fact column, with an optional last row that links
- * elsewhere. While the read runs, each value is a bar.
- */
-export function Counts({
-  rows,
-  link,
-  waiting = false,
-}: {
-  rows: readonly CountRow[];
-  link?: FactLink;
-  waiting?: boolean;
-}) {
-  const facts: (readonly [string, ReactNode])[] = rows.map(([label, value]) =>
-    waiting
-      ? factPlaceholder(label, "3em")
-      : [
-          label,
-          <span className="numeric" key={label}>
-            {value}
-          </span>,
-        ],
-  );
-  if (link !== undefined)
-    facts.push([
-      link.label,
-      waiting ? (
-        <TextBar key={link.label} width="8em" />
-      ) : (
-        <ExternalLink key={link.label} to={link.to} label={link.text} />
-      ),
-    ]);
-  return <Facts ruled rows={facts} />;
-}
-
-/** One row of a records table: its key and the text of each column. */
-export type TableRow = { id: string; cells: Record<string, string> };
-
-/** A table of records in a panel; while the read runs, one waiting row. */
-export function OperatorTable({
-  label,
-  columns,
-  rows,
-  waiting = false,
-}: {
-  label: string;
-  columns: readonly RecordColumn[];
-  rows: readonly TableRow[];
-  waiting?: boolean;
-}) {
-  const drawn = waiting
-    ? [
-        {
-          id: "waiting",
-          cells: Object.fromEntries(
-            columns.map((column) => [
-              column.key,
-              <TextBar key={column.key} width="70%" />,
-            ]),
-          ),
-        },
-      ]
-    : rows;
-  return (
-    <div className="fo-panel">
-      <RecordTable label={label} columns={columns} rows={drawn} />
-    </div>
-  );
-}
-
-/** What a list or a record says when one has nothing in it. */
+/** What a list says when it has nothing in it. */
 export function NoneYet({ children }: { children: ReactNode }) {
   return <p className="fo-copy">{children}</p>;
 }

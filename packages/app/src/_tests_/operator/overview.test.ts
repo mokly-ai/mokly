@@ -3,67 +3,11 @@ import { test } from "node:test";
 
 import { createElement } from "react";
 
-import type { OperatorOverview } from "../../api/types";
 import { answers, failures } from "../resource-doubles";
 
+import { overview } from "./overview-fixture";
 import { drawAt, links, refusal, texts } from "./render";
 import { reader } from "./session-doubles";
-
-/** The overview the operator reads, counted at the read, with two days. */
-const overview: OperatorOverview = {
-  people: {
-    users: 1284,
-    signUps7Days: 37,
-    signUps30Days: 142,
-    active30Days: 611,
-    active90Days: 903,
-  },
-  workspaces: {
-    plans: [
-      { plan: "free", workspaces: 402 },
-      { plan: "team", workspaces: 58 },
-    ],
-    projects: 731,
-    publications: 18204,
-  },
-  builds: {
-    published: 3912,
-    failed: 287,
-    timedOut: 14,
-    cancelled: 96,
-    superseded: 641,
-  },
-  billing: {
-    subscriptions: 58,
-    editorSeats: 214,
-    collaboratorSeats: 97,
-    storedBytes: 412_600_000_000,
-  },
-  history: [
-    {
-      day: "2026-09-15",
-      users: 1284,
-      signUps: 6,
-      builds: 151,
-      active30Days: 611,
-      workspaces: 460,
-      projects: 731,
-      publications: 18204,
-      storedBytes: 412_600_000_000,
-    },
-    {
-      day: "2026-09-14",
-      users: 1278,
-      signUps: 9,
-      builds: 174,
-      active30Days: 607,
-      workspaces: 459,
-      projects: 729,
-      publications: 18071,
-      storedBytes: 411_000_000_000,
-    },
-  ],
-};
 
 async function screens() {
   const { OperatorOverviewScreen } = await import("../../operator/overview");
@@ -126,32 +70,49 @@ test("an overview that the API refuses as not-found draws the app's not-found sc
   reset();
 });
 
-test("the overview lists the totals, links revenue to Stripe and tables each stored day", async () => {
+test("the tiles give each total, its change since the stored day 7 or 30 days before, and its related total", async () => {
   reset();
   answers.set("operator-overview", overview);
   const { OperatorOverviewScreen } = await screens();
   const { html } = drawAt("/admin", createElement(OperatorOverviewScreen));
   const shown = texts(html);
-  for (const fact of [
-    "Users 1,284",
-    "Sign-ups, 7 days 37",
-    "Active, 90 days 903",
-    "Free 402",
-    "Team 58",
-    "Publications 18,204",
-    "Timed out 14",
-    "Collaborator seats 97",
-    "Storage 412.6 GB",
+  for (const tile of [
+    "Users 1,284 +37 in 7 days 142 sign-ups in 30 days",
+    "30-day active users 611 +31 in 30 days 903 active in 90 days",
+    "Workspaces 460 −10 in 30 days 402 Free · 58 Team",
+    "Storage 412.6 GB +12.6 GB in 30 days 18,204 publications · 731 projects",
   ])
-    assert.ok(shown.includes(fact), fact);
-  assert.deepEqual(
-    links(html).filter(([, text]) => text === "Stripe Dashboard"),
-    [["https://dashboard.stripe.com/", "Stripe Dashboard"]],
+    assert.ok(shown.includes(tile), tile + " in " + shown);
+  assert.ok(shown.includes("Overview Last daily count 15 Sep 2026"), shown);
+
+  // A missing earlier day gives no change, never an estimate.
+  answers.set("operator-overview", {
+    ...overview,
+    history: overview.history.filter((stored) => stored.day !== "2026-09-08"),
+  });
+  const gap = texts(
+    drawAt("/admin", createElement(OperatorOverviewScreen)).html,
   );
-  // A phone keeps the day and the three columns that change daily.
-  assert.ok(shown.includes("15 Sep 1,284 6 151"), shown);
-  assert.ok(shown.includes("14 Sep 1,278 9 174"), shown);
-  assert.doesNotMatch(shown, /No daily counts yet/);
+  assert.ok(gap.includes("Users 1,284 142 sign-ups in 30 days"), gap);
+  assert.ok(gap.includes("30-day active users 611 +31 in 30 days"), gap);
+  reset();
+});
+
+test("the trends name their span and newest day, and each chart has a text summary", async () => {
+  reset();
+  answers.set("operator-overview", overview);
+  const { OperatorOverviewScreen } = await screens();
+  const { html } = drawAt("/admin", createElement(OperatorOverviewScreen));
+  const shown = texts(html);
+  assert.ok(shown.includes("Sign-ups per day Last 90 days 6 on 15 Sep"), shown);
+  assert.ok(shown.includes("30-day active users Last 90 days 611 on 15 Sep"));
+  const summaries = [...html.matchAll(/role="img" aria-label="([^"]*)"/g)].map(
+    (match) => match[1],
+  );
+  assert.deepEqual(summaries, [
+    "Sign-ups per day, 16 Aug to 15 Sep 2026: up to 9 a day, 6 on 15 Sep.",
+    "30-day active users, 16 Aug to 15 Sep 2026: 580 on 16 Aug, rising to 611 on 15 Sep.",
+  ]);
   // The phone's overview is also the index of the two lists.
   assert.deepEqual(
     links(html).filter(([href]) => /^\/admin\/(users|workspaces)$/.test(href)),
@@ -163,12 +124,21 @@ test("the overview lists the totals, links revenue to Stripe and tables each sto
   reset();
 });
 
-test("an overview before the first daily count says so in place of the history", async () => {
+test("an overview before the first daily count draws its totals alone and says so in each history card", async () => {
   reset();
   answers.set("operator-overview", { ...overview, history: [] });
   const { OperatorOverviewScreen } = await screens();
   const { html } = drawAt("/admin", createElement(OperatorOverviewScreen));
-  assert.ok(texts(html).includes("Daily history No daily counts yet."));
+  const shown = texts(html);
+  assert.ok(shown.includes("Users 1,284 142 sign-ups in 30 days"), shown);
+  assert.doesNotMatch(shown, /Last daily count| in 7 days/);
+  assert.doesNotMatch(html, /fo-sparkline/);
+  for (const card of [
+    "Sign-ups per day Last 90 days No daily counts yet.",
+    "30-day active users Last 90 days No daily counts yet.",
+    "Daily history Last 14 days No daily counts yet.",
+  ])
+    assert.ok(shown.includes(card), card);
   reset();
 });
 
@@ -177,8 +147,10 @@ test("the overview waits in its own layout, and a failed read offers Try again w
   const { OperatorOverviewScreen } = await screens();
   const waiting = drawAt("/admin", createElement(OperatorOverviewScreen));
   assert.match(waiting.html, /aria-busy="true"/);
-  assert.ok(texts(waiting.html).includes("Loading the overview"));
-  assert.ok(texts(waiting.html).includes("Billing and storage"));
+  const waits = texts(waiting.html);
+  assert.ok(waits.includes("Loading the overview"));
+  for (const label of ["Storage", "Builds Last 30 days", "Billing"])
+    assert.ok(waits.includes(label), label);
 
   failures.set("operator-overview", refusal("unavailable"));
   const failed = drawAt("/admin", createElement(OperatorOverviewScreen));

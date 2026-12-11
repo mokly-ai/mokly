@@ -1,7 +1,5 @@
 # Folio Chrome
 
-Status: The application does not centre the content at `contentWide` or draw the rail's foot yet, and the `contentWide` token does not exist yet. [Operator visual design screens](../../../plans/operator-section.md#milestone-6g-operator-visual-design-screens) adds them.
-
 The composition rules for Mokly Cloud's product surfaces. Every value here comes
 from [Design tokens](./design-tokens.md); this document says how those values
 are arranged. Controls inside these compositions follow

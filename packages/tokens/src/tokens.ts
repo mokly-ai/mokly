@@ -211,6 +211,7 @@ export const tokens = {
   layout: {
     breakpoint: "768px",
     contentMax: "1120px",
+    contentWide: "1200px",
     proseMax: "65ch",
     formMax: "440px",
     gutterMobile: "20px",

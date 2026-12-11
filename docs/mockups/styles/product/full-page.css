@@ -2,7 +2,7 @@
    viewer, such as the operator section. On a pointer viewport, a 48px bar
    across the window holds the wordmark, the section's name and, at its end,
    the way back to the product; beneath it, the section's rail and the content
-   beside it, centred in the rest of the window up to 1200px. Below the 768px breakpoint the page is one column under the bar.
+   beside it, centred in the rest of the window up to the wide content measure. Below the 768px breakpoint the page is one column under the bar.
    The bar and the rail are surfaces; the content sits on the page background,
    so its panels and tables keep their own frames. */
 .fo-page {
@@ -111,14 +111,14 @@
   min-width: 0;
   padding: var(--mk-space-8) var(--mk-layout-gutter-desktop) var(--mk-space-16);
 }
-/* 1200px is the operator page's measure: wide enough for its tables and
-   charts, and centred so a wide window keeps both margins. */
+/* The wide content measure is the operator page's: wide enough for its
+   tables and charts, and centred so a wide window keeps both margins. */
 .fo-page-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--mk-space-8);
-  max-width: 1200px;
+  max-width: var(--mk-layout-content-wide);
   margin-inline: auto;
 }
 .fo-page-head {

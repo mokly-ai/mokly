@@ -1,7 +1,5 @@
 # Shared Control Registrations
 
-Status: The app's search fields do not draw the `design/input` leading glyph yet. [Operator visual design screens](../../../plans/operator-section.md#milestone-6g-operator-visual-design-screens) adds it.
-
 This is the wrapper sub-contract of [Shared controls](./shared-controls.md).
 
 ## Registered Wrapper Contract

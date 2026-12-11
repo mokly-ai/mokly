@@ -1,5 +1,7 @@
-import type { OperatorDay, OperatorOverview } from "../api/types";
-import { Pending, Section } from "../components/page-parts";
+import type { OperatorOverview } from "../api/types";
+import { MetricTile } from "../components/dashboard/metric-tile";
+import { Pending } from "../components/page-parts";
+import { TextBar } from "../components/placeholders";
 import { PaneError } from "../components/resource-state";
 import { readOperatorOverview } from "../data/operator";
 import { useResource } from "../data/use-resource";
@@ -8,51 +10,17 @@ import { useCompact } from "../layout/viewport";
 import { operatorPath } from "../navigation/paths";
 import { NotFoundScreen } from "../screens/app/not-found-screen";
 
-import { calendarDay, count, stripeDashboard } from "./format";
-import { overviewTotals, waitingTotals } from "./overview-totals";
-import { Counts, NoneYet, OperatorTable, RecordList } from "./parts";
+import { calendarDay } from "./format";
+import { overviewTiles, tileLabels } from "./overview-model";
+import { OverviewTrends } from "./overview-trends";
+import { OverviewHistory, OverviewUsage } from "./overview-usage";
+import { RecordList } from "./parts";
 import { OperatorRoute, refusedOperator } from "./route";
 import { OperatorSurface, operatorParts } from "./surface";
 
 /**
- * The daily-history columns, with the share of the width each takes. Sign-ups
- * and builds count that day; every other column is the total at the end of
- * the day. A phone keeps the first four: the day and the three that change
- * daily.
- */
-const historyColumns = [
-  { key: "day", label: "Day", flex: 1, muted: true },
-  { key: "users", label: "Users", flex: 1, align: "right" },
-  { key: "signUps", label: "Sign-ups", flex: 1, align: "right" },
-  { key: "builds", label: "Builds", flex: 1, align: "right" },
-  { key: "active", label: "30-day active", flex: 1.4, align: "right" },
-  { key: "workspaces", label: "Workspaces", flex: 1.3, align: "right" },
-  { key: "projects", label: "Projects", flex: 1.1, align: "right" },
-  { key: "publications", label: "Publications", flex: 1.4, align: "right" },
-] as const;
-
-const phoneColumns = 4;
-
-/** One stored day as its history row reads. */
-function historyRow(day: OperatorDay) {
-  return {
-    id: day.day,
-    cells: {
-      day: calendarDay(day.day),
-      users: count(day.users),
-      signUps: count(day.signUps),
-      builds: count(day.builds),
-      active: count(day.active30Days),
-      workspaces: count(day.workspaces),
-      projects: count(day.projects),
-      publications: count(day.publications),
-    },
-  };
-}
-
-/**
  * On a phone the overview is also the section's index, as the settings index
- * is, because the layer has no rail: one row for each list. Where each row
+ * is, because the page has no rail: one row for each list. Where each row
  * leads is known before any read, so the rows stay outside the wait.
  */
 function PhoneIndex() {
@@ -70,69 +38,46 @@ function PhoneIndex() {
   );
 }
 
-/** The daily history, newest first, or the line before the first count. */
-function History({ days }: { days: readonly OperatorDay[] | undefined }) {
-  const compact = useCompact();
-  const columns = historyColumns.slice(
-    0,
-    compact ? phoneColumns : historyColumns.length,
-  );
-  return (
-    <Section title="Daily history">
-      {days !== undefined && days.length === 0 ? (
-        <NoneYet>No daily counts yet.</NoneYet>
-      ) : (
-        <OperatorTable
-          label="Daily history"
-          columns={columns}
-          rows={(days ?? []).map(historyRow)}
-          waiting={days === undefined}
-        />
-      )}
-    </Section>
-  );
-}
-
 /**
- * The totals now, in two pairs of sections, then the daily history. Revenue
- * stays in Stripe, so the billing section's last row links its Dashboard.
- * Without an overview, every count waits.
+ * The overview, as the catalogue's `overview-screen.tsx` draws it: four
+ * tiles of the totals with their trends, the trends of sign-ups and active
+ * users, the builds and the billing, then the exact daily history. Without
+ * an overview, every part draws its waiting form.
  */
 function Overview({ overview }: { overview: OperatorOverview | undefined }) {
-  const totals = overview ? overviewTotals(overview) : waitingTotals;
-  const waiting = overview === undefined;
+  const tiles =
+    overview === undefined
+      ? tileLabels.map((label) => ({ label, value: "" }))
+      : overviewTiles(overview);
   return (
-    <div className="fo-stack">
-      <div className="fo-two-columns">
-        <Section title="People">
-          <Counts rows={totals.people} waiting={waiting} />
-        </Section>
-        <Section title="Workspaces">
-          <Counts rows={totals.workspaces} waiting={waiting} />
-        </Section>
-      </div>
-      <div className="fo-two-columns">
-        <Section title="Builds, 30 days">
-          <Counts rows={totals.builds} waiting={waiting} />
-        </Section>
-        <Section title="Billing and storage">
-          <Counts
-            rows={totals.billing}
-            link={{
-              label: "Revenue",
-              text: "Stripe Dashboard",
-              to: stripeDashboard,
-            }}
-            waiting={waiting}
+    <div className="fo-dashboard">
+      <div className="fo-tiles">
+        {tiles.map((tile) => (
+          <MetricTile
+            key={tile.label}
+            {...tile}
+            waiting={overview === undefined}
           />
-        </Section>
+        ))}
       </div>
-      <History days={overview?.history} />
+      <OverviewTrends history={overview?.history} />
+      <OverviewUsage overview={overview} />
+      <OverviewHistory history={overview?.history} />
     </div>
   );
 }
 
-/** The overview in its frame, in the state its read is in. */
+/** The title's line: the newest stored day, which the read supplies. */
+function lede(overview: Resource<OperatorOverview>) {
+  if (overview.status === "loading") return <TextBar width="12em" />;
+  if (overview.status === "error") return undefined;
+  const newest = overview.value.history[0];
+  return newest === undefined
+    ? undefined
+    : "Last daily count " + calendarDay(newest.day, true);
+}
+
+/** The overview in its page, in the state its read is in. */
 function OverviewPane({
   overview,
   onRetry,
@@ -141,28 +86,28 @@ function OverviewPane({
   onRetry: () => void;
 }) {
   const compact = useCompact();
+  const line = lede(overview);
   return (
     <OperatorSurface
       part="overview"
       screen="operator-overview"
       title="Overview"
+      {...(line === undefined ? {} : { lede: line })}
     >
-      <div className="fo-stack">
-        {compact && <PhoneIndex />}
-        {overview.status === "loading" ? (
-          <Pending label="Loading the overview" labelMode="screen-reader-only">
-            <Overview overview={undefined} />
-          </Pending>
-        ) : overview.status === "error" ? (
-          <PaneError
-            title="Overview couldn’t load"
-            error={overview.error}
-            onRetry={onRetry}
-          />
-        ) : (
-          <Overview overview={overview.value} />
-        )}
-      </div>
+      {compact && <PhoneIndex />}
+      {overview.status === "loading" ? (
+        <Pending label="Loading the overview" labelMode="screen-reader-only">
+          <Overview overview={undefined} />
+        </Pending>
+      ) : overview.status === "error" ? (
+        <PaneError
+          title="Overview couldn’t load"
+          error={overview.error}
+          onRetry={onRetry}
+        />
+      ) : (
+        <Overview overview={overview.value} />
+      )}
     </OperatorSurface>
   );
 }

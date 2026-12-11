@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { useCompact } from "../layout/viewport";
 
+import { Icon } from "./icons";
 import { TextBar } from "./placeholders";
 
 /**
@@ -57,7 +58,21 @@ type FieldProps = FieldContent & {
   readOnly?: boolean;
   autoFocus?: boolean;
   placeholder?: string;
+  /**
+   * A glyph at the field's start that says what the field does, such as a
+   * list's search glyph. It is decorative, because the label names the field.
+   */
+  icon?: "search";
 };
+
+/** The glyph at a field's start, in the muted ink. */
+function fieldGlyph(): ReactNode {
+  return (
+    <span className="fo-input-glyph" aria-hidden="true">
+      <Icon name="search" size={16} />
+    </span>
+  );
+}
 
 /**
  * What a waiting field holds where its value would be, in the frame's own
@@ -134,6 +149,7 @@ export function Field(props: FieldProps) {
     readOnly,
     autoFocus,
     placeholder,
+    icon,
   } = props;
   const compact = useCompact();
   const size = compact ? "lg" : "md";
@@ -180,7 +196,9 @@ export function Field(props: FieldProps) {
       tabIndex={disabled || waits ? -1 : 0}
       {...(props.waiting
         ? { prefixIcon: waitingHold(describedBy, props.hold, size) }
-        : {})}
+        : icon === "search"
+          ? { prefixIcon: fieldGlyph }
+          : {})}
       {...(props.waiting && props.hold !== undefined
         ? { "aria-describedby": describedBy }
         : {})}

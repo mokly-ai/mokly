@@ -1,163 +1,154 @@
-import {
-  accountKindLabels,
-  planLabel,
-  roleLabel,
-  visibilityLabel,
-} from "../api/labels";
+import type { ReactNode } from "react";
+
+import { planLabel } from "../api/labels";
 import type { OperatorWorkspaceDetail } from "../api/types";
 import { Action } from "../components/action";
-import type { RecordColumn } from "../components/controls";
+import { formatCount } from "../components/charts/format";
+import { StatStrip } from "../components/dashboard/card";
+import type { Fact } from "../components/dashboard/card";
+import {
+  DetailHeader,
+  MarkPlaceholder,
+  largeMark,
+} from "../components/dashboard/detail-header";
+import {
+  PlanBadge,
+  RecordMark,
+  StateBadge,
+} from "../components/dashboard/record-cells";
 import { ErrorDetails } from "../components/error-details";
-import { Pending, Section, StateMessage } from "../components/page-parts";
+import { ExternalLink, Pending, StateMessage } from "../components/page-parts";
+import { TextBar } from "../components/placeholders";
 import { PaneError } from "../components/resource-state";
 import { readOperatorWorkspace } from "../data/operator";
 import { useResource } from "../data/use-resource";
 import type { Resource } from "../data/use-resource";
-import { operatorPath, operatorUserPath } from "../navigation/paths";
+import { useCompact } from "../layout/viewport";
+import { operatorPath } from "../navigation/paths";
 
-import {
-  count,
-  instantDay,
-  instantShortDay,
-  stripeCustomer,
-  subscriptionState,
-} from "./format";
-import { Counts, NoneYet, OperatorTable, RecordList } from "./parts";
-import type { CountRow } from "./parts";
+import { instantDay, stripeCustomer } from "./format";
 import { OperatorRoute, unknownRecord } from "./route";
+import { subscriptionState } from "./states";
 import { OperatorSurface } from "./surface";
 import { WorkspaceActivity } from "./workspace-activity";
+import { WorkspacePeople } from "./workspace-people";
 
 /**
- * The workspace's plan facts. A workspace with a subscription adds its state
- * and its seats; one without has neither. While the workspace is read, the
- * facts take the form without a subscription, the most common one.
+ * The workspace's key facts. A workspace with a subscription adds the seats
+ * it bills. While the workspace is read, the facts take that form, whose
+ * labels are the most the strip holds.
  */
-function planFacts(workspace: OperatorWorkspaceDetail | undefined): CountRow[] {
-  if (workspace === undefined)
-    return [
-      ["Address", ""],
-      ["Plan", ""],
-      ["Created", ""],
-    ];
-  const subscription = workspace.subscription;
-  return [
-    ["Address", workspace.slug],
-    ["Plan", planLabel(workspace.plan)],
-    ...(subscription === null
+function facts(workspace: OperatorWorkspaceDetail | undefined): Fact[] {
+  const seats: Fact[] =
+    workspace?.subscription === null
       ? []
-      : ([
-          ["Subscription", subscriptionState(subscription)],
-          ["Editor seats", count(workspace.editorSeats) + " in use"],
+      : [
+          [
+            "Editor seats",
+            formatCount(workspace?.editorSeats ?? 0) + " in use",
+          ],
           [
             "Collaborator seats",
-            count(workspace.collaboratorSeats) + " in use",
+            formatCount(workspace?.collaboratorSeats ?? 0) + " in use",
           ],
-        ] as const)),
-    ["Created", instantDay(workspace.createdAt)],
+        ];
+  return [
+    ["Members", formatCount(workspace?.members.length ?? 0)],
+    ["Projects", formatCount(workspace?.projects.length ?? 0)],
+    ...seats,
+    ["Created", workspace === undefined ? "" : instantDay(workspace.createdAt)],
   ];
 }
 
-/** The projects table's columns: no project opens, so it is a table. */
-const projectColumns: readonly RecordColumn[] = [
-  { key: "name", label: "Project", flex: 1 },
-  { key: "detail", label: "Repository", flex: 2, muted: true },
-  { key: "published", label: "Last publication", flex: 1, muted: true },
-];
-
-/**
- * One workspace: its name as the first heading over its plan facts, with its
- * customer in the Stripe Dashboard where it has one, then its members and its
- * GitHub accounts, its projects, and its recent builds and publications. A
- * project shows only its record, never what it published.
- */
-function WorkspaceRecord({
-  workspace,
-}: {
-  workspace: OperatorWorkspaceDetail | undefined;
-}) {
-  const waiting = workspace === undefined;
-  const customer = workspace?.stripeCustomerId ?? null;
+/** The plan and, with a subscription, its state with a dot. */
+function Badges({ workspace }: { workspace: OperatorWorkspaceDetail }) {
+  const subscription = workspace.subscription;
+  const state =
+    subscription === null ? undefined : subscriptionState(subscription);
   return (
-    <div className="fo-stack">
-      <Section title={workspace?.name ?? { bar: "8em" }}>
-        <Counts
-          rows={planFacts(workspace)}
-          {...(customer === null
-            ? {}
-            : {
-                link: {
-                  label: "Customer",
-                  text: "Stripe Dashboard",
-                  to: stripeCustomer(customer),
-                },
-              })}
-          waiting={waiting}
-        />
-      </Section>
-      <div className="fo-two-columns">
-        <Section title="Members">
-          <RecordList
-            label="Members"
-            rows={(workspace?.members ?? []).map((member) => ({
-              id: member.userId,
-              title: member.email,
-              meta: roleLabel(member.role),
-              href: operatorUserPath(member.userId),
-            }))}
-            waiting={waiting}
-          />
-        </Section>
-        <Section title="GitHub accounts">
-          {workspace?.githubAccounts.length === 0 ? (
-            <NoneYet>No GitHub accounts yet.</NoneYet>
-          ) : (
-            <RecordList
-              label="GitHub accounts"
-              rows={(workspace?.githubAccounts ?? []).map((account) => ({
-                id: account.id,
-                title: account.account,
-                ...(account.state === "suspended"
-                  ? { detail: "Suspended" }
-                  : {}),
-                meta: accountKindLabels[account.accountKind],
-              }))}
-              waiting={waiting}
-            />
-          )}
-        </Section>
-      </div>
-      <Section title="Projects">
-        {workspace?.projects.length === 0 ? (
-          <NoneYet>No projects yet.</NoneYet>
-        ) : (
-          <OperatorTable
-            label="Projects"
-            columns={projectColumns}
-            rows={(workspace?.projects ?? []).map((project) => ({
-              id: project.id,
-              cells: {
-                name: project.name,
-                detail:
-                  project.repository +
-                  " · " +
-                  visibilityLabel(project.visibility),
-                published:
-                  project.lastPublishedAt === null
-                    ? "Not published"
-                    : "Published " + instantShortDay(project.lastPublishedAt),
-              },
-            }))}
-            waiting={waiting}
-          />
-        )}
-      </Section>
-      <WorkspaceActivity workspace={workspace} />
-    </div>
+    <>
+      <PlanBadge plan={planLabel(workspace.plan)} />
+      {state === undefined ? null : (
+        <StateBadge label={state.label} tone={state.tone} />
+      )}
+    </>
   );
 }
 
-/** One workspace in its frame, in the state its read is in. */
+/**
+ * One workspace, as the catalogue's `workspace-detail-screen.tsx` draws it:
+ * its mark, its name as the page's heading over its address in mono, its
+ * plan and subscription badges, and its customer in the Stripe Dashboard;
+ * then its key facts, its members and GitHub accounts, and its projects,
+ * builds and publications. While the workspace is read, `name` holds a bar
+ * and the read's name for screen readers.
+ */
+function WorkspaceRecord({
+  workspace,
+  name,
+}: {
+  workspace: OperatorWorkspaceDetail | undefined;
+  name?: ReactNode;
+}) {
+  const compact = useCompact();
+  const customer = workspace?.stripeCustomerId ?? null;
+  return (
+    <>
+      <DetailHeader
+        {...(compact
+          ? {}
+          : {
+              crumb: { href: operatorPath("workspaces"), label: "Workspaces" },
+            })}
+        mark={
+          workspace === undefined ? (
+            <MarkPlaceholder kind="workspace" />
+          ) : (
+            <RecordMark
+              kind="workspace"
+              text={workspace.name}
+              size={largeMark}
+            />
+          )
+        }
+        name={name ?? workspace?.name}
+        detail={
+          workspace === undefined ? (
+            <TextBar width="6em" />
+          ) : (
+            <span className="fo-mono">{workspace.slug}</span>
+          )
+        }
+        badges={
+          workspace === undefined ? (
+            <TextBar width="9em" />
+          ) : (
+            <Badges workspace={workspace} />
+          )
+        }
+        {...(customer === null
+          ? {}
+          : {
+              aside: (
+                <ExternalLink
+                  to={stripeCustomer(customer)}
+                  label="Stripe Dashboard"
+                />
+              ),
+            })}
+      />
+      <StatStrip
+        label="Workspace"
+        stats={facts(workspace)}
+        waiting={workspace === undefined}
+      />
+      <WorkspacePeople workspace={workspace} />
+      <WorkspaceActivity workspace={workspace} />
+    </>
+  );
+}
+
+/** One workspace in its page, in the state its read is in. */
 function WorkspacePane({
   workspace,
   onRetry,
@@ -169,12 +160,23 @@ function WorkspacePane({
     <OperatorSurface
       part="workspaces"
       screen="operator-workspace"
-      title="Workspace"
+      {...(workspace.status === "error" ? { title: "Workspace" } : {})}
+      documentTitle="Workspace"
       back={{ href: operatorPath("workspaces"), label: "Workspaces" }}
     >
       {workspace.status === "loading" ? (
         <Pending label="Loading this workspace" labelMode="screen-reader-only">
-          <WorkspaceRecord workspace={undefined} />
+          {(name) => (
+            <WorkspaceRecord
+              workspace={undefined}
+              name={
+                <>
+                  <TextBar width="8em" />
+                  {name}
+                </>
+              }
+            />
+          )}
         </Pending>
       ) : workspace.status === "error" && unknownRecord(workspace.error) ? (
         <StateMessage

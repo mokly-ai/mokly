@@ -1,119 +1,181 @@
+import type { ReactNode } from "react";
+
 import { planLabel, roleLabel } from "../api/labels";
 import type { OperatorUserDetail } from "../api/types";
 import { Action } from "../components/action";
+import { formatCount } from "../components/charts/format";
+import { CardNote, DataCard, StatStrip } from "../components/dashboard/card";
+import {
+  DetailHeader,
+  MarkPlaceholder,
+  largeMark,
+} from "../components/dashboard/detail-header";
+import { ListTable } from "../components/dashboard/list-table";
+import type { ListRow } from "../components/dashboard/list-table";
+import {
+  PlanBadge,
+  RecordCell,
+  RecordMark,
+} from "../components/dashboard/record-cells";
 import { ErrorDetails } from "../components/error-details";
-import { Pending, Section, StateMessage } from "../components/page-parts";
+import { Pending, StateMessage } from "../components/page-parts";
+import { TextBar } from "../components/placeholders";
 import { PaneError } from "../components/resource-state";
 import { readOperatorUser } from "../data/operator";
 import { useResource } from "../data/use-resource";
 import type { Resource } from "../data/use-resource";
+import { useCompact } from "../layout/viewport";
 import { operatorPath, operatorWorkspacePath } from "../navigation/paths";
 
-import { calendarDay, count, instantDay, notRecorded } from "./format";
-import { Counts, NoneYet, RecordList } from "./parts";
-import type { CountRow, RecordRow } from "./parts";
+import { calendarDay, instantDay, notRecorded } from "./format";
 import { OperatorRoute, unknownRecord } from "./route";
 import { OperatorSurface } from "./surface";
 
-/** A workspace as a membership or a grant names it, leading to it. */
-function workspaceRow(
+/** The columns of a user's workspaces and project grants. */
+const columns = [
+  { key: "workspace", label: "Workspace" },
+  { key: "plan", label: "Plan" },
+  { key: "role", label: "Role" },
+] as const;
+
+type WorkspaceRef = OperatorUserDetail["workspaces"][number]["workspace"];
+
+/** A workspace or a grant as its row reads, leading to that workspace. */
+function placeRow(
   id: string,
   title: string,
-  workspace: OperatorUserDetail["workspaces"][number]["workspace"],
+  workspace: WorkspaceRef,
   role: string,
-): RecordRow {
+): ListRow {
   return {
     id,
-    title,
-    detail: workspace.slug + " · " + planLabel(workspace.plan),
-    meta: roleLabel(role),
     href: operatorWorkspacePath(workspace.id),
+    cells: {
+      workspace: (
+        <RecordCell
+          mark={<RecordMark kind="workspace" text={title} size={28} />}
+          title={title}
+          detail={workspace.slug}
+          mono
+        />
+      ),
+      plan: <PlanBadge plan={planLabel(workspace.plan)} />,
+      role: roleLabel(role),
+    },
   };
 }
 
-/**
- * The facts of one account under its address: the GitHub login when it has
- * one, the day it joined, the day it was last active and its sessions. While
- * the account is read, the facts take the form of an account with a login.
- */
-function accountFacts(user: OperatorUserDetail | undefined): CountRow[] {
-  if (user === undefined)
-    return [
-      ["GitHub", ""],
-      ["Joined", ""],
-      ["Last active", ""],
-      ["Active sessions", ""],
-    ];
-  return [
-    ...(user.githubLogin === null
-      ? []
-      : [["GitHub", user.githubLogin] as const]),
-    ["Joined", instantDay(user.createdAt)],
-    [
-      "Last active",
-      user.lastActiveOn === null
-        ? notRecorded
-        : calendarDay(user.lastActiveOn, true),
-    ],
-    ["Active sessions", count(user.activeSessions)],
-  ];
-}
-
-/**
- * One account: its address as the first heading over its facts, then the
- * workspaces it belongs to and the project grants it holds, each with its
- * role, each row opening that workspace. While the account is read, the
- * address waits as a bar, the facts keep their labels, and each list draws
- * one placeholder row.
- */
-function UserRecord({ user }: { user: OperatorUserDetail | undefined }) {
-  const waiting = user === undefined;
+/** One list of the account's places, or the line that says it has none. */
+function Places({
+  title,
+  none,
+  rows,
+}: {
+  title: string;
+  none: string;
+  /** The rows, or nothing while the account is read. */
+  rows: readonly ListRow[] | undefined;
+}) {
   return (
-    <div className="fo-stack">
-      <Section title={user?.email ?? { bar: "8em" }}>
-        <Counts rows={accountFacts(user)} waiting={waiting} />
-      </Section>
-      <Section title="Workspaces">
-        {user?.workspaces.length === 0 ? (
-          <NoneYet>No workspaces yet.</NoneYet>
-        ) : (
-          <RecordList
-            label="Workspaces"
-            rows={(user?.workspaces ?? []).map((membership) =>
-              workspaceRow(
-                membership.workspace.id,
-                membership.workspace.name,
-                membership.workspace,
-                membership.role,
-              ),
-            )}
-            waiting={waiting}
-          />
-        )}
-      </Section>
-      <Section title="Project grants">
-        {user?.grants.length === 0 ? (
-          <NoneYet>No project grants.</NoneYet>
-        ) : (
-          <RecordList
-            label="Project grants"
-            rows={(user?.grants ?? []).map((grant) =>
-              workspaceRow(
-                grant.id,
-                grant.workspace.name + " / " + grant.projectName,
-                grant.workspace,
-                grant.role,
-              ),
-            )}
-            waiting={waiting}
-          />
-        )}
-      </Section>
-    </div>
+    <DataCard title={title} flush>
+      {rows !== undefined && rows.length === 0 ? (
+        <CardNote>{none}</CardNote>
+      ) : (
+        <ListTable
+          label={title}
+          layout="memberships"
+          columns={columns}
+          rows={rows ?? []}
+          waiting={rows === undefined}
+        />
+      )}
+    </DataCard>
   );
 }
 
-/** One account in its frame, in the state its read is in. */
+/**
+ * One account, as the catalogue's `user-detail-screen.tsx` draws it: its
+ * initials, its address as the page's heading over its GitHub login, its key
+ * facts, then the workspaces it belongs to and the project grants it holds,
+ * each row opening that workspace. While the account is read, `name` holds a
+ * bar and the read's name for screen readers.
+ */
+function UserRecord({
+  user,
+  name,
+}: {
+  user: OperatorUserDetail | undefined;
+  name?: ReactNode;
+}) {
+  const compact = useCompact();
+  const waiting = user === undefined;
+  return (
+    <>
+      <DetailHeader
+        {...(compact
+          ? {}
+          : { crumb: { href: operatorPath("users"), label: "Users" } })}
+        mark={
+          user === undefined ? (
+            <MarkPlaceholder kind="person" />
+          ) : (
+            <RecordMark kind="person" text={user.email} size={largeMark} />
+          )
+        }
+        name={name ?? user?.email}
+        {...(user === undefined
+          ? { detail: <TextBar width="7em" /> }
+          : user.githubLogin === null
+            ? {}
+            : { detail: <span className="fo-mono">{user.githubLogin}</span> })}
+      />
+      <StatStrip
+        label="Account"
+        waiting={waiting}
+        stats={[
+          ["Joined", user === undefined ? "" : instantDay(user.createdAt)],
+          [
+            "Last active",
+            user?.lastActiveOn == null
+              ? notRecorded
+              : calendarDay(user.lastActiveOn, true),
+          ],
+          ["Active sessions", formatCount(user?.activeSessions ?? 0)],
+          ["Workspaces", formatCount(user?.workspaces.length ?? 0)],
+          ["Project grants", formatCount(user?.grants.length ?? 0)],
+        ]}
+      />
+      <div className="fo-detail-pair">
+        <Places
+          title="Workspaces"
+          none="No workspaces yet."
+          rows={user?.workspaces.map((membership) =>
+            placeRow(
+              membership.workspace.id,
+              membership.workspace.name,
+              membership.workspace,
+              membership.role,
+            ),
+          )}
+        />
+        <Places
+          title="Project grants"
+          none="No project grants."
+          rows={user?.grants.map((grant) =>
+            placeRow(
+              grant.id,
+              grant.workspace.name + " / " + grant.projectName,
+              grant.workspace,
+              grant.role,
+            ),
+          )}
+        />
+      </div>
+    </>
+  );
+}
+
+/** One account in its page, in the state its read is in. */
 function UserPane({
   user,
   onRetry,
@@ -125,33 +187,46 @@ function UserPane({
     <OperatorSurface
       part="users"
       screen="operator-user"
-      title="User"
+      {...(user.status === "error" ? { title: "User" } : {})}
+      documentTitle="User"
       back={{ href: operatorPath("users"), label: "Users" }}
     >
       {user.status === "loading" ? (
         <Pending label="Loading this user" labelMode="screen-reader-only">
-          <UserRecord user={undefined} />
-        </Pending>
-      ) : user.status === "error" && unknownRecord(user.error) ? (
-        <StateMessage
-          title="This user is unavailable"
-          error
-          details={<ErrorDetails reference={user.error.requestId} />}
-          action={
-            <Action
-              label="Back to users"
-              href={operatorPath("users")}
-              tone="primary"
-              size="md"
+          {(name) => (
+            <UserRecord
+              user={undefined}
+              name={
+                <>
+                  <TextBar width="9em" />
+                  {name}
+                </>
+              }
             />
-          }
-        />
+          )}
+        </Pending>
       ) : user.status === "error" ? (
-        <PaneError
-          title="This user couldn’t load"
-          error={user.error}
-          onRetry={onRetry}
-        />
+        unknownRecord(user.error) ? (
+          <StateMessage
+            title="This user is unavailable"
+            error
+            details={<ErrorDetails reference={user.error.requestId} />}
+            action={
+              <Action
+                label="Back to users"
+                href={operatorPath("users")}
+                tone="primary"
+                size="md"
+              />
+            }
+          />
+        ) : (
+          <PaneError
+            title="This user couldn’t load"
+            error={user.error}
+            onRetry={onRetry}
+          />
+        )
       ) : (
         <UserRecord user={user.value} />
       )}

@@ -1,7 +1,5 @@
 # Operator Section: Pages
 
-Status: The app does not draw the overview's tiles and charts, the list tables or the record headers yet. [Operator visual design screens](../../../plans/operator-section.md#milestone-6g-operator-visual-design-screens) draws them.
-
 This page is part of [Operator section](./operator-section.md). It says what
 each page of the section shows. The section's
 [counts](./operator-section.md#counts) and its

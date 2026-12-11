@@ -1,7 +1,5 @@
 # Folio Dashboard
 
-Status: The application does not draw these compositions yet. [Operator visual design screens](../../../plans/operator-section.md#milestone-6g-operator-visual-design-screens) adds them with the operator section's pages.
-
 This page is part of [Folio chrome](./folio-chrome.md). It holds the
 compositions of a page that reads many records and counts, today the
 [operator section](./operator-section-pages.md): the metric tile, the card,

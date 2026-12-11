@@ -34,9 +34,13 @@ function PageBack({ link }: { link: PageLink }) {
  * surface it is one column under a bar that holds the way back and the
  * wordmark, and the section's first page lists the rail's places itself.
  *
- * The page owns the document's skip link, its `main` landmark and its one
- * `h1`, the page's title, which heads the content and names the tab. The bar
- * and the rail stay outside `main`.
+ * The content is centred beside the rail, up to the wide content measure, and
+ * the rail's foot can hold who is signed in.
+ *
+ * The page owns the document's skip link and its `main` landmark. With a
+ * `title`, it draws the page's one `h1` and an optional muted line beneath
+ * it; without one, the content draws its own header with the `h1`, as a
+ * record's page does. The bar and the rail stay outside `main`.
  */
 export function FullPage({
   screen,
@@ -44,7 +48,10 @@ export function FullPage({
   home,
   back,
   rail,
+  railFoot,
   title,
+  lede,
+  documentTitle,
   children,
 }: {
   /** The `data-mkc-screen` name of the screen the page draws. */
@@ -57,15 +64,29 @@ export function FullPage({
   back?: PageLink;
   /** The section's navigation, a `nav` landmark the caller names. */
   rail: ReactNode;
-  title: string;
+  /** What the rail's foot holds, such as who is signed in. */
+  railFoot?: ReactNode;
+  /** The page's heading; leave it out where the content draws its own. */
+  title?: string;
+  /** A muted line under the title. */
+  lede?: ReactNode;
+  /** What the tab names the page. */
+  documentTitle: string;
   children: ReactNode;
 }) {
   const compact = useCompact();
-  useDocumentTitle(title);
+  useDocumentTitle(documentTitle);
   const content = (
     <main id="main" className="fo-page-main">
       <div className="fo-page-content">
-        <h1 className="fo-page-title">{title}</h1>
+        {title === undefined ? null : (
+          <header className="fo-page-head">
+            <h1 className="fo-page-title">{title}</h1>
+            {lede === undefined ? null : (
+              <div className="fo-page-lede">{lede}</div>
+            )}
+          </header>
+        )}
         {children}
       </div>
     </main>
@@ -93,7 +114,14 @@ export function FullPage({
             <PageBack link={home} />
           </header>
           <div className="fo-page-frame">
-            <div className="fo-page-rail">{rail}</div>
+            <div className="fo-page-rail">
+              <div className="fo-page-rail-inner">
+                {rail}
+                {railFoot === undefined ? null : (
+                  <div className="fo-page-rail-foot">{railFoot}</div>
+                )}
+              </div>
+            </div>
             {content}
           </div>
         </>
