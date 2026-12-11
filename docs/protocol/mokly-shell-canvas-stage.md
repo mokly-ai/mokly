@@ -1,5 +1,18 @@
 # Shell Canvas Stage
 
+Status: Outside Inspect, a pinch over a failed, an outdated, or an ended frame
+still zooms the page, and the wheel over such an inactive frame scrolls its
+page, until
+[the failed-frame pinch item](../../plans/follow-ups/pinch-over-failed-frame-zooms-page.md)
+decides which frames take that input. In every tab, a pinch over a frame whose
+page reloads itself still zooms the page until the new page's load, and the
+wheel over it scrolls the page while it is inactive, until
+[the reloaded page item](../../plans/follow-ups/reloaded-pages-lack-inspect-until-load.md)
+closes that window. A two-finger touch pinch
+over a frame on Android and on touch-screen Windows still zooms the page, until
+[the touch pinch item](../../plans/follow-ups/canvas-touch-pinch-over-frames.md)
+forwards it.
+
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the canvas below the top bar: the panels that float over it, the selected
 entry's section with its frames, a use case's section, the Frames filter, and
@@ -136,7 +149,11 @@ meaning, the preview scheme.
   the [active frame contract](./mokly-shell-canvas-active-frame.md#page-without-input)
   gives the input over a frame whose page takes none.
 - ⌘ or Ctrl with the wheel, a trackpad pinch, and a two-finger pinch on a touch
-  screen zoom the canvas about the pointer or the pinch, over every frame.
+  screen zoom the canvas about the pointer or the pinch, over every frame,
+  also over a frame whose
+  [page takes no input](./mokly-shell-canvas-active-frame.md#page-without-input),
+  such as one that still loads. The browser does not zoom the page for this
+  input.
 - While the canvas shows, ⌘ or Ctrl with the wheel and a trackpad pinch over
   the rest of the shell, such as a panel or the top bar, zoom the canvas about
   the stage's centre. The browser does not zoom the page for this input. An
