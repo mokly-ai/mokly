@@ -6,7 +6,7 @@
  */
 
 import type { CanvasFramePlan } from "./canvas_frames.js";
-import type { CanvasFrameState } from "./canvas_selection.js";
+import type { CanvasFrameState, RouteInstance } from "./canvas_selection.js";
 import type { FrameElementState } from "./frame_element_session.js";
 import { readyFrameUsage } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
@@ -113,6 +113,11 @@ export function frameStatesSignature(
     .join("|");
 }
 
+/** Whether a frame shows the routed entry: a screen's frame, or a set's row. */
+function routedPath(plan: CanvasFramePlan, path: string): boolean {
+  return plan.kind !== "component" || plan.variantPath === path;
+}
+
 /**
  * The frame of a routed entry in a scheme: a screen's frame of a viewport,
  * or a variant set's row of the entry. A scheme without a frame, such as
@@ -124,10 +129,10 @@ function routedFrame(
   viewport: "desktop" | "mobile",
   scheme: "dark" | "light",
 ): CanvasFramePlan | undefined {
-  const frames = plans.filter((plan) =>
-    plan.kind === "component"
-      ? plan.variantPath === path
-      : plan.viewport === viewport,
+  const frames = plans.filter(
+    (plan) =>
+      routedPath(plan, path) &&
+      (plan.kind === "component" || plan.viewport === viewport),
   );
   return (
     frames.find((plan) => plan.scheme === scheme) ??
@@ -136,12 +141,14 @@ function routedFrame(
 }
 
 /**
- * The selection that a route names: the instance of a Used by link on the
- * frame of the link's viewport and scheme, or the frame of a variant set's
- * routed saved variant in `routed.scheme`: Light on the wide canvas, and the
- * selection's scheme in the compact layout, which picks that frame. The
- * compact layout shows the frame of the selection's scheme alone, so a
- * link's instance selects there on that frame.
+ * The selection that a route names: the instance of a Used by link, or the
+ * frame of a variant set's routed saved variant in `routed.scheme`: Light on
+ * the wide canvas, and the selection's scheme in the compact layout, which
+ * picks that frame. A link's instance selects on the frame of the route's
+ * viewport and scheme, else of the shown viewport and the preview scheme. The
+ * compact layout shows the frame of the preview scheme alone, so it selects
+ * there. When that frame's usage lacks the instance, the other shown frames
+ * of the entry follow, those of the same scheme first.
  */
 export function routeSelection(
   route: ShellRoute,
@@ -149,22 +156,29 @@ export function routeSelection(
   routed: {
     compact: boolean;
     path: string;
+    /** The preview scheme of the selection. */
+    preview: "dark" | "light";
     savedVariant: boolean;
     scheme: "dark" | "light";
   },
-):
-  { instance: { frame: string; key: string } } | { frame: string } | undefined {
+): { instance: RouteInstance } | { frame: string } | undefined {
   const viewport = route.viewport === "desktop" ? "desktop" : "mobile";
   if (route.instance) {
-    const frame = routedFrame(
-      plans,
-      routed.path,
-      viewport,
-      routed.compact ? routed.scheme : (route.colorScheme ?? "light"),
+    const scheme = routed.compact
+      ? routed.preview
+      : (route.colorScheme ?? routed.preview);
+    const frame = routedFrame(plans, routed.path, viewport, scheme);
+    if (!frame) return undefined;
+    // A hidden frame cannot hold a selection, so only shown frames follow.
+    const shown = plans.filter(
+      (plan) =>
+        plan !== frame && plan.hidden !== true && routedPath(plan, routed.path),
     );
-    return frame
-      ? { instance: { frame: frame.key, key: route.instance } }
-      : undefined;
+    const next = [
+      ...shown.filter((plan) => plan.scheme === frame.scheme),
+      ...shown.filter((plan) => plan.scheme !== frame.scheme),
+    ].map((plan) => plan.key);
+    return { instance: { frame: frame.key, key: route.instance, next } };
   }
   if (!routed.savedVariant) return undefined;
   const frame = routedFrame(plans, routed.path, viewport, routed.scheme);

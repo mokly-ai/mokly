@@ -52,10 +52,7 @@ test("a Changes completion keeps keyboard focus on an unchanged Usage link", asy
   await expect(link).toHaveAttribute("data-test-retained", "");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(
-    new RegExp(
-      `/view/${consumer}/\\?viewport=mobile&scheme=light&instance=[a-f0-9]{64}$`,
-      "u",
-    ),
+    new RegExp(`/view/${consumer}/\\?instance=[a-f0-9]{64}$`, "u"),
   );
   await expectFrameLoaded(
     page.locator(canvasFrame("mobile")),

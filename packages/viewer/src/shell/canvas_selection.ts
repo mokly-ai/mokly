@@ -58,13 +58,23 @@ export interface CanvasFrameState {
 export interface CanvasSelectionState {
   /** The generation of the document that holds the selected instance or element. */
   generation: number | undefined;
-  /** A route's instance that waits for its frame's ready usage. */
-  pending: { frame: string; key: string } | undefined;
+  /**
+   * A route's instance that waits for its frame's ready usage, and the other
+   * frames to try, in order, when that usage does not hold it.
+   */
+  pending: RouteInstance | undefined;
   /** Counts the requests to scroll Inspect to its Selection section. */
   reveal: number;
   selected: CanvasSelected | undefined;
   /** The instance whose chosen copy waits for the frame's next boundary list. */
   listRequest: CanvasListRequest | undefined;
+}
+
+/** The instance that a route names, on its frame and its fallback frames. */
+export interface RouteInstance {
+  frame: string;
+  key: string;
+  next?: readonly string[];
 }
 
 export const NO_SELECTION: CanvasSelectionState = {
@@ -92,7 +102,7 @@ export type CanvasSelectionAction =
     }
   | { type: "restore"; state: CanvasSelectionState }
   | { type: "reveal" }
-  | { type: "route"; instance?: { frame: string; key: string }; frame?: string }
+  | { type: "route"; instance?: RouteInstance; frame?: string }
   | {
       type: "reconcile";
       frames: ReadonlyMap<string, CanvasFrameState>;
@@ -133,10 +143,18 @@ function reconciled(
     const frame = frames.get(pending.frame);
     if (!frame?.usage) return state;
     const copies = frame.usage.get(pending.key);
-    if (!copies) return { ...state, pending: undefined };
+    if (!copies) {
+      // A frame whose ready usage lacks the instance hands it to the next.
+      const [next, ...rest] = pending.next ?? [];
+      const moved = next
+        ? { frame: next, key: pending.key, next: rest }
+        : undefined;
+      return reconciled({ ...state, pending: moved }, frames, set);
+    }
     const routed: CanvasSelected = {
       kind: "instance",
-      ...pending,
+      frame: pending.frame,
+      key: pending.key,
       copy: copies[0],
     };
     return {

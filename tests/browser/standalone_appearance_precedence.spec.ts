@@ -10,7 +10,7 @@ import {
 import { test } from "./browser_test.js";
 import { canvasFrame, NARROW_WINDOW } from "./workspace_actions.js";
 
-test("a saved appearance outranks the system and the pin outranks it", async ({
+test("a saved appearance outranks the system and the address never changes it", async ({
   page,
 }) => {
   await store(page, "light");
@@ -24,15 +24,15 @@ test("a saved appearance outranks the system and the pin outranks it", async ({
       value: "light",
     });
 
+  // The address names the preview scheme, and never the appearance.
   await page.goto(`${screen}?scheme=dark`);
   await expect
     .poll(() => appearance(page))
     .toEqual({
       scheme: "dark",
-      theme: "dark",
-      value: "dark",
+      theme: "light",
+      value: "light",
     });
-  // The pin dressed this document; the saved preference is still the reader's.
   expect(await page.evaluate(() => localStorage.getItem("mokly:theme"))).toBe(
     "light",
   );

@@ -67,6 +67,7 @@ function HighlightWorkspace({
     routed: {
       compact: false,
       path: data.entry.path,
+      preview: "light",
       savedVariant: false,
       scheme: "light",
     },

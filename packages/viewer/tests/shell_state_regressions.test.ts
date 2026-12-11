@@ -34,24 +34,40 @@ const defaults = createInitialShellState(
 assert.ok(activePath.length > 0);
 const unrelated = unrelatedDisclosure();
 
-test("route pins cannot overwrite the appearance controller's preview selection", () => {
+test("a route's scheme sets the preview selection, and a route without one keeps it", () => {
   for (const colorScheme of ["light", "dark"] as const) {
     const state = createInitialShellState(catalogue, context, route, undefined);
     state.selection.colorScheme = colorScheme;
-    const pinned = {
+    const named = {
       ...route,
       colorScheme:
         colorScheme === "light" ? ("dark" as const) : ("light" as const),
     };
     const next = withRoute(
       state,
-      pinned,
+      named,
       { ...catalogue, hasDarkFragments: true },
       sections,
     );
-    assert.equal(next.selection.colorScheme, colorScheme);
-    assert.equal(next.route.colorScheme, pinned.colorScheme);
+    assert.equal(next.selection.colorScheme, named.colorScheme);
+    assert.equal(next.route.colorScheme, named.colorScheme);
+    const kept = withRoute(
+      state,
+      route,
+      { ...catalogue, hasDarkFragments: true },
+      sections,
+    );
+    assert.equal(kept.selection.colorScheme, colorScheme);
   }
+});
+
+test("a dark route keeps Light previews in a catalogue without dark views", () => {
+  const lightOnly = { ...catalogue, hasDarkFragments: false };
+  const dark = { ...route, colorScheme: "dark" as const };
+  const first = createInitialShellState(lightOnly, context, dark, undefined);
+  assert.equal(first.selection.colorScheme, "light");
+  const next = withRoute(first, dark, lightOnly, sections);
+  assert.equal(next.selection.colorScheme, "light");
 });
 
 test("display-only selection updates preserve collapsed filtered groups", () => {

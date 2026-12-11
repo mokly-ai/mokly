@@ -35,8 +35,10 @@ export function createInitialShellState(
     screenPath: routeScreenId(route),
     ...(route.snapshot ? { snapshotId: route.snapshot } : {}),
     ...(route.viewport ? { viewport: route.viewport } : {}),
+    // A route's `scheme` names the preview scheme; else the starting one.
     colorScheme:
-      catalogue.hasDarkFragments && initial?.colorScheme === "dark"
+      catalogue.hasDarkFragments &&
+      (route.colorScheme ?? initial?.colorScheme) === "dark"
         ? ("dark" as const)
         : ("light" as const),
   };

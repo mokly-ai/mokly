@@ -53,8 +53,6 @@ interface ShellStoreProviderProps {
   initialDetails?: readonly (readonly [DetailRequest, EntryDetailV5])[];
   initialState?: ShellInitialState;
   interactive: boolean;
-  onAppearanceRoute?:
-    ((scheme: "dark" | "light" | undefined) => void) | undefined;
   onVersionError?: (error: MoklyVersionError) => void;
   /** The detail and live transports; absent, the shell renders the index only. */
   source?: ShellDataSource;
@@ -83,7 +81,6 @@ function ShellStoreContents({
   initialState,
   interactive,
   onVersionError,
-  onAppearanceRoute,
   route,
   source,
 }: ShellStoreProviderProps) {
@@ -130,7 +127,6 @@ function ShellStoreContents({
   const activeContext = useStableShellContext(projectedContext);
   const sections = catalogueNavSections(activeCatalogue);
   const browser = useShellBrowser({
-    onAppearanceRoute,
     catalogue: activeCatalogue,
     context: activeContext,
     interactive: interactive && !embeddedHost,

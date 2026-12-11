@@ -216,7 +216,10 @@ test("an Affected screens link opens its consumer's comparison", () => {
   );
 });
 
-test("a Used by link opens its consumer's Current preview", () => {
-  assert.equal(usageHref(row(), "used-by"), ROUTE);
-  assert.equal(usageHref(row()), ROUTE);
+test("a Used by link opens its consumer's Current preview in the reader's view", () => {
+  // The row stands for every view that holds the instance, so its link names
+  // no viewport and no scheme.
+  const current = `/view/screens/consumer/?instance=${"a".repeat(64)}`;
+  assert.equal(usageHref(row(), "used-by"), current);
+  assert.equal(usageHref(row({ colorScheme: "dark" })), current);
 });

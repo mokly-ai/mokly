@@ -98,6 +98,7 @@ function Workspace({
     routed: {
       compact: !wide,
       path: data.entry.path,
+      preview: "light",
       savedVariant: false,
       scheme: "light",
     },

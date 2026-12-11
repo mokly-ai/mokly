@@ -141,8 +141,8 @@ and the rule that marks a toggle while it hides a changed view. Its viewport
 toggles show the selection's viewport: `framesChoice` reads them from it, and
 the store's `toggleFrame` turns a toggle change into the next viewport through
 `toggledFilter`, as one selection change that a controlled host hears as a
-proposal. A link that names one viewport, such as a Used by link, an
-Affected link or the Changes landing, therefore turns the other viewport
+proposal. A link that names one viewport, such as an Affected link or the
+Changes landing, therefore turns the other viewport
 toggle off, and the wide canvas shows that viewport's column alone; turning
 the other toggle on brings the second column back. Its scheme toggles are one
 choice of the shell, the state's `frames`, which in-shell navigation keeps
@@ -797,8 +797,12 @@ requires.
 links to their first uses. Its key uses the entry kind, path, and removal
 state, with a number for repeats in the same section. An eligibility update
 keeps the link element and its focus when the key stays equal. `usageHref`
-opens an eligible affected or removed consumer in Side by side. Other rows
-open Current. See the
+opens an eligible affected or removed consumer in Side by side, at its
+recorded view. A current Used by row opens Current and names the instance
+only, so the destination keeps the reader's viewport and preview scheme.
+`routeSelection` in `canvas_selection_frames.ts` then picks the shown frame of
+that view, and lists the other shown frames, which the canvas selection tries
+in order until a frame's usage holds the instance. See the
 [usage row contract](../../../../docs/protocol/mokly-live-evidence.md#usage-rows).
 
 Standalone composition lives in `src/standalone`: `shell.tsx` loads the index
@@ -1152,14 +1156,18 @@ scheme through [`../standalone/startup.ts`](../standalone/startup.ts) before
 it creates the React root. It writes the stub document's theme at that point.
 [`../standalone/use_appearance.ts`](../standalone/use_appearance.ts) holds the
 appearance in React state for loading, failed, version, and ready states.
-The ready shell passes the theme, scheme, and change callback to its layout
-and controlled Appearance selector. It selects the same scheme in the store.
+The ready shell passes the theme and change callback to its controlled
+Appearance selector. On each choice, and on each system change of the
+effective scheme, it selects the effective scheme in the store, also when the
+choice leaves that scheme the same. The first render keeps the scheme that the
+route named, or else the appearance's.
 A light-only catalogue keeps Light previews under a Dark interface.
 Embedded roots receive `theme` from their host and keep independent preview
 controls. Their entry graph imports no standalone appearance code.
-Standalone route installation passes scheme pins to the React appearance
-owner through a callback. It never changes preview selection separately.
-A reader's choice wins over later pins through navigation and browser history.
+Standalone route installation (`store_filters.ts`) sets the preview scheme
+from a route's `scheme`, including a Changes landing's first changed view. A
+route without a scheme keeps the current preview scheme. No route reaches the appearance owner, so the interface appearance depends only
+on the reader's choice and the system.
 Each preview wrapper records its actual
 file's scheme for iframe media queries, native controls, preview surfaces and
 comparison backgrounds, including globally light-only catalogues.

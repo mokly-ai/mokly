@@ -175,6 +175,16 @@ test("Changes lands on the first changed view and every other arrival stays stic
   await expect(page).toHaveURL(landed);
   await expect(scheme).toHaveAttribute("data-mokly-color-scheme", "dark");
   await expect(picker).toHaveValue("mobile-dark");
+  // The landing picks the changed view's frame, and the interface keeps the
+  // reader's appearance.
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-mokly-theme",
+    "auto",
+  );
+  await expect(page.locator(".mbk[data-mokly-shell]")).toHaveCSS(
+    "color-scheme",
+    "light",
+  );
   // The canvas shows the changed view's frame, Mobile · Dark, alone.
   await expect(darkMobileFrame).toBeVisible();
   await expect(page.locator(canvasFrame("desktop", "dark"))).toBeHidden();

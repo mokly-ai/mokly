@@ -7,10 +7,10 @@ preview colour scheme of a view that shows one scheme. Standalone Browse
 exposes one Appearance control. An embedded host supplies the appearance, and
 the viewer keeps its own preview controls.
 
-| Input                 | Values                  | Standalone Browse                           | Embedded viewer                                  |
-| --------------------- | ----------------------- | ------------------------------------------- | ------------------------------------------------ |
-| Interface appearance  | `auto`, `light`, `dark` | **Appearance** control and saved preference | `theme` prop; `auto` when omitted                |
-| Preview colour scheme | `light`, `dark`         | Follows the effective appearance            | `selection.colorScheme` and the preview controls |
+| Input                 | Values                  | Standalone Browse                                        | Embedded viewer                                  |
+| --------------------- | ----------------------- | -------------------------------------------------------- | ------------------------------------------------ |
+| Interface appearance  | `auto`, `light`, `dark` | **Appearance** control and saved preference              | `theme` prop; `auto` when omitted                |
+| Preview colour scheme | `light`, `dark`         | The last address `scheme`, else the effective appearance | `selection.colorScheme` and the preview controls |
 
 The effective appearance resolves Auto through the browser's
 `prefers-color-scheme`, including changes while open; a browser that reports no
@@ -27,8 +27,8 @@ the Light frames and the Dark frames on and off. It chooses frames and never
 changes the interface appearance. A screen with no dark view holds only its
 Light frames, and the Frames filter's Dark toggle is disabled and reads Light
 only. A Markdown document opens as one reading frame in the preview colour
-scheme, so standalone Browse shows the document in the catalogue's
-appearance. A view with no dark view keeps its light frames and the fallback
+scheme, so standalone Browse shows the document in the reader's appearance
+until a link names another scheme. A view with no dark view keeps its light frames and the fallback
 caption when the catalogue has dark views elsewhere; a catalogue with no dark
 views shows light previews with no captions under a dark interface. That
 light-only fallback does not change the outer document's effective Dark
@@ -107,7 +107,7 @@ guess and no light render before dark styling.
 Serve and the static build expose one **Appearance** control, with **Auto**,
 **Light** and **Dark** options, in the global top bar. The
 [standalone appearance control](./mokly-viewer-appearance-standalone.md)
-defines it: what a choice changes, the `scheme` URL pin, the stored
+defines it: what a choice changes, the `scheme` of an address, the stored
 preference, and the first render.
 
 ## Palette And Ownership

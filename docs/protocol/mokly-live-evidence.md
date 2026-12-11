@@ -136,8 +136,10 @@ row when every field except the view, the instance key and `direct` is equal:
 `entryPath`, `entryKind`, `title`, `removed`, `comparisonEligible`, and every
 field added later. A row keeps the place of its first link, the number of
 distinct instances and of distinct views of its links, whether any of its
-links is direct, and the view and the instance key of its first link, which
-the row opens. Each count is at least 1, because a row stands for at least one
+links is direct, and the view and the instance key of its first link. The
+row opens that instance, and an affected or removed row opens that view too,
+as the [explorer contract](./mokly-component-explorer.md#components-in-the-screen-inspector)
+says. Each count is at least 1, because a row stands for at least one
 use, and the Rust readers of `mokly-model` refuse a row with a zero count. They
 do not check that the rows of a list are distinct groups, because a later group
 field that a lenient reader ignores could make two valid rows look equal. For `affected`, the links follow evidence order:

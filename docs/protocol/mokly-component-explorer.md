@@ -115,8 +115,15 @@ screen's navigation history. Raw source paths and identifiers stay secondary
 metadata; visible labels use the component title and instance label.
 
 Selecting a component-page Used by link opens the owning screen in Current
-with its instance selected on the frame of the link's recorded viewport and
-scheme. The link selects Inspect, which shows the instance in its Selection
+with its instance selected. A current consumer's link names the screen and
+the instance only, so the destination keeps the reader's viewport and preview
+scheme. The instance is selected on the shown frame of that viewport and
+scheme, Mobile for Both, else on the first other shown frame whose usage holds
+it, those of the same scheme first. Decision: the link names no view (rejected:
+the first recorded view, which named Mobile and Light for almost every row),
+because one row stands for every view of its consumer. An Affected or a
+removed consumer's link names its recorded view, because it opens that view's
+comparison. The link selects Inspect, which shows the instance in its Selection
 section, under the
 [right panel](./mokly-component-inspector-design.md#right-panel) rules.
 Multiple matching occurrences stay selectable. Route query values reference

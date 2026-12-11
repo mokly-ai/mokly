@@ -23,7 +23,7 @@ title: Home
 test.afterAll(async () => lightOnlySite?.close());
 
 for (const catalogue of ["mixed", "light-only"] as const) {
-  test(`${catalogue}/desktop: Auto, Light, Dark and a pin form one appearance matrix`, async ({
+  test(`${catalogue}/desktop: Auto, Light, Dark and a scheme address form one appearance matrix`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1_280, height: 900 });
@@ -37,13 +37,20 @@ for (const catalogue of ["mixed", "light-only"] as const) {
       ["auto", null],
       ["light", "light"],
       ["dark", "dark"],
-      ["pin", null],
+      ["address", null],
     ] as const) {
-      await page.goto(choice === "pin" ? `${target}?scheme=dark` : target);
-      if (choice !== "auto" && choice !== "pin")
+      await page.goto(choice === "address" ? `${target}?scheme=light` : target);
+      if (choice !== "auto" && choice !== "address")
         await page.locator(select).selectOption(choice);
-      const theme = choice === "pin" ? "dark" : choice;
-      const scheme = choice === "auto" ? "dark" : theme;
+      // An address names the previews and never the appearance, and a
+      // light-only catalogue shows Light previews under every appearance.
+      const theme = choice === "address" ? "auto" : choice;
+      const scheme =
+        catalogue === "light-only" || choice === "address"
+          ? "light"
+          : choice === "auto"
+            ? "dark"
+            : choice;
       await expect
         .poll(() => appearance(page))
         .toEqual({
@@ -54,8 +61,7 @@ for (const catalogue of ["mixed", "light-only"] as const) {
       // Each frame keeps its own scheme; a light-only catalogue has Light
       // frames.
       await expectCanvasFrames(page, entry, catalogue === "mixed");
-      // A choice is the reader's saved preference; a pin dresses one
-      // document and is not saved.
+      // A choice is the reader's saved preference; an address saves none.
       expect(
         await page.evaluate(() => localStorage.getItem("mokly:theme")),
         choice,
@@ -94,7 +100,7 @@ test("a light-only catalogue mounts with a saved Dark appearance", async ({
   await page.goto(`${lightOnlySite.url}/view/home/`);
   await expect
     .poll(() => appearance(page))
-    .toEqual({ scheme: "dark", theme: "dark", value: "dark" });
+    .toEqual({ scheme: "light", theme: "dark", value: "dark" });
   await expectCanvasFrames(page, "home", false);
 });
 

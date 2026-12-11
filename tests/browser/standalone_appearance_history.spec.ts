@@ -34,61 +34,57 @@ async function expectAppearance(
   await expectCanvasFrames(page, `example/screens/${entry}`, true);
 }
 
-for (const choice of ["light", "auto"] as const) {
-  test(`${choice} replaces a URL pin across navigation, Back and Forward`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: "light" });
-    await page.goto(`${welcome}?scheme=dark`);
-    await expect(page.locator("[data-mokly-search]")).toBeVisible();
-    await page.evaluate(() => {
-      document.documentElement.dataset["historyProbe"] = "same";
-    });
-    await page.locator(select).selectOption(choice);
-    await expectAppearance(page, choice, "light");
-
-    await navigate(page, `${details}?scheme=dark`);
-    await expectAppearance(page, choice, "light");
-    await page.goBack();
-    await expect(page).toHaveURL(new RegExp("welcome/\\?scheme=dark$"));
-    await expectAppearance(page, choice, "light");
-    await page.goForward();
-    await expect(page).toHaveURL(new RegExp("details/\\?scheme=dark$"));
-    await expectAppearance(page, choice, "light");
-    await expect(page.locator("html")).toHaveAttribute(
-      "data-history-probe",
-      "same",
-    );
-    if (choice === "auto") {
-      const historyLength = await page.evaluate(() => history.length);
-      await page.emulateMedia({ colorScheme: "dark" });
-      await expectAppearance(page, "auto", "dark");
-      expect(await page.evaluate(() => history.length)).toBe(historyLength);
-      await page.goBack();
-      await expect(page).toHaveURL(new RegExp("welcome/\\?scheme=dark$"));
-      await expectAppearance(page, "auto", "dark");
-    }
-  });
-}
-
-test("in-shell pins update the whole appearance without saving a preference", async ({
+test("an address names the previews and never the appearance across navigation, Back and Forward", async ({
   page,
 }) => {
-  await page.goto(`${welcome}?scheme=light`);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(`${welcome}?scheme=dark`);
   await expect(page.locator("[data-mokly-search]")).toBeVisible();
+  await page.evaluate(() => {
+    document.documentElement.dataset["historyProbe"] = "same";
+  });
+  await expectAppearance(page, "auto", "dark");
+
+  // A destination without a scheme keeps the previews.
+  await navigate(page, details);
+  await expectAppearance(page, "auto", "dark");
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp("welcome/\\?scheme=dark$"));
+  await expectAppearance(page, "auto", "dark");
+
+  // A choice sets the appearance and the previews, and an address after it
+  // sets the previews alone.
+  await page.locator(select).selectOption("light");
+  await expectAppearance(page, "light", "light");
   await navigate(page, `${details}?scheme=dark`);
-  await expectAppearance(page, "dark");
-  await navigate(page, welcome);
-  await expectAppearance(page, "dark");
+  await expectAppearance(page, "light", "dark");
   await page.goBack();
-  await expect(page).toHaveURL(new RegExp("details/\\?scheme=dark$"));
-  await expectAppearance(page, "dark");
-  await page.goBack();
-  await expect(page).toHaveURL(new RegExp("welcome/\\?scheme=light$"));
-  await expectAppearance(page, "light");
+  await expectAppearance(page, "light", "dark");
   await page.goForward();
   await expect(page).toHaveURL(new RegExp("details/\\?scheme=dark$"));
-  await expectAppearance(page, "dark");
+  await expectAppearance(page, "light", "dark");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-history-probe",
+    "same",
+  );
+  expect(await page.evaluate(() => localStorage.getItem("mokly:theme"))).toBe(
+    "light",
+  );
+});
+
+test("under Auto, a system change sets the previews after a scheme address", async ({
+  page,
+}) => {
+  // One system change, whose result shows: the previews leave the scheme
+  // that the address named.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(`${welcome}?scheme=dark`);
+  await expect(page.locator("[data-mokly-search]")).toBeVisible();
+  await expectAppearance(page, "auto", "dark");
+  const historyLength = await page.evaluate(() => history.length);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expectAppearance(page, "auto", "light");
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
   expect(
     await page.evaluate(() => localStorage.getItem("mokly:theme")),
   ).toBeNull();

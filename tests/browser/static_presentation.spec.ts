@@ -15,22 +15,22 @@ test.beforeAll(async () => {
   host = await staticActivationFixture();
 });
 
-test("a copied catalogue restores a scheme pin and then its saved appearance", async ({
+test("in a copied catalogue, an address scheme never sets the appearance, and a saved appearance is restored", async ({
   page,
 }) => {
   const requests = staticRequests(page);
   await page.goto(`${host.url}/view/details/?scheme=dark`);
   await expect(page.locator("html")).toHaveAttribute(
     "data-mokly-theme",
-    "dark",
-  );
-  await expectCanvasFrames(page, "details", true);
-  await page.goto(`${host.url}/view/details/`);
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-mokly-theme",
     "auto",
   );
+  await expectCanvasFrames(page, "details", true);
   await chooseScheme(page, "dark");
+  await page.goto(`${host.url}/view/details/?scheme=light`);
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-mokly-theme",
+    "dark",
+  );
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute(
     "data-mokly-theme",

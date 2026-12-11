@@ -143,12 +143,13 @@ test("a frame that follows the selection's scheme moves only from the frame that
   });
 });
 
-test("a Used by link selects its instance on the frame of its viewport and scheme", () => {
+test("a linked instance selects on the route's frame, else on the reader's view, then on the other shown frames", () => {
   const light = workspace("product/browse/home", false);
   const plans = workspaceFrames(light, EVERY_FRAME);
   const routed = {
     compact: false,
     path: light.entry.path,
+    preview: "light",
     savedVariant: false,
     scheme: "light",
   } as const;
@@ -164,23 +165,49 @@ test("a Used by link selects its instance on the frame of its viewport and schem
       routed,
     ),
     // The screen has no dark view, so its Light frame takes the instance.
-    { instance: { frame: "desktop-light", key: "k" } },
+    { instance: { frame: "desktop-light", key: "k", next: ["mobile-light"] } },
   );
   assert.equal(
     routeSelection({ view: { kind: "home" } }, plans, routed),
     undefined,
   );
-  // The compact layout shows the frame of the selection's scheme alone, so
-  // the link's instance selects there.
+  // A link that names no view selects on the reader's preview scheme, then
+  // on the other frames of that scheme, then on the other scheme's.
   const dark = workspace("product/browse/home", true);
+  const both = workspaceFrames(dark, EVERY_FRAME);
   assert.deepEqual(
-    routeSelection(
-      { view: { kind: "home" }, colorScheme: "light", instance: "k" },
-      workspaceFrames(dark, EVERY_FRAME),
-      { ...routed, compact: true, scheme: "dark" },
-    ),
-    { instance: { frame: "mobile-dark", key: "k" } },
+    routeSelection({ view: { kind: "home" }, instance: "k" }, both, {
+      ...routed,
+      preview: "dark",
+    }),
+    {
+      instance: {
+        frame: "mobile-dark",
+        key: "k",
+        next: ["desktop-dark", "desktop-light", "mobile-light"],
+      },
+    },
   );
+  // A hidden frame cannot hold the selection, so it is never a fallback.
+  const hidden = both.map((plan) =>
+    plan.scheme === "light" ? { ...plan, hidden: true } : plan,
+  );
+  assert.deepEqual(
+    routeSelection({ view: { kind: "home" }, instance: "k" }, hidden, {
+      ...routed,
+      preview: "dark",
+    }),
+    { instance: { frame: "mobile-dark", key: "k", next: ["desktop-dark"] } },
+  );
+  // The compact layout shows the frame of the preview scheme alone, so the
+  // link's instance selects there.
+  const compact = routeSelection(
+    { view: { kind: "home" }, colorScheme: "light", instance: "k" },
+    both,
+    { ...routed, compact: true, preview: "dark", scheme: "dark" },
+  );
+  assert.ok(compact && "instance" in compact);
+  assert.equal(compact.instance.frame, "mobile-dark");
 });
 
 test("a routed saved variant selects its frame in the scheme that the layout names", () => {
@@ -192,6 +219,7 @@ test("a routed saved variant selects its frame in the scheme that the layout nam
     routeSelection(route, plans, {
       compact: false,
       path,
+      preview: "light",
       savedVariant: true,
       scheme: "light",
     }),
@@ -201,6 +229,7 @@ test("a routed saved variant selects its frame in the scheme that the layout nam
     routeSelection(route, plans, {
       compact: true,
       path,
+      preview: "light",
       savedVariant: true,
       scheme: "dark",
     }),
@@ -211,6 +240,7 @@ test("a routed saved variant selects its frame in the scheme that the layout nam
     routeSelection(route, plans, {
       compact: false,
       path: "components/action",
+      preview: "light",
       savedVariant: false,
       scheme: "light",
     }),
