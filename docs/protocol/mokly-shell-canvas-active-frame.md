@@ -1,6 +1,6 @@
 # Shell Canvas Active Frame
 
-Status: A press on a held frame that ends on the empty canvas still clears the selection and ends the active frame, until [the held frame press item](../../plans/follow-ups/held-frame-press-escapes-canvas-rules.md) keeps both. A frame that holds a note in place of its page, such as a compared frame whose comparison failed, does not dim yet, until [the note frames item](../../plans/follow-ups/canvas-note-frames-skip-dimming.md) dims it. Escape does nothing while a Frames filter toggle or another checkbox or switch has focus, until [the checkbox Escape item](../../plans/follow-ups/canvas-escape-skips-checkbox-inputs.md) lets it end the active frame.
+Status: A press on a held frame that ends on the empty canvas still clears the selection and ends the active frame, until [the held frame press item](../../plans/follow-ups/held-frame-press-escapes-canvas-rules.md) keeps both. A frame that holds a note in place of its page, such as a compared frame whose comparison failed, does not dim yet, until [the note frames item](../../plans/follow-ups/canvas-note-frames-skip-dimming.md) dims it. Escape does nothing while a Frames filter toggle or another checkbox or switch has focus, until [the checkbox Escape item](../../plans/follow-ups/canvas-escape-skips-checkbox-inputs.md) lets it end the active frame. A press or a move of focus by Tab into a failed, an outdated, or an ended frame outside Inspect does not make the frame active, until [the failed-frame pinch item](../../plans/follow-ups/pinch-over-failed-frame-zooms-page.md) decides which frames take input. A press or a move of focus in a page that reloads itself does not make its frame active before the new page's load, until [the reloaded page item](../../plans/follow-ups/reloaded-pages-lack-inspect-until-load.md) closes that window.
 
 This continues the [canvas stage contract](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)
 for the one frame of the canvas that scrolls its document with the wheel.
@@ -67,13 +67,14 @@ selection in the same frame, so the wheel stays on that frame's page.
 
 ## Page Without Input
 
-While Inspect keeps a frame's page from input under the
-[canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab), that
-page takes no press, click, hover, key, wheel, swipe, or focus, also while its
-frame is active. Over that frame, the wheel pans the canvas and a pinch zooms
-it, as over an inactive frame. A swipe or a drag there moves nothing, because
-over a frame both act on its page. A press or a click there changes nothing:
-no frame becomes active, the active frame stays, and the selection stays.
+While the viewer keeps a frame's page from input under the
+[canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab), in
+Inspect or while the frame loads, that page takes no press, click, hover, key,
+wheel, swipe, or focus, also while its frame is active. Over that frame, the
+wheel pans the canvas and a pinch zooms it, as over an inactive frame. A swipe
+or a drag there moves nothing, because over a frame both act on its page. A
+press or a click there changes nothing: no frame becomes active, the active
+frame stays, and the selection stays.
 
 Decision of the element inspection orchestrator on 2026-12-04: the wheel and a
 pinch act over that frame as over an inactive frame, and a press or a click
@@ -91,9 +92,9 @@ dims, in every tab. The active frame stays clear.
 - Nothing dims while the active frame is hidden, such as by the Frames filter
   or as a live frame while Changes compares. The frame stays active.
 - In Changes, both versions of the active comparison frame stay clear.
-- The dimming follows the active frame only. A frame whose page Inspect keeps
-  from input, under [Page Without Input](#page-without-input), stays clear
-  when it is the active frame, and dims when another frame is active.
+- The dimming follows the active frame only. This also applies while a
+  frame's page takes no input under [Page Without Input](#page-without-input).
+  The frame stays clear while it is active and dims when another frame is active.
 - The document of a dimmed frame fades toward the canvas background. A dark
   frame still reads as dark, and a light frame still reads as light.
 - The label of a dimmed frame stays clear, and so does a use case step's

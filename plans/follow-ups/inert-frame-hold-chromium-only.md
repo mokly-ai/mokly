@@ -2,25 +2,25 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1: a problem outside the scope of area B (the Inspect state, the hold, the router, and the recovery focus).
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1: a problem outside the scope of area B (the Inspect state, the hold, the router, and the recovery focus). Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`: Cal chose on 2026-12-09 that the viewer also holds every canvas frame while its mount loads, in every tab.
 - **Location:**
   - `playwright.config.ts:11`, `projects: [{ name: "chromium" }]`, the one browser project of the browser specs.
-  - `packages/ui/src/preview-frame/preview-frame.tsx`, the `inert` prop of the frame element, and `packages/viewer/src/shell/canvas_live_frame.tsx`, which sets it while the frame is held.
-  - `tests/browser/inspect_input_hold.spec.ts`, the browser spec of the hold.
+  - `packages/ui/src/preview-frame/preview-frame.tsx`, the `inert` prop of the frame element, and `packages/viewer/src/shell/canvas_live_frame.tsx`, `canvas_reading.tsx`, and `canvas_use_case_frame.tsx`, which set it while the frame is held.
+  - `tests/browser/inspect_input_hold.spec.ts`, the browser spec of the hold in Inspect, and the test "a pinch or ⌘ or Ctrl with the wheel over a frame that still loads zooms the canvas, not the page, and the page takes input once it loads" of `tests/browser/canvas_frame_input.spec.ts`, whose trackpad pinch uses the Chromium-only CDP command `Input.synthesizePinchGesture`. In Firefox and WebKit that test can check only ⌘ or Ctrl with the wheel.
   - `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab", the hold rule, and `docs/protocol/mokly-shell-canvas-active-frame.md`, section "Page Without Input", the input over a held frame.
 - **Reason:** The browser specs ran in Chromium only before the branch that found this, and a second browser engine in the gate is a new check.
 
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
-  - **Hold:** in Inspect, the viewer keeps a frame's page from taking input until the frame's mount is ready and has applied its Inspect state.
+  - **Hold:** the viewer keeps a frame's page from taking input: in Inspect until the frame's mount is ready and has applied its Inspect state, and, under Cal's decision of 2026-12-09, in every tab while the frame's mount loads.
   - **`inert`:** an HTML attribute that stops pointer, key, and focus input to an element and its content, so the pointer reaches the element under it.
 - **Background:**
-  - The hold rests on `inert` on the `<iframe>` of a held frame. The section "Clicks By Tab" says that, while a frame loads in Inspect, the reader cannot scroll its page or move focus into it.
+  - The hold rests on `inert` on the `<iframe>` of a held frame. The section "Clicks By Tab" says that, while a frame loads, in every tab, a click, a key, or a scroll in its page does nothing, and the section "Page Without Input" of `docs/protocol/mokly-shell-canvas-active-frame.md` says that its page takes no focus.
   - `tests/browser/inspect_input_hold.spec.ts` checks with a pointer press, the Tab key, and the wheel that a held frame takes no input. It runs in the one Chromium project of `playwright.config.ts`.
   - Firefox and Safari ship `inert` too, but no spec runs there. Whether a press, the Tab key, and the wheel behave the same over an `inert` `<iframe>` in those engines rests on the HTML standard only.
 - **Problem:** No test shows that the hold keeps a frame's page from input in Firefox or Safari.
-- **Impact if no action:** A difference of an engine, such as focus that still enters an `inert` `<iframe>`, would let a reader of Firefox or Safari type into or scroll a loading frame in Inspect, and no test would show it.
+- **Impact if no action:** A difference of an engine, such as focus that still enters an `inert` `<iframe>`, would let a reader of Firefox or Safari type into or scroll a loading frame, or let a pinch over it zoom the page, and no test would show it.
 - **Root question:** How does the suite show that the hold works in the browser engines that readers use?
 - **Options:**
   - **A.** Run the hold spec once by hand in Firefox and WebKit, and save the result under `.context/`. It proves the current code once and guards nothing later. Effort: Small.
@@ -34,5 +34,10 @@
   - [cross-origin-fixture-serves-one-site.md](./cross-origin-fixture-serves-one-site.md): another gap of the browser specs that the same review found. Neither answer depends on the other.
   - [held-frame-press-escapes-canvas-rules.md](./held-frame-press-escapes-canvas-rules.md): the same hold, whose `inert` frame lets a press reach the frame's box. Neither answer depends on the other.
   - [canvas-redesign-real-device-check.md](./canvas-redesign-real-device-check.md): the same gap of browser engines, for the Canvas layout. Neither answer depends on the other.
-- **Recommendation:** C, for the hold spec alone at first. It guards the one rule of the branch that rests on `inert`.
+  - [canvas-frame-hold-tied-to-mount.md](./canvas-frame-hold-tied-to-mount.md): the same `inert` hold, whose wiring that item ties to the mount. Neither answer depends on the other.
+  - [pinch-over-failed-frame-zooms-page.md](./pinch-over-failed-frame-zooms-page.md): its options A, B, and C put the same `inert` hold on more frames.
+  - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): its third Background bullet needs an `inert` frame to pass touches to the canvas, which no test checks outside Chromium.
+  - [canvas-frame-hold-drops-focus.md](./canvas-frame-hold-drops-focus.md): its option B depends on when each engine moves focus off an `inert` element.
+  - [reloaded-pages-lack-inspect-until-load.md](./reloaded-pages-lack-inspect-until-load.md): its option C puts the same `inert` hold on reloading frames.
+- **Recommendation:** C, for the hold spec and the wheel part of the loading-frame test at first. They guard the rules that rest on `inert`: the hold in Inspect, and the hold of a loading frame in every tab.
 - **Action:** ask the user, because C adds browser engines to the gate, which is a new check.

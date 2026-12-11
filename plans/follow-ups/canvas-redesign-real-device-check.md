@@ -5,6 +5,7 @@
 - **Added:** 2026-11-24, from the post-merge tasks of the deleted Canvas
   redesign plan, on the branch `calummoore/mokly-website-redesign-plan-af84`
   (PR #488).
+  Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`: Cal chose on 2026-12-09 that the viewer also holds every canvas frame while its mount loads, in every tab.
 - **Location:** None.
 - **Reason:** The check needs the deployed site and app and real devices,
   which the browser tests do not provide.
@@ -62,7 +63,7 @@
   - `plans/follow-ups/canvas-stage-state-under-phone-sheet.md`: the same
     cause, #488. On a phone, check whether the open panel sheet covers the
     stage's loading or failed state.
-  - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same gap of browser engines, for the hold of a loading frame in Inspect. Neither task depends on the other.
+  - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same gap of browser engines, for the hold of a loading frame, in every tab, and of a frame in Inspect. Neither task depends on the other.
   - `plans/follow-ups/canvas-touch-pinch-over-frames.md`: the same class, a
     touch pinch in WebKit. Check it in the same iPad session.
   - `plans/follow-ups/shell-input-target-repeated.md`: how the chrome pinch

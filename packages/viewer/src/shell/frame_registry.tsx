@@ -44,6 +44,20 @@ export interface ShellFrameIdentity {
   viewport?: "desktop" | "mobile";
 }
 
+/** Whether two identities name the same frame. */
+export function sameFrameIdentity(
+  current: ShellFrameIdentity,
+  next: ShellFrameIdentity,
+): boolean {
+  return (
+    current.colorScheme === next.colorScheme &&
+    current.entryPath === next.entryPath &&
+    current.stepIndex === next.stepIndex &&
+    current.variantPath === next.variantPath &&
+    current.viewport === next.viewport
+  );
+}
+
 /** A mounted session exposed to inspection and marker hooks. */
 export interface ShellFrameSession {
   readonly controller: AbortController;

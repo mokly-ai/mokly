@@ -605,9 +605,10 @@ with `canvas_live_frame.tsx`, which shares the mount hook of `stage_frame.tsx`
 and names its frame `{title} — {viewport} — {scheme}`, with
 `data-workspace-frame`, `data-workspace-color-scheme` and, on a component
 frame, `data-workspace-variant`. While the mount hook's `held` keeps the
-frame's page from input, the frame passes it to `PreviewIframe`'s `inert`
-and to `CanvasFrame`'s `held`, so the reader's pointer, keys, and focus do
-not reach the page, and the canvas's own wheel and pinch act over the frame. A route's fragment
+frame's page from input, each canvas frame, a live, a reading, or a step
+frame, passes it to `PreviewIframe`'s `inert` and to `CanvasFrame`'s `held`,
+so the reader's pointer, keys, and focus do not reach the page, and the
+canvas's own wheel and pinch act over the frame. A route's fragment
 opens the routed entry's frames at it, and not the other rows of a variant
 set. Once each document of
 a component frame is ready, the mount hook's `onReady` hears of it, and the
@@ -1066,9 +1067,15 @@ input while Inspect shows, until the frame's mount is ready and the newest
 replaced, or that rejected, releases nothing, and a mount without `inspect`
 takes input once it is ready. A frame without a ready mount stays held: a
 loading or a failed frame, and a frame whose mount a later load ended, until
-a fresh mount applies the state. A held frame takes no focus, so a frame's
+a fresh mount applies the state. In every tab, `held` also keeps the page
+of a frame with `onCanvasInput` from input while its status is `loading`:
+until its mount is ready, its document forwards no pinch, and the browser
+would zoom the whole page. A held frame takes no focus, so a frame's
 Try again moves focus to the frame once its page takes input, under the
 [recovery focus rule](../../../../docs/protocol/mokly-viewer.md#package-and-props).
+The mount hook's `retry` sets the status to `loading` with the press, so the
+frame is held from that commit on. Outside Inspect, a load that fails again
+also moves focus to the frame.
 After the routed stage's Try again, the stage's first frame claims the
 recovery while it is held, so a later frame that takes input first takes no
 focus, and the first frame takes focus once its page takes input.
@@ -1394,8 +1401,8 @@ frame adapter.
 - [`frame_element_controller.ts`](./frame_element_controller.ts) gives the
   frame registry its element state, interaction preparation, and pick checks.
 - [`frame_inspect_state.ts`](./frame_inspect_state.ts) gives each mount the
-  Inspect state of the shown tab, `useFrameInspectHold` the hold of a frame's
-  page in Inspect, and `useHeldFrameRetry` the focus of a held frame's Try
+  Inspect state of the shown tab, `useFrameHold` the hold of a frame's page
+  in Inspect and while a canvas frame loads, and `useHeldFrameRetry` the focus of a held frame's Try
   again.
 - [`layers_model.ts`](./layers_model.ts) gives the Layers tree of one frame's
   page: the head's states, the rows, and the inputs of a registry session.
