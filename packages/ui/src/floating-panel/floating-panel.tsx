@@ -11,9 +11,9 @@
  * above the body and stays in place while the body scrolls. The sheet is not
  * modal, and a closed sheet stays mounted, so its content keeps its state.
  * In a static depiction that runs no script, the grabber and the close
- * control are pictures of themselves. A panel with `resize`, such as the
- * right panel, takes the reader's width through a separator on its inner
- * edge, which the sheet does not draw.
+ * control are pictures of themselves. The right panel with `resize` takes
+ * the reader's width through a separator on its left edge, which the sheet
+ * does not draw.
  */
 
 import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
@@ -134,9 +134,10 @@ export function FloatingPanel({
   /** Receives the panel. */
   ref?: Ref<HTMLElement> | undefined;
   /**
-   * The width and the separator's callbacks of a panel that the reader
-   * resizes. Without it the panel keeps its stylesheet's width and draws no
-   * separator.
+   * The width and the separator's callbacks of the right panel, which the
+   * reader resizes. A panel at the left edge, such as the catalogue, draws
+   * its separator in its content and ignores it. Without it the panel keeps
+   * its stylesheet's width and draws no separator.
    */
   resize?: FloatingPanelResize | undefined;
   /**
@@ -148,6 +149,7 @@ export function FloatingPanel({
   side: FloatingPanelSide;
 }) {
   const [dragHeight, setDragHeight] = useState<number>();
+  const resizable = resize !== undefined && side === "right";
   const style: CSSProperties | undefined =
     dragHeight === undefined ? undefined : { height: `${dragHeight}px` };
   return (
@@ -155,7 +157,7 @@ export function FloatingPanel({
       aria-label={label}
       className="mbk-float mbk-reset"
       data-floating-panel={side}
-      data-resize-ready={resize === undefined ? undefined : ""}
+      data-resize-ready={resizable ? "" : undefined}
       data-sheet-dragging={dragHeight === undefined ? undefined : ""}
       data-sheet-expanded={sheet.expanded ? "" : undefined}
       data-sheet-open={sheet.open ? "" : undefined}
@@ -186,10 +188,10 @@ export function FloatingPanel({
       >
         {children}
       </div>
-      {resize === undefined ? null : (
+      {resizable ? (
         <PanelResize
           actions={resize}
-          edge={side === "left" ? "right" : "left"}
+          edge="left"
           label={`Resize ${noun}`}
           maximum={resize.maximum}
           minimum={resize.minimum}
@@ -198,7 +200,7 @@ export function FloatingPanel({
           startingWidth={resize.startingWidth}
           width={resize.width}
         />
-      )}
+      ) : null}
     </section>
   );
 }

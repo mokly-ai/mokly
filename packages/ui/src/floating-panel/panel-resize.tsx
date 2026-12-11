@@ -3,7 +3,7 @@
  * at its right edge, or the right panel's at its left edge.
  */
 
-import { useRef } from "react";
+import { usePanelDrag } from "./panel-drag.js";
 
 /** The change of one arrow key press, in pixels. */
 const STEP = 16;
@@ -38,7 +38,7 @@ export type ResizeEdge = "left" | "right";
 
 /**
  * The separator. A drag with the primary pointer captures it and resizes the
- * panel continuously; Left and Right move the edge by 16px, Home and End
+ * panel continuously, as `usePanelDrag` gives; Left and Right move the edge by 16px, Home and End
  * choose the narrowest and the widest panel, and a double click restores the
  * starting width. A panel that is not operable draws only the picture of
  * its grip.
@@ -70,28 +70,21 @@ export function PanelResize({
   /** The panel width, in pixels. */
   width: number;
 }) {
-  const { onResizing, onWidth, onWidthCommit, onWidthReset } = actions;
+  const { onWidth, onWidthCommit, onWidthReset } = actions;
   // The sign of a move to the right: a right edge follows the pointer, and
   // a left edge widens the panel as it moves to the left.
   const direction = edge === "right" ? 1 : -1;
-  const drag = useRef<
-    { pointer: number; start: number; width: number } | undefined
-  >(undefined);
-  // The width to keep: the shown width, or the bounded width of a drag that
-  // the host has not shown yet.
-  const currentWidth = useRef(width);
-  currentWidth.current = width;
+  const dragHandlers = usePanelDrag({
+    actions,
+    direction,
+    maximum,
+    minimum,
+    operable,
+    width,
+  });
   const className = `mbk-${part}-resize mbk-reset`;
   const mark = { [`data-mokly-${part}-resize`]: "" };
 
-  const finish = (handle: HTMLDivElement, pointer: number) => {
-    if (drag.current?.pointer !== pointer) return;
-    drag.current = undefined;
-    onResizing?.(false);
-    if (handle.hasPointerCapture(pointer))
-      handle.releasePointerCapture(pointer);
-    onWidthCommit?.(currentWidth.current);
-  };
   if (!operable)
     return <div aria-hidden="true" className={className} {...mark} />;
   return (
@@ -124,31 +117,7 @@ export function PanelResize({
         onWidth(next);
         onWidthCommit?.(next);
       }}
-      onLostPointerCapture={(event) =>
-        finish(event.currentTarget, event.pointerId)
-      }
-      onPointerCancel={(event) => finish(event.currentTarget, event.pointerId)}
-      onPointerDown={(event) => {
-        if (!onWidth || !event.isPrimary || event.button !== 0) return;
-        event.preventDefault();
-        drag.current = {
-          pointer: event.pointerId,
-          start: event.clientX,
-          width,
-        };
-        event.currentTarget.setPointerCapture(event.pointerId);
-        onResizing?.(true);
-      }}
-      onPointerMove={(event) => {
-        const active = drag.current;
-        if (!onWidth || active?.pointer !== event.pointerId) return;
-        const next = active.width + (event.clientX - active.start) * direction;
-        currentWidth.current = Math.round(
-          Math.max(minimum, Math.min(maximum, next)),
-        );
-        onWidth(next);
-      }}
-      onPointerUp={(event) => finish(event.currentTarget, event.pointerId)}
+      {...dragHandlers}
       role="separator"
       tabIndex={0}
       title="Drag to resize. Use arrow keys for precise control."

@@ -57,8 +57,10 @@ A mounted viewer keeps this shell state:
   Layers tree and the details, and the compact sheets. Group storage and
   reconciliation follow the
   [disclosure persistence contract](./mokly-disclosure-persistence.md).
-  Each width and split choice persists per origin; the sheets and the tag picker panel
-  reset on a full page load.
+  A standalone shell stores each chosen width and split for its origin. An
+  embedded viewer never accesses browser storage and keeps each choice until
+  a source or adapter change remounts its shell tree. The sheets and the tag
+  picker panel reset on a full page load.
 - **Scroll** of comparison-document regions and the Scroll together choice
   follow their [scrolling contracts](./mokly-comparison-scrolling.md).
 - **Workspace** state (props under edit, the unfolded sections of Inspect, the

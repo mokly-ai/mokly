@@ -49,10 +49,7 @@ export function readStandalonePreferences(
   const stored = Number(read(WIDTH_KEY) ?? Number.NaN);
   const inspectShare = storedInspectShare(read(INSPECT_SPLIT_STORAGE_KEY));
   const panelMaximum = panelMaximumFor(win.innerWidth);
-  const panelWidth = storedPanelWidth(
-    read(PANEL_WIDTH_STORAGE_KEY),
-    panelMaximum,
-  );
+  const panelWidth = storedPanelWidth(read(PANEL_WIDTH_STORAGE_KEY));
   return {
     colorScheme,
     disclosures,

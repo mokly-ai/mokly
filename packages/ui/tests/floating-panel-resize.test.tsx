@@ -20,8 +20,8 @@ const SHEET: FloatingPanelSheet = {
 
 const PRIMARY = { button: 0, isPrimary: true, pointerId: 3 };
 
-/** A right panel 312px wide whose separator records each report into `calls`. */
-function rightPanel(calls: unknown[][], interactive = true) {
+/** A right panel, 312px wide by default, whose separator records each report into `calls`. */
+function rightPanel(calls: unknown[][], interactive = true, width = 312) {
   const resize: FloatingPanelResize = {
     maximum: 480,
     minimum: 240,
@@ -30,7 +30,7 @@ function rightPanel(calls: unknown[][], interactive = true) {
     onWidthCommit: (width) => calls.push(["commit", width]),
     onWidthReset: () => calls.push(["reset"]),
     startingWidth: 312,
-    width: 312,
+    width,
   };
   return (
     <FloatingPanel
@@ -111,4 +111,34 @@ test("a static right panel draws the picture of its grip, and a panel without re
       ?.getAttribute("data-resize-ready"),
     null,
   );
+});
+
+test("a press without a move keeps no width, and a separator that leaves during a drag ends it", () => {
+  const calls: unknown[][] = [];
+  const { rerender } = render(rightPanel(calls));
+  const capture = {
+    hasPointerCapture: () => true,
+    releasePointerCapture() {},
+    setPointerCapture() {},
+  };
+  Object.assign(separator(), capture);
+  fireEvent.pointerDown(separator(), { ...PRIMARY, clientX: 900 });
+  fireEvent.pointerMove(separator(), { ...PRIMARY, clientX: 900.4 });
+  fireEvent.pointerUp(separator(), PRIMARY);
+  assert.deepEqual(calls.splice(0), [
+    ["resizing", true],
+    ["resizing", false],
+  ]);
+  Object.assign(separator(), capture);
+  fireEvent.pointerDown(separator(), { ...PRIMARY, clientX: 900 });
+  fireEvent.pointerMove(separator(), { ...PRIMARY, clientX: 880 });
+  // The host shows the dragged width, then the panel turns static.
+  rerender(rightPanel(calls, true, 332));
+  rerender(rightPanel(calls, false, 332));
+  assert.deepEqual(calls, [
+    ["resizing", true],
+    ["width", 332],
+    ["resizing", false],
+    ["commit", 332],
+  ]);
 });

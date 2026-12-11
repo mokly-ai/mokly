@@ -182,7 +182,7 @@ test("a drag keeps the width that the host shows when the host bounds it", () =>
   assert.deepEqual(calls.at(-1), ["commit", 320]);
 });
 
-test("a drag starts only with the primary button and ends once, for its own pointer", () => {
+test("a drag starts only with the primary button, ends once for its own pointer, and keeps no width that it did not change", () => {
   const calls: unknown[][] = [];
   render(<CatalogueNavigation {...resizable(calls)} />);
   const capture = recordCapture(separator());
@@ -199,7 +199,6 @@ test("a drag starts only with the primary button and ends once, for its own poin
   assert.deepEqual(calls, [
     ["resizing", true],
     ["resizing", false],
-    ["commit", 248],
   ]);
   assert.deepEqual(capture, [
     ["set", 7],

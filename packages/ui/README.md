@@ -393,10 +393,13 @@ compact or expanded height, with a grabber, the size toggle that a press or a
 drag switches, and a close control, which `noun` names, such as `Close
 catalogue`. A `label` makes the panel a region, and `scroll` makes its body
 scroll its content. A `head`, such as the right panel's tabs, stands above
-the body and stays while the body scrolls. With `resize`, such as the right
-panel's, the panel draws a separator on its inner edge with the drag, the
-keys, and the double click of the catalogue's separator, and the host states
-the width as `--mbk-panel-width`; the sheet draws no separator.
+the body and stays while the body scrolls. With `resize`, the right panel
+draws a separator on its left edge with the drag, the keys, and the double
+click of the catalogue's separator, and the host states the width as
+`--mbk-panel-width`; the sheet draws no separator. A panel at the left edge
+ignores `resize`, because the catalogue draws its own separator. A drag
+keeps a width only when it changed the width, and a separator that unmounts
+or turns static during a drag ends it.
 `compactSheetTop` gives where a sheet's top
 stands at its compact height, also while it is expanded or on its way
 between its heights, so a host can place the canvas above it. `CanvasDock` draws the compact

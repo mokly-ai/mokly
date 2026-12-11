@@ -3,7 +3,8 @@
  * a standalone shell stores the reader's width for its origin and reads it
  * before its first render, a double click on the separator forgets it, and
  * an embedded shell keeps the width while it stays mounted. The width stays
- * between 240px and 480px, and within half the shell's width.
+ * between 240px and 480px. The panel shows it within half the shell's width,
+ * and a narrower shell keeps the chosen width for when it widens again.
  */
 
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
@@ -32,15 +33,15 @@ function boundedWidth(value: number, maximum: number): number {
 }
 
 /**
- * The stored width, bounded, or none when it is absent or is not a number.
+ * The stored width within the panel's range, or none when it is absent or
+ * is not a number. The shell's width bounds only the width that shows.
  */
-export function storedPanelWidth(
-  value: string | null,
-  maximum: number,
-): number | undefined {
+export function storedPanelWidth(value: string | null): number | undefined {
   if (value === null || value.trim() === "") return undefined;
   const width = Number(value);
-  return Number.isFinite(width) ? boundedWidth(width, maximum) : undefined;
+  return Number.isFinite(width)
+    ? boundedWidth(width, PANEL_WIDTH.maximum)
+    : undefined;
 }
 
 /** The store's actions of the right panel's width. */
@@ -66,17 +67,13 @@ export function panelWidthActions(input: {
           : { ...current, panelWidth: undefined },
       );
     },
+    // The chosen width stays, and the panel shows it within the new bound.
     setPanelMaximum(value) {
-      input.setState((current) => {
-        const panelWidth =
-          current.panelWidth === undefined
-            ? undefined
-            : Math.min(current.panelWidth, value);
-        return current.panelMaximum === value &&
-          current.panelWidth === panelWidth
+      input.setState((current) =>
+        current.panelMaximum === value
           ? current
-          : { ...current, panelMaximum: value, panelWidth };
-      });
+          : { ...current, panelMaximum: value },
+      );
     },
     setPanelWidth(value) {
       input.setState((current) => {

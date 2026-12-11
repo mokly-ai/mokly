@@ -98,13 +98,14 @@ test("stored preferences restore disclosures, Details, clamped panel widths, and
       innerWidth: 500,
       localStorage: storage({
         "mokly:navigation-width:v1": "100",
-        "mokly:panel-width:v1": "100",
+        "mokly:panel-width:v1": "470",
       }),
     },
     "light",
   );
   assert.equal(narrow.navigationWidth, 192);
-  assert.equal(narrow.panelWidth, 240);
+  // A narrow window keeps the chosen width, which shows within its bound.
+  assert.equal(narrow.panelWidth, 470);
   assert.equal(narrow.panelMaximum, 250);
   // A split that is no share above 0 and up to 1 is a missing preference.
   for (const stored of ["0", "1.5", "", "half"])
