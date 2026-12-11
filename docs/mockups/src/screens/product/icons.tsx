@@ -49,6 +49,7 @@ export const icons = {
   back: ArrowLeft,
   billing: CreditCard,
   branch: GitBranch,
+  check: Check,
   close: X,
   danger: Trash2,
   empty: Inbox,

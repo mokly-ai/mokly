@@ -1,0 +1,51 @@
+# Create project can send a path the field did not show
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/determining-mock-path-mfid`, round 3 review, finding 12, "Create project can send a path the field did not show". The review graded it Medium and recommended A. Its finding check lowered the severity to Low, added option F and changed the recommendation to F. On 2026-12-10 the shared skills changed (skills #126, #127 and #129), and the outcome stayed `ask the user`.
+- **Location:**
+  - `packages/app/src/screens/account/choose-repository-screen.tsx:259-263`: the comment and the `disabled={refreshing || configPath.reading}` prop of **Create project**.
+  - `packages/app/src/screens/account/config-path.ts:133-136`: `readingConfigPaths`, which ends the read gate when the read settles.
+  - `packages/app/src/data/suggested-value.ts`: the shared value layer of the slug fields and Config path.
+  - `packages/app/src/_tests_/config-paths.spec.ts:148-183`: the browser test "an answer that lands while Config path has focus fills it when the reader presses Create project".
+  - `docs/protocol/cloud/product-accounts-and-roles.md`, section "Accounts And Onboarding": the focus rule of the suggestion fields at `:36-38`, and the Config path paragraph at `:91-109`, with the rejection sentence at `:94-96`.
+- **Reason:** The protocol doc contradicts the code that the branch changed, and the recommended option narrows a requirement, so the item holds the merge into `main` until the user answers.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Repository step:** the **Choose a repository** step of cloud onboarding, `/:workspace/-/new`. The reader picks a repository, and the step asks for Config path and a project slug.
+  - **Config path:** the repository-relative path of the Mokly JSON configuration that cloud builds pass to `mokly --config`. The default is `mokly.config.json`.
+  - **Found path:** a path of a file named `mokly.config.json` that the step's read found in the chosen repository. The read sorts the paths by segment count, then by byte order, so a root configuration comes first, as `docs/protocol/cloud/rest-api.md:72-73` says.
+  - **Waiting fill:** a found path that came while Config path had focus. It waits, and it fills the field when focus leaves the field, if the reader did not type.
+  - **Focus rule:** the rule of the suggestion-backed fields, the slug fields and Config path. Automatic updates pause when the field gets focus. An untouched field takes the latest value when focus leaves it.
+- **Background:**
+  - Choosing a repository starts a read of its found paths. While the read runs, Config path shows a loader and **Create project** is disabled. Cal chose this on 2026-12-09, option A of the review question "Create project during the read". The rejected alternative was "a press waits for the answer". The recorded reason was "the reader sees the path before it is sent".
+  - On the same day Cal chose the late-answer rule, option D: an answer that comes while Config path has focus waits for the blur, on the focus rule of the slug fields. The row of found paths does not change shape when the fill lands. A fill at once while the reader is in the field was rejected.
+  - The read gate ends when the read settles. Under the focus rule, the field can still show `mokly.config.json` while the first found path waits for the blur.
+  - A pointer press on **Create project** takes focus from the field at pointer down. The blur fills the waiting path, and the click then sends it. The browser test at `config-paths.spec.ts:148-183` checks this on purpose.
+  - The doc says at `product-accounts-and-roles.md:94-96`: "A press that waits for the answer was rejected, because the reader must see the path before the step sends it."
+- **Problem:** The step sends a found path that the field did not show when the press began. The doc requirement and the tested code disagree, and no recorded design call covers the case.
+- **Screenshot:** The picture showed the step after the answer came while Config path had focus: the field showed `mokly.config.json`, no found path was pressed, and **Create project** was enabled. The box marked the field and **Create project**.
+- **Impact if no action:** A reader can get a project with a path that they did not see. The doc keeps a requirement that the code breaks. The harm is small, because the sent path differs from the shown default only when the repository has no root configuration, and then the default would fail the first build.
+- **Root question:** When a found path waits for the reader to leave Config path, how does the reader see the path that Create project sends?
+- **Options:** The letter E is not used.
+  - **A.** Keep the code and the test. In the Config path paragraph, state that a press that takes focus from Config path first fills the waiting path and then sends it. Record the design call. Effort: Small.
+  - **B.** Keep **Create project** disabled while a found path waits for the blur, through a waiting flag in `suggested-value.ts`. The press that caused the blur is refused, and the browser test expects a second press. It extends the read gate that Cal chose. Effort: Medium.
+  - **C.** Drop the waiting path when focus moves to **Create project**. The step can then send `mokly.config.json` for a repository that does not hold it. Effort: Small.
+  - **D.** Mark the waiting path pressed while the reader is in the field. It breaks the rule that the pressed path is the path that the field holds. Effort: Small.
+  - **F.** State the rule once, in the focus rule of the suggestion-backed fields at `product-accounts-and-roles.md:36-38`: a press that takes focus from an untouched field lets its waiting fill land, and the press then sends that fill. Config path then refers to this rule. Correct the rejection reason at `:94-96`, so that it applies only while the read runs. Record the design call. No code changes, because the slug fields and Config path already behave so through `suggested-value.ts`. The cost is one sentence in a paragraph that is on `origin/main`. Effort: Small.
+- **Left out:**
+  - Fill the field at once while the reader is in it. It reverses Cal's late-answer choice of 2026-12-09.
+  - Make the config path editable in the project settings. It fails the goal, because the reader still does not see the path, and it changes the API.
+  - Show the waiting path in the row when the read finds one path. The decision item `plans/follow-ups/one-found-path-hidden-beside-typed-path.md` covers that with its option B, and its option A conflicts with the row-shape rule.
+  - Submit on Enter in the field. It is not a real case: `config-path-field.tsx`, `repository-form.tsx` and `field.tsx` under `packages/app/src` have no submit on Enter, so every press elsewhere blurs the field first.
+- **Wider fix:** F. It states one rule for every suggestion-backed field, which share `suggested-value.ts` and this case. B made general for the submit of every form would add a gate and a second press to every form.
+- **Previous examples:** The slug fields on `origin/main` have the same case. The sentence at `product-accounts-and-roles.md:29`, "creation submits the displayed slug explicitly", does not say which value a press sends when it blurs a slug field whose suggestion waits, and the app sends the waiting suggestion. An earlier item of the same branch, "Create project can send the default path", was answered by Cal on 2026-12-09 and deleted.
+- **Related:**
+  - `plans/follow-ups/one-found-path-hidden-beside-typed-path.md`: the same doc paragraph and the same code, `foundConfigPaths`, with options that conflict. Its option B shows the row whenever the read finds a path, which also closes the one-path case here. Answer the two items together.
+  - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: work that waits. A doc edit here moves the lines that it re-anchors.
+  - `plans/follow-ups/write-failure-survives-changed-input.md`: the same read gate of **Create project**. Option B here extends that gate. Keep the extension in `disabled`, not in the write's `sendable`, because a `sendable` that turns false drops a shown refusal, as that item says.
+  - `plans/follow-ups/pressed-check-glyph-untested.md`: the same row. Option D here changes which path is pressed. The wrapper tests that it recommends do not depend on this answer.
+- **Recommendation:** F. It has the same effort and behaviour as A, and it states the rule once for both suggestion-backed fields, where A states it for Config path only.
+- **Action:** ask the user, because the protocol doc contradicts the changed code, so the item needs action before the merge, and F narrows a requirement: "the reader sees the path before it is sent" is the reason of Cal's answer of 2026-12-09, and the focus rule is on `origin/main`.

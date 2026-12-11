@@ -1,0 +1,53 @@
+# One found path is not offered beside a typed path
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/determining-mock-path-mfid`, round 3 review, finding 13, "One found path is not offered beside a typed path". The review recommended A. Its finding check added options D and E and changed the recommendation to B, because A breaks two rules of Cal's answer of 2026-12-09. The first final call was `ask the user`. On 2026-12-10 the shared skills changed (skills #126, #127 and #129), and the call changed to `decide after merge`: the severity is Medium, no work of the branch waits for it, the doc and the code agree, the requirement covers the case, and the fix is not harder later.
+- **Location:**
+  - `packages/app/src/screens/account/config-path.ts:117-125`: `foundConfigPaths` and its comment.
+  - `docs/mockups/src/screens/product/account/config-path-field.tsx:97`: the copy of the same rule in the mockups, `props.found.length < 2`.
+  - `docs/protocol/cloud/product-accounts-and-roles.md:102-105`, section "Accounts And Onboarding": the rule "With two or more paths, a line under the field reads "Found:"".
+  - `docs/protocol/cloud/product-mockups-account.md:165-167` and `:177`: the canonical page and the `config-paths` row.
+  - The comments that state the rule: `packages/app/src/screens/account/config-path-field.tsx:16-18` and `:80-81`, and `docs/mockups/src/screens/product/account/config-path-field.tsx:15-17` and `:62-63`.
+  - The tests: `packages/app/src/_tests_/screens/account/config-path.test.ts`, `packages/app/src/_tests_/config-paths.spec.ts` and `docs/mockups/src/_tests_/product-onboarding.spec.ts`.
+- **Reason:** The recommended option changes the rule that the row shows only with two or more paths, which no recorded user decision covers, and nothing in the branch waits for the answer.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Repository step:** the **Choose a repository** step of cloud onboarding, `/:workspace/-/new`. The reader picks a repository, and the step asks for Config path and a project slug.
+  - **Found path:** a path of a file named exactly `mokly.config.json` that the step's read found in the chosen repository, at most 20, with a root configuration first.
+  - **Found row:** the muted line "Found:" under Config path and the group of small secondary buttons under it, one for each found path. The button of the path that the field holds is pressed and draws a check.
+  - **Canonical page:** the mockup page `product/account/choose-repository` in `docs/mockups`. It draws one found path, `apps/web/mokly.config.json`, in the field and no row.
+- **Background:**
+  - `foundConfigPaths` at `config-path.ts:122-125` offers nothing when the read finds fewer than two paths. Its comment at `:117-121` says that one path "offers nothing, because the field already holds it or the reader chose to replace it".
+  - A path that the reader typed survives a later answer. Cal chose this on 2026-12-09, option D of the late-answer question: an answer that comes while the field has focus is dropped if the reader typed.
+  - A typed path also survives a repository change, because a fill lands only in a field that the reader has not edited. This is a design call of the branch of 2026-12-08, not a user decision.
+  - With two or more paths, the row shows, and no button is pressed when the field holds a typed path. With one path, nothing shows.
+  - On 2026-12-09 Cal also chose two rules that every new show condition must keep. The row does not change shape when a waiting fill lands. A press keeps the pressed control on the page, so it keeps focus.
+  - The rule lives in two copies: `foundConfigPaths` in the app and `props.found.length < 2` in the mockups. The comments at `packages/app/src/screens/account/config-path-field.tsx:16-18` and `:80-81` and at `docs/mockups/src/screens/product/account/config-path-field.tsx:15-17` and `:62-63` state it too.
+- **Problem:** When the read finds one path and the field holds another path that the reader typed, the step never shows the found path. The comment at `config-path.ts:119-120` is false for a reader who typed before the answer came, because that reader never saw the found path.
+- **Screenshot:** The picture showed the step after the reader typed `custom/mokly.config.json` and then picked a repository with one configuration. The box marked the field and the empty place under it.
+- **Impact if no action:** The project gets a path that its repository may not hold, and its first build fails. The reader is never told that the read found a configuration.
+- **Root question:** When does the row under Config path show the found paths, so that a reader whose field holds an unfound path sees them, and the row never changes shape or drops focus?
+- **Options:** Options A, B, D and E change both copies of the rule and their comments, the doc sentence at `product-accounts-and-roles.md:102-105`, and the browser test `config-paths.spec.ts`.
+  - **A.** Show the row with one path when the field holds a path that the read did not find. Change `foundConfigPaths`, the doc, the unit test `config-path.test.ts` and a mockup variant. As worded, it breaks two of Cal's rules of 2026-12-09. While the reader is in the field, the field holds the default, so the one-path row shows. When the fill lands on blur, the row hides, so it changes shape. A press on the only button fills the field, so the button goes and focus is lost. Effort: Medium.
+  - **B.** Show the row whenever the read finds a path, one or more. The canonical page then draws the row under the field, with the field's own path pressed, and the row repeats the field's path. Change the canonical page, its row in `product-mockups-account.md`, and the mockup spec `product-onboarding.spec.ts`. Effort: Medium.
+  - **C.** Drop a typed path when the reader picks another repository. Change `chooseConfigRepository` in `config-path.ts` and the doc sentence "A later repository change fills the field again under the same rule" at `product-accounts-and-roles.md:98`. It replaces the design call of 2026-12-08, and it does not cover a path typed while the read runs. Effort: Small.
+  - **D.** A with a row that stays. Show the one-path row when the reader edited the field before or after the read settled. After it shows, keep it for that repository until the repository changes. This adds a flag to `ConfigPathState` in `config-path.ts` and unit tests for the blur and the press. Effort: Medium.
+  - **E.** B or D, plus a muted note under the field when the field holds a path that a complete read did not find. The note is false for a correct configuration with another name, such as `apps/web/custom.json`, because the read finds only files named exactly `mokly.config.json`. A new warning also needs the user's approval. Effort: Medium.
+- **Left out:**
+  - Change nothing. The build fails later, and the reader is never told that a configuration was found. B is better on every point except the size of the change.
+  - An API check at project creation that refuses or warns about a path that the repository does not hold. A refusal breaks the doc rule that the repository may get its configuration later. A warning changes the backend and the frontend, and E covers it more cheaply.
+  - A free-text combobox. Cal rejected it for this row on 2026-12-09, and `@firna/ui` 4.0.0 has none.
+- **Wider fix:** B. It shows the row from the read result only, so no later change of the field state can hide the row or change its shape.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/create-project-sends-unseen-found-path.md`: the same doc paragraph and the same code. Its one-path case has no visible waiting path, and B here closes it. Answer the two items together.
+  - `plans/follow-ups/site-guide-describes-also-found.md`: work that waits. Its guide sentence must use the row rule that this item settles.
+  - `plans/follow-ups/long-offered-config-path-overflows.md`: the same row. With B, every repository with a configuration shows a button, so a long path can overflow with one configuration too, not only with two or more. Its likelihood Rare and its deferral then need a new look.
+  - `plans/follow-ups/pressed-check-glyph-untested.md`: the same row. With B, the canonical page draws a pressed button. Its recommended wrapper tests do not change.
+  - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: work that waits. A doc edit here moves the lines that it re-anchors.
+  - `plans/follow-ups/control-rows-lack-visible-word-names.md`: the same row. Its fix moves the group name of the row into a shared helper. With A, B, D or E, the group also shows for one path.
+- **Recommendation:** B. It shows the row from the read alone, needs no field-state condition, and keeps both of Cal's row rules, where A breaks them.
+- **Action:** decide after merge, because B is blocked: it changes the protocol rule that the row shows only with two or more paths, and no recorded user decision covers that change.

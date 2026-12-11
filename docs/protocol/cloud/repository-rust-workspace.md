@@ -94,9 +94,9 @@ The crates and what each owns:
   Anthropic's Messages API, and the text rules of a title; see
   [Session titles](./agent-sessions-names-and-tabs.md#session-titles). Only
   the API depends on it.
-- `mkc-test-support` and `mkc-test-pg`: pure shared fixtures and
-  disposable, verified Postgres scratch schemas; both are
-  dev-dependencies only.
+- `mkc-test-support` and `mkc-test-pg`: pure shared fixtures, the shared
+  start allowance of a cloud server process in the tests, and disposable,
+  verified Postgres scratch schemas; both are dev-dependencies only.
 
 ## Dependencies And Migrations
 

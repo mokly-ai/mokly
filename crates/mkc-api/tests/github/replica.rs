@@ -7,6 +7,7 @@ use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use mkc_test_support::server_start::SERVER_START_ALLOWANCE;
 use reqwest::Method;
 use reqwest::blocking::Client;
 use tempfile::TempDir;
@@ -56,7 +57,7 @@ impl Replica {
             root,
         };
         let address_path = replica.root.path().join(ADDRESS_FILE);
-        let deadline = Instant::now() + Duration::from_secs(15);
+        let deadline = Instant::now() + SERVER_START_ALLOWANCE;
         loop {
             replica.assert_running();
             if replica.origin.is_none() && address_path.exists() {
@@ -65,11 +66,21 @@ impl Replica {
                 replica.origin = Some(format!("http://{address}"));
             }
             if replica.origin.is_some()
-                && replica.request(Method::GET, "/v1/session").send().is_ok()
+                && replica
+                    .request(Method::GET, "/v1/session")
+                    .timeout(deadline.saturating_duration_since(Instant::now()))
+                    .send()
+                    .is_ok()
+                && Instant::now() < deadline
             {
                 break;
             }
-            assert!(Instant::now() < deadline, "replica did not start");
+            assert!(
+                Instant::now() < deadline,
+                "replica did not answer within {} seconds of its start: {}",
+                SERVER_START_ALLOWANCE.as_secs(),
+                fs::read_to_string(replica.root.path().join("process.log")).unwrap()
+            );
             thread::sleep(Duration::from_millis(25));
         }
         replica.assert_running();

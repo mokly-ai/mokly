@@ -5,7 +5,6 @@ import type { User, Workspace } from "../../api/types";
 import { Action } from "../../components/action";
 import { AppLink } from "../../components/app-link";
 import { ErrorDetails } from "../../components/error-details";
-import { Field } from "../../components/field";
 import { formFailure, slugFieldOwners } from "../../components/form-failure";
 import { Pending, StateMessage } from "../../components/page-parts";
 import { workspaceResourceScope } from "../../data/resource-invalidation";
@@ -18,19 +17,14 @@ import {
 import { carrySettings } from "../../settings/routes";
 
 import type { WaitingIdentity } from "./account-shell";
+import { ConfigPathField } from "./config-path-field";
 import { ExistingProject } from "./existing-project";
 import { ProjectAddress } from "./project-address";
 import { chosenRepository, loadRepositoryChoices } from "./repository-choices";
 import { RepositoryField } from "./repository-field";
 import { RepositoryForm, RepositoryStep } from "./repository-form";
 import { useRepositoryProject } from "./repository-project";
-
-/** The config path field, named once for the form and for its wait. */
-const configPathField = {
-  label: "Config path",
-  name: "config-path",
-  type: "text",
-} as const;
+import { useConfigPath } from "./use-config-path";
 
 /**
  * The line under the panel that leads to the CLI form, for every reader who
@@ -82,7 +76,7 @@ export function ChooseRepositoryWait({
       {(name) => (
         <RepositoryForm
           repository={<RepositoryField waiting hold={name} />}
-          configPath={<Field {...configPathField} waiting />}
+          configPath={<ConfigPathField waiting />}
           address={<ProjectAddress waiting />}
           free={workspace === undefined || workspace.plan === "free"}
           submit={
@@ -130,7 +124,9 @@ export function ChooseRepositoryScreen({
     [workspaceResourceScope(workspace.id)],
   );
   const [repositoryId, setRepositoryId] = useState("");
-  const [configPath, setConfigPath] = useState("mokly.config.json");
+  // The config path follows the chosen repository: choosing one reads its
+  // detected paths, which fill the field until the reader types in it.
+  const configPath = useConfigPath(repositoryId);
   const state = choices.state;
   // A settings write can change the accounts while the reader answers, so the
   // list is read again with the answers kept, and nothing is sent until it
@@ -143,7 +139,7 @@ export function ChooseRepositoryScreen({
   const { suggestion, write, submit } = useRepositoryProject(
     workspace.id,
     chosen,
-    configPath.trim(),
+    configPath.value.trim(),
   );
 
   // An open settings dialog goes along, so a pane that took the last account
@@ -224,10 +220,15 @@ export function ChooseRepositoryScreen({
             />
           }
           configPath={
-            <Field
-              {...configPathField}
-              value={configPath}
-              onChange={setConfigPath}
+            <ConfigPathField
+              value={configPath.value}
+              found={configPath.found}
+              selected={configPath.selected}
+              reading={configPath.reading}
+              onChange={configPath.edit}
+              onFocus={configPath.focus}
+              onBlur={configPath.blur}
+              onPick={configPath.pick}
               disabled={write.working}
             />
           }
@@ -255,7 +256,11 @@ export function ChooseRepositoryScreen({
                     block
                     write={write}
                     operation="Creating project"
-                    disabled={refreshing}
+                    // The reader sees the path before the step sends it, so
+                    // the control also waits for the config path read. The
+                    // wait is not the write's `sendable`, whose change would
+                    // clear a refusal the control shows.
+                    disabled={refreshing || configPath.reading}
                     onPress={() => void submit()}
                     testID="create-project"
                   />

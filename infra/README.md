@@ -188,8 +188,14 @@ With a disposable native Postgres database and Linux/passwordless sudo, run:
 
 ```sh
 MKC_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+MKC_TEST_START_ALLOWANCE_SECONDS=60 \
   python3 infra/scripts/smoke-images.py
 ```
+
+`MKC_TEST_START_ALLOWANCE_SECONDS` carries the start allowance of
+[CI test timing](../docs/protocol/ci-test-timing.md#assertion-rule) for each
+start of the API and the catalogue. The smoke stops at once when the variable
+is missing.
 
 The smoke executes product image filesystems in chroot as UID/GID 65532,
 using real migrations, random signing material, private catalogue access,

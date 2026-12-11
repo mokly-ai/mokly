@@ -53,8 +53,10 @@ impl Execution<'_> {
                 )))
             }
             Action::SuggestProjectSlug(workspace, input) => {
-                let role = self.workspace_role(queries, *workspace)?;
-                if role < mkc_domain::values::Role::Member {
+                if !self
+                    .workspace_role(queries, *workspace)?
+                    .can_create_project()
+                {
                     return Err(Error::Forbidden);
                 }
                 Ok(Reply::ok(Payload::ProjectSlugSuggestion(

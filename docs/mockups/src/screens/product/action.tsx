@@ -59,8 +59,10 @@ export function Action({
   /** Keep a constrained chrome label on one ellipsized line. */
   singleLine?: boolean;
   /**
-   * Whether what the control opens shows now, which the control reports as
-   * pressed. Without it, the control reports no pressed state.
+   * A toggle that is on, or a control whose opened part shows now: the
+   * registered Button announces `aria-pressed`, and without an `icon` it
+   * draws a check before the label. Without it, the control reports no
+   * pressed state.
    */
   pressed?: boolean;
 }) {
@@ -71,13 +73,13 @@ export function Action({
     ...(busy === undefined ? {} : { busy: true }),
     ...(icon === undefined ? {} : { icon }),
     ...(iconOnly === undefined ? {} : { iconOnly }),
+    ...(pressed === undefined ? {} : { pressed }),
     ...(chevron === undefined ? {} : { chevron }),
     ...(size === undefined ? {} : { size }),
     ...(block === undefined ? {} : { block }),
     ...(singleLine === undefined ? {} : { singleLine }),
     ...(lead === undefined ? {} : { lead }),
     ...(content === undefined ? {} : { content }),
-    ...(pressed === undefined ? {} : { pressed }),
   };
   const control = (
     <Button

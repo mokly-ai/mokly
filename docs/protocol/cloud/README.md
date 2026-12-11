@@ -80,16 +80,19 @@ Change a doc only when a requirement or a decision changes.
   committed templates and checks.
 - [Postmark template synchronization](./email-postmark-sync.md) — trusted
   deployment, server comparison, create/update and credential scope.
-- [GitHub App](./github-app.md) — provider contracts, installations and durable
-  webhooks; [requests](./github-app-requests.md) owns the provider requests, the
-  token cache, and the commits and pull requests of Publish.
+- [GitHub App](./github-app.md) — provider contracts, installations and
+  repository reads; [requests](./github-app-requests.md) owns the provider
+  requests, the token cache, and the commits and pull requests of Publish;
+  [webhooks](./github-app-webhooks.md) owns delivery acceptance, recovery and
+  the event handlers.
 - [GitHub sign-in](./github-sign-in.md) — PKCE, verified identity linking and sessions.
 - [REST API](./rest-api.md) — the Rust contract source and the reason
   catalogue; the [API surface](./rest-api-surface.md) owns the operations and
   their responses, [transport](./rest-transport.md) the request and response
   rules, limits, pagination, versions and the error envelope, and
   [trusted proxies](./rest-proxies.md) the verified client-IP selection and
-  hop configuration.
+  hop configuration, and [config paths](./rest-api-config-paths.md) the
+  config path read of an installed repository.
 - [Live channel](./live-channel.md) — the WebSocket of each open project:
   authentication, access checks, messages, notices, client events, resync,
   limits, reconnect and close codes.

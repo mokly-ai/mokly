@@ -92,6 +92,8 @@ pub(crate) enum Operation {
     InstallGitHubApp,
     #[serde(rename = "listRepositories")]
     ListRepositories,
+    #[serde(rename = "listConfigPaths")]
+    ListConfigPaths,
     #[serde(rename = "listWorkspaces")]
     ListWorkspaces,
     #[serde(rename = "createWorkspace")]

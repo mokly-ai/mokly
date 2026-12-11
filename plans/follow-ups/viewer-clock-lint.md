@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: the post-merge task of user decision 66 A on the test gates of closed PR #174.
 - **Location:** `eslint.config.js:82`, `tests/test_timing_lint.test.ts:36`,
-  and `docs/protocol/ci-test-timing.md:56`.
+  and `docs/protocol/ci-test-timing.md:92-105`, the ESLint Guard section.
 - **Reason:** On 2026-10-21 the user deferred this stricter lint until after
   the merge of PR #199, without approving it.
 
