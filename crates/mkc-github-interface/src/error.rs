@@ -38,6 +38,9 @@ pub enum Error {
         /// Provider response status, retained for delivery retry classification.
         status: u16,
     },
+    /// The provider response passed the client's response size bound.
+    #[error("[mkc-github-interface/error] response too large")]
+    ResponseTooLarge,
     /// Unhandled provider, transport, signing or serialization failure.
     #[error("[mkc-github-interface/error] internal: {0:?}")]
     Internal(#[from] InternalError),

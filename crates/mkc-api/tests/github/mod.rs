@@ -1,6 +1,7 @@
 //! GitHub integration test composition and reusable scenario steps.
 
 mod auth_tests;
+mod config_paths_tests;
 mod deliveries;
 mod desktop_origin_tests;
 mod fixtures;

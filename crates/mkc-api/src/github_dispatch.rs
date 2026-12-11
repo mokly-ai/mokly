@@ -2,7 +2,7 @@
 
 use mkc_auth::error::Error;
 use mkc_auth::service::Identity;
-use mkc_domain::ids::InstallationId;
+use mkc_domain::ids::{InstallationId, RepositoryId};
 
 use mkc_store_interface::github_state::FlowPurpose;
 use serde::de::DeserializeOwned;
@@ -129,6 +129,14 @@ impl ApiDispatcher {
                     |value| value.id.0,
                 ))))
             }
+            Operation::ListConfigPaths => {
+                if !request.query.is_empty() {
+                    return Err(ApiError::ValidationFailed);
+                }
+                Ok(Reply::ok(Payload::GitHubConfigPaths(
+                    github.config_paths(identity.user.id, repository(&request)?)?,
+                )))
+            }
             _ => Err(ApiError::OperationUnavailable),
         }
     }
@@ -155,5 +163,14 @@ fn installation(request: &Request) -> Result<InstallationId> {
         .get("installationId")
         .and_then(|value| value.parse().ok())
         .map(InstallationId)
+        .ok_or(ApiError::ValidationFailed)
+}
+
+fn repository(request: &Request) -> Result<RepositoryId> {
+    request
+        .params
+        .get("repositoryId")
+        .and_then(|value| value.parse().ok())
+        .map(RepositoryId)
         .ok_or(ApiError::ValidationFailed)
 }

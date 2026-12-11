@@ -40,6 +40,8 @@ export type TokenCreated = Schemas["TokenCreated"];
 export type Repository = Schemas["Repository"];
 /** A GitHub App installation on one account. */
 export type Installation = Schemas["Installation"];
+/** The Mokly configurations found on an installed repository's default branch. */
+export type ConfigPaths = Schemas["ConfigPaths"];
 /** A branch of the project's repository, with its newest ready publication. */
 export type Branch = Schemas["Branch"];
 /** A pull request of the bound repository, with its newest ready publication. */

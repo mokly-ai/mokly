@@ -6,6 +6,7 @@
 - **Location:** `docs/mockups/src/_tests_/product-serve.spec.ts:103-181`, with the `wrapper` selector at line 19 and its waits at lines 133-140 and 148-151, `apps/mockups/playwright.config.ts:33` and `apps/mockups/playwright.serve.config.ts:8-9`.
 - **Reason:** The test and its configuration were the same on `main` of the old cloud repository, so a separate branch fixes it.
 - **Checked:** 2026-10-31, at commit `f568853e`. Not verified. One test still visits all screens of a flow in both schemes under one 45-second timeout. No current CI duration or failure trace shows how close it runs to that guard.
+- **Checked:** 2026-12-11, on the branch `calummoore/determining-mock-path-mfid` after its rebase onto pull request 826. In a local `cargo xtask check --suite cloud-mockups`, "product flow onboarding visits every owning mobile screen" failed with "Test timeout of 45000ms exceeded." after 1428 static tests passed. Alone it then passed 5 of 5 runs, the last at 35.0 seconds, so it runs at about 78 percent of its guard on that computer.
 - **Checked:** 2026-12-02, on the branch `calummoore/json-optimisation-plan-4bg8`. The test and both configurations are at the lines above. Neither configuration sets an expect timeout, so each web-first assertion of the test waits 5 seconds, the default of Playwright.
 - **Category:** Test.
 

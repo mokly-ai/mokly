@@ -24,9 +24,11 @@ has a unimock API.
 
 `error::Error` exposes the handled outcomes `InvalidRequest`, `Unauthorized`,
 `Forbidden`, `NotFound`, `InvalidCode`, `RateLimited { retry_after }`,
-`Unavailable` and `Http { status }`, which keeps any other client HTTP status;
-unhandled provider and transport failures keep their typed sources in
-`Internal`. `Secret` redacts `Debug` and has no serialization. Installation
+`Unavailable`, `Http { status }`, which keeps any other client HTTP status,
+and `ResponseTooLarge`, a response past the client's size bound; unhandled
+provider and transport failures keep their typed sources in `Internal`.
+`Repositories::tree` returns the blob paths of a commit's recursive Git tree
+and GitHub's truncation flag; the caller decides which paths it needs. `Secret` redacts `Debug` and has no serialization. Installation
 IDs and provider record IDs are GitHub integers; product UUIDs belong to
 `mkc-domain`. `Tokens::repository_read` and `TokenIssuer::issue_repository`
 define uncached single-repository Contents-read credential minting for a build
@@ -81,7 +83,7 @@ live GitHub.
 - [credentials.rs](./src/credentials.rs) — `Secret`, `InstallationToken` and the `Clock`, `Sleeper`, `AppJwt`, `TokenIssuer`, `TokenCache` and `Tokens` seams, including the uncached single-repository `Tokens::repository_read` a build attempt uses.
 - [check.rs](./src/check.rs) — `CheckRuns::upsert`, the idempotent check-run boundary of the publication and build check workers, with its `CheckRun`, `Conclusion` and `Error::is_permanent`.
 - [checks.rs](./src/checks.rs) — `Checks`, the provider list, create, update and rerequest contract, and its `Create`, `Update`, `Output`, `Status` and `Conclusion` values.
-- [repositories.rs](./src/repositories.rs) — `Repositories`, the installation, repository list and branch reads, and the `Installation`, `Account` and `AccountKind` values.
+- [repositories.rs](./src/repositories.rs) — `Repositories`, the installation, repository list, branch and commit tree reads, and the `Installation`, `Account`, `AccountKind` and `Tree` values.
 - [pull_requests.rs](./src/pull_requests.rs) — `PullRequests`, the detail and list reads and the review and comment operations, and `PullRequest` with its nullable author.
 - [identity.rs](./src/identity.rs) — `Identities`, the OAuth code exchange and the user, email, installation and membership evidence read during a callback.
 - [http.rs](./src/http.rs) — `Http`, `Request`, `Response`, `Method` and `Endpoint`, the recorded HTTP boundary that keeps consumers independent of reqwest.

@@ -8,9 +8,11 @@ import { publicationReference } from "./viewer/support";
 
 test("a real API build publishes this branch and opens its catalogue", async ({
   page,
+  fakeBuildApi,
 }) => {
   await signIn(page, freshEmail("real-build"));
   const projectId = await createProject(page, "Real Build Org");
+  await fakeBuildApi();
   await installPollClock(page);
   await open(page, await branchPathFor(page, projectId, "feature/catalogue"));
   await expect(

@@ -96,7 +96,7 @@ site's and the app's route sources with it.
 ### Key Code
 
 - [ids.rs](./src/ids.rs) — the opaque UUID identifiers `UserId`, `OrganizationId`, `MemberId`, `ProjectId`, `GrantId`, `TokenId`, `InstallationId`, `RepositoryId`, `BuildId` and `PublicationId`. `OrganizationId` identifies a workspace: the API and the product say workspace, and the identifier keeps the persistence name.
-- [values.rs](./src/values.rs) — `Role`, `Visibility`, `Plan` and `SeatKind`, the finite permission, visibility and billing values with their stable string forms and `Role::can_admin`.
+- [values.rs](./src/values.rs) — `Role`, `Visibility`, `Plan` and `SeatKind`, the finite permission, visibility and billing values with their stable string forms, `Role::can_admin` and `Role::can_create_project`, the one rule for the roles that may create a project.
 - [slug.rs](./src/slug.rs) — `WorkspaceSlug` and `ProjectSlug`, the validated address segments; the reserved first-segment lists shared with the site and the app; `is_reserved`, `slugify` and `with_numeric_suffix`, the deterministic candidate derivation.
 - [data/github-reserved-names.txt](./data/github-reserved-names.txt) — the attributed GitHub reserved-name list that `slug::github_reserved_slugs` reads; [data/README.md](./data/README.md) records its source and license.
 - [app_paths.rs](./src/app_paths.rs) — the root-relative account and callback landing paths the API issues and the app routes, and the slug-based workspace, project and publication addresses.

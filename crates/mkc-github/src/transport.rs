@@ -12,7 +12,6 @@ use reqwest::redirect::Policy;
 use url::Url;
 
 use crate::response;
-use crate::response::ResponseFailure;
 
 /// Factory allowing integration tests to select a local recorded HTTP server.
 pub trait HttpFactory {
@@ -95,7 +94,7 @@ impl Http for ReqwestHttp {
             .read_to_end(&mut body)
             .context("read GitHub response")?;
         if body.len() > 8 * 1024 * 1024 {
-            return Err(Error::internal(ResponseFailure::Oversized));
+            return Err(Error::ResponseTooLarge);
         }
         Ok(Response {
             status,

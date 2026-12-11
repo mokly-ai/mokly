@@ -24,6 +24,7 @@ export function Action({
   whole,
   lead,
   iconOnly,
+  pressed,
   content,
 }: {
   label: string;
@@ -52,6 +53,11 @@ export function Action({
   busy?: string;
   icon?: ButtonIcon;
   iconOnly?: boolean;
+  /**
+   * A toggle that is on: the registered Button announces `aria-pressed` and
+   * draws a check before the label.
+   */
+  pressed?: boolean;
   chevron?: boolean;
   size?: "sm" | "md" | "lg";
   block?: boolean;
@@ -65,6 +71,7 @@ export function Action({
     ...(busy === undefined ? {} : { busy: true }),
     ...(icon === undefined ? {} : { icon }),
     ...(iconOnly === undefined ? {} : { iconOnly }),
+    ...(pressed === undefined ? {} : { pressed }),
     ...(chevron === undefined ? {} : { chevron }),
     ...(size === undefined ? {} : { size }),
     ...(block === undefined ? {} : { block }),

@@ -27,6 +27,16 @@ export const onboarding = {
   workspaceSlugSuggestion: workspace.slug + "-2",
   githubAccount: "mokly-ai",
   config: sample.config,
+  /**
+   * The paths of the configurations found in the chosen repository, shallowest
+   * first, as the repository step reads them: the step fills Config path with
+   * the first and offers the others when there are several.
+   */
+  configPaths: [
+    "apps/web/mokly.config.json",
+    "packages/emails/mokly.config.json",
+    "packages/ui/mokly.config.json",
+  ],
   projectSlug: project.slug,
   projectSlugSuggestion: project.slug + "-2",
   /**
@@ -36,6 +46,15 @@ export const onboarding = {
   cliRepository: "gitlab.com/mokly-ai/web/site",
   cliProjectSlug: "site",
 } as const;
+
+/**
+ * The config path a project was created with. A project made on the repository
+ * step can build and holds the path found in its repository; one made with the
+ * CLI form cannot build and holds the default name that form keeps.
+ */
+export function projectConfig(builds: boolean): string {
+  return builds ? onboarding.configPaths[0] : onboarding.config;
+}
 
 /**
  * Someone who has not set a name is listed and managed by their address, which

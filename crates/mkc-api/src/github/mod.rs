@@ -6,6 +6,8 @@ pub(crate) mod service;
 pub(crate) mod views;
 
 mod acceptance;
+mod config_detection;
+mod config_paths;
 mod flow;
 mod identity;
 mod installation;

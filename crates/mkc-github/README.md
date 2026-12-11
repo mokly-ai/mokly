@@ -26,7 +26,12 @@ deployment points them at [`mkc-github-double`](../mkc-github-double/README.md).
 
 The transport bounds a response to 8 MiB, a request to 30 seconds and
 pagination to 100 pages, refuses paths outside the configured origins and
-does not follow redirects. `RetryingHttp` honors a primary or secondary
+does not follow redirects. A response past 8 MiB is
+`Error::ResponseTooLarge`. `Repositories::tree` checks that the commit is a
+40- or 64-digit hexadecimal object ID, reads
+`GET /repos/{owner}/{repo}/git/trees/{sha}?recursive=1` with the
+installation token and keeps only the blob entries' paths and GitHub's
+`truncated` flag. `RetryingHttp` honors a primary or secondary
 rate-limit rejection by waiting once for a delay of at most 60 seconds, then
 returns `Error::RateLimited`; an uncertain network failure is never replayed.
 Installation tokens are reused until 60 seconds before expiry and refreshed
@@ -115,7 +120,8 @@ MKC_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
 
 Unit tests script the `Http` trait with the sanitized response records under
 `fixtures/`; their [provenance](./fixtures/README.md) distinguishes fixtures
-from live captures. The end-to-end GitHub scenarios run in `mkc-api` against
+from live captures. The `transport_tests` integration target checks the
+8 MiB response bound against a loopback server that answers once. The end-to-end GitHub scenarios run in `mkc-api` against
 [`mkc-github-double`](../mkc-github-double/README.md), which replays those same
 records over loopback HTTP.
 
@@ -123,9 +129,9 @@ records over loopback HTTP.
 
 - [client.rs](./src/client.rs) — `GitHub` and `OAuthSettings`, the composed adapter and the authenticated request path that retries once with a fresh installation token after a 401.
 - [checks.rs](./src/checks.rs) — the `GitHub` implementation of `Checks`: the App-filtered recovery list of a head's Mokly runs and the check mutations.
-- [repositories.rs](./src/repositories.rs), [pull_requests.rs](./src/pull_requests.rs) and [identity.rs](./src/identity.rs) — the `GitHub` implementations of `Repositories`, `PullRequests` and `Identities`.
+- [repositories.rs](./src/repositories.rs), [pull_requests.rs](./src/pull_requests.rs) and [identity.rs](./src/identity.rs) — the `GitHub` implementations of `Repositories`, including the blob-only commit tree read, `PullRequests` and `Identities`.
 - [tokens.rs](./src/tokens.rs) — `CachedTokensFactory`, `MemoryTokenCache` and `InstallationTokenIssuer`: the installation token cache with one refresh lock, reuse until 60 seconds before expiry, and invalidation on uninstall, suspension, disconnect or a 401, and the uncached single-repository token a build attempt mints.
-- [transport.rs](./src/transport.rs) — `ReqwestFactory`, the bounded transport, and `RetryingHttp`, which waits once for a rate-limit delay of at most 60 seconds.
+- [transport.rs](./src/transport.rs) — `ReqwestFactory`, the bounded transport that reports a response past 8 MiB as `ResponseTooLarge`, and `RetryingHttp`, which waits once for a rate-limit delay of at most 60 seconds.
 - [signing.rs](./src/signing.rs) — `RsaSignerFactory`, the RS256 App JWT signer with injected time.
 - [security.rs](./src/security.rs) — `HmacVerifier`, the raw-body HMAC check, and `pkce_challenge`, the S256 encoding.
 - [runtime.rs](./src/runtime.rs) — `SystemClock` and `ThreadSleeper`, the native clock and blocking sleeper.

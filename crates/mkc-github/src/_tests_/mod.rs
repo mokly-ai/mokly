@@ -10,5 +10,6 @@ mod rate_limit_tests;
 mod response_tests;
 mod security_tests;
 mod tokens_tests;
+mod tree_tests;
 
 mod repository_token_tests;

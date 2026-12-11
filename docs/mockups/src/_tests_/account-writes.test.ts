@@ -99,7 +99,7 @@ const writes = [
     control: "Create project",
     working: "Creating…",
     heard: "Creating project…",
-    typed: [onboarding.config, onboarding.projectSlug],
+    typed: [onboarding.configPaths[0], onboarding.projectSlug],
   },
   {
     resting: "product/account/choose-repository/cli",

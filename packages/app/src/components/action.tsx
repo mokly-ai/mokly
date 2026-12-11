@@ -196,7 +196,9 @@ export function Action({
       block={block}
       disabled={running === undefined && refused}
       busy={running !== undefined}
-      icon={icon ? icons[icon] : undefined}
+      // A pressed toggle with no glyph of its own draws the check before its
+      // label, the mark a chosen option carries in an open list.
+      icon={icon ? icons[icon] : semantics.pressed ? icons.check : undefined}
       shape={glyph ? "square" : undefined}
       // A compact surface clears the 44px touch target; a pointer surface
       // keeps the control's own scale and widens the hit area instead.

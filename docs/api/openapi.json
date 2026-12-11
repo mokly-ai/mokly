@@ -1523,6 +1523,56 @@
         ]
       }
     },
+    "/v1/github/repositories/{repositoryId}/config-paths": {
+      "get": {
+        "tags": [
+          "GitHub"
+        ],
+        "summary": "List the config paths found in an installed repository.",
+        "operationId": "listConfigPaths",
+        "parameters": [
+          {
+            "name": "repositoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigPaths"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "rate-limited",
+          "session-expired",
+          "unauthenticated",
+          "unavailable",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/github/webhooks": {
       "post": {
         "tags": [
@@ -6349,6 +6399,29 @@
         },
         "additionalProperties": false
       },
+      "ConfigPaths": {
+        "type": "object",
+        "description": "The Mokly configurations on the head commit of a repository's default branch.",
+        "required": [
+          "paths",
+          "complete"
+        ],
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Repository-relative config paths, fewest segments first, then in byte order.",
+            "maxItems": 20
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False when the list may leave out a configuration of the commit."
+          }
+        },
+        "additionalProperties": false
+      },
       "Configuration": {
         "type": "object",
         "description": "The public configuration of optional API operations.",
@@ -7452,7 +7525,7 @@
           },
           "configPath": {
             "type": "string",
-            "description": "Repository-relative config path ending in .json.\nRequired by the API; the app supplies mokly.config.json as its default."
+            "description": "Repository-relative config path ending in .json.\nRequired by the API, which applies no default."
           }
         },
         "additionalProperties": false
@@ -8637,7 +8710,7 @@
           },
           "configPath": {
             "type": "string",
-            "description": "Repository-relative config path ending in .json.\nRequired by the API; the app supplies mokly.config.json as its default."
+            "description": "Repository-relative config path ending in .json.\nRequired by the API, which applies no default."
           }
         },
         "additionalProperties": false

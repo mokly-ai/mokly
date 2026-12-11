@@ -39,6 +39,7 @@ pub(super) fn response(name: &str) -> Response {
         "pull-requests" => include_str!("../../fixtures/pull-requests.json"),
         "check-list" => include_str!("../../fixtures/check-list.json"),
         "branch" => include_str!("../../fixtures/branch.json"),
+        "tree" => include_str!("../../fixtures/tree.json"),
         "check-create" => include_str!("../../fixtures/check-create.json"),
         "check-update" => include_str!("../../fixtures/check-update.json"),
         "check-rerequest" => include_str!("../../fixtures/check-rerequest.json"),

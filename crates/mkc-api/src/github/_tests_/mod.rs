@@ -5,6 +5,8 @@
 mod acceptance_tests;
 mod callback_tests;
 mod candidate_tests;
+mod config_detection_tests;
+mod config_paths_tests;
 mod flow_tests;
 mod identity_tests;
 mod installation_tests;

@@ -153,6 +153,12 @@ test("the adoption preserves existing registration schemas, controls and saved v
   });
   delete field.propSchema.properties.waiting;
   delete field.controls.waiting;
+  // The field's own read: the name its spinner is heard by.
+  assert.deepEqual(field.propSchema.properties.reading, {
+    schema: { kind: "string" },
+    optional: true,
+  });
+  delete field.propSchema.properties.reading;
   // A waiting label whose words hold a name the answer supplies: the bar's
   // width and the words after it, both required once the label waits.
   assert.deepEqual(field.propSchema.properties.labelWaits, {
@@ -191,6 +197,7 @@ test("the adoption preserves existing registration schemas, controls and saved v
     "busy",
     "lead",
     "iconOnly",
+    "pressed",
   ]) {
     assert.ok(button.propSchema.properties[added].optional, added);
     delete button.propSchema.properties[added];

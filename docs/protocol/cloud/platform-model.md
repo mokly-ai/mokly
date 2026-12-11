@@ -179,8 +179,10 @@ file, which end in `.json`. Project creation and the project
 slug suggestion refuse any other path, including a `.ts` path, with
 `validation-failed`. Accepting TypeScript paths as well was
 rejected, because the supported Mokly releases read only a JSON configuration.
-The app supplies `mokly.config.json` as its default; the API applies no
-default. Reject empty path
+The API applies no default config path. The repository form suggests a path
+detected in the chosen repository and falls back to `mokly.config.json`, as
+[Product accounts and roles](./product-accounts-and-roles.md#accounts-and-onboarding)
+defines. The CLI form uses `mokly.config.json`. Reject empty path
 segments, dot segments, `..`, absolute paths, backslashes and controls.
 Names and config paths cannot change repository ownership or grant access.
 

@@ -51,6 +51,17 @@ pub(crate) struct Repository {
     pub(crate) private: bool,
 }
 
+/// The Mokly configurations on the head commit of a repository's default branch.
+#[derive(Debug, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct ConfigPaths {
+    /// Repository-relative config paths, fewest segments first, then in byte order.
+    #[schema(max_items = 20)]
+    pub(crate) paths: Vec<String>,
+    /// False when the list may leave out a configuration of the commit.
+    pub(crate) complete: bool,
+}
+
 /// GitHub account category, independent of the product workspace.
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
