@@ -1,6 +1,6 @@
 # Browser fixtures
 
-Status: Follow-up work remains in the [browser evaluate promise item](../../plans/follow-ups/browser-evaluate-promise-collected.md). The Canvas checks of `registerCanvasCases` and the dark focus glow check still run in every delivery, although their result does not depend on it, until [the Canvas delivery checks item](../../plans/follow-ups/canvas-design-checks-run-in-every-delivery.md) runs them on Serve only.
+Status: Follow-up work remains in the [browser evaluate promise item](../../plans/follow-ups/browser-evaluate-promise-collected.md).
 
 `npm run test:browser` builds the workspace and runs the selected browser
 specs. Select a spec file, and optionally a test name with `-g`:
@@ -20,7 +20,8 @@ Global setup starts the worker Serve hosts and two copied builds together.
 A strict shard sets `MOKLY_PLAYWRIGHT_COPIED_HOST=skip` when none of its specs
 imports `static_test.ts`, directly or through helpers. Setup then skips the
 copied example build. Read the copied example only through `static_test.ts`.
-The shared Serve example uses the unresolved base `refs/mokly/browser-suite-no-base`.
+The shared Serve example uses the [example config](../../examples/basic/mokly.config.json)
+and the unresolved base `refs/mokly/browser-suite-no-base`.
 It waits for settled usage and unavailable Changes, with one Git diagnostic.
 Real Changes specs use their own Git fixtures.
 Every host uses a free loopback port. Setup cancels and drains all work on
@@ -40,6 +41,9 @@ built `shell.css`. The entry renders `@mokly/ui` components in the page, and
 the spec reads their computed styles. No spec renders React in the Playwright
 worker: on Node 22, the JSX runtime fails there once another spec of the same
 worker has loaded `@mokly/viewer`.
+The [comparison panes](./comparison_panes_layout.spec.ts),
+[top bar](./top_bar_layout.spec.ts), and [highlight mask](./highlight_mask_layout.spec.ts)
+specs check component layout on this page.
 
 ## Browser errors and waits
 
@@ -79,17 +83,17 @@ worker has loaded `@mokly/viewer`.
 
 `static_test.ts` supplies `test`, `copiedStaticUrl()`, and
 `copiedStaticDirectory()`. The URL becomes `baseURL` after global setup.
-The directory holds an isolated build of `examples/basic` with Changes
+The directory holds an isolated build of the example catalogue with Changes
 disabled. `MOKLY_PLAYWRIGHT_STATIC_DIR` or `MOKLY_PLAYWRIGHT_FILE_DIR` can
 supply that current-only input. Setup rejects an index whose
 `changesStatus` is not `disabled`. Most `static_*.spec.ts` specs,
 `stage_centring.spec.ts`, and `review_snapshot_links.spec.ts` use this copy.
-The portable design journeys do not: this suite runs them on Serve, and the
-static delivery check below runs them on built output. The comparison specs
+The portable demo journeys run on Serve and on the built output of the static
+delivery check. The comparison specs
 use the two-commit copies of the
 [comparison fixture reference](comparison/README.md).
 
-`npm run test:delivery:prepared` builds a fresh example with `--no-changes`.
+`npm run test:delivery:prepared` builds the example catalogue with `--no-changes`.
 It runs `playwright.delivery.config.ts` through static HTTP and `file://`.
 `-- --mode static-http` or `-- --mode file` selects one mode, and CI runs
 each mode in its own job.
@@ -106,11 +110,9 @@ A zero Playwright exit cannot hide a missing or invalid report.
 
 The `testMatch` list of
 [`playwright.delivery.config.ts`](../../playwright.delivery.config.ts) names
-the portable design journeys that run in both delivery modes, including
-`component_fragments.spec.ts`. A check that does not depend on the delivery,
-such as the width of each Canvas artboard, runs on Serve only.
-`builtCatalogueDelivery()` in `design_fixture.ts` tells a case module that it
-runs on built output.
+the journeys that run in both delivery modes. They cover the demo links,
+standalone resources, and phone navigation. `component_fragments.spec.ts`
+exercises the separate component and slot fixture.
 
 ## Deployment replacement
 

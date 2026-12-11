@@ -125,8 +125,9 @@ Change a doc only when a requirement or a decision changes.
   record row, form, state, wait, write in progress, write failure and
   selection;
   [viewer compositions](./folio-viewer.md) owns the depth, stage, top bar,
-  publication pill, account menu, panels, publication rows, build card, check
-  card, dialog and layer, and
+  publication pill, panels, publication rows, build card, dialog and layer,
+  [account menu](./viewer-chrome-account.md#composition) and [check
+  slot](./viewer-chrome-check.md#composition) own their compositions, and
   [account entry](./folio-chrome-account.md) the one account panel.
 - [Public site](./site.md) — public routes, actions, the source rule,
   accessibility and ahead-of-release pages; [chrome](./site-chrome.md) owns

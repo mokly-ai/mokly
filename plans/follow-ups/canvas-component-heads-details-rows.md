@@ -4,9 +4,9 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`: two new problems outside the scope that the check of finding 402 found.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/inspect_sets.tsx:39`, the `ComponentHead` function, which draws `Schemes` at lines 56-58.
-  - `examples/basic/specs/design/canvas/parts/inspect_entries.tsx:34`, the `SubjectRows` function of screen pages.
-  - The 10 call sites of the two functions, all under `examples/basic/specs/design/canvas/`: `parts/inspect_sets.tsx:95` and `:144`, `parts/inspect_entries.tsx:100`, `parts/browse_screen.tsx:64`, `components/parts/browse.tsx:21` and `:55`, `evidence/parts/inspect.tsx:70`, `evidence/parts/inspect_entries.tsx:27`, and `loading/parts/inspect.tsx:55` and `:82`. Find them again with `grep -rn '<ComponentHead\|<SubjectRows' examples/basic/specs/design/canvas`.
+  - `docs/design/specs/canvas/parts/inspect_sets.tsx:39`, the `ComponentHead` function, which draws `Schemes` at lines 56-58.
+  - `docs/design/specs/canvas/parts/inspect_entries.tsx:34`, the `SubjectRows` function of screen pages.
+  - The 10 call sites of the two functions, all under `docs/design/specs/canvas/`: `parts/inspect_sets.tsx:95` and `:144`, `parts/inspect_entries.tsx:100`, `parts/browse_screen.tsx:64`, `components/parts/browse.tsx:21` and `:55`, `evidence/parts/inspect.tsx:70`, `evidence/parts/inspect_entries.tsx:27`, and `loading/parts/inspect.tsx:55` and `:82`. Find them again with `grep -rn '<ComponentHead\|<SubjectRows' docs/design/specs/canvas`.
   - `packages/viewer/src/shell/inspect_head_rows.tsx:94-135`, the viewer's Details rows.
   - `docs/protocol/mokly-shell-design.md:126-138`, the list of Details rows and the rule of the Changed views row.
 - **Reason:** The heads and the list are on `origin/main` since commit `6d4f4f6cf`, the Canvas redesign of pull request 488, so the problems are outside the scope of this branch. Each fix decides which side of a mismatch between the mockups, the viewer, and the shell design page is right.
@@ -17,7 +17,7 @@
   - **Inspect:** the viewer panel that shows the selected entry's Details
     rows and its frames.
   - **Canvas family:** the design mockups of the product's Browse screens
-    under `examples/basic/specs/design/canvas`. Its shared head parts draw
+    under `docs/design/specs/canvas`. Its shared head parts draw
     the head of the Browse tab on each page.
   - **Changed views:** the Details row that names the views, a viewport and
     a colour scheme each, that the comparison marked as changed.
@@ -40,7 +40,7 @@
     `ComponentHead`, and the rows of a screen page with `SubjectRows`. Each
     artboard passes the drawn entry, such as `CHANGED_DEFAULT` of the Action
     component, and the heads draw rows with the design part `MetaRow` of
-    `examples/basic/specs/design/parts/metadata_row.tsx`.
+    `docs/design/specs/parts/metadata_row.tsx`.
   - No protocol page names the viewer's `Variant of` row.
 - **Problem:**
   - `ComponentHead` draws `Schemes` on every component page, and no family
@@ -64,7 +64,7 @@
     Effort: Small.
   - **B.** Do A, and fix the shared head parts of the family in place:
     - The design data gives no parent and no changed views today.
-      `CanvasEntry`, at `examples/basic/specs/design/canvas/parts/entries.ts:14-35`,
+      `CanvasEntry`, at `docs/design/specs/canvas/parts/entries.ts:14-35`,
       holds only `title`, `slug`, `path`, `kind`, `status`, `inspectable`, and
       `changed`.
       `SubjectRows` takes a subject id. B adds the parent and the changed
@@ -72,8 +72,8 @@
     - `ComponentHead` drops `Schemes`, and both heads draw `Changed views`
       and `Variant of`. This edits the 10 call sites.
     - Run the mockup check of `AGENTS.md`: `npm run build`, then
-      `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-      Then smoke-test the changed pages through `npm run dev`.
+      `npm run mockups:check`.
+      Then smoke-test the changed pages through `npm run mockups:serve`.
     - Cost: each head keeps a copy of the viewer's rules.
     - Effort: Large.
   - **C.** Do A, and give `@mokly/ui` one Details rows component that takes
@@ -100,7 +100,7 @@
 - **Previous examples:** The story pages of the Canvas family copied the rows
   of `ComponentHead` on the branch `calummoore/mokly-storybook-integration`.
   `StoryHead` now draws that `Schemes` row at
-  `examples/basic/specs/design/canvas/stories/parts/browse.tsx:55-57`.
+  `docs/design/specs/canvas/stories/parts/browse.tsx:55-57`.
 - **Related:**
   - [story-mockup-details-rows.md](./story-mockup-details-rows.md): the
     same class for the three story pages that the branch added. Its options
@@ -118,7 +118,7 @@
   - [design-copies-of-package-parts.md](./design-copies-of-package-parts.md):
     the same design head. `ComponentHead` and `SubjectRows` pass their rows to
     the design copy of `InspectHead` at
-    `examples/basic/specs/design/canvas/parts/inspect.tsx:138`. That item's
+    `docs/design/specs/canvas/parts/inspect.tsx:138`. That item's
     option B replaces the copy with the package `InspectHead`, and B and C
     here change the rows that the design heads pass. Apply them in one
     change, or apply that item's B first, so that the design heads change

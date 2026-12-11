@@ -17,19 +17,16 @@ import {
 import { ReferenceTriggerWait } from "../../viewer/chrome-wait";
 import type { ViewerSlots, ViewerView } from "../../viewer/host";
 import {
-  PillDot,
+  PillMarkSlot,
   PublicationMeta,
   PublicationPill,
   PublicationTrigger,
 } from "../../viewer/pill";
 import type { ReferenceKind } from "../../viewer/pill";
 import type { PublicationState } from "../../viewer/resolution";
-import {
-  publicationState,
-  publishedDay,
-  shortSha,
-} from "../../viewer/resolution";
+import { shortSha } from "../../viewer/resolution";
 import type { PanelId } from "../../viewer/selection";
+import { publicationStatus, stateWords } from "../../viewer/state-words";
 
 import type { SlotRefs } from "./carriers";
 import { MoreMenu } from "./more-menu";
@@ -50,31 +47,27 @@ export function accountLabel(user: User): AccountReader {
   return name ? { name, address: user.email } : { name: user.email };
 }
 
-/** What the state beside the publication trigger says, in the reader's terms. */
+/**
+ * What the state beside the publication trigger says, in the reader's terms.
+ * While a read runs, no state is known yet, so the pill draws its mark's
+ * placeholder beside Loading.
+ */
 function meta(subject: ChromeSubject): {
-  state: PublicationState;
+  state?: PublicationState;
   detail: string;
   sha?: string;
 } {
   if (subject.status) return subject.status;
-  if (subject.resolving) return { state: "none", detail: "Loading" };
+  if (subject.resolving) return { detail: "Loading" };
   if (subject.missing) {
     return { state: "failed", detail: "Publication unavailable" };
   }
   const publication = subject.publication;
-  if (!publication) return { state: "none", detail: "Not published" };
-  const state = publicationState(publication);
-  const sha = shortSha(publication.headSha);
-  if (state === "ready") {
-    return {
-      state,
-      detail: "Ready · " + publishedDay(publication.publishedAt),
-      sha,
-    };
-  }
-  if (state === "failed") return { state, detail: "Unable to publish", sha };
-  if (state === "publishing") return { state, detail: "Publishing now", sha };
-  return { state: "none", detail: "No longer kept", sha };
+  if (!publication) return { state: "none", detail: stateWords.none };
+  return {
+    ...publicationStatus(publication),
+    sha: shortSha(publication.headSha),
+  };
 }
 
 /** What the viewer screen hands each slot; every value comes from the API. */
@@ -104,11 +97,6 @@ export interface SlotInput {
   onAccountOpen: (open: boolean) => void;
 }
 
-/** A pull request's publication is also somebody's, so its author leads. */
-function attributed(detail: string, author?: string): string {
-  return author ? author + " · " + detail : detail;
-}
-
 /**
  * The kind of reference the subject names, which the pill's glyph shows: the
  * pull request a publication came from, else its reference. A name that
@@ -121,7 +109,7 @@ function referenceKind(subject: ChromeSubject): ReferenceKind | undefined {
 }
 
 /**
- * The publication pill: one control that draws the compact bar's status dot,
+ * The publication pill: one control that draws the compact bar's state mark,
  * the reference's glyph, the reference and the state that the full bar
  * shows, and opens the switcher. Until the address or a read names the
  * reference, the pill holds no control: the reference's placeholder in its
@@ -130,29 +118,23 @@ function referenceKind(subject: ChromeSubject): ReferenceKind | undefined {
  * applies.
  */
 function publicationSlot(input: SlotInput): ReactNode {
-  const current = meta(input.subject);
-  const detail = attributed(current.detail, input.subject.author);
+  // A pull request's publication is also somebody's, so its author leads.
+  const current = { ...meta(input.subject), author: input.subject.author };
   const label = input.subject.label;
   const compact = input.placement.compact;
   return (
     <Slot name="switcher" slotRef={input.refs.switcher}>
       {label === undefined ? (
         <PublicationPill waiting>
-          {compact && <PillDot state={current.state} />}
+          {compact && <PillMarkSlot state={current.state} />}
           <ReferenceTriggerWait />
-          <PublicationMeta
-            state={current.state}
-            detail={detail}
-            sha={current.sha}
-          />
+          <PublicationMeta status={current} />
         </PublicationPill>
       ) : (
         <PublicationTrigger
           label={label}
           kind={referenceKind(input.subject)}
-          state={current.state}
-          detail={detail}
-          sha={current.sha}
+          status={current}
           open={input.panel === "switcher"}
           onOpen={() => input.onPanel("switcher")}
         />

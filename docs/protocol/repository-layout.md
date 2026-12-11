@@ -4,9 +4,9 @@ This repository holds one product in two parts. Mokly is the open-source
 toolkit: the Rust core, the `mokly` command, and the npm packages that build,
 serve, and view mockup catalogues. Mokly Cloud is its hosted companion. It
 publishes the catalogue of each branch, posts a GitHub check, and hosts the
-viewer. This contract defines where each part lives, how the cloud crates are
-named, which license covers each path, and the dependency boundary between
-the two parts. The
+viewer. This contract defines where each part lives, which catalogue holds the
+mockups, how the cloud crates are named, which license covers each path, and
+the dependency boundary between the two parts. The
 [package and consumer boundary](../architecture/package-boundary.md) defines
 the boundary between Mokly and every consumer, the cloud included.
 
@@ -23,8 +23,8 @@ the boundary between Mokly and every consumer, the cloud included.
 | `packages/tokens/`     | `@mokly-cloud/tokens`, the private design tokens of the cloud projects                                     |
 | `apps/site/`           | The static Astro marketing, documentation, and legal site                                                  |
 | `apps/worker/`         | The Cloudflare Worker that routes the shared public origin                                                 |
-| `apps/mockups/`        | The scripts that build and check the cloud mockup catalogue                                                |
-| `examples/basic/`      | The Mokly example catalogue and the design mockups of the Browse shell                                     |
+| `apps/mockups/`        | The scripts that build the root catalogue and test the cloud mockups                                       |
+| `examples/basic/`      | The Mokly example catalogue: the demo screens that Mokly's product tests use                               |
 | `tests/`               | The Mokly tooling tests and browser specs                                                                  |
 | `docs/guides/`         | The Mokly user guides, which ship with `@mokly/mokly`                                                      |
 | `docs/protocol/`       | The Mokly protocol docs and this contract                                                                  |
@@ -32,7 +32,8 @@ the boundary between Mokly and every consumer, the cloud included.
 | `docs/architecture/`   | The architecture docs; `cloud.md` describes the cloud                                                      |
 | `docs/development/`    | The developer guide                                                                                        |
 | `docs/api/`            | The OpenAPI document that the cloud API contract generates, and its guide                                  |
-| `docs/mockups/`        | The source, styles, and assets of the cloud mockup catalogue                                               |
+| `docs/design/`         | The Mokly design mockups of the Browse shell, with their styles and shared design components               |
+| `docs/mockups/`        | The source, styles, and assets of the cloud mockups                                                        |
 | `docs/ops/`            | The cloud operations runbooks                                                                              |
 | `infra/`               | Terraform, the workload images, Helm, the deployment scripts, and their tests                              |
 | `scripts/`             | The Mokly developer, verification, and release scripts                                                     |
@@ -41,7 +42,7 @@ the boundary between Mokly and every consumer, the cloud included.
 | `fixtures/`            | The shared smoke inputs of the cloud API                                                                   |
 | `plans/`               | The plans and follow-up items of both parts                                                                |
 | `.github/workflows/`   | The CI, release, preview, and deploy workflows of both parts                                               |
-| `mokly.config.json`    | The configuration of the cloud mockup catalogue                                                            |
+| `mokly.config.json`    | The catalogue of every product design: the cloud mockups and the Mokly design mockups                      |
 | `diesel.toml`          | The Diesel configuration of the cloud migrations                                                           |
 | `docker-compose.yml`   | The local Postgres and mail services of cloud development                                                  |
 
@@ -51,6 +52,41 @@ Decision: the app and the desktop shell live under `packages/`, not under
 `apps/`. The desktop app bundles them with the viewer, UI, model, frame, and
 token packages. Release Please gives a release component one folder, so only
 one folder that holds all of them lets one component watch the whole bundle.
+
+## Mockup Catalogues
+
+The root `mokly.config.json` is the one catalogue of every product design. It
+has two [parts](./mokly-configuration-parts.md): the cloud part, whose base
+folder is `docs/mockups/`, and the design part, whose base folder is
+`docs/design/`. The design part keeps the entry paths of the design mockups,
+such as `design/canvas/overview`. [Mockup tooling](./cloud/mockup-tooling.md)
+defines the configuration, commands, and scope of each cloud check.
+`npm run mockups:serve` serves the catalogue for design work.
+
+The example catalogue under `examples/basic/` holds only the demo screens.
+Mokly's product tests use the example catalogue, not the root configuration.
+The design mockups have no tests. A component that a design mockup renders has
+its tests with its package.
+
+Decision: one catalogue with a part for each product, so that one Browse shows
+every product design. [Configuration parts](./mokly-configuration-parts.md#shapes)
+gives the rejected shapes. Decision: the design mockups have their own folder
+and no configuration of their own. Keeping them in the example catalogue and
+giving them their own configuration were rejected, because the root
+configuration would then copy their setup. Decision: the root catalogue holds
+only product designs, so the demo screens stay out of it. A third part for the
+demo screens was rejected, because it would copy the example setup.
+
+Decision: Mokly's product tests use the example catalogue, because the root
+catalogue holds only product designs. One configuration with a flag that
+selects a part for the tests was rejected. Decision: tests
+check the components that a mockup uses, not the mockup, so the design mockups
+have no tests. Tests that build the whole root configuration, a `--part` flag,
+and a small test configuration that copies the design setup were rejected.
+Decision: the cloud mockups keep their tests, because their app parity tests
+keep the app in step with its mockups. Deleting their content tests, with or
+without moving the app and component tests, and moving their content rules
+into the `--strict` build were rejected.
 
 ## Workspaces
 
@@ -95,10 +131,14 @@ third-party file that names its own license, such as a notice under an AGPL
 path, keeps that license.
 
 The MIT License covers every other path: the Mokly crates and packages,
-`xtask`, the other docs, and the plans.
+`xtask`, the design mockups under `docs/design/`, the other docs, and the
+plans.
 
 Decision: the cloud mockups are an AGPL path, because they import the cloud
 tokens and app modules, and MIT code never depends on AGPL code.
+Decision: the design mockups live in `docs/design/`, an MIT path beside the
+cloud mockups. One mockups home under `docs/mockups/` was rejected while that
+path is AGPL, because the AGPL would then cover the Mokly design mockups.
 Decision: AGPL-3.0 for the cloud paths and MIT for the rest, so that a
 competing host of the cloud must publish its changes. MIT for everything, MIT
 with a trademark policy, a source-available license for the cloud paths, and
@@ -136,6 +176,8 @@ from that output.
 ## Related Docs
 
 - [Package and consumer boundary](../architecture/package-boundary.md)
+- [Configuration parts](./mokly-configuration-parts.md)
+- [Mockup tooling](./cloud/mockup-tooling.md)
 - [CI verification](./ci-verification.md)
 - [CI workflow graph](./ci-workflow.md)
 - [Developer test commands](./developer-test-commands.md)

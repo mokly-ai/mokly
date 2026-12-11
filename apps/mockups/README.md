@@ -45,8 +45,10 @@ of 8081. A worktree that moves `MKC_APP_PORT` therefore moves its mockup test
 port too. The disk tests also run the
 [catalogue focus policy](../../docs/protocol/cloud/mockup-verification.md#disk-and-http-smoke)
 on every document they open. `focus.spec.ts` checks the rule in both themes.
-The disk sweep opens every light view. A Node check compares the light and
-dark documents at each width to determine which dark views also need Chromium.
+The disk sweep opens every light view of the cloud part. A Node check compares
+the light and dark documents at each width to determine which dark views also
+need Chromium. [Mockup tooling](../../docs/protocol/cloud/mockup-tooling.md#output-and-check-ownership)
+defines the scope of each check.
 The disk tests serve Mokly's frame probe script
 from the output and fail on every other request outside the output. The served tests start
 Serve with the canonical `mokly.config.json` and `--base` naming a ref that

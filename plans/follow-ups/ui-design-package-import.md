@@ -6,28 +6,28 @@
   of finding 1 of its first review.
 - **Location:** the 27 repository-path imports of `@mokly/ui` in the 22
   files of the design library:
-  `examples/basic/specs/design/library/canvas/frame_compare.tsx:7-8`,
-  `examples/basic/specs/design/library/chrome/appearance-selector.view.tsx:3`,
-  `examples/basic/specs/design/library/chrome/catalogue-navigation-sections.ts:8`,
-  `examples/basic/specs/design/library/chrome/catalogue-navigation.view.tsx:8`,
-  `examples/basic/specs/design/library/chrome/top-bar.view.tsx:5`,
-  `examples/basic/specs/design/library/controls/change-status.view.tsx:4`,
-  `examples/basic/specs/design/library/controls/tag-chip.view.tsx:3`,
-  `examples/basic/specs/design/library/controls/tag-picker.view.tsx:5`,
-  `examples/basic/specs/design/library/inspector/metadata-row.tsx:6`,
-  `examples/basic/specs/design/library/inspector/metadata-row.view.tsx:1`,
-  `examples/basic/specs/design/library/inspector/prop-field.view.tsx:1`,
-  `examples/basic/specs/design/library/preview/empty-state.view.tsx:3`,
-  `examples/basic/design-library/canvas/canvas-frame.css:8-9`,
-  `examples/basic/design-library/chrome/appearance-selector.css:3-4`,
-  `examples/basic/design-library/chrome/catalogue-navigation.css:3-4`,
-  `examples/basic/design-library/chrome/top-bar.css:4`,
-  `examples/basic/design-library/controls/change-status.css:2`,
-  `examples/basic/design-library/controls/tag-chip.css:2`,
-  `examples/basic/design-library/controls/tag-picker.css:4`,
-  `examples/basic/design-library/inspector/metadata-row.css:4-5`,
-  `examples/basic/design-library/inspector/prop-field.css:3`, and
-  `examples/basic/design-library/preview/empty-state.css:3`. The
+  `docs/design/specs/library/canvas/frame_compare.tsx:7-8`,
+  `docs/design/specs/library/chrome/appearance-selector.view.tsx:3`,
+  `docs/design/specs/library/chrome/catalogue-navigation-sections.ts:8`,
+  `docs/design/specs/library/chrome/catalogue-navigation.view.tsx:8`,
+  `docs/design/specs/library/chrome/top-bar.view.tsx:5`,
+  `docs/design/specs/library/controls/change-status.view.tsx:4`,
+  `docs/design/specs/library/controls/tag-chip.view.tsx:3`,
+  `docs/design/specs/library/controls/tag-picker.view.tsx:5`,
+  `docs/design/specs/library/inspector/metadata-row.tsx:6`,
+  `docs/design/specs/library/inspector/metadata-row.view.tsx:1`,
+  `docs/design/specs/library/inspector/prop-field.view.tsx:1`,
+  `docs/design/specs/library/preview/empty-state.view.tsx:3`,
+  `docs/design/design-library/canvas/canvas-frame.css:8-9`,
+  `docs/design/design-library/chrome/appearance-selector.css:3-4`,
+  `docs/design/design-library/chrome/catalogue-navigation.css:3-4`,
+  `docs/design/design-library/chrome/top-bar.css:4`,
+  `docs/design/design-library/controls/change-status.css:2`,
+  `docs/design/design-library/controls/tag-chip.css:2`,
+  `docs/design/design-library/controls/tag-picker.css:4`,
+  `docs/design/design-library/inspector/metadata-row.css:4-5`,
+  `docs/design/design-library/inspector/prop-field.css:3`, and
+  `docs/design/design-library/preview/empty-state.css:3`. The
   decision in force is at `docs/protocol/mokly-design-components.md:75-78`.
 - **Reason:** On 2026-10-28 the user chose repository-path imports for now,
   and no choice approves the switch, which needs the core fix for built
@@ -39,8 +39,8 @@
   - **`@mokly/ui`:** the shared UI package under `packages/ui`. It holds the
     presentational components of the Browse shell and their CSS.
   - **Design library:** the shared mockup components under
-    `examples/basic/specs/design/library`, with their styles under
-    `examples/basic/design-library`.
+    `docs/design/specs/library`, with their styles under
+    `docs/design/design-library`.
   - **Built repository package:** a workspace package whose `exports` point
     to its `dist` build output, which Git ignores.
 - **Background:**
@@ -102,7 +102,7 @@
     its option C makes eleven Canvas library parts render package
     components, which adds a view import and a sheet import for each part.
     The answer here decides the form of those imports too.
-  - `plans/follow-ups/wrapping-parts-shared-component.md`: the same imports. Its option C adds repository-path imports of a new package sheet to `examples/basic/design-canvas-changes.css` and `examples/basic/design-library/inspector/metadata-row.css`, in the form that this item settles. Neither item waits for the other.
+  - `plans/follow-ups/wrapping-parts-shared-component.md`: the same imports. Its option C adds repository-path imports of a new package sheet to `docs/design/design-canvas-changes.css` and `docs/design/design-library/inspector/metadata-row.css`, in the form that this item settles. Neither item waits for the other.
 - **Recommendation:** D. It removes the deep paths without losing Changes,
   once its prerequisite lands.
 - **Action:** decide after merge, because D changes the repository-path import

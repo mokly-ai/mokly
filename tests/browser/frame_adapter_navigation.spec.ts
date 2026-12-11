@@ -15,7 +15,7 @@ interface RequestTestWindow extends FrameTestWindow {
 let fixture: Awaited<ReturnType<typeof crossOriginFixture>>;
 test.beforeAll(async () => {
   fixture = await crossOriginFixture({
-    body: '<MockLink to="action">Self</MockLink><MockLink to="action" target="_top">Top</MockLink><MockLink to="action" target="_parent">Parent</MockLink><MockLink to="action" target="_blank">Blank</MockLink><MockLink to="action" target="preview">Named</MockLink><a href="#local">Local</a><span id="local" />',
+    body: '<MockLink to="action">Self</MockLink><MockLink to="action" target="_top">Top</MockLink><MockLink to="action" target="_parent">Parent</MockLink><MockLink to="action" target="_blank">Blank</MockLink><MockLink to="action" target="preview">Named</MockLink><a href="#local">Local</a><span id="local" /><a href="https://external.example.test/docs">External</a>',
   });
 });
 test.afterAll(async () => {
@@ -119,6 +119,45 @@ test("cross-origin native activations report bounded targets and modifiers witho
       ),
     ),
   ).toEqual([]);
+});
+
+test("a cross-origin external link reaches the host, which may open it in a new tab", async ({
+  page,
+}) => {
+  const external = "https://external.example.test/docs";
+  await page.context().route(external, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<!doctype html><html><head><link rel="icon" href="data:,"><title>External</title></head><body>External</body></html>',
+    }),
+  );
+  await mountCrossFrame(page, fixture);
+  const child = page
+    .frames()
+    .find((frame) => frame.url().startsWith(fixture.frames.url))!;
+  const initial = child.url();
+  // The host opens the tab after the message arrives, as the viewer does.
+  await page.evaluate(() => {
+    (window as unknown as FrameTestWindow).mounted.subscribe((event) => {
+      if (event.type === "external-link")
+        window.open(event.url, "_blank", "noopener");
+    });
+  });
+  const opened = page.context().waitForEvent("page");
+  await page
+    .frameLocator("#frame")
+    .getByRole("link", { name: "External", exact: true })
+    .click();
+  const tab = await opened;
+  await expect(tab).toHaveURL(external);
+  expect(
+    await page.evaluate(() =>
+      (window as unknown as FrameTestWindow).frameEvents.filter(
+        (event) => event.type === "external-link",
+      ),
+    ),
+  ).toEqual([{ type: "external-link", url: external }]);
+  expect(child.url()).toBe(initial);
 });
 
 test("an unanswered request expires after five seconds and disposes pending work", async ({

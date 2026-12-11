@@ -22,7 +22,9 @@ export type SentenceDeclaration =
  * no control at all, and the GitHub installation landings say their outcome in
  * a heading and a line.
  * The GitHub accounts pane read by a member draws no control either, so it is
- * compared by the heading its accounts sit under.
+ * compared by the heading its accounts sit under. History for a publication
+ * older than its page draws only rows, so it is compared by the line of the
+ * row it pins.
  */
 export const sentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
@@ -103,6 +105,10 @@ export const sentences: Partial<
   // The route's project read names itself in the frame's heading, for screen
   // readers, and the stage it answers for draws only placeholders.
   "product/viewer/standalone/project-loading": ["Opening your project"],
+  // History for a publication older than its page draws only rows, and no
+  // control: the pinned row's line, which names the publication the stage
+  // shows, is the page's subject.
+  "product/viewer/history/older": ["Current publication"],
 };
 
 /**

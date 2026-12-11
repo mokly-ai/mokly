@@ -1,0 +1,31 @@
+# History's row for the shown build is unmarked
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from the branch `calummoore/branch-status-indicator-c8mj`, the check of review finding 10, outside its scope.
+- **Location:** `packages/app/src/viewer/panels/history.tsx:70-90`, `packages/app/src/viewer/panels/panel-rows.tsx:92-98`, `:134-143` and `:204-230`, `docs/mockups/src/screens/product/viewer/panel-rows.tsx:145`, `docs/protocol/cloud/viewer-build-navigation.md` (History And Switcher).
+- **Reason:** `buildRow` marks the shown build as it does on `origin/main`.
+
+- **Terms:**
+  - **History:** the viewer panel that lists the open reference's publications and builds.
+  - **Stage:** the viewer's main area, which shows a catalogue or a card.
+  - **Signal-soft fill:** the light green background of the row the reader is on.
+  - **Row end:** the column at a row's end that holds its mark, such as Current in the switcher (`RowEnd` in `panel-rows.tsx`).
+  - **Forced colours:** a browser mode that replaces page colours with a few system colours.
+- **Background:** History's row for the publication that the stage shows reads Current publication. The row for the build that the stage shows reads the build's state, such as Publishing now. Both take the signal-soft fill and no link. The drawings mark the current row by the same class only.
+- **Problem:** Only the fill marks the shown build's row. It has no Current words and no `aria-current`, and forced colours erase the fill.
+- **Screenshot:** None, because no drawing shows History over a build address.
+- **Impact if no action:** A screen reader or a forced-colours reader cannot tell which build row is the open one.
+- **Root question:** How does History mark the build that the stage shows without its fill?
+- **Options:**
+  - **A.** Give the build's current row the mark Current at its row end, as the switcher and the projects panel do. Text reaches screen readers and forced colours. Update the History drawing. Cost: the build row's end, empty today, shows a word. Effort: Small.
+  - **B.** Give every current row of `PanelList` `aria-current="true"`. Cost: it reaches screen readers only, draws nothing in forced colours, also marks Share's chosen rows, and misses the switcher's loaded rows, which `OptionRow` in `ref-group.tsx` draws. Effort: Small.
+  - **C.** Read Current build on that row's line, as the publication's row reads Current publication. Cost: new product copy, and the History rules in `viewer-build-navigation.md` change. Effort: Small.
+- **Left out:** A forced-colours border alone: a screen reader still hears nothing.
+- **Wider fix:** A. The row-end mark is the rule that the switcher and the projects panel already follow.
+- **Previous examples:** Commit `d5f95f9ff` fixed the same class in the pill: its ready state relied on its dot's colour, also under forced colours.
+- **Related:**
+  - `plans/follow-ups/current-row-fill-has-no-test.md`: the same current-row fill and row rule.
+  - `plans/follow-ups/pull-request-row-never-current.md`: the same class, a current row with no Current mark.
+- **Recommendation:** A. One word reaches screen readers and forced colours with a rule that the panels already use.
+- **Action:** fix after merge, apply A, because `buildRow` marks the row as on `origin/main`.

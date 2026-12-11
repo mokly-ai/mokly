@@ -2,7 +2,6 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use tempfile::TempDir;
 
@@ -15,45 +14,20 @@ mod native;
 mod scopes;
 mod shared;
 
-/// Copy the example sources, with the `@mokly/ui` and `@mokly/model` sources
-/// that the design mockups import by repository path and the pages outside
-/// `examples` that the catalogue documents link, into a registered Git base.
+/// Register an isolated base with all attribution inputs and their linked notes.
 pub fn fixture() -> TempDir {
     let directory = TempDir::new().unwrap();
     let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let files = Command::new("git")
-        .args([
-            "ls-files",
-            "-z",
-            "--",
-            "examples",
-            "packages/ui/src",
-            "packages/model/src",
-            "docs/protocol",
-            "plans/follow-ups/design-copies-of-package-parts.md",
-            "plans/follow-ups/ui-state-mockup-coverage.md",
-        ])
-        .current_dir(&workspace)
-        .output()
-        .unwrap();
-    assert!(files.status.success());
-    for name in files
-        .stdout
-        .split(|byte| *byte == 0)
-        .filter(|name| !name.is_empty())
-    {
-        let name = std::str::from_utf8(name).unwrap();
-        let target = directory.path().join(name);
-        fs::create_dir_all(target.parent().unwrap()).unwrap();
-        fs::copy(workspace.join(name), target).unwrap();
-    }
+    copy_tree(
+        &workspace.join("tests/fixtures/attribution"),
+        directory.path(),
+    );
     write(
         directory.path(),
         "package.json",
         r#"{"name":"design-attribution-fixture","private":true,"type":"module"}"#,
     );
     write(directory.path(), ".gitignore", "node_modules/\n.context/\n");
-    write(directory.path(), matrix::SCREEN_FILE, matrix::SCREEN);
     callers::seed(directory.path());
     delivery::seed(directory.path());
     #[cfg(unix)]
@@ -69,9 +43,22 @@ pub fn fixture() -> TempDir {
     )
     .unwrap();
     git(directory.path(), &["init", "--initial-branch=fixture-base"]);
-    commit(directory.path(), "registered design base");
+    commit(directory.path(), "registered fixture base");
     git(directory.path(), &["switch", "-c", "fixture-head"]);
     directory
+}
+
+fn copy_tree(source: &Path, target: &Path) {
+    fs::create_dir_all(target).unwrap();
+    for entry in fs::read_dir(source).unwrap() {
+        let entry = entry.unwrap();
+        let path = target.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_tree(&entry.path(), &path);
+        } else {
+            fs::copy(entry.path(), path).unwrap();
+        }
+    }
 }
 
 fn commit(root: &Path, label: &str) {
@@ -94,7 +81,7 @@ fn commit(root: &Path, label: &str) {
 pub fn run(root: &Path) {
     {
         let session = native::Session::new(root);
-        commit(root, "unchanged registered design head");
+        commit(root, "unchanged registered fixture head");
         let baseline = session.compare(root);
         assert!(baseline.snapshot.changed_entries.is_empty());
         assert!(baseline.review.affected.is_empty());
@@ -122,7 +109,7 @@ fn edit(
         write(root, path, text);
     }
     commit(root, label);
-    println!("Design attribution scenario: {label}");
+    println!("Attribution scenario: {label}");
     let result = session.compare(root);
     scopes::check(&result);
     check(&result);

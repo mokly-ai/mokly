@@ -7,6 +7,12 @@ export const viewerPanelOwners = {
     region: "panel",
     files: ["viewer/panels/switcher.tsx"],
   },
+  // The open publication is older than History's page, so the panel pins its
+  // row first; the rows and the pinned row are History's own.
+  "product/viewer/history/older": {
+    region: "panel",
+    files: ["viewer/panels/history.tsx"],
+  },
   // What the bar calls the reader is the slot bar's, which no screen owns; the
   // stage this page answers for holds the catalogue, so its region is blank.
   // The bar is this page's whole subject: what the cloud calls a reader who

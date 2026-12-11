@@ -39,13 +39,13 @@
     stay: `packages/ui/src/appearance-selector/appearance-selector.css:85`,
     `packages/ui/src/catalogue-tree/catalogue-tree.css:205-210`, and
     `packages/ui/src/entry-bar/entry-bar.css:62`.
-  - `examples/basic/design-library/canvas/canvas-frame.css:94`,
+  - `docs/design/design-library/canvas/canvas-frame.css:94`,
     `.cv-frame-step-word`, a mockup copy in every state, drawn at
-    `examples/basic/specs/design/library/canvas/canvas-frame.view.tsx:136`.
-  - `examples/basic/design-canvas-inspect.css:172`, `.cv-variant-changed-text`,
+    `docs/design/specs/library/canvas/canvas-frame.view.tsx:136`.
+  - `docs/design/design-canvas-inspect.css:172`, `.cv-variant-changed-text`,
     a mockup copy in every state, drawn at
-    `examples/basic/specs/design/canvas/parts/inspect_variants.tsx:31`.
-  - `examples/basic/design-library/chrome/appearance-selector.css:17`, a
+    `docs/design/specs/canvas/parts/inspect_variants.tsx:31`.
+  - `docs/design/design-library/chrome/appearance-selector.css:17`, a
     mockup copy under the compact flag.
   - The tests that name these classes in their expected markup:
     - The four package tests `packages/ui/tests/external-link.test.tsx:21`,
@@ -88,13 +88,13 @@
     `external-link.css` hides it with the clipping rule.
   - A view that does not load that stylesheet shows the label as visible text
     beside the icon. A design view loads it only through the registered use of
-    `controls/external-link`, under the `$componentStylesheets` rule of
-    `examples/basic/mokly.config.json`.
+    `controls/external-link`, under the `$componentStylesheets` rule of the
+    design part in `mokly.config.json`.
   - The viewer loads `reset.css` before every component stylesheet, at
     `packages/ui/src/styles.css:3`. Only `theme.css` comes before it.
   - Every design view loads `reset.css` too. Both design rules of
-    `examples/basic/mokly.config.json` start with `design.css`, which imports
-    `reset.css` at `examples/basic/design.css:17`.
+    `mokly.config.json` start with `design.css`, which imports
+    `reset.css` at `docs/design/design.css:17`.
   - Ten rules under `packages/ui/src` hide text from sight. Nine use the
     clipping rule. The route status uses the older form
     `clip: rect(0, 0, 0, 0)`, with `padding: 0`, `margin: -1px`, and
@@ -116,7 +116,7 @@
     - the kind tag of the entry bar, only with a frame picker and a status.
   - The example design styles have three more copies. `.cv-frame-step-word`
     of the design library and `.cv-variant-changed-text` of
-    `examples/basic/design-canvas-inspect.css` hide in every state. The value
+    `docs/design/design-canvas-inspect.css` hide in every state. The value
     of the Appearance control of the design library hides under the compact
     flag.
   - `packages/ui/README.md:641` says that the reset class is last in the class
@@ -157,11 +157,11 @@
     - Keep the three copies that hide their element in some states only,
       because a class applies in every state.
     - Use the class for `.cv-frame-step-word` of the design library and for
-      `.cv-variant-changed-text` of `examples/basic/design-canvas-inspect.css`
+      `.cv-variant-changed-text` of `docs/design/design-canvas-inspect.css`
       too. Both sheets are configured design styles, so run the mockup check
       of `AGENTS.md`: `npm run build`, then
-      `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-      Then smoke-test the changed pages through `npm run dev`.
+      `npm run mockups:check`.
+      Then smoke-test the changed pages through `npm run mockups:serve`.
     - Update the expected markup of the four package tests, and of the
       package test and the test helper of the count label. Update the
       paragraph of the reset class and the file entry of
@@ -211,17 +211,13 @@
   rule. Its one gain, the class order, is already a rule at
   `packages/ui/README.md:641`.
 - **Previous examples:**
-  - `plans/follow-ups/design-views-draw-unregistered-links.md` records the
-    same visible label in a design view that misses the link stylesheet.
+  - `design-views-draw-unregistered-links.md` recorded the same visible
+    label in a design view that missed the link stylesheet. Its proposed
+    checks closed when the design tests were removed.
   - The route status keeps an older form of the same rule.
   - Since 2026-11-29, two more package copies and one more mockup copy came
     in, as **Background** says.
 - **Related:**
-  - `plans/follow-ups/design-views-draw-unregistered-links.md`: a shared
-    wider fix, in part. After C, a design view that draws the link without
-    its registered use still hides the label, because every design view
-    loads `reset.css`. The missing usage record and stylesheet link of that
-    item stay.
   - `plans/follow-ups/reset-class-coverage-check.md`: the same
     `packages/ui/src/reset/reset.css` and the same README paragraph. Its
     option B checks that each element carries `mbk-reset`. C keeps
@@ -237,7 +233,7 @@
     class of the hidden word `Changed` in the same row. Each item edits
     another rule, so they do not conflict.
   - [docs-deny-package-canvas-parts.md](docs-deny-package-canvas-parts.md):
-    the mockup copy at `examples/basic/design-library/canvas/canvas-frame.css:94`
+    the mockup copy at `docs/design/design-library/canvas/canvas-frame.css:94`
     exists because the canvas frame part keeps its own markup. Option C
     there makes the part render `CanvasFrame` and removes that copy.
   - `plans/follow-ups/unmarked-lists-lose-list-role.md`: the same Variants
@@ -273,7 +269,7 @@
   - [design-copies-of-package-parts.md](./design-copies-of-package-parts.md):
     the same mockup copy. Its option B renders the package `InspectVariants`
     in the design mockups and deletes the copied `.cv-variant-changed-text`
-    of `examples/basic/design-canvas-inspect.css:172`, which C here moves to
+    of `docs/design/design-canvas-inspect.css:172`, which C here moves to
     the shared class. When B lands first, C has one mockup copy less to
     change. Neither item waits for the other.
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):

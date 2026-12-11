@@ -8,11 +8,11 @@
   `calummoore/canvas-redesign-m12-right-panel-and-fo8u`, after the Canvas
   designs replaced the design files that it named and drew the shipped
   `UsageList`.
-- **Location:** `examples/basic/specs/design/canvas/components/affected.tsx`,
+- **Location:** `docs/design/specs/canvas/components/affected.tsx`,
   the affected-screen artboard;
-  `examples/basic/specs/design/canvas/components/parts/inspect_default.tsx:31-50`,
+  `docs/design/specs/canvas/components/parts/inspect_default.tsx:31-50`,
   the Action's Affected list; `COMPONENT_STYLE_COPY` in
-  `examples/basic/specs/design/parts/stylesheet_evidence.tsx`, the component
+  `docs/design/specs/parts/stylesheet_evidence.tsx`, the component
   copy that no artboard draws; and
   `docs/protocol/mokly-component-design.md:80-87` and `:135-140`.
 - **Reason:** Option B sides with the product in a mockup and product
@@ -24,7 +24,7 @@
   - **Affected-only component:** a component that Changes does not list,
     but that uses a changed component, so its preview can differ.
   - **Artboard:** one design mockup state in the design catalogue under
-    `examples/basic/specs/design`.
+    `docs/design/specs`.
   - **Affected list:** the section of a changed component's Usage that lists
     the consumers that its change affects.
 - **Background:**
@@ -41,7 +41,7 @@
     changed" and that last sentence, but no design screen uses those two
     fields. The product writes the same words in
     `packages/viewer/src/shell/entry_wording.ts:91` and `:101`.
-  - The Moved artboard, `examples/basic/specs/design/canvas/outcomes/moved.tsx`,
+  - The Moved artboard, `docs/design/specs/canvas/outcomes/moved.tsx`,
     shows changed content, so it does not cover an Unmodified affected view.
   - The designs draw the shipped `UsageList` of `@mokly/ui`. The Action's
     Affected list holds only Welcome and Details, because the contract lists

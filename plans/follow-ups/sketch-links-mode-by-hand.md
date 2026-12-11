@@ -6,20 +6,20 @@
   `calummoore/element-inspection-mockups-m16-a9kk`: the wider fix of
   finding 16 of its second review, which repeats finding 1 of its first
   review.
-- **Location:** `examples/basic/specs/design/parts/sketch_links.tsx`
+- **Location:** `docs/design/specs/parts/sketch_links.tsx`
   (`DepictedTabScope`, `useSketchTargets`, and `SketchLink`);
-  `examples/basic/specs/design/canvas/parts/nav_rows.ts` (`SCREEN_TARGETS`);
-  the page sketches in `examples/basic/specs/design/parts/mini_screens.tsx`,
+  `docs/design/specs/canvas/parts/nav_rows.ts` (`SCREEN_TARGETS`);
+  the page sketches in `docs/design/specs/parts/mini_screens.tsx`,
   `mini_views.tsx`, and `mini_toolbar.tsx:54-55`, and the handbook of
-  `examples/basic/specs/design/canvas/evidence/parts/sketches.tsx:68-75`,
+  `docs/design/specs/canvas/evidence/parts/sketches.tsx:68-75`,
   which renders `ExampleDocument` of `examples/basic/specs/document.tsx:10-48`;
   the tab that `CanvasShell` gives `DepictedTabScope`, in
-  `examples/basic/specs/design/canvas/parts/shell.tsx:175`; and the callers
+  `docs/design/specs/canvas/parts/shell.tsx:175`; and the callers
   that pass `inert`, such as
-  `examples/basic/specs/design/canvas/loading/parts/welcome.tsx`,
+  `docs/design/specs/canvas/loading/parts/welcome.tsx`,
   `canvas/evidence/unchanged.tsx`, `canvas/parts/changes_sketches.tsx`,
   `canvas/components/parts/sketches.tsx`, and
-  `examples/basic/specs/design/library/canvas/canvas-frame.tsx`.
+  `docs/design/specs/library/canvas/canvas-frame.tsx`.
 - **Reason:** The fix moves about a dozen call sites, some outside the files
   that the branch changed, which is more than its review fix needed.
 
@@ -27,7 +27,7 @@
 - **Category:** Mockup.
 - **Terms:**
   - **Canvas artboard:** one static design page under
-    `examples/basic/specs/design/canvas`, published as `design/canvas/**`,
+    `docs/design/specs/canvas`, published as `design/canvas/**`,
     that draws the Mokly viewer in one state.
   - **Page sketch:** a small drawing of a page of the example inside a frame
     of an artboard, such as `MiniWelcome`, `MiniDetails`, the Toolbar, or the

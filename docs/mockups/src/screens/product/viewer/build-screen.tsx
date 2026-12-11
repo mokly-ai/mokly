@@ -4,7 +4,6 @@ import type { Viewport } from "@mokly/mokly";
 
 import type { FixtureBuild } from "../../../fixtures/build-types";
 import { builds } from "../../../fixtures/builds";
-import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import type { BuildReader } from "./build-card";
@@ -15,7 +14,6 @@ import {
   BuildUnavailable,
   BuildUnreadable,
 } from "./build-stage";
-import { readyDetail } from "./pill";
 import { PullRequestPage } from "./pull-request-page";
 import type { SlotMeta } from "./slots";
 import { StandalonePage } from "./standalone-page";
@@ -30,7 +28,7 @@ function buildMeta(build: FixtureBuild): SlotMeta {
     case "running":
       return { state: "publishing", detail: "Publishing now" };
     case "published":
-      return { state: "ready", detail: readyDetail(publication.published) };
+      return { state: "ready", detail: "Ready" };
     case "failed":
     case "timed-out":
       return { state: "failed", detail: "Unable to publish" };

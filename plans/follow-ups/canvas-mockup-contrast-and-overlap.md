@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-21, from `calummoore/canvas-redesign-m15-mockup-fixes-phap`.
-- **Location:** `examples/basic/design-library/panels/floating-panel.css:45`, `examples/basic/design-canvas-inspect.css:145`, `docs/mockups/src/screens/design/site/home/viewer-compare.tsx`
+- **Location:** `docs/design/design-library/panels/floating-panel.css:45`, `docs/design/design-canvas-inspect.css:145`, `docs/mockups/src/screens/design/site/home/viewer-compare.tsx`
 - **Reason:** The Canvas mockup fix milestone found them, but its scope named other fixes.
 
 - **Terms:**
@@ -20,7 +20,7 @@
   2026-12-09, also moved the thumbs of the tree's rows and of Inspect's
   details to the control edge colour, in the package
   (`packages/ui/src/layers-tree/layers-tree.css:60` and `:277`) and in the
-  mockups' details (`examples/basic/design-canvas-sections.css:62`, now
+  mockups' details (`docs/design/design-canvas-sections.css:62`, now
   `--cv-border-strong`).
 - **Problem:**
   - The scrollbar thumb of the panel's body (`floating-panel.css:45`) and the

@@ -107,7 +107,7 @@ for (const { panel: width, viewport } of WIDTHS) {
 
     const [long, hyphen, wide] = await measureSourceLines(panel);
     expect([long?.text, hyphen?.text, wide?.text]).toEqual([
-      "examples/basic/specs/design/library/navigation/catalogue.mokly.tsx",
+      "examples/demo/specs/sample/library/navigation/catalogue.mokly.tsx",
       "Action at src/components/toolbar/toolbar-action.tsx:27",
       "src/screens/welcomescreenwithafilenamewiderthanthepanel.mokly.tsx:112",
     ]);
@@ -121,9 +121,9 @@ for (const { panel: width, viewport } of WIDTHS) {
       expect(line?.lineCount, line?.text).toBeGreaterThan(1);
     expect(long?.parts, "each part of a long path on one line").toMatchObject([
       { text: "examples/", lineCount: 1 },
-      { text: "basic/", lineCount: 1 },
+      { text: "demo/", lineCount: 1 },
       { text: "specs/", lineCount: 1 },
-      { text: "design/", lineCount: 1 },
+      { text: "sample/", lineCount: 1 },
       { text: "library/", lineCount: 1 },
       { text: "navigation/", lineCount: 1 },
       { text: "catalogue.mokly.tsx", lineCount: 1 },

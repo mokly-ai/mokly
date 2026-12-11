@@ -82,7 +82,7 @@ fallback again.
 | ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `project`     | Workspace and project                                      | The workspaces the user can access, their projects, Create project, Create workspace, and Workspace settings for administrators |
 | `publication` | The publication pill: the branch or pull request and state | Branches with the default first, then pull requests, each row showing its publication state, time and short SHA                 |
-| `history`     | History                                                    | This branch's publications and, for members, its builds, newest first, each an immutable link                                   |
+| `history`     | History                                                    | This branch's publications and, for members, its builds, each an immutable link, in History's order                             |
 | `share`       | Share                                                      | The canonical publication link with the API-supported screen/view projection and Copy link                                      |
 | `account`     | The reader's avatar                                        | The account menu: who is signed in, Theme, Settings, Operator for an operator, Docs, Changelog and Sign out                     |
 
@@ -171,16 +171,15 @@ every resolved alias name a publication and no reference, so only the
 publication can say which review produced it. An alias with nothing published
 has no publication to read, and keeps the name its own reference list supplied.
 An observation with no retained author login draws no author. The publication's
-head SHA and publication time stay secondary to the branch or pull request that
-produced them. Switching a branch or pull request resolves its newest ready
-publication. A branch's publication state — ready, publishing, failed or none —
-shows in the switcher rows and in history; there is no list page. History lists
-newest first with Ready and Failed labels and immutable links, and a failed row
-offers its details rather than loading an absent catalogue. For readers with
-member access, switcher rows and history also carry
-[cloud builds](./viewer-build-navigation.md#history-and-switcher) as Publishing or
-Failed, and history reads `listHistory`, which joins the reference's builds to
-its publications.
+head SHA stays secondary to the branch or pull request that produced it.
+Switching a branch or pull request resolves
+its newest ready publication. A branch's publication state — ready, publishing,
+failed or none — shows in the switcher rows and in history; there is no list
+page. History's rows are immutable links, and a failed row offers its details
+rather than loading an absent catalogue; their order and words, and the
+[cloud builds](./viewer-build-navigation.md#history-and-switcher) that switcher
+rows and history carry for readers with member access, are in History And
+Switcher.
 
 The package's catalogue is not cloud navigation. Its stage takes the full
 remaining width below the bar. Back or Close dismisses an overlay without

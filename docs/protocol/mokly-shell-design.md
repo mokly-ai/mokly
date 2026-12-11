@@ -5,16 +5,17 @@
 This document records the design of the package-owned Browse shell and its
 in-place comparisons. The shell draws the Canvas design language: a dot-grid
 canvas, labelled frames, panels that float over the canvas, Geist type and one
-signal green. The visual source of truth is the design catalogue in the basic
-example, whose entry paths start with `design/`. This contract fixes the
+signal green. The visual source of truth is the
+[design mockups](./repository-layout.md#mockup-catalogues), whose entry paths
+start with `design/canvas` and `design/library`. This contract fixes the
 palette, the type, the dimensions and the responsive behaviour that the
 implementation and the tests must keep. Runtime behaviour stays in
 [mokly-runtime.md](./mokly-runtime.md).
 
 ## Design Mockups
 
-The design screens are authored in `examples/basic/specs/design/`. Decision:
-one Canvas family of Browse designs (decision 11, option D), not a second
+The design screens are the `design/canvas` entries of the design mockups.
+Decision: one Canvas family of Browse designs (decision 11, option D), not a second
 family that draws the one-frame stage with the inspector below it, because the
 canvas stage and the right panel replace that layout.
 

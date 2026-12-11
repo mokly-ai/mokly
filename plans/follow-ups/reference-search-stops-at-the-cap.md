@@ -12,7 +12,7 @@
   - **Switcher:** The viewer panel that lists a project's branches and pull requests below a search field.
   - **`referencePageLimit`:** The cap on how many reference pages the switcher reads before it stops.
 - **Background:** The list operations `listBranches` and `listPullRequests` take no search term. The switcher reads both lists up to `referencePageLimit`, filters the loaded rows with `matching`, and shows the capped notice "More branches and pull requests". So a search cannot reach a reference past the cap, and no control opens a reference by name. A review of the switcher work found this. Its second round split the client half into its own milestone.
-- **Problem:** In a repository with more references than the cap, a reader cannot find a branch or pull request past it.
+- **Problem:** In a repository with more references than the cap, a reader cannot find a branch or pull request past it. `docs/protocol/cloud/viewer-address-state.md` says that "a capped list says how many rows it read and offers both ways on", but the capped notice offers no action, so the protocol and the code disagree until this item lands.
 - **Impact if no action:** Large repositories hide some references from the switcher, and the capped notice offers no way to them.
 - **Root question:** How does the switcher find any reference of the project, past the loaded rows?
 - **Options:**

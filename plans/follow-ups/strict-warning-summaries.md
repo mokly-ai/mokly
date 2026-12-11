@@ -18,7 +18,7 @@
     `docs/protocol/mokly-export.md:37-40`,
     `docs/protocol/mokly-package.md:91-92`, and
     `docs/protocol/cloud/mockup-links-and-flows.md:18-19`.
-  - The design library: `examples/basic/specs/design/library/README.md:236-237`.
+  - The design check steps in `docs/design/README.md:67-69`.
 - **Reason:** The Rust rebuild merged with these summaries stale, and the fix
   reaches guides, protocol pages, and the CLI help, so it needs a separate docs
   branch.
@@ -53,7 +53,8 @@
       `docs/protocol/mokly-export.md`, at lines 37-40.
     - `docs/protocol/mokly-package.md:91-92`, and
       `docs/protocol/mokly-terminal-help.md:86` and `:122`.
-    - `examples/basic/specs/design/library/README.md:236-237`.
+    - The design library's Verification section. The check steps now live in
+      `docs/design/README.md:67-69`.
     - `docs/protocol/cloud/mockup-links-and-flows.md:18-19`: "Every build,
       validation and publish that this repository runs uses `--strict`, so
       both errors and warnings must be fixed in source." A
@@ -91,7 +92,7 @@
       guide names the code `base-dependencies`. So in a guide, A names the
       exception in words, as `docs/guides/cli/build.md:71-73` already does:
       "A base dependencies warning is the exception".
-    - On a protocol page, in the README, and in the design library README,
+    - On a protocol page, in the README, and in the design README,
       A links to Strict Mode, as `docs/protocol/README.md:19` does.
     - In the CLI help of `grammar.rs` and its copy in
       `docs/protocol/mokly-terminal-help.md`, A names the exception in words,

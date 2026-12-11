@@ -1,4 +1,5 @@
 import { StatusDot } from "@firna/ui/status-dot";
+import { statusTones } from "@mokly-cloud/tokens/shared-ui-theme";
 
 import { componentInput, componentMetadata } from "./metadata";
 
@@ -28,7 +29,7 @@ export const statusDotInput = componentInput({
   },
   render: ({ tone, label }) => (
     <StatusDot
-      tone={tone === "success" ? "primary" : tone}
+      tone={statusTones[tone]}
       label={label}
       size="sm"
       testID="firna-status-dot"

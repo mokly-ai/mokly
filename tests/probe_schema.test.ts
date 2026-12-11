@@ -107,11 +107,12 @@ test("probe rejects malformed envelopes before parsing and counts UTF-8 bytes", 
   assert.equal(boundedJson(`"${"é".repeat(131071)}"`), "é".repeat(131071));
 });
 
-test("probe subscribe accepts twelve unique names and rejects unknown and duplicate names", () => {
+test("probe subscribe accepts thirteen unique names and rejects unknown and duplicate names", () => {
   const events = [
     "hover",
     "click",
     "navigation",
+    "external-link",
     "pick-end",
     "geometry",
     "canvas-wheel",

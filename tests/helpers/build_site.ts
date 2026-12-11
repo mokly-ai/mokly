@@ -14,6 +14,7 @@ export async function buildStaticCatalogue(
   cwd: string,
   output: string,
   signal?: AbortSignal,
+  configuration?: string,
 ): Promise<void> {
   await timeFixturePhase(
     "browser-catalogue",
@@ -25,6 +26,7 @@ export async function buildStaticCatalogue(
         [
           path.join(repositoryRoot, "packages/mokly/bin/mokly.mjs"),
           "build",
+          ...(configuration ? ["--config", configuration] : []),
           "--no-changes",
           "--out",
           output,

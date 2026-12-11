@@ -11,17 +11,27 @@ together.
 Canonical definitions live under `docs/mockups/src/entries`; shared TSX
 components live under `docs/mockups/src/components`.
 The root npm workspace supplies one shared React runtime. The configuration is the data-only
-`mokly.config.json` at the repository root, with the values in this table.
+`mokly.config.json` at the repository root, the catalogue of every product
+design. It has the [parts shape](../mokly-configuration-parts.md#shapes) with
+two parts: the cloud part, whose base folder is `docs/mockups`, and the design
+part, whose base folder is `docs/design` and which holds the Mokly design
+mockups. The [repository layout](../repository-layout.md#mockup-catalogues)
+gives the role of each part. The catalogue-wide fields and the cloud part have
+the values in these tables.
 
-| Field                           | Value                                                                        |
-| ------------------------------- | ---------------------------------------------------------------------------- |
-| `repoRoot`                      | `.`                                                                          |
-| `roots`                         | `[{ "dir": "docs/mockups/src/entries", "files": ["**/*.mockup.{ts,tsx}"] }]` |
-| `renderer`                      | `docs/mockups/src/render.tsx`                                                |
-| `colorSchemes`                  | `["light", "dark"]`                                                          |
-| `moduleResolution.packageRoots` | `["."]`                                                                      |
-| `stylesheets`                   | The four entry-route rules below                                             |
-| `review.base`                   | `origin/main`                                                                |
+| Catalogue-wide field            | Value               |
+| ------------------------------- | ------------------- |
+| `repoRoot`                      | `.`                 |
+| `colorSchemes`                  | `["light", "dark"]` |
+| `moduleResolution.packageRoots` | `["."]`             |
+| `review.base`                   | `origin/main`       |
+
+| Cloud part field | Value                                                           |
+| ---------------- | --------------------------------------------------------------- |
+| `dir`            | `docs/mockups`                                                  |
+| `roots`          | `[{ "dir": "src/entries", "files": ["**/*.mockup.{ts,tsx}"] }]` |
+| `renderer`       | `src/render.tsx`                                                |
+| `stylesheets`    | The four entry-route rules below                                |
 
 The configuration names no output directory, rebuild recipe or shared-impact
 list, because Mokly has none of these fields.
@@ -39,13 +49,18 @@ uses inline styles per [Email](./email.md).
 First match wins; an unmatched path receives Design styles. These rules
 apply across viewports and schemes.
 Configured links precede the renderer's bundled CSS, then the entry's bundled
-CSS. Every path in the configuration, stylesheet files included, is relative
-to the configuration file.
+CSS. Every path of the cloud part, stylesheet files included, is relative to
+its base folder, `docs/mockups`. The rules apply only to the entries of the
+cloud part.
+
+The design part has its own root, renderer, and stylesheet rules, and its rules
+apply only to its own entries. Its root takes the path prefix `design`, so its
+entries keep paths such as `design/canvas/overview`.
 
 Build and check pass `--strict`. Runtime and type mappings use documented
 public entrypoints from the single installation.
-The `cloud-mockups` suite runs build, then test. The `cloud-typecheck` suite
-type-checks the mockups.
+The `cloud-mockups` suite runs build, then test. The build renders the entries
+of both parts. The `cloud-typecheck` suite type-checks the cloud mockups.
 In CI the suite runs as parallel
 [mockup shards](./repository-verification.md#mockup-and-site-shards); each
 shard builds the catalogue first, and the shards do not wait for one another.
@@ -135,11 +150,12 @@ npm run mockups:test
 npm run mockups:typecheck
 ```
 
-The build output supplies the policy and browser tests.
+The policy and browser content checks read entries of the cloud part. The
+Serve inventory check compares the cloud entries of Serve and the build.
 The [determinism guard](./mockup-verification.md#build-determinism) of the
-`cloud-mockups` suite
-compares two independent builds byte for byte, including the catalogue index,
-the entry details, the CSS and the binary assets.
+`cloud-mockups` suite compares the complete output of two independent root
+builds byte for byte. It covers both parts' entry details, documents, CSS and
+binary assets, and the shared catalogue index.
 The guard must fail and list every differing path; browser policy alone cannot
 replace it.
 The tracking guard in [Mockup verification](./mockup-verification.md#derived-output-regressions)

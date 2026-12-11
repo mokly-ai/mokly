@@ -17,7 +17,7 @@
   - The store keeps them in the nullable columns `changes_added`, `changes_changed` and `changes_removed` of `crates/mkc-store-pg/src/publication_row.rs`. The merged migration `crates/mkc-db/migrations/202609162000_publications/up.sql` created them.
   - The publication response's `changes`, `Changes` in `crates/mkc-api/src/viewer/views.rs`, holds `state`, `added`, `changed` and `removed`. The OpenAPI document `docs/api/openapi.json` and the app's generated `packages/app/src/api/generated/schema.ts` follow it.
   - No public `@mokly/*` export counts moved entries.
-  - `docs/protocol/cloud/viewer-chrome-check.md` and the "Check card" composition of `docs/protocol/cloud/folio-viewer.md` say that the card shows the count lines of the check's summary.
+  - `docs/protocol/cloud/viewer-chrome-check.md` and the "Composition" section of `docs/protocol/cloud/viewer-chrome-check.md` say that the card shows the count lines of the check's summary.
 - **Problem:** The card draws the totals line and never the moved line. A pull request that moves entries shows fewer facts in the app than its check shows on GitHub.
 - **Impact if no action:** A reader in the app does not see how many entries moved. Each publication that admission stores before the fix has no stored moved count.
 - **Root question:** How does the check card learn the moved count of the check's summary?
@@ -25,7 +25,7 @@
   - **A.** Persist the moved count at admission beside the other counts, in a new nullable `changes_moved` column of a new migration, whose `down.sql` reverses its `up.sql`. Add `moved` to `Changes` of the publication response, null where the other counts are null. Regenerate the OpenAPI document with `cargo xtask openapi` and the app's types with `npm run api:generate --workspace @mokly-cloud/app`. Update the stored counts sentence of `docs/protocol/cloud/viewer-read-model.md`. Draw `{m} moved.` under the totals line when `m > 0`. A publication stored before the column keeps a null moved count and shows no moved line, which is acceptable because the project is not in production. Effort: Medium.
   - **B.** Read the moved count from the stored catalogue index each time the API serves a publication. No migration is needed, but each publication read then also reads the index blob, which slows the viewer's first read. Effort: Medium.
   - **C.** Count the moved entries in the app from the catalogue index that the viewer already reads. The app then copies the counting rule of the section "Changes count" of `docs/protocol/cloud/publication-review.md`, which no public `@mokly/*` export gives, so the card and the check can disagree. Effort: Small.
-  - **D.** Change the requirement: the card shows the totals line only. Update `docs/protocol/cloud/viewer-chrome-check.md` and the composition in `docs/protocol/cloud/folio-viewer.md`. The app then shows fewer facts than the check, by design. Effort: Small.
+  - **D.** Change the requirement: the card shows the totals line only. Update `docs/protocol/cloud/viewer-chrome-check.md`, which holds the requirement and the composition. The app then shows fewer facts than the check, by design. Effort: Small.
 - **Left out:** Change nothing and keep the requirement, because the card then breaks the requirement in force.
 - **Wider fix:** None, because this is one missing field, not a class of defects.
 - **Previous examples:** None found.

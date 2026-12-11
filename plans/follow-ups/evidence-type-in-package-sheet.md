@@ -12,7 +12,7 @@
     the evidence in the Changes tab. They set the heading, the sentences, the
     outcome lines, the code chip of a moved entry's previous path, and the
     links. The rule at lines 44-50 frames the evidence as a section.
-  - `examples/basic/design-canvas-changes.css:90-125`, the Canvas copies of
+  - `docs/design/design-canvas-changes.css:90-125`, the Canvas copies of
     the same type rules. The rule at line 84 frames the evidence.
   - `packages/ui/src/comparison-evidence/comparison-evidence.css`, the package
     sheet of the evidence, which holds its spacing and its cards.
@@ -21,21 +21,21 @@
   - `packages/ui/src/inspect-panel/inspect-panel.css:5`, `.mbk-inspect`, and
     `packages/ui/src/shell-layout/shell-layout.css:10`, the colour and the
     13px size that the Browse evidence inherits.
-  - `examples/basic/specs/design/canvas/evidence/parts/inspect.tsx:26`,
+  - `docs/design/specs/canvas/evidence/parts/inspect.tsx:26`,
     `InspectEvidence`, the Browse evidence of the Canvas mockups, and
-    `.cv-sec` at `examples/basic/design-canvas-inspect.css:8`, its 14px inset.
+    `.cv-sec` at `docs/design/design-canvas-inspect.css:8`, its 14px inset.
   - The three mockups that draw the Browse evidence:
     - `design/canvas/evidence/unchanged`, through `ExcludedOnlyBrowse` at
-      `examples/basic/specs/design/canvas/evidence/unchanged.tsx:38`.
+      `docs/design/specs/canvas/evidence/unchanged.tsx:38`.
     - `design/canvas/evidence/unchanged/action`, through
       `ActionExcludedBrowse` at
-      `examples/basic/specs/design/canvas/evidence/unchanged.tsx:69`.
+      `docs/design/specs/canvas/evidence/unchanged.tsx:69`.
     - `design/canvas/evidence/ignored`, through `IgnoredBrowse` at
-      `examples/basic/specs/design/canvas/evidence/ignored.tsx:30`.
+      `docs/design/specs/canvas/evidence/ignored.tsx:30`.
   - `tests/browser/comparison_page_evidence.spec.ts:189`, a spec that opens a
     page's evidence in the Browse tab.
   - `packages/ui/README.md:201-211`, the paragraph of `ComparisonEvidence`, and
-    `examples/basic/design-library/README.md:101-105`, the paragraph that says
+    `docs/design/design-library/README.md:101-105`, the paragraph that says
     which sheet sets the type of the evidence.
 - **Reason:** The wider fix changes the type and the inset of the viewer's
   Browse evidence, which the file cards did not need.
@@ -52,7 +52,7 @@
     the Changes tab's `changes-panel.css` or the Canvas mockups'
     `design-canvas-changes.css`.
   - **Canvas mockups:** The design catalogue pages under
-    `examples/basic/specs/design/canvas` that show the approved layouts of the
+    `docs/design/specs/canvas` that show the approved layouts of the
     viewer.
 - **Background:**
   - The evidence stands in the Changes tab for an entry that the Changes
@@ -116,11 +116,11 @@
       the type of the Browse evidence to an existing evidence spec, such as
       `tests/browser/comparison_page_evidence.spec.ts`.
     - Update the paragraph of `ComparisonEvidence` in `packages/ui/README.md`
-      and the evidence paragraph of `examples/basic/design-library/README.md`.
+      and the evidence paragraph of `docs/design/design-library/README.md`.
     - The Canvas sheet changes, so run the mockup check of `AGENTS.md`:
       `npm run build`, then
-      `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-      Then smoke-test the changed pages through `npm run dev`, the three
+      `npm run mockups:check`.
+      Then smoke-test the changed pages through `npm run mockups:serve`, the three
       Browse mockups of **Location** among them.
     - Cost: a visible change of the viewer's Browse evidence in Serve, the
       static build, and Mokly Cloud. It also edits three host sheets, two
@@ -180,7 +180,7 @@
     same evidence hosts. Its option C changes each host, and C here changes
     the host sheets. They do not conflict.
   - `plans/follow-ups/canvas-side-by-side-pair-rules.md`: the same
-    `examples/basic/design-canvas-changes.css`. C deletes lines 90-125 of it,
+    `docs/design/design-canvas-changes.css`. C deletes lines 90-125 of it,
     which moves the wide hide rules that that item cites at lines 136-145.
     Update that pointer with C. They do not conflict.
 - **Recommendation:** C. One package sheet then gives every placement the

@@ -7,7 +7,6 @@ import type { ScreenState } from "../../../fixtures/product-states";
 import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
-import { readyDetail } from "./pill";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta } from "./slots";
 import { BranchSlot } from "./slots";
@@ -17,11 +16,11 @@ import { StageUnpublished } from "./unpublished-stage";
 const meta = {
   default: {
     state: "ready",
-    detail: readyDetail(publication.published),
+    detail: "Ready",
     sha: publication.sha,
   },
   empty: { state: "none", detail: "Not published" },
-  loading: { state: "none", detail: "Loading" },
+  loading: { detail: "Loading" },
   error: { state: "failed", detail: "Publication unavailable" },
 } as const satisfies Record<ScreenState, SlotMeta>;
 
@@ -110,8 +109,7 @@ export function StandalonePage({
         published
         publishedSubject={{
           label: name,
-          detail: current.detail,
-          sha: current.sha,
+          meta: current,
           kind: "branch",
           latest,
         }}
