@@ -483,8 +483,13 @@ of the runner says.
 
 The runner starts helper processes of the same binary with the hidden arguments
 `connect --runner-helper mcp` and `connect --runner-helper git-credential`.
+The `gh` wrapper of a run starts the hidden `connect --runner-helper gh`,
+followed by the path of the real `gh` and the arguments of the call.
 The binary checks for these arguments before any other parsing. When the
-command starts, it opens one fixed loopback origin, which forwards each
+command finds `gh` on its `PATH`, it writes into the private folder of the run
+a `bin` folder with the `gh` wrapper, and an environment file, which the runner
+applies to each agent process, with a `PATH` that starts with that folder. When
+the command starts, it opens one fixed loopback origin, which forwards each
 request to the current serve. It registers the Mokly MCP server as
 `mokly mcp`, with that origin in `MOKLY_SERVE_ORIGIN`. The command writes each
 of its own warnings from one typed list, `ConnectWarning`, in which each case
@@ -922,9 +927,12 @@ changed.
   of `connect`, installs the warning layer, checks the settings, creates the
   HTTP client, prepares the run, and runs `CommandLifecycle` with
   `SystemSignals`. Its `prepare` reads the configuration, the checkout, and the
-  machine ID, and it prepares the runner inputs, before the exchange.
-  [`src/entry.rs`](./src/entry.rs) runs a runner helper through `runner_cli`
-  when `Helper::parse` matches the arguments, before any other parsing. It
+  machine ID, and it prepares the runner inputs and the `gh` wrapper, before
+  the exchange. [`src/entry.rs`](./src/entry.rs) runs a runner helper through
+  `runner_cli`, or the `gh` helper through `gh_helper::run`, when
+  `Helper::parse` matches the arguments, before any other parsing.
+  `Helper::parse` reads the arguments as the operating system gives them, so
+  the `gh` helper passes each argument of the call unchanged. It
   starts `connect` before `options::validate`, so `Settings::new` checks the
   connect values. Its `prepare_connect_environment` runs before any thread
   starts. It removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from the process
@@ -1044,14 +1052,28 @@ changed.
   `PathClaude`, and `RunnerInputs`, the private folder of the run with the
   state and MCP paths. `PathClaude::find` finds `claude` with
   `mokly_platform::programs::find`. It builds the runner `Settings` from `Prepared`.
+  `RunnerInputs::wrap_gh` writes the `gh` wrapper into the run folder through a
+  `GhWrapper`, and it keeps the environment file for `AgentSettings.env_file`.
   `RunnerInputs::delete` removes that folder and returns the error when the
   removal fails.
+  [`gh_wrapper.rs`](./src/connect/runner/gh_wrapper.rs) defines `GhWrapper`
+  and `SystemGhWrapper`, which finds the real `gh` with
+  `mokly_platform::programs::find` and writes the wrapper script and the
+  environment file with private modes. It refuses a `PATH` or a run folder that
+  the environment file cannot hold, with a `GhWrapperError` that `prepare`
+  turns into a warning.
+  [`gh_helper.rs`](./src/connect/runner/gh_helper.rs) defines `run`, which asks
+  for the token of the turn with
+  `runner_core::git_credentials::socket::request_from_environment`, removes the
+  GitHub login variables, sets `GH_TOKEN` to a usable token, and replaces the
+  process with the real `gh` through `exec`.
   [`channel.rs`](./src/connect/runner/channel.rs) defines `ChannelSlot`, which
   holds the newest unclaimed runner channel, and `LinkConnector`, the runner's
   `Connector`. Its transport prints the `agent` line from the first `hello`.
   [`helpers.rs`](./src/connect/runner/helpers.rs) defines `helper_commands`,
-  the one `HelperCommands` value of the hidden arguments, and `Helper::parse`,
-  which accepts exactly those arguments.
+  the one `HelperCommands` value of the hidden arguments, `GH_ARGS`, the hidden
+  arguments of the `gh` helper, and `Helper::parse`, which accepts exactly those
+  arguments, with the real `gh` and the arguments of the call after `GH_ARGS`.
   [`mcp.rs`](./src/connect/runner/mcp.rs) defines `McpFile` and
   `SystemMcpFile`, which writes the `mokly` entry with `MOKLY_SERVE_ORIGIN`.
 - [`src/warnings.rs`](./src/warnings.rs) defines `WarningLayer`, which writes

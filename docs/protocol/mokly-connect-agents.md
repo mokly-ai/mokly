@@ -92,3 +92,20 @@ The runner starts helper processes of `mokly` for each agent process. These
 helpers are hidden arguments under `connect`. `mokly` has no top-level
 command for them. One helper gives Git the GitHub token of a turn
 whose credential names a Git credential route.
+
+When the command finds `gh` by the
+[program lookup rule](./mokly-program-lookup.md) at its start, each agent
+process finds a `gh` wrapper of the command first on its `PATH`. In a turn
+whose credential names a Git credential route, each `gh` call acts with the
+GitHub token of that turn, which the wrapper gets for that one call. Outside
+such a turn, the wrapper gives `gh` no token. `gh` never gets the `GH_TOKEN`,
+`GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` or `GITHUB_ENTERPRISE_TOKEN` of the agent
+process. `gh` gets the arguments of the call unchanged. Its exit status, its
+standard streams and its signals reach the caller. The command writes the
+token to no file and prints it nowhere. When the real `gh` cannot start, the
+call prints one error line and fails. Decision: a wrapper that asks for the
+token at each call, rather than a fixed `GH_TOKEN` at the start of a turn,
+because the host makes the token of a turn at its first Git request and can
+replace it during the turn.
+
+When the command cannot prepare the wrapper, the runner starts without it.

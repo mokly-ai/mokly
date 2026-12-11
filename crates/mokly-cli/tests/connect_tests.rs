@@ -15,6 +15,10 @@ mod doubles;
 mod exchange_tests;
 #[path = "connect/failure_tests.rs"]
 mod failure_tests;
+#[path = "connect/gh.rs"]
+mod gh;
+#[path = "connect/gh_helper_tests.rs"]
+mod gh_helper_tests;
 #[path = "connect/host.rs"]
 mod host;
 #[path = "connect/http.rs"]

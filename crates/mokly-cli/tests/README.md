@@ -171,10 +171,25 @@ relative and empty entries in `PATH`, `LD_LIBRARY_PATH`, and `PYTHONPATH`. The
 test reads the environment of the serve child. It checks that the child gets
 only their absolute entries, and no connect code or endpoint.
 [`connect/process_runner.rs`](./connect/process_runner.rs) then runs one turn.
-The stub of that turn calls both helpers of the real binary. It also records
-the fixed origin from the `mokly` server entry. The test checks that serve
-answers on that origin, and that serve refuses a `Host` that is not a loopback
-name. The test then stops the binary with `SIGTERM`.
+The stub of that turn calls both helpers of the real binary, and `gh` by name
+with two arguments. A fake real `gh` sits in the stub folder. It comes from
+[`connect/gh.rs`](./connect/gh.rs) and
+[`connect/fixtures/gh.py`](./connect/fixtures/gh.py), and it prints its
+arguments and its `GH_TOKEN` and `GITHUB_TOKEN`. The test checks that Claude
+finds the wrapper folder of the run folder first on its `PATH`, and then the
+filtered `PATH`. It checks that `gh` gets the arguments unchanged and the
+token of the turn in `GH_TOKEN`, that the fake gateway gets one request from
+Git and one from `gh`, each with the turn token, and that no file of the run
+folder holds the GitHub token. The stub also records the fixed origin from the
+`mokly` server entry. The test checks that serve answers on that origin, and
+that serve refuses a `Host` that is not a loopback name. The test then stops
+the binary with `SIGTERM`.
+[`connect/gh_helper_tests.rs`](./connect/gh_helper_tests.rs) runs the `gh`
+helper of the real binary outside a turn, with `GH_TOKEN` and `GITHUB_TOKEN`
+set and no runner variables. It checks that the fake `gh` gets neither
+variable and the arguments unchanged, and that the helper exits with the
+status of the fake `gh`. It also checks that the helper prints one error line
+and exits with status 1 when the real `gh` cannot start.
 
 [`connect/process_shutdown_tests.rs`](./connect/process_shutdown_tests.rs)
 runs the real binary while a Claude stub that ignores `SIGTERM` holds a turn
