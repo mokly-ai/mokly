@@ -14,7 +14,7 @@
 - **Terms:**
   - **Line pointer:** a `path:line` code span in a follow-up item under `plans/follow-ups/` that names a place in the code or a doc.
   - **Code pointer:** a line pointer into a source file, such as `packages/mokly/src/sidecar/session.ts:157`.
-  - **Doc pointer:** a line pointer into a `README.md`, a page under `docs/`, or `plans/README.md`.
+  - **Doc pointer:** a line pointer into a `README.md` or a page under `docs/`. Until 2026-12-10, it could also point into the plan index `plans/README.md`, which a user decision of that date deleted.
   - **Merge base:** the `main` commit that a branch merged last. The review diff of the branch starts there.
 - **Background:**
   - Follow-up items name places as line pointers. A change that adds or removes lines above a cited place moves that place, and the pointer then leads to other text.

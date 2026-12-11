@@ -102,11 +102,11 @@
       lines 23 to 24 of that page say. So the limit bounds the sidecars that
       are alive at one time, not the sidecars that a pool starts.
   - The name and the place of the shared skills repository:
-    - `follow-up-list-approval-state.md:30` says that `AGENTS.md:15-19` names
-      that repository. Those lines now describe the npm packages. The sentence
-      that names `Firna-AI/skills` is at `AGENTS.md:34-36`.
-    - The same item names the repository `futex-ai/skills`, at lines 8, 30,
-      and 155. `skills-repository-name.md` already records that name for it.
+    - `follow-up-list-approval-state.md:30` said that `AGENTS.md:15-19` names
+      that repository. The change of 2026-12-10 fixed that line: it now names
+      `Firna-AI/skills` and the intro of `AGENTS.md`. No fix remains for it.
+    - The same item names the repository `futex-ai/skills`, at lines 8 and
+      162 on 2026-12-10. Line 31 names it only as the old name. `skills-repository-name.md` already records that name for it.
     - `skills-repository-name.md` says that three items name
       `futex-ai/skills`, at lines 6, 15, 21, and 25. The 2026-12-03 review
       found that name in two more items on its branch:

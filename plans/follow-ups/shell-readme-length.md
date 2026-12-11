@@ -24,7 +24,7 @@
   branch `calummoore/smaller-json-milestone-8-records-by-qmnl` it holds 243
   entries: 242 files and one `assets/` directory. It had 186 entries after PR
   #249, and 192 before it. The contributor rules target about 200 lines for a
-  file and ask to split a file that passes 300, at `global/AGENTS.md:67` of `Firna-AI/skills` commit `dcd1662`, which `AGENTS.md:35-36` names. The repository link check reads
+  file and ask to split a file that passes 300, at `global/AGENTS.md:67` of `Firna-AI/skills` commit `dcd1662`, which the intro of `AGENTS.md` names. The repository link check reads
   `README.md` files in any folder, `docs/`, `plans/`, `AGENTS.md`, and the
   Markdown under the AGPL paths, at `tests/markdown_links.test.ts:20-30`.
 - **Problem:** The page mixes entry points, standalone mechanics, and

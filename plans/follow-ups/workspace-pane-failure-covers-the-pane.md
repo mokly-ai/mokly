@@ -20,5 +20,7 @@
 - **Left out:** Change nothing. The spec then keeps two regions for one read.
 - **Wider fix:** None. The **Wait** composition already states the rule.
 - **Previous examples:** The GitHub accounts fact of the same pane already fails in its own line with "Couldn’t load" and a quiet **Try again** (`packages/app/src/settings/panes/workspace-github.tsx:56-68`).
+- **Related:**
+  - [workspace-deletion-has-no-settings-control.md](./workspace-deletion-has-no-settings-control.md): the same files. It adds a workspace deletion pane beside the workspace pane. Neither item waits for the other.
 - **Recommendation:** A. The name and the facts come from the settings scope, not from the projects read, and the app already places the failure in the section.
 - **Action:** ask the user, because option A decides which side of a mockup and product difference is right, and no recorded decision covers it.

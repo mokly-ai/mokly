@@ -22,7 +22,7 @@
   - On 2026-12-09, a scan of the generated types at the tag `v0.26.0` and at the branch head finds no other removed index field that the guide leaves out. The scan expands each union type to its members.
   - Later on 2026-12-09, a change removed `order` from the folder nodes of the index and the top-level `treeOrder`, which `CatalogueNode` and `CatalogueReadModel` carry at `v0.26.0`. The same change named both fields in the index 11 section of the guide, at `docs/guides/start/upgrade.md:489-492`.
   - At the branch head, `CatalogueScreen` and `CatalogueComponent` are unions of a parent type and a variant type, at `packages/model/src/generated/catalogue/CatalogueScreen.ts:7` and `CatalogueComponent.ts:7`. At `v0.26.0` each was one object type.
-  - `docs/protocol/mokly-guides.md` has 223 lines, and `docs/protocol/verification-ratchets.md` has 236 lines. The gate caps a changed protocol page at 250 lines, as `AGENTS.md:151-155` says, and `xtask/protocol-document-caps.json` holds no exact cap for either page.
+  - `docs/protocol/mokly-guides.md` has 223 lines, and `docs/protocol/verification-ratchets.md` has 236 lines. The gate caps a changed protocol page at 250 lines, as the section `## Repository rules` of `AGENTS.md` says, and `xtask/protocol-document-caps.json` holds no exact cap for either page.
 - **Problem:** No rule or check asks an upgrade step to name each field that a release removes. So a step can leave a removed field unnamed, as the index 11 step did for `documentKey` and `documentKeys` until the branch of the **Added** line.
 - **Impact if no action:** A host that parses the index after a format release can get no field name to search for, and only a review finds the gap. The class can come back with each format release.
 - **Root question:** How does each upgrade step name every field that a release removes, before the release ships?
@@ -41,7 +41,7 @@
     - It would have stopped the index 11 case before the merge. It adds a gate, so the user decides.
   - **C.** Generate the list of removed fields into the guide. Effort: Large.
     - A generator compares the fields as B does. It writes the removed names in code spans between comment markers in the section of each release.
-    - A drift check fails until its output is committed, as `npm run palette:check` does, under `AGENTS.md:123-126`.
+    - A drift check fails until its output is committed, as `npm run palette:check` does, under the section `## Commands` of `AGENTS.md`.
     - Each section needs the release pair of its list, kept outside the guide, because `docs/protocol/mokly-guides.md:160-161` allows no version literal in a guide other than the package version. Each release must fix the pair of its section.
     - Write the list as code spans, not as a table with the first header `Type`. `tests/guides_reference.test.ts:230-239` requires each first-column name of a `Type` table to be a root export of `@mokly/mokly`.
     - Cost: the work of B, plus a generator, a release step, and generated text inside the authored steps. It changes the guides contract and the release steps, so the user decides.
@@ -54,6 +54,7 @@
   - The index 11 case at `docs/guides/start/upgrade.md:486-488`, fixed in the branch of the **Added** line. The class has no other case.
   - On 2026-12-08 the review of the branch `calummoore/json-optimisation-plan-4bg8` listed two texts that put `documentKey` in the index: the doc comment at `crates/mokly-graph/src/types.rs:41`, and the term "Document key" of `plans/follow-ups/config-keys-hash-written-values.md`. Since a change of the same day, both name the entry detail files: the doc comment at that line, and the term of the item at its lines 49-50. The **Background** of the item says at its line 65 that the catalogue index reader rejects that field. They were stale facts, another class.
 - **Related:**
+  - [guide-tests-read-shipped-guides.md](./guide-tests-read-shipped-guides.md): the same test file, `tests/guides_reference.test.ts`. Its option C generates the guide tables with a drift check, as C here does for the upgrade steps. Neither item waits for the other.
   - [test-index-edits-keep-unknown-fields.md](./test-index-edits-keep-unknown-fields.md):
     a weak link, the same remedy. Its option C checks test inputs with field
     lists that follow the generated index types, as B here compares the

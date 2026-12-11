@@ -33,7 +33,7 @@
   - **B.** Keep the number 6 that the merge wrote. Cost: the page goes stale again at the next wire change, and each change must find this copy by hand. Effort: Small.
   - **C.** Drop the version from the sentence, and keep "Frame probe navigation uses `screenPath`." The same sentence already says "These are package-owned bytes and protocols", so the cloud page needs no number. Cost: the page no longer shows where the version lives. Effort: Small.
   - **D.** Replace the version with a link to the section Version Boundary of the cloud compatibility page, `./mokly-artifact-compatibility.md#version-boundary`, which five cloud pages already link for versions. Cost: that table copies the wire version by hand at line 105, so the link points to a second copy, not to the one home, and that copy can go stale. Effort: Small.
-- **Left out:** A test that compares the page with `WIRE_VERSION`. The repository rules forbid a test that asserts the words of a protocol page.
+- **Left out:** A test that compares the page with `WIRE_VERSION`. The `testing` skill gives a protocol page no test.
 - **Wider fix:** A. The link leaves one home for the version. C also leaves one home, but it drops the pointer to it. D points to a second copy.
 - **Previous examples:** `docs/protocol/cloud/mokly-artifact-compatibility.md` gave wire version 4 until `4db352f82`, #677 of 2026-12-03, one day after #642 raised the wire to 5. This page said "v3" and then "v4", as **Background** says.
 - **Related:**

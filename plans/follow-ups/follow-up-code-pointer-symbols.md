@@ -20,7 +20,7 @@
     and the section "Removals and renames" of
     `skills/git-commit/SKILL.md:96`.
   - For option C, also a new script under `scripts/` of this repository and
-    the section `## Repository rules` of `AGENTS.md`, at line 136.
+    the section `## Repository rules` of `AGENTS.md`.
 - **Reason:** Each option except A changes the shared skills of every
   repository that uses them, so the user decides, and no work of a branch
   waits for the answer.
@@ -34,7 +34,8 @@
     a place in a file.
   - **Code pointer:** a line pointer into a source file, such as
     `packages/mokly/src/sidecar/session.ts:157`. A doc pointer is a line
-    pointer into a `README.md`, a page under `docs/`, or `plans/README.md`.
+    pointer into a `README.md` or a page under `docs/`. Until 2026-12-10, it
+    could also point into the plan index `plans/README.md`.
   - **Symbol:** the name of the function, type, method, or `case` label
     that holds the cited line, such as `Session.dispatch` or
     `case "shutdown"`.

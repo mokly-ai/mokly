@@ -86,7 +86,7 @@
     stay readable. Keep a round-trip regression case. Effort: Medium.
 - **Left out:**
   - A test that compares the store list with the code table of
-    `docs/protocol/mokly-build-warnings.md`: the repository rules forbid a
+    `docs/protocol/mokly-build-warnings.md`: the `testing` skill forbids a
     test that reads the words of a protocol page.
   - Change nothing: each new code repeats the risk, and only its own test
     case catches a missing entry.

@@ -76,8 +76,8 @@
   - The stale-reference search of the `git-commit` skill covers removals and
     renames only. No rule of the `plans` skill makes a writer find each
     pointer into a page again when the page gains or loses lines.
-  - No test may assert the words of a protocol page, under the repository
-    rules of `AGENTS.md`.
+  - No test may assert the words of a protocol page, under the `testing`
+    skill.
   - On 2026-12-01, the protocol `grep` command of the **Location** found 801
     line pointers into protocol pages, in 291 items. On 2026-12-05 the same
     command found 1,206, in 391 items. On 2026-12-08, on the smaller
@@ -266,7 +266,7 @@
     Small.
 - **Left out:**
   - A test that resolves each line pointer: the `testing` skill gives plans
-    no test apart from the link check, the repository rules forbid a test
+    no test apart from the link check, the `testing` skill forbids a test
     that asserts the words of a protocol page, and a test cannot tell a
     moved target from a line that still exists.
   - Change nothing: the next status line moves the pointers again.

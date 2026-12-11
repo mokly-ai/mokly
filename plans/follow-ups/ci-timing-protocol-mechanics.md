@@ -56,6 +56,8 @@
   many protocol pages. Commit `dabf30d2` removed the same class from
   `docs/protocol/mokly-html-screens.md`: the sentence "One parser and one
   renderer serve both."
+- **Related:**
+  - [ci-timing-names-a-removed-skill.md](./ci-timing-names-a-removed-skill.md): the same page. That item replaces the removed `deterministic-tests` skill name with the `testing` skill. One docs change can do both.
 - **Recommendation:** B. The path is a mechanic, and the lint
   configuration already holds it.
 - **Action:** fix after merge, apply B, because the content is

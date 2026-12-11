@@ -34,7 +34,7 @@
 - **Left out:**
   - A check of the repository suite that fails when an item cites a condition by number. It adds a gate, which only the user approves. Since skills commit `6d16923` the decision test has no numbers to cite, so a new item can copy a number only from an old item, which A rewrites.
   - A sentence in the follow-up template of the `plans` skill. The template has no Action slot of its own. Its body uses the item layout of the `decisions-and-findings` skill, whose Action slot already says not to cite a condition by its number.
-  - Keep the numbers, and add the old condition list to `plans/README.md`. The items must stand alone, and the old list no longer matches the skill.
+  - Keep the numbers, and add the old condition list to `plans/README.md`. The items must stand alone, the old list no longer matches the skill, and a user decision of 2026-12-10 deleted that index.
   - Fewer than three approaches remain, because the skill already removed the source of the numbers.
 - **Wider fix:** None needed. Skills commit `6d16923` of 2026-10-31 already removed the numbers from the decision test, the structural fix of the class. A rewrites the items from before that commit.
 - **Previous examples:** `plans/follow-ups/follow-up-text-errors-2026-11-22.md` records an earlier case: `prepare-only-describe.md:57` and `light-sidecar-entry.md:99` name "workspace 234" and "workspace 233", numbers that only another system explains.

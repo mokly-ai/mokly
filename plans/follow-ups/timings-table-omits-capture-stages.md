@@ -28,7 +28,7 @@
   - **A.** Add one row after the `review.capture-side` row of the core span table. It names the four stages and what each measures, in the way that the `index.build`, `detail.build` row names two. Change "base validation" in the `review.capture-side` row to the validation of either side. The page grows by one line. Effort: Small.
   - **B.** Narrow the sentence in `docs/protocol/mokly-review-timings.md:7-8` to the stages that the table names, and describe the four capture stages in a short list on that page. Change the `review.capture-side` row as A does. Effort: Small.
 - **Left out:**
-  - A test or a check that compares the stage list of `serve_trace_stages.rs` with the table: the repository rules say that no test asserts the words of a protocol page.
+  - A test or a check that compares the stage list of `serve_trace_stages.rs` with the table: the `testing` skill gives a protocol page no test.
   - One row for each stage: four rows take the page over its cap for no gain over A.
 - **Wider fix:** None that the rules allow. A check of the table against the code would test the words of a protocol page, and the `documentation` skill already says that a behaviour change updates the doc of that behaviour, although that rule missed this case and the previous example.
 - **Previous examples:** `plans/follow-ups/docs-text-errors-2026-12-01.md`, where `docs/protocol/mokly-sidecar-timings.md` does not name all the work of the span `sidecar.bundle.mapped-lookups`.

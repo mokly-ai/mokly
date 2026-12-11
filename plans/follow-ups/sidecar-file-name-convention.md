@@ -8,7 +8,8 @@
   the written rule says. Pull request #662 merged that branch as commit
   `09dffa72d`, which added this item.
 - **Location:**
-  - The rule: `AGENTS.md:190-193`, `packages/ui/README.md:597-600`,
+  - The rule: the last rule of the section `## Repository rules` of
+    `AGENTS.md`, `packages/ui/README.md:597-600`,
     `packages/frame/README.md:169`, `packages/model/README.md:98`, and
     `packages/mokly/README.md`, which states no rule yet.
   - The lint: `eslint.config.js:20` and `:194-204`,
@@ -42,6 +43,12 @@
     that the other packages keep snake_case. The `mokly/kebab-case-file-names`
     lint checks the rule only for `packages/ui`, at `eslint.config.js:196-204`.
     No lint checks the snake_case part.
+  - On 2026-12-10, a user decision moved each rule for one area out of
+    `AGENTS.md`, as the shared `agents-md` skill says. `AGENTS.md` kept the
+    snake_case rule, because it covers every package, and it now points to
+    `packages/ui/README.md` for the kebab-case rule and its lint sentence.
+    The shared `documentation` skill puts a rule for one package, such as
+    the sidecar rule of B and C, in the README next to its code.
   - `packages/ui/README.md:597-600` repeats the kebab-case rule.
     `packages/frame/README.md:169` and `packages/model/README.md:98` repeat
     the snake_case rule, "as `AGENTS.md` says for every package except
@@ -67,7 +74,7 @@
   - The branch above first named its new module `heap-growth.ts`, after the
     folder. Its review asked for the written rule, so the module is now
     `heap_growth.ts`, the second snake_case name in the folder.
-- **Problem:** `AGENTS.md:193` gives snake_case to every package except
+- **Problem:** `AGENTS.md` gives snake_case to every package except
   `packages/ui`. In `packages/mokly/src/sidecar`, 227 of the 229 module names
   with more than one word use hyphens on 2026-12-08. No check tells an author which
   convention wins.
@@ -83,8 +90,9 @@
   - **A.** Keep the written rule. New sidecar modules use snake_case, and the
     existing names stay. Cost: 227 names keep breaking the rule, and no check
     catches the next hyphenated name. Effort: Small.
-  - **B.** Record kebab-case for `packages/mokly/src/sidecar` in `AGENTS.md`,
-    and state the rule in `packages/mokly/README.md`, as
+  - **B.** Change the `AGENTS.md` sentence "The other packages keep
+    snake_case" so that it excepts `packages/mokly/src/sidecar`, and state the
+    kebab-case rule of that folder in `packages/mokly/README.md`, as
     `packages/frame/README.md:169` and `packages/model/README.md:98` state
     theirs. Correct their words "every package except `@mokly/ui`". Rename
     `html_input.ts` to `html-input.ts`, with its 10 import lines: 5 in
@@ -97,8 +105,8 @@
     `packages/mokly/src/sidecar/**` in `eslint.config.js`, with accepted and
     rejected paths for that folder in `tests/ui_file_names_lint.test.ts`. The
     lint needs a `root` option for that folder, as `uiPackage` gives one at
-    `eslint.config.js:20` and `:202`. C also updates the `AGENTS.md` sentence
-    that says the lint checks only `packages/ui`, and the comment at
+    `eslint.config.js:20` and `:202`. C also updates the sentence of
+    `packages/ui/README.md` that says the lint checks only that package, and the comment at
     `eslint.config.js:194-195`. Cost: one more lint scope to keep, and only
     the user can approve a wider lint. Effort: Small.
   - **D.** Keep the written rule, and rename the 227 hyphenated sidecar
@@ -108,7 +116,7 @@
     `packages/frame`. The lint leaves out their generated type modules under
     `src/generated`, which take PascalCase names from the Rust types. It also
     leaves out the cloud packages, so the written rule still contradicts
-    them. Update the `AGENTS.md` lint sentence, as C does. On 2026-12-08,
+    them. Update the lint sentence of `packages/ui/README.md`, as C does. On 2026-12-08,
     after that merge, 2357 lines in 480 files name the hyphenated modules, and
     212 of these files are other follow-up items. At commit `deb0bcc13` the
     counts were 904 lines, 239 files, and 78 follow-up items, so the work of
@@ -129,9 +137,9 @@
     ```
 
   - **E.** Remove the sentence "The other packages keep snake_case" from
-    `AGENTS.md:193`, and let each package README state its own rule. Bound
-    each rule by folder and by file kind, as the lint sentence at
-    `AGENTS.md:191-193` bounds the lint of `packages/ui`, and leave out
+    `AGENTS.md`, and let each package README state its own rule. Bound
+    each rule by folder and by file kind, as the lint sentence of
+    `packages/ui/README.md` bounds the lint of `packages/ui`, and leave out
     `src/generated`.
     - `packages/mokly/README.md` states kebab-case for the modules of
       `packages/mokly/src/sidecar`, and snake_case for the other JavaScript
@@ -175,12 +183,6 @@
   - The branch of #662 first named its new module `heap-growth.ts`, and its
     review asked for `heap_growth.ts`.
 - **Related:**
-  - [agent-rules-pass-their-length-target.md](./agent-rules-pass-their-length-target.md):
-    options that conflict, and work that waits for the answer. Its option B
-    moves each area rule from `AGENTS.md` to the README or protocol doc
-    nearest its code. B and C of this item add a sidecar rule to `AGENTS.md`.
-    E moves the snake_case rule to the package READMEs, as its B would. So
-    the answer to that item decides where this item writes its rule.
   - [sidecar-heap-growth-startup-untested.md](./sidecar-heap-growth-startup-untested.md):
     the same code. That item adds a startup test for `configureHeapGrowth`
     in `heap_growth.ts`, and B, C, and E of this item rename that module.
