@@ -2,14 +2,15 @@
 
 `mokly-cli` provides the `mokly` binary and is the composition root of the
 Mokly Rust core. It owns argument parsing and terminal presentation, and it
-wires the other core crates into the `serve`, `build`, and `publish` commands.
+wires the other core crates into the `serve`, `build`, `publish`, `login`, and
+`logout` commands.
 It also holds the hidden `connect` command, which links a checkout to a host.
 The npm shim in `@mokly/mokly` starts this binary with inherited streams. No
 other crate depends on it.
 
 ## Responsibilities
 
-- Parse `serve`, `build`, and `publish` with clap.
+- Parse public commands with clap.
 - Use watched Serve when the command is omitted.
 - Pass the `--host-origin` value of Serve to the server application and to
   each document backend.
@@ -17,6 +18,8 @@ other crate depends on it.
   terminal diagnostics.
 - Stop Serve when the lifeline of its host program ends.
 - Keep success and failure exit statuses at 0 and 1.
+- Open the sign-in browser, accept a pasted code without echo, and show the
+  local login status with secrets redacted.
 - Load JSON configuration, validate the catalogue, and render every HTML or
   JavaScript view.
 - Compute Changes from a pinned Git base and keep its validated result in memory.
@@ -38,6 +41,11 @@ the commands, the options, the exit statuses, and the error categories. The
 [help contract](../../docs/protocol/mokly-terminal-help.md) fixes the help and
 version bytes. `--help` and `--version` write plain stdout in every output
 mode.
+
+`entry_login` connects the command to [mokly-login](../mokly-login/README.md).
+`login_interaction` owns the platform browser and terminal input.
+`login_output` writes the sign-in, status, and sign-out lines through the
+same redactor that protects upload credentials.
 
 Build and publish show render and upload progress on the rich spinner. Plain
 output writes phase starts, comparison steps, counts, and phase results to
@@ -1066,7 +1074,9 @@ changed.
 
 - [CLI options and exit status](../../docs/guides/cli/options-and-exit-status.md),
   [serve](../../docs/guides/cli/serve.md), [build](../../docs/guides/cli/build.md),
-  and [publish](../../docs/guides/cli/publish.md) guides.
+  [publish](../../docs/guides/cli/publish.md),
+  [login](../../docs/guides/cli/login.md), and
+  [logout](../../docs/guides/cli/logout.md) guides.
 - [Package contract](../../docs/protocol/mokly-package.md).
 - [Program lookup](../../docs/protocol/mokly-program-lookup.md).
 - [Terminal help](../../docs/protocol/mokly-terminal-help.md).

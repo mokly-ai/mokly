@@ -5,7 +5,8 @@ import { test } from "node:test";
 
 import { apiDataReasons } from "../api/error-data";
 import { apiCodes } from "../api/errors";
-import { oauthAuthorizationReturn } from "../api/oauth_clients";
+import clients from "../api/generated/oauth_clients.json";
+import { knownClient, oauthAuthorizationReturn } from "../api/oauth_clients";
 import { apiReasons } from "../api/reasons";
 import { icons } from "../components/icons";
 
@@ -141,4 +142,18 @@ test("the API and app use identical generated OAuth client registrations", () =>
     read("packages/app/src/api/generated/oauth_clients.json"),
     read("crates/mkc-auth/src/oauth_clients.json"),
   );
+});
+
+test("every client of the shared list has the words its screens say", () => {
+  for (const listed of clients) {
+    const client = knownClient(listed.id);
+    assert.ok(client, listed.id + " is a known client of the screens");
+    assert.equal(client.name, listed.name);
+    assert.deepEqual(client.scopes, listed.scopes);
+    assert.equal(client.words.allowing, "Allowing the " + listed.name);
+    assert.equal(client.words.revoke, "Revoke " + listed.name);
+    assert.equal(client.words.revoking, "Revoking " + listed.name);
+    // The tab's suffix names Mokly, so the page's own name does not.
+    assert.ok(!client.words.tab.includes("Mokly"), client.words.tab);
+  }
 });

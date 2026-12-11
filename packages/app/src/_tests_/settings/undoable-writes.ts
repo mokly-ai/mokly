@@ -116,19 +116,19 @@ export const writes: readonly UndoableWrite[] = [
     undo: fill("Email", ""),
   },
   {
-    where: "tokens/create-token",
-    control: "create-token",
+    where: "project-keys/create-key",
+    control: "create-key",
     visit: async (page, subject) => {
-      await pane("tokens")(page, subject);
-      await page.getByTestId("new-token").click();
+      await pane("project-keys")(page, subject);
+      await page.getByTestId("new-key").click();
     },
     owns: sharedFieldCopy,
-    resting: "Create token",
+    resting: "Create key",
     url: "**/v1/projects/*/api-keys",
     method: "POST",
     settles: "resting",
-    give: fill("Token name", "Undone token"),
-    undo: fill("Token name", ""),
+    give: fill("Key name", "Undone key"),
+    undo: fill("Key name", ""),
   },
   {
     where: "danger/delete-project",
@@ -248,14 +248,14 @@ export const writes: readonly UndoableWrite[] = [
     undo: press("Keep private"),
   },
   {
-    where: "tokens/confirm-revoke",
+    where: "project-keys/confirm-revoke",
     control: "confirm-revoke",
-    visit: pane("tokens"),
+    visit: pane("project-keys"),
     url: "**/v1/projects/*/api-keys/*",
     method: "DELETE",
     settles: "closed",
     give: choose(/^Actions for /, "Revoke"),
-    undo: press("Keep token"),
+    undo: press("Keep key"),
   },
   {
     where: "members/confirm-remove-member",

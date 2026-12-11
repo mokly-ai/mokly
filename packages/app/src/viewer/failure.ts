@@ -15,7 +15,7 @@ const recovery: Record<FailureCode, string> = {
   "too-large":
     "This catalogue is over the publishing limit. Ask a project admin to publish again.",
   unauthorized:
-    "The publishing token was not accepted. A project admin can create a new one.",
+    "The credential that published this was not accepted. Publish again with a valid API key or login.",
   internal: "Ask a project admin to publish again.",
   expired: "This publication is no longer kept.",
   superseded: "A newer publication replaced this one.",

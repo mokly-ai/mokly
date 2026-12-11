@@ -70,11 +70,19 @@ test("settings paths use root, sentinel, or project scope", () => {
   );
   assert.equal(
     settingsPath({
-      pane: "tokens",
+      pane: "project-keys",
       workspaceSlug: "mokly",
       projectSlug: "cloud",
     }),
-    "/mokly/cloud/settings/tokens",
+    "/mokly/cloud/settings/project-keys",
+  );
+  assert.equal(
+    settingsPath({ pane: "personal-keys" }),
+    "/settings/personal-keys",
+  );
+  assert.equal(
+    settingsPath({ pane: "signed-in-apps" }),
+    "/settings/signed-in-apps",
   );
 });
 

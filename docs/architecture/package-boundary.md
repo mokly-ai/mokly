@@ -1,6 +1,6 @@
 # Package And Consumer Boundary
 
-Status: No receiver checks the catalogue content of an upload yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. The CLI has no OAuth client login yet. [Milestone 8 of the OAuth login plan](../../plans/oauth-login.md#milestone-8-the-cli-login) adds it.
+Status: No receiver checks the catalogue content of an upload yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
 
 ## Rule
 

@@ -210,7 +210,7 @@ export function SettingsRoute({
   const available = scoped
     ? availablePanes({
         workspace: Boolean(scoped.workspace),
-        project: Boolean(scoped.project),
+        project: scoped.project,
         role: scoped.workspace?.role,
       })
     : scopePanes(

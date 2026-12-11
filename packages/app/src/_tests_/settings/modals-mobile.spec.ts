@@ -2,7 +2,7 @@ import { projectSettingsPathFor } from "../addresses";
 import { expect, freshEmail, open, signIn, test } from "../harness";
 import { createProject } from "../project-setup";
 
-import { makeToken, rowMenu } from "./tokens";
+import { makeKey, rowMenu } from "./keys";
 
 /**
  * On a compact surface a row's three-dot menu and the questions it leads to
@@ -14,9 +14,12 @@ test("a row's menu opens as a sheet titled with the row's name", async ({
 }) => {
   await signIn(page, freshEmail("sheet-menu"));
   const projectId = await createProject(page, "Sheet Org");
-  await open(page, await projectSettingsPathFor(page, projectId, "tokens"));
-  await makeToken(page, "Phone");
-  await page.getByTestId("token-done").click();
+  await open(
+    page,
+    await projectSettingsPathFor(page, projectId, "project-keys"),
+  );
+  await makeKey(page, "Phone");
+  await page.getByTestId("key-done").click();
 
   const trigger = rowMenu(page, "Phone");
   const target = (await trigger.boundingBox())!;
@@ -47,6 +50,6 @@ test("a row's menu opens as a sheet titled with the row's name", async ({
   const question = page.getByRole("dialog", { name: "Revoke Phone?" });
   await expect(question).toBeVisible();
   await expect(page.locator("#root")).toHaveAttribute("inert", "");
-  await question.getByRole("button", { name: "Keep token" }).click();
+  await question.getByRole("button", { name: "Keep key" }).click();
   await expect(question).toHaveCount(0);
 });

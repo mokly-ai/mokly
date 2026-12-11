@@ -21,7 +21,14 @@ fn run(args: &[&str], mode: &str) -> Output {
 #[test]
 fn help_and_version_work_in_every_mode_and_subcommand() {
     for mode in ["plain", "rich"] {
-        for command in [None, Some("serve"), Some("build"), Some("publish")] {
+        for command in [
+            None,
+            Some("serve"),
+            Some("build"),
+            Some("publish"),
+            Some("login"),
+            Some("logout"),
+        ] {
             let mut long = command.into_iter().collect::<Vec<_>>();
             long.push("--help");
             let mut short = command.into_iter().collect::<Vec<_>>();

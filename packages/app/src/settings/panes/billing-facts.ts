@@ -1,3 +1,4 @@
+import { day } from "../../api/labels";
 import type { Billing, SeatKind, SeatUsage } from "../../api/types";
 
 /**
@@ -13,32 +14,6 @@ export const trialDays = 7;
 /** One catalogue amount as the pane shows it, from the cents Mokly answers. */
 export function money(cents: number): string {
   return "$" + (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2);
-}
-
-const months = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-/**
- * One instant as a day the reader recognises, in their own time zone. Written
- * out rather than taken from a locale formatter, so the same subscription reads
- * the same way wherever the product is built and whatever ICU data it finds.
- */
-export function day(instant: string): string | undefined {
-  const date = new Date(instant);
-  if (Number.isNaN(date.getTime())) return undefined;
-  return date.getDate() + " " + months[date.getMonth()];
 }
 
 /** What the subscription reports about the plan, which one fact carries. */

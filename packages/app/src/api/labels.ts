@@ -28,6 +28,46 @@ export function planLabel(plan: Plan): string {
   return plan === "team" ? "Team" : "Free";
 }
 
+const months = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/**
+ * One instant as a day the reader recognises, in their own time zone. Written
+ * out rather than taken from a locale formatter, so the same instant reads the
+ * same way wherever the product is built and whatever ICU data it finds.
+ */
+export function day(instant: string): string | undefined {
+  const date = new Date(instant);
+  if (Number.isNaN(date.getTime())) return undefined;
+  return date.getDate() + " " + months[date.getMonth()];
+}
+
+/**
+ * One instant as a day seen from `now`: `today`, a day of this year, or a day
+ * with its year, so a key that ends next year never reads as ending this year.
+ */
+export function dayFrom(instant: string, now: Date): string | undefined {
+  const date = new Date(instant);
+  const named = day(instant);
+  if (named === undefined) return undefined;
+  if (date.toDateString() === now.toDateString()) return "today";
+  return date.getFullYear() === now.getFullYear()
+    ? named
+    : named + " " + date.getFullYear();
+}
+
 /** How the kind of GitHub account an installation sits on reads. */
 export const accountKindLabels = {
   user: "Personal",

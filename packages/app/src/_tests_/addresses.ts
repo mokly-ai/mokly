@@ -121,7 +121,7 @@ export async function projectQueryPathFor(
 export async function projectSettingsPathFor(
   page: Page,
   projectId: string,
-  pane: "project" | "tokens" | "access" | "danger",
+  pane: "project" | "project-keys" | "access" | "danger",
 ): Promise<string> {
   const address = await projectAddress(page, projectId);
   return settingsPath({

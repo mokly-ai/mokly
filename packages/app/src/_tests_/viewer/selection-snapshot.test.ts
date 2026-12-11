@@ -167,7 +167,7 @@ test("a resolution carries the snapshot with its screen", () => {
 
 test("a resolution corrects an old variant key away", () => {
   const search =
-    "?branch=main&catalogueScreen=notice&variantId=draft&settings=tokens";
+    "?branch=main&catalogueScreen=notice&variantId=draft&settings=project-keys";
   const { state, corrected } = readViewerState(readQuery(search), defaults);
   assert.equal(corrected, true);
   assert.equal(
@@ -178,6 +178,6 @@ test("a resolution corrects an old variant key away", () => {
       defaults,
       corrected,
     ),
-    "/acme/site/publications/p1?catalogueScreen=notice&settings=tokens",
+    "/acme/site/publications/p1?catalogueScreen=notice&settings=project-keys",
   );
 });

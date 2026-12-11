@@ -68,7 +68,7 @@ test("the dialog draws the requested pane while the session loads", async ({
   );
   await expectTitle(page, "Account");
   const rail = dialog.getByRole("navigation", { name: "Settings sections" });
-  await expect(rail.getByRole("link")).toHaveCount(9);
+  await expect(rail.getByRole("link")).toHaveCount(11);
   await expect(
     rail.getByRole("link", { name: "Account", exact: true }),
   ).toHaveAttribute("aria-current", "page");
@@ -108,12 +108,14 @@ test("settings waits draw the rail and the pane's own layout", async ({
   const rail = dialog.getByRole("navigation", { name: "Settings sections" });
   await expect(rail.getByRole("link")).toHaveText([
     "Account",
+    "Personal API keys",
+    "Signed-in apps",
     "Workspace",
     "GitHub accounts",
     "Members",
     "Billing",
     "Project",
-    "Publishing tokens",
+    "Project API keys",
     "Access",
     "Delete project",
   ]);
@@ -143,7 +145,7 @@ test("settings waits draw the rail and the pane's own layout", async ({
   const paneLinks = dialog.getByRole("listitem").getByRole("link");
   await expect(paneLinks).toHaveCount(0);
   read.release();
-  await expect(paneLinks).toHaveCount(9);
+  await expect(paneLinks).toHaveCount(11);
 
   // The members read: the pane's headings name the workspace, one row stands
   // for the people, and the invite form and its controls wait.
@@ -178,19 +180,19 @@ test("settings waits draw the rail and the pane's own layout", async ({
     dialog.getByRole("heading", { name: "Connected accounts" }),
   ).toBeVisible();
 
-  // The tokens read.
+  // The project keys read.
   read = await openHeld(
     page,
-    pane("tokens"),
+    pane("project-keys"),
     new RegExp(`^/v1/projects/${id}/api-keys$`),
   );
-  await expectTitle(page, "Publishing tokens");
-  await expect(heardName(page)).toHaveText("Loading publishing tokens…");
-  await expect(
-    dialog.getByRole("button", { name: "Create token" }),
-  ).toHaveCount(0);
+  await expectTitle(page, "Project API keys");
+  await expect(heardName(page)).toHaveText("Loading project API keys…");
+  await expect(dialog.getByRole("button", { name: "Create key" })).toHaveCount(
+    0,
+  );
   read.release();
-  await expect(dialog.getByText("Create a publishing token")).toBeVisible();
+  await expect(dialog.getByText("Create a project API key")).toBeVisible();
 
   // The access read: both sections keep their headings, and Manage members,
   // whose label is known, waits disabled.

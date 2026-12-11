@@ -85,7 +85,7 @@ test("every UUID permalink tail enters the static project resolver", async ({
     "/pull-requests/42",
     "/setup",
     "/settings",
-    "/settings/tokens",
+    "/settings/project-keys",
     "/settings/access",
     "/settings/danger",
   ];

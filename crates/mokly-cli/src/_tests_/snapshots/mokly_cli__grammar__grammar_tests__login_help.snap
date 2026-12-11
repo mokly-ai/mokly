@@ -1,0 +1,15 @@
+---
+source: crates/mokly-cli/src/_tests_/grammar_tests.rs
+expression: help
+---
+Sign the CLI in to a receiver
+
+Usage: mokly login [OPTIONS]
+
+Options:
+  -v, --version              Show the installed package version
+      --endpoint <ENDPOINT>  Receiver; overrides MOKLY_ENDPOINT (default https://api.mokly.ai)
+      --scope <SCOPES>       Add scopes to the defaults, separated by commas
+      --no-browser           Print the address and read a pasted code
+      --status               Print the stored login of the receiver
+  -h, --help                 Print help

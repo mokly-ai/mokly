@@ -201,7 +201,7 @@ export function SettingsDialogHost() {
       requested,
       availablePanes({
         workspace: Boolean(scopeState.value.workspace),
-        project: Boolean(scopeState.value.project),
+        project: scopeState.value.project,
         role: scopeState.value.workspace?.role,
       }),
     );
@@ -225,12 +225,16 @@ export function SettingsDialogHost() {
   const available = scoped
     ? availablePanes({
         workspace: Boolean(scoped.workspace),
-        project: Boolean(scoped.project),
+        project: scoped.project,
         role: scoped.workspace?.role,
       })
     : scopeState.status === "loading"
       ? scopePanes(Boolean(projectId || (workspaceSlug && projectSlug)))
-      : availablePanes({ workspace: false, project: false, role: undefined });
+      : availablePanes({
+          workspace: false,
+          project: undefined,
+          role: undefined,
+        });
   const pane =
     scopeState.status === "error"
       ? "sections"

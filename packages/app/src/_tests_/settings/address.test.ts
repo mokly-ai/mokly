@@ -9,13 +9,13 @@ test("the dialog is addressed over the page without displacing its state", () =>
   // Opening settings keeps every key the page beneath is using, because the
   // dialog is drawn over that page rather than instead of it.
   assert.equal(
-    paneQuery(viewer, "tokens", showing),
+    paneQuery(viewer, "project-keys", showing),
     viewer +
-      "?view=changes&catalogueScreen=start&panel=history&settings=tokens",
+      "?view=changes&catalogueScreen=start&panel=history&settings=project-keys",
   );
   // Switching panes replaces the value in place, never appends a second one.
   assert.equal(
-    paneQuery(viewer, "access", "?view=changes&settings=tokens"),
+    paneQuery(viewer, "access", "?view=changes&settings=project-keys"),
     viewer + "?view=changes&settings=access",
   );
   assert.equal(paneQuery(viewer, "sections", ""), viewer + "?settings=");
@@ -52,8 +52,8 @@ test("settings edits only its own query pair", () => {
     "&tag=first&tag=second";
 
   assert.equal(
-    paneQuery(viewer, "tokens", search),
-    `${viewer}?${beneath}&settings=tokens`,
+    paneQuery(viewer, "project-keys", search),
+    `${viewer}?${beneath}&settings=project-keys`,
   );
   assert.equal(pageBeneath(viewer, search), `${viewer}?${beneath}`);
 });
@@ -61,7 +61,7 @@ test("settings edits only its own query pair", () => {
 test("closing settings returns to the page it was drawn over", () => {
   const viewer = "/acme/website/publications/pub";
   assert.equal(
-    pageBeneath(viewer, "?view=changes&settings=tokens"),
+    pageBeneath(viewer, "?view=changes&settings=project-keys"),
     viewer + "?view=changes",
   );
   // Nothing else was on the page, so nothing is left behind on the address.

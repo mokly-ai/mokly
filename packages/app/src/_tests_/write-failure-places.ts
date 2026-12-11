@@ -1,7 +1,14 @@
 import { createElement } from "react";
 import type { ReactElement } from "react";
 
-import type { Billing, Build, Installation, Workspace } from "../api/types";
+import type {
+  ApiKey,
+  Billing,
+  Build,
+  Installation,
+  OAuthLogin,
+  Workspace,
+} from "../api/types";
 import type { SettingsContextValue } from "../settings/context";
 
 import { answers } from "./resource-doubles";
@@ -59,6 +66,36 @@ const installation: Installation = {
   manageUrl:
     "https://github.com/organizations/acme-org/settings/installations/1",
 };
+
+const projectKey: ApiKey = {
+  id: "01994f10-0000-7000-8000-0000000000a1",
+  owner: { kind: "project", projectId: "01994f10-0000-7000-8000-000000000066" },
+  name: "GitHub Actions",
+  prefix: "mkc_26003f1a",
+  scopes: ["publish"],
+  projectIds: null,
+  expiresAt: null,
+  createdAt: "2026-09-01T12:00:00Z",
+  lastUsedAt: null,
+  revokedAt: null,
+};
+
+const login: OAuthLogin = {
+  id: "01994f10-0000-7000-8000-0000000000b1",
+  clientId: "mokly-cli",
+  scopes: ["projects:read", "publications:read", "publish"],
+  deviceLabel: "cal-macbook",
+  lastUsedAt: null,
+  current: false,
+};
+
+/** An approval page request from the Mokly CLI, as `mokly login` opens it. */
+const cliRequest =
+  "?response_type=code&client_id=mokly-cli" +
+  "&redirect_uri=http%3A%2F%2F127.0.0.1%3A41926%2Fcallback" +
+  "&scope=projects%3Aread+publications%3Aread+publish&state=xyz" +
+  "&code_challenge=_-BU_nrgy23GXDr5th1SCfQ5hR20PQulmXM33xVGaOs" +
+  "&code_challenge_method=S256";
 
 /** A settings pane in its host, with every exit a no-op. */
 async function inSettings(pane: ReactElement): Promise<ReactElement> {
@@ -199,5 +236,57 @@ export const places: Place[] = [
       return createElement(StagePublish, { project: building, reference });
     },
     controls: { "stage-publish": "Try again" },
+  },
+  {
+    name: "OAuth approval page: Allow and Use another account",
+    screen: async () => {
+      const { OAuthAuthorizeScreen } =
+        await import("../screens/account/oauth-authorize-screen");
+      return createElement(OAuthAuthorizeScreen, { search: cliRequest });
+    },
+    controls: { allow: "Try again", "use-another-account": "Try again" },
+  },
+  {
+    // The name is empty, so the control also refuses a press; the fragment
+    // around it does not depend on that.
+    name: "Project API keys: Create key",
+    screen: async () => {
+      const { KeyCreateModal } = await import("../settings/panes/key-create");
+      const { projectKey: kind } = await import("../settings/panes/key-kinds");
+      return createElement(KeyCreateModal, {
+        kind,
+        create: () => Promise.reject(new Error("not sent")),
+        onClose: () => undefined,
+        onCreated: () => undefined,
+      });
+    },
+    controls: { "create-key": "Try again" },
+  },
+  {
+    name: "Project API keys: Revoke key",
+    screen: async () => {
+      const { KeyRevokeModal } = await import("../settings/panes/key-revoke");
+      return createElement(KeyRevokeModal, {
+        apiKey: projectKey,
+        revoke: () => Promise.resolve(),
+        onClose: () => undefined,
+        onRevoked: () => undefined,
+      });
+    },
+    controls: { "confirm-revoke": "Try again" },
+  },
+  {
+    name: "Signed-in apps: Revoke Mokly CLI",
+    screen: async () => {
+      const { RevokeLogin } =
+        await import("../settings/panes/signed-in-apps-revoke");
+      return createElement(RevokeLogin, {
+        login,
+        name: "Mokly CLI on cal-macbook",
+        onClose: () => undefined,
+        onRevoked: () => undefined,
+      });
+    },
+    controls: { "confirm-revoke": "Try again" },
   },
 ];

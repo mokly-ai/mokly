@@ -41,9 +41,9 @@ export const busyWrites: Readonly<Record<string, BusyWrite>> = {
     working: "Sending…",
     operation: named("Sending invitation"),
   },
-  "tokens/create-token": {
+  "project-keys/create-key": {
     working: "Creating…",
-    operation: named("Creating token"),
+    operation: named("Creating key"),
   },
   "danger/delete-project": {
     working: "Deleting…",
@@ -73,9 +73,9 @@ export const busyWrites: Readonly<Record<string, BusyWrite>> = {
     working: "Making public…",
     operation: (subject) => `Making ${subject.projectName} public`,
   },
-  "tokens/confirm-revoke": {
+  "project-keys/confirm-revoke": {
     working: "Revoking…",
-    operation: named("Revoking token"),
+    operation: named("Revoking key"),
   },
   "members/confirm-remove-member": {
     working: "Removing…",

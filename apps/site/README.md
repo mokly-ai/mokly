@@ -233,7 +233,7 @@ under `src/content/docs/`. A section cannot mix owners. Prefer one page per
 concept, and keep each authored page under about 200 lines of Markdown.
 
 The package guides must satisfy their own guide contract. The site expects
-the 34 guides of the workspace `@mokly/mokly` package, validates strict
+the 37 guides of the workspace `@mokly/mokly` package, validates strict
 frontmatter and CommonMark, rejects MDX/JSX and broken destinations, and
 requires install-version literals to equal the workspace package version.
 Reference links to package source use the `v<version>` tag of that version.

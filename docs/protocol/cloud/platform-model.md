@@ -1,6 +1,6 @@
 # Platform Model
 
-Status: The CLI has no `mokly login`, and desktop grants still exist. [Milestone 8](../../../plans/oauth-login.md#milestone-8-the-cli-login) adds `mokly login`. [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
+Status: Desktop grants still exist. [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
 
 The platform is the account and workspace boundary of the
 [REST API](./rest-api.md). [GitHub App](./github-app.md) defines installation

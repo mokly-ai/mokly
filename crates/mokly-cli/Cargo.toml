@@ -20,6 +20,7 @@ cap-std = "4.0.3"
 mokly-catalogue = { workspace = true }
 mokly-source-interface = { workspace = true }
 mokly-model = { workspace = true }
+mokly-login = { workspace = true }
 clap = { version = "4.6.7", features = ["derive", "env"] }
 dunce = "1.0.5"
 tempfile = "3.27.0"
@@ -101,6 +102,9 @@ runner-receiver = { workspace = true }
 
 [target."cfg(not(unix))".dependencies]
 ctrlc = { version = "3.5.2", features = ["termination"] }
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.61.2", default-features = false, features = ["Win32_Foundation", "Win32_System_WindowsProgramming", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [dependencies.mokly-publish]
 workspace = true

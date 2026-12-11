@@ -17,6 +17,8 @@ pub mod connect;
 pub mod error_blocks;
 pub mod errors;
 pub mod grammar;
+mod login_options;
+pub mod login_output;
 pub mod options;
 pub mod output;
 pub mod parsing;

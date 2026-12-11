@@ -28,7 +28,7 @@ test("the compact index lists every section as a full-screen layer", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Settings" }),
   ).toBeVisible();
-  await expect(page.getByText("Publishing tokens")).toBeVisible();
+  await expect(page.getByText("Project API keys")).toBeVisible();
   await open(page, await projectSettingsPathFor(page, projectId, "project"));
   await expect(
     page.getByRole("heading", { level: 1, name: "Project" }),
@@ -40,7 +40,7 @@ test("each project pane has its own compact route", async ({ page }) => {
   await signIn(page, freshEmail("mobile-panes"));
   const projectId = await createProject(page, "Panes Org");
   for (const [pane, title] of [
-    ["tokens", "Publishing tokens"],
+    ["project-keys", "Project API keys"],
     ["access", "Access"],
     ["danger", "Delete project"],
   ] as const) {
@@ -142,13 +142,13 @@ test("a query-addressed pane lands on its durable compact route", async ({
 }) => {
   await signIn(page, freshEmail("mobile-query"));
   const projectId = await createProject(page, "Query Org");
-  const durable = await projectSettingsPathFor(page, projectId, "tokens");
+  const durable = await projectSettingsPathFor(page, projectId, "project-keys");
   await page.goto(
-    await projectQueryPathFor(page, projectId, "settings=tokens"),
+    await projectQueryPathFor(page, projectId, "settings=project-keys"),
   );
   await page.waitForURL((url) => url.pathname === durable);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Publishing tokens" }),
+    page.getByRole("heading", { level: 1, name: "Project API keys" }),
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -161,17 +161,17 @@ test("a press anywhere on a compact index row opens its pane", async ({
   await open(page, "/settings");
   await expect(page.getByRole("heading", { name: "Project" })).toBeVisible();
   // The press lands in the row's own padding, outside the link's content.
-  const tokens = page
+  const keys = page
     .getByRole("listitem")
-    .filter({ has: page.getByText("Publishing tokens", { exact: true }) });
+    .filter({ has: page.getByText("Project API keys", { exact: true }) });
   // A waiting row keeps the pane's name but is no link, so the row is
   // measured once its link is drawn.
-  await expect(tokens.getByRole("link")).toBeVisible();
-  const box = await tokens.boundingBox();
+  await expect(keys.getByRole("link")).toBeVisible();
+  const box = await keys.boundingBox();
   expect(box).not.toBeNull();
-  await tokens.click({ position: { x: 4, y: (box?.height ?? 0) / 2 } });
+  await keys.click({ position: { x: 4, y: (box?.height ?? 0) / 2 } });
   await expect(
-    page.getByRole("heading", { level: 1, name: "Publishing tokens" }),
+    page.getByRole("heading", { level: 1, name: "Project API keys" }),
   ).toBeVisible();
 });
 
@@ -194,8 +194,11 @@ test("the compact back link confirms before discarding a draft", async ({
 test("the pane names the document while it is open", async ({ page }) => {
   await signIn(page, freshEmail("mobile-title"));
   const projectId = await createProject(page, "Title Org");
-  await open(page, await projectSettingsPathFor(page, projectId, "tokens"));
-  await expect(page).toHaveTitle("Publishing tokens · Mokly");
+  await open(
+    page,
+    await projectSettingsPathFor(page, projectId, "project-keys"),
+  );
+  await expect(page).toHaveTitle("Project API keys · Mokly");
 });
 
 /** The reader's own way into a pane: a step inside the running application. */
@@ -219,7 +222,7 @@ test("a pane reached in-app leaves in one press, clean or discarded", async ({
   await createProject(page, "Push Org");
   await open(page, "/settings");
   const depth = await page.evaluate(() => window.history.length);
-  await openPane(page, "Publishing tokens");
+  await openPane(page, "Project API keys");
   expect(await page.evaluate(() => window.history.length)).toBe(depth + 1);
 
   await page.goBack();

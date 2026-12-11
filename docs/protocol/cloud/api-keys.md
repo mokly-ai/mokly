@@ -1,7 +1,5 @@
 # API Keys
 
-Status: The settings dialog still has the `tokens` pane and no Personal API keys pane. [Milestone 7](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the key panes.
-
 An API key is a lasting bearer credential for scripts and CI. One key system
 has two owners. A personal key acts as its user. A project key acts for one
 project. Both pass the check point of [Scopes](./scopes.md#the-check-point)

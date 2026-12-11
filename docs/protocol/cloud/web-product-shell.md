@@ -1,6 +1,6 @@
 # Web Product Shell
 
-Status: The desktop connect page still opens the `mokly://` address. [Milestone 7 of the OAuth login plan](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the approval page that opens it in its place.
+Status: The desktop connect page still opens the `mokly://` address. [Milestone 10 of the OAuth login plan](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes that page.
 
 The signed-in web application composes the settings surfaces and the published
 viewer into one browser-history contract. Read [Web application](./web-app.md)

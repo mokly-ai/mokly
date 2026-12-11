@@ -3,6 +3,7 @@ import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 
+import clients from "../api/generated/oauth_clients.json";
 import { callbackLandings } from "../navigation/callback-input";
 import type { CallbackLanding } from "../navigation/callback-input";
 import { dashboardPath, signInPath, signUpPath } from "../navigation/paths";
@@ -48,8 +49,13 @@ test("the landings the entry captures are the ones the API links to", async () =
     "utf8",
   );
   // The API links to every landing but the desktop app's, whose address the
-  // desktop shell loads; the scheme test of `desktop-sign-in` pins that one.
-  const constants: Record<Exclude<CallbackLanding, "desktop">, string> = {
+  // desktop shell loads, and the code page's, which the known-client list
+  // names; the scheme test of `desktop-sign-in` pins the first, and the test
+  // below the second.
+  const constants: Record<
+    Exclude<CallbackLanding, "desktop" | "oauth-code">,
+    string
+  > = {
     email: "EMAIL_CALLBACK",
     "github-callback": "GITHUB_CALLBACK",
     "github-install": "GITHUB_INSTALL",
@@ -68,4 +74,13 @@ test("the landings the entry captures are the ones the API links to", async () =
   for (const { route } of Object.values(callbackLandings)) {
     await access(path.join(repository, "packages/app/app", `${route}.tsx`));
   }
+});
+
+test("the code page captures the address where the CLI's app redirect lands", () => {
+  const appRedirects = clients.flatMap((client) =>
+    client.redirects.flatMap((redirect) =>
+      redirect.kind === "app" && "path" in redirect ? [redirect.path] : [],
+    ),
+  );
+  assert.deepEqual(appRedirects, [callbackLandings["oauth-code"].route]);
 });

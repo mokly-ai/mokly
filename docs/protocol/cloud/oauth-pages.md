@@ -1,7 +1,5 @@
 # OAuth Pages
 
-Status: The app has no approval page and no code page yet. [Milestone 7 of the OAuth login plan](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds them.
-
 This is the screen sub-contract of [OAuth server](./oauth-server.md): the
 approval page `/oauth/authorize` and the code page `/oauth/code`. Both are
 account-shell pages on the public app origin.

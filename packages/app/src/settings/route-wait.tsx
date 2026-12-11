@@ -59,7 +59,7 @@ export function SettingsRouteWait({
   const activeRef = useRef<HTMLAnchorElement | null>(null);
   const failure = scope.status === "error" ? scope.error : undefined;
   const available = failure
-    ? availablePanes({ workspace: false, project: false, role: undefined })
+    ? availablePanes({ workspace: false, project: undefined, role: undefined })
     : scopePanes(true);
   const shown = failure ? "sections" : pane;
   const read = scopeSlugs(scope.status === "ready" ? scope.value : undefined);

@@ -1,53 +1,63 @@
+import { shared } from "../app-regions";
 import type { Owner } from "../app-regions";
 
 /**
  * The two panes in the You section that hold the reader's own credentials.
- * The application draws them in the milestone that builds them, so each
- * drawing names the module that will answer for it.
+ * Both key panes draw their list from `key-list.tsx` and ask their questions
+ * in the shared key modals, so a drawing of a modal answers to the modal's
+ * module. A signed-in app's control names its client in the words of the list
+ * of known clients, so the revoke drawings answer to that list too.
  */
 export const accountSettingsOwners = {
   "product/settings/personal-keys": {
     region: "pane",
-    pending: "settings/panes/personal-keys-pane.tsx",
+    files: [
+      "settings/panes/personal-keys-pane.tsx",
+      "settings/panes/key-list.tsx",
+      ...shared,
+    ],
   },
   "product/settings/personal-keys/create": {
     region: "pane",
-    pending: "settings/panes/personal-keys-create.tsx",
+    files: ["settings/panes/key-create.tsx"],
   },
   "product/settings/personal-keys/create/projects": {
     region: "pane",
-    pending: "settings/panes/personal-keys-create.tsx",
+    files: ["settings/panes/key-create.tsx"],
   },
   "product/settings/personal-keys/create/reveal": {
     region: "pane",
-    pending: "settings/panes/personal-keys-create.tsx",
+    files: ["settings/panes/key-create.tsx", "settings/panes/key-reveal.tsx"],
   },
   "product/settings/personal-keys/revoke": {
     region: "pane",
-    pending: "settings/panes/personal-keys-revoke.tsx",
+    files: ["settings/panes/key-revoke.tsx", "settings/panes/key-list.tsx"],
   },
   "product/settings/personal-keys/revoke/menu": {
     region: "pane",
-    pending: "settings/panes/personal-keys-pane.tsx",
+    files: ["settings/panes/key-list.tsx"],
   },
   "product/settings/signed-in-apps": {
     region: "pane",
-    pending: "settings/panes/signed-in-apps-pane.tsx",
+    files: ["settings/panes/signed-in-apps-pane.tsx", ...shared],
   },
+  // The rows draw no control the comparison reads, so the mark of this app's
+  // own sign-in is declared as the page's sentence.
   "product/settings/signed-in-apps/desktop": {
     region: "pane",
-    pending: "settings/panes/signed-in-apps-pane.tsx",
+    files: ["settings/panes/signed-in-apps-pane.tsx"],
   },
   "product/settings/signed-in-apps/revoke": {
     region: "pane",
-    pending: "settings/panes/signed-in-apps-revoke.tsx",
+    files: ["settings/panes/signed-in-apps-revoke.tsx", "api/oauth_clients.ts"],
   },
+  // The open menu's one row is the page's sentence, declared beside it.
   "product/settings/signed-in-apps/revoke/menu": {
     region: "pane",
-    pending: "settings/panes/signed-in-apps-pane.tsx",
+    files: ["settings/panes/signed-in-apps-pane.tsx"],
   },
   "product/settings/signed-in-apps/revoke/current": {
     region: "pane",
-    pending: "settings/panes/signed-in-apps-revoke.tsx",
+    files: ["settings/panes/signed-in-apps-revoke.tsx", "api/oauth_clients.ts"],
   },
 } as const satisfies Record<string, Owner>;

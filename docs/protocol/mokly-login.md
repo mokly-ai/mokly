@@ -1,6 +1,6 @@
 # CLI Login
 
-Status: The CLI has no `login` or `logout` command, no login store and no publish-target lookup yet. [Milestone 8 of the OAuth login plan](../../plans/oauth-login.md#milestone-8-the-cli-login) adds them.
+Status: `publish` does not use the login store or the publish-target lookup yet. [Milestone 8 of the OAuth login plan](../../plans/oauth-login.md#milestone-8-the-cli-login) adds them.
 
 `mokly login` signs the CLI in to a receiver through the OAuth 2.1
 authorization server of that receiver. The CLI is a public native client, as

@@ -107,6 +107,11 @@ export const sentences: Partial<
   // control: the pinned row's line, which names the publication the stage
   // shows, is the page's subject.
   "product/viewer/history/older": ["Current publication"],
+  // Signed-in apps in the desktop app's window draws only rows, so the mark
+  // of the app's own sign-in is its subject, and the open menu of a row has
+  // its one choice.
+  "product/settings/signed-in-apps/desktop": ["This app"],
+  "product/settings/signed-in-apps/revoke/menu": ["Revoke"],
 };
 
 /**

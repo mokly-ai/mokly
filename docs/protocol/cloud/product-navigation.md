@@ -1,6 +1,6 @@
 # Product Navigation
 
-Status: The app has no `/oauth/authorize` or `/oauth/code` route yet, and the desktop app still signs in through `/connect/desktop` and a desktop grant. [Milestone 7 of the OAuth login plan](../../../plans/oauth-login.md#milestone-7-cloud-screens) adds the two routes, [Milestone 9](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves the desktop app to them, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes `/connect/desktop`.
+Status: The desktop app still signs in through `/connect/desktop` and a desktop grant. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves the desktop app to `/oauth/authorize`, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes `/connect/desktop`.
 
 The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in

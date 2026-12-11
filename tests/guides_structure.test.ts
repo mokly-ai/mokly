@@ -45,6 +45,8 @@ const EXPECTED = [
   "cli/build",
   "cli/check",
   "cli/export",
+  "cli/login",
+  "cli/logout",
   "cli/publish",
   "cli/options-and-exit-status",
 ];
@@ -89,7 +91,7 @@ test("the guide tree contains the exact guide reading order", () => {
     readdirSync(guidesRoot, { recursive: true, withFileTypes: true }).filter(
       (entry) => entry.isFile(),
     ).length,
-    35,
+    37,
   );
 });
 

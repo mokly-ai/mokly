@@ -1,4 +1,4 @@
-import type { Role } from "../api/types";
+import type { Project, Role } from "../api/types";
 import type { IconName } from "../components/icons";
 
 /** The settings sections and panes, shared by the dialog rail and the index. */
@@ -9,6 +9,22 @@ export const panes = [
     section: "You",
     icon: "account",
     summary: "Your name, email and GitHub connection",
+    scope: "account",
+  },
+  {
+    id: "personal-keys",
+    title: "Personal API keys",
+    section: "You",
+    icon: "tokens",
+    summary: "Keys that act as you",
+    scope: "account",
+  },
+  {
+    id: "signed-in-apps",
+    title: "Signed-in apps",
+    section: "You",
+    icon: "private",
+    summary: "The CLI and apps you allowed",
     scope: "account",
   },
   {
@@ -53,12 +69,14 @@ export const panes = [
     scope: "project",
   },
   {
-    id: "tokens",
-    title: "Publishing tokens",
+    id: "project-keys",
+    title: "Project API keys",
     section: "Project",
     icon: "tokens",
-    summary: "Tokens that publish this project",
+    summary: "Keys that act for this project",
     scope: "project",
+    // The API lists a project's keys to its administrators only.
+    projectAdmins: true,
   },
   {
     id: "access",
@@ -85,6 +103,8 @@ export const panes = [
   scope: "account" | "workspace" | "project";
   /** The roles this pane is shown to, where not every role reads it. */
   roles?: readonly Role[];
+  /** Whether only an administrator of the project in scope reads this pane. */
+  projectAdmins?: true;
 }[];
 
 /** One registered pane, as the rail and the index both draw it. */
@@ -111,6 +131,11 @@ function readableBy(pane: PaneDefinition, role: Role | undefined): boolean {
   return !roles || (role !== undefined && roles.includes(role));
 }
 
+/** Whether one registered pane is shown only to the project's administrators. */
+function forProjectAdmins(pane: PaneDefinition): boolean {
+  return "projectAdmins" in pane && pane.projectAdmins;
+}
+
 /** Whether a URL value names a pane this build knows. */
 export function isPaneId(value: string): value is PaneId {
   return ids.has(value);
@@ -124,16 +149,22 @@ export function isPaneId(value: string): value is PaneId {
  * forgot to ask would silently show Billing to a member. A surface with no
  * workspace in scope has no role to give and shows no workspace pane
  * either, so `undefined` is the honest answer there rather than a default.
+ * `project` is the project in scope, whose `canAdmin` says whether the reader
+ * administers it, or nothing when no project is in scope.
  */
 export function availablePanes(scope: {
   workspace: boolean;
-  project: boolean;
+  project: Pick<Project, "canAdmin"> | undefined;
   role: Role | undefined;
 }): readonly (typeof panes)[number][] {
   return panes.filter((pane) => {
     if (!readableBy(pane, scope.role)) return false;
     if (pane.scope === "workspace") return scope.workspace;
-    if (pane.scope === "project") return scope.project;
+    if (pane.scope === "project")
+      return (
+        scope.project !== undefined &&
+        (!forProjectAdmins(pane) || scope.project.canAdmin)
+      );
     return true;
   });
 }

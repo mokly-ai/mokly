@@ -33,6 +33,16 @@ fn clap_grammar_is_consistent_and_help_is_plain() {
 }
 
 #[test]
+fn account_help_lists_only_the_documented_options() {
+    for command in ["login", "logout"] {
+        let Err(ParseError::Help(help)) = try_parse(["mokly", command, "--help"]) else {
+            panic!("expected {command} help");
+        };
+        insta::assert_snapshot!(format!("{command}_help"), help);
+    }
+}
+
+#[test]
 fn every_command_accepts_its_complete_option_set() {
     for (arguments, expected_scripts_override) in [
         (

@@ -27,7 +27,7 @@ use terminal_size::{Width, terminal_size};
 use crate::serve_lifeline::{self, Lifeline};
 use crate::serve_terminal::ServeTerminal;
 use crate::terminal::{SystemTerminal, Terminal};
-use crate::{entry_connect, entry_publish, entry_serve};
+use crate::{entry_connect, entry_login, entry_publish, entry_serve};
 
 pub(super) fn main() -> ExitCode {
     let terminal: Arc<dyn Terminal> = Arc::new(SystemTerminal::default());
@@ -102,6 +102,9 @@ pub(super) fn main() -> ExitCode {
             redactor.as_ref(),
             terminal,
         );
+    }
+    if let Some(status) = entry_login::run(cli.command.as_ref(), &style, &redactor, &terminal) {
+        return status;
     }
     let environment = Environment {
         sidecars: env::var("MOKLY_SIDECARS").ok(),

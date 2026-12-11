@@ -78,42 +78,48 @@ export const projectOwners = {
     region: "pane",
     files: ["settings/scope-wait.tsx"],
   },
-  // The project API keys pane replaces the publishing tokens pane. The
-  // application draws it in the milestone that builds the pane, so each
-  // drawing names the module that will answer for it.
+  // The project API keys pane replaces the publishing tokens pane. It draws
+  // its list from `key-list.tsx`, which the personal keys pane shares.
   "product/settings/project-keys": {
     region: "pane",
-    pending: "settings/panes/project-keys-pane.tsx",
+    files: [
+      "settings/panes/project-keys-pane.tsx",
+      "settings/panes/key-list.tsx",
+      ...shared,
+    ],
+  },
+  // A member reads the same rows with no control. The API lists a project's
+  // keys to its administrators only, so the application shows the pane to
+  // them alone, and no module draws a member's reading yet: this names the
+  // one that will.
+  "product/settings/project-keys/member": {
+    region: "pane",
+    pending: "settings/panes/project-keys-member.tsx",
   },
   // Naming a key and taking its secret are one modal, because the reader is
   // still inside the operation they started. The reveal and the browser that
   // would not copy it are two drawings of that modal's second half.
-  // A member reads the same rows with no control, from the same module.
-  "product/settings/project-keys/member": {
-    region: "pane",
-    pending: "settings/panes/project-keys-pane.tsx",
-  },
   "product/settings/project-keys/create": {
     region: "pane",
-    pending: "settings/panes/project-keys-create.tsx",
+    files: ["settings/panes/key-create.tsx"],
   },
   "product/settings/project-keys/create/reveal": {
     region: "pane",
-    pending: "settings/panes/project-keys-create.tsx",
+    files: ["settings/panes/key-create.tsx", "settings/panes/key-reveal.tsx"],
   },
   "product/settings/project-keys/create/copy": {
     region: "pane",
-    pending: "settings/panes/project-keys-create.tsx",
+    files: ["settings/panes/key-create.tsx", "settings/panes/key-reveal.tsx"],
   },
   // Revoking is asked over the row it belongs to, reached from that row's own
   // three-dot menu, whose rows are the pane's.
   "product/settings/project-keys/revoke": {
     region: "pane",
-    pending: "settings/panes/project-keys-revoke.tsx",
+    files: ["settings/panes/key-revoke.tsx", "settings/panes/key-list.tsx"],
   },
   "product/settings/project-keys/revoke/menu": {
     region: "pane",
-    pending: "settings/panes/project-keys-pane.tsx",
+    files: ["settings/panes/key-list.tsx"],
   },
   "product/settings/access": {
     region: "pane",

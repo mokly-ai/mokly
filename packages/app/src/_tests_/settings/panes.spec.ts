@@ -6,12 +6,14 @@ import { createProject } from "../project-setup";
 
 const panes = [
   ["account", "Account"],
+  ["personal-keys", "Personal API keys"],
+  ["signed-in-apps", "Signed-in apps"],
   ["workspace", "Workspace"],
   ["github", "GitHub accounts"],
   ["members", "Members"],
   ["billing", "Billing"],
   ["project", "Project"],
-  ["tokens", "Publishing tokens"],
+  ["project-keys", "Project API keys"],
   ["access", "Access"],
   ["danger", "Delete project"],
 ] as const;
@@ -36,8 +38,8 @@ test("every pane opens over the viewer, and the account, access and a failed pan
       );
     }
     await openDialog(page, `${viewer}?settings=project`);
-    await page.getByRole("link", { name: "Publishing tokens" }).click();
-    await expect(page).toHaveURL(new RegExp("settings=tokens"));
+    await page.getByRole("link", { name: "Project API keys" }).click();
+    await expect(page).toHaveURL(new RegExp("settings=project-keys"));
     await page.getByTestId("close-settings").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
@@ -115,10 +117,12 @@ test("every pane opens over the viewer, and the account, access and a failed pan
     );
     await openDialog(
       page,
-      await projectQueryPathFor(page, projectId, "settings=tokens"),
+      await projectQueryPathFor(page, projectId, "settings=project-keys"),
     );
     await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page.getByRole("alert")).toContainText("Tokens couldn’t load");
+    await expect(page.getByRole("alert")).toContainText(
+      "API keys couldn’t load",
+    );
     await page.getByText("Details").click();
     await expect(
       page.getByText("01994f10-0000-7000-8000-0000000000aa"),

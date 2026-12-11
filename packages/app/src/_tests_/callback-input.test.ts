@@ -154,6 +154,22 @@ test("GitHub's query leaves both GitHub landings, which send no referrer", () =>
   );
 });
 
+test("the code page's code leaves the query, and the page sends no referrer", () => {
+  withDocument(
+    "https://app.test/oauth/code?code=" + "c".repeat(64) + "&state=xyz",
+    (browser) => {
+      captureCallbackInput();
+      assert.equal(browser.address(), "https://app.test/oauth/code");
+      assert.equal(browser.writes(), 1);
+      assert.equal(browser.referrer(), "no-referrer");
+      const input = takeCallbackInput("oauth-code");
+      assert.equal(input.get("code"), "c".repeat(64));
+      assert.equal(input.get("state"), "xyz");
+      assert.equal(takeCallbackInput("oauth-code").toString(), "");
+    },
+  );
+});
+
 test("a stateless installation return becomes the connect situation", () => {
   for (const initial of [
     "https://app.test/auth/github/install?installation_id=42",

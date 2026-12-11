@@ -28,8 +28,8 @@ test("a project-only guest sees project settings without workspace panes", async
     rail.getByRole("link", { name: "Project", exact: true }),
   ).toBeVisible();
   await expect(
-    rail.getByRole("link", { name: "Publishing tokens" }),
-  ).toHaveAttribute("href", `${address.path}?settings=tokens`);
+    rail.getByRole("link", { name: "Project API keys" }),
+  ).toHaveAttribute("href", `${address.path}?settings=project-keys`);
   await expect(rail.getByRole("link", { name: "Workspace" })).toHaveCount(0);
   await expect(rail.getByRole("link", { name: "Members" })).toHaveCount(0);
 });

@@ -522,14 +522,14 @@ Depends on: 1, 4, 5
 
 Build the screens of Milestone 1 in `packages/app`.
 
-- [ ] Build the approval page with **Cancel** and the error returns, and the
+- [x] Build the approval page with **Cancel** and the error returns, and the
       code page.
-- [ ] Replace the tokens pane with the project API keys pane, and delete the
+- [x] Replace the tokens pane with the project API keys pane, and delete the
       tokens pane.
-- [ ] Add the personal API keys pane with the projects multi-select, and the
+- [x] Add the personal API keys pane with the projects multi-select, and the
       signed-in apps pane with the current sign-in.
 - [ ] Update the project-created and CLI setup screens.
-- [ ] Add the screen tests and the browser specs of the approval flow.
+- [x] Add the screen tests and the browser specs of the approval flow.
 
 ## Milestone 8: The CLI login
 
@@ -537,9 +537,9 @@ Depends on: 2, 5
 
 - [ ] Run the `dependencies` skill for `keyring`. Check the shared-library
       list of each binary against the native runtime floors.
-- [ ] Add the `mokly-login` crate: discovery, PKCE, the loopback listener,
+- [x] Add the `mokly-login` crate: discovery, PKCE, the loopback listener,
       the pasted code, the token client, the refresh and the store.
-- [ ] Add `mokly login`, `mokly logout` and `mokly login --status` to
+- [x] Add `mokly login`, `mokly logout` and `mokly login --status` to
       `mokly-cli`, with the terminal help.
 - [ ] Give `publish` the credential order, the default receiver, the
       refresh before the build, the publish-target lookup and `--project`.

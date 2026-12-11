@@ -69,6 +69,8 @@ export const DOCS_SECTIONS: readonly DocsSection[] = [
       "build",
       "Validate a catalogue",
       "Build for static hosting",
+      "login",
+      "logout",
       "publish",
       "Options and exit status",
     ],

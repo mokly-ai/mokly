@@ -72,13 +72,11 @@ test("a compact layer keeps its bar and draws its pane while settings load", asy
   await scope.arrived;
   await expect(heading).toHaveText("Settings");
   await expect(page.getByRole("button", { name: "Close" })).toBeVisible();
-  await expect(
-    page.getByText("Tokens that publish this project"),
-  ).toBeVisible();
-  const tokens = page.getByRole("link", { name: /Publishing tokens/ });
-  await expect(tokens).toHaveCount(0);
+  await expect(page.getByText("Keys that act for this project")).toBeVisible();
+  const keys = page.getByRole("link", { name: /Project API keys/ });
+  await expect(keys).toHaveCount(0);
   scope.release();
-  await expect(tokens).toBeVisible();
+  await expect(keys).toBeVisible();
 });
 
 test("a compact layer draws the requested pane while the session loads", async ({

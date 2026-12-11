@@ -2,7 +2,7 @@
 title: "publish"
 description: "Build a catalogue from a clean checkout and upload it."
 section: "cli"
-order: 5
+order: 7
 ---
 
 ## Usage

@@ -28,6 +28,8 @@ pub enum Code {
     GitFailed,
     /// Dirty publication checkout.
     GitUncommitted,
+    /// An OAuth sign-in or a stored login failed.
+    LoginFailed,
     /// Comparison failure.
     ReviewInvalid,
     /// Server startup failure.
@@ -110,6 +112,11 @@ impl Code {
                 fixed!("git-uncommitted"),
                 fixed!("The checkout has uncommitted changes."),
                 fixed!("Commit, stash or ignore these files, then publish again."),
+            ),
+            Self::LoginFailed => (
+                fixed!("login-failed"),
+                fixed!("The sign-in did not complete."),
+                fixed!("Run `mokly login` again."),
             ),
             Self::ReviewInvalid => (
                 fixed!("review-invalid"),

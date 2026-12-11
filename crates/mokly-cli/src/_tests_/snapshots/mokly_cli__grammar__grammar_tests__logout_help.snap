@@ -1,0 +1,12 @@
+---
+source: crates/mokly-cli/src/_tests_/grammar_tests.rs
+expression: help
+---
+Sign the CLI out of a receiver
+
+Usage: mokly logout [OPTIONS]
+
+Options:
+  -v, --version              Show the installed package version
+      --endpoint <ENDPOINT>  Receiver; overrides MOKLY_ENDPOINT (default https://api.mokly.ai)
+  -h, --help                 Print help

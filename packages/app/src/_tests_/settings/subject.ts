@@ -13,7 +13,7 @@ import { createProject } from "../project-setup";
 import { makePrivate } from "../visibility";
 import { pressWrite } from "../writes";
 
-/** The one workspace, project, colleague and token every write acts on. */
+/** The one workspace, project, colleague and key every write acts on. */
 export interface Subject {
   projectId: string;
   projectName: string;
@@ -31,7 +31,7 @@ export interface Subject {
 /**
  * Everything the pane family's writes need before any of them is exercised: an
  * workspace with a second real person in it, a project, a saved account name
- * and a token to revoke.
+ * and a key to revoke.
  *
  * Two of the name forms have nothing saved yet, and a form with an empty saved
  * value cannot tell "put it back" from "empty it", so a name is saved here
@@ -61,12 +61,12 @@ export async function prepare(page: Page, label: string): Promise<Subject> {
   await expect(page.getByTestId("save-account")).toBeDisabled();
 
   // The revoke confirmation needs something to revoke.
-  await openDialog(page, `${address.path}?settings=tokens`);
-  await page.getByTestId("new-token").click();
-  await page.getByLabel("Token name").fill(`${label} token`);
-  await page.getByTestId("create-token").click();
-  await expect(page.getByTestId("copy-token")).toBeVisible();
-  await page.getByTestId("token-done").click();
+  await openDialog(page, `${address.path}?settings=project-keys`);
+  await page.getByTestId("new-key").click();
+  await page.getByLabel("Key name").fill(`${label} key`);
+  await page.getByTestId("create-key").click();
+  await expect(page.getByTestId("copy-key")).toBeVisible();
+  await page.getByTestId("key-done").click();
 
   // A field waits in its frame, empty and read only, while the settings scope
   // loads, so each name is read once its field takes input.

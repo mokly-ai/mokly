@@ -127,13 +127,13 @@ export function branchPath(
 
 /** A durable settings destination with enough slugs for its scope. */
 export type SettingsPathTarget =
-  | { pane: "sections" | "account" }
+  | { pane: "sections" | "account" | "personal-keys" | "signed-in-apps" }
   | {
       pane: "workspace" | "github" | "members" | "billing";
       workspaceSlug: string;
     }
   | {
-      pane: "project" | "tokens" | "access" | "danger";
+      pane: "project" | "project-keys" | "access" | "danger";
       workspaceSlug: string;
       projectSlug: string;
     };
@@ -141,7 +141,12 @@ export type SettingsPathTarget =
 /** The durable route form of one settings pane. */
 export function settingsPath(target: SettingsPathTarget): string {
   if (target.pane === "sections") return "/settings";
-  if (target.pane === "account") return "/settings/account";
+  if (
+    target.pane === "account" ||
+    target.pane === "personal-keys" ||
+    target.pane === "signed-in-apps"
+  )
+    return `/settings/${target.pane}`;
   if (
     target.pane === "workspace" ||
     target.pane === "github" ||

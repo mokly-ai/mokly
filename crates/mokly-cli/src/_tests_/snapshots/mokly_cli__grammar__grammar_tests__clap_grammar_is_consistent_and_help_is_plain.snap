@@ -11,6 +11,8 @@ Commands:
   serve    Serve the catalogue and comparisons; watch by default
   build    Validate, render every view, and write the static site
   publish  Build into a private directory and upload
+  login    Sign the CLI in to a receiver
+  logout   Sign the CLI out of a receiver
 
 Options:
   -v, --version                  Show the installed package version

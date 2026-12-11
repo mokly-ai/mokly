@@ -14,7 +14,7 @@ import { scope } from "./settings/scope";
 
 test("every pane is registered once, in one of the three sections", () => {
   assert.equal(new Set(panes.map((pane) => pane.id)).size, panes.length);
-  assert.equal(panes.length, 9);
+  assert.equal(panes.length, 11);
   for (const pane of panes) {
     assert.ok(sections.includes(pane.section), pane.section);
   }
@@ -23,12 +23,14 @@ test("every pane is registered once, in one of the three sections", () => {
 test("the route and query forms address the same pane", () => {
   const routes = {
     account: "/settings/account",
+    "personal-keys": "/settings/personal-keys",
+    "signed-in-apps": "/settings/signed-in-apps",
     workspace: "/acme/-/settings",
     github: "/acme/-/settings/github",
     members: "/acme/-/settings/members",
     billing: "/acme/-/settings/billing",
     project: "/acme/website/settings",
-    tokens: "/acme/website/settings/tokens",
+    "project-keys": "/acme/website/settings/project-keys",
     access: "/acme/website/settings/access",
     danger: "/acme/website/settings/danger",
   };
@@ -49,42 +51,77 @@ test("the route and query forms address the same pane", () => {
 test("project panes appear only when a project is in scope", () => {
   const withoutProject = availablePanes({
     workspace: true,
-    project: false,
+    project: undefined,
     role: "owner",
   });
   assert.deepEqual(
     withoutProject.map((pane) => pane.id),
-    ["account", "workspace", "github", "members", "billing"],
+    [
+      "account",
+      "personal-keys",
+      "signed-in-apps",
+      "workspace",
+      "github",
+      "members",
+      "billing",
+    ],
   );
   const alone = availablePanes({
     workspace: false,
-    project: false,
+    project: undefined,
     role: undefined,
   });
   assert.deepEqual(
     alone.map((pane) => pane.id),
-    ["account"],
+    ["account", "personal-keys", "signed-in-apps"],
   );
   const projectOnly = availablePanes({
     workspace: false,
-    project: true,
+    project: { canAdmin: true },
     role: undefined,
   });
   assert.deepEqual(
     projectOnly.map((pane) => pane.id),
-    ["account", "project", "tokens", "access", "danger"],
+    [
+      "account",
+      "personal-keys",
+      "signed-in-apps",
+      "project",
+      "project-keys",
+      "access",
+      "danger",
+    ],
   );
   assert.equal(
-    paneRoute("tokens", {
+    paneRoute("project-keys", {
       workspaceSlug: "private-workspace",
       projectSlug: "project-guest",
     }),
-    "/private-workspace/project-guest/settings/tokens",
+    "/private-workspace/project-guest/settings/project-keys",
+  );
+});
+
+test("only a project's administrators are shown its API keys", () => {
+  for (const role of ["owner", "admin", "member", "reviewer"] as const) {
+    const listed = (canAdmin: boolean) =>
+      availablePanes({ workspace: true, project: { canAdmin }, role }).some(
+        (pane) => pane.id === "project-keys",
+      );
+    assert.equal(listed(true), true, role);
+    assert.equal(listed(false), false, role);
+  }
+  // The project's other panes stay readable to every reader.
+  assert.ok(
+    availablePanes({
+      workspace: false,
+      project: { canAdmin: false },
+      role: undefined,
+    }).some((pane) => pane.id === "access"),
   );
 });
 
 test("billing is a workspace pane only owners and admins are shown", () => {
-  const scope = { workspace: true, project: true };
+  const scope = { workspace: true, project: { canAdmin: true } };
   for (const role of ["owner", "admin"] as const) {
     assert.ok(
       availablePanes({ ...scope, role }).some((pane) => pane.id === "billing"),
@@ -109,7 +146,7 @@ test("billing is a workspace pane only owners and admins are shown", () => {
 test("every workspace role reads the GitHub accounts pane", () => {
   for (const role of ["owner", "admin", "member", "reviewer"] as const) {
     assert.ok(
-      availablePanes({ workspace: true, project: false, role }).some(
+      availablePanes({ workspace: true, project: undefined, role }).some(
         (pane) => pane.id === "github",
       ),
       role,
@@ -117,9 +154,11 @@ test("every workspace role reads the GitHub accounts pane", () => {
   }
   // A project-only guest has no workspace access, so no workspace pane.
   assert.ok(
-    !availablePanes({ workspace: false, project: true, role: undefined }).some(
-      (pane) => pane.id === "github",
-    ),
+    !availablePanes({
+      workspace: false,
+      project: { canAdmin: true },
+      role: undefined,
+    }).some((pane) => pane.id === "github"),
   );
   assert.equal(
     paneRoute("github", { workspaceSlug: "acme" }),
@@ -130,13 +169,13 @@ test("every workspace role reads the GitHub accounts pane", () => {
 test("a member asking for billing opens a pane they may read", () => {
   const forMember = availablePanes({
     workspace: true,
-    project: true,
+    project: { canAdmin: true },
     role: "member",
   });
   assert.equal(resolvePane("billing", forMember), "account");
   const forAdmin = availablePanes({
     workspace: true,
-    project: true,
+    project: { canAdmin: true },
     role: "admin",
   });
   assert.equal(resolvePane("billing", forAdmin), "billing");
@@ -145,17 +184,17 @@ test("a member asking for billing opens a pane they may read", () => {
 test("an empty value shows the index and an unknown one opens the first pane", () => {
   const available = availablePanes({
     workspace: true,
-    project: true,
+    project: { canAdmin: true },
     role: "owner",
   });
   assert.equal(resolvePane("", available), "sections");
   assert.equal(resolvePane(undefined, available), "sections");
-  assert.equal(resolvePane("tokens", available), "tokens");
+  assert.equal(resolvePane("project-keys", available), "project-keys");
   assert.equal(resolvePane("nonsense", available), "account");
   assert.equal(
     resolvePane(
-      "tokens",
-      availablePanes({ workspace: true, project: false, role: "owner" }),
+      "project-keys",
+      availablePanes({ workspace: true, project: undefined, role: "owner" }),
     ),
     "account",
   );

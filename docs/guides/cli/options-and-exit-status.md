@@ -2,7 +2,7 @@
 title: "Options and exit status"
 description: "Choose command options and interpret command results."
 section: "cli"
-order: 6
+order: 8
 ---
 
 ## Command shape
@@ -11,38 +11,49 @@ order: 6
 npx mokly build --config tools/mokly.config.json --no-changes
 ```
 
-Use `serve`, `build`, or `publish`. With no command, Mokly starts watched Serve.
+Use `serve`, `build`, `publish`, `login`, or `logout`.
+With no command, Mokly starts watched Serve.
 Value options accept `--name=value`. Use that form when a value begins with a
 hyphen, such as `--token=-TOKEN` or `--config=-catalogue.config.json`.
 Boolean options take no value. There are no silent positional arguments.
 
 ## Options
 
-| Option                           | Commands           | Meaning                                                              |
-| -------------------------------- | ------------------ | -------------------------------------------------------------------- |
-| `--config {path}`                | all                | Use an explicit JSON configuration file.                             |
-| `--base {ref}`                   | all                | Override the comparison base.                                        |
-| `--base-install-scripts`         | all                | Run lifecycle scripts during base dependency installation.           |
-| `--no-base-install-scripts`      | all                | Keep lifecycle scripts disabled during base dependency installation. |
-| `--sidecars {count}`             | all                | Set the positive JavaScript worker count.                            |
-| `--debug-timings`                | all                | Select plain output and print timing records.                        |
-| `--port {port}`                  | `serve`            | Select a starting port. Zero selects a free port.                    |
-| `--host-origin {origin}`         | `serve`            | Let one host page origin read and frame the catalogue.               |
-| `--watch`                        | `serve`            | Watch inputs. This is the default.                                   |
-| `--no-watch`                     | `serve`            | Serve one snapshot.                                                  |
-| `--open`                         | `serve`            | Open the reported address in a browser.                              |
-| `--out {directory}`              | `build`            | Select config-relative output.                                       |
-| `--strict`                       | `build`, `publish` | Require a warning-free build.                                        |
-| `--no-changes`                   | `build`, `publish` | Omit comparison work and base history.                               |
-| `--endpoint {url}`               | `publish`          | Override `MOKLY_ENDPOINT`.                                           |
-| `--token {token}`                | `publish`          | Override `MOKLY_TOKEN`.                                              |
-| `--repository {host/owner/name}` | `publish`          | Override repository detection.                                       |
-| `--upload-concurrency {count}`   | `publish`          | Bound parallel Blob requests to 1 through 32.                        |
-| `--help`, `-h`                   | all                | Show command help.                                                   |
-| `--version`, `-v`                | all                | Print the installed version.                                         |
+| Option                           | Commands                     | Meaning                                                              |
+| -------------------------------- | ---------------------------- | -------------------------------------------------------------------- |
+| `--config {path}`                | `serve`, `build`, `publish`  | Use an explicit JSON configuration file.                             |
+| `--base {ref}`                   | `serve`, `build`, `publish`  | Override the comparison base.                                        |
+| `--base-install-scripts`         | `serve`, `build`, `publish`  | Run lifecycle scripts during base dependency installation.           |
+| `--no-base-install-scripts`      | `serve`, `build`, `publish`  | Keep lifecycle scripts disabled during base dependency installation. |
+| `--sidecars {count}`             | `serve`, `build`, `publish`  | Set the positive JavaScript worker count.                            |
+| `--debug-timings`                | `serve`, `build`, `publish`  | Select plain output and print timing records.                        |
+| `--port {port}`                  | `serve`                      | Select a starting port. Zero selects a free port.                    |
+| `--host-origin {origin}`         | `serve`                      | Let one host page origin read and frame the catalogue.               |
+| `--watch`                        | `serve`                      | Watch inputs. This is the default.                                   |
+| `--no-watch`                     | `serve`                      | Serve one snapshot.                                                  |
+| `--open`                         | `serve`                      | Open the reported address in a browser.                              |
+| `--out {directory}`              | `build`                      | Select config-relative output.                                       |
+| `--strict`                       | `build`, `publish`           | Require a warning-free build.                                        |
+| `--no-changes`                   | `build`, `publish`           | Omit comparison work and base history.                               |
+| `--endpoint {url}`               | `publish`, `login`, `logout` | Select the receiver. Overrides `MOKLY_ENDPOINT`.                     |
+| `--token {token}`                | `publish`                    | Override `MOKLY_TOKEN`.                                              |
+| `--repository {host/owner/name}` | `publish`                    | Override repository detection.                                       |
+| `--upload-concurrency {count}`   | `publish`                    | Bound parallel Blob requests to 1 through 32.                        |
+| `--no-browser`                   | `login`                      | Print the sign-in address and read a pasted code.                    |
+| `--scope {scopes}`               | `login`                      | Add scopes to the defaults. Separate them with commas.               |
+| `--status`                       | `login`                      | Show the account, receiver, scopes, and expiry of the login.         |
+| `--help`, `-h`                   | all                          | Show command help.                                                   |
+| `--version`, `-v`                | all                          | Print the installed version.                                         |
 
 Unknown, repeated, misplaced, and empty options fail before command work.
 `--base` conflicts with `--no-changes`. Publish chooses a private build directory.
+
+## Receiver and credentials
+
+Use [login](/docs/cli/login/) to sign in or check your login. Use
+[logout](/docs/cli/logout/) to revoke it. Both commands use
+`https://api.mokly.ai` by default. To select another receiver, set
+`MOKLY_ENDPOINT` or override it with `--endpoint`.
 
 ## Exit status
 
@@ -66,9 +77,10 @@ an explanation and recovery action.
 | `export-invalid`                   | Output selection, assembly, or recovery failed.       |
 | `git-failed`                       | Git identity or comparison history could not be read. |
 | `git-uncommitted`                  | Publish found uncommitted changes.                    |
+| `login-failed`                     | Sign-in or an operation on the saved login failed.    |
 | `review-invalid`                   | Comparison creation failed.                           |
 | `server-failed`                    | The server or matching viewer package is unavailable. |
-| `upload-unauthorized`              | The receiver refused the token or repository.         |
+| `upload-unauthorized`              | The receiver refused the credential or repository.    |
 | `upload-invalid-bundle`            | The receiver rejected the artifact.                   |
 | `upload-too-large`                 | A documented upload limit was exceeded.               |
 | `upload-unsupported-version`       | The receiver does not support the format.             |

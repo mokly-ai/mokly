@@ -37,7 +37,7 @@ test("a settings route on a wide surface draws the dialog's wait until it hands 
     await expect(heading).toHaveCount(1);
     await expect(heading).toHaveText("Billing");
     const rail = dialog.getByRole("navigation", { name: "Settings sections" });
-    await expect(rail.getByRole("link")).toHaveCount(9);
+    await expect(rail.getByRole("link")).toHaveCount(11);
     await expect(rail.getByRole("link", { name: "Billing" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -135,16 +135,16 @@ test("the billing route's wait leaves each project pane without a link until it 
   );
   await page.goto(billing);
   await handOver.arrived;
-  const tokens = rail.getByRole("link", { name: "Publishing tokens" });
-  await expect(tokens).toBeDisabled();
-  await expect(tokens).not.toHaveAttribute("href");
+  const keys = rail.getByRole("link", { name: "Project API keys" });
+  await expect(keys).toBeDisabled();
+  await expect(keys).not.toHaveAttribute("href");
   await expect(rail.getByRole("link", { name: "Members" })).toHaveAttribute(
     "href",
     members,
   );
   // A reader can still press where the entry is drawn, which Playwright only
   // does for a disabled control when told to; the press leads nowhere.
-  await tokens.click({ force: true });
+  await keys.click({ force: true });
   handOver.release();
 
   // The hand-over still opens the route's own pane.
@@ -168,7 +168,7 @@ test("the account route's wait gives a pane its link once the scope names it", a
   const entry = (name: string) => rail.getByRole("link", { name, exact: true });
 
   // The route's address names no workspace and no project, so while the
-  // session loads only the reader's own Account has an address.
+  // session loads only the reader's own panes have an address.
   const session = await holdReads(page, /^\/v1\/session$/);
   const handOver = await holdNext(
     page,
@@ -177,7 +177,7 @@ test("the account route's wait gives a pane its link once the scope names it", a
   await page.goto(settingsPath({ pane: "account" }));
   await session.arrived;
   await expect(entry("Account")).toHaveAttribute("aria-current", "page");
-  for (const name of ["Members", "Publishing tokens"]) {
+  for (const name of ["Members", "Project API keys"]) {
     await expect(entry(name)).toBeDisabled();
     await expect(entry(name)).not.toHaveAttribute("href");
   }
@@ -187,7 +187,7 @@ test("the account route's wait gives a pane its link once the scope names it", a
   // to, so its panes lead to their routes; the project's still wait.
   await handOver.arrived;
   await expect(entry("Members")).toHaveAttribute("href", members);
-  await expect(entry("Publishing tokens")).toBeDisabled();
+  await expect(entry("Project API keys")).toBeDisabled();
   handOver.release();
 
   // The hand-over still opens the route's own pane.

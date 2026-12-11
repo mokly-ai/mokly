@@ -175,11 +175,11 @@ test("every way to another pane leaves the dialog one press deep, and closing le
 
   await page
     .locator(".content-list-row")
-    .filter({ hasText: "Publishing tokens" })
+    .filter({ hasText: "Project API keys" })
     .getByRole("link")
     .click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Publishing tokens" }),
+    page.getByRole("heading", { level: 1, name: "Project API keys" }),
   ).toBeVisible();
   expect(await page.evaluate(() => window.history.length)).toBe(open1);
 

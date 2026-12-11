@@ -3,10 +3,14 @@ import { test } from "node:test";
 
 import { ApiError } from "../api/errors";
 import { formError } from "../api/form-error";
-import { askAnOwnerToUpgrade, planLabel, publicOnFree } from "../api/labels";
+import {
+  askAnOwnerToUpgrade,
+  day,
+  planLabel,
+  publicOnFree,
+} from "../api/labels";
 import type { Billing, Subscription } from "../api/types";
 import {
-  day,
   money,
   planSituation,
   seatConsequence,

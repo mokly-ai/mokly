@@ -9,10 +9,11 @@ import { AccountWait } from "./panes/account-pane";
 import { TeamPlanWaiting } from "./panes/billing-plans";
 import { DangerWait } from "./panes/danger-pane";
 import { GitHubWait } from "./panes/github-pane";
+import { KeysWait } from "./panes/key-list";
 import { MembersWait } from "./panes/members-pane";
 import { ProjectWait } from "./panes/project-pane";
 import { SectionsWait } from "./panes/sections-pane";
-import { TokensWait } from "./panes/tokens-pane";
+import { SignedInAppsWait } from "./panes/signed-in-apps-pane";
 import { WorkspaceWait } from "./panes/workspace-pane";
 
 /**
@@ -22,7 +23,11 @@ import { WorkspaceWait } from "./panes/workspace-pane";
  * may give the reader fewer, and the surface then draws those.
  */
 export function scopePanes(project: boolean): readonly PaneDefinition[] {
-  return availablePanes({ workspace: true, project, role: "owner" });
+  return availablePanes({
+    workspace: true,
+    project: project ? { canAdmin: true } : undefined,
+    role: "owner",
+  });
 }
 
 /**
@@ -46,6 +51,11 @@ function PaneWait({
       return <SectionsWait panes={panes} />;
     case "account":
       return <AccountWait session={session} />;
+    case "personal-keys":
+    case "project-keys":
+      return <KeysWait />;
+    case "signed-in-apps":
+      return <SignedInAppsWait />;
     case "workspace":
       return <WorkspaceWait />;
     case "github":
@@ -56,8 +66,6 @@ function PaneWait({
       return <TeamPlanWaiting plan={<TextBar width="4em" />} />;
     case "project":
       return <ProjectWait />;
-    case "tokens":
-      return <TokensWait />;
     case "access":
       return <AccessWait />;
     case "danger":

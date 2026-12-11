@@ -13,7 +13,7 @@ import { addMember } from "../members";
 import { createProject } from "../project-setup";
 
 import { holdsWhileSending, holdWrite } from "./held-writes";
-import { chooseRevoke, makeToken, rowMenu } from "./tokens";
+import { chooseRevoke, makeKey, rowMenu } from "./keys";
 
 /**
  * A row's three-dot menu and the questions a pane asks over itself, on a
@@ -21,12 +21,12 @@ import { chooseRevoke, makeToken, rowMenu } from "./tokens";
  * question is a modal over the settings dialog, which stays open beneath it.
  */
 
-async function tokensPane(page: Page, label: string): Promise<void> {
+async function keysPane(page: Page, label: string): Promise<void> {
   await signIn(page, freshEmail(label));
   const projectId = await createProject(page, `${label} Org`);
   await openDialog(
     page,
-    await projectQueryPathFor(page, projectId, "settings=tokens"),
+    await projectQueryPathFor(page, projectId, "settings=project-keys"),
   );
 }
 
@@ -38,9 +38,9 @@ function settings(page: Page) {
 test("a row's menu opens anchored to its trigger and closes with Escape", async ({
   page,
 }) => {
-  await tokensPane(page, "row-menu");
-  await makeToken(page, "Deploys");
-  await page.getByTestId("token-done").click();
+  await keysPane(page, "row-menu");
+  await makeKey(page, "Deploys");
+  await page.getByTestId("key-done").click();
 
   const trigger = rowMenu(page, "Deploys");
   await expect(trigger).toHaveAttribute("aria-haspopup", "menu");
@@ -70,9 +70,9 @@ test("a row's menu opens anchored to its trigger and closes with Escape", async 
 test("a confirmation declined with Escape leaves settings open", async ({
   page,
 }) => {
-  await tokensPane(page, "decline");
-  await makeToken(page, "Keep me");
-  await page.getByTestId("token-done").click();
+  await keysPane(page, "decline");
+  await makeKey(page, "Keep me");
+  await page.getByTestId("key-done").click();
 
   await chooseRevoke(page, "Keep me");
   const question = page.getByRole("dialog", { name: "Revoke Keep me?" });
@@ -83,33 +83,34 @@ test("a confirmation declined with Escape leaves settings open", async ({
   await page.keyboard.press("Escape");
   await expect(question).toHaveCount(0);
   await expect(settings(page)).toBeVisible();
-  await expect(page.getByText("Active", { exact: true })).toBeVisible();
+  await expect(page.getByText("Keep me", { exact: true })).toBeVisible();
   await expect(rowMenu(page, "Keep me")).toBeFocused();
 });
 
 test("the keyboard moves between a confirmation's two decisions", async ({
   page,
 }) => {
-  await tokensPane(page, "tab-order");
-  await makeToken(page, "Tabbed");
-  await page.getByTestId("token-done").click();
+  await keysPane(page, "tab-order");
+  await makeKey(page, "Tabbed");
+  await page.getByTestId("key-done").click();
 
   await chooseRevoke(page, "Tabbed");
   const confirm = page.getByTestId("confirm-revoke");
-  const keep = page.getByRole("button", { name: "Keep token" });
+  const keep = page.getByRole("button", { name: "Keep key" });
   await confirm.focus();
   await page.keyboard.press("Tab");
   await expect(keep).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(confirm).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Revoked")).toBeVisible();
+  // A revoked key leaves the list of active keys.
+  await expect(rowMenu(page, "Tabbed")).toHaveCount(0);
 });
 
-test("a token revoke holds while its write is in flight", async ({ page }) => {
-  await tokensPane(page, "in-flight");
-  await makeToken(page, "Slow");
-  await page.getByTestId("token-done").click();
+test("a key revoke holds while its write is in flight", async ({ page }) => {
+  await keysPane(page, "in-flight");
+  await makeKey(page, "Slow");
+  await page.getByTestId("key-done").click();
 
   const release = await holdWrite(
     page,
@@ -125,7 +126,7 @@ test("a token revoke holds while its write is in flight", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Revoke Slow?" })).toHaveCount(
     0,
   );
-  await expect(page.getByText("Revoked")).toBeVisible();
+  await expect(rowMenu(page, "Slow")).toHaveCount(0);
 });
 
 test("a member removal holds while its write is in flight", async ({
@@ -165,18 +166,18 @@ test("a member removal holds while its write is in flight", async ({
 test("declining the create modal discards the name it held", async ({
   page,
 }) => {
-  await tokensPane(page, "abandon");
-  await page.getByTestId("new-token").click();
-  await page.getByLabel("Token name").fill("Abandoned");
-  await page.getByTestId("cancel-token").click();
-  await expect(page.getByLabel("Token name")).toHaveCount(0);
+  await keysPane(page, "abandon");
+  await page.getByTestId("new-key").click();
+  await page.getByLabel("Key name").fill("Abandoned");
+  await page.getByTestId("cancel-key").click();
+  await expect(page.getByLabel("Key name")).toHaveCount(0);
   await expect(settings(page)).toBeVisible();
 
-  await page.getByTestId("new-token").click();
-  await expect(page.getByLabel("Token name")).toHaveValue("");
-  await page.getByLabel("Token name").fill("Escaped");
+  await page.getByTestId("new-key").click();
+  await expect(page.getByLabel("Key name")).toHaveValue("");
+  await page.getByLabel("Key name").fill("Escaped");
   await page.keyboard.press("Escape");
-  await expect(page.getByLabel("Token name")).toHaveCount(0);
+  await expect(page.getByLabel("Key name")).toHaveCount(0);
   // Nothing the modal held is a draft the dialog would ask about.
   await page.getByTestId("close-settings").click();
   await expect(settings(page)).toHaveCount(0);

@@ -1,6 +1,6 @@
 # CLI Help And Version Bytes
 
-Status: The CLI has no `login` or `logout` command yet, and `publish` has no `--project` option and no default receiver. [Milestone 8 of the OAuth login plan](../../plans/oauth-login.md#milestone-8-the-cli-login) adds them.
+Status: `publish` has no `--project` option and no default receiver yet. [Milestone 8 of the OAuth login plan](../../plans/oauth-login.md#milestone-8-the-cli-login) adds them.
 
 Help and version write UTF-8 to stdout, end with exactly one LF, write no
 stderr, and exit 0. They contain no ANSI sequences or progress. The bytes do

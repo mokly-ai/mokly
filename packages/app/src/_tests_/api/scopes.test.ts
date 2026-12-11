@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { test } from "node:test";
+
+import {
+  accessLines,
+  areas,
+  everyScope,
+  levelChoices,
+  levelWords,
+} from "../../api/scopes";
+import type { Area } from "../../api/scopes";
+import { personalKey, projectKey } from "../../settings/panes/key-kinds";
+import { repositoryRoot } from "../root";
+
+/**
+ * What a credential holds, in the words of `scopes.md`: one line for each
+ * area it reaches, never a scope's name, and the choices a create form
+ * offers for each area.
+ */
+
+/** The scope list of the API, in its own order. */
+function apiScopes(): unknown {
+  const document: unknown = JSON.parse(
+    readFileSync(resolve(repositoryRoot, "docs/api/openapi.json"), "utf8"),
+  );
+  const path = ["components", "schemas", "ApiKey", "properties", "scopes"];
+  let node: unknown = document;
+  for (const key of [...path, "items", "enum"]) {
+    assert.ok(typeof node === "object" && node !== null, key);
+    node = Object.fromEntries(Object.entries(node))[key];
+  }
+  return node;
+}
+
+/** The area one scope belongs to. */
+function areaOf(scope: string): Area {
+  const area = areas.find((one) => one.read === scope || one.write === scope);
+  assert.ok(area, scope);
+  return area;
+}
+
+test("the areas name every scope of the API, in the order of the scope list", () => {
+  assert.deepEqual([...everyScope], apiScopes());
+});
+
+test("a credential reads one line for each area it reaches", () => {
+  assert.deepEqual(accessLines(["publish"]), ["Publications: publish"]);
+  assert.deepEqual(
+    accessLines(["publications:read", "publish", "builds:read"]),
+    ["Publications: read and publish", "Builds: read"],
+  );
+  assert.deepEqual(accessLines(["account:write", "projects:read"]), [
+    "Account: write",
+    "Projects: read",
+  ]);
+  assert.deepEqual(accessLines([...everyScope]), [
+    "Everything you can do in Mokly",
+  ]);
+  const cli = everyScope.filter((scope) => scope !== "keys:write");
+  assert.equal(accessLines(cli).length, 10);
+  assert.equal(accessLines(cli).at(-1), "API keys: read");
+});
+
+test("a project key names its one project in the area of projects", () => {
+  assert.deepEqual(
+    projectKey.areas.map((area) => area.label),
+    ["Project", "Publications", "Builds"],
+  );
+  assert.deepEqual(
+    accessLines(["projects:read", "publish"], projectKey.areas),
+    ["Project: read", "Publications: publish"],
+  );
+});
+
+test("a form offers the levels its kind may hold, and publishing alone", () => {
+  const project = (scope: string) =>
+    levelChoices(areaOf(scope), projectKey.allowed).map((level) =>
+      levelWords(areaOf(scope), level),
+    );
+  assert.deepEqual(project("publish"), [
+    "No access",
+    "Read",
+    "Publish",
+    "Read and publish",
+  ]);
+  assert.deepEqual(project("builds:write"), [
+    "No access",
+    "Read",
+    "Read and write",
+  ]);
+  assert.deepEqual(project("projects:read"), ["No access", "Read"]);
+  // A key never makes keys, so a personal key reads API keys at most.
+  assert.deepEqual(levelChoices(areaOf("keys:write"), personalKey.allowed), [
+    "none",
+    "read",
+  ]);
+});

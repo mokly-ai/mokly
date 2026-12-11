@@ -22,8 +22,8 @@ export const coveredElsewhere: Readonly<
   refusal: {
     "members/confirm-remove-member":
       "settings/members.spec.ts: a failed removal leaves no way back on the role form",
-    "tokens/confirm-revoke":
-      "settings/tokens.spec.ts: a failed token revoke says so and offers one retry",
+    "project-keys/confirm-revoke":
+      "settings/project-keys.spec.ts: a failed key revoke says so and offers one retry",
   },
 };
 

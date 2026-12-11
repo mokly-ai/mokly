@@ -3,7 +3,7 @@ import { connectInstallationPath } from "./paths";
 
 /** The authentication landings whose address arrives carrying provider input. */
 export type CallbackLanding =
-  "email" | "desktop" | "github-callback" | "github-install";
+  "email" | "desktop" | "github-callback" | "github-install" | "oauth-code";
 
 /** Where a landing's provider input arrives in its address. */
 export type CallbackCarrier = "fragment" | "query";
@@ -11,8 +11,8 @@ export type CallbackCarrier = "fragment" | "query";
 /**
  * Each landing's public route and the part of its address the provider's input
  * arrives in: email links and the desktop app's grant address
- * carry credentials in the fragment, and GitHub returns its values in the
- * query.
+ * carry credentials in the fragment, GitHub returns its values in the
+ * query, and so does the OAuth redirect that opens the code page.
  */
 export const callbackLandings: Record<
   CallbackLanding,
@@ -22,6 +22,7 @@ export const callbackLandings: Record<
   desktop: { route: "/auth/desktop/callback", carrier: "fragment" },
   "github-callback": { route: "/auth/github/callback", carrier: "query" },
   "github-install": { route: "/auth/github/install", carrier: "query" },
+  "oauth-code": { route: "/oauth/code", carrier: "query" },
 };
 
 let captured: { landing: CallbackLanding; input: string } | undefined;

@@ -5,6 +5,8 @@ use mokly_model::host_origin::{HostOrigin, HostOriginError};
 use mokly_publish::redaction::Secret;
 use mokly_server::host_origin::{HostHeaders, HostHeadersError};
 
+use crate::login_options::login_help;
+pub use crate::login_options::{Login, Logout};
 use crate::version::VERSION;
 
 /// Parsed public CLI; absent subcommand selects watched Serve.
@@ -173,6 +175,12 @@ pub enum Verb {
     Build(Build),
     /// Build into a private directory and upload.
     Publish(Publish),
+    /// Sign the CLI in to a receiver.
+    #[command(defer(login_help))]
+    Login(Login),
+    /// Sign the CLI out of a receiver.
+    #[command(defer(login_help))]
+    Logout(Logout),
     #[command(hide = true, about = "Link this checkout to a host")]
     /// Link this checkout to a host.
     Connect(Connect),
@@ -185,6 +193,8 @@ impl Verb {
             Self::Serve(_) => "serve",
             Self::Build(_) => "build",
             Self::Publish(_) => "publish",
+            Self::Login(_) => "login",
+            Self::Logout(_) => "logout",
             Self::Connect(_) => "connect",
         }
     }
@@ -197,7 +207,7 @@ impl Cli {
             Some(Verb::Serve(command)) => &command.common,
             Some(Verb::Build(command)) => &command.common,
             Some(Verb::Publish(command)) => &command.common,
-            Some(Verb::Connect(_)) | None => &self.common,
+            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => &self.common,
         }
     }
 
@@ -207,7 +217,7 @@ impl Cli {
             Some(Verb::Serve(command)) => &mut command.common,
             Some(Verb::Build(command)) => &mut command.common,
             Some(Verb::Publish(command)) => &mut command.common,
-            Some(Verb::Connect(_)) | None => &mut self.common,
+            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => &mut self.common,
         }
     }
 }
@@ -225,7 +235,7 @@ impl Common {
     }
 }
 
-fn nonempty(value: &str) -> std::result::Result<String, String> {
+pub(crate) fn nonempty(value: &str) -> std::result::Result<String, String> {
     if value.is_empty() {
         Err("value must not be empty".into())
     } else {

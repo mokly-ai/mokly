@@ -43,7 +43,7 @@ export function SectionsPane() {
   const { workspace, project, leaveTo } = useSettings();
   const available = availablePanes({
     workspace: Boolean(workspace),
-    project: Boolean(project),
+    project,
     role: workspace?.role,
   });
   if (!workspace) {

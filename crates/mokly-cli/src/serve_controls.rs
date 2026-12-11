@@ -36,10 +36,8 @@ pub(super) fn open(url: &str, style: &Style, redactor: &Redactor, terminal: &dyn
     }
 }
 
-/// Start the browser opener of the platform for `url`. The opener comes from
-/// the first absolute entry of the inherited `PATH`, and a missing opener
-/// returns the error of a failed start.
-fn start_browser(url: &str) -> io::Result<()> {
+/// Prepare the browser opener from the first absolute entry of the inherited PATH.
+pub(super) fn browser_command(url: &str) -> io::Result<Command> {
     let path = env::var_os("PATH").unwrap_or_default();
     #[cfg(target_os = "macos")]
     let mut command = Command::new(programs::find(OsStr::new("open"), &path)?);
@@ -58,7 +56,11 @@ fn start_browser(url: &str) -> io::Result<()> {
         .stderr(Stdio::null());
     #[cfg(target_os = "linux")]
     huge_pages::keep_host_setting(&mut command);
-    let mut child = command.spawn()?;
+    Ok(command)
+}
+
+fn start_browser(url: &str) -> io::Result<()> {
+    let mut child = browser_command(url)?.spawn()?;
     thread::spawn(move || {
         let _ = child.wait();
     });

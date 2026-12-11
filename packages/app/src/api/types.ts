@@ -36,6 +36,18 @@ export type ProjectGrant = Schemas["ProjectGrant"];
 export type ApiKey = Schemas["ApiKey"];
 /** A created key and its one-time secret. */
 export type ApiKeyCreated = Schemas["ApiKeyCreated"];
+/** One scope that a credential holds. */
+export type Scope = ApiKey["scopes"][number];
+/** How long a new key lasts. */
+export type KeyEnd = Schemas["KeyEnd"];
+/** What a project key is created with. */
+export type CreateProjectApiKey = Schemas["CreateProjectApiKey"];
+/** What a personal key is created with. */
+export type CreatePersonalApiKey = Schemas["CreatePersonalApiKey"];
+/** One signed-in app: an OAuth login of the reader. */
+export type OAuthLogin = Schemas["OAuthLoginView"];
+/** The authorization request that the approval page sends after Allow. */
+export type AuthorizationInput = Schemas["AuthorizationInput"];
 /** An installed repository the GitHub App can read. */
 export type Repository = Schemas["Repository"];
 /** A GitHub App installation on one account. */

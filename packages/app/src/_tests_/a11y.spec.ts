@@ -5,16 +5,18 @@ import { stateDocumentViolations } from "./document-policy";
 import { expect, freshEmail, open, openDialog, signIn, test } from "./harness";
 import { createProject } from "./project-setup";
 import { expectScreenPolicy } from "./screen-policy";
-import { makeToken, rowMenu } from "./settings/tokens";
+import { makeKey, rowMenu } from "./settings/keys";
 
 const panes = [
   "account",
+  "personal-keys",
+  "signed-in-apps",
   "workspace",
   "github",
   "members",
   "billing",
   "project",
-  "tokens",
+  "project-keys",
   "access",
   "danger",
 ] as const;
@@ -58,15 +60,15 @@ test("the dialog owns the only heading and landmark while it is open", async ({
     await expect(page.locator("#root")).toHaveAttribute("aria-hidden", "true");
     await expect(page.locator("#root")).toHaveAttribute("inert", "");
   }
-  await openDialog(page, `${address.path}?settings=tokens`);
+  await openDialog(page, `${address.path}?settings=project-keys`);
   const settings = page.getByTestId("settings-dialog");
-  await makeToken(page, "Accessibility");
+  await makeKey(page, "Accessibility");
   await expect(
-    page.getByRole("dialog", { name: "Save your token", exact: true }),
+    page.getByRole("dialog", { name: "Save your key", exact: true }),
   ).toBeVisible();
   await expect(page.locator("#root")).toHaveAttribute("inert", "");
   await expect(settings).toHaveAttribute("inert", "");
-  await page.getByTestId("token-done").click();
+  await page.getByTestId("key-done").click();
   await expect(settings).toBeVisible();
   await expect(settings).not.toHaveAttribute("inert", "");
   await rowMenu(page, "Accessibility").click();
@@ -84,17 +86,17 @@ test("opening the dialog focuses the pane the reader asked for", async ({
   await signIn(page, freshEmail("a11y-focus"));
   const projectId = await createProject(page, "Focus Org");
   const address = await projectAddress(page, projectId);
-  await openDialog(page, `${address.path}?settings=tokens`);
+  await openDialog(page, `${address.path}?settings=project-keys`);
   // The dialog opens before the scope names a project, so the pane it can
   // draw changes once; focus is asserted on the pane the reader asked for,
   // which is the one that has to end up holding it.
   await expect(
     page.getByRole("dialog").getByRole("heading", { level: 1 }),
-  ).toHaveText("Publishing tokens");
+  ).toHaveText("Project API keys");
   const focused = await page.evaluate(
     () => document.activeElement?.textContent ?? "",
   );
-  expect(focused).toContain("Publishing tokens");
+  expect(focused).toContain("Project API keys");
 });
 
 test("focus is not left inside a dismissed dialog", async ({ page }) => {

@@ -10,9 +10,11 @@ import { BillingPane } from "./panes/billing-pane";
 import { DangerPane } from "./panes/danger-pane";
 import { GitHubPane } from "./panes/github-pane";
 import { MembersPane } from "./panes/members-pane";
+import { PersonalKeysPane } from "./panes/personal-keys-pane";
+import { ProjectKeysPane } from "./panes/project-keys-pane";
 import { ProjectPane } from "./panes/project-pane";
 import { SectionsPane } from "./panes/sections-pane";
-import { TokensPane } from "./panes/tokens-pane";
+import { SignedInAppsPane } from "./panes/signed-in-apps-pane";
 import { WorkspacePane } from "./panes/workspace-pane";
 
 /** The heading one surface carries, which is also the document's single `h1`. */
@@ -30,6 +32,8 @@ export function PaneView({ pane }: { pane: SurfaceId }) {
   useDocumentTitle(paneView?.title ?? paneTitle(pane));
   if (pane === "sections") return <SectionsPane />;
   if (pane === "account") return <AccountPane />;
+  if (pane === "personal-keys") return <PersonalKeysPane />;
+  if (pane === "signed-in-apps") return <SignedInAppsPane />;
   if (
     pane === "workspace" ||
     pane === "github" ||
@@ -61,7 +65,7 @@ export function PaneView({ pane }: { pane: SurfaceId }) {
     );
   }
   if (pane === "project") return <ProjectPane project={project} />;
-  if (pane === "tokens") return <TokensPane project={project} />;
+  if (pane === "project-keys") return <ProjectKeysPane project={project} />;
   if (pane === "access") return <AccessPane project={project} />;
   return <DangerPane project={project} />;
 }

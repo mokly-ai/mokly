@@ -1,6 +1,6 @@
 # Settings Dialog
 
-Status: The dialog still has the `tokens` pane, and it has no Personal API keys or Signed-in apps pane yet. [Milestone 7](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the three panes. Members and reviewers cannot list project keys yet, because the API lets only project admins list them until [the OAuth login plan](../../../plans/oauth-login.md) decides who sees them.
+Status: Members and reviewers cannot list project keys yet, because the API lets only project admins list them until [the OAuth login plan](../../../plans/oauth-login.md) decides who sees them.
 
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the

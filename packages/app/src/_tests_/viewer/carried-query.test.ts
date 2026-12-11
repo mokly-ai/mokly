@@ -34,11 +34,11 @@ test("a resolution carries every key but the ones it must drop", () => {
 test("a reference resolution preserves untouched query bytes and order", () => {
   const search =
     "?branch=review%26docs%2Bplus%23notes%2F%C3%A9quipe" +
-    "&settings=tokens&view=changes&catalogueScreen=notice%2Fdraft" +
+    "&settings=project-keys&view=changes&catalogueScreen=notice%2Fdraft" +
     "&viewport=both&scheme=dark&search=notice&tag=a&tag=b" +
     "&handoff=one%26two+literal%2Bplus%23notes&screen=reserved";
   const carried =
-    "settings=tokens&view=changes&catalogueScreen=notice%2Fdraft" +
+    "settings=project-keys&view=changes&catalogueScreen=notice%2Fdraft" +
     "&viewport=both&scheme=dark&search=notice&tag=a&tag=b" +
     "&handoff=one%26two+literal%2Bplus%23notes";
   const state = {

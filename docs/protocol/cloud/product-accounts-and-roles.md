@@ -1,6 +1,6 @@
 # Product Accounts And Roles
 
-Status: Projects still have the `tokens` pane, project-created shows no CLI commands, and the CLI has no `mokly login` yet. [Milestone 7 of the OAuth login plan](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the `project-keys` pane and the commands, and [Milestone 8](../../../plans/oauth-login.md#milestone-8-the-cli-login) adds `mokly login`.
+Status: Project-created shows no CLI commands yet. [Milestone 7 of the OAuth login plan](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the commands.
 
 Account entry and onboarding, the workspace and project roles, the slug
 rules, and the states every owning screen has. The routes these screens live

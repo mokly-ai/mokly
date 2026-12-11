@@ -46,10 +46,18 @@ impl Redactor {
     }
 
     /// Add a secret supplied by the environment or received after parsing.
-    pub fn with_secret(mut self, value: Option<&str>) -> Self {
-        if let Some(value) = value.filter(|value| !value.is_empty()) {
-            self.secrets.push(SecretMatcher::new(value));
-        }
+    pub fn with_secret(self, value: Option<&str>) -> Self {
+        self.with_secrets(value)
+    }
+
+    /// Add the secrets read from a credential store or receiver response.
+    pub fn with_secrets<'a>(mut self, values: impl IntoIterator<Item = &'a str>) -> Self {
+        self.secrets.extend(
+            values
+                .into_iter()
+                .filter(|value| !value.is_empty())
+                .map(SecretMatcher::new),
+        );
         self
     }
 

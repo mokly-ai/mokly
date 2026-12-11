@@ -59,7 +59,7 @@ test("private settings keep an exact branch and viewer query through email sign-
   );
   const panes = [
     ["", "project", "Project"],
-    ["/tokens", "tokens", "Publishing tokens"],
+    ["/project-keys", "project-keys", "Project API keys"],
     ["/access", "access", "Access"],
     ["/danger", "danger", "Delete project"],
   ] as const;
@@ -84,18 +84,20 @@ test("private settings keep an exact branch and viewer query through email sign-
     "&scheme=dark&search=notice&handoff=one%26two+literal%2Bplus%23notes" +
     "&tag=a&tag=b";
   await page.goto(
-    `/projects/${made.projectId}/settings/tokens?${permalinkQuery}`,
+    `/projects/${made.projectId}/settings/project-keys?${permalinkQuery}`,
   );
   await expect(page).toHaveURL((url) => url.pathname === made.publicationPath);
-  expect(new URL(page.url()).search).toBe(`?${permalinkQuery}&settings=tokens`);
+  expect(new URL(page.url()).search).toBe(
+    `?${permalinkQuery}&settings=project-keys`,
+  );
   await expectSettingsHandoff(
     page,
-    "tokens",
-    "Publishing tokens",
+    "project-keys",
+    "Project API keys",
     "notice/draft",
   );
   const carriedQuery =
-    "settings=tokens&view=changes&catalogueScreen=notice%2Fdraft" +
+    "settings=project-keys&view=changes&catalogueScreen=notice%2Fdraft" +
     "&viewport=both&scheme=dark&search=notice&tag=a&tag=b" +
     "&handoff=one%26two+literal%2Bplus%23notes-%C3%A9quipe-%E6%9D%B1%E4%BA%AC";
   const destination = `${await branchPathFor(page, made.projectId, branch)}&${carriedQuery}`;
@@ -126,8 +128,8 @@ test("private settings keep an exact branch and viewer query through email sign-
   expect(returned.searchParams.getAll("tag")).toEqual(["a", "b"]);
   await expectSettingsHandoff(
     page,
-    "tokens",
-    "Publishing tokens",
+    "project-keys",
+    "Project API keys",
     "notice/draft",
   );
   await expect(publicationReference(page)).toHaveText(branch);

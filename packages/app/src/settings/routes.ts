@@ -25,7 +25,13 @@ export function paneRoute(
   pane: SurfaceId,
   scope: SettingsScopeSlugs,
 ): string | undefined {
-  if (pane === "sections" || pane === "account") return settingsPath({ pane });
+  if (
+    pane === "sections" ||
+    pane === "account" ||
+    pane === "personal-keys" ||
+    pane === "signed-in-apps"
+  )
+    return settingsPath({ pane });
   const { workspaceSlug, projectSlug } = scope;
   if (!workspaceSlug) return undefined;
   if (
