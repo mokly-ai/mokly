@@ -8,8 +8,8 @@ import { deferred, lifecycleFixture, settled } from "./lifecycle-fixture.js";
 
 const dashboard = DESKTOP_ORIGIN + "/dashboard";
 
-const address = `mokly://auth/desktop/callback#grant=${"a".repeat(64)}`;
-const callback = `${DESKTOP_ORIGIN}/auth/desktop/callback#grant=${"a".repeat(64)}`;
+const address = `mokly://auth/desktop/callback?code=${"a".repeat(64)}`;
+const callback = `${DESKTOP_ORIGIN}/auth/desktop/callback?code=${"a".repeat(64)}`;
 
 test(`desktop: a handoff can replace the initial dashboard without quitting the app`, async () => {
   const fixture = lifecycleFixture();
@@ -80,7 +80,7 @@ test(`desktop: OS reopen and child-frame events cannot interrupt an active hando
   assert.equal(fixture.quits(), 0);
 });
 
-test(`desktop: one pending handoff blocks another grant until navigation leaves its landing`, async () => {
+test(`desktop: one pending handoff blocks another code until navigation leaves its landing`, async () => {
   const fixture = lifecycleFixture();
   fixture.dependencies.arguments = [address];
   startDesktop(fixture.dependencies);
@@ -94,7 +94,7 @@ test(`desktop: one pending handoff blocks another grant until navigation leaves 
   window.webContents.emit(
     "did-navigate-in-page",
     {},
-    callback.split("#")[0],
+    callback.split("?")[0],
     true,
   );
   fixture.app.emit("second-instance", {}, [next]);

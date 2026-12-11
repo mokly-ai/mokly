@@ -62,6 +62,7 @@ await cp(resolve(root, "../app/dist"), resolve(root, "bundle/web"), {
   force: true,
 });
 run(resolve(root, "../../node_modules/.bin/tsx"), ["scripts/site-segments.ts"]);
+await rm(resolve(root, "dist"), { recursive: true, force: true });
 run(resolve(root, "../../node_modules/.bin/tsc"), [
   "--project",
   "tsconfig.build.json",

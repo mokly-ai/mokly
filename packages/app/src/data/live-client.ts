@@ -1,9 +1,12 @@
-import type { LiveNotice, LiveSignal } from "../api/types";
+import { desktopAccessToken } from "../api/desktop-auth";
+import type { LiveNotice } from "../api/types";
 import { apiOrigin } from "../config";
+import { isDesktopShell } from "../navigation/desktop-shell";
 import { liveProjectPath } from "../navigation/paths";
 
 import { LiveReconnect } from "./live-reconnect";
 import type { LiveFailure } from "./live-reconnect";
+import { readSignal } from "./live-signal";
 import { projectReads } from "./project-reads";
 import type { ProjectReads } from "./project-reads";
 
@@ -30,7 +33,7 @@ interface Socket extends EventTarget {
 
 interface LiveClientOptions {
   apiOrigin: string;
-  openSocket: (url: URL) => Socket;
+  openSocket: (url: URL, signal: AbortSignal) => Socket | Promise<Socket>;
   schedule: (delayMs: number, run: () => void) => () => void;
   visible: () => boolean;
   onVisibilityChange: (update: () => void) => () => void;
@@ -55,33 +58,6 @@ export function liveProjectUrl(origin: string, projectId: string): URL {
   if (url.protocol === "https:") url.protocol = "wss:";
   if (url.protocol === "http:") url.protocol = "ws:";
   return url;
-}
-
-function isLiveSignal(message: unknown): message is LiveSignal {
-  if (message === null || typeof message !== "object" || !("type" in message)) {
-    return false;
-  }
-  return (
-    message.type === "resync" ||
-    (message.type === "notice" &&
-      "kind" in message &&
-      typeof message.kind === "string" &&
-      "id" in message &&
-      typeof message.id === "string" &&
-      "sequence" in message &&
-      typeof message.sequence === "number" &&
-      Number.isInteger(message.sequence))
-  );
-}
-
-function readSignal(data: unknown): LiveSignal | undefined {
-  if (typeof data !== "string") return undefined;
-  try {
-    const message: unknown = JSON.parse(data);
-    return isLiveSignal(message) ? message : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function setState(project: ProjectSocket, state: LiveState) {
@@ -148,21 +124,45 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
         updateConnection(projectId, project),
       );
     };
-    let socket: Socket;
-    try {
-      socket = options.openSocket(liveProjectUrl(options.apiOrigin, projectId));
-    } catch {
-      failed("failed-open");
-      return;
-    }
-
     const events = new AbortController();
-    const listener = { signal: events.signal };
+    let socket: Socket | undefined;
     project.closeSocket = () => {
       events.abort();
       if (project.state === "down") failed("failed-open");
-      socket.close();
+      socket?.close();
     };
+    const openFailed = () => {
+      if (events.signal.aborted) return;
+      project.closeSocket = undefined;
+      failed("failed-open");
+    };
+    const attach = (opened: Socket) => {
+      if (events.signal.aborted) {
+        opened.close();
+        return;
+      }
+      socket = opened;
+      listen(opened, project, events, failed);
+    };
+    try {
+      const opening = options.openSocket(
+        liveProjectUrl(options.apiOrigin, projectId),
+        events.signal,
+      );
+      if (opening instanceof Promise) void opening.then(attach, openFailed);
+      else attach(opening);
+    } catch {
+      openFailed();
+    }
+  }
+
+  function listen(
+    socket: Socket,
+    project: ProjectSocket,
+    events: AbortController,
+    failed: (reason: LiveFailure) => void,
+  ) {
+    const listener = { signal: events.signal };
     const disconnected = (event: Event) => {
       events.abort();
       project.closeSocket = undefined;
@@ -255,10 +255,17 @@ export function createLiveClient(options: LiveClientOptions): LiveClient {
   };
 }
 
-/** The browser connects with its API session cookie. */
+/** The browser sends its session cookie and the desktop sends a subprotocol. */
 export const liveClient = createLiveClient({
   apiOrigin,
-  openSocket: (url) => new WebSocket(url),
+  openSocket: (url, signal) => {
+    if (!isDesktopShell()) return new WebSocket(url);
+    return desktopAccessToken().then((token) => {
+      signal.throwIfAborted();
+      if (!token) throw new Error("The desktop has no access token");
+      return new WebSocket(url, ["mokly.live.v1", "mokly.bearer." + token]);
+    });
+  },
   schedule: (delay, run) => {
     const timer = setTimeout(run, delay);
     return () => clearTimeout(timer);

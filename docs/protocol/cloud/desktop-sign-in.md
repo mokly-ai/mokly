@@ -1,6 +1,6 @@
 # Desktop Sign-In
 
-Status: The desktop app still opens `/connect/desktop`, receives a desktop grant in a fragment and holds a session cookie. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves it to the approval page, the OAuth code and the tokens in the shell, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the connect page.
+Status: [Milestone 10 of the OAuth login plan](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the connect page.
 
 This is the sign-in sub-contract of
 [Desktop application](./desktop-app.md#sign-in): the window's entry screen,
@@ -112,6 +112,12 @@ client sends `Authorization: Bearer` with the access token on each request to
 the API, and the live channel gets the bearer as its
 [protocol value](./live-channel.md#authentication-and-access). The window
 holds no session cookie.
+
+When `safeStorage` cannot encrypt, as on a Linux desktop with no secret
+service, the shell keeps the refresh token in memory only, so the sign-in lasts
+until the app quits. Decision: the shell never writes a refresh token that it
+cannot encrypt. Rejected: a plain file, because any program of the user could
+read it, and a refused sign-in, because the window then cannot be used.
 
 Sign out in the window revokes the window's login, as
 [Revoke](./oauth-server.md#revoke) defines, and deletes its tokens.

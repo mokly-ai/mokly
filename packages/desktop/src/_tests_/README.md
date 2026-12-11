@@ -15,7 +15,9 @@ cargo xtask check --suite cloud-desktop
 The `cloud-desktop` suite runs the logic tests, the build, then the Playwright
 Electron smoke.
 Linux uses `xvfb-run -a`. It needs Postgres, Python, the Playwright Chromium
-browser and Electron's GTK 3, NSS and ALSA libraries. On Ubuntu, install
+browser and Electron's GTK 3, NSS and ALSA libraries. The relaunch check
+needs an unlocked Secret Service keyring for Electron `safeStorage`. The
+Linux test launch selects the libsecret backend. On Ubuntu, install
 Playwright system dependencies and `xvfb`. On Amazon Linux 2023, install
 `xorg-x11-server-Xvfb`, `gtk3`, `nss` and `alsa-lib` with `dnf`.
 `MKC_API_PORT`, `MKC_APP_PORT`, `MKC_CATALOGUE_PORT` and `MKC_STRIPE_PORT`
@@ -26,12 +28,13 @@ changing ports because Expo bakes the API origin into the export.
 
 The suite reuses the app's real API/catalogue harness. It first opens the
 shell with the API stopped, then starts its isolated stack. It tests the
-Origin header, persistent session cookie, desktop grant handoff, screen frames, catalogue
-admission, navigation and the share action's write to the system clipboard.
-It presses **Continue in browser**, captures the connect address, issues a grant
-through the real browser page and API, and delivers it through a second launch.
-It also opens a used grant, then a valid grant on the same callback route, and
-proves that a new document signs in. It reads the clipboard from the main
+Origin header, OAuth handoff, bearer session, refresh after relaunch, sign-out
+revocation, screen frames, catalogue admission, navigation and the clipboard.
+It presses **Continue in browser**, opens the captured approval address and
+checks that a refusal returns to sign-in. It issues a code through the real
+browser page and API and delivers it through a second launch. It opens a used
+code and then a valid code on the same callback route to prove a new document
+signs in. It reads the clipboard from the main
 process and awaits the result. It saves screenshots under `.context/m5/` only
 when `MKC_DESKTOP_CAPTURES=1` is set, as in
 `MKC_DESKTOP_CAPTURES=1 cargo xtask check --suite cloud-desktop`. CI does not

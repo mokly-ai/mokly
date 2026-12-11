@@ -39,6 +39,9 @@ function withDocument(initial: string, run: (browser: Browser) => void): void {
     },
   };
   const location = {
+    get protocol() {
+      return address.protocol;
+    },
     get pathname() {
       return address.pathname;
     },
@@ -111,6 +114,19 @@ test("a desktop grant leaves the fragment and the query stays", () => {
       assert.equal(takeCallbackInput("desktop").toString(), "");
     },
   );
+});
+
+test("a desktop OAuth code leaves the query before the router starts", () => {
+  const landing = "mokly-app://desktop/auth/desktop/callback";
+  const code = "a".repeat(64);
+  withDocument(landing + "?code=" + code, (browser) => {
+    captureCallbackInput();
+    assert.equal(browser.address(), landing);
+    assert.equal(browser.writes(), 1);
+    assert.equal(browser.referrer(), "no-referrer");
+    assert.equal(takeCallbackInput("desktop").get("code"), code);
+    assert.equal(takeCallbackInput("desktop").toString(), "");
+  });
 });
 
 test("a landing's input is handed to that landing, once", () => {

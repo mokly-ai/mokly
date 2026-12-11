@@ -48,11 +48,13 @@ test("desktop window focus keeps the newest session on screen", async ({
   await expect(page.getByLabel("Completed read")).toHaveText("3");
   await expect(page.getByLabel("Unanswered reads")).toHaveText("2");
   await expect(page.getByLabel("GitHub connection")).toHaveText("connected");
-  await expect(page.getByLabel("CSRF token")).toHaveText("new-csrf");
+  await expect(page.getByLabel("Authentication")).toHaveText("bearer");
+  await expect(page.getByLabel("CSRF token")).toHaveText("none");
 
   await page.getByRole("button", { name: "Answer older focus" }).click();
   await expect(page.getByLabel("Completed read")).toHaveText("2");
   await expect(page.getByLabel("Unanswered reads")).toHaveText("");
   await expect(page.getByLabel("GitHub connection")).toHaveText("connected");
-  await expect(page.getByLabel("CSRF token")).toHaveText("new-csrf");
+  await expect(page.getByLabel("Authentication")).toHaveText("bearer");
+  await expect(page.getByLabel("CSRF token")).toHaveText("none");
 });

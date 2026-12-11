@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 
-import { handoffToken } from "../../../../desktop/src/handoff";
+import { readHandoff } from "../../../../desktop/src/handoff";
+import { oauthAuthorizationReturn } from "../../api/oauth_clients";
 import { callbackLandings } from "../../navigation/callback-input";
 import {
   challengeFor,
@@ -12,10 +13,10 @@ import {
   createVerifier,
   desktopGrantAddress,
   desktopVerifierKey,
-  keptDesktopVerifier,
+  keptDesktopSignIn,
   reusableGrant,
-  storeDesktopVerifier,
-  takeDesktopVerifier,
+  storeDesktopSignIn,
+  takeDesktopSignIn,
 } from "../../navigation/desktop-sign-in";
 import { memoryStorage, withRandomBytes, withWindow } from "../page-window";
 import { repositoryRoot } from "../root";
@@ -42,29 +43,36 @@ test("the challenge is the unpadded base64url SHA-256 of the verifier's text", a
   assert.equal(await challengeFor(apiVerifier), apiChallenge);
 });
 
-test("the window keeps one verifier in its tab and gives it up once", () => {
+test("the window keeps one verifier and destination in its tab, and gives them up once", () => {
   const sessionStorage = memoryStorage();
+  const attempt = {
+    verifier: apiVerifier,
+    returnTo: "/acme/website?branch=topic%2Fwork",
+  };
   withWindow({ sessionStorage }, () => {
-    assert.equal(keptDesktopVerifier(), undefined);
-    storeDesktopVerifier("b".repeat(64));
-    storeDesktopVerifier(apiVerifier);
-    assert.equal(keptDesktopVerifier(), apiVerifier);
-    assert.equal(keptDesktopVerifier(), apiVerifier);
-    assert.equal(takeDesktopVerifier(), apiVerifier);
-    assert.equal(takeDesktopVerifier(), undefined);
-    assert.equal(keptDesktopVerifier(), undefined);
+    assert.equal(keptDesktopSignIn(), undefined);
+    storeDesktopSignIn({ verifier: "b".repeat(64), returnTo: "/new" });
+    storeDesktopSignIn(attempt);
+    assert.deepEqual(keptDesktopSignIn(), attempt);
+    assert.deepEqual(keptDesktopSignIn(), attempt);
+    assert.deepEqual(takeDesktopSignIn(), attempt);
+    assert.equal(takeDesktopSignIn(), undefined);
+    assert.equal(keptDesktopSignIn(), undefined);
 
     for (const stored of ["A".repeat(64), "a".repeat(63), "", "a b"]) {
-      sessionStorage.setItem(desktopVerifierKey, stored);
-      assert.equal(takeDesktopVerifier(), undefined, stored);
+      sessionStorage.setItem(
+        desktopVerifierKey,
+        JSON.stringify({ ...attempt, verifier: stored }),
+      );
+      assert.equal(takeDesktopSignIn(), undefined, stored);
       assert.equal(sessionStorage.getItem(desktopVerifierKey), null, stored);
     }
   });
   withWindow({ sessionStorage: memoryStorage(true) }, () => {
-    assert.doesNotThrow(() => storeDesktopVerifier(apiVerifier));
-    assert.equal(takeDesktopVerifier(), undefined);
+    assert.doesNotThrow(() => storeDesktopSignIn(attempt));
+    assert.equal(takeDesktopSignIn(), undefined);
   });
-  withWindow(undefined, () => assert.equal(takeDesktopVerifier(), undefined));
+  withWindow(undefined, () => assert.equal(takeDesktopSignIn(), undefined));
 });
 
 test("the connect page carries the challenge and the entry screen's destination", () => {
@@ -102,7 +110,7 @@ test("the connect page reads exactly one challenge of 43 base64url characters", 
   }
 });
 
-test("Open Mokly opens the desktop landing on the app's own scheme, which the shell accepts", async () => {
+test("the legacy grant address uses the app's own scheme while the shell accepts its OAuth return", async () => {
   const manifest = JSON.parse(
     await readFile(path.join(repositoryRoot, "packages/app/app.json"), "utf8"),
   ) as { expo: { scheme: string } };
@@ -121,7 +129,17 @@ test("Open Mokly opens the desktop landing on the app's own scheme, which the sh
     [...new URLSearchParams(address.hash.slice(1))],
     [["grant", grant]],
   );
-  assert.equal(handoffToken(handoff), grant);
+  assert.equal(readHandoff(handoff), undefined);
+  const answer = oauthAuthorizationReturn(
+    { client_id: "mokly-desktop" },
+    "https://app.test",
+    { code: grant },
+  );
+  assert.equal(answer?.protocol, manifest.expo.scheme + ":");
+  assert.deepEqual(readHandoff(answer?.href ?? ""), {
+    query: "code=" + grant,
+    code: grant,
+  });
 });
 
 test("a held grant is handed over again only until it expires", () => {

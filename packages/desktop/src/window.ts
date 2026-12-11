@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import type {
   BrowserWindow,
   BrowserWindowConstructorOptions,
@@ -35,7 +37,7 @@ export function windowBounds(
   return { width: 1280, height: 840 };
 }
 
-/** One isolated renderer; no preload or privileged renderer bridge exists. */
+/** One isolated renderer with the desktop preload. */
 export function createWindow(
   dependencies: WindowDependencies,
   platform: NodeJS.Platform,
@@ -59,6 +61,7 @@ export function createWindow(
       webSecurity: true,
       webviewTag: false,
       allowRunningInsecureContent: false,
+      preload: fileURLToPath(new URL("./preload.cjs", import.meta.url)),
     },
   });
   window.on("close", () => {

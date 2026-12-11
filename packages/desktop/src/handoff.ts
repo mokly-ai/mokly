@@ -1,10 +1,41 @@
 import { DESKTOP_ORIGIN } from "./origin.js";
 
-/** Accept the exact grant address, with no URL normalization or extra fields. */
-export function handoffToken(address: string): string | undefined {
-  return /^mokly:\/\/auth\/desktop\/callback#grant=([0-9a-f]{64})$/.exec(
-    address,
-  )?.[1];
+export const DESKTOP_REDIRECT = "mokly://auth/desktop/callback";
+export const DESKTOP_LANDING = "/auth/desktop/callback";
+export const oauthCodeForm = /^[0-9a-f]{64}$/;
+
+/** A return on the exact registered address, with one code or OAuth error. */
+export function readHandoff(address: string) {
+  const prefix = DESKTOP_REDIRECT + "?";
+  if (
+    !address.startsWith(prefix) ||
+    /[^!-~]/.test(address) ||
+    address.includes("#")
+  )
+    return;
+  const query = address.slice(prefix.length);
+  const code = query.slice("code=".length);
+  if (query.startsWith("code=") && oauthCodeForm.test(code))
+    return { query, code };
+
+  const fields = query.split("&");
+  if (
+    fields.length > 2 ||
+    fields.some((field) => !/^(error|error_description)=[^&]+$/.test(field))
+  )
+    return;
+  try {
+    for (const field of fields) {
+      const value = decodeURIComponent(
+        field.slice(field.indexOf("=") + 1).replaceAll("+", " "),
+      );
+      if (!/^[\x20-\x21\x23-\x5b\x5d-\x7e]+$/.test(value)) return;
+    }
+  } catch {
+    return;
+  }
+  const params = new URLSearchParams(query);
+  if (params.getAll("error").length === 1) return { query };
 }
 
 export interface HandoffWindow {
@@ -15,14 +46,12 @@ export interface HandoffWindow {
 }
 
 export interface HandoffExchange {
-  started(requestId: number): void;
-  settled(requestId: number): void;
+  started(code: string): (() => void) | undefined;
 }
 
 interface PendingHandoff {
   phase: "reset" | "loading" | "landing";
-  landing: string;
-  requestId?: number;
+  code?: string;
 }
 
 /** Keep repeated presses inert and keep a running exchange in its document. */
@@ -37,7 +66,6 @@ export function createHandoff(dependencies: {
     callback: string,
     attempt: PendingHandoff,
   ) => {
-    // A fragment-only load reuses the old landing and cannot capture a new credential.
     await window.load("about:blank");
     attempt.phase = "loading";
     await window.load(`${DESKTOP_ORIGIN}${callback}`);
@@ -46,14 +74,15 @@ export function createHandoff(dependencies: {
   };
   return {
     receive(address: string): boolean {
-      if (!handoffToken(address) || received.has(address) || pending)
-        return false;
+      if (pending) return false;
+      const result = readHandoff(address);
+      if (!result || (result.code && received.has(result.code))) return false;
       const window = dependencies.window();
-      received.add(address);
-      const callback = address.replace("mokly://auth", "/auth");
+      if (result.code) received.add(result.code);
+      const callback = DESKTOP_LANDING + "?" + result.query;
       const attempt: PendingHandoff = {
         phase: "reset",
-        landing: callback.split("#")[0],
+        code: result.code,
       };
       pending = attempt;
       window.focus();
@@ -63,18 +92,18 @@ export function createHandoff(dependencies: {
       });
       return true;
     },
-    started(requestId: number): void {
-      if (pending?.phase === "landing") pending.requestId = requestId;
+    started(code: string): (() => void) | undefined {
+      const attempt = pending;
+      if (attempt?.phase !== "landing" || attempt.code !== code) return;
+      return () => {
+        if (pending === attempt) pending = undefined;
+      };
     },
-    settled(requestId: number): void {
-      if (pending?.phase === "landing" && pending.requestId === requestId)
-        pending = undefined;
-    },
-    /** The renderer clears the fragment immediately, but remains on the landing until settled. */
+    /** The renderer clears the query and stays on the landing during exchange. */
     navigated(address: string): void {
       if (pending?.phase === "reset" || address === "about:blank") return;
       try {
-        const landing = new URL(address).pathname === pending?.landing;
+        const landing = new URL(address).pathname === DESKTOP_LANDING;
         if (pending?.phase === "loading") {
           if (landing) pending.phase = "landing";
         } else if (!landing) pending = undefined;
@@ -82,14 +111,5 @@ export function createHandoff(dependencies: {
         /* An invalid address cannot finish an exchange. */
       }
     },
-  };
-}
-
-/** A CORS preflight cannot release the guard while its POST is still pending. */
-export function exchangeObserver(
-  settled: (requestId: number) => void,
-): (request: { method: string; id: number }) => void {
-  return ({ method, id }) => {
-    if (method === "POST") settled(id);
   };
 }

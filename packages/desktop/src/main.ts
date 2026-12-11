@@ -7,24 +7,30 @@ import {
   autoUpdater as nativeUpdater,
   BrowserWindow,
   dialog,
+  ipcMain,
   Menu,
   MenuItem,
+  net,
   protocol,
+  safeStorage,
   screen,
   session,
   shell,
 } from "electron";
 import electronUpdater from "electron-updater";
 
+import { installAuthBridge } from "./auth-ipc.js";
 import { contentSecurityPolicy, readConfiguration } from "./config.js";
+import { createDesktopAuth } from "./desktop-auth.js";
 import { safeDiagnostic } from "./diagnostics.js";
 import { exportHandler, registerScheme } from "./export-handler.js";
-import { exchangeObserver } from "./handoff.js";
 import { offerApplicationsMove, readOnlyFolder } from "./install-location.js";
 import { startDesktop } from "./lifecycle.js";
 import { installMenu } from "./menu.js";
 import { installNavigation } from "./navigation.js";
+import { desktopOAuth } from "./oauth.js";
 import { installPermissions } from "./permissions.js";
+import { refreshStore } from "./refresh-store.js";
 import { startUpdates, updateMode } from "./updates.js";
 import { installWindowButtons } from "./window-buttons.js";
 import { createWindow } from "./window.js";
@@ -41,7 +47,7 @@ startDesktop({
   platform: process.platform,
   arguments: process.argv,
   warn,
-  prepare: ({ started, settled }) => {
+  prepare: async (handoff) => {
     configuration = readConfiguration(
       { read: (path) => readFileSync(path, "utf8"), resolve },
       {
@@ -62,24 +68,23 @@ startDesktop({
         ),
       ),
     );
-    const exchange = {
-      urls: [configuration.config.apiOrigin + "/v1/auth/desktop/callback"],
-    };
-    session.defaultSession.webRequest.onBeforeRequest(
-      exchange,
-      (request, callback) => {
-        if (request.method === "POST") started(request.id);
-        callback({});
-      },
-    );
-    session.defaultSession.webRequest.onCompleted(
-      exchange,
-      exchangeObserver(settled),
-    );
-    session.defaultSession.webRequest.onErrorOccurred(
-      exchange,
-      exchangeObserver(settled),
-    );
+    const apiOrigin = configuration.config.apiOrigin;
+    // WebSocket upgrades can still carry a session cookie from an older build.
+    await session.defaultSession.cookies
+      .remove(apiOrigin, "mkc_session")
+      .catch(warn);
+    const auth = createDesktopAuth({
+      ...desktopOAuth(apiOrigin, (url, init) => net.fetch(url, init)),
+      store: refreshStore(
+        app.getPath("userData"),
+        apiOrigin,
+        safeStorage,
+        process.platform,
+      ),
+      now: Date.now,
+      warn,
+    });
+    installAuthBridge(ipcMain, auth, handoff, warn);
   },
   createWindow: () => {
     const statePath = resolve(app.getPath("userData"), "window.json");

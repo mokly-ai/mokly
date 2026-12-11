@@ -1,6 +1,6 @@
 # Product Navigation
 
-Status: The desktop app still signs in through `/connect/desktop` and a desktop grant. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves the desktop app to `/oauth/authorize`, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes `/connect/desktop`.
+Status: [Milestone 10 of the OAuth login plan](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes `/connect/desktop`.
 
 The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in

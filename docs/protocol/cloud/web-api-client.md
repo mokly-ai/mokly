@@ -1,7 +1,5 @@
 # Web API Client
 
-Status: In the desktop shell, the client still sends the session cookie and exchanges a desktop grant. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves it to the bearer and the OAuth code.
-
 This is the session and API client sub-contract of
 [Web application](./web-app.md). The API boundary follows
 [REST API](./rest-api.md).

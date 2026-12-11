@@ -18,7 +18,8 @@ const capturesRequested = process.env.MKC_DESKTOP_CAPTURES === "1";
 
 // The app harness loads this shared MJS helper through CommonJS. Use the same
 // loader so Playwright never tries to register it as both CJS and ESM.
-const { scratchDirectory } = createRequire(import.meta.url)(
+const requireModule = createRequire(import.meta.url);
+const { scratchDirectory } = requireModule(
   "../../../../apps/_tests_/scratch.mjs",
 ) as typeof Scratch;
 
@@ -36,8 +37,21 @@ export async function launch(
   started: (electron: ElectronApplication) => void,
 ): Promise<ElectronApplication> {
   const output = launchOutput(profile, capturesRequested);
+  // Playwright's default loader selects Chromium's basic password store.
+  const executablePath: unknown =
+    process.platform === "linux" ? requireModule("electron") : undefined;
+  if (executablePath !== undefined && typeof executablePath !== "string")
+    throw new Error("Electron executable path is unavailable");
   const electron = await _electron.launch({
-    args: [".", `--user-data-dir=${profile}`, ...output.args],
+    executablePath,
+    args: [
+      ".",
+      `--user-data-dir=${profile}`,
+      ...output.args,
+      ...(process.platform === "linux"
+        ? ["--password-store=gnome-libsecret"]
+        : []),
+    ],
     cwd: process.cwd(),
     env: {
       ...process.env,
@@ -115,12 +129,21 @@ export async function screenshot(page: Page, name: string): Promise<void> {
 
 export async function signedInEmail(page: Page, api: string): Promise<string> {
   return page.evaluate(async (origin) => {
+    const result = await window.moklyDesktopAuth?.accessToken();
+    if (!result?.ok || !result.value) throw new Error("Missing desktop bearer");
     const response = await fetch(origin + "/v1/session", {
-      credentials: "include",
+      credentials: "omit",
+      headers: { Authorization: "Bearer " + result.value },
     });
     if (!response.ok)
       throw new Error(`session read failed: ${response.status}`);
-    return ((await response.json()) as { user: { email: string } }).user.email;
+    const body = (await response.json()) as {
+      user: { email: string };
+      csrfToken?: string;
+    };
+    if (body.csrfToken !== undefined)
+      throw new Error("The bearer session included a CSRF token");
+    return body.user.email;
   }, api);
 }
 
@@ -159,7 +182,12 @@ export async function expectShellSettings(
     "allowRunningInsecureContent",
   ] as const)
     expect(preferences.settings[key]).toBe(false);
-  expect(preferences.settings.preload).toBeUndefined();
+  const page = await electron.firstWindow();
+  expect(
+    await page.evaluate(() =>
+      Object.keys(window.moklyDesktopAuth ?? {}).sort(),
+    ),
+  ).toEqual(["accessToken", "deviceLabel", "exchangeCode", "signOut"]);
   // A development launch keeps the updater off, so its item is disabled.
   expect(preferences.help).toContainEqual({
     label: "Check for updates",
@@ -192,7 +220,7 @@ export async function expectSafeNavigationDiagnostic(
       app.emit(
         "open-url",
         { preventDefault: () => {} },
-        `mokly://auth/desktop/callback#grant=${secret}`,
+        `mokly://auth/desktop/callback?code=${secret}`,
       );
       await new Promise<void>((done) => setImmediate(done));
       return {

@@ -1,16 +1,19 @@
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 
+import { exchangeDesktopCode } from "../../api/desktop-auth";
 import { asApiError, unexpectedError } from "../../api/errors";
 import type { ApiError } from "../../api/errors";
 import { Action } from "../../components/action";
 import { ErrorDetails } from "../../components/error-details";
 import { Pending, StateMessage } from "../../components/page-parts";
 import { StatePlaceholder } from "../../components/placeholders";
-import { exchangeDesktopGrant } from "../../data/auth";
+import { exchangeDesktopGrant, readSession } from "../../data/auth";
 import { replaceAddress } from "../../navigation/address";
 import { takeCallbackInput } from "../../navigation/callback-input";
-import { takeDesktopVerifier } from "../../navigation/desktop-sign-in";
+import { isDesktopShell } from "../../navigation/desktop-shell";
+import { takeDesktopSignIn } from "../../navigation/desktop-sign-in";
+import { signInHref } from "../../navigation/destinations";
 import { dashboardPath, signInPath } from "../../navigation/paths";
 import { one } from "../../navigation/provider-query";
 import { validateReturnTo } from "../../navigation/return-to";
@@ -20,14 +23,15 @@ import { AccountShell } from "./account-shell";
 
 /** What a refused or failed exchange is called. */
 function failureTitle(error: ApiError): string {
-  return error.reason === "desktop-grant-invalid"
+  return error.rawReason === "invalid_grant" ||
+    error.reason === "desktop-grant-invalid"
     ? "This sign-in has expired"
     : "We couldn’t sign you in";
 }
 
 /**
  * A failed landing: the shared problem alert that announces the screen title,
- * with the request details of an API failure, and the one way on. The grant
+ * with the request details of an API failure, and the one way on. The code
  * is single use, so no state offers a retry: Back to sign in opens the
  * window's entry screen, which starts again with a new verifier.
  */
@@ -59,11 +63,9 @@ function Failed({ title, error }: { title: string; error?: ApiError }) {
 }
 
 /**
- * `/auth/desktop/callback` in the desktop app's window. It takes the grant the
- * application entry captured from its fragment and the verifier the window's
- * entry screen kept in this tab, both once, and exchanges them whatever the
- * session state, so the window adopts the browser's account and resumes the
- * destination the grant carries. A landing without both sends no request: it
+ * The desktop landing takes the code and the tab's verifier once, then asks
+ * the shell to exchange them. An OAuth error returns to the entry screen.
+ * A landing without a code or verifier sends no exchange: it
  * waits for the session read, sends a signed-in window to the dashboard and
  * tells a signed-out one its sign-in has expired. It renders no part of either
  * value.
@@ -86,18 +88,28 @@ export function DesktopCallbackScreen() {
   }, []);
 
   // Taken from an effect rather than a render, because a render can be
-  // repeated or discarded while the captured grant and the stored verifier
-  // cannot. The verifier is taken whether or not a grant arrived.
+  // repeated or discarded while the captured input and the stored flow cannot.
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const grant = one(takeCallbackInput("desktop"), "grant");
-    const verifier = takeDesktopVerifier();
-    if (grant === undefined || verifier === undefined) {
+    const input = takeCallbackInput("desktop");
+    const attempt = takeDesktopSignIn();
+    const desktop = isDesktopShell();
+    if (desktop && one(input, "error") !== undefined) {
+      replaceAddress(router, signInHref(validateReturnTo(attempt?.returnTo)));
+      return;
+    }
+    const credential = one(input, desktop ? "code" : "grant");
+    if (credential === undefined || attempt === undefined) {
       setMissing(true);
       return;
     }
-    exchangeDesktopGrant({ grant, verifier })
+    const exchange = desktop
+      ? exchangeDesktopCode(credential, attempt.verifier)
+          .then(readSession)
+          .then((session) => ({ session, returnTo: attempt.returnTo }))
+      : exchangeDesktopGrant({ grant: credential, verifier: attempt.verifier });
+    void exchange
       .then((issued) => {
         if (!mounted.current) return;
         adopt(issued.session);

@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { Action } from "../../components/action";
 import { Pending } from "../../components/page-parts";
 import {
-  keptDesktopVerifier,
-  openConnectPage,
+  keptDesktopSignIn,
+  openDesktopApproval,
   startDesktopSignIn,
 } from "../../navigation/desktop-sign-in";
 
@@ -21,7 +21,7 @@ function actionLabel(waiting: boolean): string {
 
 /**
  * The window's entry panel, loaded or waiting: the title over the one action.
- * While the tab keeps a verifier, the window waits for its grant and the
+ * While the tab keeps a verifier, the window waits for its code and the
  * title says so. While a read runs, `wait` makes the panel the waiting region.
  */
 function DesktopEntryLayout({
@@ -31,7 +31,7 @@ function DesktopEntryLayout({
   children,
 }: {
   mode: EntryMode;
-  /** Whether the tab keeps a verifier, so the window waits for its grant. */
+  /** Whether the tab keeps a verifier, so the window waits for its code. */
   waiting: boolean;
   wait?: ShellWait;
   children: ReactNode;
@@ -53,11 +53,11 @@ function DesktopEntryLayout({
 /**
  * Sign in and sign up in the desktop app's window. The window cannot use the
  * browser's sign-ins, so it draws no email field and no GitHub action: its one
- * action keeps a verifier in this tab and opens the connect page in the
+ * action keeps a verifier in this tab and opens the approval page in the
  * browser, which offers every way in, so there is no switch to the other entry
  * screen either. While the tab keeps that verifier the window waits for its
- * grant, and the same action opens the page again with the same challenge, so
- * a grant from either browser tab signs the window in. Both labels leave the
+ * code, and the same action opens the page again with the same challenge, so
+ * a code from either browser tab signs the window in. Both labels leave the
  * app, so each carries the external glyph. The window is signed out, so the
  * header names nobody.
  */
@@ -68,10 +68,10 @@ export function DesktopEntryScreen({
   mode: EntryMode;
   returnTo: string;
 }) {
-  // The verifier the window waits for a grant for. It is read from the tab, so
+  // The flow is read from the tab, so
   // a reload keeps waiting, because the page opened for it can still answer;
   // the landing takes it, and with it the waiting.
-  const [kept, setKept] = useState(keptDesktopVerifier);
+  const [kept, setKept] = useState(keptDesktopSignIn);
   // One open at a time: a second press while a challenge is computed would
   // replace the verifier the first page was opened for.
   const opening = useRef(false);
@@ -82,9 +82,7 @@ export function DesktopEntryScreen({
     const opened =
       kept === undefined
         ? startDesktopSignIn(returnTo)
-        : openConnectPage(kept, returnTo).then(() => kept);
-    // Only a page without Web Crypto refuses, and no shell is one, so a
-    // refusal leaves the screen as it was.
+        : openDesktopApproval(kept).then(() => kept);
     void opened
       .then(setKept, () => undefined)
       .finally(() => {
@@ -115,7 +113,7 @@ export function DesktopEntryScreen({
  * operation is named for screen readers only.
  */
 export function DesktopSignInWait() {
-  const waiting = keptDesktopVerifier() !== undefined;
+  const waiting = keptDesktopSignIn() !== undefined;
   return (
     <DesktopEntryLayout
       mode="sign-in"

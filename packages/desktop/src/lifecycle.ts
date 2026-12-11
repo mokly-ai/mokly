@@ -41,7 +41,7 @@ export interface DesktopLifecycleDependencies {
   app: Pick<App, "requestSingleInstanceLock" | "quit" | "on" | "whenReady">;
   platform: string;
   arguments: readonly string[];
-  prepare(exchange: HandoffExchange): void;
+  prepare(exchange: HandoffExchange): void | Promise<void>;
   createWindow(): BrowserWindow;
   wireWindow(window: BrowserWindow): void;
   updates(): { available: boolean; check(): unknown; stop(): void };
@@ -49,7 +49,7 @@ export interface DesktopLifecycleDependencies {
   warn(error: unknown): void;
 }
 
-/** Own one window and all OS entry paths without exposing a renderer bridge. */
+/** Own one window and all OS entry paths. */
 export function startDesktop(dependencies: DesktopLifecycleDependencies): void {
   const { app, warn } = dependencies;
   let ready = false;
@@ -104,8 +104,8 @@ export function startDesktop(dependencies: DesktopLifecycleDependencies): void {
   if (!singleInstance(app, receive, reopen)) return;
   app
     .whenReady()
-    .then(() => {
-      dependencies.prepare(handoff);
+    .then(async () => {
+      await dependencies.prepare(handoff);
       ready = true;
       const active = ensureWindow();
       installLifecycle(app, dependencies.platform, reopen);

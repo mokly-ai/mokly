@@ -1,6 +1,9 @@
-import type { Session } from "../../api/types";
+import type { SessionIssued } from "../../api/types";
 
-export function session(githubConnected: boolean, csrfToken = "csrf"): Session {
+export function session(
+  githubConnected: boolean,
+  csrfToken = "csrf",
+): SessionIssued["session"] {
   return {
     user: {
       id: "01994f10-0000-7000-8000-000000000011",

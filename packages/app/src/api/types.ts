@@ -3,7 +3,7 @@ import type { components } from "./generated/schema";
 type Schemas = components["schemas"];
 
 /** The signed-in person, their CSRF token and the workspaces they can read. */
-export type Session = Schemas["Session"];
+export type Session = Schemas["SessionRead"];
 /** The signed-in person. */
 export type User = Schemas["User"];
 /** A workspace the reader belongs to, with their role in it. */

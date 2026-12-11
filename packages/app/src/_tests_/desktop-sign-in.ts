@@ -94,19 +94,30 @@ export function grantOf(address: string): string {
 export async function keepVerifier(
   page: Page,
   verifier: string,
+  returnTo = "/dashboard",
 ): Promise<void> {
   await page.evaluate(
-    ([key, value]) => window.sessionStorage.setItem(key, value),
-    [desktopVerifierKey, verifier] as const,
+    ([key, attempt]) =>
+      window.sessionStorage.setItem(key, JSON.stringify(attempt)),
+    [desktopVerifierKey, { verifier, returnTo }] as const,
   );
 }
 
 /** The verifier this tab still keeps, if any. */
 export async function keptVerifier(page: Page): Promise<string | null> {
-  return page.evaluate(
-    (key) => window.sessionStorage.getItem(key),
-    desktopVerifierKey,
-  );
+  return page.evaluate((key) => {
+    const raw = window.sessionStorage.getItem(key);
+    if (raw === null) return null;
+    const attempt: unknown = JSON.parse(raw);
+    if (
+      typeof attempt !== "object" ||
+      attempt === null ||
+      !("verifier" in attempt) ||
+      typeof attempt.verifier !== "string"
+    )
+      throw new Error("The desktop sign-in record has no verifier.");
+    return attempt.verifier;
+  }, desktopVerifierKey);
 }
 
 /** Whom this page's browser is signed in as, read from the API itself. */

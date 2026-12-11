@@ -9,13 +9,13 @@ does, sign in also takes that account's password under the email form, as
 [Preview sign-in](../../docs/protocol/cloud/preview-sign-in.md#sign-in-section)
 defines. A
 credential leaves the address before the router records it, and an accepted
-`returnTo` destination survives email, GitHub, desktop grant and password
-sign-in byte for byte or becomes `/dashboard`. Inside the desktop shell, sign in and sign
-up open the browser instead: the entry keeps a verifier in its tab and opens
-`/connect/desktop` for the verifier's challenge, that page names the
-browser's account and after **Open Mokly** hands the app a one-use grant
-through `mokly://auth/desktop/callback`, and `/auth/desktop/callback` in the
-window exchanges the grant with the verifier. In the shell the GitHub actions
+`returnTo` destination survives email, GitHub, desktop OAuth and password
+sign-in byte for byte or becomes `/dashboard`. In the desktop shell, the
+entry keeps the verifier and destination in its tab and opens
+`/oauth/authorize` in the browser. **Allow** hands a one-use code to
+`mokly://auth/desktop/callback`. The landing asks the shell to exchange it
+with the verifier. If the browser returns an OAuth error, the landing
+returns to the entry screen. In the shell the GitHub actions
 open their own routes on the web, and the window reads the session and the
 open screen's GitHub accounts again when it gets focus back. Its billing
 actions open Stripe's pages in the browser, and the Billing pane reads the plan

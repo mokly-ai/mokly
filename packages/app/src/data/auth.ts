@@ -13,9 +13,21 @@ import type {
   DesktopGrantResult,
   MagicLinkResult,
   PreviewSignIn,
+  Session,
   SessionIssued,
   User,
 } from "../api/types";
+import { isDesktopShell } from "../navigation/desktop-shell";
+
+export async function readSession(): Promise<Session> {
+  const session = await expectBody((id) =>
+    api.GET("/v1/session", { headers: correlationHeader(id) }),
+  );
+  if (!isDesktopShell() && !("csrfToken" in session)) {
+    throw new Error("The browser session has no CSRF token.");
+  }
+  return session;
+}
 
 /**
  * Read which optional configuration the API has, such as the shared account

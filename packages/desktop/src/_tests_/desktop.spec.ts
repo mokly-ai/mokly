@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+
 import { expect } from "@playwright/test";
 
 import {
@@ -17,7 +20,12 @@ import { apiOrigin, appOrigin } from "../../../app/src/_tests_/origins";
 import { DESKTOP_ORIGIN } from "../origin.js";
 
 import { expectShareClipboard } from "./clipboard";
-import { browserGrant, launchHandoff, startSignIn } from "./desktop-sign-in";
+import {
+  browserReturn,
+  launchHandoff,
+  startSignIn,
+  watchOAuth,
+} from "./desktop-sign-in";
 import { test } from "./profile-run";
 import {
   captureOpener,
@@ -39,97 +47,146 @@ test("the bundled shell keeps its origin, session, navigation and catalogue boun
   await expect(
     page.getByRole("button", { name: "Continue in browser" }),
   ).toBeVisible();
-  await page.goto(DESKTOP_ORIGIN + "/sign-up?returnTo=%2Fnew");
-  const { connect, verifier } = await startSignIn(electron, page);
+  const destination = "/new?source=desktop%2Fapp";
+  await page.goto(
+    DESKTOP_ORIGIN + "/sign-up?returnTo=" + encodeURIComponent(destination),
+  );
+  const oauthCalls = await watchOAuth(electron);
+  const cancelled = await startSignIn(electron, page);
+  const refusal = await browserReturn(
+    browser,
+    freshEmail("desktop-cancel"),
+    cancelled.approval,
+    "Cancel",
+  );
+  await deliverHandoff(electron, refusal);
+  await expect(
+    page.getByRole("button", { name: "Continue in browser" }),
+  ).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe(destination);
+  expect(await keptVerifier(page)).toBeNull();
+  expect(await oauthCalls()).toEqual([]);
+
+  const { approval, verifier } = await startSignIn(electron, page);
   const email = freshEmail("electron");
-  const grant = await browserGrant(browser, email, connect);
-  const exchanged = page.waitForResponse(
+  const handoff = await browserReturn(browser, email, approval);
+  const sessionRead = page.waitForResponse(
     (response) =>
-      response.url() === apiOrigin + "/v1/auth/desktop/callback" &&
-      response.request().method() === "POST",
+      response.url() === apiOrigin + "/v1/session" && response.status() === 200,
   );
-  await launchHandoff(
-    electron,
-    shell.profile,
-    `mokly://auth/desktop/callback#grant=${grant}`,
+  await launchHandoff(electron, shell.profile, handoff);
+  const read = await sessionRead;
+  const headers = await read.request().allHeaders();
+  expect(headers.origin).toBe(DESKTOP_ORIGIN);
+  expect(/^Bearer mka_[0-9a-f]{64}$/.test(headers.authorization ?? "")).toBe(
+    true,
   );
-  const requested = await exchanged;
-  expect(requested.status()).toBe(200);
-  expect((await requested.request().allHeaders()).origin).toBe(DESKTOP_ORIGIN);
-  expect(requested.headers()["access-control-allow-origin"]).toBe(
-    DESKTOP_ORIGIN,
-  );
-  await page.waitForURL(DESKTOP_ORIGIN + "/new");
+  expect(headers.cookie).toBeUndefined();
+  expect(read.headers()["access-control-allow-origin"]).toBe(DESKTOP_ORIGIN);
+  expect(await oauthCalls()).toEqual([
+    {
+      path: "/v1/oauth/token",
+      status: 200,
+      origin: DESKTOP_ORIGIN,
+    },
+  ]);
+  await page.waitForURL(DESKTOP_ORIGIN + destination);
   expect(await keptVerifier(page)).toBeNull();
   const history = await electron.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0]
       .webContents.navigationHistory.getAllEntries()
-      .map((entry) => new URL(entry.url).pathname),
+      .map((entry) =>
+        entry.url === "about:blank" ? entry.url : new URL(entry.url).pathname,
+      ),
   );
+  expect(history).not.toContain("about:blank");
+  expect(history).not.toContain("/sign-in");
+  expect(history).not.toContain("/sign-up");
   expect(history).not.toContain("/auth/desktop/callback");
   await ready(page);
   expect(await signedInEmail(page, apiOrigin)).toBe(email);
   const cookies = await electron.context().cookies(apiOrigin);
-  const session = cookies.find((cookie) => cookie.name.endsWith("mkc_session"));
-  expect(session?.sameSite).toBe("None");
-  expect(session?.secure).toBe(true);
-  expect(session?.httpOnly).toBe(true);
+  expect(cookies.some((cookie) => cookie.name === "mkc_session")).toBe(false);
+  const refreshPath = resolve(shell.profile, "oauth-refresh");
+  const saved = await readFile(refreshPath);
+  expect(saved.includes("mkr_")).toBe(false);
+  const storedForApi = await electron.evaluate(
+    ({ safeStorage }, { bytes, origin }) => {
+      const decrypted = safeStorage.decryptString(Buffer.from(bytes));
+      const prefix = origin + "\n";
+      return (
+        decrypted.startsWith(prefix) &&
+        /^mkr_[0-9a-f]{64}$/.test(decrypted.slice(prefix.length))
+      );
+    },
+    { bytes: [...saved], origin: apiOrigin },
+  );
+  expect(storedForApi).toBe(true);
   await screenshot(page, "signed-in");
+  await electron.context().addCookies([
+    {
+      name: "mkc_session",
+      value: "legacy-cookie",
+      url: apiOrigin,
+      secure: true,
+      httpOnly: true,
+      sameSite: "None",
+    },
+  ]);
   await electron.close();
   electron = await shell.open();
   page = await electron.firstWindow();
   await ready(page);
   expect(await signedInEmail(page, apiOrigin)).toBe(email);
+  expect(
+    (await electron.context().cookies(apiOrigin)).some(
+      (cookie) => cookie.name === "mkc_session",
+    ),
+  ).toBe(false);
+  expect((await readFile(refreshPath)).equals(saved)).toBe(false);
 
   await page.waitForURL(DESKTOP_ORIGIN + "/new");
 
   const recoveryEmail = freshEmail("electron-recovery");
-  await keepVerifier(page, verifier);
-  const refused = page.waitForResponse(
-    (response) =>
-      response.url() === apiOrigin + "/v1/auth/desktop/callback" &&
-      response.request().method() === "POST",
-  );
-  await deliverHandoff(
-    electron,
-    `mokly://auth/desktop/callback#grant=${grant}`,
-  );
-  const rejection = await refused;
-  expect(rejection.status()).toBe(400);
-  expect(await rejection.json()).toMatchObject({
-    error: { reason: "desktop-grant-invalid" },
-  });
+  const resumedCalls = await watchOAuth(electron);
+  await keepVerifier(page, verifier, destination);
+  await deliverHandoff(electron, handoff);
   await expect(
     page.getByRole("heading", {
       name: "This sign-in has expired",
       exact: true,
     }),
   ).toBeVisible();
+  expect(await resumedCalls()).toEqual([
+    {
+      path: "/v1/oauth/token",
+      status: 400,
+      origin: DESKTOP_ORIGIN,
+    },
+  ]);
+  await expect(page.getByText("Details", { exact: true })).toBeVisible();
   expect(page.url()).toBe(DESKTOP_ORIGIN + "/auth/desktop/callback");
   await page.evaluate(() => {
     Object.assign(globalThis, { desktopHandoffDocument: true });
   });
   // The failed landing consumes its verifier. Arrange the next sign-in without leaving it.
   const recovery = freshVerifier();
-  await keepVerifier(page, recovery.verifier);
-  const recoveryConnect = new URL(connect);
-  recoveryConnect.searchParams.set("challenge", recovery.challenge);
-  const recoveryGrant = await browserGrant(
+  await keepVerifier(page, recovery.verifier, destination);
+  const recoveryApproval = new URL(approval);
+  recoveryApproval.searchParams.set("code_challenge", recovery.challenge);
+  const recoveryReturn = await browserReturn(
     browser,
     recoveryEmail,
-    recoveryConnect,
+    recoveryApproval,
   );
-  await deliverHandoff(
-    electron,
-    `mokly://auth/desktop/callback#grant=${recoveryGrant}`,
-  );
-  await page.waitForURL(DESKTOP_ORIGIN + "/new");
+  await deliverHandoff(electron, recoveryReturn);
+  await page.waitForURL(DESKTOP_ORIGIN + destination);
   expect(await signedInEmail(page, apiOrigin)).toBe(recoveryEmail);
   expect(
     await page.evaluate(() => "desktopHandoffDocument" in globalThis),
   ).toBe(false);
 
-  const projectPath = await viewerProof(page);
+  const projectPath = await viewerProof(page, browser);
   await expectShareClipboard(electron, page);
   await captureOpener(electron);
   await follow(page, appOrigin + projectPath + "?viewport=mobile");
@@ -190,4 +247,25 @@ test("the bundled shell keeps its origin, session, navigation and catalogue boun
   expect(page.url()).toBe(DESKTOP_ORIGIN + "/auth/github/callback");
   expect(await storedFlow(page, flowKeys.signIn)).toBeNull();
   await expectSafeNavigationDiagnostic(electron);
+
+  const access = await page.evaluate(() =>
+    window.moklyDesktopAuth?.accessToken(),
+  );
+  if (!access?.ok || !access.value)
+    throw new Error("Missing bearer before sign-out");
+  await page.goto(DESKTOP_ORIGIN + "/settings/account");
+  await page.getByTestId("sign-out").click();
+  await expect(
+    page.getByRole("button", { name: "Continue in browser" }),
+  ).toBeVisible();
+  expect((await resumedCalls()).at(-1)).toEqual({
+    path: "/v1/oauth/revoke",
+    status: 200,
+    origin: DESKTOP_ORIGIN,
+  });
+  await expect(readFile(refreshPath)).rejects.toMatchObject({ code: "ENOENT" });
+  const after = await page.request.get(apiOrigin + "/v1/session", {
+    headers: { Authorization: "Bearer " + access.value },
+  });
+  expect(after.status()).toBe(401);
 });

@@ -10,7 +10,7 @@ This is the testing guide for the [App package](./README.md).
   and the contracts this package shares with the repository: the reason union
   and the parsed data reasons against the OpenAPI document, the icon
   vocabulary against the catalogue's, the desktop origin against the shared
-  fixture and the grant's scheme address against the desktop shell's own
+  fixture and the OAuth scheme address against the desktop shell's own
   check, one import group per module, the no-shared-selector rule between
   `public/app.css` and the catalogue stylesheets, and every `symbol()` a
   listed protocol doc names. The screens that only the desktop shell draws are
@@ -24,9 +24,9 @@ This is the testing guide for the [App package](./README.md).
   per run, a loopback Stripe double and the recorded GitHub. The API and the catalogue server it
   starts admit the desktop origin (`MKC_DESKTOP_CLIENT=true`), as the desktop
   shell's Electron test, which reuses this harness, needs. Only the shell
-  draws the window's entry, so the desktop sign-in specs keep a verifier in
-  the tab themselves, request the grant on the connect page and exchange it on
-  the landing from the app origin. Only an unconfigured, unreachable
+  draws the window's entry. The Electron smoke covers the desktop OAuth flow.
+  The browser specs still cover the legacy grant page and landing.
+  Only an unconfigured, unreachable
   local Postgres may skip, and it says so; a port already held by another
   server fails the run. Every test signs in for itself, through the real
   magic link: `signIn` requests and exchanges it through the API, and

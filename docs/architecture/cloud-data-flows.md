@@ -1,6 +1,6 @@
 # Architecture: Data Flows
 
-Status: `publish` does not use the local login or ask the API for its project yet. The desktop app still signs in with a desktop grant. [Milestone 8 of the OAuth login plan](../../plans/oauth-login.md#milestone-8-the-cli-login) adds the stored publish credentials and the publish-target lookup, and [Milestone 9](../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves the desktop app to OAuth.
+Status: `publish` does not use the local login or ask the API for its project yet. [Milestone 8 of the OAuth login plan](../../plans/oauth-login.md#milestone-8-the-cli-login) adds the stored publish credentials and the publish-target lookup.
 
 This page is part of the [architecture doc](./cloud.md). It
 describes the flow of data across the boundaries between the components

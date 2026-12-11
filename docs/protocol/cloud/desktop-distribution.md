@@ -1,7 +1,5 @@
 # Desktop Distribution And Verification
 
-Status: The Electron smoke test still mints a desktop grant and checks the desktop session cookie. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves it to the OAuth code and the bearer.
-
 This is the delivery and test contract for the
 [desktop shell](./desktop-app.md).
 

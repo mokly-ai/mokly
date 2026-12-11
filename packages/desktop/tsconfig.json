@@ -1,9 +1,10 @@
 {
   "extends": "../../apps/tsconfig.json",
   "compilerOptions": {
+    "module": "Preserve",
     "skipLibCheck": true,
     "types": ["node"],
     "allowJs": true
   },
-  "include": ["src/**/*.ts", "playwright.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.cts", "playwright.config.ts"]
 }

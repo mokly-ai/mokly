@@ -79,9 +79,9 @@ const configPath = "mokly.config.json";
 export async function createProject(
   page: Page,
   workspace: string,
-  origin?: string,
+  desktop?: { origin: string; browser: Page },
 ): Promise<string> {
-  if (origin) return walkToProject(page, workspace, origin, configPath);
+  if (desktop) return walkToProject(page, workspace, desktop, configPath);
   const workspaceId = await createWorkspaceThroughApi(page, workspace);
   await installThroughApi(page, workspaceId);
   const project = await createProjectThroughApi(page, workspaceId);
@@ -202,9 +202,8 @@ async function createProjectThroughApi(
  * GitHub's two pages, the repository step and the setup step it opens. The
  * installation is part of the walk, because a project is a repository the App
  * can read and there is no way to create one without it, so every project is
- * created for the recorded installation's one repository. `origin` runs the
- * walk on another application origin, such as the desktop shell's, which
- * installs through the API exchange instead of the provider's pages. `config`
+ * created for the recorded installation's one repository. The desktop walk
+ * uses its paired browser for the session-only installation exchange. `config`
  * replaces the detected config path before the create, for a walk whose
  * project then receives a publication of the contract fixture, whose config
  * is `mokly.config.json`.
@@ -212,20 +211,22 @@ async function createProjectThroughApi(
 export async function walkToProject(
   page: Page,
   workspace: string,
-  origin?: string,
+  desktop?: { origin: string; browser: Page },
   config?: string,
 ): Promise<string> {
   await open(
     page,
-    origin ? new URL(createWorkspacePath, origin).href : createWorkspacePath,
+    desktop
+      ? new URL(createWorkspacePath, desktop.origin).href
+      : createWorkspacePath,
   );
   await page.getByLabel("Workspace name").fill(workspace);
   await page.getByRole("button", { name: "Create workspace" }).click();
   await page.waitForURL((url) => url.pathname === installPath);
-  if (origin) {
+  if (desktop) {
     const workspaceId =
       new URL(page.url()).searchParams.get("workspaceId") ?? "";
-    await installThroughApi(page, workspaceId);
+    await installThroughApi(desktop.browser, workspaceId);
     await page.reload();
     await page.waitForURL((url) => /^\/[^/]+\/-\/new$/.test(url.pathname));
     await ready(page);
@@ -240,7 +241,7 @@ export async function walkToProject(
   const [, workspaceSlug = "", projectSlug = ""] = new URL(page.url()).pathname
     .split("/")
     .map(decodeURIComponent);
-  return page.evaluate(
+  return (desktop?.browser ?? page).evaluate(
     async ([origin, workspaceKey, projectKey]) => {
       const answer = await fetch(
         `${origin}/v1/workspaces/by-slug/${encodeURIComponent(workspaceKey)}` +

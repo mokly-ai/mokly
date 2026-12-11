@@ -22,7 +22,7 @@ under [Related Docs](#related-docs).
 - Settings as panes of one dialog over the working page on desktop and as
   full-screen routes below the breakpoint, with unsaved work guarded on every
   way out.
-- The typed API client, the session and its CSRF token, and the error states
+- The typed API client, browser sessions and desktop bearer tokens, and the error states
   every screen draws.
 - The single-page web build, its document and stylesheets, and the static
   server that serves the export.
@@ -191,7 +191,7 @@ The [cloud builds guide](./cloud-builds.md) covers the card, its tests, and the 
 ### Key Code
 
 - `index.ts` — the entry, which takes an authentication landing's provider input off the address before `expo-router/entry` loads.
-- `app.json` — the Expo configuration: the single-page web output, the disabled route sitemap and the `mokly` scheme through which the connect page hands the desktop app its grant.
+- `app.json` — the Expo configuration: the single-page web output, the disabled route sitemap and the `mokly` scheme for the desktop OAuth return.
 - `app/` — the root-relative route tree: static account, callback and UUID resolver routes beside `[workspace]`, which holds the `-` sentinel for workspace actions and `[project]`.
 - `app/_layout.tsx` — the document frame that mounts the theme, the toasts, the session, resource invalidation, the drafts, the catalogue source and the settings dialog host around every route, and starts the drag check once.
 - `app/+not-found.tsx` — the unmatched-route owner, which renders the recovery screen with one `/dashboard` action and reads no product data.
@@ -204,7 +204,7 @@ The [cloud builds guide](./cloud-builds.md) covers the card, its tests, and the 
 - `src/layout/viewport.ts` — `useCompact`, the one breakpoint reading that chooses the compact composition for the whole application.
 - `src/layout/covered-drag-areas.ts` — `useCoveredDragAreas`, the drag check of the Mac window. It runs only while `--fo-window-inset` or `--fo-window-inset-end` is above zero, and it reads them again on each resize and overlay geometry change. A browser attaches only those two listeners. While it runs, it checks at most once a frame after each change of the page, resize and focus change, and after each scroll of the page or of an element whose box meets a drag area. `src/layout/drag-covers.ts` is one check: it tests points of each drag area with `document.elementFromPoint`, and it marks an area with `data-mkc-drag-covered` where a part inside the `data-mkc-viewer-host` wrapper of `ViewerHost` or a `.skip-link` covers it. `src/_tests_/mac-window/covered.spec.ts` tests it.
 - `src/api/generated/schema.ts` — the paths and components generated from the Rust-derived `docs/api/openapi.json`, with local aliases in `src/api/types.ts`; regenerate them with `cargo xtask openapi`, never edit them. `generated/oauth_clients.json` is the known-client list that `mkc-auth` also reads; `oauth_clients.ts` reads it, with each client's words on screen and the address an answer goes to, and `scopes.ts` says what a credential holds area by area, never by a scope's name.
-- `src/api/client.ts` — the `openapi-fetch` client, the per-call `X-Request-ID`, the typed error conversion, and `mutationHeaders()`, which adds the CSRF token to every mutation while the browser supplies `Origin`.
+- `src/api/client.ts` — the `openapi-fetch` client, request references, and authentication. Browser mutations send CSRF with the cookie. The desktop app uses the bearer from `src/api/desktop-auth.ts`, which calls the shell's preload bridge.
 - `src/api/errors.ts` — `ApiError`, the one typed failure with `code`, `reason`, `message`, `requestId`, the status and `Retry-After`, for envelopes, non-envelopes and transport failures alike; `dataFor(reason)` returns the typed `data` of that reason.
 - `src/api/error-data.ts` — `ApiErrorData`, the generated type of each reason's `data`, keyed by reason, and `parseErrorData`, one parser per reason that keeps `data` only when it has that type, so a cause this build does not know is dropped, never assumed.
 - `src/api/reasons.ts` — the reason union the UI branches on, checked against the OpenAPI inventory.
@@ -219,7 +219,7 @@ The [cloud builds guide](./cloud-builds.md) covers the card, its tests, and the 
 - `src/navigation/address.ts` — `writeAddress`, the query-only push or replace that never routes, the wrapped history operations, and the address hooks every surface reads; `query.ts` reads and edits a query string and keeps every pair it does not touch.
 - `src/navigation/traversal.ts` — the `popstate` listener that the module installs as it loads, before the router mounts its own. It runs the settings back guard first, then keeps a query-only Back or Forward from the router, so the route stays mounted.
 - `src/navigation/desktop-shell.ts` — `isDesktopShell()`, which recognizes the desktop shell by the page's `mokly-app:` protocol. A logic test pins its desktop origin literal to the shared fixture.
-- `src/navigation/desktop-sign-in.ts` — the window's verifier, its S256 challenge and its tab storage, the connect page's address and challenge, the grant's `mokly://` scheme address and when a held grant is handed over again.
+- `src/navigation/desktop-sign-in.ts` — the window's PKCE verifier and return destination in tab storage. It opens the OAuth approval page for `mokly-desktop` with the computer's name.
 - `src/navigation/web-setup.ts` and `src/navigation/shell-focus.ts` — `openBeside`, which opens another site's page as a popup that the shell sends to the system browser, `openOnWeb`, which opens an application route on the public app origin that way, and the shell's window focus, on which screens read again what the web may have changed.
 - `src/navigation/follow.ts` — `follow()`, how an `Action` follows its `href`: an application route goes to the router, any other address opens in this tab, and one that would run in the page, such as `javascript:`, is never followed.
 - `src/navigation/leave-page.ts` — `useLeavePage`, how a screen hands the tab to GitHub or Stripe at the end of a write: only while that screen is still shown, called off with `window.stop()` when the screen goes before the next page loads, and with a hook for the page coming back from the back-forward cache. A GitHub trip takes its purpose and `Connection` together, then stores its record after the screen check. Other hosted pages take their URL alone. `useWrite` and the GitHub install landing leave through it.

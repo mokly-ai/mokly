@@ -1,6 +1,6 @@
 # Desktop Bundle And Origin
 
-Status: In the Mac window, the focused cloud skip link does not yet take presses where it lies over the free room of the viewer package's top bar. The [cloud skip link item](../../../plans/follow-ups/cloud-skip-link-over-package-bar.md) adds that. The shell has no preload script and no token bridge yet. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) adds them.
+Status: In the Mac window, the focused cloud skip link does not yet take presses where it lies over the free room of the viewer package's top bar. The [cloud skip link item](../../../plans/follow-ups/cloud-skip-link-over-package-bar.md) adds that.
 
 This is the bundle and window sub-contract of
 [Desktop application](./desktop-app.md): the privileged scheme and the

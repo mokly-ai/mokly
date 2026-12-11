@@ -4,13 +4,15 @@ import type { ReactNode } from "react";
 import {
   api,
   correlationHeader,
-  expectBody,
   expectData,
   mutationHeaders,
   setCsrfToken,
 } from "../api/client";
+import { signOutDesktop } from "../api/desktop-auth";
 import type { ApiError } from "../api/errors";
 import type { Session } from "../api/types";
+import { readSession } from "../data/auth";
+import { isDesktopShell } from "../navigation/desktop-shell";
 import { onShellFocus } from "../navigation/shell-focus";
 
 import { createSessionReadOwner } from "./read-owner";
@@ -44,16 +46,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({ status: "loading" });
   const [owner] = useState(() =>
     createSessionReadOwner({
-      readSession: async () => {
-        const session = await expectBody((id) =>
-          api.GET("/v1/session", { headers: correlationHeader(id) }),
-        );
-        if (!("csrfToken" in session)) {
-          throw new Error("The browser session has no CSRF token.");
-        }
-        return session;
-      },
+      readSession,
       endSession: async () => {
+        if (isDesktopShell()) return signOutDesktop();
         await expectData((id) =>
           api.DELETE("/v1/session", {
             params: { header: mutationHeaders() },

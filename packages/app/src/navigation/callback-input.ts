@@ -1,3 +1,4 @@
+import { isDesktopShell } from "./desktop-shell";
 import { statelessInstallation } from "./github-flow";
 import { connectInstallationPath } from "./paths";
 
@@ -10,16 +11,15 @@ export type CallbackCarrier = "fragment" | "query";
 
 /**
  * Each landing's public route and the part of its address the provider's input
- * arrives in: email links and the desktop app's grant address
- * carry credentials in the fragment, GitHub returns its values in the
- * query, and so does the OAuth redirect that opens the code page.
+ * arrives in: email links carry a fragment, and GitHub and OAuth return
+ * their values in the query.
  */
 export const callbackLandings: Record<
   CallbackLanding,
   { route: string; carrier: CallbackCarrier }
 > = {
   email: { route: "/auth/email/callback", carrier: "fragment" },
-  desktop: { route: "/auth/desktop/callback", carrier: "fragment" },
+  desktop: { route: "/auth/desktop/callback", carrier: "query" },
   "github-callback": { route: "/auth/github/callback", carrier: "query" },
   "github-install": { route: "/auth/github/install", carrier: "query" },
   "oauth-code": { route: "/oauth/code", carrier: "query" },
@@ -73,7 +73,9 @@ export function captureCallbackInput(): void {
   const { pathname, search, hash } = window.location;
   const landing = landingAt(pathname);
   if (landing === undefined) return;
-  const inFragment = callbackLandings[landing].carrier === "fragment";
+  const inFragment =
+    callbackLandings[landing].carrier === "fragment" ||
+    (landing === "desktop" && !isDesktopShell());
   if (!inFragment) withholdReferrer();
   const stateless =
     landing === "github-install"

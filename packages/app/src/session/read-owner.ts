@@ -28,6 +28,9 @@ export function createSessionReadOwner({
     publish(next);
   };
 
+  const applyCredential = (session: Session) =>
+    setCsrfToken("csrfToken" in session ? session.csrfToken : "");
+
   const read = async (mode: "reload" | "refresh") => {
     const isLatest = sequence.next();
     let answer: SessionRead;
@@ -37,7 +40,7 @@ export function createSessionReadOwner({
       answer = { error: asApiError(caught) };
     }
     if (!isLatest()) return;
-    if ("session" in answer) setCsrfToken(answer.session.csrfToken);
+    if ("session" in answer) applyCredential(answer.session);
     else if (answer.error?.signedOut) setCsrfToken("");
     apply(
       afterRefresh(mode === "refresh" ? state : { status: "loading" }, answer),
@@ -49,7 +52,7 @@ export function createSessionReadOwner({
     refresh: () => read("refresh"),
     adopt: (session: Session) => {
       sequence.invalidate();
-      setCsrfToken(session.csrfToken);
+      applyCredential(session);
       apply({ status: "signed-in", session });
     },
     signOut: async () => {

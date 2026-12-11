@@ -3,11 +3,13 @@ import { test } from "node:test";
 
 import { createElement } from "react";
 
+import { everyScope } from "../../../api/scopes";
 import { icons } from "../../../components/icons";
 import { appOrigin } from "../../../config";
 import { desktopVerifierKey } from "../../../navigation/desktop-sign-in";
 import {
   shellPage,
+  shellAuth,
   tabAt,
   withRandomBytes,
   withWindowAsync,
@@ -17,14 +19,18 @@ import { draw, recordingPage, until } from "../../server-render";
 /** The verifier 32 bytes of 0xaa make, which the API's own tests exchange. */
 const verifier = "a".repeat(64);
 
-/** The connect page for that verifier, carrying the entry's destination. */
-const connectPage = [
-  appOrigin +
-    "/connect/desktop?challenge=_-BU_nrgy23GXDr5th1SCfQ5hR20PQulmXM33xVGaOs" +
-    "&returnTo=%2Facme%2Fwebsite",
-  "_blank",
-  "noopener,noreferrer",
-];
+const attempt = { verifier, returnTo: "/acme/website" };
+const approval = new URL("/oauth/authorize", appOrigin);
+approval.search = new URLSearchParams({
+  response_type: "code",
+  client_id: "mokly-desktop",
+  redirect_uri: "mokly://auth/desktop/callback",
+  scope: everyScope.join(" "),
+  code_challenge: "_-BU_nrgy23GXDr5th1SCfQ5hR20PQulmXM33xVGaOs",
+  code_challenge_method: "S256",
+  device_label: "Test computer",
+}).toString();
+const popup = [approval.href, "_blank", "noopener,noreferrer"];
 
 /** The entry screen, loaded through the doubles. */
 async function entry(mode: "sign-in" | "sign-up") {
@@ -59,8 +65,9 @@ test("the window's entry draws one action that opens the browser", async () => {
   }
 });
 
-test("Continue in browser keeps a verifier and opens the connect page for it", async () => {
+test("Continue in browser keeps the flow and opens the OAuth approval page", async () => {
   const window = recordingPage(shellPage());
+  window.page.moklyDesktopAuth = shellAuth();
   const { buttons } = draw(window.page, await entry("sign-in"));
   await withWindowAsync(window.page, () =>
     withRandomBytes(0xaa, async () => {
@@ -68,17 +75,21 @@ test("Continue in browser keeps a verifier and opens the connect page for it", a
       await until(() => window.opened.length > 0);
     }),
   );
-  assert.deepEqual(window.opened, [connectPage]);
+  assert.deepEqual(window.opened, [popup]);
   assert.equal(
     window.page.sessionStorage.getItem(desktopVerifierKey),
-    verifier,
+    JSON.stringify(attempt),
   );
   assert.deepEqual(window.assigned, []);
 });
 
 test("a window that keeps a verifier waits, and opens the same page again", async () => {
   const window = recordingPage(shellPage());
-  window.page.sessionStorage.setItem(desktopVerifierKey, verifier);
+  window.page.moklyDesktopAuth = shellAuth();
+  window.page.sessionStorage.setItem(
+    desktopVerifierKey,
+    JSON.stringify(attempt),
+  );
   const { html, buttons } = draw(window.page, await entry("sign-up"));
   assert.match(html, /<h1>Check your browser<\/h1>/);
   assert.deepEqual(
@@ -89,10 +100,10 @@ test("a window that keeps a verifier waits, and opens the same page again", asyn
     buttons[0].onPress?.();
     await until(() => window.opened.length > 0);
   });
-  assert.deepEqual(window.opened, [connectPage]);
+  assert.deepEqual(window.opened, [popup]);
   assert.equal(
     window.page.sessionStorage.getItem(desktopVerifierKey),
-    verifier,
+    JSON.stringify(attempt),
   );
 });
 
@@ -113,9 +124,9 @@ test("in the window, the session guard's sign-in wait is the window's entry", as
   buttons[0].onPress?.();
   assert.deepEqual(window.opened, []);
 
-  // A window that keeps a verifier waits for its grant, and so does its wait.
+  // A window that keeps a verifier waits for the code.
   const kept = recordingPage(shellPage());
-  kept.page.sessionStorage.setItem(desktopVerifierKey, verifier);
+  kept.page.sessionStorage.setItem(desktopVerifierKey, JSON.stringify(attempt));
   const waiting = draw(kept.page, await signInWait());
   assert.match(waiting.html, /<h1>Check your browser<\/h1>/);
   assert.deepEqual(

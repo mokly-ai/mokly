@@ -9,8 +9,8 @@ browser app.
 
 - Open the product without a hosted page server.
 - Keep the renderer isolated and catalogue HTML on its separate origin.
-- Receive desktop grants through `mokly` in one instance.
-- Keep window bounds and the Chromium session across launches.
+- Receive OAuth codes and errors through `mokly` in one instance.
+- Keep window bounds and the encrypted refresh token across launches.
 - Keep the native Mac window buttons centred in the app's top bar at each
   page zoom.
 - Update release builds from the latest release of the public feed.
@@ -18,8 +18,8 @@ browser app.
 ## What This Package Does
 
 The main process serves bundled files, controls navigation, receives scheme
-addresses and supplies the platform menu. It contains no product screen,
-preload, renderer bridge or viewer implementation. Electron is pinned to
+addresses and supplies the platform menu. The bundled web export supplies
+the product screens and viewer. Electron is pinned to
 44.11.3, with Chromium 152 and Node 24.22.2. The package's exact pins are in
 [`package.json`](./package.json). The builder and the updater use the public
 `mokly-ai/mokly-desktop` GitHub feed. The updater follows its latest release
@@ -62,30 +62,33 @@ MKC_DESKTOP_CATALOGUE_SOURCE='http://*.localhost:8082' \
 ```
 
 The scripts enable `MKC_DESKTOP_CLIENT=true` on both servers. Select
-**Continue in browser** in the window. Sign in on the browser page, then select
-**Open Mokly**. The log mailer prints the ordinary browser email link when
-email sign-in is used. Scheme registration needs an installed package. For an
-unpackaged app, keep the requesting window open and deliver its grant as an
-argument of a second launch:
+**Continue in browser** in the window. Sign in on the approval page in your
+browser. Select **Allow** to open Mokly. The log mailer prints the browser
+email link when you use email sign-in. Scheme registration needs an installed
+package. For an unpackaged app, keep the original window open and deliver the
+OAuth return as an argument of a second launch:
 
 ```sh
 npm run start --workspace @mokly-cloud/desktop -- \
-  'mokly://auth/desktop/callback#grant=<64 lowercase hex characters>'
+  'mokly://auth/desktop/callback?code=<64 lowercase hex characters>'
 ```
 
-The address must match exactly, without normalization or extra fields. It
-loads `/auth/desktop/callback#grant=<grant>` on the desktop origin. The
-requesting tab keeps the verifier that the landing needs to exchange the grant.
+The handoff loads `/auth/desktop/callback` on the desktop origin with its code
+or error in the query. The app clears the query before the router starts.
+The requesting tab keeps the verifier and the return destination.
 
 Each accepted handoff loads `about:blank` before the bundled callback. This
-starts a fresh document after a used or expired grant, so the app entry captures
-the new grant before the router starts. Once the callback loads, the handoff
-clears the window's history, so Back cannot reach the blank page. A received address stays ignored
-for the rest of the run. One guard covers the reset and exchange. It watches
-the POST to `/v1/auth/desktop/callback` by Electron request ID and ignores older
-request and load failures. The matching request's completion or failure
-releases the guard. Navigation away from the committed landing also releases
-it. Grants stay in the callback fragment.
+starts a fresh document after a used or expired code. Once the callback
+loads, the handoff clears the window's history. A code already received stays
+ignored for the rest of the run. One guard covers the reset and the landing's
+exchange. The exchange's completion, its failure, or navigation away from
+the landing releases the guard.
+
+The landing asks the main process to exchange the code through the preload
+bridge. The main process encrypts the refresh token with Electron
+`safeStorage` and keeps it in the profile. The renderer receives only the
+access token. On Linux, persistence needs an unlocked system keyring. If the
+keyring is unavailable, the sign-in lasts for the current app run.
 
 Product navigation and redirects to the public app origin load the same path,
 query and fragment from the bundle. Public site paths open in the system
@@ -247,6 +250,10 @@ The fallback needs the deployed app's public metadata, but no API or secret.
   `client_origins::DESKTOP_ORIGIN` of `mkc-domain` owns. A contract test pins it
   to the shared [desktop origin fixture](../../fixtures/desktop-origin.json).
 - [Navigation policy](./src/navigation.ts) and [handoff](./src/handoff.ts)
+- [Preload](./src/preload.cts) and [auth IPC](./src/auth-ipc.ts) handle sign-in
+  calls from the main desktop frame. [Desktop auth](./src/desktop-auth.ts)
+  rotates credentials through [OAuth](./src/oauth.ts) and persists the refresh
+  token through the [encrypted store](./src/refresh-store.ts).
 - [Site segments](./src/site-segments.ts): the public site's first path
   segments, which [the generator script](./scripts/site-segments.ts) writes
   with `apps/site/scripts/generate-site-segments.ts`. A contract test holds them

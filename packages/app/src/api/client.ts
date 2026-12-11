@@ -1,8 +1,10 @@
 import createClient from "openapi-fetch";
 
 import { apiOrigin, appOrigin } from "../config";
+import { desktopOrigin, isDesktopShell } from "../navigation/desktop-shell";
 
-import { decodeApiError, transportError } from "./errors";
+import { desktopAccessToken } from "./desktop-auth";
+import { asApiError, decodeApiError, transportError } from "./errors";
 import type { paths } from "./generated/schema";
 
 /** A correlation identifier for one request, echoed by the API. */
@@ -41,12 +43,12 @@ export function mutationHeaders(): {
   "X-CSRF-Token": string;
   Origin: string;
 } {
-  return { "X-CSRF-Token": csrfToken, Origin: appOrigin };
+  return { "X-CSRF-Token": csrfToken, ...originHeader() };
 }
 
 /** The header parameter the public authentication commands declare. */
 export function originHeader(): { Origin: string } {
-  return { Origin: appOrigin };
+  return { Origin: isDesktopShell() ? desktopOrigin : appOrigin };
 }
 
 /** The correlation header every request carries, echoed by the API. */
@@ -54,10 +56,39 @@ export function correlationHeader(id: string): { "x-request-id": string } {
   return { "x-request-id": id };
 }
 
-/** The typed API client; the session cookie travels with every request. */
+async function fetchDesktopRequest(
+  request: Request,
+  send: typeof fetch,
+): Promise<Response> {
+  const headers = new Headers(request.headers);
+  headers.delete("X-CSRF-Token");
+  const token = await desktopAccessToken();
+  if (token) headers.set("Authorization", "Bearer " + token);
+  const canRefresh =
+    token &&
+    request.method === "GET" &&
+    new URL(request.url).pathname === "/v1/session";
+  const response = await send(
+    new Request(canRefresh ? request.clone() : request, {
+      headers,
+      credentials: "omit",
+    }),
+  );
+  if (!canRefresh || response.status !== 401) return response;
+  const fresh = await desktopAccessToken(token);
+  if (!fresh || fresh === token) return response;
+  headers.set("Authorization", "Bearer " + fresh);
+  return send(new Request(request, { headers, credentials: "omit" }));
+}
+
+const send = globalThis.fetch;
+
+/** The typed API client uses the browser session or the desktop bearer. */
 export const api = createClient<paths>({
   baseUrl: apiOrigin,
   credentials: "include",
+  fetch: (request) =>
+    isDesktopShell() ? fetchDesktopRequest(request, send) : send(request),
 });
 
 interface Outcome<T> {
@@ -80,8 +111,8 @@ export async function expectData<T>(call: Call<T>): Promise<T | undefined> {
   let outcome: Outcome<T>;
   try {
     outcome = await call(correlation);
-  } catch {
-    throw transportError(correlation);
+  } catch (caught) {
+    throw asApiError(caught) ?? transportError(correlation);
   }
   if (!outcome.response.ok) {
     throw decodeApiError(outcome.error, outcome.response, correlation);
@@ -95,8 +126,8 @@ export async function expectBody<T>(call: Call<T>): Promise<T> {
   let outcome: Outcome<T>;
   try {
     outcome = await call(correlation);
-  } catch {
-    throw transportError(correlation);
+  } catch (caught) {
+    throw asApiError(caught) ?? transportError(correlation);
   }
   if (!outcome.response.ok) {
     throw decodeApiError(outcome.error, outcome.response, correlation);

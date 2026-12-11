@@ -1,19 +1,19 @@
-/**
- * Desktop sign-in through the browser, as `desktop-sign-in.md` defines it: the
- * window keeps a verifier and opens the connect page for its challenge, the
- * connect page hands the window one grant through the `mokly` scheme, and the
- * window's landing exchanges the grant with the verifier.
- */
-
+import { desktopDeviceLabel } from "../api/desktop-auth";
+import { knownOAuthClient } from "../api/oauth_clients";
 import type { DesktopGrantResult } from "../api/types";
 
 import { connectDesktopPath } from "./paths";
 import { one } from "./provider-query";
-import { defaultDestination } from "./return-to";
+import { defaultDestination, validateReturnTo } from "./return-to";
 import { openOnWeb } from "./web-setup";
 
 /** The tab-scoped storage key the window keeps its verifier under. */
 export const desktopVerifierKey = "mkc:desktop-sign-in";
+
+interface DesktopSignIn {
+  verifier: string;
+  returnTo: string;
+}
 
 /** A verifier: 32 random bytes as 64 lowercase hex digits. */
 const verifierForm = /^[0-9a-f]{64}$/;
@@ -63,23 +63,33 @@ export async function challengeFor(verifier: string): Promise<string> {
  * the browser refuses keeps nothing, and the landing then finds no verifier,
  * which is the recovery it already draws.
  */
-export function storeDesktopVerifier(verifier: string): void {
+export function storeDesktopSignIn(attempt: DesktopSignIn): void {
   try {
-    browserStorage()?.setItem(desktopVerifierKey, verifier);
+    browserStorage()?.setItem(desktopVerifierKey, JSON.stringify(attempt));
   } catch {
     // Nothing kept: the landing draws the expired sign-in.
   }
 }
 
-/** The verifier this tab keeps, if any, read without taking it. */
-export function keptDesktopVerifier(): string | undefined {
-  let value: string | null;
+/** The flow this tab keeps, read without taking it. */
+export function keptDesktopSignIn(): DesktopSignIn | undefined {
   try {
-    value = browserStorage()?.getItem(desktopVerifierKey) ?? null;
+    const raw = browserStorage()?.getItem(desktopVerifierKey);
+    if (!raw) return;
+    const value: unknown = JSON.parse(raw);
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      "verifier" in value &&
+      typeof value.verifier === "string" &&
+      verifierForm.test(value.verifier) &&
+      "returnTo" in value &&
+      typeof value.returnTo === "string"
+    )
+      return { verifier: value.verifier, returnTo: value.returnTo };
   } catch {
     return undefined;
   }
-  return value !== null && verifierForm.test(value) ? value : undefined;
 }
 
 /**
@@ -87,8 +97,8 @@ export function keptDesktopVerifier(): string | undefined {
  * reload or a later landing finds none. Anything in its place that is not a
  * verifier is removed the same way and read as none.
  */
-export function takeDesktopVerifier(): string | undefined {
-  const value = keptDesktopVerifier();
+export function takeDesktopSignIn(): DesktopSignIn | undefined {
+  const value = keptDesktopSignIn();
   try {
     browserStorage()?.removeItem(desktopVerifierKey);
   } catch {
@@ -113,29 +123,44 @@ export function connectDesktopAddress(
     : connectDesktopPath + query + "&returnTo=" + encodeURIComponent(returnTo);
 }
 
-/**
- * Open the connect page for one verifier's challenge in the browser, carrying
- * the entry screen's destination. The same verifier always opens the same
- * page, so a grant from any browser tab opened for it signs the window in.
- */
-export async function openConnectPage(
-  verifier: string,
-  returnTo: string,
+/** Open the approval page for the flow already held by this window. */
+export async function openDesktopApproval(
+  attempt: DesktopSignIn,
 ): Promise<void> {
-  openOnWeb(connectDesktopAddress(await challengeFor(verifier), returnTo));
+  const client = knownOAuthClient("mokly-desktop");
+  const redirect = client?.redirects.find((rule) => "uri" in rule);
+  if (!client || !redirect?.uri)
+    throw new Error("Missing desktop OAuth client");
+  const [challenge, deviceLabel] = await Promise.all([
+    challengeFor(attempt.verifier),
+    desktopDeviceLabel(),
+  ]);
+  const request = new URLSearchParams({
+    response_type: "code",
+    client_id: client.id,
+    redirect_uri: redirect.uri,
+    scope: client.scopes.join(" "),
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    device_label: deviceLabel,
+  });
+  openOnWeb("/oauth/authorize?" + request);
 }
 
 /**
  * Start desktop sign-in from the window's entry screen: create a verifier, keep
- * it in this tab in place of any earlier one, and open the connect page for its
- * challenge in the browser. Answers the verifier, for which Open browser again
- * opens the same page.
+ * it and the destination in this tab, then open the approval page.
  */
-export async function startDesktopSignIn(returnTo: string): Promise<string> {
-  const verifier = createVerifier();
-  storeDesktopVerifier(verifier);
-  await openConnectPage(verifier, returnTo);
-  return verifier;
+export async function startDesktopSignIn(
+  returnTo: string,
+): Promise<DesktopSignIn> {
+  const attempt = {
+    verifier: createVerifier(),
+    returnTo: validateReturnTo(returnTo),
+  };
+  storeDesktopSignIn(attempt);
+  await openDesktopApproval(attempt);
+  return attempt;
 }
 
 /**

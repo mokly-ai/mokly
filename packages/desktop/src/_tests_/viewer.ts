@@ -10,15 +10,22 @@ import { DESKTOP_ORIGIN } from "../origin.js";
 import { screenshot } from "./shell";
 
 /** Prove that screen frames mount, then prove CORS and framing admission. */
-export async function viewerProof(page: Page): Promise<string> {
-  const project = await createProject(page, "Desktop Org", DESKTOP_ORIGIN);
-  await makePrivate(page, project);
-  const publication = await publish(await createToken(page, project), project, {
-    branch: "main",
-    currentOnly: true,
+export async function viewerProof(page: Page, browser: Page): Promise<string> {
+  const project = await createProject(page, "Desktop Org", {
+    origin: DESKTOP_ORIGIN,
+    browser,
   });
+  await makePrivate(browser, project);
+  const publication = await publish(
+    await createToken(browser, project),
+    project,
+    {
+      branch: "main",
+      currentOnly: true,
+    },
+  );
   const origin = publication.catalogueUrl!;
-  const path = await publicationPathFor(page, project, publication.id);
+  const path = await publicationPathFor(browser, project, publication.id);
   const catalogue = page.waitForResponse(origin + "/mokly-viewer/index.json");
   await page.goto(DESKTOP_ORIGIN + path + "?catalogueScreen=start");
   const response = await catalogue;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import type {
   App,
@@ -91,6 +92,7 @@ for (const [platform, frameOptions] of [
         webSecurity: true,
         webviewTag: false,
         allowRunningInsecureContent: false,
+        preload: fileURLToPath(new URL("../preload.cjs", import.meta.url)),
       },
     });
     close();

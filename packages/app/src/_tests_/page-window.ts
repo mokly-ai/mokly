@@ -1,3 +1,5 @@
+import type { DesktopAuthBridge } from "../../../desktop/src/auth-bridge";
+
 import { fixtureDesktopOrigin } from "./desktop-fixture";
 
 /** The parts of a browser location the modules under test read. */
@@ -36,9 +38,22 @@ export interface TestPage {
   location?: TestLocation;
   open?: (address: string, target?: string, features?: string) => unknown;
   sessionStorage?: Storage;
+  moklyDesktopAuth?: DesktopAuthBridge;
   localStorage?: Storage;
   addEventListener?: (type: string, listener: () => void) => void;
   removeEventListener?: (type: string, listener: () => void) => void;
+}
+
+export function shellAuth(
+  overrides: Partial<DesktopAuthBridge> = {},
+): DesktopAuthBridge {
+  return {
+    deviceLabel: async () => "Test computer",
+    accessToken: async () => ({ ok: true, value: null }),
+    exchangeCode: async () => ({ ok: true, value: undefined }),
+    signOut: async () => ({ ok: true, value: undefined }),
+    ...overrides,
+  };
 }
 
 /**

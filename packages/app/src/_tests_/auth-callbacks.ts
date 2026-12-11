@@ -1,6 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 
-import type { Connection, Session, SessionIssued } from "../api/types";
+import type { Connection, SessionIssued } from "../api/types";
 
 import { appOrigin } from "./origins";
 
@@ -34,7 +34,7 @@ export function connection(
   return { authorizeUrl, state, codeVerifier } satisfies Connection;
 }
 
-export function session(csrfToken = "csrf-original"): Session {
+export function session(csrfToken = "csrf-original"): SessionIssued["session"] {
   return {
     user: {
       id: "01994f10-0000-7000-8000-000000000011",
@@ -44,7 +44,7 @@ export function session(csrfToken = "csrf-original"): Session {
     },
     csrfToken,
     workspaceIds: [workspaceId],
-  } satisfies Session;
+  };
 }
 
 export function issued(

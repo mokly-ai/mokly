@@ -356,6 +356,11 @@ planUrl}]}`. `--project` takes `{workspace}/{project}`, or a project slug
   browser to GitHub and back. A bearer gets 403 `permission-denied`, the
   answer for a valid credential that a route does not accept. Reason:
   `unauthenticated` means a missing or ended credential.
+- **A desktop without encryption.** When Electron `safeStorage` cannot
+  encrypt, as on a Linux desktop with no secret service, the shell keeps the
+  refresh token in memory only, and the sign-in lasts until the app quits.
+  Reason: the shell never writes a refresh token that it cannot encrypt, and
+  the window stays usable.
 - **The reason catalogue test.** `rest-api.md` names `scope-missing` before
   the code does, so the reason catalogue test of `mkc-api` fails until
   Milestone 3 adds the reason. Milestone 3 follows at once.
@@ -560,15 +565,15 @@ Depends on: 2, 5
 
 Depends on: 5, 6, 7
 
-- [ ] Send the entry screen's browser step to `/oauth/authorize` for
+- [x] Send the entry screen's browser step to `/oauth/authorize` for
       `mokly-desktop`, and exchange the code in the landing.
-- [ ] Send the computer's name as the device label.
-- [ ] Keep the refresh token in the shell's main process with `safeStorage`,
+- [x] Send the computer's name as the device label.
+- [x] Keep the refresh token in the shell's main process with `safeStorage`,
       refresh it, and give the access token to the renderer through the
       preload bridge.
-- [ ] Send `Authorization: Bearer` from the app's API client on the desktop,
+- [x] Send `Authorization: Bearer` from the app's API client on the desktop,
       and the bearer protocol value on the live channel.
-- [ ] Update the desktop tests and smoke-test a desktop sign-in.
+- [x] Update the desktop tests and smoke-test a desktop sign-in.
 
 ## Milestone 10: Remove desktop grants and the desktop cookie
 

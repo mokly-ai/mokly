@@ -44,13 +44,17 @@ export function draw(
 }
 
 /** One page, with every popup it opens and every address it assigns itself. */
-export function recordingPage(location: TestLocation) {
+export function recordingPage(
+  location: TestLocation,
+  moklyDesktopAuth?: TestPage["moklyDesktopAuth"],
+) {
   const opened: unknown[][] = [];
   const assigned: string[] = [];
   return {
     opened,
     assigned,
     page: {
+      moklyDesktopAuth,
       location: {
         ...location,
         assign: (address: string) => void assigned.push(address),

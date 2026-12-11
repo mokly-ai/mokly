@@ -1,7 +1,5 @@
 # Authentication Callback Landings
 
-Status: The desktop landing still takes a desktop grant from its fragment and exchanges it at `POST /v1/auth/desktop/callback`. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves it to the OAuth code.
-
 Email, the desktop app's OAuth code, GitHub identity authorization and GitHub App setup
 return to separate application routes. A
 landing never guesses its provider from a shared query,
