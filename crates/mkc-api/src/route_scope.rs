@@ -16,6 +16,9 @@ impl Operation {
         match self {
             Self::GetHealth
             | Self::GetConfiguration
+            | Self::GetOAuthDiscovery
+            | Self::ExchangeOAuthToken
+            | Self::RevokeOAuthToken
             | Self::SendMagicLink
             | Self::VerifyMagicLink
             | Self::VerifyPreviewSignIn
@@ -29,6 +32,7 @@ impl Operation {
             | Self::RotateSession
             | Self::SignOut
             | Self::IssueDesktopGrant
+            | Self::IssueOAuthAuthorization
             | Self::OpenConnectLink => ScopeRequirement::CredentialOnly,
             Self::UpdateAccount => ScopeRequirement::Required(Scope::AccountWrite),
             Self::ListWorkspaces
@@ -94,10 +98,11 @@ impl Operation {
             Self::StartCheckout | Self::OpenBillingPortal => {
                 ScopeRequirement::Required(Scope::BillingWrite)
             }
-            Self::ListPersonalApiKeys | Self::ListProjectApiKeys => {
+            Self::ListPersonalApiKeys | Self::ListProjectApiKeys | Self::ListOAuthLogins => {
                 ScopeRequirement::Required(Scope::KeysRead)
             }
             Self::CreatePersonalApiKey
+            | Self::RevokeOAuthLogin
             | Self::RevokePersonalApiKey
             | Self::CreateProjectApiKey
             | Self::RevokeProjectApiKey => ScopeRequirement::Required(Scope::KeysWrite),
@@ -119,6 +124,13 @@ impl Operation {
                 self.scope_requirement(),
                 ScopeRequirement::Required(Scope::KeysWrite)
             )
+            && self != Self::OpenLiveChannel
+            && !self.requires_github_session()
+    }
+
+    /// Whether this operation can succeed with an OAuth access token.
+    pub(crate) fn accepts_oauth_access(self) -> bool {
+        self.checks_bearer_scope()
             && self != Self::OpenLiveChannel
             && !self.requires_github_session()
     }

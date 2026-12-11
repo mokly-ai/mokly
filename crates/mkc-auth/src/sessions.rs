@@ -5,14 +5,17 @@ use std::sync::Arc;
 use chrono::{DateTime, Duration, Utc};
 use mkc_domain::client_origins::ClientOrigin;
 use mkc_domain::ids::UserId;
+use mkc_store_interface::oauth::OAuthLogin;
 use mkc_store_interface::session::Session;
 use mkc_store_interface::store::{Callback, Queries};
 use mkc_store_interface::user::User;
 use subtle::ConstantTimeEq;
+use uuid::Uuid;
 
 use crate::api_keys::KeyUse;
 use crate::error::{Error, ErrorResultExt, Result};
 use crate::identity::Identity;
+use crate::oauth::{Authorization, Grant, Tokens};
 use crate::runtime::hash;
 use crate::service::{
     AuthService, Authenticator, DesktopGrantIssued, LinkIssued, LinkVerified, PreviewPasswordCheck,
@@ -99,6 +102,35 @@ impl Authenticator for AuthService {
 
     fn authenticate_key(&self, credential: &str, usage: KeyUse) -> Result<Identity> {
         self.resolve_api_key(credential, usage)
+    }
+
+    fn oauth_authorize(
+        &self,
+        identity: &SessionIdentity,
+        authorization: Authorization<'_>,
+        peer: &str,
+    ) -> Result<String> {
+        self.approve_oauth(identity, authorization, peer)
+    }
+
+    fn oauth_token(&self, client: &str, grant: Grant<'_>, peer: &str) -> Result<Tokens> {
+        self.exchange_oauth(client, grant, peer)
+    }
+
+    fn oauth_revoke_token(&self, client: &str, token: &str, peer: &str) -> Result<()> {
+        self.revoke_oauth_token(client, token, peer)
+    }
+
+    fn authenticate_oauth(&self, credential: &str) -> Result<Identity> {
+        self.resolve_oauth_access(credential)
+    }
+
+    fn oauth_logins(&self, user: UserId) -> Result<Vec<OAuthLogin>> {
+        self.list_oauth_logins(user)
+    }
+
+    fn oauth_revoke_login(&self, user: UserId, login: Uuid) -> Result<()> {
+        self.revoke_user_oauth_login(user, login)
     }
 
     fn rotate(&self, credential: &str) -> Result<SessionIssued> {

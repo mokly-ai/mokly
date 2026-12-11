@@ -24,9 +24,12 @@ the Free plan is refused there, at reservation and again before the ready
 commit. `preflight` validates the plan archive through `mkc-mokly-contract`,
 reserves a reference for every path the ownership marker declares, stores the
 envelope, marker and catalogue index, and returns a `Plan` with the attempt's
-deadline and the ascending hashes this project still lacks. API key
-uploads have sixty minutes; build-token uploads also respect their grant's
-earlier expiry.
+deadline and the ascending hashes this project still lacks. API key and OAuth
+uploads have sixty minutes. Build-token uploads also respect their grant's
+earlier expiry. An OAuth upload rechecks the access token, login, scope and
+publishing role in the plan, reservation and ready transactions. These
+transactions lock the OAuth login against revocation. Code exchange and
+refresh record login use.
 
 An authorized rejected envelope retains its head and base identity before the
 attempt fails. Its failure check can then name the head. Metadata uses
@@ -284,7 +287,7 @@ preview-seed exchanges.
 - [blob_writer.rs](./src/blob_writer.rs) — `BlobWriter` and `ParallelBlobWriter`, the bounded parallel puts with per-put operation deadlines and batched durability-marker transactions.
 - [transaction.rs](./src/transaction.rs) — `Transactions` and `StoreTransactions`, which run query callbacks through the store and turn a policy rejection into a rollback without a store error.
 - [policy.rs](./src/policy.rs) — `AccessPolicy` and `DatabaseAccessPolicy`, the bearer, project, visibility and plan checks evaluated inside each transaction.
-- [upload_authorization.rs](./src/upload_authorization.rs) and [build_upload.rs](./src/build_upload.rs) — ingest receives a resolved API key ID or checks an `mkb_` build grant by digest. It rechecks authorization in upload transactions. A ready commit or plan replay records key use. A ready build commit consumes its grant atomically.
+- Upload transactions recheck an API key by ID and OAuth tokens or build grants by digest. A ready commit or plan replay records API key use. A ready build commit consumes its grant atomically. [upload_authorization.rs](./src/upload_authorization.rs), [build_upload.rs](./src/build_upload.rs)
 - [envelope.rs](./src/envelope.rs) — canonical repository identity and config-path authorization across Git hosts, and the retention of a rejected plan's identity.
 - [error.rs](./src/error.rs) — `Error`, the typed outcomes the API maps to HTTP, and `DurabilityFailure`, the internal invariant failures.
 - [screens.rs](./src/screens.rs) — `screens::current` projects each current screen with its distinct view pairs for the viewer and upload completion.

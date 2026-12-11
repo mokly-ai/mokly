@@ -56,7 +56,7 @@ impl Reservation for PublicationIngest {
             prepared.existing = None;
             prepared.file_count = candidates.len();
             prepared.distinct_hashes = distinct_hashes;
-            let authorized = self.check(queries, authorization, None, now)?;
+            let authorized = self.check(queries, authorization, None, now, false)?;
             authorized.scope(attempt)?;
             let metadata = authorized.metadata(bundle.manifest())?;
             if !queries

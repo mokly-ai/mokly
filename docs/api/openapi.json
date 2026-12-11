@@ -176,6 +176,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -777,11 +780,395 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/.well-known/oauth-authorization-server": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Read the public OAuth authorization server metadata.",
+        "operationId": "getOAuthDiscovery",
+        "responses": {
+          "200": {
+            "description": "Authorization server metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthDiscovery"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [],
+        "x-reasons": [
+          "internal-error",
+          "payload-too-large",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/oauth/authorizations": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Approve a login and issue its one-use authorization code.",
+        "operationId": "issueOAuthAuthorization",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Authorization code issued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationCodeView"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Persistent peer admission limit reached.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds before another attempt is admitted."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "payload-too-large",
+          "rate-limited",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/oauth/token": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Exchange an authorization code or rotate a refresh token.",
+        "operationId": "exchangeOAuthToken",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Access and refresh tokens issued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthTokenView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The OAuth grant or request was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthErrorView"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Persistent peer admission limit reached.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds before another attempt is admitted."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthErrorView"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [],
+        "x-reasons": [
+          "internal-error"
+        ]
+      }
+    },
+    "/v1/oauth/revoke": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Revoke the login of the supplied OAuth token.",
+        "operationId": "revokeOAuthToken",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeTokenInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The token is revoked or unknown."
+          },
+          "400": {
+            "description": "The OAuth request was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthErrorView"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Persistent peer admission limit reached.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds before another attempt is admitted."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthErrorView"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [],
+        "x-reasons": [
+          "internal-error"
+        ]
+      }
+    },
+    "/v1/account/logins": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "List the caller's active Signed-in apps.",
+        "operationId": "listOAuthLogins",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_OAuthLoginView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "internal-error",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/account/logins/{loginId}": {
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Revoke one of the caller's Signed-in apps.",
+        "operationId": "revokeOAuthLogin",
+        "parameters": [
+          {
+            "name": "loginId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful operation."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
           "payload-too-large",
           "scope-missing",
           "session-expired",
@@ -1204,6 +1591,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -1342,6 +1732,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -1420,6 +1813,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -1563,6 +1959,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -1619,6 +2018,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -1754,6 +2156,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -1826,6 +2231,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -1884,6 +2292,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -1937,6 +2348,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -1992,6 +2406,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2068,6 +2485,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2155,6 +2575,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2234,6 +2657,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2317,6 +2743,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2406,6 +2835,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2501,6 +2933,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2588,6 +3023,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2653,6 +3091,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2727,6 +3168,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2809,6 +3253,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2887,6 +3334,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -2944,6 +3394,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -3019,6 +3472,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -3104,6 +3560,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -3176,6 +3635,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -3198,7 +3660,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3207,7 +3669,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -3242,6 +3704,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -3274,7 +3744,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3283,7 +3753,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -3301,6 +3771,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -3374,6 +3852,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -3407,7 +3888,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3416,7 +3897,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -3451,6 +3932,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -3494,7 +3983,7 @@
             "name": "X-CSRF-Token",
             "in": "header",
             "description": "Session-bound anti-CSRF token for browser mutations.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3503,7 +3992,7 @@
             "name": "Origin",
             "in": "header",
             "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uri"
@@ -3521,6 +4010,14 @@
             "$ref": "#/components/responses/ErrorResponse"
           }
         },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
         "x-reasons": [
           "csrf-rejected",
           "internal-error",
@@ -3585,6 +4082,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -3659,6 +4159,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -3742,6 +4245,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -3831,6 +4337,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -3925,6 +4434,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4022,6 +4534,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4106,6 +4621,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4180,6 +4698,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4266,6 +4787,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4349,6 +4873,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4487,6 +5014,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4562,6 +5092,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4654,6 +5187,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4719,6 +5255,9 @@
           },
           {
             "buildUploadGrant": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4790,6 +5329,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4874,6 +5416,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -4982,6 +5527,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -5061,6 +5609,9 @@
           },
           {
             "buildUploadGrant": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -5144,6 +5695,9 @@
           },
           {
             "buildUploadGrant": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -5246,6 +5800,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -5304,6 +5861,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -5393,6 +5953,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -5486,6 +6049,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-reasons": [
@@ -5684,6 +6250,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-deferred": true
@@ -5760,6 +6329,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-deferred": true
@@ -5807,6 +6379,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-deferred": true
@@ -5871,6 +6446,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-deferred": true
@@ -5947,6 +6525,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-deferred": true
@@ -6022,6 +6603,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-deferred": true
@@ -6086,6 +6670,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-deferred": true
@@ -6133,6 +6720,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-deferred": true
@@ -6209,6 +6799,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-deferred": true
@@ -6267,6 +6860,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-deferred": true
@@ -6333,6 +6929,9 @@
           },
           {
             "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
           }
         ],
         "x-deferred": true
@@ -6702,6 +7301,57 @@
           "correlationId": {
             "type": "string",
             "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AuthorizationCodeView": {
+        "type": "object",
+        "description": "The one-use code returned once after approval.",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      },
+      "AuthorizationInput": {
+        "type": "object",
+        "description": "Approval command carrying the original authorization request.",
+        "required": [
+          "client_id",
+          "response_type",
+          "scope",
+          "code_challenge",
+          "code_challenge_method"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "response_type": {
+            "type": "string"
+          },
+          "redirect_uri": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "code_challenge": {
+            "type": "string"
+          },
+          "code_challenge_method": {
+            "type": "string"
+          },
+          "device_label": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -7249,6 +7899,40 @@
           }
         },
         "additionalProperties": {}
+      },
+      "CodeGrantInput": {
+        "type": "object",
+        "description": "Form fields for the authorization code grant.",
+        "required": [
+          "grant_type",
+          "client_id",
+          "code",
+          "redirect_uri",
+          "code_verifier"
+        ],
+        "properties": {
+          "grant_type": {
+            "$ref": "#/components/schemas/CodeGrantType"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "redirect_uri": {
+            "type": "string"
+          },
+          "code_verifier": {
+            "type": "string"
+          }
+        }
+      },
+      "CodeGrantType": {
+        "type": "string",
+        "enum": [
+          "authorization_code"
+        ]
       },
       "Comment": {
         "type": "object",
@@ -8642,6 +9326,193 @@
           }
         }
       },
+      "OAuthDiscovery": {
+        "type": "object",
+        "description": "OAuth authorization server metadata defined by RFC 8414.",
+        "required": [
+          "issuer",
+          "authorization_endpoint",
+          "token_endpoint",
+          "revocation_endpoint",
+          "response_types_supported",
+          "grant_types_supported",
+          "code_challenge_methods_supported",
+          "token_endpoint_auth_methods_supported",
+          "scopes_supported"
+        ],
+        "properties": {
+          "issuer": {
+            "type": "string"
+          },
+          "authorization_endpoint": {
+            "type": "string"
+          },
+          "token_endpoint": {
+            "type": "string"
+          },
+          "revocation_endpoint": {
+            "type": "string"
+          },
+          "response_types_supported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grant_types_supported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "code_challenge_methods_supported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "token_endpoint_auth_methods_supported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scopes_supported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OAuthErrorCode": {
+        "type": "string",
+        "description": "OAuth form endpoint errors, independent of the RPC reason catalogue.",
+        "enum": [
+          "invalid_request",
+          "invalid_client",
+          "invalid_grant",
+          "unsupported_grant_type",
+          "temporarily_unavailable"
+        ]
+      },
+      "OAuthErrorView": {
+        "type": "object",
+        "description": "RFC 6749 response. Admission refusals also carry the Retry-After header.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/OAuthErrorCode"
+          }
+        }
+      },
+      "OAuthLoginView": {
+        "type": "object",
+        "description": "One row in the user's Signed-in apps list.",
+        "required": [
+          "id",
+          "clientId",
+          "scopes",
+          "deviceLabel",
+          "lastUsedAt",
+          "current"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "account:read",
+                "account:write",
+                "workspaces:read",
+                "workspaces:write",
+                "members:read",
+                "members:write",
+                "projects:read",
+                "projects:write",
+                "publications:read",
+                "publish",
+                "builds:read",
+                "builds:write",
+                "reviews:read",
+                "reviews:write",
+                "github:read",
+                "github:write",
+                "billing:read",
+                "billing:write",
+                "keys:read",
+                "keys:write"
+              ]
+            }
+          },
+          "deviceLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "current": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OAuthTokenView": {
+        "type": "object",
+        "description": "The RFC 6749 token answer and the two Mokly account fields.",
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "refresh_token",
+          "scope",
+          "account",
+          "login_expires_at"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "pattern": "^mka_[0-9a-f]{64}$"
+          },
+          "token_type": {
+            "$ref": "#/components/schemas/TokenType"
+          },
+          "expires_in": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refresh_token": {
+            "type": "string",
+            "pattern": "^mkr_[0-9a-f]{64}$"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "login_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "Page_ApiKey": {
         "type": "object",
         "required": [
@@ -8763,6 +9634,28 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Member"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page_OAuthLoginView": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OAuthLoginView"
             }
           },
           "nextCursor": {
@@ -9657,6 +10550,32 @@
         },
         "additionalProperties": false
       },
+      "RefreshGrantInput": {
+        "type": "object",
+        "description": "Form fields for the refresh token grant.",
+        "required": [
+          "grant_type",
+          "client_id",
+          "refresh_token"
+        ],
+        "properties": {
+          "grant_type": {
+            "$ref": "#/components/schemas/RefreshGrantType"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "refresh_token": {
+            "type": "string"
+          }
+        }
+      },
+      "RefreshGrantType": {
+        "type": "string",
+        "enum": [
+          "refresh_token"
+        ]
+      },
       "Reply": {
         "type": "object",
         "required": [
@@ -9864,6 +10783,25 @@
           }
         },
         "additionalProperties": false
+      },
+      "RevokeTokenInput": {
+        "type": "object",
+        "description": "Public client form fields for RFC 7009 revocation.",
+        "required": [
+          "client_id",
+          "token"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "token_type_hint": {
+            "type": "string"
+          }
+        }
       },
       "Screen": {
         "type": "object",
@@ -10255,6 +11193,23 @@
           }
         },
         "additionalProperties": false
+      },
+      "TokenInput": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CodeGrantInput"
+          },
+          {
+            "$ref": "#/components/schemas/RefreshGrantInput"
+          }
+        ],
+        "description": "A supported form grant on the token endpoint."
+      },
+      "TokenType": {
+        "type": "string",
+        "enum": [
+          "Bearer"
+        ]
       },
       "UpdateAccount": {
         "type": "object",
@@ -10708,6 +11663,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Link token from the connect exchange. Accepted only by the link upgrade."
+      },
+      "oauthAccessToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "OAuth access token with the operation's scope."
       },
       "session": {
         "type": "apiKey",

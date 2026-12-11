@@ -6,7 +6,9 @@ use axum::response::{IntoResponse, Response};
 use rpc_error::{ErrorCode, RpcError, RpcErrorLog};
 
 use crate::error::{ApiError, ApiErrorResultExt, Result};
+use crate::operation::Operation;
 use crate::payload::{Payload, Reply};
+use crate::views::oauth::{OAuthErrorCode, OAuthErrorView};
 
 pub(crate) fn render(result: Result<Reply>) -> Response {
     match result.and_then(success) {
@@ -47,7 +49,27 @@ pub(crate) fn failure(error: ApiError) -> Response {
     response
 }
 
+pub(crate) fn request_failure(operation: Operation, error: ApiError) -> Response {
+    if operation.oauth_form() {
+        return oauth_failure(OAuthErrorView {
+            error: OAuthErrorCode::InvalidRequest,
+            retry_after: None,
+        });
+    }
+    failure(error)
+}
+
+fn oauth_failure(error: OAuthErrorView) -> Response {
+    let failure_reason = error
+        .retry_after
+        .map_or(ApiError::ValidationFailed, ApiError::RateLimited);
+    failure(failure_reason).map(|_| Json(error).into_response().into_body())
+}
+
 fn success(reply: Reply) -> Result<Response> {
+    if let Payload::OAuthError(error) = reply.payload {
+        return Ok(oauth_failure(error));
+    }
     let status = StatusCode::from_u16(reply.status).context("render status")?;
     let mut response = if matches!(reply.payload, Payload::Empty) {
         status.into_response()

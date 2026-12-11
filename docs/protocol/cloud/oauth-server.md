@@ -1,6 +1,6 @@
 # OAuth Server
 
-Status: The API has no OAuth server yet. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds it.
+Status: The desktop origin still has CORS with credentials. [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) removes them. [Milestone 7](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the approval and code pages.
 
 Mokly Cloud runs an OAuth 2.1 authorization server for its own known clients.
 A login acts as its user, limited by its [scopes](./scopes.md). The server

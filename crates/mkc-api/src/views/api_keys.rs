@@ -64,7 +64,7 @@ pub(crate) struct CreateProjectApiKey {
     pub(crate) expires_in: KeyEnd,
 }
 
-fn scope_list() -> Array {
+pub(super) fn scope_list() -> Array {
     scoped_list(|_| true)
 }
 

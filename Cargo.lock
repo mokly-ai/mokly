@@ -2917,6 +2917,8 @@ dependencies = [
  "mkc-email-interface",
  "mkc-store-interface",
  "scrypt",
+ "serde",
+ "serde_json",
  "sha2",
  "subtle",
  "thiserror",

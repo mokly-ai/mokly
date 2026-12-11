@@ -28,6 +28,7 @@ use crate::publication_views::AccessGrantView;
 use crate::viewer::input::Query;
 use crate::viewer::service::Viewer;
 use crate::views::account::{MagicLinkView, SessionIssuedView};
+use crate::views::oauth::OAuthDiscovery;
 
 pub(crate) struct Request {
     pub(crate) operation: Operation,
@@ -83,6 +84,7 @@ impl DispatchOutcome {
 
 pub(crate) struct ApiDispatcher {
     pub(crate) health: Arc<dyn HealthCheck>,
+    pub(crate) oauth_discovery: OAuthDiscovery,
     pub(crate) builds: Arc<dyn BuildsApi>,
     pub(crate) viewer: Arc<dyn Viewer>,
     pub(crate) auth: Arc<dyn Authenticator>,
@@ -99,6 +101,9 @@ impl Dispatcher for ApiDispatcher {
     fn dispatch(&self, request: Request) -> Result<DispatchOutcome> {
         if !request.operation.implemented() {
             return Err(ApiError::OperationUnavailable);
+        }
+        if request.operation.oauth() {
+            return self.dispatch_oauth(&request).map(DispatchOutcome::Reply);
         }
         if request.operation == Operation::ExchangeConnectCode {
             let reply = self.exchange_connect_code(&request)?;

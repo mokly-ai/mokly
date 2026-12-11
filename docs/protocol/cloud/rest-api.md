@@ -1,6 +1,6 @@
 # REST API
 
-Status: The API has no OAuth routes and takes no OAuth access token yet, and the live channel takes no bearer yet. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth routes and access tokens, [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) the bearer on the live channel, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the desktop grant routes and `desktop-grant-invalid`.
+Status: The live channel takes no bearer yet. [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) adds bearer access to the live channel. [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the desktop grant routes and `desktop-grant-invalid`.
 
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`,
 and the OAuth discovery document of [OAuth server](./oauth-server.md#discovery).

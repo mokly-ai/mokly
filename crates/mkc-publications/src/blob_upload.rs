@@ -32,8 +32,8 @@ impl BlobUpload for PublicationIngest {
         let mut target = None;
         self.transactions.run(true, &mut |queries| {
             target = None;
-            let authorized = if authorization.build_id.is_some() {
-                Some(self.check(queries, authorization, None, now)?)
+            let authorized = if authorization.recheck_on_read() {
+                Some(self.check(queries, authorization, None, now, true)?)
             } else {
                 None
             };

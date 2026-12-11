@@ -155,7 +155,7 @@ fn an_authorization_handle_rechecks_the_database_inside_each_transaction() {
                 .returns(Ok(None)),
         );
         assert!(matches!(
-            ingest.check(&mut queries, &authorization, completion, now()),
+            ingest.check(&mut queries, &authorization, completion, now(), true),
             Err(Error::Unauthorized)
         ));
     }
@@ -172,7 +172,7 @@ fn an_authorization_handle_rechecks_the_database_inside_each_transaction() {
         organization_query(),
     ));
     assert!(matches!(
-        ingest.check(&mut queries, &authorization, None, now()),
+        ingest.check(&mut queries, &authorization, None, now(), true),
         Err(Error::PlanRequired)
     ));
 }

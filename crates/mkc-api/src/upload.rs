@@ -11,6 +11,7 @@ use axum::http::StatusCode;
 use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
 use mkc_auth::api_keys::KeyUse;
+use mkc_auth::identity::CredentialKind;
 use mkc_auth::service::Authenticator;
 use mkc_domain::ids::{BuildId, ProjectId, PublicationId};
 use mkc_publications::ingest::{Ingest, Ingested, UploadAuthorization};
@@ -24,7 +25,7 @@ use uuid::Uuid;
 use crate::contract::scalars::receipt_state;
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::operation::Operation;
-use crate::request_authorization::authorize_api_key;
+use crate::request_authorization::authorize_bearer;
 use crate::upload_blob::BlobReceiver;
 use crate::upload_complete::CompletionReceiver;
 use crate::upload_error::UploadError;
@@ -139,9 +140,12 @@ impl UploadRequest for StreamingUpload {
                     None => ingest.authorize(project, &bearer),
                 }
             } else {
-                let identity =
-                    authorize_api_key(auth.as_ref(), operation, &bearer, KeyUse::Upload)?;
-                ingest.authorize_key(project, identity.key_id.ok_or_else(unauthorized)?)
+                let identity = authorize_bearer(auth.as_ref(), operation, &bearer, KeyUse::Upload)?;
+                if let CredentialKind::OAuth { access, .. } = &identity.credential_kind {
+                    ingest.authorize_oauth(project, access)
+                } else {
+                    ingest.authorize_key(project, identity.key_id.ok_or_else(unauthorized)?)
+                }
             };
             match result {
                 Ok(value) => Ok(value),

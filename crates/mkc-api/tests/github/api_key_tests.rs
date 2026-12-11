@@ -263,7 +263,7 @@ fn lookup_and_upload_follow_each_keys_project_and_current_role() {
         grant.role = Role::Member;
         queries.save_grant(&grant)
     });
-    app.publish_with_key(project, "ACME/Repo", &"5".repeat(40), secret(&personal_key));
+    app.publish_with_bearer(project, "ACME/Repo", &"5".repeat(40), secret(&personal_key));
     app.queries(&mut |queries| {
         let id = TokenId(personal_key["key"]["id"].as_str().unwrap().parse().unwrap());
         assert!(queries.api_key(id)?.unwrap().last_used_at.is_some());
@@ -290,7 +290,7 @@ fn lookup_and_upload_follow_each_keys_project_and_current_role() {
         200,
     );
     assert_eq!(targets, json!({"targets":[]}));
-    app.publish_with_key(project, "ACME/Repo", &"6".repeat(40), secret(&project_key));
+    app.publish_with_bearer(project, "ACME/Repo", &"6".repeat(40), secret(&project_key));
     let denied = response_json(app.request(Method::GET, &keys_path).send().unwrap(), 403);
     assert_eq!(denied["error"]["reason"], "permission-denied");
 }

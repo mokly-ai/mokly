@@ -53,9 +53,10 @@ failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
 Each API operation has one classification in the
 [route scope table](../../docs/protocol/cloud/scope-routes.md). Dispatch
 checks the scope after it verifies the credential and any required CSRF token.
-The dispatcher and upload handlers share the API key check. Personal keys use
-the current project role of their user. Project keys use only their scopes
-within their project. `GET /v1/publish-targets` finds the plan URLs a
+The dispatcher and upload handlers share the bearer check for API keys and
+OAuth access tokens. Personal keys and OAuth access tokens use the current
+project role of their user. Project keys use only their scopes within their
+project. `GET /v1/publish-targets` finds the plan URLs a
 credential can publish to for a repository and config path.
 The live channel checks the scope before it checks project membership.
 A credential without the required scope gets 403 `scope-missing`. Browser
@@ -338,8 +339,8 @@ deletion cancels a live subscription before its transaction.
 
 The publication upload exchange (plan, blob and completion), one-use
 catalogue access grants and the six viewer reads are implemented over
-`mkc-publications`. An access grant uses the user from a session or a personal
-API key with `publications:read`. A failed attempt exposes its typed failure
+`mkc-publications`. An access grant uses the user from a session, an OAuth
+access token or a personal API key with `publications:read`. A failed attempt exposes its typed failure
 code, an expired exact read returns 404, a share URL carries a validated
 `catalogueScreen`, and an unsupported upload version returns HTTP 426 with the
 message `Update Mokly to a release newer than 0.27.0, then publish again.` PR rows also carry required
@@ -575,6 +576,8 @@ setting or test detection that selects the fake runner. The
 - [contract/account.rs](./src/contract/account.rs) and [account/desktop_grant.rs](./src/contract/account/desktop_grant.rs) — account contracts, including the preview password exchange, authenticated desktop grant issue and public grant exchange with the inherited session deadline.
 - [contract/metadata.rs](./src/contract/metadata.rs) — derives deferred operation markers from `Operation::implemented()` after the area merges.
 - [contract/api_keys.rs](./src/contract/api_keys.rs) and [contract/publish_targets.rs](./src/contract/publish_targets.rs) — key creation, listing, revocation and publish-target lookup.
+- OAuth discovery, browser approval, form exchange and revocation, and Signed-in apps use the Rust OpenAPI contract. [contract/oauth.rs](./src/contract/oauth.rs)
+- The authorization check resolves session cookies, API keys and OAuth access tokens before applying the operation's scope. [request_authorization.rs](./src/request_authorization.rs)
 - [contract/builds.rs](./src/contract/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
 - The project WebSocket operation and message components. [contract/live.rs](./src/contract/live.rs)
 - WebSocket admission, hub and Postgres relay composition, and tracking of upgraded sockets. [live/handler.rs](./src/live/handler.rs)
@@ -656,7 +659,7 @@ setting or test detection that selects the fake runner. The
 - [REST API](../../docs/protocol/cloud/rest-api.md), [REST API surface](../../docs/protocol/cloud/rest-api-surface.md), [REST requests and responses](../../docs/protocol/cloud/rest-transport.md) and [REST trusted proxies](../../docs/protocol/cloud/rest-proxies.md)
 - [API contract guide](../../docs/api/README.md)
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
-- [Authentication](../../docs/protocol/cloud/auth-sessions.md), [preview sign-in](../../docs/protocol/cloud/preview-sign-in.md) and [callback landings](../../docs/protocol/cloud/auth-callbacks.md)
+- [Authentication](../../docs/protocol/cloud/auth-sessions.md), [OAuth server](../../docs/protocol/cloud/oauth-server.md), [preview sign-in](../../docs/protocol/cloud/preview-sign-in.md) and [callback landings](../../docs/protocol/cloud/auth-callbacks.md)
 - [Desktop application](../../docs/protocol/cloud/desktop-app.md)
 - [Connected machines](../../docs/protocol/cloud/connected-machines.md), the [Mokly connect link](../../docs/protocol/mokly-connect-link.md) and the [connect routes](../../docs/protocol/cloud/rest-api.md#connect-routes)
 - [GitHub App](../../docs/protocol/cloud/github-app.md) and [GitHub sign-in](../../docs/protocol/cloud/github-sign-in.md)

@@ -30,6 +30,7 @@ pub mod grant;
 pub mod integration;
 pub mod magic_link;
 pub mod member;
+pub mod oauth;
 pub mod organization;
 pub mod project;
 pub mod publication;

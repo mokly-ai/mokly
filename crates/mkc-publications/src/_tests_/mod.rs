@@ -28,6 +28,7 @@ mod ingest;
 mod maintenance_tests;
 mod move_summary_tests;
 mod moved_screen_tests;
+mod oauth_upload_ready_tests;
 mod policy_tests;
 mod rejected_check_tests;
 mod reservation_batch_tests;

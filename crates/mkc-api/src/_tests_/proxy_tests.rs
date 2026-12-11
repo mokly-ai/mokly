@@ -17,6 +17,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::contract::response_capture::checked;
 use crate::dispatch::ApiDispatcher;
 use crate::router::{RouterBuilder, RouterFactory};
+use crate::views::oauth::OAuthDiscovery;
 
 #[tokio::test]
 async fn rate_limit_boundary_receives_only_the_verified_client() {
@@ -43,6 +44,10 @@ async fn rate_limit_boundary_receives_only_the_verified_client() {
                 networks: vec!["10.0.0.0/8".parse().unwrap()],
             },
             dispatcher: Arc::new(ApiDispatcher {
+                oauth_discovery: OAuthDiscovery::new(
+                    "https://api.example.com",
+                    "https://app.example.com",
+                ),
                 preview_hash_slots: Default::default(),
                 connect: Arc::new(Unimock::new(())),
                 builds: Arc::new(Unimock::new(())),

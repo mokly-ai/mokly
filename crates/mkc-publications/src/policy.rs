@@ -22,6 +22,13 @@ pub trait AccessPolicy: Send + Sync {
         key: TokenId,
         at: DateTime<Utc>,
     ) -> Result<Project>;
+    /// Require the publishing role and plan for the user of an active login.
+    fn publish_as_user(
+        &self,
+        queries: &mut dyn Queries,
+        project: ProjectId,
+        user: UserId,
+    ) -> Result<Project>;
     /// Require public visibility or an active inherited/direct membership.
     fn read(
         &self,
@@ -55,23 +62,19 @@ impl AccessPolicy for DatabaseAccessPolicy {
         {
             return Err(Error::Forbidden);
         }
-        let project = queries
-            .project(project)
-            .context("read bearer project")?
-            .ok_or(Error::Unauthorized)?;
-        if let KeyOwner::Personal(user) = key.owner
-            && !can_publish(project_role(queries, &project, user).context("read publishing role")?)
-        {
-            return Err(Error::Forbidden);
+        match key.owner {
+            KeyOwner::Project(_) => publishing_project(queries, project, None),
+            KeyOwner::Personal(user) => self.publish_as_user(queries, project, user),
         }
-        let organization = queries
-            .organization(project.organization_id)
-            .context("read publication organization plan")?
-            .ok_or(Error::Unauthorized)?;
-        if !organization.plan.allows_publication(project.visibility) {
-            return Err(Error::PlanRequired);
-        }
-        Ok(project)
+    }
+
+    fn publish_as_user(
+        &self,
+        queries: &mut dyn Queries,
+        project: ProjectId,
+        user: UserId,
+    ) -> Result<Project> {
+        publishing_project(queries, project, Some(user))
     }
 
     fn read(
@@ -110,4 +113,28 @@ impl AccessPolicy for DatabaseAccessPolicy {
         }
         Ok(project)
     }
+}
+
+fn publishing_project(
+    queries: &mut dyn Queries,
+    project: ProjectId,
+    user: Option<UserId>,
+) -> Result<Project> {
+    let project = queries
+        .project(project)
+        .context("read bearer project")?
+        .ok_or(Error::Unauthorized)?;
+    if let Some(user) = user
+        && !can_publish(project_role(queries, &project, user).context("read publishing role")?)
+    {
+        return Err(Error::Forbidden);
+    }
+    let organization = queries
+        .organization(project.organization_id)
+        .context("read publication organization plan")?
+        .ok_or(Error::Unauthorized)?;
+    if !organization.plan.allows_publication(project.visibility) {
+        return Err(Error::PlanRequired);
+    }
+    Ok(project)
 }

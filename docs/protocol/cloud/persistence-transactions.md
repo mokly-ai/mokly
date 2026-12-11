@@ -1,6 +1,6 @@
 # Persistence Transactions, Migrations And Retention
 
-Status: The pruning job still removes desktop grants, and it removes no OAuth code or login yet. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth records, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
+Status: The pruning job still removes desktop grants until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them.
 
 This sub-contract of [Persistence boundaries](./persistence-boundaries.md)
 defines atomic work, the migration lifecycle and the retention of

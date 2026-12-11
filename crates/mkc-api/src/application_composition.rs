@@ -37,6 +37,7 @@ use crate::platform::initial_plan::PreviewWorkspacePlan;
 use crate::platform::service::{Platform, PlatformService};
 use crate::preview_seed::factory::{SeedComposer, SystemSeedComposer};
 use crate::publishing::{PublishingFactory, SystemPublishingFactory};
+use crate::views::oauth::OAuthDiscovery;
 
 impl ConfiguredApplicationFactory {
     pub(crate) fn compose(&self, settings: Settings) -> Result<ApiApplication> {
@@ -196,12 +197,14 @@ impl ConfiguredApplicationFactory {
             app_origin: settings.app_origin.clone(),
             api_origin: settings.api_origin.clone(),
         });
+        let oauth_discovery = OAuthDiscovery::new(&settings.api_origin, &settings.app_origin);
         Ok(ApiApplication {
             preview_seed,
             settings,
             origins,
             dispatcher: Arc::new(ApiDispatcher {
                 builds,
+                oauth_discovery,
                 auth: auth.clone(),
                 platform,
                 health,

@@ -76,6 +76,10 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs \
   --only-tables connect_codes connect_links connect_replicas \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/connect.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs \
+  --only-tables oauth_codes oauth_logins oauth_token_pairs \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/oauth.rs
 cargo xtask migration-immutability
 ```
 
@@ -110,6 +114,7 @@ the existing rows are preserved.
 - [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the table groups of the root `diesel.toml`, each file below the line cap.
 - [API key migration](./migrations/202612111530_api_keys/) — copies project tokens into `api_keys` with `publish` and no expiry. Rollback restores project token metadata and keeps migrated credentials active. It revokes finite or non-publishing project keys when it restores them as tokens.
 - [API key schema](./src/schema/api_keys.rs) — the independent `api_keys` group, with one owner per key, scopes and an optional personal project list.
+- The OAuth schema holds user logins and the digests of their codes and token pairs. Deleting a login removes its digests. The rollback drops the three tables. [OAuth migration](./migrations/202612111800_oauth_logins/) · [OAuth schema](./src/schema/oauth.rs)
 - [desktop grant schema](./src/schema/desktop_grant.rs) — the independent `desktop_grants` group, generated with the separate `diesel print-schema` command above.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)

@@ -23,6 +23,7 @@ use crate::dispatch::ApiDispatcher;
 use crate::platform::service::PlatformSessionMock;
 use crate::router::{RouterBuilder, RouterFactory};
 use crate::views::account::{SessionView, UserView};
+use crate::views::oauth::OAuthDiscovery;
 
 pub(super) const APP: &str = "https://app.example.com";
 pub(super) const ISSUE: &str = "/v1/auth/desktop/grants";
@@ -145,6 +146,10 @@ pub(super) fn router(
         live: Arc::new(Unimock::new(())),
         link: Arc::new(Unimock::new(())),
         dispatcher: Arc::new(ApiDispatcher {
+            oauth_discovery: OAuthDiscovery::new(
+                "https://api.example.com",
+                "https://app.example.com",
+            ),
             preview_hash_slots: Default::default(),
             connect: Arc::new(Unimock::new(())),
             auth: Arc::new(auth),

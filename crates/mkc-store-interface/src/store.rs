@@ -34,6 +34,7 @@ use crate::grant::Grants;
 use crate::integration::Integrations;
 use crate::magic_link::MagicLinks;
 use crate::member::Members;
+use crate::oauth::OAuthLogins;
 use crate::organization::Organizations;
 use crate::project::Projects;
 use crate::publication::Publications;
@@ -59,6 +60,7 @@ pub trait Queries:
     + ApiKeys
     + MagicLinks
     + DesktopGrants
+    + OAuthLogins
     + ConnectCodes
     + ConnectLinks
     + ConnectReplicas

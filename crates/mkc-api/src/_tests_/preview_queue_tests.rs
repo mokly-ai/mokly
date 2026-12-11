@@ -40,6 +40,7 @@ use crate::platform::service::PlatformSessionMock;
 use crate::preview_dispatch::PreviewHashSlots;
 use crate::router::RouterBuilder;
 use crate::views::account::{SessionView, UserView};
+use crate::views::oauth::OAuthDiscovery;
 
 use super::contract_tests::factory;
 
@@ -219,6 +220,7 @@ fn router(admitted: Arc<AtomicUsize>, issue_session: bool) -> (Router, Arc<Semap
     let preview_hash_slots = PreviewHashSlots::default();
     let slots = preview_hash_slots.checks.clone();
     factory.dispatcher = Arc::new(ApiDispatcher {
+        oauth_discovery: OAuthDiscovery::new("https://api.example.com", "https://app.example.com"),
         auth: Arc::new(AuthService {
             store: Arc::new(store),
             mailer: Arc::new(Unimock::new(())),

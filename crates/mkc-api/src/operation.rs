@@ -35,6 +35,18 @@ pub(crate) enum Operation {
     /// Read the public API configuration.
     #[serde(rename = "getConfiguration")]
     GetConfiguration,
+    #[serde(rename = "getOAuthDiscovery")]
+    GetOAuthDiscovery,
+    #[serde(rename = "issueOAuthAuthorization")]
+    IssueOAuthAuthorization,
+    #[serde(rename = "exchangeOAuthToken")]
+    ExchangeOAuthToken,
+    #[serde(rename = "revokeOAuthToken")]
+    RevokeOAuthToken,
+    #[serde(rename = "listOAuthLogins")]
+    ListOAuthLogins,
+    #[serde(rename = "revokeOAuthLogin")]
+    RevokeOAuthLogin,
     #[serde(rename = "openLiveChannel")]
     OpenLiveChannel,
     #[serde(rename = "uploadPublication")]

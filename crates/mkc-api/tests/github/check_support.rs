@@ -66,10 +66,10 @@ impl Harness {
                 .unwrap(),
             201,
         );
-        self.publish_with_key(project, repository, sha, token["secret"].as_str().unwrap())
+        self.publish_with_bearer(project, repository, sha, token["secret"].as_str().unwrap())
     }
 
-    pub(super) fn publish_with_key(
+    pub(super) fn publish_with_bearer(
         &self,
         project: ProjectId,
         repository: &str,

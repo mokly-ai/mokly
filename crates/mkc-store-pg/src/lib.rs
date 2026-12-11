@@ -40,6 +40,8 @@ mod grant;
 mod integration;
 mod magic_link;
 mod member;
+mod oauth;
+mod oauth_rows;
 mod organization;
 mod parent_locks;
 mod project;

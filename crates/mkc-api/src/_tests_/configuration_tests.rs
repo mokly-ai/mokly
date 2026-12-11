@@ -20,6 +20,7 @@ use crate::contract::response_validation::document;
 use crate::dispatch::ApiDispatcher;
 use crate::github::service::GitHubIntegration;
 use crate::router::RouterBuilder;
+use crate::views::oauth::OAuthDiscovery;
 
 use super::contract_tests::factory;
 
@@ -80,6 +81,7 @@ fn router(
     let mut factory = factory();
     factory.billing_configured = billing.is_some();
     factory.dispatcher = Arc::new(ApiDispatcher {
+        oauth_discovery: OAuthDiscovery::new("https://api.example.com", "https://app.example.com"),
         builds: Arc::new(Unimock::new(())),
         auth: Arc::new(AuthService {
             store: Arc::new(Unimock::new(())),

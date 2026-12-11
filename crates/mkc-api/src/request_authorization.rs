@@ -3,6 +3,7 @@
 use mkc_auth::api_keys::KeyUse;
 use mkc_auth::error::Error;
 use mkc_auth::identity::Identity;
+use mkc_auth::oauth_access::ACCESS_TOKEN_PREFIX;
 use mkc_auth::service::Authenticator;
 use mkc_domain::client_origins::ClientOrigin;
 
@@ -12,13 +13,19 @@ use crate::operation::Operation;
 use crate::payload::{Payload, Reply};
 use crate::upload_error::UploadError;
 
-pub(crate) fn authorize_api_key(
+pub(crate) fn authorize_bearer(
     auth: &dyn Authenticator,
     operation: Operation,
     bearer: &str,
     usage: KeyUse,
 ) -> Result<Identity> {
-    let identity = match auth.authenticate_key(bearer, usage) {
+    let oauth = bearer.starts_with(ACCESS_TOKEN_PREFIX);
+    let resolved = if oauth {
+        auth.authenticate_oauth(bearer)
+    } else {
+        auth.authenticate_key(bearer, usage)
+    };
+    let identity = match resolved {
         Ok(identity) => identity,
         Err(Error::Unauthenticated) if usage == KeyUse::Upload => {
             return Err(ApiError::Upload(UploadError::Unauthorized));
@@ -29,7 +36,14 @@ pub(crate) fn authorize_api_key(
         return Err(ApiError::PermissionDenied);
     }
     operation.require_scope(identity.scopes)?;
-    Ok(identity)
+    let accepted = if oauth {
+        operation.accepts_oauth_access()
+    } else {
+        operation.accepts_api_key()
+    };
+    accepted
+        .then_some(identity)
+        .ok_or(ApiError::Unauthenticated)
 }
 
 impl ApiDispatcher {
@@ -61,15 +75,12 @@ impl ApiDispatcher {
             if !request.operation.checks_bearer_scope() {
                 return Err(ApiError::Unauthenticated);
             }
-            let identity = authorize_api_key(
+            let identity = authorize_bearer(
                 self.auth.as_ref(),
                 request.operation,
                 bearer,
                 KeyUse::Request,
             )?;
-            if !request.operation.accepts_api_key() {
-                return Err(ApiError::Unauthenticated);
-            }
             return Ok((Some(identity), ClientOrigin::App));
         }
         let session = match request.credential.as_deref() {

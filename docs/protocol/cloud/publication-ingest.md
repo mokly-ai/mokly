@@ -1,7 +1,5 @@
 # Publication Ingest
 
-Status: The upload routes still take only API keys and build tokens. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds OAuth access tokens.
-
 The API accepts the published [upload contract](./publication-upload.md); it
 never extracts archives, executes catalogue code or imports Mokly internals.
 [Hosting](./catalogue-hosting.md) owns delivery. The wire shapes are in

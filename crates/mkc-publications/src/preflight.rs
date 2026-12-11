@@ -88,7 +88,7 @@ impl PlanSteps for PublicationIngest {
             created_at: now,
         };
         self.transactions.run(false, &mut |queries| {
-            let authorized = self.check(queries, authorization, None, now)?;
+            let authorized = self.check(queries, authorization, None, now, false)?;
             if let Some((grant, _)) = authorized.build {
                 attempt.deadline = attempt.deadline.min(grant.expires_at);
             }

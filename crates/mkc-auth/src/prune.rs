@@ -20,7 +20,7 @@ const MIN_STATEMENT_BUDGET: Duration = Duration::from_millis(1);
 
 /// Additional diagnostic retention after the authentication expiry boundary.
 pub struct Retention {
-    /// Expired link and desktop grant diagnostic lifetime.
+    /// Retention of expired links, desktop grants, OAuth codes and logins.
     pub links: Duration,
     /// Absolute or idle-expired session diagnostic lifetime.
     pub sessions: Duration,
@@ -35,6 +35,10 @@ pub struct PruneReport {
     pub links: usize,
     /// Expired desktop grants removed, including used grants.
     pub desktop_grants: usize,
+    /// Expired authorization codes removed, including used codes.
+    pub oauth_codes: usize,
+    /// Ended or revoked logins removed.
+    pub oauth_logins: usize,
     /// Expired sessions removed.
     pub sessions: usize,
     /// Stale counters removed.
@@ -82,6 +86,8 @@ impl Pruner for AuthPruner {
         let mut tables = [
             (Records::Links, false),
             (Records::DesktopGrants, false),
+            (Records::OAuthCodes, false),
+            (Records::OAuthLogins, false),
             (Records::Sessions, false),
             (Records::RateLimits, false),
         ];
@@ -110,6 +116,10 @@ impl Pruner for AuthPruner {
                             Records::DesktopGrants => {
                                 queries.prune_desktop_grants(link_before, batch)?
                             }
+                            Records::OAuthCodes => queries.prune_oauth_codes(link_before, batch)?,
+                            Records::OAuthLogins => {
+                                queries.prune_oauth_logins(link_before, batch)?
+                            }
                             Records::Sessions => {
                                 queries.prune_sessions(expires_before, seen_before, batch)?
                             }
@@ -124,6 +134,8 @@ impl Pruner for AuthPruner {
                 match records {
                     Records::Links => report.links += deleted,
                     Records::DesktopGrants => report.desktop_grants += deleted,
+                    Records::OAuthCodes => report.oauth_codes += deleted,
+                    Records::OAuthLogins => report.oauth_logins += deleted,
                     Records::Sessions => report.sessions += deleted,
                     Records::RateLimits => report.rate_limits += deleted,
                 }
@@ -140,6 +152,8 @@ impl Pruner for AuthPruner {
 enum Records {
     Links,
     DesktopGrants,
+    OAuthCodes,
+    OAuthLogins,
     Sessions,
     RateLimits,
 }

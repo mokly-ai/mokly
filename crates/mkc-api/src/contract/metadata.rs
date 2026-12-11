@@ -52,6 +52,15 @@ impl Modify for Metadata {
             ),
         );
         components.add_security_scheme(
+            "oauthAccessToken",
+            SecurityScheme::Http(
+                HttpBuilder::new()
+                    .scheme(HttpAuthScheme::Bearer)
+                    .description(Some("OAuth access token with the operation's scope."))
+                    .build(),
+            ),
+        );
+        components.add_security_scheme(
             "connectLinkToken",
             SecurityScheme::Http(
                 HttpBuilder::new()
@@ -77,11 +86,21 @@ impl Modify for DeferredOperations {
             let Ok(operation) = Operation::parse(id) else {
                 continue;
             };
-            if operation.accepts_api_key() && !operation.upload() {
+            let key = operation.accepts_api_key() && !operation.upload();
+            let oauth = operation.accepts_oauth_access();
+            if key || oauth {
                 let security = contract.security.get_or_insert_with(|| {
                     vec![SecurityRequirement::new("session", empty::<String>())]
                 });
-                security.push(SecurityRequirement::new("apiKey", empty::<String>()));
+                if key {
+                    security.push(SecurityRequirement::new("apiKey", empty::<String>()));
+                }
+                if oauth {
+                    security.push(SecurityRequirement::new(
+                        "oauthAccessToken",
+                        empty::<String>(),
+                    ));
+                }
                 for parameter in contract.parameters.iter_mut().flatten() {
                     if let RefOr::T(parameter) = parameter
                         && matches!(parameter.name.as_str(), "X-CSRF-Token" | "Origin")

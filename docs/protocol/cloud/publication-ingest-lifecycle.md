@@ -1,7 +1,5 @@
 # Publication Upload Lifecycle
 
-Status: Projects still upload only with API keys and build tokens. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds OAuth access tokens.
-
 This sub-contract of [Publication ingest](./publication-ingest.md) defines
 preflight, blob upload, completion and build-token uploads. Ingest owns the
 shared HTTP authorization, attempt states and atomic visibility rules.

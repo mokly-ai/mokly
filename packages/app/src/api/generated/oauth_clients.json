@@ -1,0 +1,70 @@
+[
+  {
+    "id": "mokly-cli",
+    "name": "Mokly CLI",
+    "redirects": [
+      {
+        "kind": "loopback",
+        "prefix": "http://127.0.0.1:",
+        "path": "/callback"
+      },
+      {
+        "kind": "app",
+        "path": "/oauth/code"
+      }
+    ],
+    "scopes": [
+      "account:read",
+      "account:write",
+      "workspaces:read",
+      "workspaces:write",
+      "members:read",
+      "members:write",
+      "projects:read",
+      "projects:write",
+      "publications:read",
+      "publish",
+      "builds:read",
+      "builds:write",
+      "reviews:read",
+      "reviews:write",
+      "github:read",
+      "github:write",
+      "billing:read",
+      "billing:write",
+      "keys:read"
+    ]
+  },
+  {
+    "id": "mokly-desktop",
+    "name": "Mokly app",
+    "redirects": [
+      {
+        "kind": "exact",
+        "uri": "mokly://auth/desktop/callback"
+      }
+    ],
+    "scopes": [
+      "account:read",
+      "account:write",
+      "workspaces:read",
+      "workspaces:write",
+      "members:read",
+      "members:write",
+      "projects:read",
+      "projects:write",
+      "publications:read",
+      "publish",
+      "builds:read",
+      "builds:write",
+      "reviews:read",
+      "reviews:write",
+      "github:read",
+      "github:write",
+      "billing:read",
+      "billing:write",
+      "keys:read",
+      "keys:write"
+    ]
+  }
+]

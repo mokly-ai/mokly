@@ -17,6 +17,7 @@ use uuid::Uuid;
 use crate::dispatch::{ApiDispatcher, Request, WebhookHeaders};
 use crate::github::service::GitHubIntegration;
 use crate::operation::Operation;
+use crate::views::oauth::OAuthDiscovery;
 
 /// Build a dispatcher with the authentication and optional GitHub mocks.
 pub(super) fn dispatcher(
@@ -24,6 +25,7 @@ pub(super) fn dispatcher(
     github: Option<Arc<dyn GitHubIntegration>>,
 ) -> ApiDispatcher {
     ApiDispatcher {
+        oauth_discovery: OAuthDiscovery::new("https://api.example.com", "https://app.example.com"),
         builds: Arc::new(Unimock::new(())),
         health: Arc::new(Unimock::new(())),
         viewer: Arc::new(Unimock::new(())),

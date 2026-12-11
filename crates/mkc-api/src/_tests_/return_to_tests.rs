@@ -29,6 +29,7 @@ use crate::dispatch::ApiDispatcher;
 use crate::platform::service::PlatformSessionMock;
 use crate::router::{RouterBuilder, RouterFactory};
 use crate::views::account::{SessionView, UserView};
+use crate::views::oauth::OAuthDiscovery;
 
 const APP_ORIGIN: &str = "https://app.example.com";
 const RETURN_TO: &str = "/mokly/cloud?selection=one%26two&tag=alpha%2Bbeta&note=release%23one&branch=équipe/東京&view=changes&view=browse";
@@ -124,6 +125,10 @@ async fn magic_link_issue_and_exchange_preserve_the_exact_return_destination() {
     let router = RouterFactory {
         trusted_proxies: TrustedProxies::default(),
         dispatcher: Arc::new(ApiDispatcher {
+            oauth_discovery: OAuthDiscovery::new(
+                "https://api.example.com",
+                "https://app.example.com",
+            ),
             preview_hash_slots: Default::default(),
             connect: Arc::new(Unimock::new(())),
             builds: Arc::new(Unimock::new(())),

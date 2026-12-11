@@ -14,7 +14,7 @@ use mkc_publications::error::ErrorResultExt;
 use mkc_publications::ingest::{Ingest, Ingested};
 
 use crate::operation::Operation;
-use crate::request_authorization::authorize_api_key;
+use crate::request_authorization::authorize_bearer;
 
 use super::error::{Error, Failure, Result};
 
@@ -43,7 +43,7 @@ impl CatalogueUpload for IngestCatalogueUpload {
         bearer: &str,
         archive: &[u8],
     ) -> Result<Ingested> {
-        let identity = match authorize_api_key(
+        let identity = match authorize_bearer(
             self.auth.as_ref(),
             Operation::UploadPublication,
             bearer,

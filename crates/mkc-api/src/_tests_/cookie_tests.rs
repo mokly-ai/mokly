@@ -21,6 +21,7 @@ use crate::github::service::{CallbackMock, GitHubIntegration};
 use crate::operation::Operation;
 use crate::platform::service::PlatformSessionMock;
 use crate::views::account::{SessionView, UserView};
+use crate::views::oauth::OAuthDiscovery;
 
 #[tokio::test]
 async fn all_five_cookie_responses_use_the_current_request_origin() {
@@ -141,6 +142,7 @@ fn dispatcher(operation: Operation, client: ClientOrigin) -> ApiDispatcher {
         )
     };
     ApiDispatcher {
+        oauth_discovery: OAuthDiscovery::new("https://api.example.com", "https://app.example.com"),
         builds: Arc::new(Unimock::new(())),
         auth,
         platform: Arc::new(platform),

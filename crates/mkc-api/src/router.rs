@@ -1,18 +1,15 @@
 //! Document-driven Axum routing with bounded bodies and typed rejections.
 
 use std::collections::HashMap;
-use std::error::Error;
 use std::net::SocketAddr;
 use std::result;
 use std::sync::Arc;
 
-use axum::body::to_bytes;
 use axum::extract::{ConnectInfo, Path, Request};
 use axum::http::{HeaderValue, Method, header};
 use axum::middleware::Next;
 use axum::routing::on;
 use axum::{Router, middleware};
-use http_body_util::LengthLimitError;
 use mkc_config::proxy::TrustedProxies;
 use mkc_domain::client_origins::AdmittedOrigins;
 use tower_http::cors::CorsLayer;
@@ -27,6 +24,7 @@ use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::live::handler::LiveHandler;
 use crate::operation::Operation;
 use crate::payload::Reply;
+use crate::request_body;
 use crate::request_headers;
 use crate::response;
 use crate::route_contract::routes;
@@ -117,20 +115,18 @@ impl RouterFactory {
                                     }
                                 }
                             }
-                            let limit = route.operation_id.body_limit();
-                            let bytes = match to_bytes(body, limit).await {
-                                Ok(bytes) => bytes,
-                                Err(error) => return response::failure(body_error(error)),
-                            };
-                            if !bytes.is_empty()
-                                && !field("content-type").is_some_and(|s| {
-                                    s.split(';')
-                                        .next()
-                                        .is_some_and(|s| s.trim() == "application/json")
-                                })
-                            {
-                                return response::failure(ApiError::ValidationFailed);
-                            }
+                            let bytes =
+                                match request_body::read(route.operation_id, &parts.headers, body)
+                                    .await
+                                {
+                                    Ok(bytes) => bytes,
+                                    Err(error) => {
+                                        return response::request_failure(
+                                            route.operation_id,
+                                            error,
+                                        );
+                                    }
+                                };
                             let webhook = if route.operation_id == Operation::ReceiveGitHubWebhook {
                                 let one = |name: &str| {
                                     (parts.headers.get_all(name).iter().count() == 1)
@@ -157,7 +153,10 @@ impl RouterFactory {
                             let bearer = match request_headers::bearer(&parts.headers) {
                                 Ok(bearer) => bearer.map(str::to_owned),
                                 Err(_) if cookie.is_some() => {
-                                    return response::failure(ApiError::ValidationFailed);
+                                    return response::request_failure(
+                                        route.operation_id,
+                                        ApiError::ValidationFailed,
+                                    );
                                 }
                                 Err(_) if route.operation_id.checks_bearer_scope() => {
                                     return response::failure(ApiError::Unauthenticated);
@@ -165,7 +164,10 @@ impl RouterFactory {
                                 Err(_) => None,
                             };
                             if cookie.is_some() && bearer.is_some() {
-                                return response::failure(ApiError::ValidationFailed);
+                                return response::request_failure(
+                                    route.operation_id,
+                                    ApiError::ValidationFailed,
+                                );
                             }
                             let request = dispatch::Request {
                                 operation: route.operation_id,
@@ -250,17 +252,6 @@ async fn dispatch_request(
         .await
         .context("dispatch API request")??;
     outcome.finish().await
-}
-
-fn body_error(error: axum::Error) -> ApiError {
-    if error
-        .source()
-        .is_some_and(|source| source.is::<LengthLimitError>())
-    {
-        ApiError::PayloadTooLarge
-    } else {
-        ApiError::ValidationFailed
-    }
 }
 
 #[cfg(test)]

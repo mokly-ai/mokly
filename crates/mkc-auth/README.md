@@ -1,6 +1,6 @@
 # mkc-auth
 
-Magic-link, preview, desktop grant, session and API key authentication for Mokly Cloud. The crate
+Magic-link, preview, desktop grant, OAuth, session and API key authentication for Mokly Cloud. The crate
 owns the sign-in policy: it decides who is admitted, what a link or a session
 means and when it expires. It depends on the `mkc-store-interface` queries,
 the `mkc-email-interface` mailer and `mkc-domain` only; `mkc-api` constructs it,
@@ -12,6 +12,9 @@ maps its outcomes to HTTP and owns the cookie transport. Depend on
 Admit email, preview and desktop sign-in requests, issue and consume single-use credentials,
 manage sessions, resolve API keys, verify browser request binding and prune expired
 authentication records.
+
+Issue one-use OAuth codes for known public clients, exchange codes, rotate
+refresh tokens and revoke user logins.
 
 ## What This Crate Does
 
@@ -44,6 +47,14 @@ key's scopes and either its user and optional project list or its owning
 project. Requests record use at most once every five minutes. Uploads record
 use in the ingest transaction.
 
+`oauth_authorize` checks the registered client, redirect, PKCE challenge and
+requested scopes. It creates the login and its one-use code in one
+transaction. `oauth_token` exchanges the code or rotates a refresh token.
+Reusing a rotated refresh token revokes the login in the same transaction.
+`authenticate_oauth` returns the user and approved scopes of an active login.
+Either token can revoke the login through `oauth_revoke_token`.
+[OAuth server](../../docs/protocol/cloud/oauth-server.md)
+
 `AuthService::origins` takes the shared `AdmittedOrigins` policy. `origin` and
 `csrf` return the admitted `ClientOrigin`; all other origins fail with
 `CsrfFailed`. The caller passes that value to `issue`. Every admitted Origin
@@ -70,10 +81,11 @@ its retry delay, without HTTP codes; `Internal` keeps a query failure's
 source. Absence is a service decision: an unknown link is `InvalidLink` and a
 missing session or user is `Unauthenticated`.
 
-`prune::Pruner` deletes expired links, desktop grants, sessions and
-rate-limit windows older than the configured retention. `AuthPruner` reads the
-wall clock once to derive all cutoffs. Each transaction then deletes at most
-1,000 rows of one kind, and the four kinds take turns until each is drained.
+`prune::Pruner` deletes expired links, desktop grants, OAuth codes and
+logins, sessions and rate-limit windows older than the configured retention.
+`AuthPruner` reads the wall clock once to derive all cutoffs. Each transaction
+then deletes at most
+1,000 rows of one kind, and the kinds take turns until each is drained.
 No batch or retry starts after a 480-second monotonic budget. Each delete
 receives a statement timeout of at most five seconds, reduced to the remaining
 budget before each attempt. The call returns the committed counts, so rows
@@ -135,6 +147,16 @@ cargo test -p mkc-auth
 cargo clippy -p mkc-auth --all-targets -- -D warnings
 ```
 
+Regenerate both copies of the known-client fixture from the repository root.
+The API and app image builds each copy only their own source tree.
+
+```sh
+mkdir -p .context
+cargo run -q -p mkc-auth --example oauth_clients > .context/oauth_clients.json
+cp .context/oauth_clients.json crates/mkc-auth/src/oauth_clients.json
+cp .context/oauth_clients.json packages/app/src/api/generated/oauth_clients.json
+```
+
 Unit tests inject the store, the mailer and the runtime through their unimock
 APIs, so no database or mail server is needed. Keep every query inside the
 transaction callback and every policy decision in this crate: the store
@@ -151,6 +173,10 @@ returns `Option` for absence, and this crate decides what absence means.
 - [desktop_grant.rs](./src/desktop_grant.rs) — desktop grant issue and exchange, separate persistent peer admission for each endpoint, constant-time challenge comparison under the grant lock, and session replacement with the stored absolute deadline.
 - [desktop_grant_policy.rs](./src/desktop_grant_policy.rs) — desktop credential forms and the unpadded base64url S256 challenge of the verifier's text.
 - [api_keys.rs](./src/api_keys.rs) — API key resolution and throttled activity. [identity.rs](./src/identity.rs) carries resolved credentials and their project limits.
+- The OAuth service validates approvals and manages logins. [oauth.rs](./src/oauth.rs)
+- Code exchange and refresh rotation use token digests. [oauth_tokens.rs](./src/oauth_tokens.rs)
+- Access token resolution checks the token and its login by digest. Publication writes lock the login against revocation. [oauth_access.rs](./src/oauth_access.rs)
+- Client registrations define the redirects and the scopes that each client can request. [oauth_clients.rs](./src/oauth_clients.rs)
 - [sessions.rs](./src/sessions.rs) — session authentication, rotation and revocation, and the Origin and CSRF checks, which return the admitted `ClientOrigin` and compare tokens in constant time with `subtle::ConstantTimeEq`.
 - [session_policy.rs](./src/session_policy.rs) — `new_session`, `new_session_until`, `expired` and `IDLE_LIFETIME`, the ordinary and inherited session construction paths and the expiry rules shared with GitHub sign-in.
 - [prune.rs](./src/prune.rs) — `Pruner`, `AuthPruner`, `Retention` and `PruneReport`, the batched cleanup behind the `prune` command, bounded by a row limit, a time budget and statement timeouts.

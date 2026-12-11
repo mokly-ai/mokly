@@ -61,3 +61,5 @@ fnv1a64:6d738c0e9b819773 crates/mkc-db/migrations/202612041400_connect_replica_a
 fnv1a64:0e01f720f4c3f148 crates/mkc-db/migrations/202612041400_connect_replica_addresses/up.sql
 fnv1a64:664ac3e410951676 crates/mkc-db/migrations/202612111530_api_keys/down.sql
 fnv1a64:41bcb406e61a3ba4 crates/mkc-db/migrations/202612111530_api_keys/up.sql
+fnv1a64:89c5e9e81dffd29c crates/mkc-db/migrations/202612111800_oauth_logins/down.sql
+fnv1a64:b59415ea3a33b891 crates/mkc-db/migrations/202612111800_oauth_logins/up.sql

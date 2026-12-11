@@ -1,6 +1,6 @@
 # REST API Surface
 
-Status: The API still implements desktop grant issue and exchange, and none of the OAuth or Signed-in apps routes. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth routes and Signed-in apps, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
+Status: The API still implements desktop grant issue and exchange until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them.
 
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 

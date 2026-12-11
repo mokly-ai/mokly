@@ -1,6 +1,6 @@
 # Route Scopes
 
-Status: The OAuth and Signed-in apps routes do not exist until [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server). The desktop grant routes stay, `POST /v1/auth/desktop/grants` credential-only with the session and its CSRF token and `POST /v1/auth/desktop/callback` anonymous, until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them.
+Status: The desktop grant routes stay until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them. `POST /v1/auth/desktop/grants` is credential-only with the session and its CSRF token. `POST /v1/auth/desktop/callback` is anonymous.
 
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the

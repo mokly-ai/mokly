@@ -1,6 +1,8 @@
 //! Digest-only upload credentials and transaction-local authorization results.
 
 use chrono::{DateTime, Utc};
+use mkc_auth::oauth_access::AccessTokenDigest;
+use mkc_auth::scopes::Scope;
 use mkc_domain::ids::{ProjectId, PublicationId, TokenId};
 use mkc_store_interface::build::Build;
 use mkc_store_interface::build_clock::BuildClock;
@@ -17,6 +19,7 @@ use crate::ingest::{PublicationIngest, UploadAuthorization};
 #[derive(Clone)]
 pub(crate) enum Credential {
     Key(TokenId),
+    OAuth(AccessTokenDigest),
     Build([u8; 32]),
 }
 
@@ -54,6 +57,7 @@ pub(crate) trait UploadPolicy {
         authorization: &UploadAuthorization,
         completion: Option<PublicationId>,
         at: DateTime<Utc>,
+        read_only: bool,
     ) -> Result<AuthorizedUpload>;
 }
 
@@ -67,19 +71,8 @@ impl UploadPolicy for PublicationIngest {
         let at = self.runtime.now();
         let mut authorization = None;
         self.transactions.run(true, &mut |queries| {
-            let authorized = match &credential {
-                Credential::Key(key) => {
-                    let project = self.policy.api_key(queries, project, *key, at)?;
-                    AuthorizedUpload {
-                        project,
-                        key: Some(*key),
-                        build: None,
-                    }
-                }
-                Credential::Build(digest) => {
-                    self.check_build(queries, project, digest, completion, at)?
-                }
-            };
+            let authorized =
+                self.check_credential(queries, project, &credential, completion, at, true)?;
             let organization = queries
                 .organization(authorized.project.organization_id)
                 .context("read bearer organization slug")?
@@ -102,22 +95,55 @@ impl UploadPolicy for PublicationIngest {
         authorization: &UploadAuthorization,
         completion: Option<PublicationId>,
         at: DateTime<Utc>,
+        read_only: bool,
     ) -> Result<AuthorizedUpload> {
-        match &authorization.credential {
-            Credential::Key(key) => {
-                let project = self
-                    .policy
-                    .api_key(queries, authorization.project, *key, at)?;
-                Ok(AuthorizedUpload {
-                    project,
-                    key: Some(*key),
-                    build: None,
-                })
+        self.check_credential(
+            queries,
+            authorization.project,
+            &authorization.credential,
+            completion,
+            at,
+            read_only,
+        )
+    }
+}
+
+impl PublicationIngest {
+    fn check_credential(
+        &self,
+        queries: &mut dyn Queries,
+        project: ProjectId,
+        credential: &Credential,
+        completion: Option<PublicationId>,
+        at: DateTime<Utc>,
+        read_only: bool,
+    ) -> Result<AuthorizedUpload> {
+        let (project, key) = match credential {
+            Credential::Key(key) => (self.policy.api_key(queries, project, *key, at)?, Some(*key)),
+            Credential::OAuth(access) => {
+                let clock = || if read_only { at } else { self.runtime.now() };
+                let login = access
+                    .active_login(queries, read_only, &clock)
+                    .context("resolve publishing OAuth token")?
+                    .ok_or(Error::Unauthorized)?;
+                if !login.scopes.contains(Scope::Publish) {
+                    return Err(Error::Forbidden);
+                }
+                (
+                    self.policy
+                        .publish_as_user(queries, project, login.user_id)?,
+                    None,
+                )
             }
             Credential::Build(digest) => {
-                self.check_build(queries, authorization.project, digest, completion, at)
+                return self.check_build(queries, project, digest, completion, at);
             }
-        }
+        };
+        Ok(AuthorizedUpload {
+            project,
+            key,
+            build: None,
+        })
     }
 }
 

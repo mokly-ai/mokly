@@ -22,6 +22,7 @@ mod health;
 mod live;
 mod members;
 mod metadata;
+mod oauth;
 pub(crate) mod operations;
 pub(crate) mod pages;
 mod parameter_schemas;

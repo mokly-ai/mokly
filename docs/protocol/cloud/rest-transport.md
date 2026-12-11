@@ -1,6 +1,6 @@
 # REST Requests And Responses
 
-Status: The API has no OAuth routes yet, and it permits credentials for the desktop origin. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth routes, and [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) removes the credentials of the desktop origin.
+Status: The API still permits credentials for the desktop origin until [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) removes them.
 
 This is the transport sub-contract of [REST API](./rest-api.md).
 

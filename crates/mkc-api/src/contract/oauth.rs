@@ -1,0 +1,157 @@
+//! OAuth discovery, public client grants and account login routes.
+
+#![expect(
+    dead_code,
+    reason = "The document registers the operations executed by the dispatcher."
+)]
+
+use utoipa::OpenApi;
+
+use crate::payload::Page;
+use crate::views::oauth::{
+    AuthorizationCodeView, AuthorizationInput, OAuthDiscovery, OAuthErrorView, OAuthLoginView,
+    OAuthTokenView, RevokeTokenInput, TokenInput,
+};
+
+use super::error::Error;
+use super::parameter_schemas::PositiveInteger;
+use super::parameters::{Csrf, Cursor, Limit, Origin};
+use super::reasons;
+use super::responses::ErrorResponse;
+
+#[derive(OpenApi)]
+#[openapi(paths(discover, authorize, token, revoke_token, list_logins, revoke_login))]
+pub(super) struct Doc;
+
+#[utoipa::path(
+    get,
+    path = "/.well-known/oauth-authorization-server",
+    operation_id = "getOAuthDiscovery",
+    tag = "Account",
+    summary = "Read the public OAuth authorization server metadata.",
+    responses(
+        (status = 200, description = "Authorization server metadata.", body = OAuthDiscovery),
+        (status = "4XX", response = ErrorResponse),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    security(),
+    extensions(("x-reasons" = json!([
+        reasons::INTERNAL_ERROR,
+        reasons::PAYLOAD_TOO_LARGE,
+        reasons::VALIDATION_FAILED,
+    ])))
+)]
+fn discover() {}
+
+#[utoipa::path(
+    post,
+    path = "/v1/oauth/authorizations",
+    operation_id = "issueOAuthAuthorization",
+    tag = "Account",
+    summary = "Approve a login and issue its one-use authorization code.",
+    params(Csrf, Origin),
+    request_body(content = AuthorizationInput, content_type = "application/json"),
+    responses(
+        (status = 201, description = "Authorization code issued.", body = AuthorizationCodeView),
+        (status = 429, description = "Persistent peer admission limit reached.", body = Error,
+            headers(("Retry-After" = inline(PositiveInteger), description = "Seconds before another attempt is admitted."))),
+        (status = "4XX", response = ErrorResponse),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    extensions(("x-reasons" = json!([
+        reasons::CSRF_REJECTED,
+        reasons::INTERNAL_ERROR,
+        reasons::PAYLOAD_TOO_LARGE,
+        reasons::RATE_LIMITED,
+        reasons::SESSION_EXPIRED,
+        reasons::UNAUTHENTICATED,
+        reasons::VALIDATION_FAILED,
+    ])))
+)]
+fn authorize() {}
+
+#[utoipa::path(
+    post,
+    path = "/v1/oauth/token",
+    operation_id = "exchangeOAuthToken",
+    tag = "Account",
+    summary = "Exchange an authorization code or rotate a refresh token.",
+    request_body(content = TokenInput, content_type = "application/x-www-form-urlencoded"),
+    responses(
+        (status = 200, description = "Access and refresh tokens issued.", body = OAuthTokenView),
+        (status = 400, description = "The OAuth grant or request was refused.", body = OAuthErrorView),
+        (status = 429, description = "Persistent peer admission limit reached.", body = OAuthErrorView,
+            headers(("Retry-After" = inline(PositiveInteger), description = "Seconds before another attempt is admitted."))),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    security(),
+    extensions(("x-reasons" = json!([reasons::INTERNAL_ERROR])))
+)]
+fn token() {}
+
+#[utoipa::path(
+    post,
+    path = "/v1/oauth/revoke",
+    operation_id = "revokeOAuthToken",
+    tag = "Account",
+    summary = "Revoke the login of the supplied OAuth token.",
+    request_body(content = RevokeTokenInput, content_type = "application/x-www-form-urlencoded"),
+    responses(
+        (status = 200, description = "The token is revoked or unknown."),
+        (status = 400, description = "The OAuth request was refused.", body = OAuthErrorView),
+        (status = 429, description = "Persistent peer admission limit reached.", body = OAuthErrorView,
+            headers(("Retry-After" = inline(PositiveInteger), description = "Seconds before another attempt is admitted."))),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    security(),
+    extensions(("x-reasons" = json!([reasons::INTERNAL_ERROR])))
+)]
+fn revoke_token() {}
+
+#[utoipa::path(
+    get,
+    path = "/v1/account/logins",
+    operation_id = "listOAuthLogins",
+    tag = "Account",
+    summary = "List the caller's active Signed-in apps.",
+    params(Cursor, Limit),
+    responses(
+        (status = 200, description = "Successful operation.", body = Page<OAuthLoginView>),
+        (status = "4XX", response = ErrorResponse),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    extensions(("x-reasons" = json!([
+        reasons::INTERNAL_ERROR,
+        reasons::PAYLOAD_TOO_LARGE,
+        reasons::SCOPE_MISSING,
+        reasons::SESSION_EXPIRED,
+        reasons::UNAUTHENTICATED,
+        reasons::VALIDATION_FAILED,
+    ])))
+)]
+fn list_logins() {}
+
+#[utoipa::path(
+    delete,
+    path = "/v1/account/logins/{loginId}",
+    operation_id = "revokeOAuthLogin",
+    tag = "Account",
+    summary = "Revoke one of the caller's Signed-in apps.",
+    params(("loginId" = String, Path, format = "uuid"), Csrf, Origin),
+    responses(
+        (status = 204, description = "Successful operation."),
+        (status = "4XX", response = ErrorResponse),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    extensions(("x-reasons" = json!([
+        reasons::CSRF_REJECTED,
+        reasons::INTERNAL_ERROR,
+        reasons::NOT_FOUND,
+        reasons::PAYLOAD_TOO_LARGE,
+        reasons::SCOPE_MISSING,
+        reasons::SESSION_EXPIRED,
+        reasons::UNAUTHENTICATED,
+        reasons::VALIDATION_FAILED,
+    ])))
+)]
+fn revoke_login() {}

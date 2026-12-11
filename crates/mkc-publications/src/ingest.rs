@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 use chrono::{DateTime, Utc};
+use mkc_auth::oauth_access::AccessTokenDigest;
 use mkc_auth::runtime::Runtime;
 use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_domain::ids::{BuildId, ProjectId, PublicationId, TokenId};
@@ -35,6 +36,12 @@ pub struct UploadAuthorization {
     pub(crate) build_id: Option<BuildId>,
     pub(crate) organization_slug: WorkspaceSlug,
     pub(crate) project_slug: ProjectSlug,
+}
+
+impl UploadAuthorization {
+    pub(crate) fn recheck_on_read(&self) -> bool {
+        !matches!(self.credential, Credential::Key(_))
+    }
 }
 
 #[cfg(feature = "test-support")]
@@ -107,6 +114,12 @@ pub struct BlobTarget {
 pub trait Ingest: Send + Sync {
     /// Recheck a resolved API key before any upload body is read.
     fn authorize_key(&self, project: ProjectId, key: TokenId) -> Result<UploadAuthorization>;
+    /// Recheck a resolved OAuth access token before any upload body is read.
+    fn authorize_oauth(
+        &self,
+        project: ProjectId,
+        access: &AccessTokenDigest,
+    ) -> Result<UploadAuthorization>;
     /// Authenticate a build grant without reading or decompressing request bytes.
     fn authorize(&self, project: ProjectId, bearer: &str) -> Result<UploadAuthorization>;
     /// Authenticate completion, including the consumed grant's own ready retry.
@@ -164,6 +177,14 @@ pub struct PublicationIngest {
 impl Ingest for PublicationIngest {
     fn authorize_key(&self, project: ProjectId, key: TokenId) -> Result<UploadAuthorization> {
         self.authenticate(project, Credential::Key(key), None)
+    }
+
+    fn authorize_oauth(
+        &self,
+        project: ProjectId,
+        access: &AccessTokenDigest,
+    ) -> Result<UploadAuthorization> {
+        self.authenticate(project, Credential::OAuth(access.clone()), None)
     }
 
     fn authorize(&self, project: ProjectId, bearer: &str) -> Result<UploadAuthorization> {

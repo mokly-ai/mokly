@@ -21,6 +21,9 @@ use crate::views::account::{
 };
 use crate::views::api_keys::{ApiKeyCreated, ApiKeyView};
 use crate::views::grants::GrantView;
+use crate::views::oauth::{
+    AuthorizationCodeView, OAuthDiscovery, OAuthErrorView, OAuthLoginView, OAuthTokenView,
+};
 use crate::views::projects::{ProjectSlugLookupView, ProjectSlugSuggestionView, ProjectView};
 use crate::views::publish_targets::PublishTargets;
 use crate::views::workspaces::{
@@ -81,6 +84,11 @@ pub(crate) enum Payload {
     SessionIssued(SessionIssuedView),
     MagicLink(MagicLinkView),
     DesktopGrant(DesktopGrantView),
+    OAuthDiscovery(OAuthDiscovery),
+    OAuthAuthorization(AuthorizationCodeView),
+    OAuthToken(OAuthTokenView),
+    OAuthError(OAuthErrorView),
+    OAuthLogins(Page<OAuthLoginView>),
     Empty,
 }
 

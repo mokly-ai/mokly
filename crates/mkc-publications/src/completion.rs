@@ -92,8 +92,8 @@ impl CompletionSteps for PublicationIngest {
         let mut resolution = None;
         self.transactions.run(true, &mut |queries| {
             resolution = None;
-            let authorized = if authorization.build_id.is_some() {
-                Some(self.check(queries, authorization, Some(upload), now)?)
+            let authorized = if authorization.recheck_on_read() {
+                Some(self.check(queries, authorization, Some(upload), now, true)?)
             } else {
                 None
             };

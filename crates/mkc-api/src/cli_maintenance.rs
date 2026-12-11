@@ -63,6 +63,8 @@ impl MaintenanceRunner for SystemMaintenanceRunner {
         tracing::info!(
             links = report.links,
             desktop_grants = report.desktop_grants,
+            oauth_codes = report.oauth_codes,
+            oauth_logins = report.oauth_logins,
             sessions = report.sessions,
             rate_limits = report.rate_limits,
             "authentication records pruned"

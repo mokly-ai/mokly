@@ -20,7 +20,8 @@ use mkc_domain::client_origins::AdmittedOrigins;
 
 use crate::contract::response_capture::checked;
 use crate::error::ApiError;
-use crate::router::{RouterBuilder, RouterFactory, body_error};
+use crate::request_body::body_error;
+use crate::router::{RouterBuilder, RouterFactory};
 
 #[tokio::test]
 async fn only_body_length_failures_report_payload_too_large() {

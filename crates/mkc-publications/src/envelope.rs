@@ -85,7 +85,7 @@ impl RejectedIdentity for PublicationIngest {
             created_at: self.runtime.now(),
         };
         self.transactions.run(false, &mut |queries| {
-            let authorized = self.check(queries, authorization, None, at)?;
+            let authorized = self.check(queries, authorization, None, at, false)?;
             let metadata = authorized.metadata(manifest)?;
             if queries
                 .validate_publication(attempt.id, &metadata)

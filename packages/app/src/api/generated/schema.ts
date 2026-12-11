@@ -159,6 +159,108 @@ export interface paths {
         patch: operations["updateAccount"];
         trace?: never;
     };
+    "/.well-known/oauth-authorization-server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the public OAuth authorization server metadata. */
+        get: operations["getOAuthDiscovery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/oauth/authorizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a login and issue its one-use authorization code. */
+        post: operations["issueOAuthAuthorization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/oauth/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange an authorization code or rotate a refresh token. */
+        post: operations["exchangeOAuthToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/oauth/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke the login of the supplied OAuth token. */
+        post: operations["revokeOAuthToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the caller's active Signed-in apps. */
+        get: operations["listOAuthLogins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/logins/{loginId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke one of the caller's Signed-in apps. */
+        delete: operations["revokeOAuthLogin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/connect/exchange": {
         parameters: {
             query?: never;
@@ -1291,6 +1393,21 @@ export interface components {
             /** Format: uuid */
             correlationId: string;
         };
+        /** @description The one-use code returned once after approval. */
+        AuthorizationCodeView: {
+            code: string;
+        };
+        /** @description Approval command carrying the original authorization request. */
+        AuthorizationInput: {
+            client_id: string;
+            response_type: string;
+            redirect_uri?: string;
+            scope: string;
+            state?: string;
+            code_challenge: string;
+            code_challenge_method: string;
+            device_label?: string;
+        };
         BearerSession: {
             user: components["schemas"]["User"];
             workspaceIds: string[];
@@ -1446,6 +1563,16 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** @description Form fields for the authorization code grant. */
+        CodeGrantInput: {
+            grant_type: components["schemas"]["CodeGrantType"];
+            client_id: string;
+            code: string;
+            redirect_uri: string;
+            code_verifier: string;
+        };
+        /** @enum {string} */
+        CodeGrantType: "authorization_code";
         Comment: {
             /** Format: uuid */
             id: string;
@@ -1838,6 +1965,50 @@ export interface components {
              */
             sequence: number;
         };
+        /** @description OAuth authorization server metadata defined by RFC 8414. */
+        OAuthDiscovery: {
+            issuer: string;
+            authorization_endpoint: string;
+            token_endpoint: string;
+            revocation_endpoint: string;
+            response_types_supported: string[];
+            grant_types_supported: string[];
+            code_challenge_methods_supported: string[];
+            token_endpoint_auth_methods_supported: string[];
+            scopes_supported: string[];
+        };
+        /**
+         * @description OAuth form endpoint errors, independent of the RPC reason catalogue.
+         * @enum {string}
+         */
+        OAuthErrorCode: "invalid_request" | "invalid_client" | "invalid_grant" | "unsupported_grant_type" | "temporarily_unavailable";
+        /** @description RFC 6749 response. Admission refusals also carry the Retry-After header. */
+        OAuthErrorView: {
+            error: components["schemas"]["OAuthErrorCode"];
+        };
+        /** @description One row in the user's Signed-in apps list. */
+        OAuthLoginView: {
+            /** Format: uuid */
+            id: string;
+            clientId: string;
+            scopes: ("account:read" | "account:write" | "workspaces:read" | "workspaces:write" | "members:read" | "members:write" | "projects:read" | "projects:write" | "publications:read" | "publish" | "builds:read" | "builds:write" | "reviews:read" | "reviews:write" | "github:read" | "github:write" | "billing:read" | "billing:write" | "keys:read" | "keys:write")[];
+            deviceLabel: string | null;
+            /** Format: date-time */
+            lastUsedAt: string | null;
+            current: boolean;
+        };
+        /** @description The RFC 6749 token answer and the two Mokly account fields. */
+        OAuthTokenView: {
+            access_token: string;
+            token_type: components["schemas"]["TokenType"];
+            /** Format: int64 */
+            expires_in: number;
+            refresh_token: string;
+            scope: string;
+            account: string;
+            /** Format: date-time */
+            login_expires_at: string;
+        };
         Page_ApiKey: {
             items: components["schemas"]["ApiKey"][];
             nextCursor: string | null;
@@ -1860,6 +2031,10 @@ export interface components {
         };
         Page_Member: {
             items: components["schemas"]["Member"][];
+            nextCursor: string | null;
+        };
+        Page_OAuthLoginView: {
+            items: components["schemas"]["OAuthLoginView"][];
             nextCursor: string | null;
         };
         Page_Project: {
@@ -2139,6 +2314,14 @@ export interface components {
             /** Format: uri */
             viewerUrl: string;
         };
+        /** @description Form fields for the refresh token grant. */
+        RefreshGrantInput: {
+            grant_type: components["schemas"]["RefreshGrantType"];
+            client_id: string;
+            refresh_token: string;
+        };
+        /** @enum {string} */
+        RefreshGrantType: "refresh_token";
         Reply: {
             body: string;
         };
@@ -2200,6 +2383,12 @@ export interface components {
             /** @enum {string} */
             cannotApproveReason: "none" | "no_access" | "not_ready" | "closed" | "own_pull_request";
             approvals: components["schemas"]["Approval"][];
+        };
+        /** @description Public client form fields for RFC 7009 revocation. */
+        RevokeTokenInput: {
+            client_id: string;
+            token: string;
+            token_type_hint?: string;
         };
         Screen: {
             /**
@@ -2319,6 +2508,10 @@ export interface components {
             canResolve: boolean;
             canReply: boolean;
         };
+        /** @description A supported form grant on the token endpoint. */
+        TokenInput: components["schemas"]["CodeGrantInput"] | components["schemas"]["RefreshGrantInput"];
+        /** @enum {string} */
+        TokenType: "Bearer";
         UpdateAccount: {
             name: string;
         };
@@ -2899,6 +3092,216 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["User"];
                 };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getOAuthDiscovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorization server metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthDiscovery"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    issueOAuthAuthorization: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorizationInput"];
+            };
+        };
+        responses: {
+            /** @description Authorization code issued. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorizationCodeView"];
+                };
+            };
+            /** @description Persistent peer admission limit reached. */
+            429: {
+                headers: {
+                    /** @description Seconds before another attempt is admitted. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    exchangeOAuthToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["TokenInput"];
+            };
+        };
+        responses: {
+            /** @description Access and refresh tokens issued. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthTokenView"];
+                };
+            };
+            /** @description The OAuth grant or request was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorView"];
+                };
+            };
+            /** @description Persistent peer admission limit reached. */
+            429: {
+                headers: {
+                    /** @description Seconds before another attempt is admitted. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorView"];
+                };
+            };
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    revokeOAuthToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["RevokeTokenInput"];
+            };
+        };
+        responses: {
+            /** @description The token is revoked or unknown. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The OAuth request was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorView"];
+                };
+            };
+            /** @description Persistent peer admission limit reached. */
+            429: {
+                headers: {
+                    /** @description Seconds before another attempt is admitted. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorView"];
+                };
+            };
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    listOAuthLogins: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_OAuthLoginView"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    revokeOAuthLogin: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                loginId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful operation. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];
@@ -3919,14 +4322,14 @@ export interface operations {
     createPersonalApiKey: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path?: never;
             cookie?: never;
@@ -3953,14 +4356,14 @@ export interface operations {
     revokePersonalApiKey: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 keyId: string;
@@ -4010,14 +4413,14 @@ export interface operations {
     createProjectApiKey: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 projectId: string;
@@ -4046,14 +4449,14 @@ export interface operations {
     revokeProjectApiKey: {
         parameters: {
             query?: never;
-            header: {
+            header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
-                "X-CSRF-Token": string;
+                "X-CSRF-Token"?: string;
                 /**
                  * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
                  *     required on browser mutations including public authentication. Missing or other origins are refused.
                  */
-                Origin: string;
+                Origin?: string;
             };
             path: {
                 projectId: string;

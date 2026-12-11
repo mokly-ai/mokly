@@ -7,7 +7,7 @@ use super::responses::ErrorResponse;
 use super::session_cookie::SessionCookie;
 use super::{
     account, api_keys, approvals, billing, builds, catalogue_access, comments, configuration,
-    connect, github, grants, health, live, members, projects, publications, publish_targets,
+    connect, github, grants, health, live, members, oauth, projects, publications, publish_targets,
     uploads, workspaces,
 };
 
@@ -40,6 +40,7 @@ impl OpenApi for ApiDoc {
             health::Doc::openapi(),
             configuration::Doc::openapi(),
             account::Doc::openapi(),
+            oauth::Doc::openapi(),
             connect::Doc::openapi(),
             github::Doc::openapi(),
             workspaces::Doc::openapi(),

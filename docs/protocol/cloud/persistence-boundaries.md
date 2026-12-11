@@ -1,6 +1,6 @@
 # Persistence Boundaries
 
-Status: `desktop_grants` still exists, and no table holds OAuth codes or logins yet. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth tables, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) drops `desktop_grants`.
+Status: `desktop_grants` stays until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) drops it.
 
 Each table has one query owner and one behavior owner. The query owner holds
 the SQL and the row mappings; the behavior owner decides what a row means.

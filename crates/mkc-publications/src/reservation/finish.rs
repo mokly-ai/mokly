@@ -70,7 +70,12 @@ impl Completion for PublicationIngest {
                 return Err(Error::Unauthorized);
             }
             let now = self.runtime.now();
-            let authorized = self.check(queries, authorization, Some(attempt.id), now)?;
+            let authorized = self.check(queries, authorization, Some(attempt.id), now, false)?;
+            let now = if matches!(authorization.credential, Credential::OAuth(_)) {
+                self.runtime.now()
+            } else {
+                now
+            };
             let upload = queries
                 .publication(attempt.id)
                 .context("reread the completing upload")?

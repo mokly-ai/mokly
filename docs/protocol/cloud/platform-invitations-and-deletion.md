@@ -1,7 +1,5 @@
 # Platform Model: Invitations And Deletion
 
-Status: No OAuth login exists yet. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the logins.
-
 This continues [Platform model](./platform-model.md) for workspace
 invitations and for the deletion of projects, workspaces, sessions, OAuth
 logins and API keys.

@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use axum::body::{Body, to_bytes};
 use axum::extract::ConnectInfo;
-use axum::http::Request;
+use axum::http::{HeaderValue, Request, header};
 use axum::response::Response;
 use serde_json::Value;
 use unimock::{MockFn, Unimock, matching};
@@ -19,6 +19,7 @@ use crate::contract::route_fixture::routes;
 use crate::dispatch::DispatchMock;
 use crate::error::ApiError;
 use crate::live::handler::LiveHandlerMock;
+use crate::oauth_form::FORM_CONTENT_TYPE;
 use crate::response;
 use crate::router::RouterBuilder;
 use crate::upload::UploadHandlerMock;
@@ -68,11 +69,14 @@ async fn every_documented_method_and_path_dispatches_its_operation() {
             ));
             (503, "operation-unavailable")
         };
-        let response = checked(
-            factory.build().unwrap(),
-            request(&route.method, &route.path),
-        )
-        .await;
+        let mut input = request(&route.method, &route.path);
+        if operation.oauth_form() {
+            input.headers_mut().insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static(FORM_CONTENT_TYPE),
+            );
+        }
+        let response = checked(factory.build().unwrap(), input).await;
         assert_error(response, status, reason).await;
     }
 }

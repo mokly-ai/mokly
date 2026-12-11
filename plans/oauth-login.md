@@ -485,17 +485,17 @@ Depends on: 3
 
 Add the authorization server for the known clients.
 
-- [ ] Add the known clients, codes, logins and token rules to `mkc-auth`.
-- [ ] Add the migration for codes and logins to `mkc-db`, with its
+- [x] Add the known clients, codes, logins and token rules to `mkc-auth`.
+- [x] Add the migration for codes and logins to `mkc-db`, with its
       `down.sql`, and the store code to `mkc-store-pg`.
-- [ ] Add the discovery document, `POST /v1/oauth/authorizations`,
+- [x] Add the discovery document, `POST /v1/oauth/authorizations`,
       `POST /v1/oauth/token` and `POST /v1/oauth/revoke`, with the rate
       windows.
-- [ ] Resolve `mka_` access tokens at the check point.
-- [ ] Add the signed-in apps routes: list and revoke the logins of the user,
+- [x] Resolve `mka_` access tokens at the check point.
+- [x] Add the signed-in apps routes: list and revoke the logins of the user,
       with the `current` flag on the login of the calling token.
-- [ ] Add the pruning of codes and logins to the authentication pruning job.
-- [ ] Add tests for each grant, rotation, reuse, the 30-day and 12-month
+- [x] Add the pruning of codes and logins to the authentication pruning job.
+- [x] Add tests for each grant, rotation, reuse, the 30-day and 12-month
       ends, revoke, a wrong verifier, a wrong redirect and a scope beyond the
       client.
 
@@ -505,12 +505,14 @@ Depends on: 5
 
 - [ ] Accept `mokly.bearer.{token}` on the live channel upgrade and answer
       with `mokly.live.v1`.
-- [ ] Give the desktop origin CORS without credentials, and keep
-      credentials for the app origin.
-- [ ] Add the upgrade and CORS tests.
-- [ ] Move `infra/scripts/smoke.py` and its tests to the new CORS rule.
 - [ ] Allow the `authorization` header in the API's CORS answer for the
-      desktop origin, with a CORS test.
+      app origin and the desktop origin, with a CORS test.
+- [ ] Add the upgrade and CORS tests.
+- [ ] Move `infra/scripts/smoke.py` and its tests to the CORS answers of
+      this milestone.
+- The removal of CORS credentials for the desktop origin moved to
+  Milestone 10 on 2026-12-11, my call: the desktop app signs in with its
+  cookie until Milestone 9, so an earlier removal breaks it on the branch.
 
 ## Milestone 7: Cloud screens
 
@@ -576,6 +578,9 @@ Depends on: 9
       migration that drops their table and a `down.sql` that restores it.
 - [ ] Delete `/connect/desktop`, the desktop grant landing and the
       `SameSite=None` cookie rule.
+- [ ] Give the desktop origin CORS without credentials, keep credentials for
+      the app origin, and move `infra/scripts/smoke.py` and its tests to that
+      rule.
 - [ ] Update `docs/ops/` and `docs/development/cloud.md` for API keys,
       OAuth logins and the end of desktop grants.
 - [ ] Remove the status lines that link Milestones 3 to 10.

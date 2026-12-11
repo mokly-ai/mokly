@@ -3,6 +3,21 @@
 use crate::operation::{Operation, OptionalConfiguration};
 
 impl Operation {
+    pub(crate) fn oauth(self) -> bool {
+        self.oauth_form()
+            || matches!(
+                self,
+                Self::GetOAuthDiscovery
+                    | Self::IssueOAuthAuthorization
+                    | Self::ListOAuthLogins
+                    | Self::RevokeOAuthLogin
+            )
+    }
+
+    pub(crate) fn oauth_form(self) -> bool {
+        matches!(self, Self::ExchangeOAuthToken | Self::RevokeOAuthToken)
+    }
+
     pub(crate) fn desktop_grant(self) -> bool {
         matches!(self, Self::IssueDesktopGrant | Self::ExchangeDesktopGrant)
     }
@@ -59,6 +74,7 @@ impl Operation {
             self,
             Self::GetHealth
                 | Self::GetConfiguration
+                | Self::GetOAuthDiscovery
                 | Self::GetProject
                 | Self::GetProjectBySlug
                 | Self::GetPublication
@@ -75,6 +91,7 @@ impl Operation {
 
     pub(crate) fn implemented(self) -> bool {
         self.optional_configuration().is_some()
+            || self.oauth()
             || matches!(
                 self,
                 Self::GetHealth

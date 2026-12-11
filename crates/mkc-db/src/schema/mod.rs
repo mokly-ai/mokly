@@ -13,6 +13,7 @@ pub mod github_identity;
 pub mod github_installation;
 pub mod github_refs;
 pub mod integration;
+pub mod oauth;
 pub mod platform;
 pub mod publication;
 pub mod publication_events;

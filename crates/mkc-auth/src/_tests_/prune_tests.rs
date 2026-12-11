@@ -11,6 +11,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use mkc_store_interface::desktop_grant::DesktopGrantsMock;
 use mkc_store_interface::error;
 use mkc_store_interface::magic_link::MagicLinksMock;
+use mkc_store_interface::oauth::OAuthLoginsMock;
 use mkc_store_interface::rate_limit::RateLimitsMock;
 use mkc_store_interface::session::SessionsMock;
 use mkc_store_interface::store::{Decision, StoreMock, Transaction};
@@ -68,6 +69,26 @@ fn cutoffs_and_counts_are_stable_across_transaction_retries() {
                 }
             }))
             .at_least_times(0),
+        OAuthLoginsMock::prune_oauth_codes
+            .each_call(matching!(_, _))
+            .answers_arc(Arc::new({
+                let calls = calls.clone();
+                move |_, cutoff, batch| {
+                    calls.lock().unwrap().push(("codes", cutoff, batch.limit));
+                    Ok(6)
+                }
+            }))
+            .at_least_times(0),
+        OAuthLoginsMock::prune_oauth_logins
+            .each_call(matching!(_, _))
+            .answers_arc(Arc::new({
+                let calls = calls.clone();
+                move |_, cutoff, batch| {
+                    calls.lock().unwrap().push(("logins", cutoff, batch.limit));
+                    Ok(7)
+                }
+            }))
+            .at_least_times(0),
         SessionsMock::prune_sessions
             .each_call(matching!(_, _, _))
             .answers_arc(Arc::new({
@@ -118,14 +139,16 @@ fn cutoffs_and_counts_are_stable_across_transaction_retries() {
         PruneReport {
             links: 1002,
             desktop_grants: 5,
+            oauth_codes: 6,
+            oauth_logins: 7,
             sessions: 3,
             rate_limits: 4
         }
     );
-    assert_eq!(transactions.load(Ordering::SeqCst), 5);
+    assert_eq!(transactions.load(Ordering::SeqCst), 7);
     let calls = calls.lock().unwrap();
     for (table, cutoff, limit) in calls.iter() {
-        let days = if ["links", "grants"].contains(table) {
+        let days = if ["links", "grants", "codes", "logins"].contains(table) {
             7
         } else {
             1
@@ -133,12 +156,13 @@ fn cutoffs_and_counts_are_stable_across_transaction_retries() {
         assert_eq!(*cutoff, now() - TimeDelta::days(days));
         assert_eq!(*limit, 1000);
     }
-    let mut first_round: Vec<_> = calls[..8].iter().map(|call| call.0).collect();
+    let mut first_round: Vec<_> = calls[..12].iter().map(|call| call.0).collect();
     first_round.sort();
     assert_eq!(
         first_round,
         [
-            "grants", "grants", "links", "links", "rates", "rates", "sessions", "sessions"
+            "codes", "codes", "grants", "grants", "links", "links", "logins", "logins", "rates",
+            "rates", "sessions", "sessions"
         ]
     );
 }
