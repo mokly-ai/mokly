@@ -402,7 +402,11 @@ helpers. `selection.ts` owns selection changes and query equality.
 `store_browser_actions.ts` owns standalone link navigation, and
 `store_browser_urls.ts` owns provider-normalized URL policy. Frame documents
 remain static while `frame_event_router.tsx` routes authenticated logical-link
-events from visible sessions in the owning `frame_registry.tsx`.
+events from visible sessions in the owning `frame_registry.tsx`. It opens the
+URL of an external-link event in a new tab through the store's `openExternal`,
+and a catalogue link's new tab through `openFrame`, only while the browser
+reports a recent reader action. `store_host_tabs.ts` holds both tab actions of
+the embedded viewer.
 `frame_mount_hook.ts` and `frame_session_usage.ts` retain mount-scoped usage
 adoption, including the mainline race fix when mounting finishes after a newer
 usage revision arrives. An unavailable

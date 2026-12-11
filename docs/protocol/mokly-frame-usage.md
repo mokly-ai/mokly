@@ -8,7 +8,7 @@ for the same document, and how the viewer coordinates a usage change.
 
 Automatic inspection subscriptions require that frame's own ready, validated,
 bounded usage. Pending or unavailable usage and usage limit failures still
-allow navigation and opted-in canvas input. Ordinary pointer input then
+allow navigation, external links, and opted-in canvas input. Ordinary pointer input then
 triggers no hover or click measurement, geometry refresh, or instance event.
 Both adapters share this rule. Explicit inspection requests still reject
 unavailable usage.

@@ -9,19 +9,17 @@ import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import { LiveTag, StartCover } from "./agent-stage";
-import { readyDetail } from "./pill";
 import type { PublishedSubject } from "./published-slots";
 import type { AgentAccess } from "./published-viewer";
 import { ViewerScreen } from "./screen";
 
 /**
- * A publication that the stage shows: its short SHA, the day that the pill
- * names, and whether its screens hold the session's edit, so a drawing can
- * name no publication and show the screens of another.
+ * A publication that the stage shows: its short SHA, and whether its screens
+ * hold the session's edit, so a drawing can name no publication and show the
+ * screens of another.
  */
 export interface StagePublication {
   sha: string;
-  published: string;
   edited: boolean;
 }
 
@@ -63,7 +61,6 @@ export const pausedStage: AgentStage = {
 /** The branch that Cal reads, which Mokly did not make. */
 export const readBranch: ShownBranch = {
   name: publication.branch,
-  published: publication.published,
   sha: publication.sha,
   edited: false,
 };
@@ -73,20 +70,17 @@ function stageSubject(stage: AgentStage): PublishedSubject {
   if (stage.kind === "published")
     return {
       label: stage.branch.name,
-      detail: readyDetail(stage.branch.published),
-      sha: stage.branch.sha,
       kind: "branch",
+      meta: { state: "ready", detail: "Ready", sha: stage.branch.sha },
     };
   const state = stage.kind;
-  const subject = {
+  const meta = { state, detail: agentCopy.states[state] } as const;
+  return {
     label: agentBranch.name,
     kind: "branch",
-    state,
-    detail: agentCopy.states[state],
-  } as const;
-  return stage.kind === "paused"
-    ? { ...subject, sha: stage.publication.sha }
-    : subject;
+    meta:
+      stage.kind === "paused" ? { ...meta, sha: stage.publication.sha } : meta,
+  };
 }
 
 /** Whether the stage's screens hold the session's edit. */

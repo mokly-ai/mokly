@@ -2,8 +2,9 @@
 
 This is the account sub-contract of [Viewer chrome](./viewer-chrome.md): the
 `account` trigger, the account menu that it opens, the Theme choice in that
-menu, and the account rows that end the compact **More** menu. Their
-compositions are in [Viewer compositions](./folio-viewer.md#compositions).
+menu, and the account rows that end the compact **More** menu, with their
+[composition](#composition). The panel that **More** becomes on a phone is in
+[Viewer compositions](./folio-viewer.md#compositions).
 
 ## Account Trigger
 
@@ -96,3 +97,20 @@ choosing Docs or Changelog also returns focus to the menu's trigger, because
 the window keeps the viewer. When a settings dialog that a menu's Settings
 opened closes, focus returns to that menu's trigger: the avatar on the full
 bar, or **More** while the compact bar groups the account rows.
+
+## Composition
+
+The account trigger is a quiet registered Button named by the reader, 34px wide,
+with the avatar laid over its middle as a decorative picture: a 28px circle in
+the `pink` people colour, its `fill` behind its `ink` initials in 11px semibold.
+A disabled trigger fades its avatar. The account menu and **More** open as a
+260px popover in the shared menu chrome, end-aligned 6px below the trigger. The
+account rows lead with who is signed in, a 32px avatar beside the name in 13px
+semibold ink over the address in 12px muted ink, cut with an ellipsis, then,
+under a hairline, Theme's 13px label with the registered Light and Dark
+segmented control at its own width. Settings, Docs, Changelog, Sign out and
+More's own rows each lead with a muted 16px glyph in a column of one width, so
+every label starts at one edge. Docs and Changelog take no hairline of their
+own, because their external glyph already sets them apart from Settings and Sign
+out. A hairline separates More's own rows from the account rows. On a phone,
+each row of More's bottom sheet is a 44px touch target.

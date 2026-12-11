@@ -21,7 +21,8 @@ beside the branch selector and the New branch dialog.
   name after the default branch. Its row takes the place of the row that the
   branch list gives for its name.
 - An agent branch's row says what the pill says of the branch's sandbox at
-  the branch's address, Live, Starting or Paused, with the pill's dot. It
+  the branch's address, Live, Starting or Paused, with a status dot in the
+  tone of the pill's mark, as every row of the list has. It
   shows no short SHA, because the list gives no publication of the stage.
 - The row says Current only at the branch's own address. On a saved
   publication or a build of the branch, the row is a link to the branch's

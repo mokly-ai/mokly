@@ -25,7 +25,6 @@ import { agentPath } from "./agent-tabs";
 /** The default branch, with its publication on the stage, which no session edited. */
 export const mainBranch: ShownBranch = {
   name: defaultBranch.name,
-  published: defaultBranch.detail,
   sha: defaultBranch.sha,
   edited: false,
 };

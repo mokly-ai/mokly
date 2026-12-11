@@ -1,0 +1,33 @@
+# Compact waiting pill lacks the loaded pill's parts
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from the branch `calummoore/branch-status-indicator-c8mj`, the checks of review findings 18 (rounds 3 and 4), outside their scope.
+- **Location:** `packages/app/src/screens/viewer/slots.tsx:120-140`, `packages/app/src/viewer/chrome-wait.tsx:60-90`, `docs/mockups/src/screens/product/viewer/slots.tsx:95-145`, `docs/mockups/src/screens/product/viewer/pill.tsx` (`PillChevron`), `docs/mockups/styles/product/viewer-bar.css:22-31` and `:236`.
+- **Reason:** The missing chevron predates the branch that found it. That branch changed the waiting pill's mark, not where the chevron sits.
+
+- **Terms:**
+  - **Waiting pill:** the publication pill in the viewer's top bar while no read has named the branch or pull request. It holds placeholders and no control.
+  - **Compact bar:** the narrow composition of the top bar, on a phone or in a narrow window.
+  - **State part:** the full pill's part after the reference, the element `fo-top-state`: the divider, the state's mark, its words, the short SHA and the chevron.
+- **Background:**
+  - The loaded compact pill draws its state mark, the reference's glyph (branch or pull request), a short name and the switcher chevron (`packages/app/src/viewer/pill.tsx` `PublicationTrigger`; drawings `reference-trigger.tsx`).
+  - The waiting pill draws the mark's placeholder, the reference's placeholder and its state part. Its only chevron is inside the state part.
+  - The compact bar hides the whole state part (`viewer-bar.css:22-31`). The app serves the `docs/mockups/styles` sheets under `/folio/`, so this rule hides the part in the app too.
+  - A desktop drawing draws both bars, and a part that only the compact bar shows takes the class `fo-compact-bar-only` (`compactPart` in the drawings' `slots.tsx`, the rule at `viewer-bar.css:236`). The drawings' `PillChevron` takes no such class today.
+  - The drawings `product/viewer/standalone/project-loading` and `product/viewer/standalone/publication-loading` draw the waiting pill at phone width.
+- **Problem:** On the compact bar, the waiting pill has no chevron and no reference glyph, so its shape changes by two glyphs when the read ends. The Wait composition of `docs/protocol/cloud/folio-chrome.md` says that a wait draws the layout that it waits for.
+- **Screenshot:** None taken. The phone drawing `product/viewer/standalone/publication-loading` shows the pill without its chevron.
+- **Impact if no action:** On a phone, the pill grows when each address's read ends.
+- **Root question:** How does the compact waiting pill draw the loaded compact pill's layout?
+- **Options:**
+  - **A.** Draw the chevron after the reference placeholder in the compact waiting pill, in the app and in the drawings, with `fo-compact-bar-only` on the drawn chevron. Leave the glyph out, because the glyph's kind is what the read decides. Add a compact case to `packages/app/src/_tests_/viewer/pill-marks.test.ts` and `docs/mockups/src/_tests_/viewer-marks.test.ts`. Cost: four places change, and the pill still grows by the glyph. Effort: Small.
+  - **B.** A, and draw a glyph placeholder at the glyph's size where the read decides the glyph. Cost: a new placeholder form. Effort: Small.
+- **Left out:** No chevron in any waiting pill: the full waiting pill would then differ from the loaded full pill.
+- **Wider fix:** None. Only the pill puts a part inside a part that the compact bar hides.
+- **Previous examples:** Commit `60fabc866` removed the hidden state part from the loaded compact pill.
+- **Related:**
+  - `plans/follow-ups/compact-viewer-hides-pull-request-context.md` and `plans/follow-ups/compact-viewer-hides-latest-publication-offer.md`: the same compact rule in `viewer-bar.css` hides their parts.
+  - `plans/follow-ups/mockup-pill-input-in-route-props.md`: its fix rewrites `BranchSlot` and `SlotPlaceholder` in the drawings' `slots.tsx`, which option A changes. Do the two together or in order.
+- **Recommendation:** B. The waiting pill then keeps the loaded pill's whole shape, as the Wait composition asks.
+- **Action:** fix after merge, apply B, because the missing parts predate the branch that found them.

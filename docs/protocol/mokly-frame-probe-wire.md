@@ -108,8 +108,8 @@ native-link activations; the host revalidates paths against its catalogue and
 resolves URLs. Primary versus modified/middle activation follows the
 [enhanced navigation rules](./mokly-navigation.md#enhanced-navigation-and-safe-degradation).
 The host owns navigation/new-context actions, using `noopener`; the frame probe
-never navigates a top window. Ordinary unmarked/download/external links stay
-frame-owned. Asynchronous popup restrictions fail safely without granting the
+never navigates a top window. Ordinary unmarked and download links stay
+frame-owned. External links follow [version 6](#wire-protocol-v6). Asynchronous popup restrictions fail safely without granting the
 frame popup permission. Cross-origin inspection is not permission to inspect
 nested documents or trust arbitrary messages from consumer scripts.
 

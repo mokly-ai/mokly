@@ -7,7 +7,7 @@ import type { AccountLabel } from "./account-trigger";
 import { HistoryTrigger, MoreTrigger, ShareTrigger } from "./bar-actions";
 import type { CheckedPullRequest } from "./check-panel";
 import { JoinedPill } from "./new-branch-trigger";
-import type { PillShows, ReferenceKind } from "./pill";
+import type { PillMeta, ReferenceKind } from "./pill";
 import { ProjectTrigger } from "./project-trigger";
 import { slotBars, slotClass } from "./published-bar";
 import type { SlotBar } from "./published-bar";
@@ -16,14 +16,12 @@ import { ReferenceTrigger } from "./reference-trigger";
 /** The publication facts the cloud-owned package slots render. */
 export interface PublishedSubject {
   label: string;
-  detail: string;
-  sha?: string;
   /**
-   * What the pill says the stage shows: the ready publication by default,
-   * or the live screens, the start or the pause of an agent branch's
-   * sandbox.
+   * What the pill says the stage shows: the ready publication, with its SHA
+   * and author, or the live screens, the start or the pause of an agent
+   * branch's sandbox.
    */
-  state?: PillShows;
+  meta: PillMeta;
   /** The kind of reference the label names, which the pill's glyph shows. */
   kind: ReferenceKind;
   changes?: boolean;
@@ -123,11 +121,7 @@ export function PublishedSlotCenter({
             bar={bar}
             kind={subject.kind}
             reference={subject.label}
-            meta={{
-              state: subject.state ?? "ready",
-              detail: subject.detail,
-              sha: subject.sha,
-            }}
+            meta={subject.meta}
           />
         </JoinedPill>
         {!bar.compact && subject.changes && (

@@ -43,6 +43,13 @@ the stage and the publication pill show on an agent branch.
   build card of the branch. Otherwise it says Starting, as while the sandbox
   starts, resumes or starts again, until serve is ready. Reason: the pill
   says what the stage shows, and one rule cannot let the two disagree.
+- Each of the three states takes the [mark](./folio-viewer.md#compositions) of the
+  publication state with the same meaning and tone: Live the check of ready,
+  Starting the clock of publishing, and Paused the dash of none. The pill
+  shows the state's word beside its mark, because only a ready publication's
+  mark stands for its word. Decision: the three states reuse the marks of the
+  publication states, rather than three new glyphs, so each glyph keeps one
+  meaning in the pill.
 - At the address of one of the branch's publications, the stage shows that
   publication, so the pill says that publication's state.
 - While the link of a `running` sandbox is offline, the pill says Starting in

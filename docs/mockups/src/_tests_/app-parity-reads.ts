@@ -101,9 +101,9 @@ export function source(path: string): string {
 
 /**
  * Fixture values a label may carry, so the literal around them is compared.
- * The publication pill's control draws the publication's day and short SHA
- * beside the branch, and sign in's password section names the shared account
- * that the configuration answer gives.
+ * The publication pill's control draws the short SHA beside the branch, and
+ * sign in's password section names the shared account that the configuration
+ * answer gives.
  */
 const interpolated = [
   "Mokly Cloud",
@@ -120,7 +120,6 @@ const interpolated = [
   "GitHub Actions",
   denseViewerChrome.workspace,
   denseViewerChrome.email,
-  publication.time.split(",")[0] ?? publication.time,
   publication.sha,
   previewPassword.account,
 ];

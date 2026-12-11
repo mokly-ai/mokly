@@ -2,29 +2,30 @@ import type { Build, HistoryEntry, Publication } from "../../api/types";
 import { Action } from "../../components/action";
 import { Pending, StateMessage } from "../../components/page-parts";
 import { PaneResource } from "../../components/resource-state";
-import { listHistory } from "../../data/builds";
+import { readHistory } from "../../data/builds";
 import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
 import { buildPath, publicationPath } from "../../navigation/paths";
-import { buildActive } from "../build-state";
+import { buildSlot } from "../build-state";
 import {
   publicationState,
   publicationTones,
   publishedMoment,
   shortSha,
 } from "../resolution";
+import { publicationStatus } from "../state-words";
 
 import { PanelList } from "./panel-rows";
 import type { PanelRow, WaitingPanelRow } from "./panel-rows";
 
-/** What one earlier attempt on this reference says about itself. */
+/**
+ * What one attempt on this reference says about itself: Current publication
+ * for the one the stage shows, else the words that the pill gives its state.
+ */
 function detailFor(publication: Publication, current: boolean): string {
-  if (current) return "Current publication";
-  const state = publicationState(publication);
-  if (state === "ready") return "Ready";
-  if (state === "failed") return "Unable to publish";
-  if (state === "publishing") return "Publishing now";
-  return "No longer kept";
+  return current
+    ? "Current publication"
+    : publicationStatus(publication).detail;
 }
 
 /** Where history rows lead, and which entry the stage is already showing. */
@@ -67,19 +68,19 @@ function publicationRow(
 }
 
 /**
- * A build stands for its own upload until that upload commits, in the words a
- * publication uses: Publishing now while it runs and Unable to publish once it
- * failed. Its details are the build's own address, and the build the stage
+ * A build stands for its own upload until that upload commits, in the words
+ * that the pill says of it, so History and the pill never name one build in
+ * two ways. Its details are the build's own address, and the build the stage
  * shows is where the reader already is, as the current publication is.
  */
 function buildRow(build: Build, context: RowContext): PanelRow {
-  const state = buildActive(build.state) ? "publishing" : "failed";
+  const slot = buildSlot(build);
   const current = build.id === context.currentBuildId;
   return {
     id: build.id,
     title: publishedMoment(build.createdAt),
-    detail: state === "publishing" ? "Publishing now" : "Unable to publish",
-    status: publicationTones[state],
+    detail: slot.detail,
+    status: publicationTones[slot.state],
     sha: shortSha(build.headSha),
     current,
     ...(current
@@ -94,6 +95,20 @@ function rowFor(entry: HistoryEntry, context: RowContext): PanelRow {
   return entry.kind === "build"
     ? buildRow(entry.build, context)
     : publicationRow(entry.publication, context);
+}
+
+/**
+ * History's rows: the entry the stage shows first, pinned, when the
+ * page does not hold it, then the page newest first.
+ */
+function historyRows(
+  read: { items: HistoryEntry[]; pinned?: HistoryEntry },
+  context: RowContext,
+): PanelRow[] {
+  const rows = read.items.map((entry) => rowFor(entry, context));
+  return read.pinned
+    ? [{ ...rowFor(read.pinned, context), pinned: true }, ...rows]
+    : rows;
 }
 
 /**
@@ -112,7 +127,8 @@ const waitingEntry: WaitingPanelRow = {
 /**
  * This reference's publications and builds, newest first. Every row is an
  * immutable link, a failed attempt opens its own details rather than an absent
- * catalogue, and a build opens its build's details.
+ * catalogue, and a build opens its build's details. The entry the stage shows
+ * always has its row, pinned first when the page does not hold it.
  */
 export function HistoryPanel({
   projectId,
@@ -139,8 +155,18 @@ export function HistoryPanel({
     ? publicationRef.kind + ":" + refLabel
     : "everything";
   const history = useResource(
-    () => listHistory(projectId, publicationRef),
-    "viewer-history:" + projectId + ":" + key,
+    () =>
+      readHistory(projectId, publicationRef, {
+        publicationId: currentId,
+        buildId: currentBuildId,
+      }),
+    [
+      "viewer-history",
+      projectId,
+      key,
+      currentId ?? "",
+      currentBuildId ?? "",
+    ].join(":"),
   );
   const context = { workspaceSlug, projectSlug, currentId, currentBuildId };
   const label = refLabel ? "Publications of " + refLabel : "Every publication";
@@ -161,8 +187,8 @@ export function HistoryPanel({
         failure="History couldn’t load"
         onRetry={history.reload}
       >
-        {(items) =>
-          items.length === 0 ? (
+        {(read) =>
+          read.items.length === 0 && read.pinned === undefined ? (
             <StateMessage
               title="No earlier publications"
               icon="branch"
@@ -179,12 +205,11 @@ export function HistoryPanel({
           ) : (
             <PanelList
               label={label}
-              rows={items.map((entry) => {
-                const row = rowFor(entry, context);
-                return row.href
+              rows={historyRows(read, context).map((row) =>
+                row.href
                   ? { ...row, onFollow: () => onFollow(row.href as string) }
-                  : row;
-              })}
+                  : row,
+              )}
             />
           )
         }

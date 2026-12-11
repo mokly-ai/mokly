@@ -79,6 +79,8 @@ export type FrameEvent =
       element?: number;
     }
   | { type: "navigation"; navigation: FrameNavigation }
+  /** An activated link to another web origin, for the host to open in a new tab. */
+  | { type: "external-link"; url: string }
   | { type: "pick-end"; reason: "escape" }
   | { type: "geometry" }
   | {

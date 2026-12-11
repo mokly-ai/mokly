@@ -1,10 +1,14 @@
-import { WaitingDot } from "../components/placeholder-rows";
 import { ControlPlaceholder, TextBar } from "../components/placeholders";
 
 import { useCompactBar } from "./bar-width";
 import { Slot } from "./chrome";
 import { JoinedPill } from "./new-branch-trigger";
-import { PillChevron, PillDot, PublicationPill } from "./pill";
+import {
+  PillChevron,
+  PillMarkSlot,
+  PublicationPill,
+  WaitingMark,
+} from "./pill";
 
 /**
  * The bar's controls whose labels the answer decides, while the route reads
@@ -58,12 +62,12 @@ export function ReferenceTriggerWait() {
 /**
  * The publication slot. The reference and its state are the project's to
  * tell, so the pill holds no control: the reference is a placeholder in its
- * own frame and the state is a dot and a bar in its own line, both hidden
- * from assistive technology like every placeholder. The pill keeps its
- * frame, its hairline and its chevron around them, and the compact pill its
- * dot. Whether the reader can start a branch is the project's to tell too,
- * so New branch's + waits in its most common place, joined to the pill, as
- * the catalogue's project read draws it.
+ * own frame and the state is the mark's placeholder and a bar in its own
+ * line, both hidden from assistive technology like every placeholder. The pill
+ * keeps its frame and its hairline around them, and the compact pill draws the
+ * mark's placeholder. Whether the reader can start a branch is the project's
+ * to tell too, so New branch's + waits in its most common place, joined to the
+ * pill, as the catalogue's project read draws it.
  */
 export function PublicationSlotWait() {
   const compact = useCompactBar();
@@ -71,11 +75,11 @@ export function PublicationSlotWait() {
     <Slot name="switcher">
       <JoinedPill newBranch={{ kind: "waiting" }}>
         <PublicationPill waiting>
-          {compact && <PillDot />}
+          {compact && <PillMarkSlot />}
           <ReferenceTriggerWait />
           <span className="fo-top-state" aria-hidden="true">
             <span className="fo-canvas-pill-rule" />
-            <WaitingDot />
+            <WaitingMark />
             <span className="fo-top-state-detail">
               <TextBar width="6em" />
             </span>

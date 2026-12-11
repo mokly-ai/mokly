@@ -1,18 +1,12 @@
 import { List, ListItem } from "@firna/ui/list";
 import { StatusDot } from "@firna/ui/status-dot";
+import { statusTones } from "@mokly-cloud/tokens/shared-ui-theme";
 
 import { MockLink } from "@mokly/mokly";
 
 import { WaitingListRow } from "../screens/product/placeholder-rows";
 
 import { componentInput, componentMetadata } from "./metadata";
-
-const tones = {
-  neutral: "neutral",
-  success: "primary",
-  warning: "warning",
-  danger: "danger",
-} as const;
 
 export const contentListInput = componentInput({
   ...componentMetadata(
@@ -82,7 +76,7 @@ export const contentListInput = componentInput({
               description={row.detail}
               leading={
                 row.status ? (
-                  <StatusDot tone={tones[row.status]} size="sm" />
+                  <StatusDot tone={statusTones[row.status]} size="sm" />
                 ) : undefined
               }
               trailing={
