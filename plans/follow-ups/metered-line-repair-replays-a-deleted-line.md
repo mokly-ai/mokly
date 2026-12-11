@@ -1,0 +1,49 @@
+# Metered line repair replays a deleted line
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Large, the grade of the recommended option F. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1, finding 3756 and its check.
+- **Location:**
+  - `crates/mkc-billing/src/seats/overage_item.rs:187-216` (`add_overage_item`, the key `agent-overage-item:{subscription}:{price}` at `:193`, and the confirmation read at `:209-215`, which logs nothing when the line is missing) and `:153-159` (the price move, with the key `agent-overage-price:{item}:{old}:{new}:{start}`).
+  - `crates/mkc-api/tests/billing/overage_subscription_tests.rs:193-212` (the adoption of a line after a lost reply) and `:213-226`, where the test deletes the line and asserts that the retry keeps the first key and that the stored line stays absent.
+  - `crates/mkc-api/tests/billing/stripe_routes.rs:257-263`, where the Stripe double gives each overage create the same ID `OVERAGE_ITEM`.
+  - `crates/mkc-billing-stripe/src/response.rs:95`, which reads only `retry-after` from a Stripe answer.
+  - `docs/protocol/cloud/billing-workers.md:104-116`, the add and move rules and the key rule at `:108`, and `docs/ops/billing-smoke.md:224-226`, the repair walkthrough.
+  - The seat command pattern to copy: `crates/mkc-billing/src/seats/worker.rs:155-176` and `crates/mkc-billing/src/worker/reconcile_commands.rs:9-42`.
+- **Reason:** It needs a Stripe-side deletion of a line that the worker made within a day, and no agent bills overage while the agent switches are off.
+
+- **Terms:**
+  - **Metered line:** the Stripe subscription item that bills agent overage. Without it, a Team workspace stays at its included pool.
+  - **Seat pass:** the billing worker pass that reconciles each live Team subscription every 60 seconds on each API replica (`crates/mkc-api/src/billing_runtime.rs:71-84`). The stable API runs two to six replicas (`infra/helm/mokly-cloud/values.yaml:118-119`), and the metered path takes no lease.
+  - **Idempotency key:** the key under which Stripe replays the first successful answer of a request, for at least 24 hours ([Stripe idempotent requests](https://docs.stripe.com/api/idempotent_requests)).
+- **Background:**
+  - The seat pass adds the metered line when a complete item list lacks it, and reads the subscription again to confirm it. A missing line keeps the workspace at its pool until a read confirms a new line, by the agent's design call of 2026-12-05.
+  - Mokly re-adds a line that someone deleted in Stripe (`billing-workers.md:104-109`, `billing-smoke.md:224-226`). No product path deletes the line, and an owner stops overage with the limit.
+  - The worker calls a line absent only on a complete item list (`overage_item.rs:123`), because a partial list cannot prove absence.
+  - One absence gets one key on every replica, so lost replies and concurrent passes create one line.
+  - Stripe marks a replayed answer with the header `Idempotent-Replayed: true` (<https://docs.stripe.com/error-low-level>).
+- **Problem:**
+  - Each create for one subscription and price uses the same key. After someone deletes a line that the worker made, the next create within Stripe's key window replays the deleted line's ID. The confirmation read finds no such line, logs nothing, and the repair repeats each minute on each replica.
+  - The price move has the same replay: when one line needs the same move twice in one period and goes back to the old price within a day, Stripe replays the first success, and the line stays on the old price.
+  - The smoke walkthrough deletes the line that Checkout made, so the first worker create gets a fresh key and passes without any fix.
+- **Impact if no action:** Overage stays unavailable for that workspace until Stripe drops the key, up to a day, or until the next period for a price move. An operator meets this at once when they test the repair twice on one subscription.
+- **Root question:** How can a deleted metered line be restored promptly while retries of the same creation stay safe?
+- **Options:**
+  - **A.** Rotate the key after Stripe replays a success and a complete read confirms the line is gone. Store the new key before the retry. It needs the replay flag of D, which its text leaves out. Effort: Medium.
+  - **B.** Reserve each new metered line create as a durable command. Reuse its key while the result is pending, and start a fresh command after a confirmed deletion, as the seat commands do. It leaves the price-move replay. Cost: a migration and the key rule at `billing-workers.md:108`. Effort: Medium.
+  - **C.** Give operators a repair command that reads Stripe and creates a replacement with a new key. An operator must then repair each affected subscription. Effort: Medium.
+  - **D.** Derive the next key from the replayed line. When a create answer carries `Idempotent-Replayed: true`, and a complete read lacks the line that it names, send the next create in the same pass with the key `agent-overage-item:{subscription}:{price}:after:{item}`. Stop after a small bound, and log. Every replica derives the same chain. No stored key and no migration. Cost: the replay flag must pass through `create_metered_subscription_item`; the double must mark replays and give each new line its own ID; the key rule at `billing-workers.md:108` changes; a repair walks the chain from the first key, at two calls for each earlier repair of the last day. It leaves the price move. Effort: Medium.
+  - **E.** Accept the wait. Keep the fixed key, log a warning when a read lacks the line that a create named, and state in the protocol doc and the smoke walkthrough that a line that the worker made comes back only after Stripe drops its key, and that an operator can add the line in the Dashboard at once, which the worker then adopts. Cost: a Team workspace stays at its pool for up to a day after a manual deletion, and the repair rule of the protocol gets weaker. Effort: Small.
+  - **F.** Apply B to both keyed writes of the metered line, the create and the price move. One durable command record for each subscription holds the operation, a key with the command ID, a lease, and the line that Stripe returned. A read or a webhook confirms it, as for the seat commands (`seats/worker.rs:155-176`, `worker/reconcile_commands.rs:9-42`). Cost: a migration, a store API, worker and webhook changes, their tests, and the rules at `billing-workers.md:104-116`. Effort: Large.
+- **Left out:**
+  - A fresh key for every attempt. The read before each create adopts a line that a lost reply made, but two replicas can run the pass at the same time with no lease, so fresh keys can add two lines for one absence.
+  - A key that adds the stored row version, because a webhook between the reads of two replicas gives them two keys for one absence.
+  - A key that names the previous line, read from the stored row. It needs a new column and still replays when someone deletes a line before Mokly records it. D covers that window.
+- **Wider fix:** F. Each key belongs to one provider mutation with its own command, so no write can replay an undone repair, for the create and the price move.
+- **Previous examples:** `crates/mkc-billing/src/seats/worker.rs:156` keys licensed-seat changes by a durable command ID. The Checkout reservations and the overage reports also key each request by a stored record, so F removes the only two exceptions.
+- **Related:**
+  - [duplicate-meter-lines-allow-a-create.md](./duplicate-meter-lines-allow-a-create.md): the same code and a shared fix. Its resolver result keeps duplicates apart from absence. B and F start a fresh command on absence only, so apply that item first or in the same change. A and D act only when a replayed line is missing, so they do not wait for it.
+  - [queued-overage-reports-miss-a-replaced-meter.md](./queued-overage-reports-miss-a-replaced-meter.md): the same price move of the metered line (`overage_item.rs:133-165`, `move_at_renewal`). F changes how that move is keyed. The change that lands second adapts.
+  - [rollback-api-cannot-read-metered-lines.md](./rollback-api-cannot-read-metered-lines.md): its option B deletes the zero-use lines on rollback, and a roll-forward within a day then replays each deleted create. If Cal chooses that option, this item is no longer rare, and its fix must come before that rollback runs.
+- **Recommendation:** F. One command record for both keyed writes gives each repair its own key and a lease. With A, B, D or F, let the smoke walkthrough delete the line twice, so that it tests a worker-made line.
+- **Action:** fix after merge, apply F, after the fix of [duplicate-meter-lines-allow-a-create.md](./duplicate-meter-lines-allow-a-create.md), because the case needs a Stripe-side deletion and no overage accrues while the agent switches are off.

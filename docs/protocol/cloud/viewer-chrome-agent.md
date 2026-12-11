@@ -32,6 +32,12 @@ beside the branch selector and the New branch dialog.
   viewer opens on its own first tab.
 - Decision: only the Agent tab carries over, rather than every tab, because
   Browse, Inspect and Changes keep the viewer's own rule for a new viewer.
+- The branch selector reads the agent branches only where the
+  [configuration answer](./rest-api-surface.md#configuration-answer) says
+  `branchSandboxes: true`. Its rows wait for that answer, so no agent branch
+  joins rows that the reader already sees. Where the answer says false, has
+  no such field, or its read failed, the selector lists the branches and the
+  pull requests as it does on a project without agent branches.
 - When the read of the agent branches fails, the branch selector lists the
   branches and the pull requests as it does on a project without agent
   branches. Decision: the other rows stay, rather than the failure of the

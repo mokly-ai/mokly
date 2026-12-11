@@ -91,6 +91,15 @@ const FRAME_DOCUMENT = `<!doctype html>
 <p>Frame from another site</p>
 <script>${ask(`${BEACON}cross-site`)}</script>`;
 
+/** The headers of an HTML answer. */
+const HTML = { "content-type": "text/html; charset=utf-8" };
+
+/** The 404 answer of serve for a path that its catalogue does not hold. */
+const NOT_FOUND = JSON.stringify({
+  code: "not-found",
+  message: "The requested file was not found.",
+});
+
 /**
  * A small serve of one screen whose document holds scripts in each of its
  * frames. It answers the catalogue index, the document of the frame from
@@ -101,15 +110,25 @@ export class ScriptedFramesServe {
   /** The path of each request, in the order of arrival. */
   readonly requests: string[] = [];
   readonly #server: Server;
+  readonly #goneAfterFirst: boolean;
+  #documentRequests = 0;
 
-  private constructor(server: Server) {
+  private constructor(server: Server, goneAfterFirst: boolean) {
     this.#server = server;
+    this.#goneAfterFirst = goneAfterFirst;
   }
 
-  /** Listen on a free port of 127.0.0.1. */
-  static async start(): Promise<ScriptedFramesServe> {
+  /**
+   * Listen on a free port of 127.0.0.1. With `goneAfterFirst`, only the first
+   * request for the document of the screen gets it. Each later request gets
+   * the 404 answer of serve, as when serve publishes a catalogue without the
+   * screen between two requests, while its index stays the same.
+   */
+  static async start({
+    goneAfterFirst = false,
+  } = {}): Promise<ScriptedFramesServe> {
     const server = createServer();
-    const serve = new ScriptedFramesServe(server);
+    const serve = new ScriptedFramesServe(server, goneAfterFirst);
     server.on("request", (request, response) => {
       const path = request.url ?? "/";
       serve.requests.push(path);
@@ -119,18 +138,29 @@ export class ScriptedFramesServe {
         response
           .writeHead(200, { "content-type": "application/json" })
           .end(JSON.stringify(INDEX));
-      } else {
-        const body =
-          path === "/frame.html" ? FRAME_DOCUMENT : screenDocument(serve.port);
+      } else if (path === "/frame.html") {
+        response.writeHead(200, HTML).end(FRAME_DOCUMENT);
+      } else if (serve.#gone()) {
         response
-          .writeHead(200, { "content-type": "text/html; charset=utf-8" })
-          .end(body);
+          .writeHead(404, { "content-type": "application/json; charset=utf-8" })
+          .end(NOT_FOUND);
+      } else {
+        response.writeHead(200, HTML).end(screenDocument(serve.port));
       }
     });
     await new Promise<void>((resolve) =>
       server.listen(0, "127.0.0.1", resolve),
     );
     return serve;
+  }
+
+  /**
+   * Count one request for the document of the screen, and tell whether serve
+   * no longer has it.
+   */
+  #gone(): boolean {
+    this.#documentRequests += 1;
+    return this.#goneAfterFirst && this.#documentRequests > 1;
   }
 
   /** The port that the server listens on. */

@@ -9,7 +9,7 @@ use serde_json::json;
 use crate::browser::capture::{Frame, Layout, Picture};
 use crate::browser::cdp::CdpError;
 
-use super::support::{DOCUMENT, loaded, methods, request, run, shot, with};
+use super::support::{DOCUMENT, loaded, methods, request, run, shot, status, with};
 
 const FRAMED: Layout = Layout::Frame { full_page: false };
 
@@ -153,6 +153,30 @@ async fn a_failed_load_and_a_script_error_end_the_picture() {
     assert!(
         matches!(&thrown, Err(CdpError::Failed { message }) if message == "Error: fonts"),
         "{thrown:?}"
+    );
+}
+
+#[tokio::test]
+async fn an_error_status_of_the_document_ends_the_picture_and_an_unknown_status_does_not() {
+    let mut answers = loaded(r#"{"frameId":"F"}"#);
+    answers[8] = status(404);
+    let (refused, commands) =
+        run(request(Frame::Desktop, ColorScheme::Light, FRAMED), answers).await;
+    assert!(
+        matches!(refused, Err(CdpError::Status { status: 404 })),
+        "{refused:?}"
+    );
+    assert_eq!(commands.len(), 8);
+    // A browser that does not give the status, such as a Chromium before
+    // version 109, gives 0.
+    let mut answers = with(loaded(r#"{"frameId":"F"}"#), &[&shot(9)]);
+    answers[8] = status(0);
+    let (unknown, _) = run(request(Frame::Desktop, ColorScheme::Light, FRAMED), answers).await;
+    assert_eq!(
+        unknown
+            .map(|picture| (picture.width, picture.height))
+            .map_err(|error| error.to_string()),
+        Ok((1280, 800))
     );
 }
 

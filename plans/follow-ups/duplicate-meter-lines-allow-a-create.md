@@ -1,0 +1,43 @@
+# Duplicate meter lines allow another create
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High, because a read of the code shows the create on a duplicate result; the size of the harm is less certain. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1, finding 3757 and its check.
+- **Location:**
+  - `crates/mkc-billing/src/metered_item.rs` (`resolve_metered_item`, whose duplicate branch at `:66-73` returns `None` for duplicate lines on the verified meter and logs "agent overage has duplicate lines on the verified meter"), `:94-95`, and its tests at `:186-198`.
+  - `crates/mkc-billing/src/seats/overage_item.rs:109-131` (`reconcile_overage_item`, the create branch at `:123-129`) and `:187-216` (`add_overage_item`, with the confirmation read at `:209-215`).
+  - `crates/mkc-billing/src/seats/worker.rs:277`, which propagates an error of the pass with `?`.
+  - `crates/mkc-billing/src/overage_price.rs:102` (`can_bill`), read for overage room at `crates/mkc-billing/src/agent_usage/pool.rs:133-137`.
+  - `docs/protocol/cloud/billing-workers.md:104-109` (the add of a missing line) and `:172-175` (one shared resolver that rejects duplicate lines on the verified meter).
+  - Unit tests with `BillingProviderMock` in `crates/mkc-billing/src/seats/_tests_/`.
+- **Reason:** Duplicate lines on the verified meter need an unusual Stripe state, such as a Dashboard edit, and no agent bills overage while the agent switches are off.
+
+- **Terms:**
+  - **Metered line:** the Stripe subscription item that bills agent overage from the verified meter.
+  - **Seat pass:** the billing worker pass that reconciles each live Team subscription every 60 seconds on each API replica, and adds a missing metered line under the key `agent-overage-item:{subscription}:{price}`.
+  - **Overage room:** the agent spend that the gateway still admits above the included pool, up to the owner's limit. It needs a confirmed metered line.
+- **Background:**
+  - The webhook and the seat pass use one resolver for the metered line. It prefers the verified price and meter, then one line on that meter, then one stale line for a move, and it rejects duplicate lines on the verified meter, because Mokly cannot tell which line a person meant. That is the agent's design call of 2026-12-07 (commit `fa493f605`), now `billing-workers.md:172-175`.
+  - A full item list with lines only on other meters stays on the absence side (`metered_item.rs:94-95`), because the event name reaches only the one active meter.
+  - Stripe appears to accept two lines on one subscription whose prices use the same meter; the code and its test assume it, and the Stripe pages read for this item do not say.
+- **Problem:**
+  - The resolver gives `None` for duplicates and for absence alike. With a complete Stripe list and no stored line, the seat pass reads a duplicate case as absence and sends a create.
+  - After a create, the confirmation read at `overage_item.rs:209-215` accepts the created or replayed line by its ID, without the resolver's duplicate rule. On a subscription with two or more lines on the verified meter, it stores a confirmed line, and `can_bill` opens overage room that the resolver refuses, until a later subscription event clears it. A replayed create causes no event.
+- **Impact if no action:** The seat pass can add one more line to a subscription that already has conflicting lines, and later passes can try again. The confirmation read can open overage room on such a subscription. If Stripe bills the usage of a meter once for each line on it, this reaches a wrong charge once agents bill overage, and the item then fits High.
+- **Root question:** How can each step of the seat pass that adds or confirms the metered line act only on the shared resolver's result, so that a subscription with two or more lines on the verified meter gets no new line and no overage room?
+- **Options:**
+  - **A.** Check for duplicate lines on the verified meter before a create. It repeats part of the resolver's policy and leaves the confirmation read. Effort: Small.
+  - **B.** Let the shared resolver return three results: a matching line, absence, and ambiguity. The worker creates only on absence, and the webhook leaves overage unavailable on ambiguity. Add a test of the Stripe writes that the worker sends. It leaves the confirmation read. Effort: Small.
+  - **C.** Reconcile extra lines in Stripe after an operator picks the line to keep. It needs a repair procedure that accounts for charges already on each line. Effort: Large.
+  - **D.** B, and the confirmation read after a create takes the same three-way result. The pass stores the created line only when the result selects it, and stores no line on ambiguity. On ambiguity it also clears a stored line, as today, sends no create, and returns without an error, so the rest of the batch runs (`worker.rs:277` propagates an error). Add two unit tests with `BillingProviderMock`: a full read with two lines on the verified meter and no stored line sends no create, and a create whose confirmation read shows a second line on that meter stores no line. Add one sentence to `billing-workers.md:104-109` that the confirmation uses the shared resolver. Cost: a few lines more than B. Effort: Small.
+  - **E.** D, and an alert and a runbook step for the refused state. Add a log alert on the message "agent overage has duplicate lines on the verified meter", built like the two overage alerts at `infra/terraform/environment/alerts.tf:61` and `:87`. Add a step under "Overage Report Recovery" in `docs/ops/check-recovery.md:117`: keep one line, the one on the verified price when there is one, and delete the others in the Stripe Dashboard. The next subscription webhook then selects the remaining line. Cost: one more alert policy in each environment, and a manual Stripe step. Effort: Small.
+  - **F.** Let the seat pass remove the extra lines itself when exactly one line on the verified meter has the verified price: delete the others with keyed deletes, then confirm the remaining line through the resolver. Cost: a provider deletion on customer subscriptions that no requirement covers, so the user must approve it. The worker can delete a line that a person added on purpose, and it meets the charge question of C. Effort: Medium.
+- **Left out:** Selecting the first duplicate by list order, because it opens overage while Stripe holds more than one line on the meter. Today's confirmation read has that effect after a create, and D removes it.
+- **Wider fix:** D. B leaves the confirmation read, where the same class comes back in another shape.
+- **Previous examples:** `metered_item.rs:186-191` checks that duplicate lines give no selection. The catalogue sync uses a distinct duplicate outcome at `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/overage.rs:81`.
+- **Related:**
+  - [metered-line-repair-replays-a-deleted-line.md](./metered-line-repair-replays-a-deleted-line.md): the same code and work that waits for this item. Each of its options needs the absence result of B or D here, or a fresh key adds one more line to a subscription with duplicate lines. Fix both in one branch, this item first.
+  - [rollback-api-cannot-read-metered-lines.md](./rollback-api-cannot-read-metered-lines.md): the same create branch. Its options decide when the branch first runs after a deploy or a rollback, not what it does with duplicates, so no option conflicts.
+  - [queued-overage-reports-miss-a-replaced-meter.md](./queued-overage-reports-miss-a-replaced-meter.md), a weak link: the same verified meter and its lines. Neither item waits for the other.
+- **Recommendation:** D. It is B with the confirmation read added, so no step of the seat pass can add or confirm a line that the shared resolver refuses.
+- **Action:** fix after merge, apply D, because duplicate lines need an unusual Stripe state and no overage accrues while the agent switches are off.

@@ -8,9 +8,9 @@ import type {
 } from "../../api/types";
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import type { AgentTab } from "../../data/agent-follow-state";
+import { useConfiguration } from "../../data/configuration-provider";
 import { useAgentBranchWatch } from "../../data/use-agent-branch-watch";
 import type { Resource } from "../../data/use-resource";
-import { useViewerConfiguration } from "../../data/viewer-configuration";
 import {
   agentAccess,
   followsAgentBranch,
@@ -40,7 +40,7 @@ export function useAgentFollow(input: {
   watch: ReturnType<typeof useAgentBranchWatch>;
 } {
   const { session, project, branch } = input;
-  const configuration = useViewerConfiguration().state;
+  const configuration = useConfiguration();
   const reads = { session, project, configuration };
   const probeKey = JSON.stringify([project.id, branch ?? null]);
   const [refused, setRefused] = useState<string>();

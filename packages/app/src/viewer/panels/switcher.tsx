@@ -3,6 +3,8 @@ import { useId, useState } from "react";
 import { Action } from "../../components/action";
 import { Pending, StateMessage } from "../../components/page-parts";
 import { PaneResource } from "../../components/resource-state";
+import { discoveryAnswer, grantedDiscovery } from "../../data/agent-discovery";
+import { useConfiguration } from "../../data/configuration-provider";
 import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
 import { PanelKeys, usePanelClose } from "../panel";
@@ -136,9 +138,13 @@ export function SwitcherPanel({
   const [searchFocused, setSearchFocused] = useState(false);
   const close = usePanelClose();
   const listId = useId();
+  // The rows wait for the page's configuration answer, so that agent
+  // branches never join a list that the reader already sees.
+  const discovery = discoveryAnswer(useConfiguration());
   const refs = useResource(
-    () => readRefs(projectId),
-    "viewer-refs:" + projectId,
+    () => readRefs(projectId, grantedDiscovery(discovery)),
+    "viewer-refs:" + projectId + (discovery.kind === "on" ? "|agents" : ""),
+    discovery.kind !== "pending",
   );
   const loaded = refs.state.status === "ready" ? refs.state.value : undefined;
   const branches = branchRows(loaded?.branches ?? [], {

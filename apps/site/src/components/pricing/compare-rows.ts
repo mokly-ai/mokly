@@ -12,6 +12,7 @@ import {
   AGENT_POOLS,
   dollars,
   minutes,
+  PRIVATE_PROJECTS,
   TEAM_SEATS,
   TRIAL_LENGTH,
 } from "./plan-facts.js";
@@ -52,13 +53,49 @@ export interface PricingRow {
   readonly values: Readonly<Record<PricingPlanKey, PricingValue>>;
 }
 
+/**
+ * A feature that the site can name before the product ships it, in the words
+ * of the site's ahead rule.
+ */
+export type AheadFeature =
+  "agent sessions" | "approvals" | "Claude" | "Codex" | "comments" | "presence";
+
+/**
+ * The ahead mark of a group whose plan claims the product does not offer yet,
+ * with the features that its rows name. The page leaves a marked group out,
+ * and the search of the go-live alignment pass finds the mark.
+ */
+export interface AheadMark {
+  readonly features: readonly AheadFeature[];
+  readonly status: "ahead";
+}
+
 /** A group of rows, as a props table groups its sections. */
 export interface PricingGroup {
+  readonly ahead?: AheadMark;
   readonly rows: readonly PricingRow[];
   readonly title: string;
 }
 
-/** Every group of the comparison, in reading order. */
+/**
+ * The Free and Team cells of a row that follows from whether each plan
+ * permits private projects: `withPrivate` for a plan that permits them, and
+ * `publicOnly` for a plan that does not.
+ */
+function privateProjectCells(
+  withPrivate: PricingValue,
+  publicOnly: PricingValue,
+): Readonly<Record<"free" | "team", PricingValue>> {
+  return {
+    free: PRIVATE_PROJECTS.free ? withPrivate : publicOnly,
+    team: PRIVATE_PROJECTS.team ? withPrivate : publicOnly,
+  };
+}
+
+/**
+ * Every group of the comparison, in reading order, marked ahead groups
+ * included. The page draws the {@link publishedGroups} of this list.
+ */
 export const PRICING_GROUPS: readonly PricingGroup[] = [
   {
     rows: [
@@ -82,7 +119,10 @@ export const PRICING_GROUPS: readonly PricingGroup[] = [
       },
       {
         label: "Private projects",
-        values: { free: false, openSource: false, team: "Unlimited" },
+        values: {
+          openSource: false,
+          ...privateProjectCells("Unlimited", false),
+        },
       },
       {
         label: "New projects start",
@@ -94,28 +134,26 @@ export const PRICING_GROUPS: readonly PricingGroup[] = [
       },
       {
         label: "Publish to a private project",
-        values: { free: false, openSource: false, team: true },
+        values: { openSource: false, ...privateProjectCells(true, false) },
       },
       {
         label: "Cloud builds",
         values: {
-          free: "Public only",
           openSource: false,
-          team: "Every project",
+          ...privateProjectCells("Every project", "Public only"),
         },
       },
     ],
     title: "Mokly Cloud",
   },
-  // status: "ahead" (agent sessions, Claude, Codex)
   {
+    ahead: { features: ["agent sessions"], status: "ahead" },
     rows: [
       {
         label: "Agent sessions",
         values: {
-          free: "Public projects",
           openSource: false,
-          team: "Every project",
+          ...privateProjectCells("Every project", "Public projects"),
         },
       },
       {
@@ -203,3 +241,10 @@ export const PRICING_GROUPS: readonly PricingGroup[] = [
     title: "Billing",
   },
 ];
+
+/** The groups that the page draws: every group without an ahead mark. */
+export function publishedGroups(
+  groups: readonly PricingGroup[],
+): readonly PricingGroup[] {
+  return groups.filter(({ ahead }) => ahead === undefined);
+}

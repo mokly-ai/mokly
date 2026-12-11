@@ -151,6 +151,7 @@
   #258, "docs: remove implementation plan references from READMEs", removed
   the same kind of reference from the README files.
 - **Related:**
+  - `plans/follow-ups/comments-name-plan-milestones.md`: the same problem. It covers 17 files of this item, `packages/app/src/_tests_/harness.ts:18` included, and adds code and README places. One branch takes both items, and the two should merge into one.
   - `design-helpers-copy-html-reads.md` covered the same helpers. It closed
     when the design tests were removed.
   - `plans/follow-ups/harness-comment-names-wrong-literal.md`: options that

@@ -66,8 +66,7 @@ export const loginCopy = {
   section: "Logins",
   intro: {
     personal: "Your sessions use these first.",
-    workspace:
-      "Members without a login of their own use these, then Mokly credits.",
+    workspace: "Members without a login of their own use these.",
   },
   notConnected: "Not connected",
   /** The badge of a login that the provider refused, which turns skip. */

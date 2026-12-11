@@ -58,10 +58,6 @@ impl BillingProvider for StripeClient {
         validate_idempotency_key(&input.idempotency_key)?;
         let mut form = vec![
             ("mode".to_owned(), "subscription".to_owned()),
-            (
-                "subscription_data[billing_mode][type]".to_owned(),
-                "flexible".to_owned(),
-            ),
             ("customer".to_owned(), input.customer.clone()),
             (
                 "client_reference_id".to_owned(),

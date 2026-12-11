@@ -1,11 +1,12 @@
 /**
- * The plan facts that the pricing page states, from the plan catalogue of
+ * The plan facts that the pricing page states. From the plan catalogue of
  * `docs/protocol/cloud/billing.md`: Team's two monthly seat prices in USD
- * cents, the trial length in days, the currency and the agent pools. The page
- * shows them in reader words, such as `$20`, `1,200` or `7-day`, which this
- * module derives, so each fact is written once. `tests/pricing.test.ts` holds
- * the facts equal to the verified catalogue in
- * `crates/mkc-domain/src/billing.rs`.
+ * cents, the trial length in days, the currency and the agent pools. From
+ * the plan gates of `docs/protocol/cloud/billing-plan-gates.md`: which plans
+ * permit private projects. The page shows them in reader words, such as
+ * `$20`, `1,200` or `7-day`, which this module derives, so each fact is
+ * written once. `tests/pricing.test.ts` holds the catalogue facts equal to
+ * the verified catalogue in `crates/mkc-domain/src/billing.rs`.
  */
 
 /** The currency of every price, as the plan catalogue names it. */
@@ -39,6 +40,15 @@ const PRICE = new Intl.NumberFormat("en-US", {
   style: "currency",
   trailingZeroDisplay: "stripIfInteger",
 });
+
+/**
+ * Whether each cloud plan permits private projects, from the plan gates of
+ * `docs/protocol/cloud/billing-plan-gates.md`: Team does, and Free refuses
+ * each write that a private project needs. The comparison derives its Private
+ * projects, Publish to a private project, Cloud builds and Agent sessions
+ * cells from this one fact.
+ */
+export const PRIVATE_PROJECTS = { free: false, team: true } as const;
 
 /** A price in USD cents as the page shows it: `$20`, or `$19.99` with cents. */
 export function dollars(cents: number): string {

@@ -153,7 +153,7 @@ fn checkout(form: &[(String, String)], state: &mut State) -> Recording {
     state.status = "trialing".into();
     state.cancel_at_period_end = false;
     state.billing_mode = value(form, "subscription_data[billing_mode][type]")
-        .unwrap_or("classic")
+        .unwrap_or("flexible")
         .into();
     state.latest_invoice = None;
     state.items.clear();

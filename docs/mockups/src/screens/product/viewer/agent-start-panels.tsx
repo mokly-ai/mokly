@@ -20,8 +20,8 @@ import type { StopNotice } from "./agent-stop-notices";
 
 /**
  * The draft on a branch that Mokly did not make: an empty session, and the
- * composer with the line that its first message starts a new branch from
- * the shown branch. A notice, such as the sign-in notice, takes the place
+ * composer, whose Send waits disabled for a message, with the line that its
+ * first message starts a new branch from the shown branch. A notice, such as the sign-in notice, takes the place
  * of both, because the line says what the composer's message does.
  */
 export function BranchDraftPanel({
@@ -40,7 +40,11 @@ export function BranchDraftPanel({
       viewport={viewport}
       under={
         notice === undefined
-          ? { kind: "composer", startsFrom: branch }
+          ? {
+              kind: "composer",
+              startsFrom: branch,
+              composer: { sendFollowsText: true },
+            }
           : { kind: "notice", notice }
       }
     >

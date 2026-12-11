@@ -7,7 +7,7 @@ use diesel::connection::SimpleConnection;
 use diesel::prelude::*;
 use diesel::sql_types::{self, BigInt, Bytea, Text};
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
-use mkc_domain::ids::ProjectId;
+use mkc_domain::ids::{OrganizationId, ProjectId};
 use mkc_domain::values::{Plan, SessionAgent, Visibility};
 use mkc_store_interface::agent_runner_commands::{NewRunnerCommand, QueuedRunnerCommand};
 use mkc_store_interface::agent_sandboxes::NewBranchSandbox;
@@ -24,6 +24,8 @@ use runner_receiver::protocol::ids::{RunnerId, StreamId};
 use runner_receiver::{RunnerStore, StoredReceipt};
 use uuid::Uuid;
 
+/// The workspace of the fixture's project.
+pub(super) const WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(1));
 /// The sandbox record of the fixture's runner.
 pub(super) const SANDBOX: Uuid = Uuid::from_u128(40);
 /// The sandbox record of another branch of the project.
@@ -31,7 +33,8 @@ pub(super) const OTHER_SANDBOX: Uuid = Uuid::from_u128(41);
 
 pub(super) struct Fixture {
     pub(super) runner: RunnerId,
-    store: Arc<dyn Store>,
+    /// The platform store, which shares its pool with the runner stores.
+    pub(super) store: Arc<dyn Store>,
     runners: Arc<dyn RunnerStores>,
     schema: ScratchSchema,
 }
@@ -178,10 +181,9 @@ impl Fixture {
 
 /// The workspace, its project, and two agent branches, each with a session and a sandbox record.
 fn seed(queries: &mut dyn Queries) -> Result<()> {
-    let workspace = Uuid::from_u128(1).into();
     let project = ProjectId(Uuid::from_u128(2));
     queries.insert_organization(&Organization {
-        id: workspace,
+        id: WORKSPACE,
         name: "Workspace".into(),
         slug: "workspace-one".parse().unwrap(),
         version: 1,
@@ -190,7 +192,7 @@ fn seed(queries: &mut dyn Queries) -> Result<()> {
     })?;
     queries.insert_project(&Project {
         id: project,
-        organization_id: workspace,
+        organization_id: WORKSPACE,
         slug: "project-one".parse().unwrap(),
         repository: "mokly-ai/mokly".into(),
         config_path: "mokly.config.json".into(),

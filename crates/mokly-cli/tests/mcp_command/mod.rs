@@ -2,14 +2,15 @@
 //! that answer one fixed status or one body, and a fake browser that cannot
 //! start in the sandbox of Chromium.
 
+mod answers;
 mod process;
 
 use std::fs;
-use std::io::{BufRead, BufReader, Lines, Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
-use std::process::{Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio};
+use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
@@ -17,6 +18,7 @@ use std::time::Duration;
 use serde_json::Value;
 use tempfile::TempDir;
 
+pub use answers::Answers;
 pub use process::{INITIALIZE, command};
 
 /// A `ping` request with the ID 9.
@@ -33,9 +35,6 @@ pub const NO_SANDBOX: &str =
 /// The hang guard of one exit: at least three times the two seconds that the
 /// command gives a read of standard input that does not end.
 const EXIT_WAIT: Duration = Duration::from_secs(10);
-
-/// The answers that the command writes, one JSON-RPC message on each line.
-pub type Answers = Lines<BufReader<ChildStdout>>;
 
 /// Listen on a free port of 127.0.0.1, and answer each request with `status`
 /// and no body, on a thread that runs until the test process ends. Give the
@@ -93,14 +92,21 @@ pub fn start(environment: impl FnOnce(&mut Command)) -> (Child, ChildStdin, Answ
     environment(&mut command);
     let mut child = command.spawn().unwrap();
     let input = child.stdin.take().unwrap();
-    let answers = BufReader::new(child.stdout.take().unwrap()).lines();
+    let answers = Answers::of(&mut child);
     (child, input, answers)
 }
 
-/// Write one request, and read the answer that comes next.
+/// Write one request, and read the answer that comes next. A process that
+/// ends before it answers fails the test with its exit status and its error
+/// output.
 pub fn request(input: &mut ChildStdin, answers: &mut Answers, line: &str) -> Value {
-    writeln!(input, "{line}").unwrap();
-    let answer = answers.next().unwrap().unwrap();
+    let answer = match writeln!(input, "{line}") {
+        Ok(()) => answers.next(),
+        Err(_) => None,
+    };
+    let Some(answer) = answer else {
+        panic!("{}", answers.ended(line, EXIT_WAIT));
+    };
     serde_json::from_str(&answer).unwrap()
 }
 

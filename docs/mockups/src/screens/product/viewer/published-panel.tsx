@@ -46,7 +46,7 @@ const tabItems = {
   inspect: { id: "inspect", label: "Inspect" },
   changes: { id: "changes", label: "Changes" },
   agent: { id: "agent", label: agentCopy.tab },
-} as const satisfies Record<CloudPanelTab, PanelTabItem>;
+} as const satisfies Record<CloudPanelTab, PanelTabItem<CloudPanelTab>>;
 
 /**
  * The tabs that the strip lists: Browse and Inspect, which every published
@@ -54,7 +54,10 @@ const tabItems = {
  * panel's host tab, where the reader has it: a reader with member access and
  * a connected GitHub account, on a project that Mokly can push to.
  */
-function panelTabs(changes: boolean, agent: boolean): PanelTabItem[] {
+function panelTabs(
+  changes: boolean,
+  agent: boolean,
+): PanelTabItem<CloudPanelTab>[] {
   return [
     tabItems.browse,
     tabItems.inspect,

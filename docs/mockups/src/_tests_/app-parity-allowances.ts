@@ -118,11 +118,3 @@ interface SentenceAllowance {
  * sentence, and nothing may be added without an item that removes it.
  */
 export const allowedSentences: readonly SentenceAllowance[] = [];
-
-/**
- * Labels that the drawings draw ahead of the application, while the
- * application work that draws them is still open, with the item that removes
- * each once the application writes it. The rule of `allowed` holds here too:
- * a line leaves when the application writes its label.
- */
-export const allowedAhead: readonly Allowance[] = [];

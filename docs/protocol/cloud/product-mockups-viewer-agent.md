@@ -6,9 +6,8 @@ Its paths match the current source and generated catalogue.
 
 ## Agents Panel
 
-The panel is drawn ahead of the application. Each drawing is the ready viewer
-of `product/viewer/standalone` with the right panel open on the Agent tab,
-after Browse, Inspect and Changes. On desktop the tab is 440px wide, and 412px below
+Each drawing is the ready viewer of `product/viewer/standalone` with the
+right panel open on the Agent tab, after Browse, Inspect and Changes. On desktop the tab is 440px wide, and 412px below
 the package's 73.75rem panel step, so it stays 128px wider than Inspect. The
 right panel floats over the canvas's edge, as it does for Inspect, so the
 canvas keeps its room. On a phone the tab opens in the panel's bottom sheet,

@@ -17,8 +17,6 @@ use crate::error::Result;
 pub struct RunningTurn {
     /// The turn.
     pub id: Uuid,
-    /// The login ID that the turn's token names.
-    pub login_id: String,
     /// The project of the turn's session and agent branch.
     pub project_id: ProjectId,
     /// The starter's GitHub grant that the turn's row names, if any.

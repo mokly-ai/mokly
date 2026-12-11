@@ -97,6 +97,12 @@ export const usage = {
     limit: money(overageLimitCents),
     /** The limit as its field holds it, in whole US dollars. */
     limitField: String(overageLimitCents / 100),
+    /**
+     * The new limit that the owner typed and sent with Save limit, which the
+     * field keeps while the write runs and after a refusal. Save limit sends
+     * only an amount that differs from the stored limit.
+     */
+    limitTyped: "75",
     noOverage: money(0),
   },
   overage: {

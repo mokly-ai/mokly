@@ -129,6 +129,15 @@ pub enum CaptureError {
         /// The error text of the browser, such as `net::ERR_CONNECTION_REFUSED`.
         error_text: String,
     },
+    /// Serve answered the load of the browser with an HTTP status other than
+    /// 200, so the page showed the error body of serve, not the document.
+    #[error("[mokly-mcp/browser] serve answered {status} for {url}")]
+    Status {
+        /// The address of the document.
+        url: Url,
+        /// The HTTP status of the response.
+        status: u16,
+    },
     /// The browser refused a step of the picture or gave a wrong answer.
     #[error("[mokly-mcp/browser] the browser could not make the picture")]
     Picture {
@@ -158,6 +167,7 @@ impl CaptureError {
             Self::Load { url, error_text } => {
                 format!("The browser could not load {url}: {error_text}.")
             }
+            Self::Status { url, status } => format!("Serve answered {status} for {url}."),
             Self::Picture { source } => {
                 format!("The browser could not make the picture: {}.", source.detail())
             }
@@ -225,6 +235,10 @@ impl BrowserCapture for ChromiumCapture {
                 Err(CdpError::Load { error_text }) => Err(CaptureError::Load {
                     url: request.url,
                     error_text,
+                }),
+                Err(CdpError::Status { status }) => Err(CaptureError::Status {
+                    url: request.url,
+                    status,
                 }),
                 Err(source) => Err(CaptureError::Picture { source }),
             }

@@ -41,16 +41,33 @@ function toolContent(value: unknown): ToolContent {
   throw new Error(`Not a tool content: ${JSON.stringify(value)}`);
 }
 
+/** A request that waits for its answer. */
+interface Waiting {
+  readonly method: string;
+  readonly answer: (answer: Json) => void;
+  readonly fail: (error: Error) => void;
+}
+
+/** How the process ended: its exit status, or the signal that ended it. */
+interface Ended {
+  readonly code: number | null;
+  readonly signal: NodeJS.Signals | null;
+}
+
 /**
  * One `mokly mcp` process that a test owns, started through the npm shim
- * against a serve origin, with the browser of the picture tool.
+ * against a serve origin, with the browser of the picture tool. When the
+ * process closes, each request that waits fails with the exit and the error
+ * output, and each later request fails at once.
  */
 export class McpProcess {
   readonly #child: ChildProcessWithoutNullStreams;
   /** The exit status, once the process exited and its output streams ended. */
   readonly #closed: Promise<number | null>;
-  readonly #waiting = new Map<number, (answer: Json) => void>();
+  readonly #waiting = new Map<number, Waiting>();
   readonly #stderr: string[] = [];
+  /** How the process ended, once it closed. */
+  #ended: Ended | undefined;
   /** Each standard output line that is not a JSON-RPC answer. */
   readonly noise: string[] = [];
   #next = 1;
@@ -70,14 +87,48 @@ export class McpProcess {
       },
     );
     this.#closed = new Promise((resolve) =>
-      this.#child.once("close", (code: number | null) => resolve(code)),
+      this.#child.once(
+        "close",
+        (code: number | null, signal: NodeJS.Signals | null) => {
+          this.#end({ code, signal });
+          resolve(code);
+        },
+      ),
     );
+    // A write after the exit fails, such as with EPIPE. The process then
+    // ends, if it still runs, and its close fails each waiting request.
+    this.#child.stdin.on("error", () => {
+      this.kill();
+    });
     this.#child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
       this.#stderr.push(chunk);
     });
     createInterface({ input: this.#child.stdout }).on("line", (line) => {
       this.#read(line);
     });
+  }
+
+  /** Fail each waiting request with the exit and the error output. */
+  #end(ended: Ended): void {
+    this.#ended = ended;
+    for (const { method, fail } of this.#waiting.values())
+      fail(this.#unanswered(method, ended));
+    this.#waiting.clear();
+  }
+
+  /** The failure of a request that the ended process did not answer. */
+  #unanswered(method: string, { code, signal }: Ended): Error {
+    const cause =
+      signal === null
+        ? `exited with status ${String(code)}`
+        : `ended at signal ${signal}`;
+    const output =
+      this.stderr === ""
+        ? "no error output"
+        : `this error output:\n${this.stderr}`;
+    return new Error(
+      `mokly mcp ${cause} before it answered ${method}, with ${output}`,
+    );
   }
 
   #read(line: string): void {
@@ -94,7 +145,7 @@ export class McpProcess {
       return;
     }
     this.#waiting.delete(id);
-    waiting(answer);
+    waiting.answer(answer);
   }
 
   /** The error output of the process so far. */
@@ -102,11 +153,16 @@ export class McpProcess {
     return this.#stderr.join("");
   }
 
-  /** Send one request and wait for its answer. */
+  /**
+   * Send one request and wait for its answer. The request fails when the
+   * process closes before it answers, and at once after the close.
+   */
   request(method: string, params: Json): Promise<Json> {
+    if (this.#ended)
+      return Promise.reject(this.#unanswered(method, this.#ended));
     const id = this.#next++;
-    const answered = new Promise<Json>((resolve) =>
-      this.#waiting.set(id, resolve),
+    const answered = new Promise<Json>((answer, fail) =>
+      this.#waiting.set(id, { method, answer, fail }),
     );
     this.#child.stdin.write(
       `${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`,

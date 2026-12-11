@@ -434,20 +434,38 @@ environment's API service account access to its own ID.
 | `main-preview` | `mkc-main-preview-secret-keys` |
 | `production`   | `mkc-production-secret-keys`   |
 
-Set `secret` to one ID from the table. Run this command once for each ID to
-generate and upload its first version.
+The default and both stable overlays set `agentLogins.enabled` to `false`, so
+no stable API mounts the list. Turn agent logins on in one stable environment
+at a time: `main-preview` first, and production only after an agent session
+ran on `main-preview`. For the selected environment:
 
-```bash
-python3 -c 'import secrets, sys; sys.stdout.write(f"{secrets.token_hex(16)}:{secrets.token_urlsafe(32)}")' |
-  gcloud secrets versions add "$secret" --project=mokly-508518 --data-file=-
-```
+1. Set `secret` to its ID from the table. Run this command once to generate
+   and upload the first version.
 
-After both secrets have active versions, set `agentLogins.enabled` to `true`
-in both stable overlays under `infra/helm/mokly-cloud/environments/`.
-Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership) to
-start the API pods with the mounted key. Check that `GET /v1/configuration`
-returns `agentLogins: true`. The default and both stable overlays set the flag
-to `false` until provisioning.
+   ```bash
+   python3 -c 'import secrets, sys; sys.stdout.write(f"{secrets.token_hex(16)}:{secrets.token_urlsafe(32)}")' |
+     gcloud secrets versions add "$secret" --project=mokly-508518 --data-file=-
+   ```
+
+2. Update the legal pages before the key is mounted where GitHub sign-in
+   runs. Both stable environments run GitHub sign-in. With the list, each
+   GitHub sign-in and connection keeps the member's GitHub user token, sealed.
+   So the change of step 3 also changes the
+   [Privacy Policy](../../apps/site/src/content/legal/privacy.md) and the
+   [Security page](../../apps/site/src/content/legal/security.md): they say
+   that Mokly keeps an encrypted GitHub user token, and when Mokly deletes
+   it. Cal approves the text and its effective date. The site publishes only
+   from `main`, so the text also covers `main-preview`.
+   [Site legal documents](../protocol/cloud/site-legal.md#claim-boundary)
+   gives the rule.
+3. Set `agentLogins.enabled` to `true` in the overlay of the selected
+   environment only, under `infra/helm/mokly-cloud/environments/`. Add the
+   version of step 1 first, because the API's secret mount fails while the
+   secret has no version.
+4. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership)
+   to start the API pods with the mounted key. Check that
+   `GET /v1/configuration` on the API origin of that environment returns
+   `agentLogins: true`.
 
 Rotate in two restarts, because the API pods restart one at a time and the
 old pods must know the new key before a new pod uses it:
@@ -523,10 +541,18 @@ To turn titles on in one stable environment:
      gcloud secrets versions add "$secret" --project=mokly-508518 --data-file=-
    ```
 
-2. Set `sessionTitles.enabled` to `true` in that environment's overlay under
+2. Update the [Privacy Policy](../../apps/site/src/content/legal/privacy.md)
+   in the change of step 3, unless it already names title calls. It says that
+   Anthropic receives at most the first 4,000 characters of the first message
+   of a session, to name the session. Cal approves the text and its effective
+   date. The site publishes only from `main`, so the text also covers
+   `main-preview`. When the same change turns agent logins on, one legal
+   update carries this text and the text of
+   [Agent Login Encryption Keys](#agent-login-encryption-keys).
+3. Set `sessionTitles.enabled` to `true` in that environment's overlay under
    `infra/helm/mokly-cloud/environments/`. Add the version first, because the
    API's secret mount fails while the secret has no version.
-3. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership).
+4. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership).
    Check that the API's start logs no longer say that titles use the first
    line, and that a new session gets a short title.
 

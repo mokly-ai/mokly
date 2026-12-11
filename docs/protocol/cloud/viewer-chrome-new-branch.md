@@ -21,6 +21,16 @@ beside the branch selector and the New branch dialog that it opens.
   A private project of a Free workspace shows no +, as
   [Limits](./agent-sessions.md#limits) says. For every other reader, the
   branch selector stands alone.
+- The + and its waiting form show only where the
+  [configuration answer](./rest-api-surface.md#configuration-answer) says
+  `agentLogins: true` and `branchSandboxes: true`. The app reads that answer
+  once per page load, beside the session read. While the answer is pending,
+  the + waits by the [Wait](./folio-chrome.md#compositions) rule, also in the
+  route's wait, for a reader who can still turn out to start a branch. Where
+  the answer runs agents, the + waits by the same rule while a read that
+  decides it runs: the session read, the project read or the workspace read.
+  A deployment whose answer is off, or whose read of the answer failed, shows
+  no + and no placeholder.
 - Decision: a + beside the branch selector, rather than an Agent control in
   the bar, because each agent branch starts from a branch. The Agent tab
   holds the sessions of the shown branch.

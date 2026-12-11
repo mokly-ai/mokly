@@ -166,7 +166,7 @@ export const writes = [
     control: "Save limit",
     working: "Saving…",
     heard: "Saving the overage limit…",
-    fields: [["overage-limit", usage.team.limitField]],
+    fields: [["overage-limit", usage.team.limitTyped]],
   },
   {
     resting: "agents/connect",

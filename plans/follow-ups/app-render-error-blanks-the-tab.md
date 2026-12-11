@@ -1,0 +1,39 @@
+# A render error blanks the whole app tab
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, a problem outside the scope that the check of review finding 3751 found.
+- **Location:** `packages/app/app/_layout.tsx` (`RootLayout`, the root of every route), the route modules under `packages/app/app/`, `packages/app/src/settings/dialog-host.tsx` (`SettingsDialogHost`), `packages/viewer/src/shell/catalogue_boundary.tsx:1-6`, `docs/protocol/cloud/web-app.md`, section "Accessibility" (the state rule), `docs/protocol/cloud/product-copy.md:55-57` (the error copy rule) and the product mockups under `docs/mockups/src/screens/product/`.
+- **Reason:** The app has had no error boundary since before the branch that found the problem, and a fix adds a new error state with its drawing and its copy, outside the purpose of that branch.
+
+- **Terms:**
+  - **Error boundary:** a React component that catches an error that its children throw while they render, and draws a fallback in their place. Without one, React 19 removes the whole tree of the root from the page.
+  - **Settings dialog:** the settings panes (Account, Workspace, Project, Billing, Agents and others), which stay mounted beside the active route so that their desktop dialog can cover any screen and keep unsaved edits.
+- **Background:**
+  - The cloud app is the Expo app under `packages/app`. `RootLayout` in `packages/app/app/_layout.tsx` wraps every route in the theme, the toast stack, the configuration read (`ConfigurationProvider`), the session, the resource invalidation, the unsaved-edit state and the catalogue source, and mounts `SettingsDialogHost` beside the active route.
+  - Expo Router 56.2.20 wraps a route in an error boundary only when the route module exports `ErrorBoundary` (`node_modules/expo-router/build/useScreens.js:146`, `fromImport`). No module under `packages/app/app/` exports one, and no file under `packages/app/src/` defines a boundary.
+  - The app runs React 19.2.3. An error that a component throws while it renders, with no boundary above it, unmounts the whole root.
+  - `@mokly/viewer` catches only its own catalogue failures. Its catcher passes each value that host code throws inside the shell unchanged, "so a host keeps its own error handling for its callbacks and its content" (`packages/viewer/src/shell/catalogue_boundary.tsx:1-6`). The app is that host, and it has no such handling.
+  - A real case: review finding 3751 of 2026-12-11 found that the Billing pane threw while it rendered a reply of an older API revision without the agent pool (`resetDay` in `packages/app/src/settings/panes/billing-pool-facts.ts`). The branch that found it fixed that one read with a presence check. Without that fix, the throw blanked the whole tab, the open screen behind the dialog included.
+  - Expo Router passes an exported `ErrorBoundary` the props `error` and `retry`, and `retry` renders the route again (`node_modules/expo-router/build/views/Try.d.ts:3-8`). A boundary that `_layout.tsx` exports wraps the root route, so it draws outside `RootLayout` itself, with no theme, toast, configuration or session context.
+  - `PaneError` in `packages/app/src/components/resource-state.tsx:15` already draws a failed read inside a pane or panel with one retry. `StateMessage` in `packages/app/src/components/page-parts.tsx:215` draws each state section. Settings panes mount in `packages/app/src/settings/pane-view.tsx`, viewer panels in `packages/app/src/viewer/panel.tsx`, and the route body at `<Slot />` of `_layout.tsx`.
+  - The mockup checks are `npm run mockups:check`, `npm run mockups:test` and `npm run mockups:typecheck`, after `npm run mockups:build` (`docs/mockups/README.md:110-117`).
+  - `docs/protocol/cloud/product-copy.md:55-57` says that an error states what failed, then one useful recovery action when one is available.
+- **Problem:** No error boundary exists in the cloud app, so one render error in any pane, panel or screen replaces the whole tab with a blank page.
+- **Impact if no action:** The reader loses the screen, the settings dialog and its unsaved edits, and learns nothing about what failed. Only a reload helps, and the same data throws again until the cause goes away.
+- **Root question:** How does a render error in one part of the cloud app leave the rest of the tab usable and tell the reader what failed?
+- **Options:**
+  - **A.** Export `ErrorBoundary` from `packages/app/app/_layout.tsx`, the Expo Router form, so that a render error anywhere draws one error state for the whole tab with a Try again action that calls `retry`. Draw the state in the product mockups first, and give it copy that follows `product-copy.md`. Cost: the reader still loses the screen and the dialog together, and the unsaved edits with them. The state draws outside `RootLayout`, so it must set up its own theme. Effort: Small.
+  - **B.** Add one boundary component and use it around each region that fails apart: each settings pane, each viewer panel and the route body. A failed region draws an error state in its place, as `PaneError` does for a failed read, with Try again, and the rest of the tab stays. Draw the state of a failed pane and of a failed panel in the mockups first. Cost: each region needs a fallback that fits its frame, and a test that throws inside it. Effort: Medium.
+  - **C.** B, and A as the last fallback for an error outside every region, such as in a provider of `RootLayout`. Cost: the cost of B, and one more state to draw. Effort: Medium.
+- **Left out:**
+  - A `window` error listener alone: it sees the error but does not stop React from unmounting the tree, so it fails the goal.
+  - Change nothing: it fails the goal.
+- **Wider fix:** C. Every later render error then stays inside its region, whatever its cause.
+- **Previous examples:** The Billing pane crash on an older API reply, review finding 3751 of 2026-12-11, described above.
+- **Related:**
+  - `plans/follow-ups/switcher-no-match-silent-to-screen-readers.md`: a weak link. Its option A changes the state rule of `StateMessage` in `web-app.md`, which the error states here follow. Neither item waits for the other.
+  - `plans/follow-ups/desktop-release-skips-the-production-api-check.md`: the same kind of crash from another route. A desktop app that is newer than the production API can meet an older reply. That item keeps the two revisions in step, and a boundary here limits the harm when they are not.
+  - `plans/follow-ups/new-reply-fields-break-the-previous-app.md`: the same crash. That item stops the throw on an older reply, and a boundary here limits the harm of any throw.
+- **Recommendation:** C. A pane or panel that fails keeps the rest of the tab, and the root state still catches an error outside every region.
+- **Action:** fix after merge, apply C, because the app has had no boundary since before the branch that found the problem, and the new error states need their mockups first.

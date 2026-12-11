@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { PRICING_GROUPS } from "../src/components/pricing/compare-rows.js";
+import {
+  PRICING_GROUPS,
+  publishedGroups,
+  type AheadMark,
+  type PricingValue,
+} from "../src/components/pricing/compare-rows.js";
 import {
   AGENT_POOLS,
   CURRENCY,
@@ -101,5 +106,45 @@ test("the pricing page states the agent pools of the verified plan catalogue", a
         `$${amount("team_credits_per_editor_cents") / 100} a month per Editor`,
       ],
     ],
+  );
+});
+
+/** The Free and Team cells of a comparison row, found by its label. */
+function cloudCells(label: string): [PricingValue, PricingValue] {
+  const row = PRICING_GROUPS.flatMap(({ rows }) => rows).find(
+    (candidate) => candidate.label === label,
+  );
+  assert.ok(row, `the comparison has a ${label} row`);
+  return [row.values.free, row.values.team];
+}
+
+test("the comparison limits Free to public projects in each cell of the private-project gate", () => {
+  // Free refuses each write that a private project needs, so no Free cell
+  // may offer a private project, an agent session included.
+  assert.deepEqual(
+    [
+      "Private projects",
+      "Publish to a private project",
+      "Cloud builds",
+      "Agent sessions",
+    ].map((label) => [label, ...cloudCells(label)]),
+    [
+      ["Private projects", false, "Unlimited"],
+      ["Publish to a private project", false, true],
+      ["Cloud builds", "Public only", "Every project"],
+      ["Agent sessions", "Public projects", "Every project"],
+    ],
+  );
+});
+
+test("the page leaves out each comparison group with an ahead mark", () => {
+  const ahead: AheadMark = { features: ["agent sessions"], status: "ahead" };
+  assert.deepEqual(
+    publishedGroups([
+      { rows: [], title: "Shipped" },
+      { ahead, rows: [], title: "Ahead" },
+      { rows: [], title: "Also shipped" },
+    ]).map(({ title }) => title),
+    ["Shipped", "Also shipped"],
   );
 });

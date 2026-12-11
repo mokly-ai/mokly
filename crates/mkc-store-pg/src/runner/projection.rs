@@ -63,6 +63,13 @@ impl AgentReceiptProjection for PgQueries<'_> {
     }
 
     fn lock_sandbox_receipt_runners(&mut self, sandboxes: &[Uuid]) -> Result<Vec<ReceiptRunner>> {
+        diesel::sql_query(
+            "SELECT id FROM agent_branch_sandboxes
+             WHERE id = ANY($1) ORDER BY id FOR NO KEY UPDATE",
+        )
+        .bind::<Array<sql_types::Uuid>, _>(sandboxes)
+        .execute(self.connection)
+        .context("lock the sandbox records of the receipt runners")?;
         Ok(diesel::sql_query(
             "SELECT runner_id, sandbox_id FROM agent_runner_states
              WHERE sandbox_id = ANY($1) ORDER BY runner_id FOR NO KEY UPDATE",

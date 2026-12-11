@@ -205,7 +205,6 @@ pub(super) fn assemble(
         git_credentials: Arc::new(DatabaseGitCredentials {
             store,
             runtime,
-            entitlements,
             keys: route.keys,
             tokens: github_tokens,
             github: route.user_tokens,

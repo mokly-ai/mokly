@@ -80,6 +80,18 @@ The server first reads the document from serve, with a limit of 180 seconds.
 At most two pictures run at a time, and later calls wait. Decision: two
 pictures, to bound the memory of the browsers in a sandbox.
 
+The picture and its line show one state of serve. After each picture, the
+server reads the index again. When that read fails, or when its
+`deploymentId` or its `live.generation` differs from the read before the
+picture, the server takes the picture again from the newer index. An index
+without `live` compares its `revision` instead. The line names the revision
+of the read before the picture that the tool returns. When serve answers the
+load of the browser with a status other than 200, the picture does not count.
+If the index did not change, the tool gives the text of that status from
+[Picture Errors](#picture-errors). Decision: the server compares the render
+inputs, not the revision, because serve also raises the revision for a
+Changes state and for the usage of a first render, which keep each pixel.
+
 A picture shows the newest publication of serve. After an edit, serve
 publishes again only when its rebuild ends, so a picture right after an edit
 can show the catalogue before it. The rebuild line says so only while serve
@@ -164,7 +176,7 @@ The browser gets only the variables of the server's environment that it needs:
 variables. Decision: the other variables, such as a credential of the agent,
 stay out of the browser, so that content from other sites cannot read them.
 
-A picture has a limit of 120 seconds.
+A picture has a limit of 120 seconds, its retries included.
 
 | Case                                 | Text                                                                                                       |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |

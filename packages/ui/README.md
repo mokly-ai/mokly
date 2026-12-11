@@ -215,8 +215,11 @@ and the controls' wording, which the design catalogue shares.
 
 `PanelTabs` draws the strip of the right panel's tabs as a tab list: Browse,
 Inspect, Changes, and the tabs that a host of the panel adds, each by an id
-of the host's, in the order of `tabs`. The host holds the selected tab and
-receives each choice through `onSelect`. The arrow keys, Home, and End move
+of the host's, in the order of `tabs`. The ids are `PanelTab` by default. A
+host that adds tabs passes its own union, such as `PanelTab | "notes"`, to
+`PanelTabItem`, and `selected` and `tabs` give the strip that union, which
+`onSelect`, `tabId`, and `panelId` then receive. The host holds the selected
+tab and receives each choice through `onSelect`. The arrow keys, Home, and End move
 between the tabs and select them, and `tabId` and `panelId` give the ids that
 join each tab to its body. `selectedRef` receives the selected tab's button,
 so the host can move focus there. Tabs that pass the strip's width scroll
@@ -854,6 +857,7 @@ override the desktop layout rules.
   `PanelTabs`, `PanelTabBody`, and `PanelHostTabBody`: the right panel's tab
   list with its keys, or the pictures of its tabs in a static depiction, the
   body of one tab, and the body of a host's tab with its host slot;
+  `strip-tabs.tsx` draws the tab buttons with their keys, or the pictures;
   `strip-scroll.ts` scrolls the strip to the selected tab and marks the edges
   that fade
 - [`src/agent-tab/agent-tab.tsx`](./src/agent-tab/agent-tab.tsx) —

@@ -11,6 +11,7 @@ mod agent_overage_eligibility_tests;
 mod agent_pool_period_tests;
 mod agent_usage_support;
 mod agent_usage_tests;
+mod checkout_replay_tests;
 mod durable_billing_tests;
 mod events;
 mod harness;

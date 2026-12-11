@@ -58,7 +58,7 @@ export const sentences: Partial<
   "product/settings/agents/unavailable": ["Logins open soon."],
   "product/settings/workspace-agents/unavailable": ["Logins open soon."],
   "product/settings/workspace-agents/member": [
-    "Members without a login of their own use these, then Mokly credits.",
+    "Members without a login of their own use these.",
   ],
   "product/settings/workspace-agents/member/refused": ["Stopped working"],
   "product/viewer/standalone/agent/reviewer": ["Session history"],

@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ApiError } from "../../api/errors";
-import type { AgentBranch } from "../../api/types";
 import { resolveEntry } from "../../viewer/entry";
 import type { RoutePullRequests, ViewerAddress } from "../../viewer/entry";
+import { discoveryLeave } from "../data/agent-fixtures";
 
-import { agentBranch, agentSession } from "./agent-fixtures";
 import { attempt, branchRow, pullRow, summary } from "./build-fixtures";
 import {
   noRouteList,
@@ -46,10 +44,13 @@ for (const kind of ["branch", "pull-request"] as const) {
           : { kind, number: pullRow().number },
       publishingAllowed: true,
     };
-    assert.deepEqual(await resolveEntry(address, double, route), {
-      kind: "redirect",
-      publicationId: "ready",
-    });
+    assert.deepEqual(
+      await resolveEntry(address, double, route, discoveryLeave()),
+      {
+        kind: "redirect",
+        publicationId: "ready",
+      },
+    );
     assert.deepEqual(
       calls,
       kind === "branch" ? ["listAgentSessions", "listBranches"] : [],
@@ -66,6 +67,7 @@ test("a pull request alias takes its row from the route's list and lists none ag
       pullAddress(),
       double,
       routeList([pullRow({ newestBuild: running })]),
+      undefined,
     ),
     { kind: "build", buildId: running.id, route: false },
   );
@@ -76,7 +78,7 @@ test("the route's completed list stands even when it holds no row for the alias"
   for (const pulls of [[], [pullRow({ number: 15 })]]) {
     const { double, calls } = reads({ pulls: [pullRow({ fork: true })] });
     assert.deepEqual(
-      await resolveEntry(pullAddress(), double, routeList(pulls)),
+      await resolveEntry(pullAddress(), double, routeList(pulls), undefined),
       {
         kind: "unpublished",
         reference: pullAddress().ref,
@@ -90,7 +92,12 @@ test("the route's completed list stands even when it holds no row for the alias"
 
 test("the entry lists pull requests only when the route has not read them", async () => {
   const { double, calls } = reads({ pulls: [pullRow({ fork: true })] });
-  const entry = await resolveEntry(pullAddress(), double, noRouteList);
+  const entry = await resolveEntry(
+    pullAddress(),
+    double,
+    noRouteList,
+    undefined,
+  );
   assert.equal(entry.kind === "unpublished" && entry.fork, true);
   assert.deepEqual(calls, ["listPullRequests"]);
 });
@@ -104,6 +111,7 @@ test("a closed pull request whose build still runs shows that build, for every p
         pullAddress(publishingAllowed),
         double,
         routeList([pullRow({ state: "closed", newestBuild: running })]),
+        undefined,
       ),
       { kind: "build", buildId: running.id, route: false },
     );
@@ -123,6 +131,7 @@ test("a closed pull request or a fork is named while the plan refuses", async ()
       pullAddress(false),
       double,
       routeList([row]),
+      undefined,
     );
     assert.deepEqual(entry, {
       kind: "unpublished",
@@ -153,6 +162,7 @@ test("a branch alias reads its row for every plan from its own branch list", asy
         },
         double,
         route,
+        discoveryLeave(),
       ),
       { kind: "build", buildId: running.id, route: false },
     );
@@ -173,127 +183,8 @@ test("standalone entry reads the branch list once and offers its default branch"
     { projectId: "project", publishingAllowed: true },
     double,
     noRouteList,
+    undefined,
   );
   assert.equal(entry.kind, "publication");
   assert.deepEqual(calls, ["everyBranch", "getPublication"]);
-});
-
-function agentAddress(branch: AgentBranch): ViewerAddress {
-  return {
-    projectId: branch.projectId,
-    ref: { kind: "branch", name: branch.name },
-    publishingAllowed: true,
-  };
-}
-
-test("an agent branch keeps its branch entry and reads the first session's branch ID", async () => {
-  const branch = agentBranch({
-    sandbox: {
-      state: "running",
-      step: null,
-      link: { id: "link", online: true, serve: "ready" },
-    },
-  });
-  const other = agentBranch({ id: "other" });
-  const { double, calls } = reads({
-    branches: [branchRow(branch.name, { latestPublicationId: "ready" })],
-  });
-  double.listAgentSessions = async (projectId, name) => {
-    calls.push(`listAgentSessions:${projectId}:${name}`);
-    return {
-      items: [agentSession(branch, "first"), agentSession(other, "second")],
-      nextCursor: "another-page",
-    };
-  };
-  double.getAgentBranch = async (projectId, id) => {
-    calls.push(`getAgentBranch:${projectId}:${id}`);
-    return branch;
-  };
-  assert.deepEqual(
-    await resolveEntry(agentAddress(branch), double, noRouteList),
-    {
-      kind: "agent-branch",
-      branch,
-      stage: { kind: "live" },
-    },
-  );
-  assert.deepEqual(calls, [
-    "listAgentSessions:project:agent/topic",
-    "listBranches",
-    "getAgentBranch:project:agent-branch",
-  ]);
-});
-
-test("a not-found session list keeps the branch publication redirect", async () => {
-  const branch = agentBranch();
-  const { double, calls } = reads({
-    branches: [branchRow(branch.name, { latestPublicationId: "ready" })],
-  });
-  double.listAgentSessions = async () => {
-    calls.push("listAgentSessions");
-    throw new ApiError({
-      code: "not-found",
-      reason: "not-found",
-      message: "Not found.",
-      requestId: "request",
-      status: 404,
-    });
-  };
-  assert.deepEqual(
-    await resolveEntry(agentAddress(branch), double, noRouteList),
-    {
-      kind: "redirect",
-      publicationId: "ready",
-    },
-  );
-  assert.deepEqual(calls, ["listAgentSessions", "listBranches"]);
-});
-
-const unavailable = new ApiError({
-  code: "unavailable",
-  reason: "unavailable",
-  message: "Try again shortly.",
-  requestId: "agent-discovery",
-  status: 503,
-});
-
-test("a failed session list uses the ordinary branch read that started alongside it", async () => {
-  const { double, calls } = reads({
-    branches: [branchRow("main", { latestPublicationId: "ready" })],
-  });
-  const held = Promise.withResolvers<void>();
-  double.listAgentSessions = async () => {
-    calls.push("listAgentSessions");
-    await held.promise;
-    throw unavailable;
-  };
-  const pending = resolveEntry(
-    agentAddress(agentBranch({ name: "main" })),
-    double,
-    noRouteList,
-  );
-  const started = [...calls];
-  held.resolve();
-  assert.deepEqual(await pending, { kind: "redirect", publicationId: "ready" });
-  assert.deepEqual(started, ["listAgentSessions", "listBranches"]);
-});
-
-test("a failed read of the agent branch named by the session list keeps that error", async () => {
-  const branch = agentBranch();
-  const { double, calls } = reads({
-    branches: [branchRow(branch.name, { latestPublicationId: "ready" })],
-  });
-  double.listAgentSessions = async () => ({
-    items: [agentSession(branch, "session")],
-    nextCursor: null,
-  });
-  double.getAgentBranch = async () => {
-    calls.push("getAgentBranch");
-    throw unavailable;
-  };
-  await assert.rejects(
-    resolveEntry(agentAddress(branch), double, noRouteList),
-    (error) => error === unavailable,
-  );
-  assert.deepEqual(calls, ["listBranches", "getAgentBranch"]);
 });

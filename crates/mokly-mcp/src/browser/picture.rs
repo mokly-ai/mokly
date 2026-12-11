@@ -18,8 +18,12 @@ const MOBILE: (u32, u32) = (390, 844);
 /// The widest reading frame of the viewer.
 const READING: (u32, u32) = (760, 800);
 
-/// Wait for the fonts of the document.
-const FONTS_READY: &str = "document.fonts.ready.then(() => true)";
+/// Wait for the fonts of the document, and give the HTTP status of its
+/// response. A browser that does not give the status, such as a Chromium
+/// before version 109, gives 0.
+const FONTS_AND_STATUS: &str = r#"document.fonts.ready.then(
+  () => performance.getEntriesByType("navigation")[0]?.responseStatus ?? 0
+)"#;
 
 /// Lay the document out at its new size, then wait for its fonts and for each
 /// of its images. An image that fails to load or decode ends its wait too.
@@ -109,7 +113,9 @@ pub(super) async fn take(cdp: &mut Cdp, request: &PictureRequest) -> Result<Pict
 
 /// Open a page with scripts off at the size `page`, load the document of
 /// `request` with its colour scheme, and wait for its load and its fonts.
-/// Give the session of the page.
+/// Give the session of the page. A response with an HTTP status other than
+/// 200 fails, because Chromium loads the error body of serve as a page. An
+/// unknown status passes.
 async fn load(
     cdp: &mut Cdp,
     request: &PictureRequest,
@@ -148,7 +154,10 @@ async fn load(
     }
     cdp.event(&attached.session_id, "Page.loadEventFired")
         .await?;
-    evaluate::<bool>(cdp, session, FONTS_READY, true).await?;
+    let status = evaluate::<u16>(cdp, session, FONTS_AND_STATUS, true).await?;
+    if let Some(status) = status.filter(|status| !matches!(status, 0 | 200)) {
+        return Err(CdpError::Status { status });
+    }
     Ok(attached.session_id)
 }
 

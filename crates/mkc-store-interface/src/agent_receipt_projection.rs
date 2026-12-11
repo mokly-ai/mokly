@@ -80,7 +80,9 @@ pub struct ProjectionTurn {
 pub trait AgentReceiptProjection {
     /// List the runner IDs that have receipts beyond their cursor.
     fn runners_with_pending_receipts(&mut self) -> Result<Vec<ReceiptRunner>>;
-    /// Lock the state rows of the given sandbox records in runner ID order.
+    /// Lock the given sandbox records in ID order, then their runner state
+    /// rows in runner ID order. A serializable snapshot that is older than a
+    /// runner's first checkpoint fails here with a serialization error.
     fn lock_sandbox_receipt_runners(&mut self, sandboxes: &[Uuid]) -> Result<Vec<ReceiptRunner>>;
     /// Lock the runner's sandbox and cursor with the indicated wait policy.
     fn claim_runner_receipt_cursor(

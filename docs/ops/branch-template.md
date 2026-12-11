@@ -2,8 +2,9 @@
 
 Provision the branch sandboxes of agent branches for `main-preview` or
 `production`. Each environment needs the E2B team key of builds, a checked
-released template and an exclusive deployment ID. PR previews never enable
-branch sandboxes. The contract is
+released template, an exclusive deployment ID and
+[agent logins](./secrets.md#agent-login-encryption-keys) turned on. PR
+previews never enable branch sandboxes. The contract is
 [Agent sessions: branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md).
 
 ## What The Template Holds
@@ -200,7 +201,11 @@ tools. They do not prove that a candidate starts in E2B.
 Branch sandboxes use `mkc-<environment>-e2b-api-key`, the key that builds use.
 Provision it and its version as the build template's
 [environment steps](./build-template.md#provision-and-enable-one-environment)
-say. The environment also needs its complete `github` member.
+say. The environment also needs its complete `github` member. The API offers
+branch sandboxes only with the key list that seals agent logins, and the
+overlay switch `agentLogins` mounts that list. Turn agent logins on in the same
+environment as
+[Agent Login Encryption Keys](./secrets.md#agent-login-encryption-keys) says.
 
 Update `MKC_MAIN_PREVIEW_APP_CONFIG` or `MKC_PRODUCTION_APP_CONFIG` beside its
 other members. Use the checked build reference:
@@ -222,8 +227,10 @@ give the rules. A Deploy run reads the variables when GitHub creates it, so
 start a new Deploy run after the change. Check that its plan job renders the
 new reference.
 
-After the rollout, check that `GET /v1/configuration` on the API origin
-reports `branchSandboxes: true`. Start an agent session on a branch of the
+After the rollout of the variable and of `agentLogins`, check that
+`GET /v1/configuration` on the API origin reports `branchSandboxes: true`.
+While `agentLogins` is off in that environment, it reports `false`. Start an
+agent session on a branch of the
 build smoke repository `mokly-ai/mokly-build-smoke`, and require that the branch read reports the sandbox
 `running`. Record the revision, the reference, the times and the result.
 

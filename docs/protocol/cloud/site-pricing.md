@@ -1,5 +1,9 @@
 # Site Pricing
 
+Status: The comparison leaves out its Agents group. The group publishes with
+the production switch-on of agent sessions, in
+[the last milestone of the agents panel plan](../../../plans/agents-panel.md#milestone-67-last-pull-request).
+
 This is the pricing-page sub-contract of [Site](./site.md).
 [Billing](./billing.md) owns every plan fact: the plans, the seat kinds and the
 roles that hold them, the prices, the currency, tax, the trial and the agent
@@ -55,7 +59,10 @@ The Agents group states, for Free and Team, which projects run agent
 sessions, the session minutes, the Mokly credits with Free's trial credit,
 Team's overage at list price up to a limit that an owner sets, and the use of
 the reader's own model logins. The plans above the comparison state no agent
-fact.
+fact. A group whose features the product does not offer yet carries an ahead
+mark in the page source, and the page leaves the group out until the mark
+goes. The search of the [alignment pass](./site.md#ahead-of-release-pages)
+finds the mark with the marked drawings.
 
 **Questions**: the heading `Questions, resolved.`, then **Read Plans and
 billing →**, which opens the Plans and billing docs page at

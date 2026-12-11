@@ -1,5 +1,6 @@
 import { everyAgentBranch } from "../../data/agent-branches";
 import type { AgentBranch } from "../../data/agent-branches";
+import type { AgentDiscovery } from "../../data/agent-discovery";
 import { everyBranch, everyPullRequest } from "../../data/publications";
 import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { ReferenceRowState } from "../build-state";
@@ -36,15 +37,23 @@ const noAgentBranches: PagedItems<AgentBranch> = {
  * `referencePageLimit`. Each list is followed to its last page, because a
  * switcher that showed only the first fifty branches would leave a reader
  * unable to reach the rest and say nothing about it, and a list that stopped
- * at the cap makes the whole read capped. A read of the agent branches that
- * fails, such as for a reader without member access, lists none, so the other
- * rows show as they do on a project without them.
+ * at the cap makes the whole read capped. The agent branches are read only
+ * with `discovery`, the leave of a deployment that runs branch sandboxes, so
+ * elsewhere the switcher makes only the reads of a project without them. A
+ * read of the agent branches that fails, such as for a reader without member
+ * access, lists none, so the other rows show as they do on a project without
+ * them.
  */
-export async function readRefs(projectId: string): Promise<Refs> {
+export async function readRefs(
+  projectId: string,
+  discovery: AgentDiscovery | undefined,
+): Promise<Refs> {
   const lists = await Promise.all([
     everyBranch(projectId),
     everyPullRequest(projectId),
-    everyAgentBranch(projectId).catch(() => noAgentBranches),
+    discovery
+      ? everyAgentBranch(discovery, projectId).catch(() => noAgentBranches)
+      : noAgentBranches,
   ]);
   const [branches, pullRequests, agentBranches] = lists;
   const branchRows = branches.items.map((branch): RefRow => ({

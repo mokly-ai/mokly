@@ -12,8 +12,8 @@ import {
   newHead,
   pushedHead,
 } from "./agent-branch-panel";
-import type { ComposerState } from "./agent-composer";
 import { SessionLog } from "./agent-panel";
+import type { ComposerState } from "./agent-session-composer";
 import type { StopNotice } from "./agent-stop-notices";
 import { readerTabs, reviewerReader, starterReader } from "./agent-tabs";
 import type { PullRequestOffer, TabReader } from "./agent-tabs";
@@ -26,6 +26,7 @@ import {
   StoppedTurn,
 } from "./agent-turns";
 import type { TurnStop } from "./agent-turns";
+import { blankComposerAtRest } from "./agent-under";
 import type { UnderLog } from "./agent-under";
 
 /**
@@ -57,7 +58,8 @@ export function WorkingPanel({
 
 /**
  * The first message of the new branch while its sandbox starts. The
- * composer is ready, and a message sent now joins the first turn.
+ * composer is ready, with Send disabled while its field is blank, and a
+ * message sent now joins the first turn.
  */
 export function StartingPanel({
   viewport,
@@ -67,7 +69,11 @@ export function StartingPanel({
   screen: string;
 }) {
   return (
-    <BranchPanel viewport={viewport} head={newHead(screen, true)}>
+    <BranchPanel
+      viewport={viewport}
+      head={newHead(screen, true)}
+      under={blankComposerAtRest}
+    >
       <SessionLog>
         <StartingTurn />
       </SessionLog>

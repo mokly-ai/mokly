@@ -1,0 +1,64 @@
+# Agent workers run with partial configuration
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1, findings 3603 and 3605 and their checks, in one item because one session runtime fixes both.
+- **Location:**
+  - `crates/mkc-api/src/application_composition.rs:181` (the title job), `:224` (the agent session workers) and `:244` (the start value `branch_sandboxes`). The file has 297 lines under the 300-line cap of `cargo xtask rust-file-length-lint`.
+  - `crates/mkc-api/src/sandbox_runtime.rs:44` (`compose` of the sandbox worker) and `crates/mkc-api/src/agent_sessions/composition.rs:34` (the turn workers).
+  - `crates/mkc-agent-sandboxes/src/worker.rs:92` (`WorkerParts.turns: Option<Arc<dyn SandboxTurns>>`), `jobs/service.rs:43` and `passes/service.rs:35` (the same field of `JobParts` and `MinutePasses`), `records.rs:60` (`end_locked`) and `:79` (`end`), `passes/meter.rs:79` (`charge`, a fourth `Option<&dyn SandboxTurns>` parameter), and the `turns.as_deref()` callers in `jobs/run.rs:155`, `jobs/clone.rs:105`, `passes/renewal.rs:77`, `passes/lost.rs:105` and `passes/meter.rs:42`, all under `crates/mkc-agent-sandboxes/src/`. The Quick Start of `crates/mkc-agent-sandboxes/README.md:101`.
+  - The title job: `crates/mkc-api/src/session_titles/composition.rs:47`, `runtime.rs:28` and `worker.rs:52`, and its start at `crates/mkc-api/src/application_server.rs:181`.
+  - `crates/mkc-api/src/polling_loop.rs:39`, the absent-worker state of the shared loop.
+  - Tests: `crates/mkc-api/src/agent_sessions/_tests_/sandbox_worker_tests.rs:164-170`, a served test that resumes a sandbox with an empty key list, and the `Some(...)` wrapper at `crates/mkc-api/src/agent_sessions/_tests_/turn_stop_support.rs:101`.
+  - Docs: the session title paragraph of `crates/mkc-api/README.md`, `docs/ops/environment.md:268-273` (the title key), and in `docs/ops/secrets.md` the sentence "Every replica runs the session title loop" and the title check, which says that PR previews never mount the key.
+- **Reason:** No environment of the dark release has the partial setup that causes harm, sandbox settings with no key list, and the first merge keeps every agent switch off.
+
+- **Terms:**
+  - **Branch sandbox worker:** the service that claims sandbox jobs and reconciles the sandbox provider's (E2B) inventory.
+  - **Turn workers:** the services that start waiting messages and process runner events and turn deadlines.
+  - **Turn hooks:** the `SandboxTurns` value through which the sandbox worker dispatches, stops and ends turns.
+  - **Title job:** the job that names a session from its first message, with an optional model call. Each replica runs it at start and every 30 seconds.
+  - **Key list:** `MKC_SECRET_KEYS`, which the model gateway and the runner channel need.
+  - **Dark release:** the first merge of the agents work into `main`, with every agent switch off in every environment, by Cal's decision of 2026-12-11.
+- **Background:**
+  - The configuration answer reports `branchSandboxes: true` only when the API has the branch sandbox settings and a model gateway (`application_composition.rs:244`). `docs/protocol/cloud/rest-api-surface.md:175` and `docs/protocol/cloud/agent-sessions-routes.md:56` fix that rule, so the workers must follow it.
+  - Two separate chart switches set the key list and the branch sandbox settings (`infra/helm/mokly-cloud/values.yaml:33` and `:43`). Every PR preview runs agent logins without sandboxes (`infra/helm/mokly-cloud/environments/preview-pr.yaml:6`, `infra/helm/mokly-cloud/templates/_branch_sandboxes.tpl:3`).
+  - The API infers the capability from the settings that are present, not from an explicit switch. [e2b-groups-infer-presence-from-values.md](./e2b-groups-infer-presence-from-values.md) owns that choice.
+  - The API makes the choice once, when a process starts. The runbooks roll the API for each settings change.
+  - The gate at `crates/mkc-api/src/operation_policy.rs:70-72` admits both session starts and the message route only with `BranchSandboxes`. The only writes of an `agent_sessions` row are the two starts (`crates/mkc-api/src/agent_sessions/starts.rs:103` and `:154`) and the turn start at `crates/mkc-api/src/agent_turns/lifecycle.rs:76`.
+  - The title job claims with `SKIP LOCKED` (`crates/mkc-store-pg/src/agent_sessions/titles.rs:15-41`), so each replica runs its own job with no leader. The agent's design call of 2026-12-08 keeps the 30-second poll, so that a session gets its title after a crash or a deploy.
+- **Problem:**
+  - The sandbox worker starts with the sandbox settings and GitHub alone. The turn workers start with the key list alone. Both partial setups report `branchSandboxes: false`.
+  - The crate accepts a worker with no turn hooks, because `turns` is an `Option`. Only three test sites and the README example use the absent hooks.
+  - The API builds and starts the title job even when starts and the title model are both off. Each replica logs the missing title key at start and then runs the claim transaction at start and every 30 seconds.
+- **Impact if no action:** A login-only deployment, such as each PR preview, polls for turns that it cannot start. A keyless deployment with sandbox settings still contacts E2B and can resume a queued sandbox with no turn service. Every stable API replica runs the idle title claim for sessions that the deployment cannot create, and a failed claim logs an error from a disabled feature.
+- **Root question:** Which agent background work should a deployment run when it has only part of the agent configuration?
+- **Options:**
+  - **A.** Check the existing `branchSandboxes` condition before composing the sandbox and turn workers, and skip the title job when no session can start. Keep the shutdown and worker tests on a configuration that can run turns. Effort: Small.
+  - **B.** Compose one active session runtime from the sandbox provider and the complete turn service. Use its presence for the workers, the start and send routes and the configuration answer. Keep login management and token revocation on their current capabilities. Effort: Medium.
+  - **C.** Give the workers a separate mode that permits cleanup of earlier work with partial configuration, and restrict creation, resume and dispatch to an active runtime. It needs a rule for each job that cleanup may claim, which changes the claim statement at `crates/mkc-store-pg/src/agent_sandboxes/jobs.rs:42`. Effort: Large.
+  - **D.** B, with two more changes:
+    - Make the turn hooks required in `mkc-agent-sandboxes`. `WorkerParts`, `JobParts` and `MinutePasses` take `Arc<dyn SandboxTurns>`, and `records::end`, `end_locked` and `passes::meter::charge` take `&dyn SandboxTurns`. The crate then cannot build a worker that starts or resumes sandboxes without the hooks. About 30 changed lines in about ten places, the `turns.as_deref()` callers of **Location** included, a no-op hook for the three test sites, the `Some(...)` wrapper at `turn_stop_support.rs:101`, and the README Quick Start.
+    - Compose the title job inside the same runtime, in the module of the runtime, not in `application_composition.rs`. Without the runtime, the API composes no title job, no wake and no title model, and the loop waits forever, as `PollingLoop` does at `polling_loop.rs:39`. Log one start line that says that session titles are off because the API cannot start sessions, in place of the title key line. Say in the title check of `docs/ops/secrets.md` that it needs session starts, and update the docs of **Location**.
+
+    Cost: D rules out the cleanup mode of C. A session that a deploy without starts interrupts before its title stays Untitled until starts come back. Its reads still answer, and Open pull request uses its own first-line fallback (`crates/mkc-api/src/agent_sessions/pull_request/title.rs:7-22`). The agent composition must move out of `application_composition.rs` to stay under the 300-line cap. Effort: Medium.
+
+  - **E.** Make the turn hooks required, as D does, and compose the sandbox worker only with them, so only with the key list. Keep the turn workers on the key list alone, so they still project runner events and end the expired turns that a sandbox left after an operator turns branch sandboxes off. Move the served test at `sandbox_worker_tests.rs:169` to a key list. Cost: each login-only deployment keeps the empty polls of the turn workers, the configuration answer keeps a condition of its own, and the title job needs its own gate. Effort: Small.
+- **Left out:**
+  - A start refusal of a partial configuration. It breaks the always-on rule to warn and continue on recoverable input, and it cannot apply to the login-only half, because every PR preview needs logins without sandboxes.
+  - Keep polling, because it fails the goal.
+  - A chart rule that refuses `branchSandboxes.enabled` without `agentLogins.enabled`, as `infra/helm/mokly-cloud/templates/_helpers.tpl:111` does for `moklyCredits`. PR previews keep their turn workers, and a key list version with only line ends still gives a keyless API with sandbox settings ([empty-secret-keys-version-starts-silently.md](./empty-secret-keys-version-starts-silently.md)).
+  - Treating the branch sandbox group as absent at the settings load when the key list is empty. E gets the same result in the composition and ties the worker to the hooks that it needs.
+  - A start warning alone, because both workers still run.
+  - A title job that only the title key composes, because it breaks "Each session gets one title" (`docs/protocol/cloud/agent-sessions-names-and-tabs.md:34` and `:58`) where starts run without a key. Turning off only the model client, because the job still polls.
+  - A title job that live notices wake in place of the poll, one leader replica, a longer idle poll, or a chart switch for the job. Each still polls where no session can start, or needs a second switch that an operator must keep in step with the start value.
+- **Wider fix:** D. One value admits the starts and composes every session worker, and the crate cannot build a worker without its turn hooks.
+- **Previous examples:** [e2b-groups-infer-presence-from-values.md](./e2b-groups-infer-presence-from-values.md) describes the earlier conflict between the independent build and branch sandbox configuration groups. `polling_loop.rs:39` already gives the shared worker loop an absent-worker state. The title job of commit `04df38c81` uses its own wake-and-poll loop.
+- **Related:**
+  - [e2b-groups-infer-presence-from-values.md](./e2b-groups-infer-presence-from-values.md): its option B adds an explicit switch `MKC_BRANCH_SANDBOXES=e2b`. The runtime of B or D can read that switch. Neither item waits for the other.
+  - [empty-secret-keys-version-starts-silently.md](./empty-secret-keys-version-starts-silently.md): the same cause, a keyless API with sandbox settings. A key list version with only line ends gives that setup, and B, D or E here keeps its workers from running. Neither item waits for the other.
+  - [api-worker-loops-keep-their-own-cycle.md](./api-worker-loops-keep-their-own-cycle.md): the same session title loop. Its fix moves the loop onto the shared cycle, and D here composes it only with the runtime. The change that lands second adapts.
+  - [provider-pause-strands-turn-work.md](./provider-pause-strands-turn-work.md), a weak link: the same `end_locked` and `SandboxTurns` work. Neither item waits for the other.
+  - [expired-sandbox-claims-still-write.md](./expired-sandbox-claims-still-write.md): the same code. D and E change the `turns` parameter of `end` and `end_locked`, and that item changes the claim statement and the guards of the same functions. The edits combine.
+- **Recommendation:** D. It keeps all of B, puts the title job behind the same runtime, and removes at the type the worker with no turn hooks through which this defect entered, for about 30 more lines. E is the cheaper choice if the turn workers must keep ending what a sandbox left after branch sandboxes go off.
+- **Action:** fix after merge, apply D, because the harmful setup is rare, no dark-release environment has it, and the fix costs the same later.

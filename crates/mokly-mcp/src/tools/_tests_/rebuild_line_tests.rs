@@ -111,6 +111,8 @@ async fn list_entries_ends_with_a_line_for_the_newest_rebuild_state() {
 #[tokio::test]
 async fn render_entry_ends_with_a_line_for_the_newest_rebuild_state() {
     for (case, build, line) in examples() {
+        // The tool reads the index again after the picture, and then the
+        // build state.
         let serve = Unimock::new((
             ServeReaderMock::index
                 .next_call(matching!(_))
@@ -118,6 +120,9 @@ async fn render_entry_ends_with_a_line_for_the_newest_rebuild_state() {
             ServeReaderMock::document
                 .next_call(matching!(_, _))
                 .returns(Ok(200)),
+            ServeReaderMock::index
+                .next_call(matching!(_))
+                .returns(Ok(fixture().into_bytes())),
             ServeReaderMock::build_state
                 .next_call(matching!(_))
                 .answers_arc(build_once(build)),

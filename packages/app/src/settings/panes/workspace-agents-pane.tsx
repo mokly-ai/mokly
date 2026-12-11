@@ -11,8 +11,7 @@ import { AgentLogins, claude, LoginsWait } from "./agents-pane";
 import type { LoginScope } from "./agents-rows";
 
 /** What the workspace's pane says of its logins. */
-const workspaceIntro =
-  "Members without a login of their own use these, then Mokly credits.";
+const workspaceIntro = "Members without a login of their own use these.";
 
 /**
  * The workspace's logins, which serve the members who have none of their

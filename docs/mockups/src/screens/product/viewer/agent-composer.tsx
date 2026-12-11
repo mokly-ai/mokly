@@ -18,11 +18,11 @@ import { Action } from "../page-parts";
 import { ModelMenuPopover } from "./agent-model-menu";
 
 /**
- * The composer of the Agent tab and the registered controls that the New
- * branch dialog shares with it, in the slots of the package's composer
- * frame: the message field over the foot, with the attach clip and its
- * popover, the model menu and the send controls. The field's placeholder
- * names it, so it draws no label row.
+ * The registered controls that the Agent tab's composer and the New branch
+ * dialog share, in the slots of the package's composer frame: the message
+ * field over the foot, with the attach clip and its popover, the model menu
+ * and the send controls. The field's placeholder names it, so it draws no
+ * label row. `agent-session-composer.tsx` draws the Agent tab's composer.
  */
 
 const copy = agentCopy.composer;
@@ -213,80 +213,6 @@ export function ComposerFrame({
         />
       }
       end={end}
-    />
-  );
-}
-
-/** What the composer's controls can do. */
-export interface ComposerState {
-  /** A turn runs: the field steers it, and Stop stands beside Send. */
-  working?: boolean;
-  /** What the field holds, such as a message that a refusal kept. */
-  value?: string;
-  /** The clip of the drawing that draws its popover. */
-  clip?: ClipState;
-  /** The model menu of the drawing that draws the open menu. */
-  menu?: MenuState;
-  /**
-   * Whether a refusal that the same send can pass stands around the
-   * composer, so that Send reads Try again, as the Write failure rule asks.
-   */
-  retry?: boolean;
-}
-
-/**
- * The composer under the log: the field, "Message Claude", or "Steer Claude
- * while it works" while a turn runs, over the foot with the clip, the model
- * menu, Stop while a turn runs, and Send, an up arrow, which reads Try again
- * after a refusal that the same send can pass. A message during a turn
- * steers it, so the field stays open while the agent works. Under the log
- * the composer keeps the panel's inset, and inside a refusal that keeps the
- * inset, `box` draws its box alone.
- */
-export function SessionComposer({
-  working = false,
-  value,
-  clip,
-  menu,
-  retry = false,
-  frame = "panel",
-}: ComposerState & { frame?: "panel" | "box" }) {
-  return (
-    <ComposerFrame
-      prefix="agent"
-      frame={frame}
-      field={
-        <MessageField
-          instance="agent-message"
-          labelId="mkc-agent-message-label"
-          name={working ? copy.steer : copy.field}
-          rows={2}
-          {...(value === undefined ? {} : { value })}
-        />
-      }
-      {...(clip === undefined ? {} : { clip })}
-      {...(menu === undefined ? {} : { menu })}
-      end={
-        <>
-          {working && (
-            <Action
-              instance="agent-stop"
-              label={copy.stop}
-              icon="stop"
-              tone="secondary"
-              size="sm"
-            />
-          )}
-          <Action
-            instance="agent-send"
-            label={retry ? copy.retry : copy.send}
-            icon="send"
-            iconOnly
-            tone="secondary"
-            size="sm"
-          />
-        </>
-      }
     />
   );
 }

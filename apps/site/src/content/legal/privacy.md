@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-effective: 2026-12-08
+effective: 2026-11-22
 ---
 
 This Privacy Policy explains how Mokly handles personal data.
@@ -117,8 +117,7 @@ service identities.
 Cloudflare provides DNS and TLS transport and may process limited request
 metadata at its global edge. It is not the system of record for customer
 content. GitHub and Postmark process the account, integration and email data
-needed to provide their services. Anthropic receives the first message of each
-agent session so that its model can give the session a title.
+needed to provide their services.
 
 Because Calum Moore Consulting Limited is in the United Kingdom and providers
 may process data elsewhere, personal data can be transferred outside the UK.
@@ -137,8 +136,6 @@ Recipients may include:
 - **GitHub**, when you choose GitHub authentication or connect a repository or
   installation;
 - **Postmark**, for magic links, invitations and other service email;
-- **Anthropic**, for the title of each agent session, which its model makes
-  from the session's first message;
 - professional advisers, insurers, auditors, banks or accountants where
   reasonably needed;
 - courts, regulators, law enforcement or public authorities where required or

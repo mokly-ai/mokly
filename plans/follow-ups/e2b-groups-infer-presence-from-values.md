@@ -45,5 +45,7 @@
   - `plans/follow-ups/branch-sandbox-egress-skips-operator-deny-list.md`: its options B and D add a second shared setting of the two groups.
   - `plans/follow-ups/build-template-config-accepts-bare-id.md`: the same files and the same builds group (`builds.rs`, the chart schema, `build_values.py`). Its option B changes the builds checks that B here also changes, so one change can do both.
   - `plans/follow-ups/build-deny-rules-e2b-rejects.md` and `plans/follow-ups/deny-rule-with-zero-prefix-blocks-ipv4.md`: a weak link. Both validate `MKC_E2B_DENIED_DESTINATIONS` in `builds.rs`, which the builds presence test counts.
+  - `plans/follow-ups/agent-workers-run-with-partial-configuration.md`: the same configuration groups. That item starts the agent workers only with a complete configuration, and the choice of how a group is present stays here.
+  - `plans/follow-ups/app-config-reference-is-hand-kept.md`: a weak link, the same renderer groups. Its option E declares the groups once.
 - **Recommendation:** B. It removes the class, at the cost of one switch for each group.
 - **Action:** decide after merge, because B changes the shipped builds contract and C adds a test for the class, and both are the user's choice.

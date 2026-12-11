@@ -264,6 +264,13 @@
     adds a trigger to that section, and option C here can change its
     triggers. When C here changes a comparison trigger before A there lands,
     C also edits the two comparison pages. Neither item waits for the other.
+  - [mcp-pictures-can-mix-two-serve-states.md](./mcp-pictures-can-mix-two-serve-states.md):
+    the third case of this class, added on 2026-12-11: a `render_entry`
+    picture of the Mokly MCP server can load a later Serve state than its
+    caption names. Its option C binds a capture to one Serve revision. One
+    design of state-bound addresses can serve that item and the Current stage frames here, so
+    decide the form of C with that item in mind. Neither item waits for the
+    other.
 - **Recommendation:** C. On 2026-12-02 the user chose option C of
   [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) for the
   comparison panes, as its own change. C here is the same change, so it

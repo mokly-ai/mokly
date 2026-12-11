@@ -2,8 +2,8 @@
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope that the finding check of review finding 8 found.
-- **Location:** the no-row branch of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:204-219`, which chooses between the no-match card and `NoBranches`, the switcher rule at `docs/protocol/cloud/product-mockups-viewer.md:66-69`, and the browser spec at `packages/app/src/_tests_/viewer/entry-states.spec.ts:125-128`.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope that the finding check of review finding 8 found. Updated on 2026-12-11 on the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review finding 4011: the code pointers follow the moved lines.
+- **Location:** the no-row branch of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:222-238`, which chooses between the no-match card and `NoBranches`, the switcher rule at `docs/protocol/cloud/product-mockups-viewer.md:71-73`, and the browser spec at `packages/app/src/_tests_/viewer/entry-states.spec.ts:125-128`.
 - **Reason:** The switcher keys change did not touch the empty states, which `origin/main` already orders this way.
 
 - **Terms:**
@@ -29,7 +29,7 @@
 - **Related:**
   - `plans/follow-ups/switcher-offers-setup-on-private-free.md`: the same code. It decides which readers see **Set up publishing** in the no-branches state, which A also shows for a typed query.
   - `plans/follow-ups/switcher-no-match-silent-to-screen-readers.md`: the same code. A here changes when the no-match message shows, and that item announces the message.
-  - `plans/follow-ups/reference-search-stops-at-the-cap.md`: its option B rewrites the same no-row branch, `switcher.tsx:202-223`, for a search through the API. A here then needs a fact about the project, that it has no reference, which does not depend on the query.
+  - `plans/follow-ups/reference-search-stops-at-the-cap.md`: its option B rewrites the same no-row branch, `switcher.tsx:220-241`, for a search through the API. A here then needs a fact about the project, that it has no reference, which does not depend on the query.
   - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md`: a weak link. It draws the capped no-match card of the same branch, which this item names as its previous example. It touches the same code, and its fix does not depend on this item.
   - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: its option C rewords the owner's focus-mark answer of 2026-12-04 that this item copies; if the owner chooses that option, update this item's copy.
   - `plans/follow-ups/phone-switcher-tests-skip-search-ring.md`: options that conflict. Its option B checks the No branches drawing as an enabled search that draws no ring, while B here keeps that search disabled. If this item takes its B, that step becomes a disabled-field check.

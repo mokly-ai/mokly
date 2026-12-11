@@ -52,5 +52,6 @@
   - `plans/follow-ups/agent-turn-retry-on-the-server.md`, same flow: a useful cause tells the reader whether its retry can help. They do not conflict.
   - `plans/follow-ups/branch-template-claude-pin-unchecked-against-release.md`, same fix step: B and C move the agent-runner pin with its Claude Code pin check. That item says that a pin move can leave the two Claude pins different.
   - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`, weak link, shared fix: its root question covers the agent-runner links after the next pin move, which B and C make. Its option C moves the pins and the links in one step.
+  - `plans/follow-ups/own-endpoint-answers-can-return-the-key.md`: the same pin. Options B and C here change agent-runner and move the pin, so one pin move can carry both.
 - **Recommendation:** C. It shows Claude Code's own cause in Details and changes no rule. B also gives each cause a code, but its new code changes a rule of agent-runner, which needs the user.
 - **Action:** fix after merge, apply C, because it changes agent-runner, another repository, and then moves its pin in this repository.

@@ -244,7 +244,7 @@ panel's sheet stays closed until the reader opens it.
 - In the full layout the panel shows already, and with no entry there is no
   panel, so the call does nothing.
 
-Decision: one method that opens the sheet, not props that control whether
-the sheet is open and expanded, so that a host can show the panel after an
-action of its own, such as a start, and the viewer keeps the sheet's state
-for every tab.
+Decision: one required method that opens the sheet, not props that control
+whether the sheet is open and expanded, so that a host can show the panel
+after an action of its own, such as a start, and the viewer keeps the
+sheet's state for every tab. It is not optional, so no host guards the call.

@@ -1,7 +1,6 @@
 /**
  * The approved text of the four legal documents that the legal screens
- * draw: each document's source file, title, effective date, introduction
- * and sections.
+ * draw: each document's source file, title, introduction and sections.
  */
 
 import type { ReactNode } from "react";
@@ -14,8 +13,6 @@ export interface LegalSection {
 
 /** One legal document. */
 export interface LegalDocument {
-  /** The `effective` date of the source's front matter, as `YYYY-MM-DD`. */
-  readonly effective: string;
   /** The source path that labels the page frame. */
   readonly file: string;
   readonly introduction: string;
@@ -25,7 +22,6 @@ export interface LegalDocument {
 
 /** The Terms of Service. */
 export const TERMS: LegalDocument = {
-  effective: "2026-11-22",
   file: "legal/terms.md",
   introduction:
     "These Terms of Service govern your access to and use of Mokly Cloud.",
@@ -66,7 +62,6 @@ export const TERMS: LegalDocument = {
 
 /** The Privacy Policy. */
 export const PRIVACY: LegalDocument = {
-  effective: "2026-12-08",
   file: "legal/privacy.md",
   introduction: "This Privacy Policy explains how Mokly handles personal data.",
   sections: [
@@ -105,7 +100,6 @@ export const PRIVACY: LegalDocument = {
 
 /** The complaints process. */
 export const COMPLAINTS: LegalDocument = {
-  effective: "2026-11-22",
   file: "legal/complaints.md",
   introduction: "This page explains how to make a complaint about Mokly.",
   sections: [
@@ -142,7 +136,6 @@ export const COMPLAINTS: LegalDocument = {
 
 /** The security summary. */
 export const SECURITY: LegalDocument = {
-  effective: "2026-11-22",
   file: "legal/security.md",
   introduction:
     "This page summarises how Mokly protects account, project, repository and publication data.",

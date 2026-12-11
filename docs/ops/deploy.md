@@ -202,12 +202,19 @@ main-preview and production.
    derive from the environment; `env` can assert those exact values only.
    App config may also carry `github`, either `{ "enabled": false }` or a
    complete object with `enabled: true`, `appId`, `clientId` and `appSlug`.
-   It may carry `billing` beside it as exactly `{ "enabled": <boolean> }`.
-   PR environment rendering rejects enabled billing.
+   It may carry `billing` beside it with the required `enabled` boolean and
+   the optional `finalizationGraceSeconds`, which defaults to 3600. The
+   [environment setting reference](./environment.md#workload-settings) gives
+   the rule of the grace. PR environment rendering rejects enabled billing.
    It may carry `builds` beside them. Follow [Build template](./build-template.md)
    to publish and verify the template, provision the API-only key, and set the
    complete nonsecret group before enablement. Builds require the GitHub
    group and at least two API replicas. PR rendering rejects enabled builds.
+   It may carry `branchSandboxes` too. Follow
+   [Branch template](./branch-template.md) to publish and check the template
+   and to enable the group, and read its settings in
+   [Branch Sandbox Settings](./environment.md#branch-sandbox-settings). PR
+   rendering rejects enabled branch sandboxes.
    Stable plan jobs use the prefixed `MKC_MAIN_PREVIEW_*_CONFIG` and
    `MKC_PRODUCTION_*_CONFIG` variables. Empty config uses the implemented defaults.
    **The app bundle's build arguments are authoritative for browser origins.**

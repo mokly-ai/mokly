@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, a problem outside the scope that the check of round 1 review finding 551 found. Narrowed on 2026-12-07 after commit `028fae9e9` changed the deletion cancel.
-- **Location:** `crates/mkc-billing-stripe/src/client/billing.rs:149-160` (`cancel_subscription`), `docs/protocol/cloud/billing-plan-gates.md` (the deletion paragraph, lines 46-50), `docs/protocol/cloud/billing.md:118` (the "Delete workspace on Team" row), `apps/site/src/components/pricing/questions.ts:77`, `docs/mockups/src/screens/design/site/parts/pricing-questions-data.ts:73`.
+- **Location:** `crates/mkc-billing-stripe/src/client/billing.rs:145-156` (`cancel_subscription`), `docs/protocol/cloud/billing-plan-gates.md` (the deletion paragraph, lines 46-50), `docs/protocol/cloud/billing.md:118` (the "Delete workspace on Team" row), `apps/site/src/components/pricing/questions.ts:77`, `docs/mockups/src/screens/design/site/parts/pricing-questions-data.ts:73`.
 - **Reason:** The confirmation has no app screen yet, and the copy question belongs to the screen that draws it, not to the usage pools work.
 - **Category:** UX wording.
 
@@ -25,6 +25,7 @@
 - **Wider fix:** None. The `product-ui` copy rules already cover a confirmation that names its outcome.
 - **Previous examples:** None found.
 - **Related:**
+  - `plans/follow-ups/deletion-invoice-bills-pending-seat-changes.md`: the same cause. Its option A is option A here, so one change closes both.
   - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: the same deletion flow. Its option D, a cancel at the period end, would change what the final invoice bills, and so this copy.
 - **Recommendation:** A. The owner sees each charge before the deletion.
 - **Action:** ask the user, because the confirmation copy is user-facing text that no protocol line states for seat changes.

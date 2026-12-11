@@ -83,10 +83,13 @@ with `git` and `gh` in its branch sandbox.
   - 204 when the turn's starter has no user token that Mokly can use. A new
     sign-in or connection that replaced the kept user token also gives 204.
   - 401 `turn_token_invalid` for an unknown, revoked, ended or expired turn.
-  - 403 `request_refused` for a turn on Mokly credits whose credits are
-    spent, the answer of the gateway, by the rule of
-    [Model gateway: Metering](./model-gateway.md#metering).
   - 403 `login_unavailable` when Mokly makes no token or answers no token.
+- The Mokly credits of the turn do not change these answers. Decision: a
+  turn whose Mokly credits are spent gets the answers of any running turn,
+  rather than the gateway's 403 `request_refused`, because a GitHub token
+  spends no Mokly credits. The turn's next model request stops the turn, as
+  [Model gateway: Metering](./model-gateway.md#metering) says, and the work
+  that the credits paid for can still reach GitHub.
 - Mokly makes the token at the turn's first Git request, and it answers the
   same token to the later requests of the turn.
 - A later request gets a new token when the kept token can stop working:

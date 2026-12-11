@@ -9,7 +9,7 @@ use mkc_domain::ids::OrganizationId;
 use mkc_store_interface::store::{Callback, Store};
 
 use crate::error::{Error, ErrorResultExt, Result};
-use crate::overage_worker::OverageReportDrain;
+use crate::overage_closing::{ClosingDelivery, OverageClosing};
 
 /// Provider subscription cancellation observed before the deletion transaction.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,8 +33,9 @@ pub struct SubscriptionLifecycle {
     pub provider: Option<Arc<dyn BillingProvider>>,
     /// Clock for the workspace deletion cutoff.
     pub runtime: Arc<dyn Runtime>,
-    /// Report drain when the overage price and meter passed verification.
-    pub overage: Option<Arc<dyn OverageReportDrain>>,
+    /// Closing step of overage report delivery, whose result decides whether
+    /// the cancellation waits; without one, the cancellation waits for nothing.
+    pub overage: Option<Arc<dyn OverageClosing>>,
 }
 
 impl BillingLifecycle for SubscriptionLifecycle {
@@ -58,26 +59,17 @@ impl BillingLifecycle for SubscriptionLifecycle {
             });
         };
         let provider = self.provider.as_ref().ok_or(Error::OperationUnavailable)?;
-        if let Some(overage) = &self.overage {
-            overage.drain_workspace(organization)?;
-        }
-        let now = self.runtime.now();
-        let mut unsent = 0;
-        let mut draining = false;
-        self.store
-            .read(&mut Callback(&mut |queries| {
-                let queue = queries.closing_overage_queue(organization, now)?;
-                unsent = queue.unsent;
-                draining =
-                    queue.has_active_attempt || (self.overage.is_some() && queue.has_due_report);
-                Ok(())
-            }))
-            .context("inspect overage before canceling Stripe subscription")?;
-        if draining {
-            return Err(Error::ProviderUnavailable {
-                source: ProviderError::Unavailable,
-            });
-        }
+        let unsent = match &self.overage {
+            Some(overage) => match overage.close_workspace(organization)? {
+                ClosingDelivery::Finished { unsent } => unsent,
+                ClosingDelivery::Pending => {
+                    return Err(Error::ProviderUnavailable {
+                        source: ProviderError::Unavailable,
+                    });
+                }
+            },
+            None => 0,
+        };
         match provider.cancel_subscription(&subscription.provider_subscription_id) {
             Ok(_) | Err(ProviderError::NotFound { .. }) => {
                 if unsent > 0 {

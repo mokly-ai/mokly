@@ -17,18 +17,21 @@ use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
 use crate::tools::support::{fixture, index_read, no_build_state, refused, text, tools};
 use crate::tools::{Content, ToolName, ToolOutput, Tools};
 
-/// A serve whose index is the fixture and whose document read records its
-/// address and answers `status`.
+/// A serve whose index is the fixture at each read and whose document read
+/// records its address and answers `status`.
 fn serve(
     status: Result<u16, ServeError>,
     documents: Arc<Mutex<Vec<Url>>>,
     build_state: impl Clause,
 ) -> Unimock {
     let status = Mutex::new(Some(status));
+    let body = fixture().into_bytes();
     Unimock::new((
         ServeReaderMock::index
-            .some_call(matching!(_))
-            .returns(Ok(fixture().into_bytes())),
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(
+                move |_, _: &ServeOrigin| -> Result<Vec<u8>, ServeError> { Ok(body.clone()) },
+            )),
         ServeReaderMock::document
             .some_call(matching!(_, _))
             .answers_arc(Arc::new(move |_, _: &ServeOrigin, url: &Url| {

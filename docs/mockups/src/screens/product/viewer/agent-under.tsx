@@ -3,8 +3,6 @@ import { AgentAside } from "@mokly/ui/agent-notices";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import type { LoginScope } from "../../../fixtures/agent-logins";
 
-import { SessionComposer } from "./agent-composer";
-import type { ComposerState } from "./agent-composer";
 import {
   CreditNotice,
   LimitRefusal,
@@ -12,6 +10,8 @@ import {
   SkippedLoginNotice,
 } from "./agent-notices";
 import type { CreditLine } from "./agent-notices";
+import { SessionComposer } from "./agent-session-composer";
+import type { ComposerState } from "./agent-session-composer";
 import { StopNoticeBlock } from "./agent-stop-notices";
 import type { StopNotice } from "./agent-stop-notices";
 
@@ -46,6 +46,16 @@ export type UnderLog =
 
 /** The reader's own composer at rest, with nothing over it. */
 export const composerAtRest: UnderLog = { kind: "composer" };
+
+/**
+ * The same composer with its Send disabled while its field is blank, as the
+ * app draws it, for a drawing that may draw a disabled action: an empty or a
+ * loading state, or a read that runs.
+ */
+export const blankComposerAtRest: UnderLog = {
+  kind: "composer",
+  composer: { sendFollowsText: true },
+};
 
 /** The sign-in notice in place of the reader's composer. */
 export const signInInPlace: UnderLog = {
@@ -85,7 +95,14 @@ export function UnderLogParts({ under }: { under: UnderLog }) {
     case "limit":
       return (
         <LimitRefusal
-          composer={<SessionComposer value={under.message} retry frame="box" />}
+          composer={
+            <SessionComposer
+              value={under.message}
+              retry
+              sendFollowsText
+              frame="box"
+            />
+          }
         />
       );
     case "runs":

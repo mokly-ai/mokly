@@ -7,6 +7,7 @@ mod database_entitlements;
 pub mod entitlements;
 pub mod error;
 pub mod lifecycle;
+pub mod overage_closing;
 pub mod overage_price;
 pub mod overage_verification;
 pub mod overage_worker;

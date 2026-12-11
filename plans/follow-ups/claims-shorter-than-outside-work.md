@@ -33,5 +33,6 @@
   - `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md`: the one case of this class. Its recommended fix follows the rule of A. Neither item waits for the other.
   - `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md`: a case of this class, for the rotation lease of a member's GitHub grant. Its own fix stays separate. Neither item waits for the other.
   - `plans/follow-ups/pending-work-rows-cascade-with-parent.md`: another rule for the shared `databases` skill from the same review, for rows whose outside work must outlive their parent. One pull request to the skills repository can carry both rules.
+  - `plans/follow-ups/expired-sandbox-claims-still-write.md`: the same claims. Its option D, which fences the writes of an expired sandbox claim, fits either answer here. Neither item waits for the other.
 - **Recommendation:** A. One bullet states the rule that the other claim workers already follow, and it can go in the same skill change as the cascade rule.
 - **Action:** ask the user, because A changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.

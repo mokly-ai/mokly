@@ -13,7 +13,7 @@ import type { BranchRowPlace } from "../../viewer/panels/agent-rows";
 import { branchEntries } from "../../viewer/panels/branch-entries";
 import { readRefs } from "../../viewer/panels/ref-rows";
 import type { RefRow } from "../../viewer/switcher-row";
-import { agentBranch } from "../data/agent-fixtures";
+import { agentBranch, discoveryLeave } from "../data/agent-fixtures";
 
 import { branchRow, summary } from "./build-fixtures";
 
@@ -180,7 +180,7 @@ function page(items: unknown[], nextCursor: string | null = null): Response {
  */
 function answerReads(
   t: TestContext,
-  agents: (cursor: string | null) => Response,
+  agents: (cursor: string | null) => Response | Promise<Response>,
 ) {
   const mock: Middleware = {
     onRequest({ request }) {
@@ -210,7 +210,7 @@ test("the switcher reads every page of the agent branches", async (t) => {
       ? page([agent("jo/porto-5678")], "next")
       : page([agent("jo/lisbon-1234")]),
   );
-  const refs = await readRefs("project");
+  const refs = await readRefs("project", discoveryLeave());
   assert.deepEqual(
     { names: names(refs), truncated: refs.truncated },
     { names: ["main", "jo/lisbon-1234", "jo/porto-5678"], truncated: false },
@@ -223,7 +223,7 @@ test("agent branches past the cap make the switcher's read capped, and the read 
     served += 1;
     return page([agent("agent/" + String(served).padStart(2, "0"))], "more");
   });
-  const refs = await readRefs("project");
+  const refs = await readRefs("project", discoveryLeave());
   assert.deepEqual(
     {
       rows: refs.branches.length + refs.pullRequests.length,
@@ -248,9 +248,23 @@ test("a failed read of the agent branches lists the other branches as a project 
       { status: 404 },
     ),
   );
-  const refs = await readRefs("project");
+  const refs = await readRefs("project", discoveryLeave());
   assert.deepEqual(
     { names: names(refs), truncated: refs.truncated },
     { names: ["main"], truncated: false },
   );
+});
+
+test("where branch sandboxes are off, the switcher lists the branches while the agent branch read never answers, and starts none", async (t) => {
+  // An agent read that starts wins the race below, and never answers.
+  const started = Promise.withResolvers<string>();
+  answerReads(t, () => {
+    started.resolve("an agent read started");
+    return new Promise<Response>(() => undefined);
+  });
+  const first = await Promise.race([
+    readRefs("project", undefined).then(names),
+    started.promise,
+  ]);
+  assert.deepEqual(first, ["main"]);
 });

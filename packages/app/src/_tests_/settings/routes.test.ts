@@ -92,3 +92,13 @@ test("Billing's address opens at the agent pool, and the key leaves with the pan
   assert.equal(queryWithoutSettings(after), "branch=main&settingsSection=pool");
   assert.equal(addressedSection("?settingsSection=other"), undefined);
 });
+
+test("the route form hands Billing's section on to the dialog with no section of its own", () => {
+  // The durable Billing route carries the key in its query and names no
+  // section when it hands the reader on to the dialog over the page. The
+  // carried pairs keep their place, and the pane's key comes after them.
+  assert.equal(
+    paneQuery("/acme/website", "billing", "?branch=main&settingsSection=pool"),
+    "/acme/website?branch=main&settingsSection=pool&settings=billing",
+  );
+});

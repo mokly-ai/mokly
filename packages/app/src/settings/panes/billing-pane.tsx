@@ -249,7 +249,11 @@ export function BillingPane({
     );
   }
   const value = billing.state.value;
-  const pool = (
+  // An API of the previous release, during a rollout or after a rollback,
+  // answers with the plan and no pool, although the type requires one. The
+  // pane then draws the plan and its actions alone, with no pool figure that
+  // the API did not send.
+  const pool = value.agentPool ? (
     <AgentPool
       workspaceId={workspace.id}
       pool={value.agentPool}
@@ -257,7 +261,7 @@ export function BillingPane({
       onSaved={acceptPool}
       opened={addressedSection(search) === "pool"}
     />
-  );
+  ) : undefined;
   return value.plan === "free" ? (
     <FreePlan
       billing={value}

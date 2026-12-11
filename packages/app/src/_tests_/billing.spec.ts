@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 
-import { projectQueryPathFor } from "./addresses";
+import { paneQuery } from "../settings/routes";
+
+import { projectPathFor, projectQueryPathFor } from "./addresses";
 import { periodEndsOn, subscribe } from "./billing";
 import {
   currentWorkspaceId,
@@ -40,6 +42,13 @@ function poolFacts(page: Page) {
     .locator(".fo-section")
     .filter({ has: page.getByRole("heading", { name: "Agents", exact: true }) })
     .locator(".fo-facts");
+}
+
+/** The heading of the agent pool, which the pool's address focuses. */
+function poolHeading(page: Page) {
+  return page
+    .getByRole("dialog")
+    .getByRole("heading", { name: "Agents", exact: true });
 }
 
 /** Sign one owner in with a project, and answer with both identifiers. */
@@ -161,15 +170,24 @@ test("Upgrade to Team keeps its label when a subscription is already live", asyn
   );
 });
 
-test("an owner saves the overage limit and reads it back", async ({ page }) => {
+test("an owner saves the overage limit and reads it back at the pool's address", async ({
+  page,
+}) => {
   const { workspaceId, projectId } = await owner(page, "limit");
   await subscribe(page, workspaceId, { status: "active", editors: 1 });
+  // A short window puts the pool below the plan, so the pool's address must
+  // scroll to it. The dialog takes 90% of the height, and the plan of a
+  // subscribed workspace fills the first 300 px or so of its pane. The width
+  // keeps the dialog.
+  await page.setViewportSize({ width: 1440, height: 320 });
   await openBilling(page, projectId);
   // One Editor's pool, none of it used, in the period that renews with the
   // subscription.
   await expect(poolFacts(page)).toContainText("0 of 1,200 used");
   await expect(poolFacts(page)).toContainText("$0 of $8 used");
   await expect(poolFacts(page)).toContainText("$0 until " + periodEndsOn);
+  // Billing's own address opens at the plan, with the pool out of view.
+  await expect(poolHeading(page)).not.toBeInViewport();
   const limit = page.getByLabel("Overage limit", { exact: true });
   const save = page.getByTestId("save-limit");
   await expect(limit).toHaveValue("0");
@@ -197,7 +215,14 @@ test("an owner saves the overage limit and reads it back", async ({ page }) => {
   await expect(save).toHaveText("Save limit");
   await expect(save).toBeDisabled();
 
-  await openBilling(page, projectId);
+  // The pool's address scrolls the pool into view and focuses its heading
+  // once the read settles, and the pool keeps the saved limit.
+  await openDialog(
+    page,
+    paneQuery(await projectPathFor(page, projectId), "billing", "", "pool"),
+  );
+  await expect(poolHeading(page)).toBeFocused();
+  await expect(poolHeading(page)).toBeInViewport();
   await expect(page.getByLabel("Overage limit", { exact: true })).toHaveValue(
     "1000",
   );

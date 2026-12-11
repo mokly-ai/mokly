@@ -58,9 +58,7 @@ test("an owner connects, replaces and removes the workspace's Claude login", asy
       (url) => url.searchParams.get("settings") === "workspace-agents",
     );
     await expect(
-      page.getByText(
-        "Members without a login of their own use these, then Mokly credits.",
-      ),
+      page.getByText("Members without a login of their own use these."),
     ).toBeVisible();
     await expect(claudeRow(page)).toContainText("Not connected");
   });

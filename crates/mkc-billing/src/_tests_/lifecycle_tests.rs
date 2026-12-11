@@ -9,7 +9,7 @@ use mkc_auth::runtime::{Runtime, RuntimeMock};
 use mkc_billing_interface::error::{Error as ProviderError, ProviderDetail};
 use mkc_billing_interface::provider::BillingProviderMock;
 use mkc_domain::ids::OrganizationId;
-use mkc_store_interface::agent_overage_delivery::{AgentOverageDeliveryMock, ClosingOverageQueue};
+use mkc_store_interface::agent_overage_delivery::AgentOverageDeliveryMock;
 use mkc_store_interface::billing_state::SubscriptionStatus;
 use mkc_store_interface::billing_subscription::{BillingSubscription, BillingSubscriptionsMock};
 use mkc_store_interface::store::{Decision, StoreMock, Transaction};
@@ -78,27 +78,7 @@ fn store_with(configured: bool) -> Arc<dyn mkc_store_interface::store::Store> {
             assert_eq!(work.run(&mut queries).unwrap(), Decision::Commit);
             Ok(())
         }));
-    if !configured {
-        return Arc::new(Unimock::new(prepare));
-    }
-    Arc::new(Unimock::new((
-        prepare,
-        StoreMock::read
-            .next_call(matching!(_))
-            .answers(&|_, work: &mut dyn Transaction| {
-                let mut queries = Unimock::new(
-                    AgentOverageDeliveryMock::closing_overage_queue
-                        .next_call(matching!(_, _))
-                        .returns(Ok(ClosingOverageQueue {
-                            unsent: 0,
-                            has_active_attempt: false,
-                            has_due_report: false,
-                        })),
-                );
-                assert_eq!(work.run(&mut queries).unwrap(), Decision::Commit);
-                Ok(())
-            }),
-    )))
+    Arc::new(Unimock::new(prepare))
 }
 
 fn runtime() -> Arc<dyn Runtime> {

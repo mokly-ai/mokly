@@ -15,6 +15,7 @@ use mkc_store_interface::agent_overage_delivery::{
 use mkc_store_interface::store::{Callback, Store};
 
 use crate::error::{ErrorResultExt, Result};
+use crate::overage_closing::{ClosingDelivery, OverageClosing};
 use crate::overage_price::OverageVerification;
 use crate::retry::{billing_provider_retry, retry_deadline};
 use crate::worker::worker::BillingDeliveryWorker;
@@ -25,14 +26,7 @@ const IDENTIFIER_WINDOW: Duration = Duration::hours(24);
 const FINALIZATION_MARGIN_SECONDS: u32 = 300;
 const MAX_BACKOFF_SECONDS: u64 = 1_800;
 
-/// Deliver the due reports of a workspace before its subscription is canceled.
-#[unimock::unimock(api = OverageReportDrainMock)]
-pub trait OverageReportDrain: Send + Sync {
-    /// Make one attempt per report that was due when the workspace closed.
-    fn drain_workspace(&self, organization: OrganizationId) -> Result<()>;
-}
-
-/// Gate report delivery and deletion draining on shared overage verification.
+/// Gate report delivery and the closing drain on shared overage verification.
 pub struct VerifiedOverageWorker {
     worker: Arc<DatabaseOverageWorker>,
     verification: OverageVerification,
@@ -57,12 +51,10 @@ impl BillingDeliveryWorker for VerifiedOverageWorker {
     }
 }
 
-impl OverageReportDrain for VerifiedOverageWorker {
-    fn drain_workspace(&self, organization: OrganizationId) -> Result<()> {
-        if self.verification.current().is_none() {
-            return Ok(());
-        }
-        self.worker.drain_workspace(organization)
+impl OverageClosing for VerifiedOverageWorker {
+    fn close_workspace(&self, organization: OrganizationId) -> Result<ClosingDelivery> {
+        let delivering = self.verification.current().is_some();
+        self.worker.close(organization, delivering)
     }
 }
 
@@ -84,14 +76,25 @@ impl BillingDeliveryWorker for DatabaseOverageWorker {
     }
 }
 
-impl OverageReportDrain for DatabaseOverageWorker {
-    fn drain_workspace(&self, organization: OrganizationId) -> Result<()> {
-        while self.attempt_due_report(Some(organization))? {}
-        Ok(())
-    }
-}
-
 impl DatabaseOverageWorker {
+    /// Give each due report of a closing workspace one attempt when
+    /// `delivering`, then decide from the remaining queue.
+    fn close(&self, organization: OrganizationId, delivering: bool) -> Result<ClosingDelivery> {
+        if delivering {
+            while self.attempt_due_report(Some(organization))? {}
+        }
+        let now = self.runtime.now();
+        let mut delivery = ClosingDelivery::Pending;
+        self.store
+            .read(&mut Callback(&mut |queries| {
+                let queue = queries.closing_overage_queue(organization, now)?;
+                delivery = ClosingDelivery::after_drain(&queue, delivering);
+                Ok(())
+            }))
+            .context("inspect overage before canceling Stripe subscription")?;
+        Ok(delivery)
+    }
+
     fn attempt_due_report(&self, closing_workspace: Option<OrganizationId>) -> Result<bool> {
         let now = self.runtime.now();
         let claim = self.runtime.id();

@@ -49,5 +49,6 @@
   - `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same worker pauses. It names the 1-second billing delivery pause and the fixed 60-second seat pause, and it suspects that short worker pauses race the requests of a build request test. A move under A must keep each production pause and the 20 ms test pauses. Neither item waits for the other.
   - `plans/follow-ups/mkc-api-mocks-lack-test-gate.md`: a weak link. The check loop's `CheckDelivery` is one of the traits whose mock lacks the test gate, and A can replace it with `WorkerPass`, whose mock has the gate. Neither item waits for the other.
   - `plans/follow-ups/seat-price-check-runs-once-per-replica.md`: a weak link, the same seat worker. Its option A builds the seat worker in every replica, and the seat loop that A here moves then runs it. Neither item waits for the other.
+  - `plans/follow-ups/agent-workers-run-with-partial-configuration.md`: the same session title loop. Its option D composes the loop only with the runtime, and the fix here moves the loop onto the shared cycle. The change that lands second adapts.
 - **Recommendation:** A. One tested cycle covers each simple loop, and the next loop gets the tests for free.
 - **Action:** fix after merge, apply A, because the moves change four loops outside the files of the branch that added the polling loop.

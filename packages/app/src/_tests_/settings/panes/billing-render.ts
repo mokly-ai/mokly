@@ -52,10 +52,17 @@ export function team(over: Partial<Billing> = {}): Billing {
 }
 
 /**
+ * The answer of the billing read from an API of the previous release, which
+ * carries no agent pool. The app meets it during a rollout and after a
+ * rollback.
+ */
+export type PreviousBilling = Omit<Billing, "agentPool">;
+
+/**
  * Draw the pane over one answer, or one failure, of the billing read, in the
  * settings host's record of drafts, as the dialog draws it.
  */
-export async function pane(read: Billing | ApiError) {
+export async function pane(read: Billing | PreviousBilling | ApiError) {
   const { BillingPane } = await import("../../../settings/panes/billing-pane");
   const { DirtyProvider } = await import("../../../settings/dirty");
   if (read instanceof ApiError) failures.set("billing:", read);

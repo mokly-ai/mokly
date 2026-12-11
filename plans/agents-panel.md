@@ -2932,6 +2932,12 @@ decisions until the proof ends. Not chosen: **B**, Milestone 17 as a
 post-merge follow-up and one pull request that deletes the plan, because a
 design change that the proof forces then needs a restored plan.
 
+Note of 2026-12-11, from review finding 4004 A: "every environment" in this
+record means the two stable environments, `main-preview` and production. PR
+previews turn agent logins on by design, as
+`docs/protocol/cloud/rest-api-surface.md` says, and they run no branch
+sandbox, no Mokly credits and no GitHub.
+
 Asked 2026-12-11 by the preparation of Milestone 17, a read-only
 investigation of the live proof at `47904a0fa`.
 
@@ -3200,6 +3206,48 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   each changed file. Mokly stores no diff of its own.
 - A subagent shows as a read-only child thread under its session, as the
   runner reports it.
+- The dependency record of the receiver store in `mkc-store-pg`, from
+  commit `a3a711ef6` of 2026-12-03. My call of 2026-12-11, after review
+  findings 3606, 3656 and 3759 of the first pull request into `main`. The
+  records of that pass measure each build against `origin/main` at
+  `03b35577c` with `crate-growth.sh` of the shared skills, and
+  `.context/agents-panel/fix-round-1-docs/growth.txt` holds the output:
+  - **Dependency:** `runner-receiver` of `Firna-AI/agent-runner` at the
+    workspace pin `ee58a2d`, `serde_json` 1, `tokio` 1 with `rt` and
+    `tracing` 0.1, crates, as direct dependencies of `mkc-store-pg`. Its
+    tests add the workspace crates `mkc-live-interface`, `mkc-live-pg` and
+    `mokly-test-support`, and the `macros`, `rt-multi-thread` and `sync`
+    features of `tokio`.
+  - **Need:** `mkc-store-pg` owns every query, so it implements the
+    receiver's `RunnerStore` trait over Postgres. `serde_json` encodes the
+    runner state and each receipt, `tokio` runs each blocking transaction
+    with `spawn_blocking`, and `tracing` logs a store failure. The workspace
+    already uses each of the three crates for the same need.
+  - **Candidates:** the store in `mkc-api`, left out, because the queries
+    of every table live in `mkc-store-pg`.
+  - **Signals:** the shared runner repository of decision 8 A, at the pin
+    of the other runner crates. The three other crates are already in the
+    lock at the same versions.
+  - **Brings:** `mkc-store-pg` grows from 87 to 159 packages. The catalogue
+    server builds `mkc-store-pg` but runs no runner code. It grows by 13
+    packages through `runner-receiver`: `runner-receiver`,
+    `runner-transport`, `runner-protocol`, `tokio-websockets`, `futures`,
+    `futures-executor`, `rand` 0.10.3, `rand_core` 0.10.1, `chacha20`,
+    `ring` 0.17.14, `sha1_smol` 1.0.1, `getrandom` 0.2.17 beside 0.3.4 and
+    0.4.3, and `base64` 0.22.1 beside 0.23.1. `ring` compiles its own
+    bundled C and assembly code and links no system library. The API build
+    gains `runner-receiver`, `runner-transport`, `runner-protocol`,
+    `futures` and `futures-executor` the same way, and it already built the
+    others. `mokly-cli` already built `runner-receiver` on `origin/main`, so
+    it gains none.
+  - **Artifact needs:** none. Both cloud images run on Mokly's own cluster,
+    and no package links a system library.
+  - **Licence:** MIT for the runner crates and `tokio-websockets`,
+    Apache-2.0 AND ISC for `ring`, BSD-3-Clause for `sha1_smol`, and MIT OR
+    Apache-2.0 for the others, all on the accepted list. Mokly gives the
+    images to no one, so they carry no notice.
+  - **Consumers inherit:** none. A move of the runner pin updates this
+    record in the same commit.
 
 **Branches and sandboxes (decision 180)**
 
@@ -3382,6 +3430,29 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     - **Artifact needs:** Chromium on the machine for `render_entry`, found
       at each call. Without it, that tool answers a tool error.
     - **Licence:** MIT, as the other Mokly crates. No new notice.
+    - **Consumers inherit:** none.
+  - The dependency record of the `process` feature of `rustix` in
+    `mokly-cli`, from commit `1c47a0045`. My call of 2026-12-11, after the
+    check of review finding 3606, measured as the record of the receiver
+    store under "The shared runner" says:
+    - **Dependency:** the `process` feature of `rustix` 1.1, a crate that
+      `mokly-cli` already declares with `system` and `fs`.
+    - **Need:** `mokly mcp` reads the effective user ID with
+      `rustix::process::geteuid`, because Chromium refuses its sandbox
+      when it runs as root. The standard library has no call for the
+      effective user ID, and `libc::geteuid` needs `unsafe`, which the
+      workspace lints forbid.
+    - **Candidates:** `nix`, left out, because it is a second crate for
+      the Unix API.
+    - **Signals:** `rustix` 1.1.6 of the Bytecode Alliance is locked,
+      released 2026-10-27, about 1.6 billion downloads. Its advisory
+      RUSTSEC-2026-0486 is fixed in 1.1.6.
+    - **Brings:** none. The build of `mokly-cli` grows from 439 to 440
+      packages against `origin/main`, the crate `mokly-mcp` of the record
+      above only. The feature adds no package and no native library.
+    - **Artifact needs:** none.
+    - **Licence:** Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,
+      already in the shipped binary. No new notice.
     - **Consumers inherit:** none.
 - My calls of 2026-12-09, from review round 1 of Milestone 33. They replace
   parts of the calls above, which stay as the record:
@@ -3592,6 +3663,24 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     Milestone 32 seals GitHub tokens with the same keys. A pull request
     preview keeps its own generated key in its Secret `preview-sign-in`,
     which only the API reads.
+- The dependency record of `base64` in `mkc-config`, from commit
+  `bfe2477ba` of 2026-12-04. My call of 2026-12-11, after the check of
+  review finding 3606, measured as the record of the receiver store under
+  "The shared runner" says:
+  - **Dependency:** `base64` 0.23.1, a crate.
+  - **Need:** `mkc-config` decodes each key of `MKC_SECRET_KEYS` from
+    base64url. The standard library has no base64 decoder, and `mkc-api`
+    already declares the same version.
+  - **Candidates:** none, because the dependency is already in the lock
+    and in the build of `mkc-config`.
+  - **Signals:** already in the build. Its one RustSec advisory,
+    RUSTSEC-2017-0004, is fixed from 0.5.2.
+  - **Brings:** none. The build of `mkc-config` keeps its 165 packages,
+    because one of its dependencies already built `base64` 0.23.1. No
+    native library.
+  - **Artifact needs:** none.
+  - **Licence:** MIT OR Apache-2.0, already in the build.
+  - **Consumers inherit:** none.
 
 **Usage (decisions 11, 13 and 17)**
 
@@ -4353,6 +4442,49 @@ My calls of 2026-12-08, from the last TODO of this milestone, under decision
   variable is on `origin/main`, so rule 185 makes this a design call. After
   the merge of Milestone 35, review round 2 found the title key missing from
   the same list, so the check refuses `MKC_TITLE_KEY` too.
+- The dependency record of the gateway's declarations in `mkc-api`, from
+  commit `44629e040`. My call of 2026-12-11, after review findings 3606 and
+  3656, measured as the record of the receiver store under "The shared
+  runner" says:
+  - **Dependency:** `runner-sidecar` of `Firna-AI/agent-runner` at the
+    workspace pin `ee58a2d`, a crate. Its public API makes `mkc-api` declare
+    `ed25519-dalek` 3 with no default features, for the key type of
+    `runner_sidecar::token::sign` and of the gateway settings, and
+    `async-trait` 0.1, for the store traits of the sidecar that `mkc-api`
+    implements. The same commit declares `runner-protocol` at the same pin,
+    for the protocol types that the receiver and the link use in `mkc-api`.
+    `sha2` 0.11 moves from a test dependency to a normal one, for the digest
+    of each turn token.
+  - **Need:** decision 6 puts the gateway in `mkc-api`, and the sidecar
+    router is the gateway of the shared runner of decision 8 A. The
+    standard library has no Ed25519 and no SHA-256, and the workspace does
+    not write its own cryptography.
+  - **Candidates:** a re-export of the `ed25519_dalek` types from
+    `runner-sidecar`, left out: it hides a real dependency of `mkc-api` and
+    needs an agent-runner change. `ring::digest` in place of `sha2`, left
+    out: the API build still builds `sha2` through `ed25519-dalek`,
+    `runner-sidecar`, `mkc-auth` and other crates.
+  - **Signals:** `ed25519-dalek` 3.0.0 of the `dalek-cryptography`
+    organisation, released 2026-07-06, about 317 million downloads. Its
+    RustSec advisory RUSTSEC-2022-0093 is fixed from 2.0, and the advisories
+    RUSTSEC-2024-0344 and RUSTSEC-2026-0620 of `curve25519-dalek` are fixed
+    in the locked 5.1.0. The runner crates come from the shared runner
+    repository.
+  - **Brings:** the API build grows from 362 to 382 packages against
+    `origin/main`. These declarations bring 10 of them: `runner-sidecar`,
+    `ed25519-dalek`, `ed25519`, `signature` 3.0.0 beside 2.2.0,
+    `curve25519-dalek`, `curve25519-dalek-derive`, `rustc_version`, a build
+    dependency, `toml` 1.2.3 beside 0.9.12, `toml_datetime` 1.1.3 beside
+    0.7.5, and `toml_writer`. `runner-protocol`, `async-trait` and `sha2`
+    add none. No package links a native library. The catalogue server has
+    `mkc-api` only as a test dependency, so it builds none of the 10.
+  - **Artifact needs:** none. The API image runs on Mokly's own cluster.
+  - **Licence:** BSD-3-Clause for `ed25519-dalek` and `curve25519-dalek`,
+    MIT for `runner-sidecar`, and MIT OR Apache-2.0 for the others, all on
+    the accepted list. Mokly gives the image to no one, so it carries no
+    notice.
+  - **Consumers inherit:** none. A move of the runner pin updates this
+    record in the same commit.
 
 **Calls from GitHub access (Milestone 32)**
 
@@ -4818,6 +4950,37 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
   `plans/follow-ups/legal-pages-omit-two-providers.md` for Cal. Reason:
   Cal asked to include that item where this change makes it apply, and only
   the Anthropic part comes from the title call.
+- Replaced on 2026-12-11 by review finding 3952 D: the Privacy Policy keeps
+  its text and its date of `origin/main` while production makes no title
+  call. The legal TODOs of Milestone 17 and of "Post-merge follow-up" carry
+  the title text, with its real scope, to the switch-on that starts the
+  calls.
+- The dependency record of the title model crate, from commit `04df38c81`.
+  My call of 2026-12-11, after review finding 3606, measured as the record
+  of the receiver store under "The shared runner" says:
+  - **Dependency:** the workspace crate `mkc-title-model`, which `mkc-api`
+    declares. It declares `reqwest` 0.13 with `blocking`, `serde`,
+    `serde_json`, `thiserror`, `unimock`, `url` and `internal-error`, each a
+    crate that `mkc-api` already declares, and `tiny_http` 0.12 as its test
+    server.
+  - **Need:** one call of the Messages API for each title. The standard
+    library has no HTTPS client.
+  - **Candidates:** the blocking `reqwest` client and `tiny_http`, chosen,
+    because `mkc-github`, `mkc-email-postmark`, `mkc-billing-stripe`,
+    `mkc-file-store-gcs` and the API tests already use them. A second HTTP
+    client or test server, left out.
+  - **Signals:** each crate is already in the lock at the same version.
+    `tiny_http` 0.12.0 had its last release on 2022-10-06. Its one RustSec
+    advisory, RUSTSEC-2020-0031, is fixed from 0.8.0, and it runs in tests
+    only.
+  - **Brings:** the build of the new crate has 130 packages, each of them
+    already in the API build, where the `blocking` feature of `reqwest` was
+    already on. So the API build gains only `mkc-title-model`. No native
+    library.
+  - **Artifact needs:** none.
+  - **Licence:** AGPL-3.0-only for the new crate, as for each `mkc-` crate.
+    MIT OR Apache-2.0 for `tiny_http`, in test builds only.
+  - **Consumers inherit:** none.
 
 **Calls from Milestone 45 (decisions 473 A and 474 C)**
 
@@ -4856,6 +5019,12 @@ scoped token is a token from GitHub's
   turn from the revocation store, which answered 401 `turn_token_invalid`,
   to the start hook, so the route keeps one rule and one answer with the
   model route, as the Milestone 46 TODO asks ("keep that route in step").
+- Replaced on 2026-12-11 by the fix of review finding 3654 of Milestone 22:
+  the route reads no Mokly credits, so a spent turn still gets its GitHub
+  token, and the start hook stops the turn with the `credits` cause at its
+  next model request. Reason: a GitHub token spends no credit, so the
+  refusal saved none, it did not stop the turn, and it kept a second copy
+  of the credit rule.
 - At each Git request, the route reads the starter's fresh user token. It
   answers the turn's kept scoped token while that token comes from the same
   user token, has more than 1 minute left before GitHub's `expires_at`, and
@@ -5011,6 +5180,11 @@ the design notes are in `.context/m46/`.
   transaction, and the revocation store keeps its agent-runner contract.
   The refusal changes from 401 `turn_token_invalid` to 403
   `request_refused`.
+- Replaced in part on 2026-12-11 by the fix of review finding 3654 of
+  Milestone 22: no Git request reaches the start hook, because the API's own
+  Git credential route answers it, and that route no longer refuses a spent
+  turn. The start hook still refuses the model and `count_tokens` requests of
+  a spent turn.
 - A new table `agent_credit_holds` keys each hold by the request ID and
   names the workspace, the payer, the turn, whether the hold takes the trial
   credit, the amount, the start and the expiry. A Team hold takes the
@@ -5318,6 +5492,32 @@ template, under rule 185. Cal can reverse each one.
 - The provider's create searches for the record's sandbox first, and creates
   one only when it finds none. Reason: the create job is re-entrant with no
   flag of its own.
+- The dependency record of the new crate `mkc-branch-sandbox`, from commit
+  `03a4bd04a`. My call of 2026-12-11, after the check of review finding
+  3606, measured as the record of the receiver store under "The shared
+  runner" says:
+  - **Dependency:** the workspace crate `mkc-branch-sandbox`, which
+    `mkc-api` and `mkc-agent-sandboxes` declare. It declares `semver` 1 and
+    `futures-util` 0.3, both with no default features, and `async-trait`,
+    `internal-error`, `sandbox-interface`, `thiserror`, `tokio` with `time`,
+    `unimock` and `uuid`. Its tests add `tempfile` and more features of
+    `tokio`.
+  - **Need:** the provider of the branch sandboxes. `semver` reads the Yarn
+    version of a checkout, which selects the install command of Yarn 1 or
+    of a later Yarn. `futures-util` reads the output stream of a sandbox
+    process. The other crates serve the same needs as in the other `mkc-`
+    crates.
+  - **Candidates:** a hand-written version parser, left out, because
+    `semver` is already in the API build.
+  - **Signals:** none new. Each external crate is already in the lock and
+    in the API build of `origin/main`.
+  - **Brings:** the build of the new crate has 75 packages, each of them
+    already in the API build of `origin/main`. So the API build gains only
+    the crate. No native library.
+  - **Artifact needs:** none.
+  - **Licence:** AGPL-3.0-only for the crate, as for each `mkc-` crate. The
+    external crates are already in the build.
+  - **Consumers inherit:** none.
 - The template pins `gh` 2.106.1 with its checksum, and its swap is half of its
   memory, 2 GiB. The release script now refuses a memory size that is not a
   positive whole number, which E2B also refuses.
@@ -5390,6 +5590,59 @@ My calls of 2026-12-09 from the build of the routes and the worker, under rule 1
   `mkc-api`, which composes it. Reason: the domain routes and the worker then
   build apart, and the worker needs only the store, the provider, GitHub
   tokens, a connect code issuer and the pool.
+- The dependency records of that crate and of the name-based IDs, from
+  commits `9851ba955` and `cfb727e0b`. My call of 2026-12-11, after review
+  findings 3759 and 3606, measured as the record of the receiver store
+  under "The shared runner" says. The crate:
+  - **Dependency:** the workspace crate `mkc-agent-sandboxes`, which
+    `mkc-api` declares. It declares `async-trait`, `chrono`, `thiserror`,
+    `tokio` with `macros`, `rt`, `sync` and `time`, `tracing`, `unimock`,
+    `uuid` with `v5`, and the workspace crates `internal-error`, `mkc-auth`,
+    `mkc-billing`, `mkc-branch-sandbox`, `mkc-domain`,
+    `mkc-github-interface`, `mkc-publications`, `mkc-store-interface` and
+    `sandbox-interface`. Its tests add `diesel`, `mkc-db`, `mkc-store-pg`,
+    `mkc-test-pg`, the `v7` feature of `uuid` and the `test-util` feature
+    of `tokio`.
+  - **Need:** the worker of the branch sandboxes, as the call above says.
+  - **Candidates:** none, because each external crate is already in the
+    lock and in the API build.
+  - **Signals:** none new.
+  - **Brings:** the build of the new crate has 129 packages, each of them
+    already in the API build. So the API build gains only the crate. No
+    native library.
+  - **Artifact needs:** none.
+  - **Licence:** AGPL-3.0-only for the crate, as for each `mkc-` crate.
+  - **Consumers inherit:** none.
+
+  The name-based IDs:
+  - **Dependency:** the `v5` feature of `uuid` 1.29.3, a crate, in
+    `mkc-billing` (commit `cfb727e0b` of 2026-12-04) and in
+    `mkc-agent-sandboxes`.
+  - **Need:** an ID that a retry derives again. `mkc-billing` derives the
+    ID of each slice of a sandbox charge, and the meter of
+    `mkc-agent-sandboxes` derives the ID of each meter part from its
+    interval and its mark. So a retry of a charge writes the same IDs and
+    charges nothing again, as "a retry of a charge keeps its original
+    allocation" of `agent-usage.md` asks. `uuid` is already the ID crate
+    of the workspace.
+  - **Candidates:** own code for the ID, such as `Uuid::new_v8` over a
+    hash, left out, because the `dependencies` skill puts an existing
+    dependency before own code. `v7` IDs with only the interval row lock
+    and the mark move as the guard (option D of finding 3759), left out,
+    because it removes the ID guard of review 506.
+  - **Signals:** `uuid` of the `uuid-rs` organisation, at the version of
+    the workspace. `sha1_smol` 1.0.1, released 2024-07-21, about 262
+    million downloads, with no RustSec advisory.
+  - **Brings:** `v5` turns on the SHA-1 of `uuid`, which adds `sha1_smol`
+    1.0.1, a pure Rust crate with no build script. The build of
+    `mkc-billing` grows from 68 to 69 packages, `sha1_smol` only. In both
+    cloud images, `runner-receiver` also turns `v5` on, as the record of
+    the receiver store says, so the images gain `sha1_smol` once.
+  - **Artifact needs:** none.
+  - **Licence:** BSD-3-Clause for `sha1_smol`, on the accepted list. Mokly
+    gives the images to no one, so they carry no notice.
+  - **Consumers inherit:** none.
+
 - A create job resumes the provider sandbox at each claim, because the create
   can adopt a sandbox that an earlier attempt left paused. A gone sandbox
   ends a start with `start-failed` at once. A clone token that GitHub refuses,
@@ -5585,8 +5838,11 @@ is on `origin/main`. Cal can reverse each one.
     packages before and after, because `mkc-store-pg` already built the
     crate; the lock gains one dependency line.
   - **Artifact needs:** none: no build script and no native library.
-  - **Licence:** MIT, as decision 8 A chose. **Consumers inherit:** none;
-    `mkc-catalogue-server`, which builds `mkc-api`, builds the same packages.
+  - **Licence:** MIT, as decision 8 A chose. **Consumers inherit:** none.
+    Corrected on 2026-12-11 after review finding 3656: `mkc-catalogue-server`
+    has `mkc-api` only as a test dependency, and it builds `runner-receiver`
+    through `mkc-store-pg`, as the record of that crate under "The shared
+    runner" says.
 
 My calls of 2026-12-09 from review round 1 of Milestone 10. They replace parts
 of the calls above, which stay as the record:
@@ -6177,6 +6433,13 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   names no agent branch uses ordinary alias resolution. Member access lets
   the list identify an agent branch. Once the list names one, the alias
   stays on the branch and keeps any error from its branch read.
+- Replaced on 2026-12-11 by the review of Milestone 22, findings 3601, 3850,
+  3901 and 3903: the session lookup starts only after a configuration
+  answer with `branchSandboxes: true`, and a branch address waits while that
+  answer is pending. Where the answer is off or failed, a branch address
+  makes only the ordinary branch read. Reason: with agents off, ordinary
+  navigation depends on no agent read. "Calls from the review of Milestone
+  22" holds the call.
 - While the visible stage is off live screens, read both publication
   candidates every 60 seconds. On a poll, notice, or resync, keep the shown
   publication and offer View latest at the branch address. Switch as soon as a
@@ -7151,6 +7414,60 @@ agent rows and the credit line are not on `origin/main`.
   branches into the Branches group's entries, and it is capped when any of its
   lists stops at its cap, in one place. So the capped-list notice counts the
   agent rows. Reason: the wider fix of that finding.
+
+**Calls from the review of Milestone 22**
+
+My calls of 2026-12-11, from the fix round of the first review against
+`origin/main`, under rule 185. Cal can reverse each one.
+
+- One read of `GET /v1/configuration` per page load, at the app root, serves
+  every agent surface of the app. Only a positive `branchSandboxes` answer
+  lets the app make the agent discovery reads of a branch address and of the
+  branch selector. An absent field, an off answer and a failed read count as
+  off, and a surface that mounts after a failure reads the answer again.
+  While the answer is pending, only a branch address waits, and the
+  selector's agent rows wait with it. The + and the route wait follow
+  `agentLogins` and `branchSandboxes` both, and the + waits by the Wait rule
+  of `folio-chrome.md` while the answer is pending. Reason: with agents off,
+  ordinary branch navigation depends on no agent read (findings 3601, 3850,
+  3901 and 3903). This replaces my Milestone 12 call that an agent branch
+  alias follows the session list for every reader: the alias rule of
+  `viewer-address-state.md` now needs `branchSandboxes: true`.
+- The Billing pane draws the agent pool only when the billing read carries
+  it. Reason: an app of this release then works against the API of the
+  previous release during a rollout (finding 3751).
+- The pricing comparison leaves out each group that carries a typed `ahead`
+  mark, which names the features that it holds back. The Agents group
+  carries it until production turns agents on, and the cloud mockups keep
+  drawing the group. The site output check lists the published groups, so
+  the switch-on changes that list on purpose. Reason: the page is a paid
+  offer, not a marked drawing (findings 3755, 3951 and 4000).
+- `PanelTabs` and `PanelTabItem` take the tab ID type, with the released
+  `PanelTab` as the default, so each released use compiles and a host with
+  its own tabs gets an exact union. The new `HostSlotName` values and the
+  required `showPanel()` of `MoklyViewerHandle` stay breaking changes of the
+  0.x packages, recorded in the upgrade guide and in the release note
+  (finding 3851).
+- One closing step decides whether a workspace deletion waits: for an
+  attempt in flight in every state, and for due reports only while the
+  overage price and meter are verified. Only the verified gate implements it
+  (finding 3754).
+- Checkout sends no billing mode, because the pinned Stripe version already
+  gives subscriptions from Checkout the flexible mode; the billing smoke
+  confirms it in test mode. Reason: a retry of a reservation of the previous
+  release must send the same form (finding 3752).
+- `render_entry` reads the main document's HTTP status from the navigation
+  entry, and a status of 0, which older Chromium gives, lets the picture go
+  on under the fence. One 120-second deadline covers every picture and retry
+  of one call (finding 3802).
+- The finalizer's lock query locks the sandbox records in ID order before it
+  reads their runner state rows, so a later end path cannot skip the record
+  lock that the first-checkpoint fence needs (finding 3702).
+- `RunningTurn` has no login ID, because the credit read of the Git
+  credential route was its only reader (finding 3654).
+- The login-key enablement of `docs/ops/secrets.md` turns on one
+  environment at a time, `main-preview` first, with the legal step before
+  the key is mounted where GitHub sign-in runs (findings 4004 and 3701).
 
 **Replaced design calls**
 
@@ -8174,6 +8491,37 @@ the proof.
       and `perProcess: 4`. The deployment ID must differ from
       `main-preview-builds`. Do it only after Milestone 22 merges, because
       the renderer of the old `main` refuses an unknown member.
+- [ ] Prepare the legal change that the switches pull request below
+      carries, as review findings 3701 E and 3952 D say. The site
+      publishes only from `main`, and `main-preview` has no site, so the
+      one public text covers `main-preview` with the switches on and
+      production with them off. Each sentence stays true in both. Cal
+      approves the wording and the effective date:
+  - [ ] The kept GitHub token: with the switch on, each GitHub sign-in and
+        connection keeps the member's GitHub user token and refresh token,
+        encrypted, and a turn's push and Open pull request use it. A later
+        sign-in that keeps a token replaces it. A disconnect of GitHub or a
+        deletion of the account deletes it. A token that GitHub refuses to
+        refresh stays until then. Change sections 2, 4, 6 and 7 of
+        `apps/site/src/content/legal/privacy.md`, whose section 7 now says
+        that Mokly stores no GitHub user token, and sections 3 and 4 of
+        `apps/site/src/content/legal/security.md`, which say the same.
+  - [ ] Anthropic's turns: Anthropic serves each turn of an agent session
+        that runs on a Claude subscription, an Anthropic API key or Mokly
+        credits, as `plans/follow-ups/legal-pages-omit-two-providers.md`
+        says. Widen Anthropic's purpose to turns. Stripe and E2B stay in
+        that item, unless Cal takes them in the same review.
+  - [ ] Session titles, when the title key exists: Anthropic receives at
+        most the first 4,000 characters of the first message of a session
+        to name it. With no title key, it receives no part of the message.
+  - [ ] Move each copy of the effective date of each changed page: the
+        site tests, the legal drawings under
+        `docs/mockups/src/screens/design/site/parts/legal-documents.tsx`
+        and their tests. Change the Security drawing, which says that
+        Mokly stores token digests instead of credentials. Change
+        `docs/protocol/cloud/site-legal.md` in the same pull request.
+  - [ ] Cal decides whether the change is material under section 12 of
+        the Privacy Policy, and sends the notice if it is.
 - [ ] Open the switches pull request into `main`. It sets
       `agentLogins.enabled: true` and `moklyCredits.enabled: true`, and
       `sessionTitles.enabled: true` when the title key exists, in
@@ -9158,13 +9506,17 @@ The briefs, the reports, the failure proofs and the repeat runs are in
 
 ## Milestone 22: First pull request into `main`
 
-Depends on: every other milestone except 17. On 2026-12-11, after #853
-merged Milestones 13 and 66, every milestone except 17 is complete.
+Depends on: every other milestone except 17 and 67. On 2026-12-11, after
+#853 merged Milestones 13 and 66, every milestone except 17 and 67 is
+complete. Milestone 17 runs on the merged code, and Milestone 67 follows it.
 
 Decision 3400 A: this pull request merges the code into `main` as a dark
 release, and the plan stays in `main`. The dark release means that the three
 agent switches `agentLogins`, `moklyCredits` and `branchSandboxes` stay off
-in every environment, and `sessionTitles` stays off too. Billing stays on:
+in both stable environments, `main-preview` and production, and
+`sessionTitles` stays off too. PR previews keep `agentLogins` on by design,
+and they run no branch sandbox, no Mokly credits and no GitHub, so no agent
+session runs in them. Billing stays on:
 the billing parts of the agents work ship live, as decision 3404 A says. The
 Billing pane shows the agent pool and the overage limit, the Deploy run
 creates the overage meter and price in live Stripe, and Team Checkout and the
@@ -9261,6 +9613,12 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
 Depends on: 17
 
 - [ ] Record each item of "Later work" as a follow-up item.
+- [ ] Commit with Conventional Commits and push the branch.
+- [ ] Review the complete local diff against `origin/main` with the
+      `implementation-review` skill after the push. Report the findings,
+      then apply the fix rule: fix the `fix now` findings, record
+      follow-up items under `plans/follow-ups/` for the rest, re-review
+      once, and report.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request into `main`. Its description gives the decisions
@@ -9316,9 +9674,7 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
 - `host-tab-width-can-hide-the-stage.md` (600) and
   `catalogue-maximum-ignores-right-panel.md`, from Milestone 36.
 - `mockup-child-drawings-can-match-their-parent.md` (306), from Milestone 37.
-- `agent-sheet-height-rule-untested.md` and its decision
-  `agent-reader-line-sheet-height.md`, from the review of Milestone 38, and
-  `static-build-fails-after-an-imported-stylesheet-edit.md`, which the
+- `static-build-fails-after-an-imported-stylesheet-edit.md`, which the
   mockup work of Milestones 30 and 38 met.
 - `token-create-drawing-misses-write-states.md`, which the mockup work of
   Milestone 40 found.
@@ -9361,9 +9717,10 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   split fix of 1759) and `secret-key-loss-effects-not-in-runbook.md` (the
   wider fix of 1780).
 - From the review of Milestone 46: `charge-keeps-its-own-credit-sources.md`,
-  the split wider fix C of 1909, and two problems outside its scope,
-  `claude-web-tools-stay-on-in-turns.md` and
-  `first-key-names-no-blocking-items.md`. The wider fix C of 1903 stays in
+  the split wider fix C of 1909, and one problem outside its scope,
+  `claude-web-tools-stay-on-in-turns.md`. The other problem outside its
+  scope, `first-key-names-no-blocking-items.md`, closed in the review fix of
+  Milestone 22, which removed the step that it named. The wider fix C of 1903 stays in
   `agent-runner-doc-links-at-older-pin.md`. Milestone 49 builds its two
   security items, 1907 and 1911.
 - From the review of Milestone 49: `absorbed-warning-logs-inside-a-retried-charge.md`
@@ -9398,6 +9755,24 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         `enabled` set to `true`, a released branch template reference as
         `template`, and a `deploymentId` apart from the build one of
         production.
+  - [ ] Before the switches pull request of production, Cal approves the
+        legal text for production, as review findings 3701 E and 3952 D
+        say. The switches pull request carries it: the Privacy Policy and
+        the Security page then state the kept GitHub token, Anthropic's
+        turns and, when the title key exists, the session titles, as the
+        legal TODO of Milestone 17 lists them, for production too. It moves
+        each copy of the effective date. Cal decides whether the change is
+        material under section 12 of the Privacy Policy, and sends the
+        notice if it is.
+  - [ ] In the same switches pull request, publish the Agents group of the
+        pricing comparison: remove its ahead mark in
+        `apps/site/src/components/pricing/compare-rows.ts` and
+        `docs/mockups/src/screens/design/site/parts/pricing-data.ts`, and add
+        the group to the published groups that
+        `apps/site/tests/marketing_output.test.ts` lists, as review finding
+        3755 E says. The Site workflow publishes the Pricing page
+        from `main`, so the page offers agent sessions from the push that
+        turns them on.
   - [ ] Open the switches pull request of
         `infra/helm/mokly-cloud/environments/production.yaml` after the
         secrets and the variable, because a CSI mount of a secret with no
@@ -9407,4 +9782,6 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
 - [ ] Before production takes its first paying customer while its agent
       switches are off, bring decision 3404 back to Cal. Its reason, that
       the project is not in production, then ends, and options B, D and E of
-      decision 3404 hide the agent billing while the agents are off.
+      decision 3404 hide the agent billing while the agents are off. The
+      pricing page already hides its Agents group until production turns
+      agents on (review finding 3755).

@@ -129,9 +129,11 @@ holds only the tokens that the loop has not settled.
 The credit hold table holds one hold of Mokly credits for each running model
 request, keyed by the gateway's request ID: the workspace, the payer, the turn,
 whether the hold takes the trial credit, a positive amount, the start and an
-expiry after the start. Deleting the workspace deletes its holds. A project
-delete keeps them, because the hold names no turn row, so a late answer still
-finds its payer.
+expiry after the start. A pool hold also records the Team period that it
+takes, with the pool's credits and the overage limit that it counted, and a
+trial hold records none of these. The workspace and the turn have no foreign
+key, so a delete of the project or of the workspace keeps the holds, and a
+late answer still finds its payer and its credits.
 
 The hidden tab table holds one row for each reader and session whose tab the
 reader hid, with the time of the hide. Deleting the session or the user

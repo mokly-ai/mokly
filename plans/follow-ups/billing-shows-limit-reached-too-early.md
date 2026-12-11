@@ -1,0 +1,46 @@
+# Billing shows the limit reached too early
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1, finding 3758 and its check, with the one-cent rounding problem that the check found.
+- **Location:**
+  - `crates/mkc-billing/src/agent_usage/pool.rs:161-169` (`overage_room`, exact to the nanocent) and `:217-219` (`overage_spent_cents`, rounded up to whole cents).
+  - `packages/app/src/settings/panes/billing-pool-facts.ts:54-69` (`overageFact`, which compares the rounded spend with the limit) and its test at `packages/app/src/_tests_/settings/panes/billing-pool.test.ts:81-97`.
+  - `packages/app/src/data/billing.ts:19` (`readBilling`) and the Rust pool reply in `crates/mkc-api/src/billing/agent_pool.rs:18-74` (`overageSpentCents`, `creditsSpent`), which `crates/mkc-api/src/billing/views.rs:24` holds as `agent_pool`.
+  - `docs/protocol/cloud/agent-usage-notices.md:73-74` (the panel notice's `spentCents`, rounded up; no doc states the rounding of the billing reply's `overageSpentCents`) and `docs/protocol/cloud/billing-workers.md:120-122` (whole cents reported, the rest dropped at the period end), with `crates/mkc-billing/src/agent_usage/charge.rs:192-211`.
+  - The mockup state `limit` at `docs/mockups/src/screens/product/settings/billing-pool.tsx:24-33`.
+- **Reason:** No overage accrues while the agent switches are off, and an added fact keeps the current fields of the reply.
+
+- **Terms:**
+  - **Overage fact:** the Overage row of the agent pool in Team Settings → Billing.
+  - **Overage room:** what is left of a Team workspace's overage limit while Stripe can bill the overage (`docs/protocol/cloud/agent-usage.md:22-23`). The gateway admits a request while any room is left (`crates/mkc-billing/src/agent_usage/hold.rs:86-91`).
+  - **Overage limit:** the whole-dollar monthly amount that a Team owner allows above the included pool.
+- **Background:**
+  - The API keeps the exact overage in fractions of a cent. The billing reply sends the spend rounded up to a whole cent.
+  - The pane uses the words "{spent} of your {limit} limit" when the rounded spend reaches the limit, and "{spent} until {date}" otherwise. The agent's design call of 2026-12-08 gives the reason that turns on Mokly credits then wait. The words are the panel's overage line (`docs/protocol/cloud/agent-usage-notices.md:17`), which the panel shows while overage room is left. `docs/protocol/cloud/billing.md:117` names only the four facts, not the reached form.
+  - The `shared-types` skill says that the frontend uses each status that the backend data holds and does not derive it again. An agent design call of the agents work applied that rule to the credit line of the panel: the API picks the case of `credits` from the exact amounts, because rounded amounts cannot tell less than one cent from none.
+  - The typed app client has no runtime schema check (`packages/app/src/api/client.ts:93-108`), so a new app that reads an older API gets `undefined` for a new field.
+- **Problem:**
+  - With 99.1 cents spent and a one-dollar limit, the API still has 0.9 cents of room, but the pane already reads "$1 of your $1 limit".
+  - The overage reports drop the part below one cent at the period end, while the pane shows the spend rounded up. So Billing can show one cent more than the invoice bills for the period.
+- **Screenshot:** Team Settings → Billing with 99.1 cents spent and a one-dollar limit, with the Overage row "$1 of your $1 limit" marked.
+- **Impact if no action:** An owner can read the reached-limit words while agent use can still spend the last fraction of a cent, and can see one cent more than the invoice.
+- **Root question:** How do the Overage words of the Billing pane stay true to the exact pool state that charges and refusals follow, when the billing read sends rounded amounts?
+- **Options:**
+  - **A.** Round the spend down in the billing reply, and compare whole cents with the whole-dollar limit. It also removes the one-cent difference to the invoice, but it changes the displayed spend, and it parts the billing reply from the round-up of the panel notice's `spentCents` (`agent-usage-notices.md:73-74`). Effort: Medium.
+  - **B.** Return an exact limit-reached fact from the pool computation, and let the pane choose its words from that fact while it keeps showing the rounded spend. Compute it as "the limit is above zero, and the whole overage cents are at or above the limit cents", which is exact because the limit is whole dollars. Do not use `creditsSpent` or the Spent state. Regenerate the API document and the app client with `cargo xtask openapi`. The app reads a missing fact as "not reached", and its test includes a reply without it, because the next rollout can meet an API that does not send the field. Effort: Medium.
+  - **C.** Give the app the exact spend in a unit that keeps fractions, and let it compare and format. It moves money arithmetic into the app. Effort: Large, or Medium with a rounded-down whole-cent field, which decides the case exactly because the limit is whole dollars.
+  - **D.** Let the Overage fact read "{spent} of your {limit} limit" whenever the limit is above zero, and keep "{spent} until {date}" at a zero limit, so the pane picks no state from amounts. Change `overageFact`, its test, the Overage texts of the `team` and `overage` drawings, the design call, and "Billing's Overage fact included" at `agent-usage-notices.md:33-34`. Cost: it changes user-visible copy, so the user chooses. The row no longer repeats the reset day. Effort: Small.
+  - **E.** Count overage room below one cent as none in `overage_room`, so the gateway stops when the rounded spend reaches the limit. Cost: a change of the overage room term, and Rust tests of the hold, the charge and the meter. The gateway refuses up to one cent early, and a sandbox pauses up to about three minutes early, because the meter charges 0.3 cents a minute (`crates/mkc-domain/src/billing.rs:152`). Effort: Medium.
+- **Left out:**
+  - `creditsSpent` for the comparison, because it is also true when a trial, an overage price that Stripe cannot bill, or a closing workspace leaves no room below the limit (`pool.rs:133-137` and `:196-204`), so the pane would show "$0 of your $50 limit".
+  - A display-only money type in the app, because it needs a hand-written model over the generated types, which the `shared-types` skill forbids.
+  - No change, because the hold admits another request after the pane shows the reached form.
+- **Wider fix:** None. B is a direct fix. The wider fix for this class, the `shared-types` rule that the frontend uses each status that the backend holds, is already in force.
+- **Previous examples:** `docs/protocol/cloud/agent-usage-notices.md:87` keeps the gateway's exact state apart from rounded notice amounts. The panel's credit line was an earlier case of this class.
+- **Related:**
+  - [agent-pool-read-hides-unavailable-overage.md](./agent-pool-read-hides-unavailable-overage.md): the same pool read (`pool.rs`, `agent_pool.rs`, `billing-pool-facts.ts`, `billing-pool.tsx`). Both add to the pool reply; the change that lands second adapts.
+  - [team-read-without-limit-shows-zero.md](./team-read-without-limit-shows-zero.md), a weak link: the same pane compares the saved and typed limit. Neither item waits for the other.
+  - [mockups-cannot-draw-nothing-to-send.md](./mockups-cannot-draw-nothing-to-send.md): option D here changes the Overage text in the drawing that that item changes (`billing-pool.tsx`, `docs/mockups/src/fixtures/agent-usage.ts`). No option conflicts.
+- **Recommendation:** B. It is the only listed option that follows the `shared-types` rule, it keeps the displayed amount, and it leaves the charge rule and the copy as they are. The one-cent difference to the invoice stays, because the reply keeps its round-up; only A removes it.
+- **Action:** fix after merge, apply B, because no overage accrues while the agent switches are off and the added fact keeps the current fields.

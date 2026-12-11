@@ -48,6 +48,13 @@ pub enum CdpError {
         /// The error text of the browser.
         error_text: String,
     },
+    /// The response of the document has an HTTP status other than 200, so
+    /// the page shows the error body of serve, not the document.
+    #[error("[mokly-mcp/browser] serve answered {status} for the document")]
+    Status {
+        /// The HTTP status of the response.
+        status: u16,
+    },
 }
 
 impl CdpError {
@@ -59,6 +66,7 @@ impl CdpError {
             Self::Failed { message } => message.clone(),
             Self::Answer { source } | Self::Encode { source } => source.to_string(),
             Self::Load { error_text } => error_text.clone(),
+            Self::Status { status } => format!("serve answered {status} for the document"),
         }
     }
 }

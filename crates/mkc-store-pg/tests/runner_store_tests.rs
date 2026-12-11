@@ -21,6 +21,8 @@ use tokio::sync::Barrier;
 
 #[path = "runner/binding_tests.rs"]
 mod binding_tests;
+#[path = "runner/finalizer_fence_tests.rs"]
+mod finalizer_fence_tests;
 #[path = "runner/pool_tests.rs"]
 mod pool_tests;
 #[path = "runner/receipt_rollback_tests.rs"]

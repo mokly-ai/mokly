@@ -67,7 +67,7 @@ when the starter has one.
 [`ScopedTokens`](./src/scoped_tokens.rs) keeps the scoped GitHub tokens of
 each turn, sealed for their rows. A turn runs while its record has no
 revocation, no end and a later expiry. `running_turn` reads the running turn
-of a turn token digest, with its login ID, its project, its grant and its
+of a turn token digest, with its project, its grant and its
 `KeptScopedToken`.
 `keep_scoped_token` locks the turn's row and writes a `ScopedTokenWrite` as
 the kept token or as retired. Its `ScopedTokenKeep` outcome says when another

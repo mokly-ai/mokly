@@ -1,20 +1,19 @@
 //! One Git credential request of a turn token.
 //!
-//! The route finds the running turn by the digest of the token, and refuses
-//! a turn on Mokly credits whose credits are spent, by the same rule as the
-//! gateway's revocation store. It applies the repository access rule to the
-//! turn's project, and takes the starter's fresh user token from the
-//! gateway's token source. It answers the turn's kept scoped token only while
-//! that token comes from the same user token, has more than 1 minute left
-//! before GitHub's expiry, and opens with the key ring. Otherwise it makes a
-//! new one. No log holds a token.
+//! The route finds the running turn by the digest of the token. It reads no
+//! Mokly credits, because a scoped GitHub token spends none, so a turn whose
+//! credits are spent gets the answer of any running turn. It applies the
+//! repository access rule to the turn's project, and takes the starter's
+//! fresh user token from the gateway's token source. It answers the turn's
+//! kept scoped token only while that token comes from the same user token,
+//! has more than 1 minute left before GitHub's expiry, and opens with the key
+//! ring. Otherwise it makes a new one. No log holds a token.
 
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use chrono::{DateTime, TimeDelta, Utc};
 use mkc_auth::runtime::Runtime;
-use mkc_billing::entitlements::Entitlements;
 use mkc_github_interface::credentials::Secret;
 use mkc_github_interface::user_tokens::{TokenScope, UserTokens};
 use mkc_publications::build_eligibility::repository_access;
@@ -26,7 +25,6 @@ use mkc_store_pg::store_error::log_and_convert;
 use crate::github_token_source::GitHubTokenSource;
 use crate::model_gateway::blocking;
 use crate::model_gateway::token_digest::token_digest;
-use crate::model_gateway::turn_credits::credits_allow_turn;
 use crate::scoped_tokens::seal::{self, TokenBinding};
 use crate::secret_sealing::KeyRing;
 
@@ -47,8 +45,6 @@ pub(crate) enum Credential {
     NoGrant,
     /// The bearer token names no running turn.
     InvalidTurn,
-    /// The turn runs on Mokly credits that are spent.
-    Refused,
     /// The route makes no token for the turn.
     Unavailable,
 }
@@ -67,8 +63,6 @@ pub(crate) struct DatabaseGitCredentials {
     pub(crate) store: Arc<dyn Store>,
     /// The clock of each request and the IDs of the new token rows.
     pub(crate) runtime: Arc<dyn Runtime>,
-    /// The policy that reads the Mokly credits of a turn on Mokly credits.
-    pub(crate) entitlements: Arc<dyn Entitlements>,
     /// The key ring that seals and opens the scoped tokens.
     pub(crate) keys: Arc<KeyRing>,
     /// The source of the starter's fresh user token.
@@ -83,22 +77,13 @@ impl GitCredentials for DatabaseGitCredentials {
     async fn credential(&self, turn_token: &str) -> Credential {
         let now = self.runtime.now();
         let digest = token_digest(turn_token);
-        let entitlements = self.entitlements.clone();
         let read = blocking::read(self.store.clone(), READ_TURN, move |queries| {
-            let Some(turn) = queries.running_turn(&digest, now)? else {
-                return Ok(None);
-            };
-            let allowed =
-                credits_allow_turn(queries, entitlements.as_ref(), turn.id, &turn.login_id, now)?;
-            Ok(Some((turn, allowed)))
+            queries.running_turn(&digest, now)
         })
         .await;
-        let Ok(Some((turn, allowed))) = log_and_convert(READ_TURN, read, ()) else {
+        let Ok(Some(turn)) = log_and_convert(READ_TURN, read, ()) else {
             return Credential::InvalidTurn;
         };
-        if !allowed {
-            return Credential::Refused;
-        }
         let Some(grant) = turn.github_grant_id else {
             return Credential::NoGrant;
         };

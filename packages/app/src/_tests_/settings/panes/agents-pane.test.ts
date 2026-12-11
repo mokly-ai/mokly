@@ -131,9 +131,7 @@ test("a member or a reviewer reads the workspace's login with no control", async
     assert.deepEqual(refused.controls, [], role);
     const none = await drawn(shared(role), []);
     assert.ok(
-      none.html.includes(
-        "Members without a login of their own use these, then Mokly credits.",
-      ),
+      none.html.includes("Members without a login of their own use these."),
       role,
     );
     assert.ok(none.html.includes("Not connected"), role);

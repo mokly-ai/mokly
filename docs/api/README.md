@@ -114,9 +114,10 @@ operations declare `security: []` without being anonymous reads.
 
 The `Error` schema's `error` object is a `oneOf` keyed by `reason`. Each
 reason that carries `data` has a closed variant that requires it, typed by a
-named Rust schema: `VersionConflict`, `DuplicateProject`, `PlanRequired`,
-`AgentMinutesSpent`, `SlugConflict`, `BuildIneligible`, `ActiveBuild` or
-`PublishedBuild`. The last variant lists every other reason and has no `data`.
+named Rust schema. Read the variants and their data schemas in the `Error`
+schema of the [OpenAPI document](./openapi.json). `reason_data.rs`, under
+[Key Code](#key-code), pairs each data type with its reasons. The last variant
+lists every other reason and has no `data`.
 Endpoint validation checks the `data` of each error body against its reason. A Rust
 contract test checks that every `ApiError` variant with data has its type in
 the document. The generated client types `data` by reason, so the app narrows

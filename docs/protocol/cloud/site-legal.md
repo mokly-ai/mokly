@@ -40,10 +40,6 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
 - Cloudflare handles the public site, DNS, TLS and limited request metadata at
   its edge. GitHub processes authentication and repository-integration data;
   Postmark processes service email.
-- Anthropic receives the first message of each agent session, so that its
-  model can name the session, as
-  [Session titles](./agent-sessions-names-and-tabs.md#session-titles) says.
-  The Privacy Policy names Anthropic as a recipient for that purpose.
 - The public site sets no cookies and runs no analytics. It keeps two items in
   browser storage and sends neither to Mokly: the scheme choice of
   [Site chrome](./site-chrome.md#scheme-control) and the tree position of

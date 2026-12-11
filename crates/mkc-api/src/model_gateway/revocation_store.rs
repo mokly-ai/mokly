@@ -4,8 +4,7 @@
 //! digest, with no revocation and no end. So a revoked token, an ended turn,
 //! an unknown turn and a token that is not the turn's own are refused. Every
 //! API replica reads the same rows, so a committed revocation holds for all.
-//! The Mokly credits of a turn are the concern of the request hooks and of the
-//! API's Git credential route.
+//! The Mokly credits of a turn are the concern of the request hooks.
 
 use std::sync::Arc;
 

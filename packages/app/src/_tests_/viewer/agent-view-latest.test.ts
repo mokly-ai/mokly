@@ -9,6 +9,7 @@ import { act, fireEvent, render } from "@testing-library/react";
 import type { DetachedWindowAPI } from "happy-dom";
 import { createElement } from "react";
 
+import { ConfigurationProvider } from "../../data/configuration-provider";
 import { branchPath } from "../../navigation/paths";
 import { catalogueReads } from "../../viewer/catalogue-source.web";
 import type { CatalogueTransport } from "../../viewer/catalogue-source.web";
@@ -84,16 +85,18 @@ test("View latest on an agent branch opens the new publication at the same addre
       theme: paletteUiTheme("light"),
       children: createElement(CatalogueSourceContext.Provider, {
         value: createCatalogueSources(catalogueReads(fetchCatalogue)),
-        children: createElement(ViewerScreen, {
-          session: signedIn,
-          project,
-          projectRead: {
-            writeSpent: () => undefined,
-            recheck: () => undefined,
-          },
-          workspace: owner,
-          publicationRef: { kind: "branch", name: branch },
-          onRetryWorkspace: () => undefined,
+        children: createElement(ConfigurationProvider, {
+          children: createElement(ViewerScreen, {
+            session: signedIn,
+            project,
+            projectRead: {
+              writeSpent: () => undefined,
+              recheck: () => undefined,
+            },
+            workspace: owner,
+            publicationRef: { kind: "branch", name: branch },
+            onRetryWorkspace: () => undefined,
+          }),
         }),
       }),
     }),

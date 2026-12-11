@@ -2,6 +2,8 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 
 import type { Workspace, Project, PullRequest, Session } from "../../api/types";
+import { discoveryAnswer } from "../../data/agent-discovery";
+import { useConfiguration } from "../../data/configuration-provider";
 import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { useDocumentTitle } from "../../layout/document-title";
@@ -82,6 +84,7 @@ export function ViewerScreen({
   // triggers from it, More its rows, and a dismissed overlay its focus return.
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
+  const configuration = useConfiguration();
   const { entry, reload, onLatest } = useViewerEntry(
     {
       projectId: project.id,
@@ -90,6 +93,7 @@ export function ViewerScreen({
       buildId,
       publishingAllowed: project.publishingAllowed,
     },
+    discoveryAnswer(configuration),
     pullRequests,
   );
   const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);

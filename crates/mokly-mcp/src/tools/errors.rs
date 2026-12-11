@@ -37,13 +37,14 @@ pub(super) enum ToolError {
     /// The entry has no view to render.
     #[error("[mokly-mcp/tools] the entry has no view to render")]
     Choice { source: ChoiceError },
-    /// Serve answered the document with a status other than 200.
+    /// Serve answered the document with a status other than 200, to the
+    /// server or to the browser of the picture.
     #[error("[mokly-mcp/tools] serve answered {status} for the document of {path}")]
     Document { path: String, status: u16 },
     /// The picture failed.
     #[error("[mokly-mcp/tools] the picture failed")]
     Capture { source: CaptureError },
-    /// The picture passed its limit of 120 seconds.
+    /// The picture, with each retry, passed its limit of 120 seconds.
     #[error("[mokly-mcp/tools] the picture passed its limit")]
     TimedOut,
     /// The entry list could not be encoded.

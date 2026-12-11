@@ -1,0 +1,43 @@
+# Checkout refusal can drop an open session
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1, finding 3752 and its check: the split-off wider fix D. The same branch applied the direct fix, option A of the finding, before the merge.
+- **Location:**
+  - `docs/protocol/cloud/billing-subscriptions.md:61` ("two payable sessions never overlap") and `:153-158` (the Checkout key, the exact replay, and the rule that a definite refusal removes the uncompleted request).
+  - `crates/mkc-api/src/billing/checkout.rs:65` (the replay of a stored request) and `handle_checkout_failure` (`:217-222`), which deletes the reservation after a refusal.
+  - `crates/mkc-billing-stripe/src/response.rs:47` and `crates/mkc-billing-interface/src/error.rs:153` (`request_outcome`), which make each HTTP 400, 401, 403, 404, 422 and 429 answer a definite refusal.
+  - `crates/mkc-api/src/billing/checkout_input.rs:32`, which sends `metadata[checkout_session_id]` with each Checkout request.
+  - The `BillingProvider` trait in `crates/mkc-billing-interface/`, the Stripe double in `crates/mkc-api/tests/billing/stripe_routes.rs`, and the route tests in `crates/mkc-api/tests/billing/`.
+- **Reason:** D changes the definite-refusal rule of `billing-subscriptions.md` on `origin/main`, so the user decides, and the direct fix already covers the mismatch of the first deploy.
+
+- **Terms:**
+  - **Checkout reservation:** Mokly's saved Stripe Checkout request (prices, quantities and request key) for one Checkout session. It lives for the session's one-hour provider expiry.
+  - **Idempotency key:** the key under which Stripe replays a completed request when its parameters match. Stripe refuses a request with other parameters under the same key with `idempotency_error`.
+  - **Definite refusal:** a Stripe answer that Mokly reads as "the request did not run" (`request_outcome` gives `Rejected`).
+- **Background:**
+  - If Stripe makes a Checkout session and Mokly loses the reply, the next press replays the exact stored request under the same key, and Stripe gives back the first session. After a definite refusal, the route deletes the reservation, so that a later press can reserve a new one.
+  - The first deploy of the agents work met this rule: the new client sent `subscription_data[billing_mode][type]` on retries of reservations of the previous release, and Stripe refused the changed form. The direct fix removed that field, because flexible billing is the default of the pinned API version `2026-08-26.dahlia` (`crates/mkc-billing-stripe/src/transport.rs:18`).
+  - After a rollback, the previous API cannot replay a reservation that this release saved with the metered overage line, because its `LineItem.quantity` is an `i64`. [rollback-api-cannot-read-metered-lines.md](./rollback-api-cannot-read-metered-lines.md) decides that direction for the first deploy.
+  - Stripe lists a customer's open Checkout Sessions with their `url` and `metadata` (<https://docs.stripe.com/api/checkout/sessions/list>), and the API key already has Checkout Sessions Write (`docs/ops/billing-smoke.md:69`).
+- **Problem:** The route deletes a reservation after any definite refusal, also when Stripe holds a first session under that key. A mismatch answer means that Stripe holds a saved first request, and Stripe's error guide says to make sure that the first operation did not succeed before a new key is used (<https://docs.stripe.com/error-low-level>). A 429 answer to a retry, whose first attempt had an unknown outcome, can also come after a session was made. Then the next press opens a second session while the first is still payable, against "two payable sessions never overlap". The same comes back at each later change of the Checkout form and at each rollback to a revision that encodes the form in another way.
+- **Impact if no action:** An owner can lose the URL of a session that Stripe already made, and a later press can open a second payable session. The lost reply never gave the first URL to anyone, so the first session usually expires unpaid.
+- **Root question:** How does a pending Checkout request get its original Stripe session, and never open a second one, whichever API revision serves the retry and whatever makes the retry fail?
+- **Options:**
+  - **A.** Keep the rule. Each later change of the Checkout form must keep the form of pending reservations, as the direct fix did. Effort: Small.
+  - **B.** Store the billing mode with the other Checkout terms, and encode its omission for older reservations. It needs a schema change and covers only that one field. Effort: Medium.
+  - **C.** Version the whole Checkout request, and keep each encoder until the last reservation that uses it expires. It needs a new encoder version for each change, and an older revision cannot replay a newer version after a rollback. Effort: Large.
+  - **D.** Adopt the first session before a refusal deletes a reservation. When a Checkout attempt gets a definite refusal, list the customer's open Checkout Sessions (`GET /v1/checkout/sessions` with `customer` and `status=open`). When one carries the reservation's `checkout_session_id` in its metadata, record its ID and URL, and return the URL. Delete the reservation only when none carries it. It covers each later form change, a 429 answer to a retry, and a rollback to a revision that has D. Cost: a `BillingProvider` list read with paging, a route in the Stripe double, route tests, and a change of the definite-refusal rule at `billing-subscriptions.md:155`. Effort: Medium.
+  - **E.** Store the exact Stripe form with each new reservation, and send the stored pairs on each retry. A row without a stored form uses the form of the release before E. A later encoder change then cannot change a pending request, also after a rollback to a revision that has E. It keeps the protocol rule. Cost: a migration, a provider seam that encodes a Checkout once and sends a stored form, and Stripe's wire form in the store next to the typed terms. Effort: Medium.
+- **Left out:**
+  - A new key after the form mismatch, because it can leave two payable sessions open.
+  - Keeping the reservation after a refusal until it expires, because the owner gets errors on Upgrade for up to an hour and never gets the first session, which D returns.
+  - A deploy step that waits until no unexpired reservation without a URL is left, because the direct fix does the same at the same cost with no operator step and no race with presses during the rolling update.
+  - Removing the overage line from Checkout, so that the old API can replay new reservations, because it breaks Cal's decision of 2026-12-11 that the billing parts ship live with the first merge.
+- **Wider fix:** D. It prevents the class whatever makes a retry differ or fail: a later form change, a 429 answer, or a rollback to a revision that has D, and it returns the first session. If the user keeps the refusal rule, E is the wider fix that needs no decision.
+- **Previous examples:** `crates/mkc-api/tests/billing/review_fixes_tests.rs:65` protects the exact replay after a seat count changes, with one client revision. The form change of the first deploy of the agents work, above.
+- **Related:**
+  - [rollback-api-cannot-read-metered-lines.md](./rollback-api-cannot-read-metered-lines.md): the same cause in the other direction. Its options D and E save no Checkout request with a metered line until this release is the rollback target. D here helps only a rollback target that has D.
+  - [portal-ending-date-ignores-cancel-at.md](./portal-ending-date-ignores-cancel-at.md): its option C adds `subscription_data[billing_mode][type]=classic` to each Checkout, which changes the form of each pending reservation at its deploy. D or E here makes that change safe.
+- **Recommendation:** D. It is the only option that returns the first session whatever made the retry fail, and the key already has the right to list sessions.
+- **Action:** decide after merge, because D changes the definite-refusal rule of `docs/protocol/cloud/billing-subscriptions.md` on `origin/main`, and the direct fix already covers the first deploy.

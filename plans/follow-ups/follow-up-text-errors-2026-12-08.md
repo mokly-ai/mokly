@@ -383,6 +383,7 @@
     - `flaky-example-serve-stop-git-revision.md`: a weak link. The entry here on `docs-copy-ci-shard-totals.md` corrects the line at which that item cites option A of `flaky-example-serve-stop-git-revision.md`.
   - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, from a later item check. It records other problems of many of the same items, and of this item. One branch can fix both. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-11.md](./follow-up-text-errors-2026-12-11.md): its option A corrects the two pointers here to the **Done when** of `design-copies-of-package-parts.md`. One branch can apply both items.
+  - `plans/follow-ups/status-lines-link-primary-branch-urls.md`: a weak link, the same class of unchecked GitHub URLs in the link test.
 - **Recommendation:** B. One pass after one answer makes each listed item true and complete, and the class fixes stay in their own items.
 - **Action:** decide after merge, because the deployment items in the question above give conflicting fixes for one gap, and no rule says which one wins.
 - **Done when:** Each listed problem is fixed in its item, or recorded as answered, and this item is deleted.

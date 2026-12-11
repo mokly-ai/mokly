@@ -31,7 +31,6 @@
   - `plans/follow-ups/absorbed-warning-logs-inside-a-retried-charge.md`: the warning that the comparison reads can repeat after a retried charge. Neither item waits for the other.
   - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: its option D adds a monthly operator comparison of the overage to `docs/ops`, the same kind of step as A here, and a workspace deletion removes the records that both comparisons need. One runbook section can hold both.
   - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: the same delete removes the ledger; its option D keeps only the minimum customer and report records past the delete, not the ledger.
-  - `plans/follow-ups/first-key-names-no-blocking-items.md`, a weak link: it changes "First Key" in `docs/ops/mokly-keys.md`, the page where A can add its section, and the turn-on of Mokly credits ends the Reason here.
   - `plans/follow-ups/pending-work-rows-cascade-with-parent.md`, a weak link: option C here, a record that a workspace delete does not remove, follows its rule A.
 - **Recommendation:** A. The operators get the steps and the known gaps now; B needs an infrastructure change that an operator applies, and C changes a rule on `origin/main` that only the user changes, so either can follow when the comparison shows that the gaps matter.
 - **Action:** fix after merge, apply A, because the runbook is operator documentation outside the diff of the branch that found it, and Mokly credits are off.

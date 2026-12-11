@@ -70,6 +70,15 @@ test("the trial, the cancellation and the failed payment each name themselves", 
   assert.deepEqual(failed.testIDs, ["update-payment-method", "save-limit"]);
 });
 
+test("a reply of the previous API, with no agent pool, keeps the plan and Manage billing", async () => {
+  const { agentPool: _pool, ...previous } = team();
+  const { html, testIDs } = await pane(previous);
+  assert.ok(html.includes(fact("Plan", "Team")));
+  assert.ok(html.includes(fact("Monthly total", "$45")));
+  assert.ok(!html.includes("Session minutes"));
+  assert.deepEqual(testIDs, ["manage-billing"]);
+});
+
 test("a deployment with no billing configured says so where its facts would be", async () => {
   const { html, testIDs } = await pane(
     new ApiError({

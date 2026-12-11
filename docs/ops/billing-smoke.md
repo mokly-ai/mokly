@@ -218,7 +218,8 @@ time, workspace ID and Stripe object IDs in `docs/ops/deploy.md`:
    return the same open Checkout session; change a member and confirm another
    press still returns that session rather than opening one with new inputs.
    After it completes, confirm in Stripe that the subscription holds the
-   Editor item and an Agent overage item with no quantity.
+   Editor item and an Agent overage item with no quantity, and that its
+   billing mode is flexible.
 2. Invite a reviewer and confirm the seat sentence beside Invite names a
    Collaborator seat; confirm in Stripe that the subscription gains the
    Collaborator item at quantity one within the reconciliation interval. Then

@@ -33,5 +33,6 @@
   - `plans/follow-ups/key-settings-read-non-unicode-by-name.md`: the same reader `read_secret_keys` and the same class, a key list value that is set but reads as no key list with no warning.
   - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: its leak rule edits the same rotation steps of the key list that option D here edits.
   - `plans/follow-ups/secret-key-loss-effects-not-in-runbook.md`: a weak link, the same key list section of `docs/ops/secrets.md`. Its option A gives each use of the key list its effect when its key is gone. Neither item waits for the other.
+  - `plans/follow-ups/agent-workers-run-with-partial-configuration.md`: the same start with a partial configuration. An empty key list is one case of the partial configuration that that item refuses at start.
 - **Recommendation:** A. It tells the operator at start and keeps a developer's empty value.
 - **Action:** fix after merge, apply A, because the key list came with an earlier change, and the fix is one log line in the API's composition.

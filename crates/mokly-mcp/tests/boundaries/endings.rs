@@ -59,13 +59,14 @@ pub(super) fn shell(ending: Ending) -> String {
 /// The messages of a browser that answers each command of a picture, as one
 /// format of `printf` with each NUL as `\000`. Each command ID from 1 to 32
 /// gets one answer that holds each field that a step of a picture reads, and
-/// the load event of the page follows each answer. So the answers fit the
-/// steps in any order.
+/// the load event of the page follows each answer. The value of a script is
+/// 200, the HTTP status of the document after its fonts. So the answers fit
+/// the steps of a picture in the frame in any order.
 fn answers() -> String {
     (1..=32)
         .map(|id| {
             format!(
-                r#"{{"id":{id},"result":{{"targetId":"T","sessionId":"S","frameId":"F","result":{{"type":"boolean","value":true}},"data":"{PNG}"}}}}\000{{"method":"Page.loadEventFired","sessionId":"S","params":{{}}}}\000"#
+                r#"{{"id":{id},"result":{{"targetId":"T","sessionId":"S","frameId":"F","result":{{"type":"number","value":200}},"data":"{PNG}"}}}}\000{{"method":"Page.loadEventFired","sessionId":"S","params":{{}}}}\000"#
             )
         })
         .collect()

@@ -1,0 +1,41 @@
+# MCP pictures can mix two Serve states
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1, finding 3802 and its check: the split-off wider fix C. The same branch applied the direct fix, option D of the check, before the merge.
+- **Location:**
+  - `crates/mokly-mcp/src/tools/render.rs`, the function `render` of the tool `render_entry`: the index read, the document check, the picture slot, the capture and the caption.
+  - `crates/mokly-mcp/src/browser/picture.rs`, which reads the navigation's `errorText` and the main document's HTTP status (`responseStatus` of the navigation entry), so the direct fix refuses an error page of Serve but cannot name the state of the document's resources.
+  - `crates/mokly-server/src/application.rs:160`, `crates/mokly-server/src/snapshot.rs:188`, `crates/mokly-server/src/evidence.rs:172-176`, `crates/mokly-server/src/changes.rs:212-219` and `crates/mokly-server/src/response.rs:64-76`: Serve's current snapshot, its revision and generation, and its 404 and 500 JSON bodies.
+  - The rules: `docs/protocol/mokly-mcp-pictures.md:14-19` (the caption) and `:79` (the tool's own document read), `docs/protocol/mokly-shell-delivery.md:79-84` (the render generation), and `docs/protocol/mokly-viewer-namespace.md:174` (resource routes are repository paths).
+- **Reason:** C changes Serve's delivery contract on `origin/main`, and it should share one design with the two open items of the same class, whose form waits for the user.
+
+- **Terms:**
+  - **Serve:** `mokly serve`, the development server that publishes a catalogue and replaces it after each rebuild.
+  - **Revision:** the number that Serve gives each published catalogue state during one run. Serve also raises it for a first-render usage publication and for each Changes state, which keep every document.
+  - **Render generation:** `live.generation` of Serve's index, the hash of the configuration, every `documentKey`, every stylesheet bundle with its assets, and each consumer bundle generation. It changes only when a pixel can change.
+  - **`render_entry`:** the tool of the Mokly MCP server that returns a PNG picture of one view and a caption with its revision.
+- **Background:**
+  - `render_entry` reads Serve's index, checks the view's document, waits for a free browser slot, and lets Chromium load the same URL. Serve answers each request from its current snapshot, and the stylesheets, images and fonts after the main document from repository paths. So a rebuild that publishes during the call can give the picture a later state than the caption names, or the 404 or 500 body of Serve after the tool's own check got 200.
+  - The direct fix of this branch fences the capture: after the capture, the tool reads the index again and compares its `deploymentId` and `live.generation` with the first read, and takes the picture again within the existing limit when one differs. An edit and its revert inside one picture still pass the check, and each fenced change costs a second capture.
+  - Two open items hold the same class for the viewer: [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) and [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md). On 2026-12-02 the user chose option C of the comparison panes item, which binds a document and its resources to one deployment with fixed addresses, and the stage frames item takes the same change. That choice still needs two answers: its form, a separate origin or a deployment folder, and the version rule for an earlier viewer.
+- **Problem:** No address of Serve names one catalogue state, so a capture can only detect a change after the fact; it cannot load one state from navigation to caption. This is the third case of the class, after the comparison panes and the Current stage frames.
+- **Impact if no action:** Each later reader of Serve that loads a document and its resources needs its own fence, and a fence can miss an edit and its revert.
+- **Root question:** How does one capture of `render_entry` load the document and every resource of one Serve state, and name that state in its caption?
+- **Options:**
+  - **A.** Keep the fence of the direct fix as the only guard. Effort: Small.
+  - **B.** Let Serve put its snapshot identity on each document answer, and read the main navigation's status and identity through Chromium for the caption. It labels the main document only, not its resources, and needs a rule for an older checkout CLI. Effort: Medium.
+  - **C.** Let Serve give a capture addresses bound to one revision for the document and its resources, and use that revision through navigation and caption. It needs a new delivery contract and a way to keep each snapshot while a browser uses it. Use one design of state-bound addresses with option C of [static-pane-deployment-mix.md](./static-pane-deployment-mix.md). A Serve of an earlier release still needs the fence. Effort: Large.
+- **Left out:**
+  - Moving the first index read inside the browser slot, because it only shortens the race.
+  - Removing the revision from the caption, because the agent then cannot tell which state the picture shows, and the picture can still show a 404 or 500 body.
+  - A doc rule that the caption names the revision at the start of the call, or a text that reports a change without a new picture, because the picture and the caption still describe two states.
+  - Watching Serve's event stream during the picture, because the fence finds the same publications with one read and keeps no stream open.
+  - A request header that names the state, which Serve checks, because it is the place of B and C, and an earlier Serve still needs the fence.
+- **Wider fix:** C. One state-bound address design serves the MCP capture, the comparison panes and the Current stage frames.
+- **Previous examples:** [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) and [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md), the first two cases. Commit `c7dfe634d` added the revision to the caption.
+- **Related:**
+  - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): the same class for the comparison panes. Its option C, which the user chose on 2026-12-02, is the same kind of design as C here. Decide its form with this item in mind. Neither item waits for the other.
+  - [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md): the same class for the Current stage frames, whose option C takes the change that the user chose for the panes. Neither item waits for the other.
+- **Recommendation:** C, in the same design as the option C that the user chose for the comparison panes, because it is the only option that loads one state, and the fence stays for an earlier Serve.
+- **Action:** decide after merge, because C changes Serve's delivery contract on `origin/main`, and its form waits for the same user answers as the two viewer items of its class.

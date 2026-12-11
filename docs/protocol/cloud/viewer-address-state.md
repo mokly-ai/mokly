@@ -38,6 +38,15 @@ rules apply. If the list names an agent branch and its branch read fails, the
 app shows the error at the branch address. Authorization uses the resolved
 project UUID for both current and retired slugs.
 
+The app reads the session list of a branch alias only where the
+[configuration answer](./rest-api-surface.md#configuration-answer) says
+`branchSandboxes: true`. The app reads that answer once per page load. While
+the answer is pending, a branch alias waits, because the alias of an agent
+branch must not be replaced. Where the answer says false, has no such field,
+or its read failed, the branch alias makes only the reads of the ordinary
+rules. Reason: ordinary branch navigation then depends on no agent read in a
+deployment that runs no branch sandboxes.
+
 Build details are `/:workspaceSlug/:projectSlug/builds/:buildId`; that
 address names no publication and carries no viewer selection keys: the route
 corrects any it carries away, while `panel` and `settings` behave as on every

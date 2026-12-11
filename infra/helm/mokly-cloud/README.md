@@ -41,7 +41,10 @@ Stable API renders set `MKC_SITE_ORIGIN=https://<domain>` for hosted email logo
 URLs, including main-preview where `MKC_APP_ORIGIN` uses a preview host. PR API
 renders use the log mailer and have no site-origin setting.
 
-`billing` accepts exactly `enabled: <boolean>`. Stable releases with billing
+`billing` accepts `enabled: <boolean>` and an optional
+`finalizationGraceSeconds`, an unsigned 32-bit integer with the default 3600.
+The [environment setting reference](../../../docs/ops/environment.md#workload-settings)
+gives its rule. Stable releases with billing
 enabled mount the Stripe credentials and set `MKC_BILLING=stripe`; the API
 resolves both catalogue prices by lookup key. PR releases keep billing disabled.
 

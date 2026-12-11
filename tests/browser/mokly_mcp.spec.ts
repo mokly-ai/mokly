@@ -251,6 +251,32 @@ test("render_entry without Chromium's sandbox loads only serve and says so", asy
   }
 });
 
+test("render_entry never pictures the 404 answer that serve gives its browser", async () => {
+  // The document answers the tool's own read, and then 404 to the browser,
+  // while the index stays the same.
+  const frames = await ScriptedFramesServe.start({ goneAfterFirst: true });
+  try {
+    await withServer(async (server) => {
+      await server.initialize();
+      const result = await server.call("render_entry", {
+        path: SCRIPTED_SCREEN,
+        viewport: "desktop",
+      });
+      expect(result).toEqual({
+        content: [
+          {
+            type: "text",
+            text: `Serve has no document for ${SCRIPTED_SCREEN} now. The catalogue changed while the picture was made. Try again.`,
+          },
+        ],
+        isError: true,
+      });
+    }, frames.origin);
+  } finally {
+    await frames.close();
+  }
+});
+
 test("render_entry gives a tool error for a path with no entry", async () => {
   await withServer(async (server) => {
     await server.initialize();

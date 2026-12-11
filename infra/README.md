@@ -21,7 +21,10 @@ from the environment's app-config JSON with three API-only CSI mounts. See
 [Secrets](../docs/ops/secrets.md).
 
 Billing follows the same explicit boundary for stable environments: app-config
-JSON carries only `billing.enabled`; the API resolves catalogue prices by
+JSON carries `billing.enabled` and the optional
+`billing.finalizationGraceSeconds`, which the
+[environment setting reference](../docs/ops/environment.md#workload-settings)
+describes; the API resolves catalogue prices by
 lookup key, receives CSI-mounted `stripe-secret-key` and
 `stripe-webhook-secret` values, and Terraform provides a billing-delivery
 alert. PR releases cannot enable it. See

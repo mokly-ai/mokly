@@ -33,7 +33,6 @@ async fn git_credential(
         Credential::Token(token) => answer::token(&token),
         Credential::NoGrant => answer::no_grant(),
         Credential::InvalidTurn => answer::invalid_turn(),
-        Credential::Refused => answer::request_refused(),
         Credential::Unavailable => answer::login_unavailable(),
     }
 }

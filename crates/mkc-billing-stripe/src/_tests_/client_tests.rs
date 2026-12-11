@@ -100,7 +100,6 @@ fn checkout_expected() -> Expected {
         Some("checkout:request-fixture"),
         vec![
             ("mode", "subscription"),
-            ("subscription_data[billing_mode][type]", "flexible"),
             ("customer", "cus_fixture"),
             ("client_reference_id", ORGANIZATION),
             (

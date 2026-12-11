@@ -66,10 +66,13 @@ page owns the gateway's calls at the start and the end of each request.
 ## Refusals
 
 - When the payer's Mokly credits are spent, the gateway refuses each request
-  of the turn, its token counts included, the API's Git credential route
-  refuses its Git credential requests with the same answer, and the API stops
-  the turn, as [Agent usage](./agent-usage.md#spent-pools) says. Such a
-  request takes no hold.
+  of the turn, its token counts included, and the API stops the turn, as
+  [Agent usage](./agent-usage.md#spent-pools) says. Such a request takes no
+  hold.
+- The API's Git credential route still answers the turn's Git credential
+  requests, as
+  [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+  says.
 - When the payer's other holds leave no Mokly credit, the gateway refuses the
   request as a request that must wait. The agent sends it
   again later, and the turn goes on. Decision: the request waits, rather than

@@ -5,10 +5,12 @@
 //! request of a turn on Mokly credits holds its largest cost for the turn's
 //! payer, or it is refused: while the payer's credits are spent, while the
 //! payer's other requests hold each credit that is left, or when its body
-//! does not bound its cost. Each other request of such a turn, its Git and
-//! token count requests included, takes no hold and is refused while the
-//! credits are spent. The end of a held request whose answer gives no usage
-//! record ends its hold; the usage sink ends the hold of a 2xx answer.
+//! does not bound its cost. Each other request of such a turn, its token count
+//! requests included, takes no hold and is refused while the credits are
+//! spent. The turn's Git requests go to the API's own Git credential route in
+//! front of the gateway, so they reach no hook. The end of a held request
+//! whose answer gives no usage record ends its hold; the usage sink ends the
+//! hold of a 2xx answer.
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};

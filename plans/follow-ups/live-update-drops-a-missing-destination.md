@@ -1,0 +1,49 @@
+# A live update drops a missing destination
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Large, the grade of the recommended option D. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1, finding 3852 and its check.
+- **Location:**
+  - `packages/viewer/src/shell/data_commit.ts:151-157` (`shellStateWithCatalogue`, which takes `reboundHostRoute` for a live viewer and `reboundRoute` otherwise), `:194-211` (`reboundHostRoute`, which resolves the public selection through `hostRoute` at `:197` and carries the route's fragment at `:209-210`), and `:213-244` (`reboundRoute`).
+  - `packages/viewer/src/shell/store_host.ts:236` (`navigateFrame`), `:252-255` (the `frame` error of a controlled viewer, without the requested path) and `:105-109`; `packages/viewer/src/shell/store_initial.ts:95-116` (the restart builds the route again, `liveSelectionRequest` at `:111`).
+  - `packages/viewer/src/shell/store_host_routes.ts:50-55` (`hostRoute`, which stores the bare path of a missing route), `:71-83` (`committedHostRoute` and its alignment check) and `:100`.
+  - `packages/viewer/src/shell/data_store.ts:95-103` (the live restart, `liveRouteLocation`), and `packages/viewer/src/shell/routes.ts:47` (`routeFromUrl`, which stores `view/{path}/` for a missing route).
+  - The rules: `docs/protocol/mokly-navigation.md:145-147`, `docs/protocol/mokly-viewer-live.md:43-46`, and `docs/protocol/mokly-shell-delivery.md:169-174`.
+  - Tests that must keep passing: `packages/viewer/tests/data_commit.test.ts` and `packages/viewer/tests/embedded_live_binding.test.tsx`. The frame miss without a live source: `tests/browser/viewer_events.spec.ts:84`.
+- **Reason:** It needs a frame link to a missing entry in an uncontrolled live viewer followed by a Serve update, and the cloud app passes `selection`, so it does not meet the defect.
+
+- **Terms:**
+  - **Uncontrolled viewer:** an embedded `MoklyViewer` that holds its own selection; the host passes no `selection` prop.
+  - **Live source:** the `live` prop that lets an embedded viewer follow a running `mokly serve`. Only a live viewer sets `liveSelectionRequest`, so only a live viewer takes `reboundHostRoute`.
+  - **Frame link:** a link inside a screen preview that asks the viewer to open a catalogue entry.
+  - **Missing destination:** the shared missing state that a standalone or uncontrolled shell shows for a frame path that names no current or removed entry (`mokly-navigation.md:145-147`).
+  - **Rebind:** the step that maps the shell's current route onto a newer index when a revision arrives, without a page load.
+- **Background:**
+  - An uncontrolled viewer shows the missing destination when a frame link names an absent entry. The route holds the requested path, and the public selection still holds the source entry. `viewer_events.spec.ts:84` checks this for a viewer without a live source.
+  - A live viewer rebinds through `reboundHostRoute`, which resolves the public selection again after a revision. Its restart, after Serve restarts, builds the route again in `initialShellState` from the same selection.
+  - The standalone shell and an embedded viewer without `live` rebind through `reboundRoute`, which keeps a missing route and resolves it again under the page-load rules.
+  - The missing route has two forms: `routeFromUrl` stores `view/{path}/`, and `hostRoute` stores the bare path. Each rebind reads one form.
+  - `mokly-shell-delivery.md:174`, new on this branch, says that an embedded viewer with a live source adopts each revision in the same way as the standalone shell.
+  - The live example of `packages/viewer/README.md:187-216` mounts an uncontrolled viewer, so the affected mode is the documented one. The cloud app passes `selection` (`packages/app/src/viewer/published.web.tsx:124-125`).
+- **Problem:** In an uncontrolled live viewer, open a frame link to a missing entry. The next revision resolves the older selection and silently returns to the source screen, with the frame link's fragment on that entry. This also happens when the revision adds the entry that the link asked for, and a restart does the same through `liveRouteLocation`. A later selection of the same entry also keeps the link's fragment on the source entry, because the live branch at `store_host_routes.ts:72-78` skips the alignment check at `:80-83`.
+- **Screenshot:** An uncontrolled embedded viewer that follows Serve, with the canvas marked after a new revision returned it from the missing destination to the source screen.
+- **Impact if no action:** Authors must navigate again to check a destination that they restored during live editing. An unrelated revision also removes the missing state.
+- **Root question:** How does a live viewer keep the destination that the reader opened when Serve updates its catalogue?
+- **Options:**
+  - **A.** For an uncontrolled live viewer, resolve a missing frame route again by the requested path, and keep the route while it stays missing. Carry that destination through a restart. Keep the public selection and its events. Effort: Small.
+  - **B.** Carry the shown route's identity beside the public selection, and resolve it through one function for both in-place updates and restarts. A missing frame destination then uses its own path. Test an unrelated revision and one that restores the destination. Effort: Medium.
+  - **C.** Commit the missing path as the public selection of an uncontrolled viewer, and resolve later updates from that selection. It changes the selection contract for missing frame links and needs a protocol update. Effort: Medium.
+  - **D.** Replace `reboundRoute` and `reboundHostRoute` with one rebind for every root. The shell state keeps one record of what the reader opened: an entry path and its binding, or a missing destination in one form. A binding is a path or an exact snapshot. One function resolves the record against each new index through `resolveCatalogueSelection`, as a page load does, and the live restart carries the same record and installs it through the same function. Each root passes its binding rule as data: a live path binding returns to the current entry, and a standalone route keeps the snapshot that it normalized to. D also applies option B of [standalone-rebind-drops-removed-snapshot.md](./standalone-rebind-drops-removed-snapshot.md). Add the destination to the restart sentence of `mokly-viewer-live.md:44-46`. Cost: D changes the rebind of the standalone shell, which every Serve reader meets on each revision. Effort: Large.
+  - **E.** Keep the missing destination as A, B or D does. When a revision lists the destination, accept it as a frame link: an uncontrolled viewer commits it as its selection and sends `onSelectionChange` and `onScreenNavigate` once, as `requestRoute` does for a link to an entry that exists. Add the rule to `mokly-navigation.md`. Cost: a Serve revision then causes host events, which is new behaviour at the host boundary, so the user decides. Effort: Medium.
+- **Left out:**
+  - Resolving every missing route through the previous public selection, the current behaviour, because it loses a missing frame link to another path.
+  - Treating the frame miss as a controlled viewer does, with only the error, because the reader never sees the destination and it breaks `mokly-navigation.md:145-147`.
+  - Stating that a revision or a restart ends the missing destination, because it contradicts `mokly-shell-delivery.md:174`.
+  - A fix in the host, because an uncontrolled host gets only the `frame` error, without the requested path.
+- **Wider fix:** D. B joins only the in-place and restart paths of the live viewer, A must know the frame-miss route, and C changes the frame-miss contract.
+- **Previous examples:** A fix of 2026-12-10, merged in commit `22addb2c9` (#829), fixed a live viewer that kept a restored entry missing, in the host rebind. [standalone-rebind-drops-removed-snapshot.md](./standalone-rebind-drops-removed-snapshot.md) records the standalone case. With this item, the two rebinds have three cases of the class.
+- **Related:**
+  - [standalone-rebind-drops-removed-snapshot.md](./standalone-rebind-drops-removed-snapshot.md): the same split between the two rebinds. D here is its option B. Take that item in the same branch, so that one rebind fixes both.
+  - [root-missing-link-destination.md](./root-missing-link-destination.md), a weak link: its option A extends the missing state that the rebind here must keep. The change that lands second adapts.
+- **Recommendation:** D. The delivery rule asks the standalone shell and a live embedded viewer to adopt a revision in the same way, and one rebind removes the split in which the three cases of this class sit. B is the narrower structural fix when the branch must leave the standalone shell unchanged. E needs the user's answer, so apply it only after one.
+- **Action:** fix after merge, apply D with [standalone-rebind-drops-removed-snapshot.md](./standalone-rebind-drops-removed-snapshot.md), because the case is rare and the cloud app does not meet it.

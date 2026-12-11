@@ -59,6 +59,7 @@ name no user reads.
 | agent_pool_periods          | mkc-store-pg | agent usage policy in mkc-billing                          |
 | agent_trial_credits         | mkc-store-pg | agent usage policy in mkc-billing                          |
 | agent_overage_reports       | mkc-store-pg | agent usage policy in mkc-billing                          |
+| agent_credit_holds          | mkc-store-pg | model gateway in mkc-api, mkc-billing's agent usage policy |
 | publications                | mkc-store-pg | mkc-publications                                           |
 | publication_files           | mkc-store-pg | mkc-publications                                           |
 | blobs                       | mkc-store-pg | mkc-publications                                           |
@@ -79,9 +80,11 @@ name no user reads.
 | agent_turns                 | mkc-store-pg | agent session service and model gateway in mkc-api         |
 | agent_turn_github_tokens    | mkc-store-pg | Git credential route and revoke loop in mkc-api            |
 | agent_logins                | mkc-store-pg | agent login service and model gateway in mkc-api           |
-| agent_runner_states         | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
-| agent_runner_receipts       | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
+| agent_runner_states         | mkc-store-pg | `runner-receiver` of agent-runner                          |
+| agent_runner_receipts       | mkc-store-pg | `runner-receiver` of agent-runner                          |
 | agent_runner_commands       | mkc-store-pg | agent runners in mkc-api                                   |
+| agent_runner_cursors        | mkc-store-pg | receipt projector in mkc-api                               |
+| agent_runner_child_threads  | mkc-store-pg | receipt projector in mkc-api                               |
 | agent_branch_sandboxes      | mkc-store-pg | agent session service in mkc-api, mkc-agent-sandboxes      |
 | agent_sandbox_intervals     | mkc-store-pg | mkc-agent-sandboxes                                        |
 | connect_codes               | mkc-store-pg | connect service in mkc-api                                 |

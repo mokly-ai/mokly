@@ -8,6 +8,7 @@ import {
 import type { components, operations } from "../api/generated/schema";
 import type { ScreenGrant } from "../api/types";
 
+import type { AgentDiscovery } from "./agent-discovery";
 import type { listAgentSessions } from "./agent-sessions";
 import { followPages } from "./publications";
 import type { Page, PagedItems } from "./publications";
@@ -46,8 +47,12 @@ export function listAgentBranches(
   );
 }
 
-/** Every agent branch of the project, to the last page or to the cap. */
+/**
+ * Every agent branch of the project, to the last page or to the cap. It takes
+ * the leave that only a deployment with branch sandboxes gives.
+ */
 export function everyAgentBranch(
+  _discovery: AgentDiscovery,
   projectId: string,
 ): Promise<PagedItems<AgentBranch>> {
   return followPages((cursor) => listAgentBranches(projectId, cursor));
@@ -140,7 +145,13 @@ export interface AgentBranchReads {
   getAgentBranch: typeof getAgentBranch;
 }
 
+/**
+ * The agent branch of this name, which the session list of the name finds,
+ * or none. It takes the leave that only a deployment with branch sandboxes
+ * gives.
+ */
 export async function readAgentBranchByName(
+  _discovery: AgentDiscovery,
   projectId: string,
   name: string,
   reads: AgentBranchReads,

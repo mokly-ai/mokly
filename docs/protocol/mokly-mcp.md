@@ -64,14 +64,15 @@ ignores unknown fields. Decision: ignore unknown fields, as the viewer does,
 because the serve of a checkout can be another Mokly release with an added
 optional field. A strict read was rejected for that reason.
 
-| Case                           | Text                                                                  |
-| ------------------------------ | --------------------------------------------------------------------- |
-| Serve does not answer          | Serve did not answer at {origin}: {cause}.                            |
-| Serve answers a status not 200 | Serve answered {status} for its catalogue index.                      |
-| Another index version          | Serve gives catalogue index version {n}; this Mokly reads version 10. |
-| An index that is not valid     | Serve gave an index that this Mokly cannot read: {cause}.             |
+| Case                           | Text                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| Serve does not answer          | Serve did not answer at {origin}: {cause}.                                     |
+| Serve answers a status not 200 | Serve answered {status} for its catalogue index.                               |
+| Another index version          | Serve gives catalogue index version {n}; this Mokly reads version {supported}. |
+| An index that is not valid     | Serve gave an index that this Mokly cannot read: {cause}.                      |
 
-`{n}` is `none` when the index has no version.
+`{n}` is `none` when the index has no version, and `{supported}` is the index
+version of the format inventory.
 
 ## Protocol
 
@@ -216,13 +217,14 @@ success for an edit that serve has not taken.
 | Serve answers 404                    | This serve cannot report build errors, because it has no build state. To check the catalogue, run npx mokly build --strict --no-changes --out {folder}, with a folder that Git ignores. |
 | Serve answers 503 until the limit    | Serve was not ready in 60 seconds.                                                                                                                                                      |
 | Serve answers another status not 200 | Serve answered {status} for its build state.                                                                                                                                            |
-| Another build state version          | Serve gives build state version {n}; this Mokly reads version 1.                                                                                                                        |
+| Another build state version          | Serve gives build state version {n}; this Mokly reads version {supported}.                                                                                                              |
 | A build state that is not valid      | Serve gave a build state that this Mokly cannot read: {cause}.                                                                                                                          |
 
 `{folder}` stays in the hint and in the table as written, as in the
-[picture errors](./mokly-mcp-pictures.md#picture-errors). Decision: a 404 is
-an error that names the shipped check, never an answer with no errors,
-because the serve of a checkout can be a Mokly release without the route.
+[picture errors](./mokly-mcp-pictures.md#picture-errors), and `{supported}` is
+the Serve build state version of the format inventory. Decision: a 404 is an
+error that names the shipped check, never an answer with no errors, because
+the serve of a checkout can be a Mokly release without the route.
 
 ### Rebuild Line
 

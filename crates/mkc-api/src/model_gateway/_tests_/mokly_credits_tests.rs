@@ -1,6 +1,7 @@
 //! Turns on Mokly credits over Postgres: the Mokly key at the provider, the
-//! charge of each answer, the refusal of spent credits on the model route and
-//! the Git credential route, and the alert line of a refused key.
+//! charge of each answer, the refusal and the stop of spent credits on the
+//! model route, the Git credential route that still answers a spent turn, and
+//! the alert line of a refused key.
 
 #![allow(clippy::unwrap_used)]
 
@@ -25,7 +26,7 @@ use crate::agent_sessions::tests::support::{Fixture, Reader};
 use crate::model_gateway::composition::ModelGateway;
 
 use super::capture::{error_events, fields, logged};
-use super::credential_support::{FakeGitHub, SCOPE, scoped};
+use super::credential_support::{FakeGitHub, scoped};
 use super::credits::{ANSWER, ANSWER_COST, TRIAL_CREDIT, charges, spend_trial_credit, trial_spent};
 use super::grants::{answer, git_request, keep_grant, tokens};
 use super::support::{
@@ -81,83 +82,60 @@ async fn a_turn_on_mokly_credits_reaches_the_provider_with_the_mokly_key_and_cha
     assert_eq!(trial_spent(&fixture, Reader::Owner), ANSWER_COST);
 }
 
-/// Spent credits refuse their turn on the model route and the Git credential
-/// route, with no scoped call, while a turn on credits that are left and a
-/// turn on a personal login go on. Once its credits are back, the same turn
-/// gets its scoped token.
+/// Spent credits refuse their turn's model request and stop the turn there,
+/// while a turn on credits that are left and a turn on a personal login go
+/// on. A GitHub token spends no Mokly credits, so the spent turn's Git
+/// request before that stop gets its scoped token and stops nothing.
 #[tokio::test]
-async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going() {
+async fn spent_mokly_credits_stop_their_turn_at_its_model_request_and_still_answer_its_git_request()
+{
     let Some(fixture) = gateway_fixture() else {
         return;
     };
     let upstream = Upstream::answering(200, ANSWER);
     let github = FakeGitHub::new(scoped);
-    let gateway = local_provider(&fixture, &upstream.origin, Some(github.clone()));
+    let gateway = local_provider(&fixture, &upstream.origin, Some(github));
     let personal = connect(&fixture, &own_key()).await;
     spend_trial_credit(&fixture, Reader::Owner, TRIAL_CREDIT);
     keep_fresh_grant(&fixture, Reader::Owner, "ghu_owner");
-    keep_fresh_grant(&fixture, Reader::Admin, "ghu_admin");
     let issuer = gateway.issuer.as_ref();
     let (spent_turn, spent) =
         start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
     let (_, left) = start_turn_by(&fixture, issuer, Reader::Admin, TurnLogin::MoklyCredits);
     let (_, own) = start_turn(&fixture, issuer, personal);
 
-    let refused = git_credential(&gateway, &spent).await;
-    assert_refusal(refused, StatusCode::FORBIDDEN, "request_refused").await;
-    assert_eq!(
-        answer(git_credential(&gateway, &left).await).await,
-        (
-            StatusCode::OK,
-            Some("no-store".into()),
-            json!({"token": "ghs_scoped_1"})
-        )
-    );
+    let git = answer(git_credential(&gateway, &spent).await).await;
+    let after_git = stop(&fixture, spent_turn);
     let refused = gateway.router().oneshot(model_request(&spent)).await;
     assert_refusal(refused.unwrap(), StatusCode::FORBIDDEN, "request_refused").await;
-    let (sandbox, cause) = agent_turns::table
-        .find(spent_turn)
-        .select((agent_turns::sandbox_id, agent_turns::stop_cause))
-        .first::<(Uuid, Option<String>)>(&mut fixture.connection())
-        .unwrap();
-    assert_eq!(cause.as_deref(), Some("credits"));
-    fixture
-        .store
-        .read(&mut Callback(&mut |queries| {
-            let commands = queries.waiting_agent_runner_commands(sandbox)?;
-            assert_eq!(commands.len(), 1);
-            assert_eq!(commands[0].command_id, format!("stop-{spent_turn}"));
-            Ok(())
-        }))
-        .unwrap();
     for credential in [&left, &own] {
         let response = gateway.router().oneshot(model_request(credential)).await;
         let response = response.unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         to_bytes(response.into_body(), 1024).await.unwrap();
     }
-    spend_trial_credit(&fixture, Reader::Owner, 0);
-    let funded = answer(git_credential(&gateway, &spent).await).await;
     gateway.gateway.finish().await;
 
-    assert_eq!(upstream.finish(), [recorded(MOKLY_KEY), recorded(OWN_KEY)]);
     assert_eq!(
-        funded,
+        git,
         (
             StatusCode::OK,
             Some("no-store".into()),
-            json!({"token": "ghs_scoped_2"})
+            json!({"token": "ghs_scoped_1"})
         ),
-        "the spent turn once its credits are back"
+        "the spent turn's Git request"
     );
     assert_eq!(
-        github.scoped_calls(),
-        [
-            ("ghu_admin".to_owned(), SCOPE),
-            ("ghu_owner".to_owned(), SCOPE)
-        ],
-        "no scoped call while the credits are spent"
+        after_git,
+        (None, Vec::new()),
+        "the turn after its Git request"
     );
+    assert_eq!(
+        stop(&fixture, spent_turn),
+        (Some("credits".into()), vec![format!("stop-{spent_turn}")]),
+        "the turn after its model request"
+    );
+    assert_eq!(upstream.finish(), [recorded(MOKLY_KEY), recorded(OWN_KEY)]);
 }
 
 #[test]
@@ -224,6 +202,26 @@ async fn git_credential(gateway: &ModelGateway, credential: &TurnCredential) -> 
     let url = credential.git_credential_url.as_deref().unwrap();
     let request = git_request(url, credential);
     gateway.router().oneshot(request).await.unwrap()
+}
+
+/// The stop cause of `turn`, and the IDs of the commands that wait for its
+/// sandbox, in queue order.
+fn stop(fixture: &Fixture, turn: Uuid) -> (Option<String>, Vec<String>) {
+    let (sandbox, cause) = agent_turns::table
+        .find(turn)
+        .select((agent_turns::sandbox_id, agent_turns::stop_cause))
+        .first::<(Uuid, Option<String>)>(&mut fixture.connection())
+        .unwrap();
+    let mut waiting = Vec::new();
+    fixture
+        .store
+        .read(&mut Callback(&mut |queries| {
+            waiting = queries.waiting_agent_runner_commands(sandbox)?;
+            Ok(())
+        }))
+        .unwrap();
+    let commands = waiting.into_iter().map(|command| command.command_id);
+    (cause, commands.collect())
 }
 
 fn end_turn(fixture: &Fixture, turn: Uuid) {

@@ -61,8 +61,10 @@ export type LimitWrite = "saving" | "refused";
  * The limit an owner sets on Team's overage, in its own form, because it
  * writes without the plan's Manage billing. Every other reader reads the
  * limit as a fact: the plan above already says that an owner manages
- * billing, so the pool does not say it again. While the write runs, Save
- * limit keeps its place with its working word and the field waits disabled.
+ * billing, so the pool does not say it again. At rest the field holds the
+ * stored limit. While the write runs, Save limit keeps its place with its
+ * working word and the field waits disabled with the new limit that the
+ * owner typed, which it keeps after a refusal.
  * A refusal stands above the control, which reads Try again, because the
  * same request can succeed.
  */
@@ -98,7 +100,9 @@ function OverageLimit({
         label={poolCopy.limit}
         name="overage-limit"
         type="text"
-        value={usage.team.limitField}
+        value={
+          write === undefined ? usage.team.limitField : usage.team.limitTyped
+        }
         helper={poolCopy.limitHelper}
         // The registered input refuses an `undefined` value, so the field
         // takes `disabled` only while the write runs.

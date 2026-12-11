@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 
 import type { Middleware } from "openapi-fetch";
@@ -8,6 +9,11 @@ import type {
   AgentBranch,
   AgentBranchCreated,
 } from "../../data/agent-branches";
+import { discoveryAnswer } from "../../data/agent-discovery";
+import type {
+  AgentDiscovery,
+  DiscoveryAnswer,
+} from "../../data/agent-discovery";
 import type { AgentWatchSchedule } from "../../data/agent-reader";
 import type {
   AgentSession,
@@ -78,6 +84,18 @@ export function configuration(
     previewPassword: null,
     ...over,
   };
+}
+
+/** What a deployment that runs branch sandboxes says of agent discovery. */
+export function agentsOn(): DiscoveryAnswer {
+  return discoveryAnswer({ status: "ready", value: configuration() });
+}
+
+/** The leave to look for agent branches that such a deployment gives. */
+export function discoveryLeave(): AgentDiscovery {
+  const answer = agentsOn();
+  assert.equal(answer.kind, "on");
+  return answer.discovery;
 }
 
 /** Answer API calls before fetch and record exactly what the client prepared. */

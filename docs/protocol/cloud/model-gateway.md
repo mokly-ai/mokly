@@ -111,8 +111,7 @@ turns.
   credential carries Mokly's Git credential route. So `git` and `gh` get the
   GitHub token of the turn while that turn runs, as
   [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
-  says. When the Mokly credits of the turn are spent, they get no token, as
-  [Metering](#metering) says.
+  says.
 
 ## Services
 
@@ -139,8 +138,8 @@ turns.
   request of the turn, and the API stops the turn.
   [Agent usage](./agent-usage.md#spent-pools) defines when the credits are
   spent.
-- The API's Git credential route refuses each Git request of such a turn by
-  the same rule and with the same answer, as
+- The API's Git credential route still answers the Git requests of such a
+  turn, as
   [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
   says.
 - The API gives the gateway the

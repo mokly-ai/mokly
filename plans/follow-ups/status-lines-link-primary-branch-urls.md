@@ -1,39 +1,42 @@
 # Status lines link the plan by branch URLs
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Outside the scope.
-- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), review finding 2146 of round 1, which its finding check moved outside the scope.
-- **Location:**
-  - `docs/architecture/cloud-branch-sandboxes.md:3`
-  - `docs/protocol/cloud/connected-machines.md:3`
-  - `docs/protocol/mokly-connect-agents.md:3`
-  - `tests/markdown_links.test.ts:98`: the link test skips every link that has a scheme.
-- **Reason:** The links came with commit `50a48cbc5` (#750), before the session sandbox work, so the fix belongs to one change on the primary branch that reaches every open milestone branch.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), review finding 2146 of round 1, which its finding check moved outside the scope. Rewritten on 2026-12-11 on the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review finding 4009, option B: that branch removes or narrows each status line that the item named, and the item keeps only the question of a link test rule.
+- **Location:** `tests/markdown_links.test.ts:150`, where the link test skips every link that has a scheme. For option C, the section "Status lines" of the `documentation` skill (`skills/documentation/SKILL.md:215` in `Firna-AI/skills`).
+- **Reason:** The rule is a new check in the link test, which only the user approves, and the merge of the agents panel branch removes each branch URL that `origin/main` has now.
 
-- **Source:** Review.
-- **Category:** Docs or spec.
 - **Terms:**
   - **Status line:** the line under a page's title that names the behaviour that is not built yet and links the plan milestone that builds it.
-  - **Primary branch:** `calummoore/adding-agents-panel-plan-brrd`, the branch of the agents panel plan `plans/agents-panel.md`. The `delegating` skill deletes it after it merges into `main`.
+  - **Branch URL:** a GitHub URL of a file on a named branch of this repository, such as `https://github.com/mokly-ai/mokly/blob/{branch}/plans/{plan}.md#{milestone}`. A permalink names a commit in place of a branch, and a release link names a tag, such as `v{version}` or `desktop-v{version}`.
+  - **Primary branch:** the branch of a plan, here `calummoore/adding-agents-panel-plan-brrd`, the branch of the agents panel plan `plans/agents-panel.md`. The `delegating` skill deletes a primary branch after it merges into `main`.
 - **Background:**
-  - The three status lines link the milestones of `plans/agents-panel.md` through GitHub URLs of the primary branch, such as `https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-33-the-mokly-mcp-server` on line 3 of `docs/protocol/mokly-connect-agents.md`.
-  - `git log -S` finds only commit `50a48cbc5` for these URLs. That commit is the merge base of `origin/main` and the primary branch.
-  - All three pages are on `origin/main`, but `plans/agents-panel.md` is not. So on `main`, a page can link the plan only with a branch URL.
-  - `docs/architecture/cloud.md` and `docs/protocol/cloud/agent-sessions-sandbox.md` link the same plan by relative paths on the primary branch.
-  - `tests/markdown_links.test.ts:98` skips every link that has a scheme, so the test never checks these URLs or their anchors.
-  - The pull request of the primary branch into `main` deletes the plan, and step 3 of `deleting-a-plan.md` of the `plans` skill searches `docs/` for links to the plan. That search finds these URLs, but no test enforces it.
-  - `docs/protocol/mokly-connect-agents.md` ships in the npm package of `@mokly/mokly`, which includes `docs/protocol` except `docs/protocol/cloud` (`packages/mokly/package.json:31-32`). A relative link to the plan does not work in that package.
-- **Problem:** The links point to the primary branch, not to the plan in the same commit, and no check sees them. For example, the three URLs on line 3 of `docs/protocol/cloud/connected-machines.md` name the branch `calummoore/adding-agents-panel-plan-brrd`, and `tests/markdown_links.test.ts:98` skips them.
-- **Impact if no action:** After the merge into `main`, the links show an old copy of the plan, and they give a 404 error once the branch is deleted.
-- **Root question:** How do the status lines keep links that a check can follow and that end with the plan?
+  - The `documentation` skill gives a page whose behaviour is not built yet a status line that links the plan milestone that builds it. While the plan is only on its branch, a page on `main` can link the plan only through a branch URL.
+  - `tests/markdown_links.test.ts` checks the local links and anchors of `AGENTS.md`, `docs/`, `plans/`, every `README.md` and the Markdown files under the AGPL paths. At line 150 it skips each link that has a scheme, so it never follows a branch URL or its anchor.
+  - A branch URL shows the plan of the branch, not the plan of the same commit. It shows an old copy once the branch moves on, and it gives a 404 error once the branch is deleted.
+  - `origin/main` at `03b35577c` has five status lines with a branch URL of the primary branch: `docs/architecture/cloud.md:3`, `docs/architecture/cloud-branch-sandboxes.md:3`, `docs/protocol/cloud/connected-machines.md:3`, `docs/protocol/mokly-connect-agents.md:3` and `docs/protocol/mokly-connect.md:3`. The agents panel branch removes the line of `cloud.md` (#829, `22addb2c9`) and the next three as their milestones complete, and narrows the line of `mokly-connect.md` to the command of members. So the merge of that branch removes all five.
+  - On 2026-12-11 Cal chose decision 3400 A of the agents panel plan: the work ends with two pull requests into `main`. The first merges the code with every agent switch off and keeps the plan, and the last deletes the plan. So after the first merge, a page on `main` can link the agents panel plan by a relative path, which the link test checks. A plan of another unmerged branch still has only the branch URL.
+  - The npm package of `@mokly/mokly` ships `docs/protocol` without `docs/protocol/cloud` (`packages/mokly/package.json:28-32`). A relative link from a shipped page to `plans/` does not work in the installed docs.
+- **Problem:** No check refuses a branch URL of this repository, and the class came back after its first cases. The commit `50a48cbc5` (#750) wrote four status lines with branch URLs, and #786 (`4eb670d7f`) wrote a fifth in `docs/protocol/mokly-connect.md`. Only reviews found them.
+- **Impact if no action:** The next status line that links an unmerged plan through a branch URL passes the link test, shows an old plan after later commits, and breaks when the branch is deleted.
+- **Root question:** How does a status line link the plan milestone that builds its behaviour, so that a check follows the link and the link ends with the plan?
 - **Options:**
-  - **A.** On the primary branch, or a branch made from it, link the milestones with relative paths in the three pages, as `docs/architecture/cloud.md` does there. The link test then checks them, and it fails when the plan is deleted with a status line still in place. Cost: A passes the link test only where the plan exists, so it cannot go to `main` before the primary branch merges, and the relative link of `mokly-connect-agents.md` does not work in the npm package, a minor cost because the line goes when the milestone ends. Effort: Small.
-  - **B.** A, and a check in `tests/markdown_links.test.ts` that refuses a GitHub URL of this repository's own branches. It is a new check, so the user chooses it. Cost: on `main`, a page cannot link the plan of an unmerged branch at all, because the plan is not on `main` and B refuses the branch URL. Effort: Small.
-- **Left out:** Change nothing, because the links break when the primary branch is deleted. Only two approaches are real, because a page that links the plan uses either a relative path or a URL.
-- **Wider fix:** B, which needs the user's approval because it adds a check.
-- **Previous examples:** `docs/architecture/cloud.md:3` on `origin/main` has the same branch URL, from commit `50a48cbc5`. Merge commit `d43ef2e6d` of 2026-12-09 changed it to a relative path on the primary branch, which is option A for one page.
+  - **A.** Change nothing. The closing-commit rule of the `plans` skill removes or narrows a status line when its milestone completes, and the plan-deletion step searches `docs/` for links to the plan. Cost: neither step reads a page that a merge of `main` brings in, as the fifth case showed, and nothing finds a branch URL while it is wrong. Effort: Small.
+  - **B.** Add a rule to `tests/markdown_links.test.ts`: refuse each `https://github.com/mokly-ai/mokly/blob/{ref}/` or `/tree/{ref}/` URL whose `{ref}` is not a commit hash, full or short, or a release tag, `v{version}` or `desktop-v{version}`. A page then links a plan by a relative path, and the link test checks the path and the anchor. Cost: it is a new check, so the user decides. On `main`, a page cannot link the plan of an unmerged branch at all, so its status line names the plan in words until the plan reaches `main`. A relative plan link of a page that the npm package ships does not work in the installed docs. B also refuses the 21 older `viewer-v{version}` tags and the tag `ts-backend-final`, which no page links now, unless the rule lists them. Effort: Small.
+  - **C.** Let a status line name the plan and the milestone in words, with no link, while the plan is not on `main`, and add the relative link when the plan reaches `main`. Write the rule in the `documentation` skill. Cost: a rule change in a shared skill, which only the user changes, and nothing checks the words. Effort: Small.
+- **Left out:** A permalink at a commit in place of a branch URL: it does not go stale, but it shows the plan of that commit, not the current plan, so a reader can act on a replaced design. It fails the goal that the link ends with the plan.
+- **Wider fix:** B. It refuses the class at the link test, so no review needs to find it.
+- **Previous examples:**
+  - Commit `50a48cbc5` (#750) wrote branch URLs in the status lines of `docs/architecture/cloud.md`, `docs/architecture/cloud-branch-sandboxes.md`, `docs/protocol/cloud/connected-machines.md` and `docs/protocol/mokly-connect-agents.md`.
+  - Commit `4eb670d7f` (#786) wrote a branch URL to the session sandbox milestone in the status line of `docs/protocol/mokly-connect.md`. Review finding 4009 of 2026-12-11 narrowed that line to the command of members, which `plans/follow-ups/connect-member-link.md` owns, with a relative link.
 - **Related:**
   - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`: the same file. B adds a rule to `tests/markdown_links.test.ts`, which that item's options also change, so decide the rules together.
-  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: the same page, `docs/protocol/mokly-connect-agents.md`, and the same kind of link: a GitHub URL that line 98 of the link test skips.
-- **Recommendation:** A. It moves the three links into the reach of the existing link test.
-- **Action:** fix after merge, apply A on the primary branch, because the pages and their links predate the session sandbox work.
+  - `plans/follow-ups/guides-cannot-link-protocol-rules.md`: the same line 150 of the link test. Its options check GitHub links of the guides, so its rule and B here must agree on which refs pass.
+  - `plans/follow-ups/installed-docs-link-unshipped-pages.md`: its option F rewrites the relative links of shipped pages to release links, which B here lets pass, and which would also carry a relative plan link of B into the installed docs.
+  - `plans/follow-ups/private-archive-links-unmarked.md`: its option E adds a check of absolute GitHub URLs to the same link test, so its rule and B here must agree.
+  - `plans/follow-ups/connect-members-guide.md`: a weak link. Line 30 meets the same choice of how a page links an unmerged plan.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: a weak link. It records that the guide link tests accept unversioned GitHub URLs, the same class in `tests/guides_structure.test.ts`.
+  - `plans/follow-ups/desktop-app-local-mode-has-no-status-line.md`: a weak link. Its status line would meet the cost of B if it must link a plan that is not on `main`.
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a weak link, the same line of the link test. Its links name another repository, `Firna-AI/agent-runner`, at a commit, so B here does not refuse them.
+- **Recommendation:** B. The class came back once after its first cases, and the rule makes the existing link test follow each plan link.
+- **Action:** decide after merge, because B adds a new check to the link test and C changes a shared skill, which only the user approves, and the merge of the agents panel branch removes each current case.

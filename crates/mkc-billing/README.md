@@ -77,7 +77,10 @@ the metered price and its meter separately and classifies a stable mismatch
 apart from an unanswered read. `OverageVerification` shares the result with
 entitlements, Checkout, seat reconciliation, report delivery and deletion.
 `BillingLifecycle` cancels
-a live subscription after closing overage and sending due reports. `BillingDeliveryWorker`
+a live subscription after closing overage. Its `OverageClosing` step decides
+whether the cancellation waits: always for an attempt in flight, and for the
+one attempt of each due report only while the overage price and meter are
+verified, because no report can be sent otherwise. `BillingDeliveryWorker`
 claims due webhooks, reconciles subscriptions and schedules retries.
 `SeatReconciler` sends durable seat commands, backfills missing Stripe period
 dates and keeps each live subscription's metered item on the verified price.
@@ -172,7 +175,8 @@ queries they call are tested in `mkc-store-pg`.
 - [prices.rs](./src/prices.rs) — `PriceVerifier` and `VerifiedPrices` verify the two seat prices at startup.
 - [overage_price.rs](./src/overage_price.rs) — `check_overage` verifies the overage price and meter and resolves one subscription line.
 - [overage_verification.rs](./src/overage_verification.rs) — `DatabaseOverageVerifier` retries unanswered provider reads and updates the shared state.
-- [overage_worker.rs](./src/overage_worker.rs) — `DatabaseOverageWorker` delivers the whole-cent outbox under a lease.
+- [overage_worker.rs](./src/overage_worker.rs) — `DatabaseOverageWorker` delivers the whole-cent outbox under a lease. `VerifiedOverageWorker` runs it only while the shared overage verification holds a verified price and meter, and implements `OverageClosing`.
+- [overage_closing.rs](./src/overage_closing.rs) — `OverageClosing` and `ClosingDelivery`, the closing step of report delivery whose result tells the deletion's cancellation to proceed or to wait.
 - [lifecycle.rs](./src/lifecycle.rs) — `BillingLifecycle` and `SubscriptionLifecycle`, the subscription cancellation that precedes organization deletion.
 - [worker/worker.rs](./src/worker/worker.rs) — `BillingDeliveryWorker` and `DatabaseBillingDeliveryWorker`, which claim one due delivery under a fenced lease and schedule its retry.
 - [worker/plan.rs](./src/worker/plan.rs) — plan derivation from the subscription status and the seat-kind mapping of each subscription item.

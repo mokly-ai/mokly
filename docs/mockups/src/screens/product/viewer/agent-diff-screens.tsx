@@ -14,6 +14,7 @@ import type { AgentStage } from "./agent-page";
 import { SessionLog } from "./agent-panel";
 import { agentPath } from "./agent-tabs";
 import { FinishedTurn } from "./agent-turns";
+import { blankComposerAtRest } from "./agent-under";
 
 /**
  * The drawings of a changed file's diff beside its open lines, each under
@@ -34,6 +35,8 @@ const liveStage: AgentStage = { kind: "live", edited: true };
  * Cal's first turn with the chip of `home.tsx` pressed, whose diff shows
  * `answer`, on the stage that the answer's sandbox gives. A diff of an ended
  * sandbox's turn stands above the log's line that the sandbox was lost.
+ * While the read runs, the composer's Send waits disabled beside its blank
+ * field.
  */
 function FirstTurnDiff({
   viewport,
@@ -59,6 +62,7 @@ function FirstTurnDiff({
           {...(answer === "lost"
             ? { after: <AgentNote>{agentCopy.lost}</AgentNote> }
             : {})}
+          {...(answer === "reading" ? { under: blankComposerAtRest } : {})}
         />
       }
     />

@@ -16,7 +16,8 @@ use crate::browser::picture::take;
 pub(super) const DOCUMENT: &str = "http://127.0.0.1:4173/static/page/index.html";
 
 /// The answers to the steps up to the load and the fonts, with the load event
-/// of the document after the answer of `Page.navigate`.
+/// of the document after the answer of `Page.navigate`. The document answered
+/// 200.
 pub(super) fn loaded(navigated: &str) -> Vec<String> {
     vec![
         r#"{"id":1,"result":{"targetId":"T"}}"#.into(),
@@ -27,8 +28,16 @@ pub(super) fn loaded(navigated: &str) -> Vec<String> {
         r#"{"id":6,"result":{},"sessionId":"S"}"#.into(),
         format!(r#"{{"id":7,"result":{navigated},"sessionId":"S"}}"#),
         r#"{"method":"Page.loadEventFired","params":{"timestamp":1},"sessionId":"S"}"#.into(),
-        r#"{"id":8,"result":{"result":{"type":"boolean","value":true}},"sessionId":"S"}"#.into(),
+        status(200),
     ]
+}
+
+/// The answer of the wait for the fonts, with the HTTP status of the
+/// document.
+pub(super) fn status(status: u16) -> String {
+    format!(
+        r#"{{"id":8,"result":{{"result":{{"type":"number","value":{status}}}}},"sessionId":"S"}}"#
+    )
 }
 
 /// Run the steps against the answers, and give the result and each command

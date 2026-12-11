@@ -63,8 +63,11 @@ first desktop view that matches the scheme, light first, as its frame in the
 viewer does, so `viewport` has no effect on it. A page or a document lays out
 at the frame of the given viewport, or at the reading frame of the viewer,
 760 × 800, without one. At most two pictures run at a time, and a picture has
-a limit of 120 seconds. A call without a valid `MOKLY_SERVE_ORIGIN` gives the
-origin error, and the server still starts.
+a limit of 120 seconds. After each picture, the tool reads the index again,
+and it takes the picture again within the same limit when serve has other
+render inputs, as [the picture rules](../../docs/protocol/mokly-mcp-pictures.md#the-picture)
+say. A call without a valid `MOKLY_SERVE_ORIGIN` gives the origin error, and
+the server still starts.
 
 `build_errors` reads the build state about four times each second. A read
 confirms that serve is settled if it finds the same newest rebuild settled
@@ -129,17 +132,21 @@ Scripts are off in the document and in each of its frames: the browser switch
 `--blink-settings=…,scriptEnabled=false` turns them off in each renderer
 process from its start, and `Emulation.setScriptExecutionDisabled` stays on
 the page as a second guard. The device scale factor is 1, and the browser
-emulates the colour scheme of the view. A screen, a page and a document take
-their frame, or the content height with `fullPage`. A component first lays
-out at the desktop frame, where the server measures its content box. It then
-lays out again at its own frame, as the viewer sizes the frame of a
-component: on each axis twice the offset of the box plus its size, rounded
-up, each side from 1 to 4,000 pixels. The server waits again for the fonts and
-for each image, and takes that frame from the corner of the document. Without
-a content box, the picture is the desktop frame. The browser ends on every
-path: the server kills its process group, waits for its root, and then
-deletes the profile folder. A drop of the picture future does the same, so a
-cancelled or timed-out picture also ends its browser.
+emulates the colour scheme of the view. After the load and the fonts, the
+server reads the HTTP status of the document from its navigation entry,
+because Chromium shows the error body of serve as a page. A status other than
+200 ends the picture, and a browser without the status, before Chromium 109,
+goes on. A screen, a page and a document take their frame, or the content
+height with `fullPage`. A component first lays out at the desktop frame, where
+the server measures its content box. It then lays out again at its own frame,
+as the viewer sizes the frame of a component: on each axis twice the offset of
+the box plus its size, rounded up, each side from 1 to 4,000 pixels. The
+server waits again for the fonts and for each image, and takes that frame from
+the corner of the document. Without a content box, the picture is the desktop
+frame. The browser ends on every path: the server kills its process group,
+waits for its root, and then deletes the profile folder. A drop of the picture
+future does the same, so a cancelled or timed-out picture also ends its
+browser.
 
 ## Quick Start
 
@@ -205,7 +212,10 @@ an index that serve can give. The bound of the entry list runs on an index of
 1,000 pages that a test builds in memory. Tests hold build state replies on
 Tokio's paused clock to check the quiet second and the 60-second limit. They
 also check argument errors, diagnostic and JSON bounds, and the rebuild line.
-The picture limit of 120 seconds also runs on the paused clock.
+The picture limit of 120 seconds also runs on the paused clock. The fence tests
+under `src/tools/_tests_/render_fence/` change the index of serve while a
+picture waits, and check which changes take the picture again, the status of
+a load of the browser, and the end of the retries at the limit.
 
 The integration tests under `tests/` run the real boundaries. `HttpServe`
 reads local listeners. The build state read gives the body or HTTP status.
@@ -229,12 +239,13 @@ Playwright's Chromium. It checks that `build_errors` reports a settled
 example serve without failures. It reads the size of each PNG against the
 example catalogue, compares the picture of a component with its frame in the viewer,
 and checks against a small test server that no script of a document or of
-its frames runs. A wrapper script that refuses each start without
-`--no-sandbox` makes the server fall back, and as root the server starts it
-without the sandbox at once. The spec checks that the frame from another site
-does not load, the line of the picture, and the warning on standard error with
-the cause of its host. Use the `mock` feature to mock the traits of the crate in the
-tests of another crate.
+its frames runs. When that server answers the load of the browser with 404,
+the call gives the document error, not a picture. A wrapper script that
+refuses each start without `--no-sandbox` makes the server fall back, and as
+root the server starts it without the sandbox at once. The spec checks that
+the frame from another site does not load, the line of the picture, and the
+warning on standard error with the cause of its host. Use the `mock` feature
+to mock the traits of the crate in the tests of another crate.
 
 ### Key Code
 
@@ -247,7 +258,8 @@ tests of another crate.
   [`entries.rs`](./src/tools/entries.rs) is `list_entries`, and
   [`entry_list.rs`](./src/tools/entry_list.rs) writes its JSON text within
   the bound of one answer. [`render.rs`](./src/tools/render.rs) is
-  `render_entry` with the picture limits, and
+  `render_entry` with the picture limits and the read of the index after each
+  picture, and
   [`view.rs`](./src/tools/view.rs) chooses the view.
   [`build_errors.rs`](./src/tools/build_errors.rs) waits for serve to settle.
   [`build_error_answer.rs`](./src/tools/build_error_answer.rs) writes its

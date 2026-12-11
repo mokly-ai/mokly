@@ -38,5 +38,6 @@
 - **Related:**
   - `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`: its option B changes the same agent-runner file, `crates/runner-sidecar/src/gateway.rs`, and moves the same pin. One agent-runner change and one pin move can serve both.
   - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: option E here moves the agent-runner pin, and that item's option C moves the pins and every doc link in one step.
+  - `plans/follow-ups/own-endpoint-answers-can-return-the-key.md`: the same agent-runner crate and the same pin. Option E here changes `runner-sidecar` and moves the pin, so one agent-runner change and one pin move can serve both.
 - **Recommendation:** D. It refuses at save time every name that is never a public endpoint, and E stays the wider fix, because only E stops a public name that resolves to a local address.
 - **Action:** ask the user, because the recommended option adds a rejection that the save route does not make today.

@@ -6,9 +6,11 @@ import type { Middleware } from "openapi-fetch";
 
 import { api } from "../../api/client";
 import type { AgentBranch, Build, Publication } from "../../api/types";
+import type { DiscoveryAnswer } from "../../data/agent-discovery";
 import { useViewerBuild } from "../../screens/viewer/viewer-build";
 import type { ViewerAddress, ViewerEntry } from "../../viewer/entry";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
+import { agentsOn, configuration } from "../data/agent-fixtures";
 
 import { agentBranch, agentSession } from "./agent-fixtures";
 import { branchRow, logWindow } from "./build-fixtures";
@@ -60,6 +62,8 @@ export function agentEntryFixture(
       const query = new URL(request.url).searchParams;
       const offset = Number(query.get("cursor"));
       switch (schemaPath) {
+        case "/v1/configuration":
+          return Response.json(configuration());
         case "/v1/projects/{projectId}/agent-sessions":
           return page([agentSession(branch, "session")]);
         case "/v1/projects/{projectId}/agent-branches/{branchId}":
@@ -137,6 +141,7 @@ export function agentEntryFixture(
   api.use(http);
   t.after(() => api.eject(http));
 
+  let settle: ((answer: DiscoveryAnswer) => void) | undefined;
   const address: ViewerAddress = {
     projectId: branch.projectId,
     ref: { kind: "branch", name: branch.name },
@@ -155,20 +160,32 @@ export function agentEntryFixture(
       saved.set(name, row);
       return row;
     },
-    async mount() {
-      const hook = renderHook(() => {
-        const viewer = useViewerEntry(address);
-        const build = useViewerBuild(
-          address.projectId,
-          viewer.entry,
-          viewer.reload,
-          true,
-        );
-        return { ...viewer, build };
-      });
+    /**
+     * Mount the viewer's entry where `discovery` is what the page's
+     * configuration answer says, by default a deployment that runs agents.
+     */
+    async mount(discovery: DiscoveryAnswer = agentsOn()) {
+      const hook = renderHook(
+        ({ answer }: { answer: DiscoveryAnswer }) => {
+          const viewer = useViewerEntry(address, answer);
+          const build = useViewerBuild(
+            address.projectId,
+            viewer.entry,
+            viewer.reload,
+            true,
+          );
+          return { ...viewer, build };
+        },
+        { initialProps: { answer: discovery } },
+      );
+      settle = (answer) => hook.rerender({ answer });
       t.after(hook.unmount);
       await act(async () => undefined);
       return hook.result;
+    },
+    /** The configuration answer of a mounted entry comes in. */
+    async settle(answer: DiscoveryAnswer) {
+      await act(async () => settle?.(answer));
     },
     async open() {
       assert.equal(sockets.length, 1);

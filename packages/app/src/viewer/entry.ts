@@ -8,6 +8,7 @@ import type {
 } from "../api/types";
 import { readAgentBranchByName } from "../data/agent-branches";
 import type { AgentBranchReads } from "../data/agent-branches";
+import type { AgentDiscovery } from "../data/agent-discovery";
 import { readReferenceRow } from "../data/publications";
 import type {
   PagedItems,
@@ -195,12 +196,16 @@ export async function resolveAgentEntry(
  * Turn one viewer address into what the stage shows, through the given reads.
  * An agent branch keeps its address. Other references follow their newest
  * ready publication. A standalone address prefers the default branch.
- * Publication and build addresses open the record they name.
+ * Publication and build addresses open the record they name. A branch
+ * address looks for an agent branch only with `discovery`, the leave of a
+ * deployment that runs branch sandboxes; without it the address reads only
+ * the ordinary branch row.
  */
 export async function resolveEntry(
   address: ViewerAddress,
   reads: EntryReads,
   routePulls: RoutePullRequests,
+  discovery: AgentDiscovery | undefined,
 ): Promise<ViewerEntry> {
   const { projectId, publicationId, ref, buildId } = address;
   if (buildId !== undefined) return { kind: "build", buildId, route: true };
@@ -214,8 +219,8 @@ export async function resolveEntry(
   }
   if (ref !== undefined) {
     const agentRead =
-      ref.kind === "branch"
-        ? readAgentBranchByName(projectId, ref.name, reads)
+      ref.kind === "branch" && discovery
+        ? readAgentBranchByName(discovery, projectId, ref.name, reads)
         : undefined;
     const rowRead = referenceRow(projectId, ref, reads, routePulls);
     if (agentRead) {

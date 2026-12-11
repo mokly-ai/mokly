@@ -1,9 +1,6 @@
 /**
  * The right panel of the routed entry: it floats over the canvas's right
  * edge, or opens as the panel's sheet in the compact layout. Its head is the
-/**
- * The right panel of the routed entry: it floats over the canvas's right
- * edge, or opens as the panel's sheet in the compact layout. Its head is the
  * tab strip: Browse always, Inspect where the entry has something to
  * inspect, Changes where the entry has it, and last the host's tabs that the
  * host gives, in the host's order. Its body shows the selected tab's content
@@ -138,7 +135,7 @@ export function EntryRightPanel({
       {content}
     </PanelTabBody>
   );
-  const tabs: PanelTabItem[] = [
+  const tabs: PanelTabItem<PanelStripTab>[] = [
     BROWSE,
     ...(offered.inspect ? [INSPECT] : []),
     ...(offered.changes ? [CHANGES] : []),

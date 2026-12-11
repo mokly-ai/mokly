@@ -8,6 +8,7 @@ use std::time::Duration;
 use mkc_billing_stripe::transport::STRIPE_VERSION;
 use serde_json::Value;
 use tiny_http::{Header, Response, Server, StatusCode};
+use url::form_urlencoded;
 
 use crate::test_server::ServerThread;
 
@@ -243,6 +244,22 @@ impl RecordedStripe {
             .unwrap()
             .items
             .retain(|item| item.id != OVERAGE_ITEM);
+    }
+
+    /// Complete a Checkout request that an earlier API revision sent, and lose
+    /// Stripe's reply.
+    pub(super) fn complete_lost_checkout(&self, key: &str, form: &[(&str, &str)]) {
+        let body = form_urlencoded::Serializer::new(String::new())
+            .extend_pairs(form)
+            .finish();
+        let mut state = self.state.lock().unwrap();
+        super::stripe_routes::route(
+            "POST",
+            "/v1/checkout/sessions",
+            &body,
+            Some(key.into()),
+            &mut state,
+        );
     }
 
     pub(super) fn subscription_object(&self) -> Value {

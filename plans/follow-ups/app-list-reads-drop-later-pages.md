@@ -37,6 +37,8 @@
   - `plans/follow-ups/publication-view-latest-press-untested.md`: the same poll. Its test of **View latest** on an ordinary publication also covers the read of the poll that A and B move. Neither answer depends on the other.
   - `plans/follow-ups/start-search-trims-outer-name-spaces.md`, the same class: the Start from list of the New branch dialog shows only the first page of 50 start branches and drops its `nextCursor` in silence (`packages/app/src/viewer/panels/new-branch-state.ts:55-60` and `:115`). **Location** here does not list that read. That item's problem needs the drop. Neither item waits for the other.
   - `plans/follow-ups/switcher-pull-request-pages-untested.md`, weak link: the same class of problem, for the switcher's pull request read.
+  - `plans/follow-ups/pull-request-fallback-reads-one-closed-page.md`: the same class in the GitHub provider. Its recommended D uses the rule recommended here: the caller sees whether more pages exist. Neither item waits for the other.
+  - `plans/follow-ups/branch-addresses-wait-for-agent-discovery.md`: a weak link. Its option H replaces the page scan of `readReferenceRow`, one of the list reads here.
 - **Recommendation:** B. Each caller then gets the cursor and must follow it or state its cap, so no new list read can drop the later pages without a notice. The review of the installation work recommended the envelope as the wider fix.
 - **Action:** decide after merge, because both options add a notice where a list in settings or a panel stops at its cap, behaviour at a boundary that no requirement covers. A and B also have real trade-offs: A keeps the item lists and adds a flag to each read, and B changes the return type of every list read and its callers.
 

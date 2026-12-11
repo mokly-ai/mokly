@@ -23,8 +23,6 @@ enum RowFailure {
 pub(super) struct RunningTurnRow {
     #[diesel(sql_type = sql_types::Uuid)]
     id: Uuid,
-    #[diesel(sql_type = Text)]
-    login_id: String,
     #[diesel(sql_type = sql_types::Uuid)]
     project_id: Uuid,
     #[diesel(sql_type = Nullable<sql_types::Uuid>)]
@@ -55,7 +53,6 @@ impl RunningTurnRow {
         };
         Ok(RunningTurn {
             id: self.id,
-            login_id: self.login_id,
             project_id: ProjectId(self.project_id),
             github_grant_id: self.github_grant_id,
             kept,

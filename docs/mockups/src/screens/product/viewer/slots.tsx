@@ -150,9 +150,10 @@ export function BranchSlot({
  * reference is a placeholder in its own frame and the state is the mark's
  * placeholder and a bar in its own line, both hidden from assistive
  * technology like every placeholder. The pill keeps its frame and its
- * hairline around them. Whether the reader can start a branch is the
- * project's to tell too, so New branch's + draws its waiting form in its most
- * common place, joined to the pill.
+ * hairline around them. Where the configuration answer runs agents, whether
+ * the reader can start a branch is the project's to tell too, so New branch's
+ * + draws its waiting form in its most common place, joined to the pill. A
+ * deployment without agents draws the pill alone.
  */
 export function SlotPlaceholder({ viewport }: { viewport: Viewport }) {
   return (

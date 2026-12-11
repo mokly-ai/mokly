@@ -1,4 +1,4 @@
-SELECT t.id, t.login_id, b.project_id, t.github_grant_id,
+SELECT t.id, b.project_id, t.github_grant_id,
     k.id AS kept_id, k.secret_key_id AS kept_secret_key_id, k.secret AS kept_secret,
     k.user_token_digest AS kept_user_token_digest, k.expires_at AS kept_expires_at
 FROM agent_turns t

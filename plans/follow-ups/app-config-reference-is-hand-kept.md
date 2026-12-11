@@ -1,0 +1,34 @@
+# The app-config reference is hand-kept
+
+- **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** Yes, because each new key of the app-config JSON adds one more hand-kept copy in each runbook and README.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review finding 4005: option E of its check, the blocked wider fix. The same branch applied option C of that check before the merge.
+- **Location:** the stable release renderer `infra/scripts/render-values.py` (the `billing` group at `:51-61` and `branchSandboxes` at `:129`), the chart schema `infra/helm/mokly-cloud/values.schema.json`, `infra/helm/mokly-cloud/values.yaml`, the renderer helpers `infra/scripts/build_values.py` (imported at `render-values.py:10`), the renderer tests `infra/tests/test_release.py`, `infra/tests/test_branch_sandbox_values.py` and `infra/helm/tests/check.py`, step 5 of `docs/ops/deploy.md` (`:200-217`, with the `branchSandboxes` entry at `:213-217`), the section "Workload settings" of `docs/ops/environment.md:192`, the billing sentence of `infra/README.md:23-27` and of `infra/helm/mokly-cloud/README.md:44-47`.
+- **Reason:** E adds a generator and a drift check to the gate, which only the user approves, and the direct fix made each copy true.
+
+- **Terms:**
+  - **App-config JSON:** the optional `MKC_APP_CONFIG` JSON of a stable release, which the renderer turns into Helm values. It carries groups such as `github`, `billing`, `builds` and `branchSandboxes`.
+  - **Drift check:** a gate step that regenerates a file and fails when the committed copy differs.
+- **Background:**
+  - The renderer validates each group of the app-config JSON in its own code, and the chart schema declares the Helm values. No file declares the app-config groups once.
+  - Step 5 of `docs/ops/deploy.md`, `infra/README.md` and `infra/helm/mokly-cloud/README.md` each list the accepted keys by hand. The environment reference gives the rules of some of them.
+  - The agents panel branch added `billing.finalizationGraceSeconds` (default 3600) and `branchSandboxes` to the renderer. The three lists kept their old text: step 5 and both READMEs said that `billing` carries only `enabled`, and step 5 left out `branchSandboxes`. Review finding 4005 of 2026-12-11 found them, and the fix of that day, option C of its check, corrected the three places by hand and linked the environment reference.
+  - The "Generated reference" section of the `documentation` skill prefers a generated list for a schema.
+- **Problem:** The accepted keys of the app-config JSON live in the renderer and in three hand-kept lists, so a new key leaves the lists behind unless the change edits each one.
+- **Impact if no action:** An operator who follows a list can leave out a key that the release needs, such as the billing grace that must equal the Stripe Dashboard, and the worker can then act at the wrong time.
+- **Root question:** How does the operator reference of the app-config JSON follow each key that the renderer accepts?
+- **Options:**
+  - **B.** Put the complete stable app-config reference on one page, and link it from step 5, both READMEs and the billing and branch sections. Cost: the one page is still hand-kept, so a new key can still miss it; it fits the planned split of `docs/ops/deploy.md`. Effort: Medium.
+  - **E.** Declare the app-config groups once, for example with descriptions in `infra/helm/mokly-cloud/values.schema.json`. Make the renderer, `render-values.py` with `build_values.py`, validate against that declaration, and move its tests in `infra/tests/test_release.py`, `infra/tests/test_branch_sandbox_values.py` and `infra/helm/tests/check.py` onto it. Generate the operator reference of keys, types, ranges and defaults from it, and link each runbook and README to it. Prose keeps only the rules that a schema cannot state, such as the match with the Stripe grace. Cost: a generator, a renderer change that can need a schema-validator dependency, and a new drift check in the gate, which only the user approves. Effort: Large.
+- **Left out:**
+  - A test that compares runbook text with the renderer: the `testing` skill gives doc prose no test and keeps only a drift check of a generated file, which is E.
+  - The Helm overlays as the home of the keys: the group would then live in two inputs, which gives the operator a second place to look.
+- **Wider fix:** E. One declaration feeds the renderer and the reference, so a later key cannot leave a runbook or a README behind.
+- **Previous examples:** The `billing.finalizationGraceSeconds` and `branchSandboxes` keys of review finding 4005, described above.
+- **Related:**
+  - `plans/follow-ups/operator-docs-pass-300-lines.md`: it splits `docs/ops/deploy.md`, which B here can join.
+  - `plans/follow-ups/e2b-groups-infer-presence-from-values.md`: a weak link, the same renderer groups.
+  - `plans/follow-ups/build-template-config-accepts-bare-id.md`: the same checks. It changes the `builds` checks at `build_values.py:50-52` and `values.schema.json:189`, which E here moves into one declaration.
+  - `plans/follow-ups/branch-template-pass-not-tied-to-deploy.md` and `plans/follow-ups/chart-schema-pairs-min-length-with-pattern.md`: weak links, the same template value and chart schema.
+- **Recommendation:** E. It is the only option that keeps every list true for each later key.
+- **Action:** decide after merge, because E adds a generator and a drift check to the gate, which only the user approves, and the direct fix made each copy true.

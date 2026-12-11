@@ -11,7 +11,7 @@ Each pane lists Claude under **Logins**, with the kind of its login and a
 three-dot menu with **Replace** and **Remove**, or with "Not connected" and
 **Connect**.
 `agents` says "Your sessions use these first.", and `workspace-agents` says
-"Members without a login of their own use these, then Mokly credits.".
+"Members without a login of their own use these.".
 Members and reviewers read `workspace-agents` with no Connect, Replace or
 Remove, because the [settings dialog](./settings-dialog.md#sections-and-panes)
 keeps credential actions from them.

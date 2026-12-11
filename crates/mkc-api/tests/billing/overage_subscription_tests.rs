@@ -29,10 +29,6 @@ fn flexible_checkout_and_price_replacement_require_a_confirming_read() {
     let workspace = live_workspace(&app, "Verified agent overage", "evt_verifiedoverage");
     let calls = checkout_calls(&app);
     assert_eq!(calls.len(), 1);
-    assert_eq!(
-        field(&calls[0], "subscription_data[billing_mode][type]"),
-        Some("flexible")
-    );
     assert_eq!(field(&calls[0], "line_items[0][price]"), Some(EDITOR_PRICE));
     assert_eq!(field(&calls[0], "line_items[0][quantity]"), Some("1"));
     assert_eq!(

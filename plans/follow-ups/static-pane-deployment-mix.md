@@ -281,6 +281,13 @@
     `docs/protocol/mokly-shell-fences.md`, which states them. After it, a new
     comparison trigger of A, D or G here edits only that section. Neither
     item waits for the other.
+  - [mcp-pictures-can-mix-two-serve-states.md](./mcp-pictures-can-mix-two-serve-states.md):
+    the third case of this class, added on 2026-12-11: a `render_entry`
+    picture of the Mokly MCP server can load a later Serve state than its
+    caption names. Its option C binds a capture to one Serve revision. One
+    design of state-bound addresses can serve that item and the comparison panes here, so
+    decide the form of C with that item in mind. Neither item waits for the
+    other.
 - **Recommendation:** C. The user chose C on 2026-12-02: each deployment
   keeps its own fixed addresses, so an open tab reads only the files of its
   own deployment, also in a request that starts after any check. The agent

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef } from "react";
 
 import type { PullRequest } from "../api/types";
 import { getAgentBranch } from "../data/agent-branches";
+import { grantedDiscovery } from "../data/agent-discovery";
+import type { DiscoveryAnswer } from "../data/agent-discovery";
 import { listAgentSessions } from "../data/agent-sessions";
 import {
   everyBranch,
@@ -33,12 +35,28 @@ const apiReads: EntryReads = {
   newestReadyPublication,
 };
 
-function addressKey(address: ViewerAddress): string {
+/**
+ * Whether the address resolves through its branch, the one kind of address
+ * that can name an agent branch: a build or a publication that it names wins.
+ */
+function namesBranch(address: ViewerAddress): boolean {
+  return (
+    address.buildId === undefined &&
+    address.publicationId === undefined &&
+    address.ref?.kind === "branch"
+  );
+}
+
+function addressKey(
+  address: ViewerAddress,
+  discovery: DiscoveryAnswer,
+): string {
   const plan = address.publishingAllowed ? "allowed" : "refused";
   if (address.buildId) return "build:" + address.buildId;
   if (address.publicationId) return "publication:" + address.publicationId;
   if (address.ref?.kind === "branch") {
-    return plan + "|branch:" + address.ref.name;
+    const agents = discovery.kind === "on" ? "|agents" : "";
+    return plan + "|branch:" + address.ref.name + agents;
   }
   if (address.ref?.kind === "pull-request") {
     return plan + "|pull:" + address.ref.number;
@@ -47,12 +65,17 @@ function addressKey(address: ViewerAddress): string {
 }
 
 /**
- * Resolve one viewer address with the API's reads. `pullRequests` is the pull
- * request list the route read for the chrome, when it read one: the entry
- * waits for that read rather than listing the same rows again.
+ * Resolve one viewer address with the API's reads. `discovery` is what the
+ * page's configuration answer says of agent discovery: a branch address waits
+ * while it is pending, because an agent branch keeps its address and an
+ * ordinary branch leaves it for its publication, and every other address
+ * resolves at once. `pullRequests` is the pull request list the route read for
+ * the chrome, when it read one: the entry waits for that read rather than
+ * listing the same rows again.
  */
 export function useViewerEntry(
   address: ViewerAddress,
+  discovery: DiscoveryAnswer,
   pullRequests?: Resource<PagedItems<PullRequest>>,
 ): {
   entry: ViewerEntry;
@@ -61,10 +84,12 @@ export function useViewerEntry(
 } {
   const routePulls = useSettled(pullRequests);
   const { projectId } = address;
-  const key = projectId + "|" + addressKey(address);
+  const key = projectId + "|" + addressKey(address, discovery);
   const resource = useResource(
-    () => resolveEntry(address, apiReads, routePulls),
+    () =>
+      resolveEntry(address, apiReads, routePulls, grantedDiscovery(discovery)),
     key,
+    !(namesBranch(address) && discovery.kind === "pending"),
   );
   const { reload: reloadEntry } = resource;
   const first: ViewerEntry =

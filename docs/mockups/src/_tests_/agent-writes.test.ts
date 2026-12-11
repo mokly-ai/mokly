@@ -28,6 +28,7 @@ import {
   actions,
   busyControl,
   buttonsIn,
+  controlStates,
   destination,
   drawnPage,
   only,
@@ -196,6 +197,28 @@ test("a message or a start refused at the workspace's limit draws its cause abov
       [retry],
       where,
     );
+  }
+});
+
+/**
+ * Each drawing whose composer's Send follows its field, with what Send reads
+ * and whether it waits disabled: the draft on the default branch, the start
+ * and a diff's read beside a blank field, and the limit refusal, whose Try
+ * again sends the kept message.
+ */
+const sendStates = [
+  [agentPath + "/empty", agentCopy.composer.send, true],
+  [agentPath + "/loading", agentCopy.composer.send, true],
+  [agentPath + "/diff/reading", agentCopy.composer.send, true],
+  [limitRefusals[0].path, agentCopy.composer.retry, false],
+] as const;
+
+// Catches a Send drawn enabled beside a blank field, which the app disables.
+test("the Agent tab's Send waits disabled beside a blank field and stays enabled as Try again", () => {
+  for (const [path, send, disabled] of sendStates) {
+    const foot = only(drawnPage(path).main, "mbk-agent-composer-foot");
+    const states = controlStates(foot).filter(([label]) => label === send);
+    assert.deepEqual(states, [[send, disabled]], path);
   }
 });
 
