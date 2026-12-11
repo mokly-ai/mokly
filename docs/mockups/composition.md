@@ -131,11 +131,13 @@ product data. `src/_tests_/product-situations.ts` declares every one of them,
 the count live there and in no prose. Each source module default-exports one
 screen, whose one render draws a named screen component. A screen with
 variants selects each state's component from the `state` prop that the
-variant sets. The three product flows
+variant sets. The four product flows
 reuse these owning screens. Onboarding includes the sign-in email and ends on
 the new project's viewer while its default branch's first build runs. The
 invitation flow starts at the members pane and includes the invitation email,
-sign-in and acceptance handoff. Fixture lifecycle snapshots and the
+sign-in and acceptance handoff. The private project flow starts at the
+repository step on the free plan, passes Upgrade and the Checkout landing over
+the step, and ends where onboarding ends. Fixture lifecycle snapshots and the
 nonfunctional token example are documented in
 [Fixtures](./src/fixtures/README.md).
 

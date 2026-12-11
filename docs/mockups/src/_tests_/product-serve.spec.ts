@@ -39,7 +39,12 @@ function recordRequestFailure(errors: string[], request: Request) {
     errors.push(request.url());
 }
 
-for (const journey of ["onboarding", "browse", "invitation"]) {
+for (const journey of [
+  "onboarding",
+  "browse",
+  "invitation",
+  "private-project",
+]) {
   const flow = "flows/product-" + journey;
   const screens = flowScreens(flow);
 

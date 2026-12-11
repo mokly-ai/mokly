@@ -12,7 +12,7 @@
   - **Product flow test:** `product flow <journey> visits every owning mobile screen` in `docs/mockups/src/_tests_/product-serve.spec.ts`, which the serve suite runs.
   - **Hang guard:** A test-runner timeout that only stops a hung test. The `deterministic-tests` skill keeps it at least three times the typical duration.
 - **Background:** The list below gives the facts.
-  - The product flow test runs once for each of the onboarding, browse and invitation flows.
+  - The product flow test runs once for each of the onboarding, browse, invitation and private-project flows. The private-project flow was added on 2026-12-11; its served walk took 4.9 to 11.2 seconds in ten runs.
   - Each run visits every screen of its flow in both color schemes. The eight onboarding screens make 16 captures.
   - Each screen needs one load of its Browse page, which shows its Light and Dark Mobile frames at once. Each capture needs one load of the screen's own fragment page. So the onboarding run makes 24 page loads.
   - It checks that each owning mobile screen opens with no page error and no failed request.

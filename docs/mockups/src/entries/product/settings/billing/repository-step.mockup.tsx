@@ -12,6 +12,7 @@ export default defineScreen({
     "docs/protocol/cloud/billing.md",
     "docs/protocol/cloud/billing-subscriptions.md",
   ],
+  useCasePaths: ["flows/product-private-project"],
   tags: ["product", "folio", "settings", "billing", "confirming"],
   render: (_props, context) => (
     <SettingsBillingRepositoryStepScreen viewport={context.viewport} />

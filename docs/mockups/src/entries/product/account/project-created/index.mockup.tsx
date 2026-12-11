@@ -73,6 +73,7 @@ export default defineScreen({
       description:
         "A private project, which the repository step creates on Team: the default branch's first build runs, the Visibility fact reads Private, and Open project leads to the viewer where the build runs. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "private"],
+      useCasePaths: ["flows/product-private-project"],
       props: { state: "private" },
     },
   ],

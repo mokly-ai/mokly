@@ -149,7 +149,7 @@ registered `switch` draws the project pane's Automatic builds setting.
 
 ## Flows
 
-Product owns three journeys; the site's separate tour belongs to Design at
+Product owns four journeys; the site's separate tour belongs to Design at
 `design/site/tour`.
 
 - `flows/product-onboarding`: product/account/sign-up → product/account/magic-link →
@@ -161,6 +161,10 @@ Product owns three journeys; the site's separate tour belongs to Design at
 
 - `flows/product-invitation`: product/settings/members → design/email/invitation →
   product/account/sign-in → product/account/invitation-accept.
+- `flows/product-private-project`: product/account/choose-repository →
+  product/account/choose-repository/private → product/account/choose-repository/private/opening →
+  product/settings/billing/repository-step → product/account/choose-repository/private/team →
+  product/account/project-created/private → product/viewer/standalone/publish/publishing.
 
 The two email steps use the Design screens in [Email](./email.md). A journey
 may include a Design screen when that document is what the reader sees next.
@@ -169,7 +173,10 @@ Onboarding ends inside the new project's viewer, where its Open project action
 reaches the default branch's first build running in the stage; a journey may
 land on a named state entry when that state is where the scenario ends, and the
 entry is still the owning screen for it. Browse follows Cal from the branch he is reading, through the switcher
-into a pull request, then its history and its link.
+into a pull request, then its history and its link. The private project
+journey follows Cal, an owner on the free plan, from Private through
+Upgrade's write and the Checkout landing to the repository step on Team, and
+ends where onboarding ends. No step draws Stripe's own Checkout page.
 
 UseCaseStep has no viewport selector. Serve shows each journey under the
 package's [use-case rule](../mokly-shell-canvas-stage.md#use-case), unchanged.

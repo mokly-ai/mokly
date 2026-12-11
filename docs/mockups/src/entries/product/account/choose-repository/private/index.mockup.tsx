@@ -27,6 +27,7 @@ export default defineScreen({
     "docs/protocol/cloud/billing-plan-gates.md",
     "docs/protocol/cloud/product-accounts-and-roles.md",
   ],
+  useCasePaths: ["flows/product-private-project"],
   tags: ["product", "folio", "account", "plan"],
   propSchema: {
     type: "object",
@@ -48,6 +49,7 @@ export default defineScreen({
       description:
         "Upgrade's write: the control keeps its place and reads Opening… with the busy spinner until the page leaves for Stripe's Checkout, screen readers hear Opening checkout, and the step stays as the owner left it, with Create project disabled. The form inserts nothing. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "loading"],
+      useCasePaths: ["flows/product-private-project"],
       props: { state: "opening" },
     },
     {
@@ -72,6 +74,7 @@ export default defineScreen({
       description:
         "A workspace on Team: the choice starts at Private, the plan's default, with its line and no plan line, and Create project creates the project private and leads to the finished project, which reads Private. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "team"],
+      useCasePaths: ["flows/product-private-project"],
       props: { state: "team" },
     },
   ],

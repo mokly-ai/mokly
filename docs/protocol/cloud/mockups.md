@@ -69,9 +69,10 @@ No title, export name or kind changes identity.
 | `flows/product-browse.mockup.tsx`            | `flows/product-browse`           |
 
 A single-file screen may keep its filename when that already gives the desired
-leaf. Directory owners use `index.mockup.tsx`. The three product flows live in
-`flows/product-onboarding.mockup.tsx`, `flows/product-browse.mockup.tsx` and
-`flows/product-invitation.mockup.tsx`.
+leaf. Directory owners use `index.mockup.tsx`. The four product flows live in
+`flows/product-onboarding.mockup.tsx`, `flows/product-browse.mockup.tsx`,
+`flows/product-invitation.mockup.tsx` and
+`flows/product-private-project.mockup.tsx`.
 
 Each parent draws its canonical screen. Its at most four states use required
 `slug` values such as `empty`, `loading`, `error`, in authored order. Each

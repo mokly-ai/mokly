@@ -52,7 +52,9 @@ delivered emails are Design screens too, drawn from the source under
 panes are drawn here over a blank stage, in the desktop dialog and the mobile
 layer, which take the same Canvas look as the settings dialog over the viewer.
 The Checkout landing that each setup form's Upgrade leads to is drawn over that
-form, with the Billing pane confirming the plan. In the desktop app's window,
+form, with the Billing pane confirming the plan. The
+`flows/product-private-project` journey walks the repository step's Upgrade
+through that landing to the private project. In the desktop app's window,
 Upgrade leads to the repository step in the window once the plan reads Team,
 because the window stays on the step. The Billing pane that a viewer
 card opens has a drawing for each card's page, which its Close and its phone

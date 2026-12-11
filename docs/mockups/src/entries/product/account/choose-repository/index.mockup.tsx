@@ -27,7 +27,7 @@ export default defineScreen({
     "docs/protocol/cloud/product-navigation.md",
     "docs/protocol/cloud/product-accounts-and-roles.md",
   ],
-  useCasePaths: ["flows/product-onboarding"],
+  useCasePaths: ["flows/product-onboarding", "flows/product-private-project"],
   tags: ["product", "folio", "account", "default"],
   propSchema: {
     type: "object",
