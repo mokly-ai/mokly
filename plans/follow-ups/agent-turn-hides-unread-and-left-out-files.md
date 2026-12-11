@@ -1,0 +1,32 @@
+# A turn hides its unread and left-out files
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a problem outside the scope that the check of review finding 2860 found in round 5 of part 4 of Milestone 13.
+- **Location:**
+  - `packages/app/src/viewer/agent/log-model.ts:23-29`: `TurnEnd` keeps `files` of the `turn-end` event, but not its `omittedFileCount` and `filesUnavailable`.
+  - `packages/app/src/viewer/agent/file-diff.tsx`: `TurnFiles`, the foot of a turn with its time and a chip for each file.
+  - `docs/protocol/cloud/agent-sessions-turns.md:240-244` ("Changed Files"): `omittedFileCount` counts the changed files that the list leaves out, and `filesUnavailable` is true when the runner could not read the turn's changed files.
+  - `docs/protocol/cloud/viewer-chrome-agent.md`: the chips of a turn, with no rule for the two facts.
+- **Reason:** No page says how the Agent tab shows the two facts, so each option adds a rule and a drawing.
+
+- **Terms:**
+  - **Chip:** the button of one changed file under a turn, which opens the file's diff.
+  - **Runner:** the process that runs Claude in the sandbox and reports each turn's changed files to Mokly.
+- **Background:**
+  - The runner lists a turn's changed files up to its limit, and `omittedFileCount` counts the rest.
+  - `filesUnavailable` is true when the runner could not read the files, or when Mokly took no end of the turn from the runner. The list is then empty.
+- **Problem:** The app drops both facts. A turn with left-out files shows only the listed chips, and a turn whose files the runner could not read shows no chip, as a turn with no change does.
+- **Screenshot:** In the Agent tab, a turn whose foot shows its listed chips and no word of the files that the list left out, the box on the foot.
+- **Impact if no action:** The reader can take a turn for one with fewer changes, or with none, and miss edits that the branch holds.
+- **Root question:** How does a turn tell the reader about changed files that it does not list?
+- **Options:**
+  - **A.** Change nothing. The branch's commits and its pull request still show every change. Effort: Small.
+  - **B.** Draw a quiet line in the turn's foot: "{n} more files changed" after the chips for left-out files, and "The changed files couldn't be read" for unread files. State it in `viewer-chrome-agent.md`, keep both facts in `TurnEnd`, and test each line. Effort: Medium.
+  - **C.** Draw a last chip "+{n} more" that opens nothing, beside the listed chips, and the quiet line of B for unread files. Effort: Medium.
+- **Left out:** A diff read for a left-out file, because the turn's file list gives no path for it.
+- **Wider fix:** None. The two facts are one rule of the turn's foot.
+- **Previous examples:** None found.
+- **Related:** None found.
+- **Recommendation:** B. A quiet line says what the list leaves out, in the words of the diff's other quiet lines, with no control that opens nothing.
+- **Action:** decide after merge, because each option adds a rule and a drawing that no requirement covers.

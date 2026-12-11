@@ -1,0 +1,33 @@
+# A stopped turn folds Claude's first message
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a problem outside the scope that the check of review finding 2863 found in round 5 of part 4 of Milestone 13.
+- **Location:**
+  - `packages/app/src/viewer/agent/log-model.ts:109-150`: `turnView`. A running turn draws what Claude said before its first step above the work, as its lead. An ended turn has no lead: it folds every step but a last message, which is its reply.
+  - `docs/mockups/src/screens/product/viewer/agent-turns.tsx:115-126`: `StoppedTurn`, which the drawings `product/viewer/standalone/agent/stopped` and its variants draw with what Claude said in full above the folded work.
+  - `docs/protocol/cloud/viewer-chrome-agent.md`: the log's rules for a turn's steps and its reply.
+- **Reason:** It decides which side of a mismatch of the drawings and the app is right, so the user chooses.
+
+- **Terms:**
+  - **Lead:** what Claude said before the first step of a running turn, which the log draws in full above the turn's work.
+  - **Work fold:** the group of a turn's steps, where each message is one line cut with an ellipsis.
+- **Background:**
+  - While a turn runs, its lead stands in full above the work.
+  - When a turn ends, the app folds every step but a last message, which becomes the reply (commit `84ccb0f09`). The lead joins the fold as a cut message line.
+  - The `agent/stopped` drawings keep what Claude said in full above the folded work, with the stop line under it.
+- **Problem:** After a Stop, the app moves Claude's first message from its place above the work into the fold, as a cut line, while the drawings keep it in full above the work. The part of the primary branch that built the turns had the same rule and drawing, so this branch did not cause it.
+- **Screenshot:** In the Agent tab after a Stop, the box marks the fold's cut message line where the drawing shows Claude's message in full above the work.
+- **Impact if no action:** After a Stop, the reader loses the full text of what Claude said first, and the log jumps when the turn ends.
+- **Root question:** Where does what Claude said before a turn's first step stand after the turn ends, and in what form?
+- **Options:**
+  - **A.** Keep the drawing: an ended turn keeps its lead in full above the work, as a running turn does. A finished turn whose lead is its only message keeps it as its reply. Test: a stopped turn with a lead and a later tool call keeps the lead above the work. Effort: Small.
+  - **B.** Keep the app: redraw the `agent/stopped` drawings with the first message as a cut line in the fold. Effort: Small.
+  - **C.** Give a top-level turn the rule of call 2871: an ended turn's reply is its last message, also when tool calls came after it. The first message of a stopped turn with one message then stands in full under the work, and the drawings change. Effort: Small.
+- **Left out:** None. A, B and C cover the two sides of the mismatch and the reply rule of the threads.
+- **Wider fix:** None. The rule is one choice of the log.
+- **Previous examples:** Review finding 2863 found the same cut of a last message in a subagent's thread, and call 2871 fixed it there.
+- **Related:**
+  - `plans/follow-ups/agent-shortened-messages-cannot-be-read.md`, same code: its option B lets the reader read each cut message in place, which also covers B here.
+- **Recommendation:** A. The lead stays where the reader saw it while the turn ran, and the drawings stay true.
+- **Action:** decide after merge, because it decides which side of a mismatch of the drawings and the app is right.

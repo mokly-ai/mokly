@@ -32,5 +32,6 @@
   - `plans/follow-ups/read-owners-hand-write-request-sequence.md`, shared fix: it moves the build follower's hand-written request order into one helper, which A here also changes. One branch rebases on the other.
   - `plans/follow-ups/settled-build-card-keeps-live-socket.md`, same file: it changes the poll schedule of `build-poll.ts`. One branch rebases on the other.
   - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: it changes when the agent watch reads. They do not conflict.
+  - `plans/follow-ups/build-state-return-waits-for-a-running-read.md`, shared fix: its option E puts every polled read of the app, the live stage's build state included, on one read-slot helper that holds option A here. One branch can take both.
 - **Recommendation:** A. It frees each slot with no change that a reader sees. B best protects the codebase, but its failure on screen needs the user.
 - **Action:** fix after merge, apply A, because a request that never answers is rare, and A reaches the build card beside the agents panel.
