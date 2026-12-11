@@ -44,7 +44,7 @@ of its navigation, branding, authentication, and collaboration UI.
   component instances, and compare versions in Overlay, Difference, and Side by
   side with a Scroll together switch.
 - **Designed to be embedded.** Connect the viewer to application state through
-  controlled selection, typed events, host-owned slots, a host tab in the
+  controlled selection, typed events, host-owned slots, host tabs in the
   right panel, and an imperative ref.
 - **Collaboration on instances and elements.** Resolve saved component
   references. Pick, highlight, and scroll to exact instances and elements.

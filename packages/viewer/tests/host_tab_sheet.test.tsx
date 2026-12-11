@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { act, fireEvent, within } from "@testing-library/react";
+import { act, within } from "@testing-library/react";
 import { createRef } from "react";
 
 import type { MoklyViewerHandle, ViewerHostTab } from "../src/host/types.js";
@@ -9,52 +9,18 @@ import type { MoklyViewerHandle, ViewerHostTab } from "../src/host/types.js";
 import {
   agentTab,
   dock,
+  grabber,
   HOME,
   panel,
+  press,
+  pressDock,
   renderHostedViewer,
+  sheet,
   tab,
   type HostProps,
 } from "./host_tab_fixture.js";
 
 const home = { screenPath: HOME, viewport: "desktop" } as const;
-
-/** The height of a sheet: closed, compact or expanded. */
-function sheet(container: HTMLElement, side: "left" | "right" = "right") {
-  const element = container.querySelector(`[data-floating-panel="${side}"]`);
-  if (!element) throw new Error(`No ${side} panel`);
-  if (!element.hasAttribute("data-sheet-open")) return "closed";
-  return element.hasAttribute("data-sheet-expanded") ? "expanded" : "compact";
-}
-
-/** Press the dock's control whose text or name is `label`. */
-async function pressDock(container: HTMLElement, label: string) {
-  const group = within(container).getByRole("group", {
-    name: "Canvas controls",
-  });
-  const control = within(group)
-    .getAllByRole("button")
-    .find(
-      (button) =>
-        button.textContent === label ||
-        button.getAttribute("aria-label") === label,
-    );
-  if (!control) throw new Error(`No dock control ${label}`);
-  await act(async () => {
-    fireEvent.click(control);
-  });
-}
-
-/** Press a control of the panel, such as a tab or the sheet's grabber. */
-async function press(control: HTMLElement) {
-  await act(async () => {
-    fireEvent.click(control);
-  });
-}
-
-/** The panel sheet's grabber, by the name that says what a press does. */
-function grabber(container: HTMLElement, name: string): HTMLElement {
-  return within(container).getByRole("button", { name });
-}
 
 test("without a sheet height and without showPanel, the panel's sheet stays closed and opens at its compact height", async (t) => {
   const viewer = await renderHostedViewer(
@@ -63,7 +29,7 @@ test("without a sheet height and without showPanel, the panel's sheet stays clos
       defaultSelection: home,
       onPanelTabChange: () => undefined,
       panelTab: "agent",
-      slots: { hostTab: agentTab },
+      slots: { hostTabs: [agentTab] },
     },
     "compact",
   );
@@ -78,7 +44,7 @@ test("the host tab's expanded height opens the sheet expanded on the host tab, a
     t,
     {
       defaultSelection: home,
-      slots: { hostTab: { ...agentTab, sheetHeight: "expanded" } },
+      slots: { hostTabs: [{ ...agentTab, sheetHeight: "expanded" }] },
     },
     "compact",
   );
@@ -127,8 +93,9 @@ test("while the sheet shows the host tab, it takes each new height that the host
     onPanelTabChange: () => undefined,
     panelTab: "agent",
     slots: {
-      hostTab:
+      hostTabs: [
         sheetHeight === undefined ? agentTab : { ...agentTab, sheetHeight },
+      ],
     },
   });
   const viewer = await renderHostedViewer(t, props("compact"), "compact");
@@ -163,7 +130,7 @@ test("over a drawn selection, the panel's sheet opens on the host tab at the hos
     t,
     {
       defaultSelection: home,
-      slots: { hostTab: { ...agentTab, sheetHeight: "expanded" } },
+      slots: { hostTabs: [{ ...agentTab, sheetHeight: "expanded" }] },
     },
     "compact",
   );
@@ -199,7 +166,7 @@ test("showPanel opens the panel's sheet on the current tab, at the host tab's he
     onPanelTabChange: () => undefined,
     panelTab,
     ref: handle,
-    slots: { hostTab: { ...agentTab, sheetHeight: "expanded" } },
+    slots: { hostTabs: [{ ...agentTab, sheetHeight: "expanded" }] },
   });
   const viewer = await renderHostedViewer(t, props("agent"), "compact");
   const show = () =>
@@ -230,7 +197,7 @@ test("showPanel opens no sheet in the full layout", async (t) => {
     {
       defaultSelection: home,
       ref: handle,
-      slots: { hostTab: { ...agentTab, sheetHeight: "expanded" } },
+      slots: { hostTabs: [{ ...agentTab, sheetHeight: "expanded" }] },
     },
     "full",
   );
@@ -244,7 +211,7 @@ test("showPanel opens no sheet while no entry shows, so the dock stays", async (
   const handle = createRef<MoklyViewerHandle>();
   const viewer = await renderHostedViewer(
     t,
-    { ref: handle, slots: { hostTab: agentTab } },
+    { ref: handle, slots: { hostTabs: [agentTab] } },
     "compact",
   );
   await act(async () => {

@@ -29,7 +29,7 @@ test("the host tab follows Browse, Inspect and Changes, and panelTab shows its c
     defaultSelection: home,
     onPanelTabChange: (next) => heard.push(next),
     panelTab: "agent",
-    slots: { hostTab: agentTab },
+    slots: { hostTabs: [agentTab] },
   });
   const shown = panel(viewer.container);
   assert.deepEqual(shown.tabs, ["Browse", "Inspect", "Changes", "Agent"]);
@@ -55,7 +55,7 @@ test("a host that names the tab hears the reader's choice, and the panel shows t
   const props = {
     defaultSelection: home,
     onPanelTabChange: (next: ViewerPanelTab) => heard.push(next),
-    slots: { hostTab: agentTab },
+    slots: { hostTabs: [agentTab] },
   };
   const viewer = await renderHostedViewer(t, { ...props, panelTab: "agent" });
   act(() => {
@@ -74,7 +74,7 @@ test("a value that names no tab of the panel shows Inspect", async (t) => {
     defaultSelection: home,
     onPanelTabChange: () => undefined,
     panelTab: "history",
-    slots: { hostTab: agentTab },
+    slots: { hostTabs: [agentTab] },
   });
   assert.deepEqual(panel(viewer.container).selected, ["Inspect"]);
 });
@@ -84,7 +84,7 @@ test("without panelTab the viewer keeps the tab and reports each change", async 
   const viewer = await renderHostedViewer(t, {
     defaultSelection: home,
     onPanelTabChange: (next) => heard.push(next),
-    slots: { hostTab: agentTab },
+    slots: { hostTabs: [agentTab] },
   });
   // A full page load opens the Browse tab.
   assert.deepEqual(panel(viewer.container).selected, ["Browse"]);
@@ -102,7 +102,7 @@ test("while the host tab is current, a click on a frame selects the instance, an
     defaultSelection: home,
     onPanelTabChange: (next) => heard.push(next),
     panelTab: "agent",
-    slots: { hostTab: agentTab },
+    slots: { hostTabs: [agentTab] },
   });
   const selection = viewer.container.querySelector<HTMLElement>(
     '[data-inspect-section="selection"]',
@@ -138,7 +138,7 @@ test("without a host tab, the panel and the dock hold no host tab", async (t) =>
 test("while the host tab is current, the root gives the right panel the tab's width, and Inspect and Changes keep their own", async (t) => {
   const viewer = await renderHostedViewer(t, {
     defaultSelection: home,
-    slots: { hostTab: { ...agentTab, width: 440 } },
+    slots: { hostTabs: [{ ...agentTab, width: 440 }] },
   });
   const widths = [panelWidth(viewer.container)];
   for (const label of ["Agent", "Changes", "Agent", "Inspect"]) {
@@ -155,7 +155,7 @@ test("the root gives the right panel each width that the host tab takes, and a h
     defaultSelection: home,
     onPanelTabChange: () => undefined,
     panelTab: "agent",
-    slots: { hostTab },
+    slots: { hostTabs: [hostTab] },
   });
   const viewer = await renderHostedViewer(
     t,
@@ -179,7 +179,7 @@ test("the host tab stays current through in-shell navigation", async (t) => {
   const viewer = await renderHostedViewer(t, {
     defaultSelection: home,
     onPanelTabChange: (next) => heard.push(next),
-    slots: { hostTab: agentTab },
+    slots: { hostTabs: [agentTab] },
   });
   await act(async () => {
     fireEvent.click(tab(viewer.container, "Agent"));
@@ -205,7 +205,7 @@ test("a link in the host tab's content stays the host's", async (t) => {
     onPanelTabChange: () => undefined,
     onSelectionChange: (selection) => proposed.push(selection),
     panelTab: "agent",
-    slots: { hostTab: agentTab },
+    slots: { hostTabs: [agentTab] },
   });
   // The window hears the click last: it reads whether the shell took the
   // link, and then keeps the test's document in place.

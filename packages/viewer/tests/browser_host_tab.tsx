@@ -1,25 +1,30 @@
 /**
- * The host tab of the browser harness's viewer. `fill` content fills the
+ * The host tabs of the browser harness's viewer. `fill` content fills the
  * right panel as a column: a log that scrolls itself and a composer under
  * it. `tall` content is a block taller than the panel that does not scroll
- * itself. A `width` gives the right panel the tab's width.
+ * itself. A `width` gives the right panel the tab's width while the tab is
+ * current, and a `sheetHeight` the height of the compact layout's sheet.
  */
 
 import type { ViewerHostTab } from "@mokly/viewer";
 
-/** The content kinds that a harness host can give its tab. */
-export type HarnessHostTab = "fill" | "tall";
+/** One host tab that a harness host gives, by its id and its label. */
+export interface HarnessHostTab {
+  id: string;
+  label: string;
+  /** The content kind of the tab's body. */
+  content: "fill" | "tall";
+  width?: number;
+  sheetHeight?: ViewerHostTab["sheetHeight"];
+}
 
 /** The lines of the fill content's log, more than the panel shows. */
 const LINES = Array.from({ length: 80 }, (_, index) => `Turn ${index + 1}`);
 
-/** The harness's Agent tab with the content that `kind` names. */
-export function harnessHostTab(
-  kind: HarnessHostTab,
-  width: number | undefined,
-): ViewerHostTab {
+/** The harness's host tab that `options` describes. */
+export function harnessHostTab(options: HarnessHostTab): ViewerHostTab {
   const content =
-    kind === "fill" ? (
+    options.content === "fill" ? (
       <div
         data-host-content="fill"
         style={{
@@ -38,7 +43,7 @@ export function harnessHostTab(
           ))}
         </div>
         <div data-host-composer="" style={{ flex: "none", height: 56 }}>
-          Composer
+          {options.label} composer
         </div>
       </div>
     ) : (
@@ -47,10 +52,13 @@ export function harnessHostTab(
       </div>
     );
   return {
-    id: "agent",
-    label: "Agent",
-    icon: <svg data-agent-glyph="" height="19" width="19" />,
+    id: options.id,
+    label: options.label,
+    icon: <svg data-host-glyph={options.id} height="19" width="19" />,
     content,
-    ...(width === undefined ? {} : { width }),
+    ...(options.width === undefined ? {} : { width: options.width }),
+    ...(options.sheetHeight === undefined
+      ? {}
+      : { sheetHeight: options.sheetHeight }),
   };
 }

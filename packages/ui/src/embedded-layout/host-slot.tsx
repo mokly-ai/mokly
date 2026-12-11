@@ -10,9 +10,10 @@ import { useMergedRef } from "../merged-ref/merged-ref.js";
 
 /**
  * The slots of an embedded root that hold host content: the layout's, the
- * Changes tab's `changesStart`, the host tab's `hostTab`, which the right
- * panel places, and `statusEnd`, which the section's head and the entry bar
- * place after the entry's change status.
+ * Changes tab's `changesStart`, `hostTab`, the container of each host tab,
+ * which the right panel places in that tab's body, and `statusEnd`, which
+ * the section's head and the entry bar place after the entry's change
+ * status.
  */
 export type HostSlotName =
   | "changesStart"

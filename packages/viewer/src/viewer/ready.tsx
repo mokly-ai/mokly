@@ -26,7 +26,7 @@ import type {
 } from "../host/types.js";
 import type { ScrollTogetherPreference } from "../shell/comparison_scroll_preference.js";
 import { EmbeddedViewerShell } from "../shell/embedded_viewer.js";
-import { panelTabOf, panelTabValue } from "../shell/host_tab.js";
+import { panelTabOf } from "../shell/host_tab.js";
 import { ShellIdentifierProvider } from "../shell/identifier_context.js";
 import type { LiveViewerResume } from "../shell/live_selection.js";
 import {
@@ -178,20 +178,19 @@ function MountedViewer(
       props.liveSource !== undefined,
     ],
   );
-  // The host's value names a tab of the panel, by the host tab's id.
-  const hostTab = props.slots?.hostTab;
+  // The host's value names a tab of the panel, by a host tab's id, and the
+  // panel's tab is the value that the host hears.
+  const hostTabs = props.slots?.hostTabs;
+  const hostTabIds = JSON.stringify(hostTabs?.map(({ id }) => id) ?? []);
   const panelTab = useMemo<PanelTabControl>(
     () => ({
       named:
         props.panelTab === undefined
           ? undefined
-          : panelTabOf(props.panelTab, hostTab),
-      onChange: (tab) =>
-        callbacks.current.onPanelTabChange?.(
-          panelTabValue(tab, callbacks.current.slots?.hostTab),
-        ),
+          : panelTabOf(props.panelTab, hostTabs ?? []),
+      onChange: (tab) => callbacks.current.onPanelTabChange?.(tab),
     }),
-    [props.panelTab, hostTab?.id],
+    [props.panelTab, hostTabIds],
   );
   const comparisonEnvironment = useMemo(
     () =>

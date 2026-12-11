@@ -2,12 +2,13 @@
  * An embedded `MoklyViewer` on the fixture home screen in a happy-dom
  * document, for the host tab tests. Its frames mount through a recording
  * adapter, and the home screen's details hold ready usage, so a click in a
- * frame selects the usage's instance. The host's tab is the Agent tab.
+ * frame selects the usage's instance. The host's tabs are the Agent tab and
+ * the Review tab.
  */
 
 import type { TestContext } from "node:test";
 
-import { act, render, within } from "@testing-library/react";
+import { act, fireEvent, render, within } from "@testing-library/react";
 
 import type { FrameAdapter, FrameEvent } from "@mokly/frame";
 import type { EntryDetailV5 } from "@mokly/model";
@@ -37,6 +38,14 @@ export const agentTab: ViewerHostTab = {
       Agent panel <a href="/view/components/action/">Open Action</a>
     </p>
   ),
+};
+
+/** A second host tab, which the host lists after the Agent tab. */
+export const reviewTab: ViewerHostTab = {
+  id: "review",
+  label: "Review",
+  icon: <svg data-review-glyph="" />,
+  content: <p>Review panel</p>,
 };
 
 /** Omit keys from each member of a union, so that the union stays whole. */
@@ -167,4 +176,45 @@ export function dock(container: HTMLElement): (string | null)[] {
   return within(group)
     .getAllByRole("button")
     .map((button) => button.textContent || button.getAttribute("aria-label"));
+}
+
+/** The height of a sheet: closed, compact or expanded. */
+export function sheet(
+  container: HTMLElement,
+  side: "left" | "right" = "right",
+) {
+  const element = container.querySelector(`[data-floating-panel="${side}"]`);
+  if (!element) throw new Error(`No ${side} panel`);
+  if (!element.hasAttribute("data-sheet-open")) return "closed";
+  return element.hasAttribute("data-sheet-expanded") ? "expanded" : "compact";
+}
+
+/** Press the dock's control whose text or name is `label`. */
+export async function pressDock(container: HTMLElement, label: string) {
+  const group = within(container).getByRole("group", {
+    name: "Canvas controls",
+  });
+  const control = within(group)
+    .getAllByRole("button")
+    .find(
+      (button) =>
+        button.textContent === label ||
+        button.getAttribute("aria-label") === label,
+    );
+  if (!control) throw new Error(`No dock control ${label}`);
+  await act(async () => {
+    fireEvent.click(control);
+  });
+}
+
+/** Press a control of the panel, such as a tab or the sheet's grabber. */
+export async function press(control: HTMLElement) {
+  await act(async () => {
+    fireEvent.click(control);
+  });
+}
+
+/** The panel sheet's grabber, by the name that says what a press does. */
+export function grabber(container: HTMLElement, name: string): HTMLElement {
+  return within(container).getByRole("button", { name });
 }

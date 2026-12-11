@@ -146,9 +146,9 @@ function PackageSlotEnd({ slots }: { slots: ViewerSlots }) {
 /**
  * Compose the cloud actions into the package's three documented top-bar
  * slots, the Mokly check, when the publication has one, into the Changes
- * tab's `changesStart`, and the Agent tab, for a reader who has it, into
- * `hostTab`. Without a check the package gets no `changesStart`, so its slot
- * takes no space.
+ * tab's `changesStart`, and the Agent tab, for a reader who has it, as the
+ * one tab of `hostTabs`. Without a check the package gets no `changesStart`,
+ * so its slot takes no space.
  */
 export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
   if (!slots) return undefined;
@@ -157,7 +157,7 @@ export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
     topBarCenter: <PackageSlotCenter slots={slots} />,
     topBarEnd: <PackageSlotEnd slots={slots} />,
     ...(slots.check === undefined ? {} : { changesStart: slots.check }),
-    ...(slots.agent === undefined ? {} : { hostTab: slots.agent }),
+    ...(slots.agent === undefined ? {} : { hostTabs: [slots.agent] }),
     ...(slots.tag === undefined ? {} : { statusEnd: slots.tag }),
     // The note is passive, so the reader still pans and picks the screens.
     ...(slots.cover === undefined

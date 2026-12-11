@@ -67,7 +67,7 @@ export function AgentPanel({
   return (
     <RightPanel
       changes={currentScreen.changed}
-      shown="host"
+      shown="agent"
       sheet={
         viewport === "mobile" && sheet === "open"
           ? openSheet(expandsSheet(under))

@@ -6302,6 +6302,26 @@ decision 2800 A. Cal can reverse each one.
 - 2964: `slots.hostTabs`, a list, replaces `slots.hostTab`. Reason: the host
   tabs stay in the slot inventory, and the plural name says that it is a
   list.
+- 2965: the panel's tab is the host's `id` itself, and the strip's element
+  ids use `host-{encodeURIComponent(id)}`. Reason: one value with no
+  mapping, and no `id` can break an id reference.
+- 2966: each host tab's body keeps the slot name `hostTab`, which the shell
+  keys `hostTab:{id}`. Reason: the set of slot names stays fixed, and the
+  hosts' rules and tests that find the slot keep working.
+- 2967: the viewer drops a left-out tab where it guards the host's slots,
+  and it warns from an effect, once for each `id` while it stays mounted.
+  Reason: one place serves the panel, the dock and `panelTab`, and neither
+  StrictMode nor a new array at each render repeats the warning.
+- 2968: the strip's fade and scroll use script: a scroll listener, a
+  `ResizeObserver` and a CSS mask. Reason: it works in every browser, unlike
+  the drawing's scroll-driven animation and `scroll-initial-target`.
+- 2969: a static depiction runs no script, so its strip draws no fade and
+  opens at its start. Reason: the cloud drawings list at most four tabs,
+  which fit.
+- 2970: the cloud mockups name the Agent tab `agent`, the app's `id`, not
+  `host`. Reason: the package has no `host` value now.
+- 2971: the strip's mask uses `black`, not a hex value. Reason: the palette
+  test forbids hex values in shell stylesheets, and a mask reads only alpha.
 
 My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
 numbered for Cal from 2930. Cal can reverse each one. Calls 2940 and 2941 come
@@ -7662,12 +7682,13 @@ Depends on: 13, 36
 Decision 2800 A lets a host name any tab of the right panel and add more than
 one tab of its own. The viewer takes one host tab today (`ViewerSlots.hostTab`).
 
-- [ ] Let `MoklyViewer` take a list of host tabs in place of the one
+- [x] Let `MoklyViewer` take a list of host tabs in place of the one
       `hostTab`, each with its `id`, label, icon, content, width and sheet
       height, listed after Browse, Inspect and Changes in the host's order.
       Keep `panelTab` and `onPanelTabChange` for every tab. Refuse no input:
       a repeated or a built-in `id` gets a development warning and the first
-      tab wins. Move the app's Agent tab to the list.
+      tab wins. Move the app's Agent tab to the list. Calls 2965 to 2971. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [x] State on `mokly-viewer-api.md` ("Host Tab") and
       `mokly-viewer-shell-state.md` that a host names the tab through
       `panelTab` and adds its own tabs, by decision 2800 A, in place of the
@@ -7675,9 +7696,10 @@ one tab of its own. The viewer takes one host tab today (`ViewerSlots.hostTab`).
       compact dock and the strip show several host tabs. Draw the strip and
       the dock with two host tabs first. Calls 2960 to 2964. Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
-- [ ] Test two host tabs: their order, their bodies, `panelTab` naming each
+- [x] Test two host tabs: their order, their bodies, `panelTab` naming each
       tab, the event, the widths, the sheet height on a phone, and the warning
-      of a repeated `id`.
+      of a repeated `id`. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 
 ## Milestone 14: Publish to the branch
 

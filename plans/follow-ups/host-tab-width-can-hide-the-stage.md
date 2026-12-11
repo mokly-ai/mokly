@@ -6,8 +6,8 @@
   `calummoore/agents-panel-m36-wider-right-panel-4vfa`, review round 1,
   finding 600.
 - **Location:**
-  - `packages/viewer/src/shell/host_tab.tsx:57-73`, `hostTabWidth`, which
-    gives the layout any finite positive width of the host tab. The width
+  - `packages/viewer/src/shell/host_tab.tsx:110-124`, `hostTabWidth`, which
+    gives the layout any finite positive width of the current host tab. The width
     reaches the CSS through `packages/viewer/src/shell/embedded_viewer.tsx:76`,
     which passes it as `panelWidth`, and `canvasLayoutMarks` at
     `packages/ui/src/shell-layout/root-marks.ts:37-50`, which writes
@@ -34,8 +34,8 @@
   412px below 73.75rem, at every width.
 
 - **Terms:**
-  - **Host tab:** the one tab that an app that embeds `@mokly/viewer` adds
-    to the right panel through `slots.hostTab`, after Inspect and Changes.
+  - **Host tab:** a tab that an app that embeds `@mokly/viewer` adds to the
+    right panel through `slots.hostTabs`, after Browse, Inspect and Changes.
     Mokly Cloud's planned Agent tab is one.
   - **Inspect:** the viewer's own first tab of the right panel, 312px wide,
     or 284px below the panel step.
@@ -49,8 +49,9 @@
     narrows by 28px. Below 56.25rem (900px), the compact layout shows each
     panel as a sheet over the canvas.
 - **Background:**
-  - Since 2026-12-04, `slots.hostTab.width` sets the right panel's width
-    while the host tab is current. The cloud protocol requires the Agent
+  - Since 2026-12-04, a host tab's `width` sets the right panel's width
+    while the tab is current, and since 2026-12-11 each tab of
+    `slots.hostTabs` has its own. The cloud protocol requires the Agent
     tab to pass 440, so it is 440px, and 412px below the panel step. The
     cloud app does not mount the Agent tab yet. The plan of the agents
     panel, `plans/agents-panel.md`, adds it.

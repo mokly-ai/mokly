@@ -106,18 +106,27 @@ test("the arrow keys select the next tab and wrap, and Home and End the ends", (
   assert.deepEqual(chosen.at(-1), "changes");
 });
 
-test("the strip lists a host's tab after Inspect and Changes, and the keys and a press reach it", () => {
+test("the strip lists a host's tabs after Inspect and Changes in the host's order, and the keys and a press reach each", () => {
   const chosen: PanelStripTab[] = [];
-  const tabs = [...TABS, { id: "host", label: "Agent" }] as const;
-  const { rerender } = render(
+  // A host's id is free text, such as one with quotes.
+  const notes = 'notes "draft"';
+  const tabs = [
+    ...TABS,
+    { id: "agent", label: "Agent" },
+    { id: notes, label: "Notes" },
+  ] as const;
+  // The host makes an element id of each tab's id.
+  const safe = (tab: PanelStripTab) => encodeURIComponent(tab);
+  const strip = (selected: PanelStripTab) => (
     <PanelTabs
       onSelect={(tab) => chosen.push(tab)}
-      panelId={(tab) => `body-${tab}`}
-      selected="inspect"
-      tabId={(tab) => `tab-${tab}`}
+      panelId={(tab) => `body-${safe(tab)}`}
+      selected={selected}
+      tabId={(tab) => `tab-${safe(tab)}`}
       tabs={tabs}
-    />,
+    />
   );
+  const { rerender } = render(strip("inspect"));
   const list = screen.getByRole("tablist", { name: "Panel" });
   assert.deepEqual(
     within(list)
@@ -130,31 +139,36 @@ test("the strip lists a host's tab after Inspect and Changes, and the keys and a
     [
       ["Inspect", "tab-inspect", "body-inspect"],
       ["Changes", "tab-changes", "body-changes"],
-      ["Agent", "tab-host", "body-host"],
+      ["Agent", "tab-agent", "body-agent"],
+      ["Notes", "tab-notes%20%22draft%22", "body-notes%20%22draft%22"],
     ],
   );
   fireEvent.keyDown(screen.getByRole("tab", { name: "Inspect" }), {
     key: "End",
   });
-  fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
-  rerender(
-    <PanelTabs
-      onSelect={(tab) => chosen.push(tab)}
-      panelId={(tab) => `body-${tab}`}
-      selected="host"
-      tabId={(tab) => `tab-${tab}`}
-      tabs={tabs}
-    />,
+  assertSameElement(
+    document.activeElement,
+    screen.getByRole("tab", { name: "Notes" }),
   );
+  fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
+  rerender(strip("agent"));
   assert.equal(
     screen.getByRole("tab", { name: "Agent" }).getAttribute("aria-selected"),
     "true",
   );
-  // From the host's tab, the next tab wraps to Inspect.
   fireEvent.keyDown(screen.getByRole("tab", { name: "Agent" }), {
     key: "ArrowRight",
   });
-  assert.deepEqual(chosen, ["host", "host", "inspect"]);
+  assertSameElement(
+    document.activeElement,
+    screen.getByRole("tab", { name: "Notes" }),
+  );
+  rerender(strip(notes));
+  // From the last host tab, the next tab wraps to Inspect.
+  fireEvent.keyDown(screen.getByRole("tab", { name: "Notes" }), {
+    key: "ArrowRight",
+  });
+  assert.deepEqual(chosen, [notes, "agent", notes, "inspect"]);
 });
 
 test("the host's tab body holds the host's content in the hostTab slot, which the host receives", () => {

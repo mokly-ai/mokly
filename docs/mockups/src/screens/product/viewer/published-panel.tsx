@@ -8,11 +8,7 @@ import {
   PanelTabBody,
   PanelTabs,
 } from "@mokly/ui/panel-tabs";
-import type {
-  PanelStripTab,
-  PanelTab,
-  PanelTabItem,
-} from "@mokly/ui/panel-tabs";
+import type { PanelTab, PanelTabItem } from "@mokly/ui/panel-tabs";
 
 import { staticNoop } from "../../../components/static-controls";
 import { agentCopy } from "../../../fixtures/agent-copy";
@@ -37,13 +33,20 @@ export const closedSheet: FloatingPanelSheet = {
  */
 export const agentTabWidth = 440;
 
+/**
+ * A tab of the right panel that the cloud's viewer has: the package's own
+ * tabs, and `agent`, the id of the Agent tab, the one host tab that the app
+ * adds.
+ */
+export type CloudPanelTab = PanelTab | "agent";
+
 /** The right panel's tabs, in the order the strip lists them. */
 const tabItems = {
   browse: { id: "browse", label: "Browse" },
   inspect: { id: "inspect", label: "Inspect" },
   changes: { id: "changes", label: "Changes" },
-  host: { id: "host", label: agentCopy.tab },
-} as const satisfies Record<PanelStripTab, PanelTabItem>;
+  agent: { id: "agent", label: agentCopy.tab },
+} as const satisfies Record<CloudPanelTab, PanelTabItem>;
 
 /**
  * The tabs that the strip lists: Browse and Inspect, which every published
@@ -56,13 +59,13 @@ function panelTabs(changes: boolean, agent: boolean): PanelTabItem[] {
     tabItems.browse,
     tabItems.inspect,
     ...(changes ? [tabItems.changes] : []),
-    ...(agent ? [tabItems.host] : []),
+    ...(agent ? [tabItems.agent] : []),
   ];
 }
 
 /** The ids that join each tab to its body, unique in the drawing's document. */
-export const tabId = (tab: PanelStripTab) => "mkc-panel-tab-" + tab;
-export const panelId = (tab: PanelStripTab) => "mkc-panel-body-" + tab;
+export const tabId = (tab: CloudPanelTab) => "mkc-panel-tab-" + tab;
+export const panelId = (tab: CloudPanelTab) => "mkc-panel-body-" + tab;
 
 /**
  * The Changes tab's body: what the cloud draws first, such as its Mokly
@@ -124,11 +127,11 @@ export function RightPanel({
   changes: boolean;
   /** Whether the reader has the Agent tab, which the Agent tab's body needs. */
   agent?: boolean;
-  shown: PanelStripTab;
+  shown: CloudPanelTab;
   sheet?: FloatingPanelSheet;
   children: ReactNode;
 }) {
-  const host = shown === "host";
+  const host = shown === "agent";
   return (
     <FloatingPanel
       head={
