@@ -123,7 +123,8 @@ export function FloatingPanel({
   head?: ReactNode;
   /**
    * The panel's id, unique in the document, which the resize separator
-   * names. Without it the panel takes a generated id.
+   * names. Without it a resizable panel takes a generated id, and another
+   * panel has none.
    */
   id?: string | undefined;
   /**
@@ -162,8 +163,11 @@ export function FloatingPanel({
 }) {
   const [dragHeight, setDragHeight] = useState<number>();
   const resizable = resize !== undefined && side === "right";
+  // Only a panel that its separator names needs an id: the host's, or a
+  // generated one. A panel without either keeps no id, so a host that
+  // scopes the ids of its root finds none that it did not give.
   const generatedId = useId();
-  const panelId = id ?? generatedId;
+  const panelId = id ?? (resizable ? generatedId : undefined);
   const style: CSSProperties | undefined =
     dragHeight === undefined ? undefined : { height: `${dragHeight}px` };
   return (
@@ -206,7 +210,7 @@ export function FloatingPanel({
       {resizable ? (
         <PanelResize
           actions={resize}
-          controls={panelId}
+          controls={panelId ?? generatedId}
           edge="left"
           label={`Resize ${noun}`}
           maximum={resize.maximum}
