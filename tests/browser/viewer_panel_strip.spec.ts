@@ -7,12 +7,21 @@
  * tab changes and when the panel opens or changes its width.
  */
 
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 import type { HarnessHostTab } from "../../packages/viewer/tests/browser_host_tab.js";
 
 import { test } from "./browser_test.js";
+import {
+  FADE,
+  nameTab,
+  paintedFades,
+  setWidth,
+  shownWhole,
+  stripPlace,
+  wheelStrip,
+} from "./viewer_panel_strip_helpers.js";
 
 import type {} from "./viewer_harness.js";
 
@@ -25,9 +34,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await fixture?.close();
 });
-
-/** The fade's width at an edge past which tabs stand. */
-const FADE = 24;
 
 const AGENT: HarnessHostTab = { id: "agent", label: "Agent", content: "fill" };
 const REVIEW: HarnessHostTab = {
@@ -57,125 +63,12 @@ async function start(
   );
 }
 
-/**
- * Name the panel's tab as the host. The reader cannot do this, and a host's
- * value moves no focus, so the strip's own scroll alone shows the tab.
- */
-async function nameTab(page: Page, panelTab: string) {
-  await page.evaluate((next) => {
-    const host = window.viewerHarness.get("one");
-    Object.assign(host.props, { panelTab: next });
-    host.render();
-  }, panelTab);
-}
-
-/**
- * Where the strip shows the tab `label`: its distance from each edge of the
- * strip, whether tabs stand past the strip's start and end, the width of
- * the fade at the strip's left and right edges, and the height that a
- * scroll bar takes.
- */
-function stripPlace(root: Locator, label: string) {
-  return root
-    .getByRole("tablist", { name: "Panel" })
-    .evaluate((strip: HTMLElement, name: string) => {
-      const tab = [...strip.querySelectorAll('[role="tab"]')].find(
-        (element) => element.textContent === name,
-      );
-      if (!tab) throw new Error(`No tab ${name}`);
-      const box = strip.getBoundingClientRect();
-      const shown = tab.getBoundingClientRect();
-      // Split CSS text at each `separator` outside parentheses.
-      const split = (text: string, separator: RegExp) => {
-        const parts: string[] = [];
-        let depth = 0;
-        let from = 0;
-        for (let index = 0; index < text.length; index += 1) {
-          const char = text.charAt(index);
-          if (char === "(") depth += 1;
-          else if (char === ")") depth -= 1;
-          else if (depth === 0 && separator.test(char)) {
-            parts.push(text.slice(from, index));
-            from = index + 1;
-          }
-        }
-        return [...parts, text.slice(from)].filter((part) => part !== "");
-      };
-      // The width of a length, such as `calc(100% - 24px)`, in the strip.
-      const resolve = (length: string) => {
-        const frame = document.createElement("div");
-        const probe = document.createElement("div");
-        frame.style.cssText = `position: absolute; width: ${box.width}px`;
-        probe.style.width = length;
-        frame.append(probe);
-        document.body.append(frame);
-        const width = probe.getBoundingClientRect().width;
-        frame.remove();
-        return width;
-      };
-      // The mask's gradient runs left to right: transparent, black from the
-      // left fade's width, black to the right fade's width, transparent.
-      // The browser can also give the transparent stops a length.
-      const mask = getComputedStyle(strip).maskImage;
-      const opaque =
-        mask === "none"
-          ? []
-          : split(mask.slice(mask.indexOf("(") + 1, -1), /,/)
-              .map((stop) => split(stop.trim(), /\s/))
-              .filter(
-                ([colour, length]) =>
-                  length !== undefined &&
-                  colour !== "to" &&
-                  colour !== "transparent" &&
-                  // An alpha of 0, as `rgba(0, 0, 0, 0)` or `rgb(0 0 0 / 0)`.
-                  !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour ?? ""),
-              )
-              .map(([, length]) => resolve(length ?? ""));
-      const left = opaque.at(0) ?? 0;
-      const right = opaque.at(-1) ?? box.width;
-      // `scrollLeft` runs from 0 to the range in either text direction,
-      // toward the right or toward the left.
-      const offset = Math.abs(strip.scrollLeft);
-      return {
-        start: Math.round(shown.left - box.left),
-        end: Math.round(box.right - shown.right),
-        before: offset > 0,
-        after: Math.ceil(offset + strip.clientWidth) < strip.scrollWidth,
-        fade: { left: Math.round(left), right: Math.round(box.width - right) },
-        bar: strip.offsetHeight - strip.clientHeight,
-      };
-    }, label);
-}
-
-/**
- * Turn a sideways mouse wheel over the strip, as a reader does, by the
- * share `part` of the strip's scroll range.
- */
-async function wheelStrip(page: Page, root: Locator, part: number) {
-  const strip = root.getByRole("tablist", { name: "Panel" });
-  const range = await strip.evaluate(
-    (element) => element.scrollWidth - element.clientWidth,
-  );
-  const box = await strip.boundingBox();
-  if (!box) throw new Error("The strip is not shown");
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.wheel(Math.round(range * part), 0);
-}
-
-/** Whether the strip shows the tab whole, clear of each edge's fade. */
-async function shownWhole(root: Locator, label: string): Promise<boolean> {
-  const place = await stripPlace(root, label);
-  return (
-    place.start >= (place.before ? FADE : 0) &&
-    place.end >= (place.after ? FADE : 0)
-  );
-}
-
-test("on a phone the sheet's strip scrolls sideways under a fade with no scroll bar, shows the selected tab whole when the host names it and when the sheet opens on it, and fades the edges past which tabs stand as a sideways wheel scrolls it", async ({
+test("on a phone the sheet's strip scrolls sideways with no scroll bar, fades only the edges past which tabs stand, also as a sideways wheel scrolls it, and shows the selected tab whole when the host names it and when the sheet opens on it after the reader scrolled it away", async ({
   page,
 }) => {
   await start(page, 390, [AGENT, REVIEW, ACCESSIBILITY]);
   const root = page.locator("#one");
+  const strip = root.getByRole("tablist", { name: "Panel" });
   const dock = root.getByRole("group", { name: "Canvas controls" });
   await dock.getByRole("button", { name: "Browse", exact: true }).click();
   await expect
@@ -187,6 +80,10 @@ test("on a phone the sheet's strip scrolls sideways under a fade with no scroll 
       fade: { left: 0, right: FADE },
       bar: 0,
     });
+  // At the strip's start, only the right edge paints a fade.
+  await expect
+    .poll(() => paintedFades(page, root))
+    .toEqual({ left: false, right: true });
   await nameTab(page, "accessibility");
   await expect
     .poll(() => stripPlace(root, "Accessibility"))
@@ -196,10 +93,29 @@ test("on a phone the sheet's strip scrolls sideways under a fade with no scroll 
       fade: { left: FADE, right: 0 },
     });
   await expect.poll(() => shownWhole(root, "Accessibility")).toBe(true);
+  // At the strip's end, only the left edge paints a fade.
+  await expect
+    .poll(() => paintedFades(page, root))
+    .toEqual({ left: true, right: false });
+  // The reader scrolls the selected tab out of view, so only the open's
+  // own scroll can show it whole again.
+  await wheelStrip(page, root, -1);
+  await expect.poll(() => shownWhole(root, "Accessibility")).toBe(false);
   await root.getByRole("button", { name: "Close panel", exact: true }).click();
+  await expect(strip).toBeHidden();
   await dock
     .getByRole("button", { name: "Accessibility", exact: true })
     .click();
+  // A strip with no box reads as showing every tab whole, so the check
+  // needs the strip's box and the scroll that the open gives it.
+  await expect(strip).toBeVisible();
+  await expect
+    .poll(() => stripPlace(root, "Accessibility"))
+    .toMatchObject({
+      before: true,
+      after: false,
+      fade: { left: FADE, right: 0 },
+    });
   await expect.poll(() => shownWhole(root, "Accessibility")).toBe(true);
   await nameTab(page, "browse");
   await expect
@@ -228,27 +144,6 @@ test("on a phone the sheet's strip scrolls sideways under a fade with no scroll 
       fade: { left: FADE, right: 0 },
     });
 });
-
-/**
- * Give the harness's host tab `id` another width. The reader cannot change
- * the app's width, so the host renders the viewer again with the new option.
- */
-async function setWidth(page: Page, id: string, width: number) {
-  await page.evaluate(
-    ([tab, next]) => {
-      const host = window.viewerHarness.get("one");
-      const tabs = host.props.slots?.hostTabs ?? [];
-      host.props.slots = {
-        ...host.props.slots,
-        hostTabs: tabs.map((each) =>
-          each.id === tab ? { ...each, width: next } : each,
-        ),
-      };
-      host.render();
-    },
-    [id, width] as const,
-  );
-}
 
 test("when the right panel narrows, the strip scrolls to show the selected tab whole", async ({
   page,
