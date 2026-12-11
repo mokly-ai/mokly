@@ -1,5 +1,7 @@
 # mokly-model element maps
 
+Status: No consumer uses the element map reader. [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) deletes the reader and this page. No protocol doc states the map rules any longer.
+
 This page is part of the [`mokly-model` README](./README.md). It holds the
 element map guidance of the crate. The first section covers the checked map
 reader and its checks. The second section covers the memory budget of one
@@ -12,11 +14,10 @@ points of these parts.
 UTF-8 encoding, with no byte order mark, before it parses the JSON. It checks
 the format number before it decodes the records. It returns
 `ReadError::Version` for another version. It then checks the
-[rules of a valid map](../../docs/protocol/mokly-element-map-validity.md#rules),
+rules of a valid map,
 except the comparison of the region table with the view's usage records,
 which only the viewer can make. The
-[writer rules](../../docs/protocol/mokly-element-map-validity.md#writer-rules)
-of the same page bind only the writer, and no reader checks them.
+writer rules bind only the writer, and no reader checks them.
 A map that passes these checks gives a `CheckedElementMap`. Use its `as_map`
 method to borrow the records.
 
@@ -29,9 +30,7 @@ Each read charges a `LookupBudget`, the memory budget of one element reference
 lookup: two map reads and one alignment of `mokly-element-match`.
 `LookupBudget::new()`, or `LookupBudget::default()`, starts with space for two
 input buffers at the file limit. `LOOKUP_MEMORY_BUDGET` caps the lookup at
-1,073,741,824 bytes (1 GiB). The
-[element references contract](../../docs/protocol/mokly-element-references.md#work-budget)
-states the budget and its limit result.
+1,073,741,824 bytes (1 GiB).
 
 The read decodes through serde seeds. It reserves the decoder scratch, the
 strings, the regions, the rows, and the validation tables before it allocates

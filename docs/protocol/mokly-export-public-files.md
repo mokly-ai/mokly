@@ -1,5 +1,7 @@
 # Static Build Public Files And Package Boundary
 
+Status: `build` still writes element maps under `mokly-viewer/elements/**` into the ownership and upload inventories, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) stops it.
+
 Continuation of [Static Build](./mokly-export.md).
 
 ## Output Inventory
@@ -74,8 +76,7 @@ file, the renderer and PostCSS modules, npm packages, `.git`, local environment 
 diagnostic summaries. The output's public-safe inventory is distinct from
 private comparison data.
 
-`mokly-viewer/index.json`, `mokly-viewer/entries/**` and
-`mokly-viewer/elements/**` enter the same
+`mokly-viewer/index.json` and `mokly-viewer/entries/**` enter the same
 collision-checked ownership and upload inventories as every other file,
 alongside `mokly-viewer/client/frame-probe.js`. The index is the public form
 of the catalogue model under the [catalogue contract](./mokly-catalogue.md).

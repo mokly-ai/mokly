@@ -1,5 +1,7 @@
 # API reference
 
+Status: The viewer still names an element by a document key and an element number, until [Milestone 4 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes `ElementRef` a description. The viewer still reads element maps, with the read kind `"element-map"`, and still runs the runtime check, until [Milestone 3 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) lists the element layers of each frame instead.
+
 This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the props, the handle methods, and the package entry points.
 
 ## `<MoklyViewer>`
@@ -10,7 +12,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v5, its URL, or a promise     |
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                              |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                               |
-| `transport`                          | Optional `ViewerTransport` for element maps, comparison documents, and previous-version reads                                      |
+| `transport`                          | Optional `ViewerTransport` for comparison documents and previous-version reads                                                     |
 | `theme`                              | Interface appearance, independent of preview selection; defaults to `"auto"`                                                       |
 | `defaultSelection`                   | Partial initial selection for uncontrolled mode                                                                                    |
 | `selection`                          | Complete host-owned `ViewerSelection`                                                                                              |
@@ -33,19 +35,14 @@ home body when no entry is selected.
 ### Types for element features
 
 Import `ElementRef`, `InstanceEvent`, `ViewerMarker`, `PickTarget`, and `PickEnd`
-as types from `@mokly/viewer`. `ElementRef` names an element in one saved
-document.
-
-```ts
-interface ElementRef {
-  screenPath: string;
-  stepIndex?: number;
-  viewport: "mobile" | "desktop";
-  colorScheme: "light" | "dark";
-  documentKey: string;
-  element: number;
-}
-```
+as types from `@mokly/viewer`. `ElementRef` describes one element of one view:
+the view's scope, the element's owner region, its path in that region, its
+tag, its `id` and `class`, a digest of its own text, and its position in the
+owner region. The viewer finds the described element in the frame's live
+element layers, as an exact match or a guess. The
+[element references contract](../../../../docs/protocol/mokly-element-references.md#element-reference)
+gives its fields and the
+[match rules](../../../../docs/protocol/mokly-element-references.md#matching).
 
 `InstanceEvent.element` is an `ElementRef | null`. A `ViewerMarker` takes
 `{ id, instance, content }` or `{ id, element, content }`. `PickTarget` is
@@ -57,8 +54,8 @@ See the [viewer API types](../../../../docs/protocol/mokly-viewer-api.md).
 
 Import `ViewerRead` and `ViewerTransport` from `@mokly/viewer`. A transport
 takes a `ViewerRead` and returns a `Promise<Response>`. Each read has a copy of
-the requested `url`, an abort `signal`, and a `kind`. Element maps use
-`"element-map"`. Comparison documents use `"comparison"`. Previous-version
+the requested `url`, an abort `signal`, and a `kind`. Comparison documents use
+`"comparison"`. Previous-version
 metadata and documents use `"previous-version"`.
 
 This example sends the catalogue cookie and passes the signal to Fetch.
@@ -71,10 +68,7 @@ const transport: ViewerTransport = ({ url, signal }) =>
 ```
 
 The viewer applies the same response checks to transport reads and its own
-requests. An element map response must have the requested URL as its final
-URL, an OK status, and the `application/json` content type. The viewer checks
-the map's size limit and validates the map before use.
-See the [host transport rules](../../../../docs/protocol/mokly-shell-fences.md#host-transport)
+requests. See the [host transport rules](../../../../docs/protocol/mokly-shell-fences.md#host-transport)
 and [Deployment and security](../deployment/README.md).
 
 ## `MoklyViewerHandle`
@@ -115,11 +109,10 @@ cancels the activation. The `startPick` promise then rejects with the
 `highlightElements` and `scrollToElement` can reject with these frame adapter
 error codes.
 
-| Code               | Cause                                                                   |
-| ------------------ | ----------------------------------------------------------------------- |
-| `missing-instance` | No mounted Current frame matches, or the map has no such element number |
-| `unavailable`      | The viewer cannot use the frame's element map                           |
-| `invalid-boundary` | The frame failed its runtime check                                      |
+| Code               | Cause                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `missing-instance` | No mounted Current frame matches the reference's scope, or no element of the frame matches the reference |
+| `unavailable`      | The frame has no element layers                                                                          |
 
 Call `startPick("element")` to pick an element.
 `onPickStart` runs after activation. Concurrent calls with the same target
@@ -127,21 +120,22 @@ share one activation. A call with a different target cancels the pending or
 active pick before it starts the new pick. The viewer's own restore of a pick
 after a usage update does not end the pick.
 
-For an element pick, the viewer reads and checks the maps of the shown Current
+For an element pick, the viewer lists the element layers of the shown Current
 frames before activation. A frame without element details offers no element to
 pick. The first accepted click on an element ends the pick with
 `onPickEnd({ reason: "selected", element })`. The frame suppresses the click's
 default action. If the click also names an instance, `onInstanceClick` runs
 first.
 
-If a runtime check fails during an active element pick, the viewer ends it
-once with `{ reason: "evidence" }`.
+If a frame of an active element pick loses its element layers, the viewer ends
+the pick once with `{ reason: "evidence" }`.
 
 When a frame of an active element pick adopts new usage data, the viewer waits
-for the new runtime check of that frame. When the new usage is ready and valid
-and the check passes, the element pick goes on in that frame, and the host gets
-no event. When the new usage is not ready or not valid, or the new check fails,
-the pick ends once with `{ reason: "evidence" }`. A click in that frame between
+for the element layers of that frame for the new usage. When the new usage is
+ready and valid and the frame lists its layers, the element pick goes on in
+that frame, and the host gets no event. When the new usage is not ready or not
+valid, or the frame lists no layers, the pick ends once with
+`{ reason: "evidence" }`. A click in that frame between
 the update and the restart picks nothing. See the
 [element pick contract](../../../../docs/protocol/mokly-viewer-element-host-features.md#element-pick).
 

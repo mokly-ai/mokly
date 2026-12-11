@@ -1,5 +1,7 @@
 # Frame Probe
 
+Status: The probe still numbers elements against an element map, runs a runtime check, and lists no element layers, until [Milestone 2 of the element data plan](../../plans/element-data-from-the-page.md#milestone-2-frame-element-layers) builds the layers.
+
 The frame probe is the in-frame script of the cross-origin
 [frame adapter](./mokly-frame-adapter.md). The
 [frame package](./mokly-frame-package.md) builds it. Decision: the script and
@@ -71,11 +73,11 @@ On request it measures the box model of one instance, under the
 it also measures the document's [content box](./mokly-frame-content-box.md).
 It reports [canvas input and focus](./mokly-frame-canvas-input.md) while the
 host subscribes to those events. Hover and click can name the element under
-the pointer by its number. On request the probe runs the runtime check,
-measures listed elements and the box model of one element, scrolls to an
-element, and picks an element, under the
-[frame elements contract](./mokly-frame-elements.md) and the
-[version 6 messages](./mokly-frame-probe-wire-v6.md).
+the pointer by its session id. On request the probe lists the element layers
+of its document, measures listed elements and the box model of one element,
+scrolls to an element, and picks an element, and it reports a change of the
+layers, under the [frame elements contract](./mokly-frame-elements.md) and the
+[version 7 messages](./mokly-frame-probe-wire-v7.md).
 The content box follows the document's own layout, so a component that fills
 its block shows at full width. The shell draws the
 [Highlight components](./mokly-component-explorer.md#highlight-components)
@@ -86,7 +88,8 @@ and the box model. Host labels and keyboard-accessible instance lists use
 public catalogue titles. Do not clone or restyle consumer content.
 
 Outgoing fields contain only validated ASCII identities and control values,
-numeric geometry and input values, element numbers, focus visibility, and the
+numeric geometry and input values, session ids, the element layers of the
+[trust rule](./mokly-frame-elements.md#trust-rule), focus visibility, and the
 bounded web URL of an
 [`external-link` event](./mokly-frame-probe-wire.md#wire-protocol-v6).
 

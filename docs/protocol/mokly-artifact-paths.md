@@ -1,5 +1,7 @@
 # Path-Derived Artifact Paths
 
+Status: The element map of each screen and component view still lives at `mokly-viewer/elements/{document key}.json`, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes it.
+
 ## Layout
 
 Every entry owns one directory named by its path under the
@@ -167,14 +169,6 @@ and the pathname without its final `.html` for other static artifacts. A
 query, fragment, encoded separator, dot segment, or other prefix returns
 `undefined`; callers preserve an already separated query and hash. `viewHref`
 of a path with no entry opens the missing view.
-
-## Element Map Paths
-
-The [element map](./mokly-element-map-routes.md) of a screen or component
-view is `mokly-viewer/elements/<document key>.json`, relative to the artifact
-origin root. Its name comes from the view's `documentKey` in the catalogue
-index, not from the entry's path, and every reader derives it from that key.
-No map lives under `static/mokly-generated/` or in a comparison generation.
 
 ## Frames And Reverse Mapping
 

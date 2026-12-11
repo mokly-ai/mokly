@@ -1,6 +1,6 @@
 # Shell Fetch And Fences
 
-Status: A read through the host transport whose body cancel never settles still never settles, until [the body cancel item](../../plans/follow-ups/catalogue-read-waits-for-body-cancel.md) ends it. A preview metadata response of the host transport with no final URL still passes the final URL check, until [the transport final URL item](../../plans/follow-ups/transport-metadata-skips-final-url-check.md) checks it.
+Status: A read through the host transport whose body cancel never settles still never settles, until [the body cancel item](../../plans/follow-ups/catalogue-read-waits-for-body-cancel.md) ends it. A preview metadata response of the host transport with no final URL still passes the final URL check, until [the transport final URL item](../../plans/follow-ups/transport-metadata-skips-final-url-check.md) checks it. The viewer still reads element maps, with the kind `element-map` through a host transport, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes the reads.
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the rules that fetch the read model and fence each detail file.
@@ -63,8 +63,7 @@ record; it has no `revision`. Held files stay installed when a new index lists t
 Every fetch uses ordinary GET without custom headers. The standalone shell
 sends `credentials: "same-origin"` with every read, and an embedded viewer
 sends `credentials: "omit"`. An embedded viewer whose host gives a
-[host transport](#host-transport) passes its element map, comparison, and
-previous-version reads to the transport instead. Decision: the standalone shell reads only the
+[host transport](#host-transport) passes its comparison and previous-version reads to the transport instead. Decision: the standalone shell reads only the
 stub's origin, which can need its cookie, for example behind a private preview
 proxy; `omit` was rejected because such a proxy then rejects every read after
 the page loads.
@@ -80,7 +79,6 @@ A React host can give the viewer one optional `transport`, which the
 each of these reads to it, with the read's URL, its abort signal, and its
 kind:
 
-- the [element maps](./mokly-element-map.md#reads), kind `element-map`;
 - the documents of a comparison, kind `comparison`;
 - a previous version: the preview metadata of a removed page or document and
   the historical documents, kind `previous-version`.
@@ -101,14 +99,11 @@ Decision: the checks stay in the viewer, so that a transport cannot weaken
 them.
 
 Decision: one optional transport for every read in the list, because the
-private maps, comparisons, and previous versions of a host then stay readable
+private comparisons and previous versions of a host then stay readable
 for a whole session, the host renews its own access, and the package holds no
 credential. It also serves an access that is not a cookie, such as a token. A
 credentials setting was rejected, because the viewer cannot renew a host's
-access, such as a cookie that lives 300 seconds. A source for maps only was
-rejected, because private comparisons would stay broken. Maps in the entry
-details were rejected, because the publications of released versions would
-stop loading until they are built again.
+access, such as a cookie that lives 300 seconds.
 
 ## Fail-Closed Rules
 

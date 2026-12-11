@@ -1,6 +1,6 @@
 # Embeddable Mokly Viewer
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix.
+Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. The viewer still reads and checks an element map for each frame with element inspection, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) lists the frame's element layers instead.
 
 ## Package And Props
 
@@ -52,8 +52,7 @@ content of a document of a supported version, except that a detail file with a
 [position that names no record](./mokly-component-usage-records.md#encoded-records)
 or a cycle of positions fails as a fetch fails. It reads that content as the
 [read model](./mokly-catalogue.md) and the [entry details](./mokly-entry-details.md).
-It checks each element map under the
-[map rules](./mokly-element-map-validity.md#rules). Decision: a
+Decision: a
 receiver checks the read model once, when it accepts an upload under the
 [upload check](./mokly-upload-validation.md#catalogue-content), and no viewer
 checks it. A check in every viewer either ships the core's readers, which add
@@ -234,7 +233,7 @@ defines the shell tree and its state.
 ## Host Independence
 
 The viewer fetches only the index, the details, documents, removed previews,
-comparison generation files, and element maps of its artifact origin root,
+and comparison generation files of its artifact origin root,
 under the fetch rules of the [shell delivery contract](./mokly-shell-delivery.md#fetch-and-fences),
 or through its host transport. It sends no telemetry and reads no cookies. Consumer code never
 enters the browser through the viewer. The

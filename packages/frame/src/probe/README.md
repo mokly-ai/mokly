@@ -1,5 +1,7 @@
 # Frame probe
 
+Status: The runtime still numbers the elements and runs the runtime check of the element maps, until [Milestone 2 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-2-frame-element-layers) lists element layers with session ids.
+
 The frame probe is a dependency-free browser IIFE for the optional cross-origin
 frame adapter. The [package README](../../README.md#frame-probe) says how
 Serve and the static build deliver it.
@@ -11,7 +13,7 @@ The build uses esbuild, then [`scripts/probe-pool.mjs`](../../scripts/probe-pool
 and native references before Terser minification. The output is ordinary
 JavaScript with no runtime imports, decoder or evaluator. Terser mangles each
 private member whose name is `__` and a camelCase word, such as
-`__checkElements`. Every other property name, also a `__` name with a digit or
+`__flush`. Every other property name, also a `__` name with a digit or
 an inner underscore, keeps its full length. The pool rejects native-name
 shadowing and generated name collisions; semantic regression tests cover its
 transformations.
@@ -90,8 +92,8 @@ commands and the path of the built script.
   highlight, scroll, measure instance box models and the document's content
   box, set the Inspect state, subscribe, and dispose without wire messages.
   The probe and the same-origin adapter pass element inspection to this
-  runtime. Mutation records invalidate element numbers when the document's
-  child list changes.
+  runtime. Mutation records raise the `layers` event when the element layers
+  of the document change.
 - [`canvas_input.ts`](./canvas_input.ts) holds the wheel, scroll and pinch
   input handlers and `canvasKey`, which `@mokly/frame/internal` also exports.
 - [`runtime_types.ts`](./runtime_types.ts) defines the core's event callback,
@@ -112,10 +114,9 @@ commands and the path of the built script.
   serves one list: it measures each node and hit-tests each cut once for
   all nested ranges, and a grid over the viewport finds the elements that
   can cover a box.
-- [`elements.ts`](./elements.ts) indexes the numbered elements and checks
-  their count and tag checksum with the element limit and the tag digest of
-  `@mokly/model`, which the viewer's map reader also uses. Explicit requests
-  use the index to find the elements to measure or scroll to.
+- [`elements.ts`](./elements.ts) binds a session id to each element that it
+  reports and lists the element layers of the document. Explicit requests use
+  the session ids to find the elements to measure or scroll to.
 - [`element_geometry.ts`](./element_geometry.ts) measures the unclipped box
   model and scrolls a first box into view for instances and elements.
 - [`pieces.ts`](./pieces.ts) cuts a covered box into its visible parts and

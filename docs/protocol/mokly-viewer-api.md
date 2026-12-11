@@ -1,5 +1,7 @@
 # Embeddable Viewer API
 
+Status: `ViewerRead.kind` still holds `element-map`, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes the map reads. `ElementRef` still names an element by a document key and a number, and `ElementMatch` does not exist, until [Milestone 4 of the element data plan](../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes it a description.
+
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
 behavior and delivery rules.
@@ -8,7 +10,7 @@ behavior and delivery rules.
 import type { CSSProperties, ReactNode, Ref } from "react";
 import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/viewer";
 import type { FrameAdapter, Box, FrameNavigation } from "@mokly/viewer";
-import type { InstanceRef, ElementRef } from "@mokly/viewer";
+import type { InstanceRef, ElementRef, ElementMatch } from "@mokly/viewer";
 import type { ViewerMarker, MarkerState } from "@mokly/viewer";
 
 interface ViewerSelection {
@@ -60,7 +62,7 @@ type PickEnd =
 /** A read that the viewer makes itself, which a host transport carries. */
 interface ViewerRead {
   url: URL;
-  kind: "element-map" | "comparison" | "previous-version";
+  kind: "comparison" | "previous-version";
   signal: AbortSignal;
 }
 type ViewerTransport = (read: ViewerRead) => Promise<Response>;
@@ -112,7 +114,7 @@ interface MoklyViewerProps {
 
 `startPick()` without a target picks an instance. The
 [element references contract](./mokly-element-references.md#element-reference)
-defines `ElementRef`. The
+defines `ElementRef`, the description of an element, and `ElementMatch`. The
 [element selection contract](./mokly-viewer-element-selection.md#host-features)
 defines the `element` of an event, the element pick, `highlightElements`, and
 `scrollToElement`. The [host transport rules](./mokly-shell-fences.md#host-transport)

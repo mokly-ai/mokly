@@ -267,6 +267,25 @@ one field.
   `panBy(dx, dy, "host")`, of a view that Fit or the host placed.
 - Keep `placedBy` when you keep a view and give it back.
 
+## Upgrade to frame wire version 7
+
+Frame wire version 7 lets each preview report its own HTML elements. Mokly
+no longer writes element maps, and element inspection needs no extra file.
+
+- Upgrade `@mokly/viewer` in each application that embeds it, together with
+  the CLI. Element inspection needs a page with a version 7 probe. A page
+  with an earlier probe keeps component inspection only.
+- Mokly Cloud serves the new probe to existing publications when it deploys.
+  You do not need to republish for element inspection.
+- On another host, rebuild and deploy the catalogue with this release.
+- You can stop serving `mokly-viewer/elements/**`. `build`, `publish`, and
+  Serve no longer write or answer these paths.
+- An `ElementRef` now describes its element: its owner, its path in the
+  owner, its tag, its `id`, its `class`, and a digest of its own text. It no
+  longer holds `documentKey` and `element`. Store the references that the
+  viewer gives you again. A reference from an earlier release matches no
+  element.
+
 ## Upgrade to frame wire version 6
 
 Frame wire version 6 lets Mokly inspect individual HTML elements in previews

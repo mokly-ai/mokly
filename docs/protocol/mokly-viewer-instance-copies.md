@@ -1,6 +1,6 @@
 # Instance Copies
 
-Status: On a page that scrolls smoothly, the chosen copy can still be a copy from before the scroll, until [the smooth scroll item](../../plans/follow-ups/frame-scroll-follows-smooth-scroll-behavior.md) measures the copy that the scroll brings into view.
+Status: The copy rules still read an element map and wait for a runtime check, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) reads the frame's layers. On a page that scrolls smoothly, the chosen copy can still be a copy from before the scroll, until [the smooth scroll item](../../plans/follow-ups/frame-scroll-follows-smooth-scroll-behavior.md) measures the copy that the scroll brings into view.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines the copies of an instance, the copy that a selection keeps, and what
@@ -21,9 +21,9 @@ chosen copy beside the key:
   from an element gives the copy that holds the element.
 - A row in a frame without
   [element details](./mokly-viewer-layers.md#frames-without-element-details),
-  and a row before the frame's
-  [runtime check](./mokly-frame-elements.md#runtime-check) passes, take the
-  first copy on the page.
+  and a row before the frame's first
+  [list of layers](./mokly-viewer-element-selection.md#layer-reads) settles,
+  take the first copy on the page.
 - A route that names an instance selects it with no scroll of the frame's
   page. It gives the first copy whose range shows a box in the frame's first
   list of instance boundaries after the selection, else the first copy. Until
@@ -43,12 +43,13 @@ A click that selects such an instance gives the copy that holds the clicked
 [element](./mokly-frame-elements.md#element-under-the-pointer). When no copy
 holds that element, as for a click on the text of a copy that renders only
 text, the click gives the first copy that lies directly in that element: a
-copy whose nearest enclosing element is that element. The map gives that
-element: the parent of the copy's top elements, or, for a copy that holds no
-element, the parent element of the place that the
-[map](./mokly-element-map.md#format) records for the copy. Otherwise the click
-gives the first copy. So does a click that carries no element, such as a click
-before the runtime check passes or in a frame without element details. The
+copy whose nearest enclosing element is that element. The frame's
+[element layers](./mokly-frame-elements.md#element-layers) give that element:
+the parent of the copy's top elements, or, for a copy that holds no element,
+the parent element of the place that the layer list gives for the copy.
+Otherwise the click gives the first copy. So does a click that carries no
+element, such as a click before the first list of layers settles or in a frame
+without element details. The
 hover outline shows the copy that a click at that point would give.
 
 The [click rule](./mokly-viewer-element-selection.md#clicks) compares a click
@@ -78,7 +79,7 @@ canvas, the scroll of the frame's page, and
 copy. The host's `scrollToInstance` scrolls first, and the chosen copy follows
 that scroll, as the list above says. When the chosen copy is a later copy that
 holds no element, the page scrolls to the element beside the place that the
-map records for the copy, else to the parent element of that place. Props,
+layer list gives for the copy, else to the parent element of that place. Props,
 Used by, and the host events keep the instance key, and they name no copy.
 
 Decision by Cal on 2026-12-04: the selection keeps the chosen copy beside the
@@ -110,17 +111,17 @@ so was a rule for a route only, because Cal's answer names a host call too.
 Decision of the element inspection orchestrator on 2026-12-04: when no copy
 holds the clicked element, a click gives the first copy that lies directly in
 it, and a later copy without elements scrolls beside its recorded place,
-because this names the exact copy wherever the map can, keeps the row rule of
-Cal's decision, and keeps the frame messages of wire version 6. The first copy
+because this names the exact copy wherever the layers can, keeps the row rule
+of Cal's decision, and keeps the hover and click messages of the wire. The first copy
 for every such click was rejected, and so were a row that leaves the page
 still or gives the first copy, a hit range in the frame's events with a scroll
 to a range, and events that carry only the boxes of the hit range.
 
 Decision of the element inspection orchestrator on 2026-12-04: before the
-check passes, a row takes the first copy, as a component click does, because
-the frame can scroll to a later copy only through an element request, and it
-can make none before the check passes. A row that keeps its own copy and
-scrolls after the check passes was rejected, and so was a tree with no row for
+first list of layers settles, a row takes the first copy, as a component click
+does, because the frame can scroll to a later copy only through an element
+request, and the viewer can make none before it holds the layers. A row that
+keeps its own copy and scrolls after the list settles was rejected, and so was a tree with no row for
 a later copy while element details load.
 
 Decision of the element inspection orchestrator on 2026-12-04: a highlight
@@ -137,4 +138,4 @@ copy was rejected.
 - [Layers tree](./mokly-viewer-layers.md)
 - [Component usage records](./mokly-component-usage-records.md)
 - [Viewer frame adapter](./mokly-frame-adapter.md)
-- [Element map](./mokly-element-map.md)
+- [Frame elements](./mokly-frame-elements.md)

@@ -1,5 +1,7 @@
 # Core concepts
 
+Status: The viewer still reads element maps and runs the runtime check, until [Milestone 3 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) lists the element layers of each frame. An `ElementRef` still names a document key and an element number, until [Milestone 4 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes it a description.
+
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains how the viewer reads a catalogue, what a selection holds, and how a host connects to the viewer.
 
 ## Catalogue sources
@@ -44,10 +46,10 @@ the viewer and cancels pending work.
 You can replace `transport` without remounting the viewer. The viewer keeps
 its state and accepted documents. Each later read uses the current transport.
 
-An element map lists the elements of a view. The viewer reads maps for element
-features. If you supply `transport`, the viewer sends each map read to it with
-kind `element-map`. See the
-[element map read rules](../../../../docs/protocol/mokly-element-map.md#reads).
+Element features read no catalogue file. Each frame reports the element
+layers of its live page: the tag, `id`, `class`, parent, and owner region of
+each element. See the
+[frame element layers](../../../../docs/protocol/mokly-frame-elements.md#element-layers).
 
 ## Selection
 
@@ -162,10 +164,8 @@ field is the reference of the element under the pointer. It is `null` when
 the frame names no element. Use `startPick("element")` to get an element
 outside every component.
 
-With either callback, the viewer reads the map and runs the runtime check for
-each shown frame that supports element details. This applies in every tab.
-The runtime check compares the frame's element count and tag checksum with the
-map. See the
+With either callback, the viewer lists the element layers of each shown frame
+that supports element details. This applies in every tab. See the
 [element event rules](../../../../docs/protocol/mokly-viewer-element-host-features.md#events).
 
 An `InstanceRef` names a stable component key in a screen, component variant,
@@ -188,20 +188,19 @@ regions in the live page from them.
 
 ## Element references
 
-An `ElementRef` names one element in a saved view. It carries the same scope
+An `ElementRef` describes one element of a view. It carries the same scope
 fields as `InstanceRef`. These fields identify the entry, flow step when
-present, viewport, and colour scheme. The `documentKey` comes from the
-catalogue index. The `element` is the number in the map for that key. See the
+present, viewport, and colour scheme. It also describes the element: its owner
+region, its path in that region, its tag, its `id` and `class`, a digest of its
+own text, and its position in the owner region. See the
 [element reference contract](../../../../docs/protocol/mokly-element-references.md#element-reference).
 
-The viewer accepts the reference only on a mounted Current frame with the same
-scope and document key. When there is no match, a marker reports `unavailable`.
-A highlight or scroll rejects with `missing-instance`.
-
-To follow a reference across builds, align the old and new element maps in
-your host. Pass a new reference with the later build's document key and
-element number. See
-[Following a reference](../../../../docs/protocol/mokly-element-references.md#following-a-reference).
+The viewer finds the described element in the live element layers of a mounted
+Current frame with the same scope. A match is exact or a guess, and a later
+build keeps a reference when the viewer still finds its element. When no
+element matches, a marker reports `unavailable`, and a highlight or scroll
+rejects with `missing-instance`. See the
+[match rules](../../../../docs/protocol/mokly-element-references.md#matching).
 
 ## Markers
 
@@ -216,8 +215,8 @@ states are as follows.
 
 - `visible` when at least one box of the element stays visible after clipping.
 - `hidden` when the element matches and no box stays visible.
-- `unavailable` when the viewer cannot match the reference, use the map, pass
-  the runtime check, or measure the element.
+- `unavailable` when the viewer cannot match the reference, list the frame's
+  element layers, or measure the element.
 
 See the [marker contract](../../../../docs/protocol/mokly-viewer-markers.md)
 and the [element marker rules](../../../../docs/protocol/mokly-viewer-element-host-features.md#markers-highlights-and-scroll).

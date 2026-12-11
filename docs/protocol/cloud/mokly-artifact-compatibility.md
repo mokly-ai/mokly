@@ -1,10 +1,9 @@
 # Mokly Artifact Compatibility
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. No cloud crate links `mokly-element-match` yet. The [cloud element comments step item](../../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that use.
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. The probe still speaks wire version 6, until [Milestone 2 of the element data plan](../../../plans/element-data-from-the-page.md#milestone-2-frame-element-layers) adds version 7. Publications still hold an element map of each current screen and component view, and the workspace still holds the crate `mokly-element-match`, until [Milestone 5 of the element data plan](../../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes both.
 
 The cloud uses the public artifacts and documented exports of the workspace
-packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui`, and of the workspace
-crate `mokly-element-match`, together. The
+packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui`, together. The
 receiver, the app, the mockups, the site and the tooling implement these
 formats.
 
@@ -44,7 +43,6 @@ Read these Mokly protocol docs and fixtures from this repository:
   [shell fences](../mokly-shell-fences.md),
   [comparison panes](../mokly-comparison-panes.md),
   [frame adapter](../mokly-frame-adapter.md),
-  [element map](../mokly-element-map.md),
   [element selection](../mokly-viewer-element-selection.md),
   [element references](../mokly-element-references.md) and
   [`fixtures/entry-details.json`](../fixtures/entry-details.json), with
@@ -68,15 +66,13 @@ Cloud's additional receiver choices live in [Publication upload](./publication-u
 
 ## Workspace Package Inventory
 
-| Package               | Workspace path               | Cloud use                                                            |
-| --------------------- | ---------------------------- | -------------------------------------------------------------------- |
-| `@mokly/mokly`        | `packages/mokly`             | The CLI that serves, builds and publishes catalogues, and its guides |
-| `@mokly/viewer`       | `packages/viewer`            | The embedded viewer and its public readers                           |
-| `@mokly/ui`           | `packages/ui`                | The presentational parts that the viewer mockups compose             |
-| `mokly-element-match` | `crates/mokly-element-match` | The alignment that follows an element reference into a later build   |
+| Package         | Workspace path    | Cloud use                                                            |
+| --------------- | ----------------- | -------------------------------------------------------------------- |
+| `@mokly/mokly`  | `packages/mokly`  | The CLI that serves, builds and publishes catalogues, and its guides |
+| `@mokly/viewer` | `packages/viewer` | The embedded viewer and its public readers                           |
+| `@mokly/ui`     | `packages/ui`     | The presentational parts that the viewer mockups compose             |
 
-The three npm packages share one version. A cloud crate links the documented
-export `mokly-element-match` through the Cargo workspace. The CLI depends on
+The three npm packages share one version. The CLI depends on
 the exact viewer
 version, and the viewer depends on the exact `@mokly/ui` version. The one
 lockfile links every cloud project that consumes a package to its workspace
@@ -101,8 +97,7 @@ versions. The cloud uses them together.
 | Catalogue index                        | 11                             | Plan checks, Changes count, check links, screens and the app's viewer |
 | Entry detail                           | 5                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
-| Element map                            | 1                              | Served unchanged; the receiver parses none; the app's viewer reads it |
-| Frame probe wire envelope              | 6                              | Packaged frame adapter and the served probe with element inspection   |
+| Frame probe wire envelope              | 7                              | Packaged frame adapter and the served probe with element inspection   |
 | Removed page/document preview metadata | 3                              | Packaged removed-preview reader                                       |
 | Historical snapshot identity domain    | `mokly-historical-snapshot-v3` | Package-generated 64 lowercase hex identity                           |
 
@@ -153,7 +148,6 @@ Exports use these paths; the cloud stores them unchanged and serves them unchang
 | `static/**` outside the generated tree                                      | Referenced authored closure                                                               |
 | `mokly-viewer/index.json`                                                   | Catalogue index 11, also carried in the Plan archive                                      |
 | `mokly-viewer/entries/<family path>.json`                                   | Entry detail 5: the family file of each current family                                    |
-| `mokly-viewer/elements/<document key>.json`                                 | Element map 1 of each current screen and component view, by the key of its detail view    |
 | `mokly-viewer/deployment.json`                                              | Static deployment file 1                                                                  |
 | `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | Shell bundle, frame probe, styles and fonts                                               |
 | `mokly-viewer/diffs/generations/<64 lowercase hex>/**`                      | Historical files, before snapshots, their resources and removed previews, with `no-store` |
@@ -182,8 +176,8 @@ The root React API accepts index and detail objects, so the app fetches the
 index and every detail file itself, for public and private catalogues, with the
 catalogue cookie for a private one. For a private catalogue the app also
 passes the viewer's [host transport](../mokly-shell-fences.md#host-transport),
-which reads the element maps, the comparison documents and the previous
-versions with the cookie. The documents of a comparison generation load their
+which reads the comparison documents and the previous versions with the
+cookie. The documents of a comparison generation load their
 web fonts without the cookie, so a private catalogue refuses those reads. The
 standalone shell sends `credentials: "same-origin"` on its own reads, so it
 needs a catalogue cookie in its own browser cookie store.
@@ -205,7 +199,8 @@ Published pages load `mokly-viewer/client/frame-probe.js` on channel
 `mokly-frame-probe`. The catalogue server answers that path with the probe of
 its own deploy, as [catalogue hosting](./catalogue-hosting.md#frame-probe) says,
 so the probe speaks the [listed](../mokly-format-versions.md#version-inventory)
-wire version. Element inspection needs that version and an element map. The
+wire version. Element inspection needs that version, and each frame reports its own
+[element layers](../mokly-frame-elements.md#element-layers). The
 page data that the probe reads has no version of its own. A change to it
 raises a catalogue format version. Stored publications keep their original format.
 

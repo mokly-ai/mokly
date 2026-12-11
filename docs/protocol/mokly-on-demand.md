@@ -29,7 +29,7 @@ lists follow the
 [workspace evidence rules](./mokly-live-evidence.md#workspace-evidence).
 Decision: the newer probe verdict replaces published usage. Keeping the first
 usage was rejected, because the detail could then show a view as `ready`
-while its document and its element map answer 500.
+while its document answers 500.
 
 `build` is exhaustive: it renders every view before it writes the entry
 details, so a built detail never carries a `pending` view.

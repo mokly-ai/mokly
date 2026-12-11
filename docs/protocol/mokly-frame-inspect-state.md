@@ -12,7 +12,7 @@ off. Each mount starts with the state off. Disposal ends the state, and so
 does a load that ends the mount under the
 [later load rules](./mokly-frame-mount-lifecycle.md#later-loads).
 
-The state needs no instance usage and no passed runtime check. A usage update
+The state needs no instance usage and no element layers. A usage update
 keeps the state. Escape does not end the state.
 
 The [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab) say in
@@ -74,11 +74,11 @@ a pick stops.
 
 ## Adapters
 
-`sameOriginAdapter` and version 6 `postMessageAdapter` mounts implement
+`sameOriginAdapter` and version 7 and 6 `postMessageAdapter` mounts implement
 `inspect`. In `postMessageAdapter`, the state is a kind of its own in the
 [state channel](./mokly-frame-adapter-cross-origin.md#state-channel), and an
 `inspect` call settles under the rules of that channel. Its wire message is
-the version 6 [`inspect` request](./mokly-frame-elements.md#wire-messages).
+the version 6 [`inspect` request](./mokly-frame-probe-wire-v6.md#version-6).
 
 A mount of a version 5 or 4 session has no `inspect`, because those wire
 versions have no message for it. A custom adapter can omit `inspect`. A mount

@@ -1,6 +1,6 @@
 # Shared Browse shell
 
-Status: Some host content cleanup errors reach `CatalogueBoundary` as catalogue failures. The [host content cleanup item](../../../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. In a controlled embedded root, a panel press whose route the host does not install keeps its record, so a later history step or frame link that installs the same route can still pan the canvas, until [the press record item](../../../../plans/follow-ups/sheet-pan-press-record-outlives-requests.md) ends the record with its request.
+Status: Some host content cleanup errors reach `CatalogueBoundary` as catalogue failures. The [host content cleanup item](../../../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. In a controlled embedded root, a panel press whose route the host does not install keeps its record, so a later history step or frame link that installs the same route can still pan the canvas, until [the press record item](../../../../plans/follow-ups/sheet-pan-press-record-outlives-requests.md) ends the record with its request. The element sessions, the element cache, and the checked map of each frame still read element maps and run the runtime check, until [Milestone 3 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) lists the element layers of each frame instead.
 
 Serve, the static build, and React hosts render this same tree in the
 browser.
@@ -1047,9 +1047,9 @@ check. It publishes a snapshot for each session. Element interactions await
 their checks with `watchPick`. Geometry events run the check again in Inspect
 and for those pick sessions. When a geometry event arrives outside those times, the session
 records that the page changed. The next return to Inspect or element pick
-runs the check for that change. See the
-[map read rules](../../../../docs/protocol/mokly-element-map.md#reads)
-and the [runtime check rules](../../../../docs/protocol/mokly-viewer-element-selection.md#maps).
+runs the check for that change. The
+[layer read rules](../../../../docs/protocol/mokly-viewer-element-selection.md#layer-reads)
+replace these map reads and checks.
 When a registry session ends, its element controller publishes the unavailable
 state and cancels its checks before registry consumers refresh their selection,
 markers, highlights and picks. A later session starts with the shared map cache

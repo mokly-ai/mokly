@@ -1,6 +1,6 @@
 # Viewer Markers And Multi-Instance Highlights
 
-Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher. A value that `onPickEnd` throws during a highlight or a marker measurement can still become a viewer error, until the [pick end callback item](../../plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md) delivers the pick events after the viewer's work. A marker that waits for a boundary read still shows at the place of its old target, until [the pending marker item](../../plans/follow-ups/pending-marker-keeps-old-target-placement.md) places it. `highlightInstances` still rejects an absent instance key with a plain error that has no `missing-instance` code, until [the instance rejections item](../../plans/follow-ups/instance-call-rejections-lack-missing-instance.md) gives it the code.
+Status: An element marker still takes an element number and reports no `match`, until [Milestone 4 of the element data plan](../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) moves it to descriptions. A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher. A value that `onPickEnd` throws during a highlight or a marker measurement can still become a viewer error, until the [pick end callback item](../../plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md) delivers the pick events after the viewer's work. A marker that waits for a boundary read still shows at the place of its old target, until [the pending marker item](../../plans/follow-ups/pending-marker-keeps-old-target-placement.md) places it. `highlightInstances` still rejects an absent instance key with a plain error that has no `missing-instance` code, until [the instance rejections item](../../plans/follow-ups/instance-call-rejections-lack-missing-instance.md) gives it the code.
 
 ## Purpose And Boundary
 
@@ -10,7 +10,7 @@ markers without adding a comment, tenant, auth or storage model to the viewer.
 The host owns marker content, accessibility, interaction and persistence.
 
 Markers address component instances represented by an
-[`InstanceRef`](./mokly-instances.md), and elements represented by an
+[`InstanceRef`](./mokly-instances.md), and elements described by an
 [`ElementRef`](./mokly-element-references.md#element-reference). The
 [element selection contract](./mokly-viewer-element-selection.md#host-features)
 gives the rules of an element marker, and this page gives the rules of an
@@ -29,6 +29,8 @@ type MarkerStatus = "visible" | "hidden" | "unavailable";
 interface MarkerState {
   id: string;
   status: MarkerStatus;
+  /** For an element marker that is `visible` or `hidden` only. */
+  match?: ElementMatch;
 }
 interface MoklyViewerProps {
   markers?: readonly ViewerMarker[];
@@ -69,7 +71,8 @@ selection or pick events.
 
 `onMarkerChange` receives the complete ordered state list once after the first
 evaluation of each valid prop value, including an empty list. Later evaluations
-emit only when at least one status changes; position-only changes do not emit.
+emit only when at least one status or `match` changes; position-only changes
+do not emit.
 Callbacks use the marker prop order and never expose geometry. A measurement
 failure reports at most one safe `markers` error for that refresh generation.
 

@@ -1,0 +1,284 @@
+# Element data from the page
+
+Status: Active. On branch `calummoore/pr-add-new-index-export-json-files-fi1o`,
+no pull request yet. The pull request that completes the work deletes this
+plan, as the `plans` skill says. Decision 3 is open.
+
+Since Mokly 0.28.0 the build writes one element map,
+`mokly-viewer/elements/{documentKey}.json`, for each screen, component and
+variant view. The viewer reads a map for element inspection, and an element
+reference names an element by its map number. A Conductive build of
+2026-12-11 wrote 7,068 maps, 124 MB, of which 2,643 files and 54 MB were
+unique. Each map repeats data that the page already holds, and the shared
+numbering needs the map, the runtime check, and a server that parses the
+stored HTML.
+
+This change removes the element maps. The frame reports the element layers
+of its live page, and the viewer reads them as it reads instance boundaries.
+A host keeps an element by a description, not by a number, and the viewer
+finds the described element in the live layers. The change does not add
+element comments to Mokly Cloud, which has none yet.
+
+## Decisions
+
+### 1. Where element data comes from
+
+Chosen: **D**, on 2026-12-11, by Cal. The frame reports the element layers:
+each element's tag, `id`, `class`, owner region, and parent. A host keeps an
+element by a description. The viewer matches the description against the
+layers and asks the frame for the element's position.
+
+- Reason: it removes the most parts. Without shared numbers, the export needs
+  no maps, the frame needs no runtime check, and no server parses pages.
+  Comments are not built yet, so nothing depends on numbers.
+- Rejected: **A**, each map in its page's head, because the 124 MB moves into
+  the pages. **B**, the viewer downloads and parses the stored page and keeps
+  the numbers and the runtime check, because it keeps the shared numbering.
+  **C**, frame reports with shared numbers, because live numbers can differ
+  from the stored page with no warning.
+- Left out: keep the files, which fails the goal. One file for each family,
+  which keeps the files. Maps that only Mokly Cloud derives, because Serve and
+  other hosts get nothing. A JSON page tree, which Cal rejected on
+  2026-11-30. An id attribute on each element, because it adds bytes to every
+  page, and the frame's node binding gives the same identity in a session.
+- Cost: a frame may now send element strings to the viewer. The trust rule of
+  the frame probe wire changes. The server cannot resolve a description
+  without a browser. `ElementRef` changes shape.
+- This reverses decision 1 of the element inspection plan, chosen on
+  2026-11-30, and the trust rule "no tag, text, attribute, or selector leaves
+  the frame".
+
+### 2. Where element matching runs
+
+Chosen: **C**, on 2026-12-11, by Cal. The viewer matches a stored
+description against the live layers, in TypeScript.
+
+- Reason: with decision 1 D, a host stores a description, and the viewer
+  already has the live layers.
+- Rejected: **A**, the Rust crate `mokly-element-match` on the server, because
+  it needs shared numbers. **B**, that crate compiled to WebAssembly, because
+  it needs shared numbers and adds a build target.
+- Left out: matching inside the frame, because the probe has a size budget
+  and runs beside page scripts.
+- This reverses decision 3 of the element inspection plan, chosen on
+  2026-12-01. The crate `mokly-element-match` has no consumer after this
+  change, and this change deletes it.
+
+### 3. Source lines of HTML elements without maps
+
+Open. Asked on 2026-12-11. Milestone 6 waits for the answer.
+
+- **Severity:** Low. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-component-inspector-design.md:195`.
+- **Background:** Inspect shows an element's own source line, such as its
+  line in an HTML template. Only the build knows it, and only for elements
+  that an HTML screen or an HTML component template wrote. React elements
+  have none, and Inspect shows the line where their component is used.
+- **Problem:** Without maps, the HTML source lines need another place.
+- **Impact if no action:** HTML catalogues lose the element line in Inspect.
+- **Root question:** How does Inspect show the authored line of an element
+  that an HTML screen or HTML component wrote, with no per-view element files?
+- **Options:**
+  - **A.** Drop the element's own line. An HTML element then shows the line
+    where its holding component is used, as a React element does. Saved views
+    get no such line today (see Related), so an HTML element inside a
+    component would show no source. Effort: Medium.
+  - **B.** Write a line table into the page head, in element order. The frame
+    binds it to its nodes at its first layer report. Serve without a host
+    origin sends documents as rendered, so composition must write the table
+    and the comparison must ignore it. Page scripts run before the first
+    report, so a script that adds or moves an element shifts every later
+    line. Effort: Large.
+  - **C.** Write an attribute with the path, line, and column on each element
+    that an HTML file wrote. The comparison drops it, as it drops
+    `data-mokly-link`. The core removes a copy that consumer output writes.
+    The frame reports it for the selected element, and the viewer checks the
+    path against the path rule before it shows it. Page scripts can read it.
+    Effort: Medium.
+  - **D.** Write one line list for each region of each view into the family
+    file. The viewer counts the selected element's place in its region and
+    reads the line. No byte enters the page, and a script cannot forge the
+    line. A script that changes a region before the first report gives wrong
+    lines, each navigation loads larger family files, and the family file
+    format changes. Effort: Large.
+- **Left out:**
+  - Change nothing, because A gives the same result and also corrects the
+    pages.
+  - A source file for each HTML view, because it brings back element files.
+  - One line table for each HTML file, because `mokly-if`, `mokly-viewport`,
+    and props change which template elements render.
+  - Lines only in Serve, because the static build and Mokly Cloud show the
+    same Inspect.
+  - C's attribute added only at publication, because Serve's own shell would
+    get no line.
+  - The viewer fetches the authored file, because no host serves it.
+  - A comment beside each element, because it parts from its element when a
+    script moves the element. C is as good or better on every point.
+- **Related:** the follow-up item
+  `plans/follow-ups/saved-views-lose-component-use-line.md`. Since entry
+  detail 5, saved views show no "used at" line, which option A depends on.
+- **Recommendation:** C. It is the only option that keeps the right line after
+  page scripts change the page, and it costs less than B and D. The options
+  check of 2026-12-11 added D, corrected the costs, and kept C. Its report is
+  `.context/element-data-from-the-page/options-check-decision-3.md`.
+
+### Design calls
+
+- 2026-12-11, my call: the frame gives each element a session id when it
+  first reports it, and binds the id to the node. A moved element keeps its
+  id, and a new element gets a new id. Ids are never reused in a session.
+  This closes the sibling swap problem of
+  `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`, whose options
+  all assume shared numbers.
+- 2026-12-11, my call: the layer list uses the list parts of wire version 6
+  for pages whose list passes the message cap.
+- 2026-12-11, my call: a description holds the owner instance key, the
+  element's child-index path inside its owner region, its tag, `id`, `class`,
+  a digest of its own text, and its position relative to the owner's box.
+  Each match reports whether it is exact or a guess.
+- 2026-12-11, my call: under decision 3 C, the core removes a copy of the
+  source attribute that consumer output writes, and reports no error,
+  because a new build error needs Cal.
+- 2026-12-11, my call: no converter keeps reading the maps of 0.28.0
+  publications. The project is not in production, and a rebuild restores
+  element inspection.
+- 2026-12-11, docs implementor call: the frame tells the viewer of a layer
+  change with a new `layers` event, not with the `geometry` event. A
+  `geometry` event comes after each scroll and resize, so the viewer would
+  list the layers again with no change. The `layers` event coalesces as
+  `geometry` does.
+- 2026-12-11, docs implementor call: the layer list also gives the place of
+  each region that holds no element, as the map did, so that its Layers row
+  stands at its place on the page.
+- 2026-12-11, docs implementor call: a list holds at most 1,000,000 elements,
+  the map limit, and a larger list rejects with `limit`. The frame cuts a tag,
+  an `id`, or a `class` to its first 1,024 code points. A cut keeps the list
+  whole, and the viewer then shows and matches the cut value.
+- 2026-12-11, docs implementor call: each layer is an array on the wire, and
+  an object in the adapter interface, because a list of many elements then
+  needs the fewest bytes.
+- 2026-12-11, docs implementor call: the description keeps the name
+  `ElementRef`, so the viewer API changes only its fields. The owner names the
+  region's kind, key, and copy, so that a description names one copy of an
+  instance that renders in several places.
+- 2026-12-11, docs implementor call: an element marker's state carries
+  `match: "exact" | "guess"`. A highlight and a scroll use the same match.
+- 2026-12-11, docs implementor call: the render store entry takes format 3,
+  because its records no longer hold an element map.
+- 2026-12-11, docs implementor call: the layers hold the light tree only. The
+  content of a shadow root is not a layer, as the map left out the content of
+  a declarative shadow root.
+
+Contract owners:
+
+- [Frame elements](../docs/protocol/mokly-frame-elements.md).
+- [Element references](../docs/protocol/mokly-element-references.md).
+- [Element selection](../docs/protocol/mokly-viewer-element-selection.md).
+- [Frame probe wire](../docs/protocol/mokly-frame-probe-wire.md).
+
+Replaced ways:
+
+- Element map files → element layers that the frame reports. Consumers: the
+  viewer map fetch and readers under `packages/viewer/src/catalogue/`, the
+  model types in `packages/model/src`, the Layers and Selection code under
+  `packages/viewer/src/shell`, the core writers and routes in
+  `crates/mokly-html`, `crates/mokly-graph`, `crates/mokly-server`,
+  `crates/mokly-static`, and `crates/mokly-cli`, and the cloud contract
+  fixtures. Moved in Milestones 3 and 4. Deleted in Milestone 5.
+- Runtime check (`checkElements`) → session ids bound to nodes. Consumers:
+  the probe and both adapters under `packages/frame/src`, and the viewer.
+  Moved in Milestone 2 and 3. Deleted in Milestone 3.
+- `ElementRef` with a document key and a number → element description.
+  Consumers: the viewer host API, markers, highlights, scroll, and element
+  events. Moved in Milestone 4. Deleted in Milestone 4.
+- `mokly-element-match` → the viewer matcher. Deleted in Milestone 5.
+
+## Milestone 1: Documentation and protocol
+
+Depends on: none
+
+The protocol docs state the new requirements, with status lines that link
+the milestones that build them.
+
+- [x] Rewrite `docs/protocol/mokly-frame-elements.md` for element layers,
+      session ids, and the changed trust rule.
+- [x] Add wire version 7 to the frame probe wire pages and to
+      `docs/protocol/mokly-format-versions.md`. Remove "Element map 1".
+- [x] Rewrite `docs/protocol/mokly-element-references.md` for descriptions
+      and viewer matching.
+- [x] Update `docs/protocol/mokly-viewer-element-selection.md`,
+      `mokly-viewer-layers.md`, `mokly-viewer-element-host-features.md`,
+      `mokly-viewer-markers.md`, and `mokly-component-inspector-design.md`.
+- [x] Delete `mokly-element-map.md`, `mokly-element-map-routes.md`,
+      `mokly-element-map-validity.md`, and `mokly-element-map-checksum.md`.
+      Move the rules that stay, such as the text digest, to the frame
+      elements page.
+- [x] Update `docs/protocol/mokly-export.md`, the cloud pages that name
+      `elements/`, and every other doc and README that names element maps.
+
+## Milestone 2: Frame element layers
+
+Depends on: 1
+
+- [ ] Add the wire version 7 layer list and session ids to the probe and to
+      both adapters, with tests.
+- [ ] Remove the runtime check from wire version 7.
+- [ ] Keep the probe within its budget, under the probe budget rule.
+
+## Milestone 3: Viewer reads layers from the frame
+
+Depends on: 2
+
+- [ ] Build Layers, Selection, and element events from the frame's layers.
+- [ ] Remove the map fetch, readers, validation, and routes from the viewer
+      and the model package.
+
+## Milestone 4: Element descriptions
+
+Depends on: 3
+
+- [ ] Replace `ElementRef` with a description, and add the matcher.
+- [ ] Move markers, highlights, scroll, and element events to descriptions.
+
+## Milestone 5: Core stops writing maps
+
+Depends on: 3
+
+- [ ] Remove the map writers, routes, and render records from the core
+      crates and the CLI.
+- [ ] Delete `crates/mokly-element-match`.
+- [ ] Regenerate the cloud contract fixtures with
+      `cargo xtask mokly-fixtures`.
+
+## Milestone 6: HTML source lines
+
+Depends on: 3, and the answer to decision 3
+
+- [ ] Apply the chosen option of decision 3.
+
+## Milestone 7: Follow-up items
+
+Depends on: 5
+
+- [ ] Update or delete each follow-up item under `plans/follow-ups/` that
+      names element maps, the runtime check, or `ElementRef`.
+
+## Milestone 8: Verification, commit, review, and pull request
+
+Depends on: every other milestone
+
+- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [ ] Commit with Conventional Commits and push the branch.
+- [ ] Review the complete local diff against `origin/main` with the
+      `implementation-review` skill after the push. Report the findings,
+      then apply the fix rule: fix the `fix now` findings, record
+      follow-up items under `plans/follow-ups/` for the rest, re-review
+      once, and report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+      plan".
+- [ ] Open the pull request as the `finish-work` skill says. Its
+      description gives the decisions and the design calls of this plan
+      with their dates, a permalink to this plan, and the follow-up items
+      that the change adds.

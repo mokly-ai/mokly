@@ -1,6 +1,6 @@
 # Viewer Catalogue
 
-Status: The receiver does not run the content check yet, so the app can load an index or an entry detail that the core readers refuse. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check.
+Status: The receiver does not run the content check yet, so the app can load an index or an entry detail that the core readers refuse. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. Frame probe navigation still uses wire v6, until [Milestone 2 of the element data plan](../../../plans/element-data-from-the-page.md#milestone-2-frame-element-layers) builds v7.
 
 This is the public-catalogue sub-contract of [Viewer](./viewer.md).
 The app reads the catalogue index and the detail files that
@@ -70,7 +70,7 @@ Current documents derive from entry path, viewport and scheme beneath
 `static/mokly-generated/`. Canonical entry shell URLs are `/view/<path>/`.
 Every shell route serves the same stub, which renders Browse in the browser
 from the index and the details. Frame probe navigation uses wire
-v6 and `screenPath`. These are package-owned bytes and protocols.
+v7 and `screenPath`. These are package-owned bytes and protocols.
 
 The app does not import the package's standalone browser entry and reads no
 route that only Serve answers, such as the live descriptor or the event

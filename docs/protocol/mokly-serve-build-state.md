@@ -1,5 +1,7 @@
 # Serve Build State
 
+Status: A failed render of a request for an element map still marks its view as failed, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes the element map route.
+
 `mokly serve` answers its build state at `/mokly-viewer/build.json`. The state
 gives the newest rebuild, the failure of the newest finished rebuild, the views
 of the current catalogue that wait for their first render, and the views whose
@@ -121,8 +123,7 @@ the probe after a refusal gives it the usage of its document again, under the
 [on-demand usage rules](./mokly-on-demand.md#startup-and-completeness).
 
 A view is failed while its newest render in the current catalogue failed: in
-the background pass, on a request for its document, or on a request for its
-[element map](./mokly-element-map-routes.md). A render whose document Serve
+the background pass or on a request for its document. A render whose document Serve
 refuses under the [frame probe rules](./mokly-serve-host.md#frame-probe) of a
 host origin is a failed render. A later successful render of the view removes
 it from `failedViews`.

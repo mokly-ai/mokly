@@ -1,6 +1,6 @@
 # Model Package
 
-Status: The frame probe and the viewer routes still check the key form of an `instance` or a `slot` region with their own copies of the pattern, until [the key form item](../../plans/follow-ups/instance-key-form-copied-beside-model.md) makes them use this package.
+Status: The frame probe and the viewer routes still check the key form of an `instance` or a `slot` region with their own copies of the pattern, until [the key form item](../../plans/follow-ups/instance-key-form-copied-beside-model.md) makes them use this package. The package still holds the element limit, the tag digest, and the tag checksum of the element maps, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes them.
 
 This continues the [embeddable viewer contract](./mokly-viewer.md).
 
@@ -20,10 +20,8 @@ and the viewer share:
   [viewer namespace](./mokly-viewer-namespace.md#paths-and-single-ownership);
 - the rule of the [Storybook links contract](./mokly-storybook-links.md#added-and-removed-entries)
   that decides whether a story page shows its Storybook link;
-- the element limit, the tag digest and the tag checksum of the
-  [element map checksum page](./mokly-element-map-checksum.md), and the key
-  form of an `instance` or a `slot` region of an
-  [element map](./mokly-element-map.md);
+- the key form of an `instance` or a `slot` region of the
+  [frame probe](./mokly-frame-probe.md#range-markers);
 - the generated TypeScript types of the Rust model crate.
 
 The package has one entry, its root. The routes and the prop schema validators

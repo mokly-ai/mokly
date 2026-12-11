@@ -1,6 +1,6 @@
 # Component Inspector Design
 
-Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes.
+Status: Inspect still reads the own source line of an element that an HTML screen or an HTML component template wrote from an element map. The element layers carry no source line, so the source of that line waits for decision 3 of the element data plan, and [Milestone 6 of the element data plan](../../plans/element-data-from-the-page.md#milestone-6-html-source-lines) builds the chosen rule. A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes.
 
 ## Right Panel
 
@@ -158,7 +158,8 @@ Decision of the element inspection orchestrator on 2026-12-04: the line shows
 in every state of the section, not only with an instance selected or with
 nothing selected, because one place and one condition serve every state. A
 reader whose click selected nothing reads the reason there first, and a click
-outside every component waits for the check also while a frame is selected.
+outside every component waits for the list of layers also while a frame is
+selected.
 
 The section shows no path, no children, and no Elements row. The
 [Layers tree](./mokly-viewer-layers.md#open-rows) directly above it opens the

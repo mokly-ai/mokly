@@ -1,6 +1,6 @@
 # mokly-static
 
-Status: In a build with a comparable or removed entry, the comparison generation still holds every before resource, and some before snapshots that no reader opens. The [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md) writes only the before files that the before side rule keeps. A family file above 64 MiB sends no `detail-size` warning yet, only the `Error::FamilyTooLarge` that stops assembly. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) sends the warning before the error.
+Status: In a build with a comparable or removed entry, the comparison generation still holds every before resource, and some before snapshots that no reader opens. The [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md) writes only the before files that the before side rule keeps. A family file above 64 MiB sends no `detail-size` warning yet, only the `Error::FamilyTooLarge` that stops assembly. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) sends the warning before the error. The crate still writes the element map of each current screen and component view, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) stops it.
 
 `mokly-static` assembles complete static catalogues from a validated render
 generation. Use it from the CLI for local builds and the private build used
@@ -10,8 +10,8 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 
 ## Responsibilities
 
-- Write every shell route, current family detail file, document, element map,
-  and reached resource.
+- Write every shell route, current family detail file, document, and reached
+  resource.
 - Write the before generation, removed records, and preview metadata.
 - Insert bounded frame probe metadata into current document heads.
 - Validate package module requests against the exact browser inventory.
@@ -41,9 +41,6 @@ each family file and gives its content id. A family file above 32 MiB sends a
 stops assembly with `Error::FamilyTooLarge`, which names the family.
 `StageWriter` checks and writes each file into the private stage as
 assembly produces it. It retains the file path, size, and SHA-256 digest.
-The [element maps](../../docs/protocol/mokly-element-map-routes.md) of current
-views pass through the same writer. Their recorded digests enter the deployment
-identity and ownership inventory that publish reads.
 Assembly verifies each public file against its first captured digest as it
 copies the file. An admission failure returns the typed `Error` that names
 the rejected path.
@@ -199,8 +196,7 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/assembly_views.rs`](./src/assembly_views.rs) runs the ordered stream
   of a head-only build and copies the usage of its documents into their
   details. Its `write_current_view` writes the outputs of one current view,
-  the document with its frame probe and the element map when the view has
-  one, for both build flows: the head-only build and the view pass.
+  the document with its frame probe, for both build flows: the head-only build and the view pass.
 - [`src/assembly_pass.rs`](./src/assembly_pass.rs) provides `ViewOutput` for
   writing both documents in each comparison slot and `PassChanges` for
   closing the stage.

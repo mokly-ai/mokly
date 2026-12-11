@@ -1,5 +1,7 @@
 # mokly-element-match
 
+Status: No consumer uses this crate. The viewer matches element references in the browser, under the [element references contract](../../docs/protocol/mokly-element-references.md#matching), and [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) deletes this crate.
+
 `mokly-element-match` aligns the earlier and later element maps of one view.
 A host can use it to follow an element reference across builds. The crate
 exports the `mokly-model` reader, checked map type, read error, and lookup
@@ -148,8 +150,5 @@ test checks each fixed cost on 64-bit targets.
 
 ### Related Docs
 
-- [Element references](../../docs/protocol/mokly-element-references.md).
-- [Element map](../../docs/protocol/mokly-element-map.md).
-- [Element map validity](../../docs/protocol/mokly-element-map-validity.md).
 - [Comparison region pairing](../../docs/protocol/mokly-comparison-region-pairing.md).
 - [Rust architecture](../../docs/architecture/rust-core.md).

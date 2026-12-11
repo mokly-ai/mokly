@@ -1,5 +1,7 @@
 # mokly-graph
 
+Status: The crate still keeps the canonical element map of each screen and component view with its document, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes the map.
+
 `mokly-graph` plans and evaluates catalogue renders for Mokly. Depend on it
 from Serve, comparison, or static output. It uses `mokly-catalogue` for
 prepared definitions, `mokly-html` for composition, and `mokly-css` for
@@ -15,7 +17,6 @@ writes no files.
   graph. Compute these keys in full for each generation.
 - Keep rendered artifacts in a byte-bounded LRU process cache, with a compact
   tier for evicted documents.
-- Keep canonical element map bytes with rendered screen and component views.
 - Encode documents losslessly for the compact tier, the comparison capture,
   and the render store, and identify their exact codec input.
 - Read stored documents after a render cache miss and offer fresh documents
@@ -159,8 +160,7 @@ retention disabled.
   renderer a handle on the shared cache. In a build with Changes, the base
   checks head entries first and keeps its own renders in separate entries.
   Stylesheets share cache entries by prepared output identity.
-- [`src/rendering.rs`](./src/rendering.rs) finishes a document and attaches
-  the canonical element map when the view has one.
+- [`src/rendering.rs`](./src/rendering.rs) finishes a document.
 
 See [render graph modules](./code.md) for more entry points.
 
@@ -173,7 +173,6 @@ See [render graph modules](./code.md) for more entry points.
 - [On-demand Serve](../../docs/protocol/mokly-on-demand.md) and its
   [background pass](../../docs/protocol/mokly-on-demand-background.md).
 - [Render store](../../docs/protocol/mokly-render-store.md).
-- [Element maps](../../docs/protocol/mokly-element-map.md).
 - [Rendering](../../docs/protocol/mokly-rendering.md).
 - [Render input keys in Serve](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph).
 - [Final logical link validation](../../docs/protocol/mokly-link-validation.md).

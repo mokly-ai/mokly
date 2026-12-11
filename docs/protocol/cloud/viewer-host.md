@@ -1,6 +1,6 @@
 # Viewer Host
 
-Status: A 401 that arrives after the first access exchange ends still starts a second exchange, until [the late 401 item](../../../plans/follow-ups/private-reads-renew-twice-after-a-late-401.md) shares one.
+Status: A 401 that arrives after the first access exchange ends still starts a second exchange, until [the late 401 item](../../../plans/follow-ups/private-reads-renew-twice-after-a-late-401.md) shares one. The transport still reads the element maps too, until [Milestone 3 of the element data plan](../../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes the map reads from the package.
 
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`
@@ -69,7 +69,7 @@ a public catalogue too, so one credential policy covers both visibilities.
 For a private catalogue, the host also passes the package's
 [host transport](../mokly-shell-fences.md#host-transport). The transport
 reads each file that the package reads itself, with the catalogue cookie: the
-element maps, the comparison documents and the previous versions. A read that
+comparison documents and the previous versions. A read that
 answers 401 runs the access exchange once more and repeats the read once, as
 a private detail read does. Reads at the same time share one exchange. A public
 catalogue gets no transport, so the package reads its files without

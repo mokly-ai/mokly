@@ -1,6 +1,6 @@
 # Static Delivery
 
-Status: In a build with a comparable or removed entry, writing fewer before files that no reader opens waits for the [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md). The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the [pane deployment item](../../plans/follow-ups/static-pane-deployment-mix.md) records. The frames of the Current stage can too, as the [stage frame deployment item](../../plans/follow-ups/static-stage-frame-deployment-mix.md) records.
+Status: In a build with a comparable or removed entry, writing fewer before files that no reader opens waits for the [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md). The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the [pane deployment item](../../plans/follow-ups/static-pane-deployment-mix.md) records. The frames of the Current stage can too, as the [stage frame deployment item](../../plans/follow-ups/static-stage-frame-deployment-mix.md) records. `build` still writes element maps under `mokly-viewer/elements/`, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) stops it.
 
 ## Hosting Contract
 
@@ -42,20 +42,19 @@ needs no rewrite rules. Every rendered file name derives from its entry's path
 under the [artifact path contract](./mokly-artifact-paths.md) and keeps the
 authored case of each segment when written into URLs.
 
-| Path                                                                        | Content                                                                         |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `index.html`                                                                | the shell stub                                                                  |
-| `view/<path>/index.html`                                                    | the same stub, one per current and removed entry                                |
-| `404.html`                                                                  | the same stub                                                                   |
-| `mokly-viewer/index.json`                                                   | the catalogue index                                                             |
-| `mokly-viewer/deployment.json`                                              | the deployment file v1                                                          |
-| `mokly-viewer/entries/<family path>.json`                                   | one family file per current family                                              |
-| `mokly-viewer/elements/<document key>.json`                                 | one element map per current screen and component view, by its family file's key |
-| `mokly-viewer/diffs/generations/<generation>/**`                            | the comparison generation                                                       |
-| `static/mokly-generated/<route>`                                            | rendered views and documents                                                    |
-| `static/<closure path>`                                                     | referenced authored resources                                                   |
-| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | the shell bundle, the frame probe, styles, and fonts                            |
-| `.mokly-export-artifact`                                                    | the [ownership marker](./mokly-export-ownership.md)                             |
+| Path                                                                        | Content                                              |
+| --------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `index.html`                                                                | the shell stub                                       |
+| `view/<path>/index.html`                                                    | the same stub, one per current and removed entry     |
+| `404.html`                                                                  | the same stub                                        |
+| `mokly-viewer/index.json`                                                   | the catalogue index                                  |
+| `mokly-viewer/deployment.json`                                              | the deployment file v1                               |
+| `mokly-viewer/entries/<family path>.json`                                   | one family file per current family                   |
+| `mokly-viewer/diffs/generations/<generation>/**`                            | the comparison generation                            |
+| `static/mokly-generated/<route>`                                            | rendered views and documents                         |
+| `static/<closure path>`                                                     | referenced authored resources                        |
+| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | the shell bundle, the frame probe, styles, and fonts |
+| `.mokly-export-artifact`                                                    | the [ownership marker](./mokly-export-ownership.md)  |
 
 The [format inventory](./mokly-format-versions.md) gives the version of each
 JSON file.
@@ -90,7 +89,7 @@ kind under the Changes contract.
 Every JSON file is served as `application/json; charset=utf-8`, and every
 `mokly-viewer/` and `static/` response carries `X-Content-Type-Options: nosniff`.
 
-A new deployment replaces the stubs, the index, the deployment file, the details, the element maps, the documents,
+A new deployment replaces the stubs, the index, the deployment file, the details, the documents,
 the resources, the bundle, the styles, and the fonts at the same paths.
 Serve those paths with revalidation, `Cache-Control: no-cache` or an
 equivalent validator policy, so the next navigation sees the new deployment.

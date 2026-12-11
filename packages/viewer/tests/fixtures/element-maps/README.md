@@ -1,8 +1,9 @@
 # Element map reader cases
 
+Status: No protocol doc states the element map rules any longer. [Milestone 5 of the element data plan](../../../../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) deletes the map readers and this corpus.
+
 This corpus supplies the same element maps to the Rust reader and the
-viewer's reader tests. It covers the rules in
-[Valid Maps](../../../../../docs/protocol/mokly-element-map-validity.md#rules).
+viewer's reader tests. It covers the rules of a valid element map.
 
 Each entry in `cases.json` has a `name`, a `rule`, and one input field.
 The `text` field holds the exact JSON text. The `base64` field holds the

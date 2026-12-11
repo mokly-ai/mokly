@@ -1,5 +1,7 @@
 # Catalogue Hosting
 
+Status: The packaged viewer still reads the element map of each current screen and component view at `mokly-viewer/elements/{document key}.json`, until [Milestone 3 of the element data plan](../../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) lists the frame's element layers instead.
+
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact indexed
 bytes of an authorized ready publication, except for the [frame probe](#frame-probe).
@@ -79,7 +81,6 @@ Every stored file keeps its export-relative path from the
 | `/static/mokly-generated/**`                                                   | Current generated documents, styles and resources                       |
 | `/static/**`                                                                   | Exact indexed authored asset closure                                    |
 | `/mokly-viewer/index.json`, `/mokly-viewer/entries/**`                         | Exact indexed catalogue index and current family files                  |
-| `/mokly-viewer/elements/**`                                                    | Exact indexed element maps                                              |
 | `/mokly-viewer/deployment.json`                                                | Exact indexed deployment file                                           |
 | `/mokly-viewer/client/frame-probe.js`                                          | The cloud's [frame probe](#frame-probe) when indexed                    |
 | `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | Exact indexed shell bundle, styles and fonts                            |
@@ -161,9 +162,8 @@ detail's `before` path, which names the previous path. Removed pages and documen
 fetch `previews/<path>/index.json` there, with `schemaVersion: 3`, `baseRef`,
 `baseCommit` and `path`, then their historical
 `snapshots/before/mokly-generated/<path>/index[.dark].html` and referenced
-resources. The package reads `mokly-viewer/elements/<document key>.json`, the
-element map of a current screen or component view, when the
-[element map reads](../mokly-element-map.md#reads) say. The standalone shell reads
+resources. The package reads no element file, because each frame reports its
+[element layers](../mokly-frame-elements.md#element-layers). The standalone shell reads
 the index, the details and `mokly-viewer/deployment.json` from the same origin. These are
 exact indexed files from the catalogue origin. No live Serve endpoint becomes
 a publication resource.
@@ -203,7 +203,7 @@ fallback.
 
 Only the app's `POST /_access` sets the catalogue cookie. The app sends it on index
 and detail reads. The browser sends it on current frames. The app's host transport
-sends it on element map, comparison document, and previous version reads.
+sends it on comparison document and previous version reads.
 Comparison web fonts load without it and return 401 on private catalogues.
 The standalone shell sends same-origin cookies and needs the cookie in its browser
 store. The app offers no new-tab link. Files stay private under the
