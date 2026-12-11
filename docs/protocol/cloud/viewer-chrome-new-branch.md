@@ -24,13 +24,14 @@ beside the branch selector and the New branch dialog that it opens.
 - The + and its waiting form show only where the
   [configuration answer](./rest-api-surface.md#configuration-answer) says
   `agentLogins: true` and `branchSandboxes: true`. The app reads that answer
-  once per page load, beside the session read. While the answer is pending,
-  the + waits by the [Wait](./folio-chrome.md#compositions) rule, also in the
-  route's wait, for a reader who can still turn out to start a branch. Where
-  the answer runs agents, the + waits by the same rule while a read that
-  decides it runs: the session read, the project read or the workspace read.
-  A deployment whose answer is off, or whose read of the answer failed, shows
-  no + and no placeholder.
+  as [Viewer address state](./viewer-address-state.md#entry-and-resolution)
+  says. While the answer is pending, the + waits by the
+  [Wait](./folio-chrome.md#compositions) rule, also in the route's wait, for
+  a reader who can still turn out to start a branch. Where the answer runs
+  agents, the + waits by the same rule while a read that decides it runs:
+  the session read, the project read or the workspace read. A deployment
+  whose answer is off, or whose read of the answer failed, shows no + and no
+  placeholder.
 - Decision: a + beside the branch selector, rather than an Agent control in
   the bar, because each agent branch starts from a branch. The Agent tab
   holds the sessions of the shown branch.
@@ -40,12 +41,16 @@ beside the branch selector and the New branch dialog that it opens.
   [Branch names](./agent-sessions-names-and-tabs.md#branch-names) says.
 - While the dialog reads the proposed name and the start branches, the
   branch control draws its placeholder form and the name a bar. The field and
-  the foot stay ready. Create stays disabled until the name's read ends and
-  the start branch is known. A failed read of the name shows "new branch" alone.
+  the foot stay ready. A failed read of the name shows "new branch" alone.
 - The dialog's field takes the first message. It says "Message Claude", as
   the composer of the Agent tab does. The dialog's foot holds the attach
   clip, named "Attach files", the model menu and the filled **Create**, which
   sends the message.
+- Create is disabled while the name's read runs and while no start branch is
+  known. It is also disabled while the field is blank, that is, empty or only
+  white space, as the [route's rule](./agent-sessions-routes.md) says.
+  Create's Try again follows the same rule, because it sends the field's
+  message.
 - While the start runs, Create says "Creating…" with the busy spinner, by the
   [Write in progress](./folio-chrome.md#compositions) rule. A screen reader
   hears "Creating the branch". The field keeps the message, disabled.

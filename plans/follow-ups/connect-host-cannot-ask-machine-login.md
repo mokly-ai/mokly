@@ -51,6 +51,7 @@
   - `plans/follow-ups/native-binary-notices-hand-kept.md`: a weak link. A new pin of agent-runner can make its notices file stale, and no check fails.
   - `plans/follow-ups/connect-codex-agent.md`: a weak link. `connect` offers only `claude` today, by `docs/protocol/mokly-connect-agents.md:56-60`. So a `codex` offer in `hello`, and its machine login under option A, waits for that item.
   - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: a shared pin move. Its option G needs an agent-runner commit and a new pin at `Cargo.toml:37-45`, so one pin move can carry both changes.
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a shared pin move. Option A here needs an agent-runner commit and a new pin, and option C there moves the seven agent-runner pins of `Cargo.toml`, every agent-runner link of the docs and the agent-runner section of the four native notices in one command.
 - **Recommendation:** A. The `hello` already tells the host the login kinds of each program, so the host keeps the order of decision 15 D with no member action and no failed start.
 - **Action:** ask the user, because each option adds behaviour at a boundary that no requirement covers: a login kind of the public runner protocol for A, an error and a retry rule of that protocol for B, and a control of the app for C.
 

@@ -31,7 +31,7 @@
 - **Related:**
   - `plans/follow-ups/desktop-release-skips-the-production-api-check.md`: the same class for a desktop app that runs ahead of a lagging production API, which E here does not cover. F here covers both.
   - `plans/follow-ups/app-render-error-blanks-the-tab.md`: the same crash. That item limits the harm when a reader throws, and E here stops the throw.
-  - `plans/follow-ups/rollback-api-cannot-read-metered-lines.md`: the same rollout window in the other direction, where the previous API meets data that this release writes.
+  - `plans/follow-ups/provider-writes-outrun-the-rollback-reader.md`: the same rollout window in the other direction, where the previous API meets provider data that a new release writes. Option D here, a field that stays optional for its first release, is the order of its option B for API replies. Neither item waits for the other.
   - `plans/follow-ups/billing-shows-limit-reached-too-early.md`: its option B adds a fact to the same `agentPool` reply, which E here makes optional for its first release. A shared wider fix.
   - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: its options A and B add a field to `AgentPool`, which meets the same rule.
   - `plans/follow-ups/diff-read-of-an-older-holder-gives-internal-error.md`: a weak link, the same rollout window between two revisions.

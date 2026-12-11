@@ -48,11 +48,15 @@ and is returned only by Checkout.
 When an owner deletes a workspace with a live subscription, Mokly stops new
 overage. While the overage price and meter are verified, it gives each due
 report one attempt. Stripe cancels the subscription immediately and creates a
-final invoice without proration. The invoice bills the period's overage that
-Stripe holds. Mokly absorbs the reports still unsent. The remaining days carry
-no refund. Refusing the deletion until a Portal cancellation ends was
-rejected, because the Portal cancels at period end and would hold the owner
-for up to a billing period.
+final invoice with no credit for the remaining days. The invoice includes the
+seat changes of the period that no earlier invoice billed, and the period's
+overage that Stripe holds. Mokly absorbs the reports still unsent. The
+remaining days carry no refund. Decision: the final invoice collects the
+pending seat changes, rather than a deletion of them before the cancel, so
+that one rule bills all that Stripe holds for the period, with no new Stripe
+right. Refusing the deletion until a Portal cancellation ends was rejected,
+because the Portal cancels at period end and would hold the owner for up to a
+billing period.
 
 A subscription that Stripe already canceled counts as done. A failed provider
 call or an overage attempt still in progress returns `unavailable`. The

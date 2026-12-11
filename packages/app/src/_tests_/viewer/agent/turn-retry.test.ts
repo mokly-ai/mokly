@@ -21,9 +21,10 @@ import {
  * Try again under a failed turn of the reader's own session, in a DOM, with
  * the tab's own state and its one write: it sends each message that started
  * the turn again, oldest first, and a refused retry stands at the composer,
- * whose Try again goes on with it. Expo Router resolves to the press
- * doubles, and `@mokly/ui`, which exports only its ES modules, to them; the
- * API answers through a held middleware.
+ * whose Try again goes on with it also with a blank field. With no kept
+ * message to send again, a blank field disables Send. Expo Router resolves to
+ * the press doubles, and `@mokly/ui`, which exports only its ES modules, to
+ * them; the API answers through a held middleware.
  */
 const pressDoubles = new URL("../../press-doubles.ts", import.meta.url).href;
 registerHooks({
@@ -117,6 +118,25 @@ test("Try again sends each message that started the turn, oldest first, one afte
       send: "Send",
     },
   );
+});
+
+test("Send is disabled while the field is blank, empty or only white space, and no kept message can be sent again", async (t) => {
+  heldApi(t);
+  await drawOwnSession();
+  const send = screen.getByTestId("agent-send");
+  /** Send's name, and whether it is disabled, for the field's text now. */
+  const state = () => ({
+    send: send.getAttribute("aria-label"),
+    disabled: send.getAttribute("aria-disabled") === "true",
+  });
+  const blank = { send: "Send", disabled: true };
+  assert.deepEqual(state(), blank, "empty");
+  write(" \n\t ");
+  assert.deepEqual(state(), blank, "only white space");
+  write("Change the hero button");
+  assert.deepEqual(state(), { send: "Send", disabled: false }, "words");
+  write("");
+  assert.deepEqual(state(), blank, "emptied");
 });
 
 test("a press of Try again while the composer's message is on its way sends nothing, so that message's refusal keeps the field's text for the composer's Try again", async (t) => {

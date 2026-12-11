@@ -11,6 +11,7 @@ use mkc_billing::overage_worker::{DatabaseOverageWorker, VerifiedOverageWorker};
 use mkc_billing::prices::{PriceVerifier, ProviderPriceVerifier};
 use mkc_billing::seats::worker::{DatabaseSeatReconciler, SeatReconciler};
 use mkc_billing::worker::worker::{BillingDeliveryWorker, DatabaseBillingDeliveryWorker};
+use mkc_config::billing::BillingSettings;
 use mkc_config::settings::Settings;
 use mkc_store_interface::store::Store;
 
@@ -60,6 +61,7 @@ impl BillingServices {
         );
         let initial_overage = check_overage(providers.price_provider.as_ref(), &prices);
         let verification = OverageVerification::new(initial_overage.clone());
+        let metered_overage = metered_writes(config, &verification);
         let overage_verifier = matches!(initial_overage, OverageVerificationOutcome::Unanswered)
             .then(|| {
                 Arc::new(DatabaseOverageVerifier::new(
@@ -80,7 +82,7 @@ impl BillingServices {
             entitlements.clone(),
             BillingServiceConfig {
                 app_origin: settings.app_origin.clone(),
-                overage: verification.clone(),
+                overage: metered_overage.clone(),
             },
         ));
         let delivery_worker = Arc::new(
@@ -110,7 +112,7 @@ impl BillingServices {
                     providers.provider.clone(),
                     price_ids,
                 )
-                .with_overage_verification(verification.clone()),
+                .with_overage_verification(metered_overage),
             ) as Arc<dyn SeatReconciler>
         });
         Ok(Self {
@@ -127,5 +129,21 @@ impl BillingServices {
             overage_verifier,
             seat_worker,
         })
+    }
+}
+
+/// The overage state of the two metered writes, Checkout's line and the seat
+/// worker's add: the shared verification while the release value
+/// `MKC_BILLING_OVERAGE_WRITES` is on, else a disabled state. The startup check,
+/// the entitlements, the delivery and report workers and the deletion keep the
+/// shared verification in both cases.
+fn metered_writes(
+    config: &BillingSettings,
+    verification: &OverageVerification,
+) -> OverageVerification {
+    if config.overage_writes {
+        verification.clone()
+    } else {
+        OverageVerification::disabled()
     }
 }

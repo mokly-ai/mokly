@@ -17,5 +17,7 @@
 - **Left out:** None.
 - **Wider fix:** See `write-failure-cause-next-to-control.md`.
 - **Previous examples:** Review finding 2307.
+- **Related:**
+  - `plans/follow-ups/app-tests-replace-the-request-hook.md`: a weak link, the same test file. Its option C moves `write-failure-places.test.ts` and `write-failure-places.ts` off the server render to a mounted setup, so the branch that lands second carries the next-sibling check of A here over. Neither item waits for the other.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A.

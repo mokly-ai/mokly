@@ -311,7 +311,8 @@
         "connectLinksPerProcess",
         "ingestWorkers",
         "uploadMemoryBytes",
-        "uploadBlobGzip"
+        "uploadBlobGzip",
+        "billingOverageWrites"
       ],
       "properties": {
         "connectPort": {
@@ -335,6 +336,9 @@
           "maximum": 9007199254740991
         },
         "uploadBlobGzip": {
+          "type": "boolean"
+        },
+        "billingOverageWrites": {
           "type": "boolean"
         }
       }

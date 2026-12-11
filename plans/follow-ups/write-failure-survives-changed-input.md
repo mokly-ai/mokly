@@ -28,6 +28,7 @@
   - The confirmation rows in `packages/app/src/_tests_/settings/undoable-choices.ts` assert the undo rule that this fix changes. The undo test at `writes.spec.ts:80-117` runs them through `writes` at `undoable-writes.ts:252`.
   - `plans/follow-ups/retry-removes-the-refusal.md` decides the other half of the same rule in `write.ts`: what a refused form shows while its retry runs. Neither item waits for the other.
   - Save limit's `useWrite` call in `packages/app/src/settings/panes/billing-limit.tsx` keeps the typed limit in its refused form. This fix changes that call too.
+  - `plans/follow-ups/mockups-cannot-draw-nothing-to-send.md`: the same `useWrite` call of Save limit, at `billing-limit.tsx:49-52`. Its option F drops `String(typed) !== saved` from `sendable`, so under today's rule an undone amount keeps its refusal, and B here, which keys the failure on the input of the attempt, removes that cost. Neither item waits for the other.
   - `plans/follow-ups/team-read-without-limit-shows-zero.md` changes the props of `OverageLimitForm` in the same `billing-limit.tsx` with its option A. Neither item waits for the other.
   - `plans/follow-ups/pressed-writes-bypass-use-write.md` changes the same `useWrite` calls with its option H. Do both in one branch, or rebase one on the other.
   - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: it corrects the stale pointers and facts of this item that the config path branch left. Read it before you work on this item.

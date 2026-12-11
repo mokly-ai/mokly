@@ -61,7 +61,13 @@ pub(super) fn seed_principal(
     ))
 }
 
-pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> Settings {
+/// Complete API settings whose metered overage writes follow `overage_writes`.
+pub(super) fn settings(
+    database_url: String,
+    bind: SocketAddr,
+    stripe: &str,
+    overage_writes: bool,
+) -> Settings {
     let secret_keys = read_secret_keys(&Unimock::new(
         EnvironmentMock::get
             .some_call(matching!("MKC_SECRET_KEYS"))
@@ -94,6 +100,7 @@ pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> 
             webhook_secret: WEBHOOK_SECRET.into(),
             api_origin: stripe.into(),
             finalization_grace_seconds: DEFAULT_FINALIZATION_GRACE_SECONDS,
+            overage_writes,
         }),
         secret_keys,
         mokly_claude_key: MoklyKey::Off,

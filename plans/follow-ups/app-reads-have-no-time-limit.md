@@ -36,5 +36,6 @@
   - `plans/follow-ups/notice-readers-lack-socket-down-reads.md`, weak link: its option B moves the build card's timer, whose slot A here changes, into the live client. One branch rebases on the other.
   - `plans/follow-ups/agent-tab-and-stage-read-the-branch-twice.md`, weak link: it changes the agent watch in `agent-watch.ts`, whose slot A here changes. One branch rebases on the other.
   - `plans/follow-ups/visibility-callbacks-drop-the-event-type.md`, weak link: it changes the schedule type `AgentWatchSchedule`, which the agent watch takes, and the schedule type of `build-poll.ts`, beside the two slots here. They do not conflict.
+  - `plans/follow-ups/configuration-retry-can-replace-agent-links.md`: the same class, a read with no time limit. Option B here gives every read of the typed client a time limit, which also bounds the configuration read, and D and E there bound each attempt of that read only. Neither item waits for the other.
 - **Recommendation:** A. It frees each slot with no change that a reader sees. B best protects the codebase, but its failure on screen needs the user.
 - **Action:** fix after merge, apply A, because a request that never answers is rare, and A reaches the build card beside the agents panel.

@@ -40,5 +40,6 @@
   - `plans/follow-ups/claude-web-tools-stay-on-in-turns.md`: option D here uses the disallowed-tools list of its option A.
   - `plans/follow-ups/receiver-stop-waits-for-a-slot-after-its-turn-ended.md`: the same pump and the same receiver. Option C here and option B there both change `runner-receiver` and move the pin, so one agent-runner change and one pin move can carry both.
   - `plans/follow-ups/diff-read-cancel-can-close-the-runner-channel.md`: the same code, `runner-receiver`, and the same pin move. A diff read that gives up during its frame write closes the runner channel; its option B changes the receiver's write ownership, which one agent-runner change and one pin move can carry with this item.
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a shared pin move. Options C and F here need an agent-runner change and a new pin, and option C there moves the seven agent-runner pins of `Cargo.toml`, every agent-runner link of the docs and the agent-runner section of the four native notices in one command.
 - **Recommendation:** G. It keeps today's direct send, which never waits, and its record needs no seal. D is a cheap addition when the web-tools item lands.
 - **Action:** fix after merge, apply G, because it is a Rare product bug, and a lost denial grants nothing.

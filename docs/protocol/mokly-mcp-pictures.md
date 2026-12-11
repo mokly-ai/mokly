@@ -88,9 +88,12 @@ without `live` compares its `revision` instead. The line names the revision
 of the read before the picture that the tool returns. When serve answers the
 load of the browser with a status other than 200, the picture does not count.
 If the index did not change, the tool gives the text of that status from
-[Picture Errors](#picture-errors). Decision: the server compares the render
-inputs, not the revision, because serve also raises the revision for a
-Changes state and for the usage of a first render, which keep each pixel.
+[Picture Errors](#picture-errors). A browser that gives no status, such as a
+Chromium before version 109, skips this check, so only the index read after
+the picture decides whether its picture counts. Decision: the server compares
+the render inputs, not the revision, because serve also raises the revision
+for a Changes state and for the usage of a first render, which keep each
+pixel.
 
 A picture shows the newest publication of serve. After an edit, serve
 publishes again only when its rebuild ends, so a picture right after an edit

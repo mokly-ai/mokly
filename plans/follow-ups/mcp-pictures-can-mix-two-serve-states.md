@@ -37,5 +37,6 @@
 - **Related:**
   - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): the same class for the comparison panes. Its option C, which the user chose on 2026-12-02, is the same kind of design as C here. Decide its form with this item in mind. Neither item waits for the other.
   - [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md): the same class for the Current stage frames, whose option C takes the change that the user chose for the panes. Neither item waits for the other.
+  - [picture-retries-can-outlast-their-deadline.md](./picture-retries-can-outlast-their-deadline.md): the same code, another problem: the retries of a picture can run past its deadline. Option C here keeps the fence for an earlier Serve, so the deadline rule of that item still applies after C. Neither item waits for the other.
 - **Recommendation:** C, in the same design as the option C that the user chose for the comparison panes, because it is the only option that loads one state, and the fence stays for an earlier Serve.
 - **Action:** decide after merge, because C changes Serve's delivery contract on `origin/main`, and its form waits for the same user answers as the two viewer items of its class.

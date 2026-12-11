@@ -15,6 +15,7 @@
   - **Overage fact:** the Overage row of the agent pool in Team Settings → Billing.
   - **Overage room:** what is left of a Team workspace's overage limit while Stripe can bill the overage (`docs/protocol/cloud/agent-usage.md:22-23`). The gateway admits a request while any room is left (`crates/mkc-billing/src/agent_usage/hold.rs:86-91`).
   - **Overage limit:** the whole-dollar monthly amount that a Team owner allows above the included pool.
+  - **Agent switches:** the chart values `agentLogins`, `moklyCredits` and `branchSandboxes`, off in the two stable environments, `main-preview` and production, at the first merge of the agents work into `main`. PR previews turn `agentLogins` on by design, in `infra/helm/mokly-cloud/environments/preview-pr.yaml`.
 - **Background:**
   - The API keeps the exact overage in fractions of a cent. The billing reply sends the spend rounded up to a whole cent.
   - The pane uses the words "{spent} of your {limit} limit" when the rounded spend reaches the limit, and "{spent} until {date}" otherwise. The agent's design call of 2026-12-08 gives the reason that turns on Mokly credits then wait. The words are the panel's overage line (`docs/protocol/cloud/agent-usage-notices.md:17`), which the panel shows while overage room is left. `docs/protocol/cloud/billing.md:117` names only the four facts, not the reached form.
@@ -42,5 +43,6 @@
   - [agent-pool-read-hides-unavailable-overage.md](./agent-pool-read-hides-unavailable-overage.md): the same pool read (`pool.rs`, `agent_pool.rs`, `billing-pool-facts.ts`, `billing-pool.tsx`). Both add to the pool reply; the change that lands second adapts.
   - [team-read-without-limit-shows-zero.md](./team-read-without-limit-shows-zero.md), a weak link: the same pane compares the saved and typed limit. Neither item waits for the other.
   - [mockups-cannot-draw-nothing-to-send.md](./mockups-cannot-draw-nothing-to-send.md): option D here changes the Overage text in the drawing that that item changes (`billing-pool.tsx`, `docs/mockups/src/fixtures/agent-usage.ts`). No option conflicts.
+  - [new-reply-fields-break-the-previous-app.md](./new-reply-fields-break-the-previous-app.md): a shared wider fix. The fact that option B here adds to the `agentPool` reply is a new field of an existing reply, which option D there makes optional for its first release and E there checks.
 - **Recommendation:** B. It is the only listed option that follows the `shared-types` rule, it keeps the displayed amount, and it leaves the charge rule and the copy as they are. The one-cent difference to the invoice stays, because the reply keeps its round-up; only A removes it.
 - **Action:** fix after merge, apply B, because no overage accrues while the agent switches are off and the added fact keeps the current fields.

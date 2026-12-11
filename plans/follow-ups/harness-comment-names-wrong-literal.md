@@ -24,7 +24,6 @@
 - **Wider fix:** C. It is a one-time detection step. No structural fix exists for an article that a mechanical rename leaves behind. The PR #77 review ran the search over the paths of its branch and found only this case.
 - **Previous examples:** None found. The PR #77 review found no comparable fix in the commit history of `origin/main`.
 - **Related:**
-  - `plans/follow-ups/comments-name-plan-milestones.md` rewords the same line, because a comment names no plan milestone. Its options conflict with option D here, which keeps "the Billing plan's Milestone 1 review", so one branch applies both.
-  - `plans/follow-ups/test-helper-comments-cite-plan-calls.md`: options that conflict, on the same comment. That item lists this comment among the test comments that cite a milestone, and its recommended C rewords each one as a current fact, because a code comment holds no milestone name. D here writes a plan name and a milestone into the comment. E here drops the clause and agrees with that item. The comment of that item waits for the answer here.
+  - `plans/follow-ups/test-helper-comments-cite-plan-calls.md`: options that conflict, on the same comment. That item lists this comment among the comments that cite a milestone, and its recommended C rewords each one as a current fact, because a code comment holds no milestone name. D here writes a plan name and a milestone into the comment. E here drops the clause and agrees with that item. The comment of that item waits for the answer here.
 - **Recommendation:** D. The sentence records a past event, so it keeps the past name and gains the plan name. The first pass recommended A.
 - **Action:** ask the user, because condition 6 holds: the review-fix rule leaves code-structure findings to the user.

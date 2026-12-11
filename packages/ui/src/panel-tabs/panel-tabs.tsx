@@ -41,9 +41,10 @@ export interface PanelTabItem<Id extends PanelStripTab = PanelTab> {
 }
 
 /**
- * The props of a strip whose tabs `Id` names. `selected` and `tabs` set
- * `Id`, and the callbacks take no part in that choice, so a host's setter of
- * its own tab state fits `onSelect` as it is.
+ * The props of a strip whose tabs `Id` names, in the shape of the released
+ * strip of Browse, Inspect and Changes. Each callback is a method, as in the
+ * released strip, so a released host's callback that takes only some of the
+ * tabs still fits, such as an `onSelect` for only Browse and Changes.
  */
 interface PanelTabsProps<Id extends PanelStripTab = PanelTab> {
   /**
@@ -55,28 +56,54 @@ interface PanelTabsProps<Id extends PanelStripTab = PanelTab> {
   /** The tab list's accessible name. */
   label?: string;
   /** Receives each tab that the reader chooses. */
-  onSelect(tab: NoInfer<Id>): void;
+  onSelect(tab: Id): void;
   /** The id of the panel that each tab controls. */
-  panelId(tab: NoInfer<Id>): string;
+  panelId(tab: Id): string;
   selected: Id;
   /** Receives the button of the selected tab. */
   selectedRef?: Ref<HTMLButtonElement> | undefined;
   /** The id of each tab, which names the panel through `aria-labelledby`. */
-  tabId(tab: NoInfer<Id>): string;
+  tabId(tab: Id): string;
   /** The tabs in the strip's order, such as Browse, Inspect, Changes and the host's. */
   tabs: readonly PanelTabItem<Id>[];
 }
+
+// Not the built-in `NoInfer`, which needs TypeScript 5.4: a compiler before
+// it cannot read a published declaration that names it.
+/** `T`, in a form from which TypeScript infers no type argument. */
+type Uninferred<T> = [T][T extends unknown ? 0 : never];
+
+/**
+ * The props of a strip whose tabs `Id` names: Browse, Inspect and Changes,
+ * or a host's union with its own tabs. `selected` and `tabs` set `Id`, and
+ * the callbacks take no part in that choice, so a host's setter of its own
+ * tab state fits `onSelect` as it is. Each callback is a function property,
+ * so it must take every tab that `Id` names, as the strip gives each one to
+ * it.
+ */
+type PanelStripProps<Id extends PanelStripTab> = Omit<
+  PanelTabsProps<Id>,
+  "onSelect" | "panelId" | "tabId"
+> & {
+  /** Receives each tab that the reader chooses. */
+  onSelect: (tab: Uninferred<Id>) => void;
+  /** The id of the panel that each tab controls. */
+  panelId: (tab: Uninferred<Id>) => string;
+  /** The id of each tab, which names the panel through `aria-labelledby`. */
+  tabId: (tab: Uninferred<Id>) => string;
+};
 
 /**
  * The strip of the tabs that `Id` names: Browse, Inspect and Changes, or a
  * host's union with its own tabs, which `selected` and `tabs` set.
  */
 export function PanelTabs<Id extends PanelStripTab = PanelTab>(
-  props: PanelTabsProps<Id>,
+  props: PanelStripProps<Id>,
 ): JSX.Element;
 /**
- * The strip of Browse, Inspect and Changes. As the last signature, it gives
- * the props that `ComponentProps<typeof PanelTabs>` reads.
+ * The strip of Browse, Inspect and Changes, with the callbacks of the
+ * released strip. As the last signature, it gives the props that
+ * `ComponentProps<typeof PanelTabs>` reads.
  */
 export function PanelTabs(props: PanelTabsProps): JSX.Element;
 export function PanelTabs({

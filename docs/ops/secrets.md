@@ -447,21 +447,37 @@ ran on `main-preview`. For the selected environment:
      gcloud secrets versions add "$secret" --project=mokly-508518 --data-file=-
    ```
 
-2. Update the legal pages before the key is mounted where GitHub sign-in
+2. Publish the legal pages before the key is mounted where GitHub sign-in
    runs. Both stable environments run GitHub sign-in. With the list, each
    GitHub sign-in and connection keeps the member's GitHub user token, sealed.
-   So the change of step 3 also changes the
-   [Privacy Policy](../../apps/site/src/content/legal/privacy.md) and the
-   [Security page](../../apps/site/src/content/legal/security.md): they say
-   that Mokly keeps an encrypted GitHub user token, and when Mokly deletes
-   it. Cal approves the text and its effective date. The site publishes only
-   from `main`, so the text also covers `main-preview`.
-   [Site legal documents](../protocol/cloud/site-legal.md#claim-boundary)
-   gives the rule.
+   Members can also save agent logins, and owners and admins the login of
+   their workspace, sealed with the same list: Claude subscription tokens,
+   Anthropic API keys, and own endpoints with their keys. Anthropic serves
+   each agent turn that runs on a Claude subscription, an Anthropic API key
+   or Mokly credits.
+   - Change the
+     [Privacy Policy](../../apps/site/src/content/legal/privacy.md) and the
+     [Security page](../../apps/site/src/content/legal/security.md) in a
+     legal pull request of their own: they say that Mokly keeps an encrypted
+     GitHub user token and the saved agent logins, when Mokly deletes each,
+     and that Anthropic serves the turns. Cal approves the text and its
+     effective date. The same pull request changes
+     [Site legal documents](../protocol/cloud/site-legal.md#claim-boundary),
+     which gives the rule.
+   - The site publishes only from `main`, so the text also covers
+     `main-preview`. Each sentence stays true while the switch of step 3 is
+     still off. This has a cost: between the two merges, the pages state
+     processing that the selected environment does not run yet.
+   - Merge the legal pull request before the change of step 3. Before step 3
+     merges, check that **Deploy Main Site** of the merge commit of the legal
+     pull request passed, and that the live `https://mokly.ai/privacy/` and
+     `https://mokly.ai/security/` pages show the new effective date.
+   - When Cal finds the change material under section 12 of the Privacy
+     Policy, send the notice before step 3 merges.
 3. Set `agentLogins.enabled` to `true` in the overlay of the selected
    environment only, under `infra/helm/mokly-cloud/environments/`. Add the
    version of step 1 first, because the API's secret mount fails while the
-   secret has no version.
+   secret has no version. Merge this change only after the checks of step 2.
 4. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership)
    to start the API pods with the mounted key. Check that
    `GET /v1/configuration` on the API origin of that environment returns
@@ -542,16 +558,20 @@ To turn titles on in one stable environment:
    ```
 
 2. Update the [Privacy Policy](../../apps/site/src/content/legal/privacy.md)
-   in the change of step 3, unless it already names title calls. It says that
-   Anthropic receives at most the first 4,000 characters of the first message
-   of a session, to name the session. Cal approves the text and its effective
-   date. The site publishes only from `main`, so the text also covers
-   `main-preview`. When the same change turns agent logins on, one legal
-   update carries this text and the text of
-   [Agent Login Encryption Keys](#agent-login-encryption-keys).
+   in a legal pull request of its own that merges before step 3, unless the
+   policy already names title calls. It says that Anthropic receives at most
+   the first 4,000 characters of the first message of a session, to name the
+   session. Cal approves the text and its effective date. The site publishes
+   only from `main`, so the text also covers `main-preview`. Before step 3
+   merges, make the checks of step 2 of
+   [Agent Login Encryption Keys](#agent-login-encryption-keys): the live
+   pages, and the notice when Cal finds the change material. When the same
+   switches change turns agent logins on, one legal pull request carries
+   this text and the text of that step.
 3. Set `sessionTitles.enabled` to `true` in that environment's overlay under
    `infra/helm/mokly-cloud/environments/`. Add the version first, because the
-   API's secret mount fails while the secret has no version.
+   API's secret mount fails while the secret has no version. Merge this change
+   only after the checks of step 2.
 4. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership).
    Check that the API's start logs no longer say that titles use the first
    line, and that a new session gets a short title.

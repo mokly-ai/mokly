@@ -51,8 +51,11 @@ request, [Agent usage](./agent-usage.md) the Mokly credits and their pools, and
   database.
 - Every turn runs in a Mokly sandbox, and every turn reaches its model
   through the model gateway, whichever login it uses.
-- No login reaches a Mokly sandbox. The gateway adds the login to each model
-  request, as [Model gateway](./model-gateway.md) says.
+- Mokly sends no login into a Mokly sandbox. The gateway adds the login to
+  each model request, as [Model gateway](./model-gateway.md) says.
+- An own endpoint that sends its key back in a successful answer can expose
+  that key to code in the branch sandbox. [Model gateway](./model-gateway.md)
+  records this accepted risk.
 - A read of a login returns its agent, its kind and its state, never its key,
   its token, its address or the host of its address. A pane shows only the
   kind and the state of each login.

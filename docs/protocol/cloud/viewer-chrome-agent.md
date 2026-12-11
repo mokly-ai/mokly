@@ -189,6 +189,11 @@ beside the branch selector and the New branch dialog.
 - The composer's field says "Message Claude", which names the field. While a
   turn runs, the field says "Steer Claude while it works", and **Stop** stands
   beside the send button. The send button is an up arrow named "Send".
+- Send is disabled while the field is blank, that is, empty or only white
+  space, as the [route's rule](./agent-sessions-routes.md) says. When Send
+  reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends kept
+  messages again, it stays enabled. Decision: a disabled Send, rather than a
+  press that reports the blank field, because such a press can only fail.
 - The composer stays ready while the sandbox starts, as
   [Messages](./agent-sessions-turns.md#messages) says.
 - The composer's foot holds the attach clip and the model menu. The clip's

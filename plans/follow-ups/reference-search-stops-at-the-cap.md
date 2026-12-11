@@ -29,7 +29,7 @@
 - **Related:** The list below gives the links.
   - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md` draws the capped notice. Draw it before B lands. Close it only after B lands and removes the capped state.
   - `plans/follow-ups/app-list-reads-drop-later-pages.md`, same class. It holds the other app list reads that stop at their first page.
-  - `plans/follow-ups/comments-name-plan-milestones.md`, same class: it rewords the other comments that name plan milestones, and leaves the Milestone 13J comment of `switcher.tsx:32` to this item.
+  - `plans/follow-ups/test-helper-comments-cite-plan-calls.md`, same class: it rewords the other comments that name plan milestones, and leaves the Milestone 13J comment of `switcher.tsx:32` to this item.
   - `plans/follow-ups/switcher-no-match-silent-to-screen-readers.md` announces the no-match message. The loading and empty states that B adds change when that message shows, so they change what that item announces, and when.
   - `plans/follow-ups/branchless-project-search-gives-false-hint.md` changes the same no-row branch, `switcher.tsx:220-241`. Its option A decides the no-branches state from the project, so B must keep a fact about the project, that it has no reference, which does not depend on the query.
   - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: the same two reads. A row that moves across the cursor repeats in the joined list, and its D keeps one row for each key in `followPages`. A search through the API still pages, so that rule still applies after B.

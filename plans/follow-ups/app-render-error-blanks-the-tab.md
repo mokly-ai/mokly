@@ -20,6 +20,7 @@
   - The mockup checks are `npm run mockups:check`, `npm run mockups:test` and `npm run mockups:typecheck`, after `npm run mockups:build` (`docs/mockups/README.md:110-117`).
   - `docs/protocol/cloud/product-copy.md:55-57` says that an error states what failed, then one useful recovery action when one is available.
 - **Problem:** No error boundary exists in the cloud app, so one render error in any pane, panel or screen replaces the whole tab with a blank page.
+- **Screenshot:** The browser tab after a settings pane throws while it renders, as the Billing pane did on a reply of the previous API before the fix of 2026-12-11, with the blank page marked where the screen and the open settings dialog were.
 - **Impact if no action:** The reader loses the screen, the settings dialog and its unsaved edits, and learns nothing about what failed. Only a reload helps, and the same data throws again until the cause goes away.
 - **Root question:** How does a render error in one part of the cloud app leave the rest of the tab usable and tell the reader what failed?
 - **Options:**

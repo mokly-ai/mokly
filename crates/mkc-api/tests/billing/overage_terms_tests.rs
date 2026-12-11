@@ -14,7 +14,7 @@ fn incompatible_overage_price_terms_stop_overage_at_startup() {
         PriceScenario::InvalidMeterWindow,
         PriceScenario::InvalidMeterPayload,
     ] {
-        let Some(app) = Harness::start_with_price_scenario(scenario) else {
+        let Some(app) = Harness::start_with_overage_writes(scenario, true) else {
             continue;
         };
         let workspace = live_workspace(&app, "Incompatible agent price", "evt_incompatibleprice");

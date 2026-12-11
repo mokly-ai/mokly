@@ -37,5 +37,6 @@
   - `plans/follow-ups/agent-turn-retry-on-the-server.md`, shared wider fix: its option B is C here, and its option C, which hides the log's Try again while a rest waits, needs B here.
   - `plans/follow-ups/agent-no-login-fact-in-project-read.md`, same code: it replaces the Settings close rule, under which A stops working and B still works.
   - `plans/follow-ups/phone-drafts-lost-in-settings.md`, same state: its option B moves the rest to a store outside the viewer screen.
+  - `plans/follow-ups/nothing-to-send-has-no-shared-rule.md`: the same Send at `packages/app/src/viewer/agent/composer.tsx:104-107`. Its option C states that a write control with nothing to send is disabled, except a Try again that sends kept messages again, and the fix here decides when the composer offers that Try again for the unsent rest. Neither item waits for the other.
 - **Recommendation:** B. It keeps the rest actionable after both notices, with no new rule.
 - **Action:** fix after merge, apply B, because a Medium product bug with the likelihood Rare can wait.

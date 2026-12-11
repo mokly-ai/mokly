@@ -76,6 +76,7 @@ api:
   ingestWorkers: 8
   uploadMemoryBytes: 536870912
   uploadBlobGzip: true
+  billingOverageWrites: false
   # The helper appends Cloudflare ranges and the stable ingress IPv4 /32.
   trustedProxyCidrs:
     - 130.211.0.0/22

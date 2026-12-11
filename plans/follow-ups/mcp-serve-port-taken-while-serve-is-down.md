@@ -41,5 +41,6 @@
   - `plans/follow-ups/mcp-pictures-copy-viewer-frame-rules.md`: options that interact. Its options D and E picture the viewer's own page from the serve origin with scripts on, so a process that answers on the serve origin could then run scripts in a renderer without the sandbox.
   - `plans/follow-ups/mcp-browser-stop-during-picture-text.md`: a weak link, the same error table. Its option B adds a row there, and the refusal of B here also needs one.
   - `plans/follow-ups/branch-template-check-skips-mokly-mcp.md`: a weak link. It names the same MCP entry of `connect` and changes nothing in it.
+  - `plans/follow-ups/picture-limit-text-names-the-browser.md`: a weak link, the same error table. Option B here adds a refusal row to the table whose limit text that item changes, so ask it with that item and `mcp-browser-stop-during-picture-text.md`, so that the table changes once.
 - **Recommendation:** D. With A done, only D closes the case on the hand-set path: each request of a browser without the sandbox then reaches only a serve that proved its identity.
 - **Action:** decide after merge, because B adds a refusal and C and D add a contract between serve and the server, and the orchestrator ruled on 2026-12-09 that the wider fix waits for the user after the merge.

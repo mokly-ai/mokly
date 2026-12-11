@@ -35,5 +35,6 @@
   - `plans/follow-ups/secret-key-loss-effects-not-in-runbook.md`: a shared fix for the doc side. Its option A gives each use of `MKC_SECRET_KEYS` in `docs/ops/secrets.md` its effect when no listed key opens its value, which covers option C here. B here changes the effect for grants, so the item that lands second updates the grant entry of that list.
   - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: a shared cause. A dropped key of the key list leaves grants that read as usable, so its leak rule for the key list names this effect.
   - `plans/follow-ups/turn-without-grant-keeps-saved-git-helpers.md`: the same read, `usable_github_token`, which decides whether a turn gets the Git credential route. A turn without a usable grant gets no route and keeps the Git helpers saved in the sandbox. Neither item waits for the other.
+  - `plans/follow-ups/refused-grant-git-requests-get-403.md`: the same usable rule. Its options B and E give turn issuance and the Git route one typed usable-grant read, and B here lets that read open the seal, which is the extra gain of B and E there.
 - **Recommendation:** B. It keeps `githubTokenUsable` true only for a grant that works. It does not mark a grant for an operator error that the operator can undo.
 - **Action:** fix after merge, apply B, because the likelihood is Rare and only an operator error meets the case.

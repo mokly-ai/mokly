@@ -17,8 +17,9 @@ added seat items use that kind's
 items can remain on a historical price as
 [Price Integrity](./billing-workers.md#price-integrity) defines. Checkout carries
 the Editor item at the live Editor count and the Collaborator item only when that
-count is positive. While the shared overage verification is verified, a new Checkout request
-also carries the metered item on that price, with no quantity, and
+count is positive. While the [metered writes](#configuration) are on and the
+shared overage verification is verified, a new Checkout request also carries
+the metered item on that price, with no quantity, and
 [Seat Reconciliation](./billing-workers.md#seat-reconciliation) adds the same
 item to a live subscription that lacks one. Under the pinned API version, the
 seat items hold the start and end of their shared billing period. The
@@ -108,8 +109,8 @@ failed seat price verification starts neither Checkout nor the seat worker.
 Failed overage verification stops neither of them.
 An unanswered overage read leaves overage unavailable while the background
 check retries. A field mismatch leaves it unavailable until restart. When the
-shared check passes, Checkout, the seat worker and report worker use its one
-verified price and meter.
+shared check passes, the report worker uses its one verified price and meter,
+and so do Checkout and the seat worker while the metered writes are on.
 Webhook recovery, Portal access and subscription cancellation remain available.
 
 ## Agent Overage Limit
@@ -135,6 +136,18 @@ and its [Agent Overage](./billing-catalogue.md#agent-overage) section.
 | `MKC_STRIPE_WEBHOOK_SECRET`             | Signing secret of the registered webhook endpoint                              |
 | `MKC_STRIPE_API_ORIGIN`                 | Defaults to `https://api.stripe.com`; loopback only under development          |
 | `MKC_STRIPE_FINALIZATION_GRACE_SECONDS` | Stripe subscription invoice finalization grace in seconds. Defaults to `3600`. |
+| `MKC_BILLING_OVERAGE_WRITES`            | `true` turns the metered writes on; absent or `false` keeps them off           |
+
+The metered writes are Checkout's metered item and the seat pass's add of
+that item. While they are off, no Checkout request sends or saves a metered
+item and the seat pass adds or moves none, but the startup overage check, the
+report worker, webhook reconciliation and workspace deletion use the shared
+verification as usual. Any other value of the setting fails startup. Decision:
+a values change turns the writes on only after a deploy of a release that
+reads metered items has passed in both stable environments, because Stripe
+keeps a metered item after a rollback and an older API cannot read one. A
+compatibility API that reads metered items before any release writes them was
+rejected, because it needs a separate release first.
 
 When `MKC_BILLING` is unset the five billing operations return
 `operation-unavailable`, the Billing pane says billing opens soon where it

@@ -28,5 +28,6 @@
 - **Previous examples:** The branch sandbox template rule of `values.schema.json`, which finding 2205 fixed on 2026-12-09 on the branch `calummoore/agents-panel-m9-session-sandbox-gjcn`.
 - **Related:**
   - `plans/follow-ups/build-template-config-accepts-bare-id.md`: its option B adds a pattern to `builds.template`, which keeps `"minLength": 1` at line 189, so that change must remove the keyword too.
+  - `plans/follow-ups/app-config-reference-is-hand-kept.md`: a weak link, the same chart schema. Option E there makes `infra/helm/mokly-cloud/values.schema.json` the one declaration of the app-config groups and moves `infra/helm/tests/check.py` onto it, so the change that lands second keeps the other's schedule rules.
 - **Recommendation:** B. It states each rule once and stops the next pair before it merges.
 - **Action:** decide after merge, because A changes the Helm error that `origin/main` ships and B adds a check to the gate, which only the user can approve.

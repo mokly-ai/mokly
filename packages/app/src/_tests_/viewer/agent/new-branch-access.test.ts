@@ -25,8 +25,14 @@ const session: Session = {
   workspaceIds: ["workspace"],
   csrfToken: "csrf",
 };
-const project: Project = { ...aProject, repositoryConnected: true };
+/** A private project of a Team workspace, which a member can start on. */
+const project: Project = {
+  ...aProject,
+  publishingAllowed: true,
+  repositoryConnected: true,
+};
 const ready = { status: "ready", value: configuration() } as const;
+const pending: Resource<Configuration> = { status: "loading" };
 const off = (over: Partial<Configuration>): Resource<Configuration> => ({
   status: "ready",
   value: configuration(over),
@@ -83,7 +89,7 @@ test("the + shows for a reader who can start a branch, also while Mokly cannot u
 
 test("the + waits while the workspace read, or the configuration read of a possible starter, decides", () => {
   assert.deepEqual(
-    { on: shows(ready), pending: shows({ status: "loading" }) },
+    { on: shows(ready), pending: shows(pending) },
     { on: "waiting", pending: "waiting" },
   );
 });
@@ -94,18 +100,35 @@ test("no + and no placeholder where the configuration answer is off or failed, o
     "agent logins off": [off({ agentLogins: false }), session, project],
     failed: [failed, session, project],
     "pending, no GitHub account": [
-      { status: "loading" },
+      pending,
       { ...session, user: { ...session.user, githubConnected: false } },
       project,
     ],
     "pending, no repository": [
-      { status: "loading" },
+      pending,
       session,
       { ...project, repositoryConnected: false },
     ],
   };
   for (const [name, [answer, reader, shown]] of Object.entries(cases))
     assert.equal(shows(answer, reader, shown), "hidden", name);
+});
+
+test("no + and no placeholder for a connected reader whom the project answer already refuses, while the configuration read or the workspace read runs", () => {
+  const reviewer: Project = { ...project, canStartAgents: false };
+  const privateFree: Project = { ...project, publishingAllowed: false };
+  // The workspace read runs while the configuration answer runs agents.
+  const cases: Record<string, [Resource<Configuration>, Project]> = {
+    "reviewer, configuration read": [pending, reviewer],
+    "reviewer, workspace read": [ready, reviewer],
+    "member of a private Free project, configuration read": [
+      pending,
+      privateFree,
+    ],
+    "member of a private Free project, workspace read": [ready, privateFree],
+  };
+  for (const [name, [answer, shown]] of Object.entries(cases))
+    assert.equal(shows(answer, session, shown), "hidden", name);
 });
 
 test("no + for a reviewer, on a private project of Free, or for a reader who cannot start", () => {
@@ -129,7 +152,6 @@ test("the route's wait joins the +'s placeholder while the answer is pending or 
     kind: "signed-in",
     user: { ...session.user, githubConnected: false },
   };
-  const pending: Resource<Configuration> = { status: "loading" };
   const cases: [string, Resource<Configuration>, WaitingIdentity, boolean][] = [
     ["on, session read runs", ready, { kind: "waiting" }, true],
     ["on, GitHub account", ready, reader, true],

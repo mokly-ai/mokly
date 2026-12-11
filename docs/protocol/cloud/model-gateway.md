@@ -17,13 +17,20 @@ rules.
 [Agent logins](./agent-logins.md) owns the logins, and
 [Agent usage](./agent-usage.md) what the gateway meters.
 
-No login enters a Mokly sandbox. The gateway adds the login to each model
-request, and the sandbox holds a turn token instead. The turn token works only
-under `/gateway`, on the gateway routes and on Mokly's own
+Mokly sends no login into a Mokly sandbox. The gateway adds the login to each
+model request, and the sandbox holds a turn token instead. The turn token works
+only under `/gateway`, on the gateway routes and on Mokly's own
 [Git credential route](#github-logins). It works only while its turn runs.
 Decision: a token for each turn, rather than a login in the sandbox for the
 whole session, or a token for each session, which would also work in later
 turns.
+
+Accepted risk: the gateway passes the body of each successful answer
+unchanged, so an own endpoint that sends its key back in an answer can expose
+that key to code in the branch sandbox, and to the session log when Claude
+repeats it. Decision: those bodies stay unchanged, rather than a mask of the
+key in each answer, because an endpoint that echoes its own key is not a
+practical risk.
 
 ## Where Logins Live
 

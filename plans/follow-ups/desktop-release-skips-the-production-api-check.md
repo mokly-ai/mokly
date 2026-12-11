@@ -35,5 +35,6 @@
   - `plans/follow-ups/desktop-release-before-layout-release.md`: it waits for "Promote desktop release", which A here can hold until production runs the release commit.
   - `plans/follow-ups/new-reply-fields-break-the-previous-app.md`: the same class. That item keeps an app of the previous release working on a newer reply, and A here keeps the desktop app from running ahead of production.
   - `plans/follow-ups/app-render-error-blanks-the-tab.md`: the same crash from another route. That item limits the harm of a render error, and A here keeps the desktop app from running ahead of production.
+  - `plans/follow-ups/site-and-deploy-runs-have-no-order.md`: the same class at another place. Its options G and H give the site the order that A here gives a desktop release: a public artifact of a push waits until production runs the release commit. Decide the two together, so that each public artifact of a push follows one rule.
 - **Recommendation:** A. It keeps a release in draft until production serves its commit, with one read of an endpoint that the smoke checks already use.
 - **Action:** decide after merge, because A adds a release failure, which only the user approves, and the risk needs both a desktop release and a lagging production promotion.

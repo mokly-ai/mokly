@@ -31,5 +31,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/core-huge-pages-cost-on-always-hosts.md`: the THP design and its cost on hosts in the mode `always`. Its answer can change which processes turn THP off, and so this choice.
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a shared pin move. Option C here needs a new agent-runner revision and a new pin, and option C there moves the seven agent-runner pins of `Cargo.toml`, every agent-runner link of the docs and the agent-runner section of the four native notices in one command.
 - **Recommendation:** B. It gives each agent the host setting, as the design gives the other third-party children, with a change in Mokly only, and serve keeps THP off.
 - **Action:** decide after merge, because B changes the rule on `origin/main` that the binary turns THP off for every command, and no measurement shows which option is best.

@@ -1,0 +1,41 @@
+# Title model keeps the reqwest default features
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, a new problem that the check of review finding 4155 of round 2 found inside the scope of the branch.
+- **Location:**
+  - `crates/mkc-title-model/Cargo.toml:12`: `reqwest = { version = "0.13.5", features = ["blocking"] }`.
+  - The crate's use of the client: the builder at `crates/mkc-title-model/src/anthropic.rs:58-62`, with a time limit and no redirects, and the read of each answer with `bytes()` at `:100`.
+  - The other cloud crates that keep the defaults, all on `origin/main`: `crates/mkc-github/Cargo.toml:13`, `crates/mkc-email-postmark/Cargo.toml:14`, `crates/mkc-billing-stripe/Cargo.toml:17` and `crates/mkc-file-store-gcs/Cargo.toml:14`, and the test declaration at `crates/mkc-api/Cargo.toml:101`.
+  - The workspace entries: `[workspace.dependencies]` at `Cargo.toml:12`.
+  - The live check of titles: step 4 of "Session Title Key" in `docs/ops/secrets.md`.
+- **Reason:** A change of the client's features needs a live title request to Anthropic to prove it, and both stable environments keep session titles off until the agents launch.
+
+- **Terms:**
+  - **`mkc-title-model`:** the cloud crate that names each agent session from its first message, with one call to Anthropic's Messages API over a blocking `reqwest` client.
+  - **Title key:** the Anthropic API key of Mokly's own that pays for each session title, which only a stable environment mounts.
+  - **Default features:** the features that a Rust crate turns on unless its user declares it with `default-features = false`.
+- **Background:**
+  - In `reqwest` 0.13.5, `default` turns on `default-tls`, `charset`, `http2` and `system-proxy`. `default-tls` is `rustls`, which turns on `rustls` with the `aws-lc-rs` provider. `charset` decodes text answers, `http2` offers HTTP/2, and `system-proxy` adds the proxy settings of Windows and macOS to the proxy variables of the environment, which `reqwest` reads in every case.
+  - `cargo tree --frozen -p mkc-title-model -e normal,build` gives 130 packages, among them `aws-lc-rs` 1.18.2, `aws-lc-sys` 0.46.0, `h2` 0.4.20, `encoding_rs` 0.8.41 and `mime` 0.3.17. `cargo tree --frozen -p mkc-title-model -e features -i reqwest` shows that the crate's `default` turns on `reqwest`'s `default`.
+  - The section "3. What it brings into the build" of the shared `dependencies` skill says: "Turn off the default features. Turn on only the features that the code uses." The skill came on 2026-12-08, after commit `04df38c81` of that day added the crate.
+  - The API build gets the same features anyway, through four crates of `origin/main` that keep the defaults. Cargo unifies features, so a change in `mkc-title-model` alone changes the crate's own build and tests, not the API image.
+  - Three Mokly crates turn the defaults off: `crates/mokly-cli/Cargo.toml:86` and `crates/mokly-publish/Cargo.toml:18` keep only `rustls`, and `crates/mokly-mcp/Cargo.toml:17` keeps none.
+  - After the last failed try, or with no title key, a session's title is the first line with text of its first message, as "Session Titles" in `docs/protocol/cloud/agent-sessions-names-and-tabs.md` says. So a broken client gives the fallback title, not an error.
+  - PR previews never mount the title key, and a stable environment mounts it only while `sessionTitles.enabled` is true. Decision 3400 A of 2026-12-11, by Cal: the first pull request of the agents panel merges as a dark release, and `sessionTitles` stays off in both stable environments.
+- **Problem:** `mkc-title-model` keeps the default features of `reqwest`, with `charset`, `http2` and `system-proxy` beside its TLS, although it reads each answer with `bytes()`. No record gives a reason to keep them.
+- **Impact if no action:** The crate's own build compiles HTTP/2 and charset code that it does not use, and the next cloud crate that copies its declaration keeps the defaults too.
+- **Root question:** Which features of `reqwest` does each cloud crate turn on, and how does a new crate start from only the features that its code uses?
+- **Options:**
+  - **A.** Declare `reqwest` in `mkc-title-model` with `default-features = false` and `features = ["blocking", "rustls"]`. This keeps the same TLS stack and drops `charset`, `http2` and `system-proxy`. Run the crate's tests, and record the change in the dependency record of the branch, as the `dependencies` skill asks. The check "a new session gets a short title" of step 4 of "Session Title Key" proves the client with a live title request at the first switch-on of titles, so the branch needs no Anthropic key of its own. Effort: Small.
+  - **B.** Keep the defaults, and write the reason in a comment beside the declaration at `Cargo.toml:12`: the API build gets the same features from four crates of `origin/main`. Cost: the crate's own build stays larger, against the rule of the `dependencies` skill. Effort: Small.
+  - **C.** Add one `reqwest` entry with `default-features = false` and `rustls` to `[workspace.dependencies]`. Move the five cloud crates and the test declaration of `mkc-api` onto it, each with the features that its code uses, such as `json` and `stream`. A new crate then starts from no defaults, and the API image drops the unused features. Cost: the HTTPS calls of GitHub, Postmark, Stripe, Google Cloud Storage and Anthropic each need a live proof in a deployed environment, which needs the operator. Effort: Medium.
+- **Left out:**
+  - A change of the TLS stack, such as `native-tls` or `ring`, to drop AWS-LC: the API image keeps AWS-LC through the other crates, and `ring` also compiles C, so it fails the goal of a smaller build.
+  - The same change in each crate's own manifest, with no workspace entry: C is better on every point, because a new crate that takes the workspace entry also starts from the right default.
+- **Wider fix:** None, because the `dependencies` skill, which came after this crate, already asks each new declaration to turn the default features off. C also cleans up four crates of `origin/main` that came before the skill, and a crate can still declare `reqwest` apart from the workspace entry.
+- **Previous examples:** The four cloud crates of `origin/main` that keep the defaults, named in **Location**.
+- **Related:**
+  - `plans/follow-ups/dependency-record-has-no-declaration-diff.md`: the same declaration. Its **Previous examples** name the `reqwest` declaration of this crate, and its option B prints each declaration and feature change of a branch, which would show the change of A. Neither item waits for the other.
+- **Recommendation:** A. It follows the rule of the `dependencies` skill for the crate that the branch added, with the same TLS stack, and the existing switch-on check proves it. C also trims the API image, but it needs four live proofs in a deployed environment for a small gain.
+- **Action:** fix after merge, apply A, because its live proof comes with the switch-on of session titles, which both stable environments keep off until the agents launch, and the change keeps the TLS stack.

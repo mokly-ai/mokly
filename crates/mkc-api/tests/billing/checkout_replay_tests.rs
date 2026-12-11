@@ -15,7 +15,7 @@ use super::stripe_scenarios::PriceScenario;
 
 #[test]
 fn pending_checkout_of_the_previous_release_replays_its_original_form() {
-    let Some(app) = Harness::start_with_price_scenario(PriceScenario::VerifiedOverage) else {
+    let Some(app) = Harness::start_with_overage_writes(PriceScenario::VerifiedOverage, true) else {
         return;
     };
     let workspace = create_workspace(&app, "Checkout before rollout");

@@ -41,7 +41,7 @@
     - `workspace-step-back-can-loop.md:6`: `product-accounts-and-roles.md:27-30` is now `:20-23`. `:14`: `:29-30` is now `:22-23`.
     - `preview-verifier-command-accepts-unmatchable-passwords.md:6` and `:21`: `field.tsx:143-167` is now the password branch of `Field`, at `:175-177` and `:203-210`.
     - `manage-members-shown-to-project-guests.md:16`: `product-accounts-and-roles.md:134` is now `:156-157`, "Project grants use admin, member, reviewer". This pointer was wrong before the branch too.
-    - `follow-up-line-references-drift.md:30`: its value "is now `:137`" for the pointer above is now `:156-157`.
+    - `follow-up-line-references-drift.md:84`: its value "is now `:137`" for the pointer above is now `:156-157`.
     - `cloud-comparison-check-after-deploy.md:86`: `product-accounts-and-roles.md:153-156` is now `:174`, "repository/config (read-only after creation)". `:88`: `platform-model.md:205-207` is now `:207-209`.
     - `suggestion-failure-moves-the-form.md:6`: the mockup range `choose-repository-screen.tsx:104-111` is now the page function at `:103-113`. The drawing of the failure is now in `docs/mockups/src/screens/product/account/choose-repository-form.tsx:154-161`.
     - `rest-api.md`: `connect-a-machine.md:6` and `connect-account-session-cap.md:11`, `:54-77` is now `:94-117`. `connect-account-session-cap.md:11` also cites `:93-157`, `:179-184` and `:186-190`, now `:133-197`, `:219-224` and `:226-230`. `connect-account-session-cap.md:40`, `:74-77` is now `:114-117`, and `:43`, `:186-190` is now `:226-230`. `link-admission-ignores-api-memory.md:31`, `:110` is now `:150`. `receiver-read-model-validation.md:6` and `:110`, `:138-139` is now `:178-179`.

@@ -668,8 +668,11 @@ defines the title rules.
 
 Optional billing verifies both seat prices once at startup. A failed seat
 price check makes Checkout unavailable, omits the unverified amount and
-prevents seat writes. A separate meter and overage price check enables overage,
-the metered line on subscriptions and the report worker. An unanswered overage
+prevents seat writes. A separate meter and overage price check enables overage
+and the report worker. The metered line on subscriptions, which Checkout
+carries and the seat worker adds, also needs `MKC_BILLING_OVERAGE_WRITES=true`;
+while it is off, both writers get a disabled overage state and every other
+reader keeps the result of the check. An unanswered overage
 read leaves overage unavailable while a background verifier retries with
 backoff. A field mismatch stays unavailable until restart. Billing reads are available to
 owners and admins, Checkout and the Customer Portal are owner-only, and the
@@ -780,7 +783,7 @@ defaults:
 - `MKC_CATALOGUE_ORIGIN`, `MKC_CATALOGUE_SIGNING_KEY`, `MKC_FILE_STORE=local` and `MKC_FILE_STORE_ROOT`; the two launch scripts share the key in `.context/catalogue-signing-key` and the blob root in `.context/blobs`. Reset that directory and the development database together, because durability markers in one refer to objects in the other.
 - `MKC_PREVIEW_SIGN_IN_EMAIL`, `MKC_PREVIEW_SIGN_IN_PLAN=team` and `MKC_PREVIEW_SIGN_IN_VERIFIER`, which the script derives from its local preview password in `.context/preview-password`.
 - `MKC_DESKTOP_CLIENT=true`, which admits the desktop shell's `mokly-app://desktop` origin.
-- Optional: the six `MKC_GITHUB_*` settings for the GitHub App, with `MKC_GITHUB_API_ORIGIN` and `MKC_GITHUB_WEB_ORIGIN` together pointing it at [`mkc-github-double`](../mkc-github-double/README.md) in development, `MKC_BILLING=stripe` with the Stripe secrets for billing, the cloud build group in [runner configuration](../../docs/protocol/cloud/cloud-build-runner.md#configuration), the branch sandbox group (`MKC_E2B_API_KEY`, `MKC_E2B_BRANCH_TEMPLATE`, `MKC_E2B_BRANCH_DEPLOYMENT_ID` and the optional `MKC_BRANCH_SANDBOXES_PER_PROCESS`, default 4), which needs the GitHub settings, and `MKC_CONNECT_INTERNAL_ADDRESS` (default `127.0.0.1:0`) and `MKC_CONNECT_LINKS_PER_PROCESS` (default 14) for the connect link.
+- Optional: the six `MKC_GITHUB_*` settings for the GitHub App, with `MKC_GITHUB_API_ORIGIN` and `MKC_GITHUB_WEB_ORIGIN` together pointing it at [`mkc-github-double`](../mkc-github-double/README.md) in development, `MKC_BILLING=stripe` with the Stripe secrets for billing and `MKC_BILLING_OVERAGE_WRITES=true` for its metered overage line, the cloud build group in [runner configuration](../../docs/protocol/cloud/cloud-build-runner.md#configuration), the branch sandbox group (`MKC_E2B_API_KEY`, `MKC_E2B_BRANCH_TEMPLATE`, `MKC_E2B_BRANCH_DEPLOYMENT_ID` and the optional `MKC_BRANCH_SANDBOXES_PER_PROCESS`, default 4), which needs the GitHub settings, and `MKC_CONNECT_INTERNAL_ADDRESS` (default `127.0.0.1:0`) and `MKC_CONNECT_LINKS_PER_PROCESS` (default 14) for the connect link.
 
 [Environments](../../docs/ops/environment.md) owns the complete inventory with
 each setting's deployment, default and limit. All HTTP requests use `/v1`;
@@ -829,6 +832,14 @@ check, because each has its own handler.
 The GitHub suite starts [`mkc-github-double`](../mkc-github-double/README.md)
 in-process and points the configured GitHub origins at it, so the production
 provider composition runs against recorded answers over real HTTP.
+
+The billing suite points the Stripe client at the loopback double of
+`tests/billing/stripe_double.rs`. Its harness starts with the metered overage
+writes off, as an unset `MKC_BILLING_OVERAGE_WRITES` does, so a test of the
+metered line states the value with `Harness::start_with_overage_writes`.
+`Harness::serve_one_seat_pass` starts a further API on the same database and
+double and stops it after its first seat pass, so a test can check the seat
+worker that the API composes.
 
 The API's workers run beside each GitHub test and write the same rows as the
 test's own transactions. A `Harness::queries` operation returns each store
@@ -1032,7 +1043,7 @@ setting or test detection that selects the fake runner. The
 - [check_runtime.rs](./src/check_runtime.rs) — check batches and their polling loop.
 - [billing/service.rs](./src/billing/service.rs) — `BillingService` and `DatabaseBillingService` handle billing reads, owner-only Checkout and Portal sessions, and webhook acceptance.
 - [billing/agent_pool.rs](./src/billing/agent_pool.rs) — the pool returned by the billing read and the owner-only overage-limit write.
-- [billing_services.rs](./src/billing_services.rs) — startup verification and composition of billing policy and workers.
+- [billing_services.rs](./src/billing_services.rs) — startup verification and composition of billing policy and workers; `metered_writes` gives Checkout and the seat worker the shared overage state only while `MKC_BILLING_OVERAGE_WRITES` is on.
 - [billing_providers.rs](./src/billing_providers.rs) — `BillingProviderFactory` and `SystemBillingProviderFactory`, the composition of the Stripe transport, the short-deadline verification transport and the signature verifier.
 - [github_providers.rs](./src/github_providers.rs) — `GitHubProviderFactory` and `SystemGitHubProviderFactory`, the composition of the `mkc-github` adapters against GitHub's official origins. `GitHubProviders.user_tokens` holds the App's scoped-token and revoke calls, which [github_composition.rs](./src/github_composition.rs) passes on as `GitHubServices.user_tokens`.
 - [github/policy.rs](./src/github/policy.rs) — flow-bound session rechecks for connected and installation flows; it compares the CSRF token in constant time with `subtle::ConstantTimeEq`.

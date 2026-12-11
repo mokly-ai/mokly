@@ -164,7 +164,7 @@ fn shared_overage_verification_bills_team_charges_past_the_pool() {
 
 #[test]
 fn team_starts_with_remaining_overage_room_after_its_minutes_are_spent() {
-    let Some(app) = Harness::start_with_price_scenario(PriceScenario::VerifiedOverage) else {
+    let Some(app) = Harness::start_with_overage_writes(PriceScenario::VerifiedOverage, true) else {
         return;
     };
     let workspace = live_workspace(&app, "Team minutes", "evt_teamminutes");

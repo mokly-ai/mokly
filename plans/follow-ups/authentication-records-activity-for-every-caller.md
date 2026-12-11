@@ -37,5 +37,6 @@
 - **Related:**
   - `plans/follow-ups/socket-rechecks-load-every-membership-row.md`: the same code. Both items change `DatabaseSocketAccess::check` in `crates/mkc-api/src/live/access.rs`, this item the session half and that item the role half. One branch can do both, or one rebases on the other.
   - `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`: a shared wider fix. D here gives the read-only authentication that option B there needs for the automatic reads of the app.
+  - `plans/follow-ups/store-autocommit-runs-callbacks-outside-a-transaction.md`: a weak link, the same session touch at `crates/mkc-auth/src/sessions.rs:86-94`. Option A there makes that touch a narrow store method, and option D here changes when it runs, so the change that lands second adapts.
 - **Recommendation:** D. It makes the safe case the default for every caller, and each request keeps its activity rule.
 - **Action:** fix after merge, apply D, because it changes the shared authentication interface and its request callers.

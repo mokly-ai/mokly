@@ -48,6 +48,14 @@ gives its rule. Stable releases with billing
 enabled mount the Stripe credentials and set `MKC_BILLING=stripe`; the API
 resolves both catalogue prices by lookup key. PR releases keep billing disabled.
 
+`api.billingOverageWrites`, a boolean with the default `false`, renders
+`MKC_BILLING_OVERAGE_WRITES` for the API of a billing-enabled release. Neither
+stable overlay sets it, so both stable environments start with Checkout's
+metered overage line and the seat worker's add off. A reviewed values change
+turns it on;
+[Deployment](../../../docs/ops/deploy.md#images-migration-and-rollout) says
+when. A value that is not a boolean fails schema validation.
+
 `sessionTitles` accepts `enabled`, a boolean. The default and every
 overlay set it to false. When it is true, a stable release mounts the
 `title-key` CSI entry into the API only, and the entrypoint exports it as
@@ -384,6 +392,7 @@ template change, review every generated diff, then rerun the checks.
 - `../tests/check.py` — the Helm lint, golden renders and rejected-input cases.
 - `../tests/api_secrets_contract.py` — the API-only CSI entries `secret-keys` and `anthropic-api-key`, which `agentLogins.enabled` and `moklyCredits.enabled` turn on in stable releases, and the two refused `moklyCredits.enabled` renders: in a PR release and without `agentLogins.enabled`.
 - `../tests/build_contract.py` — the build settings, the API-only `e2b-api-key` entry and the rejected build configurations.
+- `../tests/overage_writes_contract.py` — the release value `api.billingOverageWrites`: the default of each stable render in `DEFAULTS`, whose entry the values change of an environment edits, a render that follows a changed value, and the refusal of a value that is not a boolean.
 - `../tests/branch_sandbox_contract.py` — the branch sandbox settings beside builds and alone, the one API-only `e2b-api-key` entry and the rejected groups. It compares the render with both groups on to `golden/<environment>-branch-sandboxes.yaml`, which the settings parity reads. The other goldens keep branch sandboxes off.
 - `../tests/title_key_contract.py` — the check of the optional `title-key` mount: the stable API only, only with the flag, and never in a PR preview.
 - `../tests/connect_contract.py` — the API's `connect` port and settings, its NetworkPolicies, the stable connect route, and `check_connect_port_rejections`, the renders that refuse a connect port equal to `api.port` or to 9090 in Cloud SQL mode and accept 9090 in namespace mode.

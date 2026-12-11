@@ -42,5 +42,6 @@
   - `plans/follow-ups/app-writes-query-history-itself.md`, weak link: its option B moves the query-only writes, `settings` included, into the router. On a wide screen, the drafts stay only while the viewer stays mounted under that write. The branch that applies that option checks the kept drafts again.
   - `plans/follow-ups/agent-turn-retry-on-the-server.md`, weak link, same state: B here must also move the rest of a partial retry. That item's option B removes the partial retry.
   - `plans/follow-ups/retry-rest-hidden-after-a-notice.md`, same state: B here moves the rest of a retry, which that item keeps actionable after a notice.
+  - `plans/follow-ups/agent-notice-billing-exit-untested.md`: the same code. Its option C replaces the Billing exit of the New branch dialog at `packages/app/src/screens/viewer/new-branch-host.tsx:143-146`, which keeps the draft with `keep(draft)` before Settings opens, so the store of B here still gets that draft. Neither item waits for the other.
 - **Recommendation:** B. It reuses the start hand-off's method and gives phones the rule of the settings dialog.
 - **Action:** decide after merge, because B adds phone behaviour that no requirement covers, and A states a limit in a requirement.

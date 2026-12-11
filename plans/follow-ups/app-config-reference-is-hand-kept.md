@@ -30,5 +30,6 @@
   - `plans/follow-ups/e2b-groups-infer-presence-from-values.md`: a weak link, the same renderer groups.
   - `plans/follow-ups/build-template-config-accepts-bare-id.md`: the same checks. It changes the `builds` checks at `build_values.py:50-52` and `values.schema.json:189`, which E here moves into one declaration.
   - `plans/follow-ups/branch-template-pass-not-tied-to-deploy.md` and `plans/follow-ups/chart-schema-pairs-min-length-with-pattern.md`: weak links, the same template value and chart schema.
+  - `plans/follow-ups/helm-readme-names-two-catalogue-prices.md`: the same paragraph of the Helm README. That item corrects its sentence on the catalogue prices that the API resolves, and B and E here replace the hand-kept billing keys of the same paragraph with a link to one reference, so the branch that takes either item changes the same lines. Neither item waits for the other.
 - **Recommendation:** E. It is the only option that keeps every list true for each later key.
 - **Action:** decide after merge, because E adds a generator and a drift check to the gate, which only the user approves, and the direct fix made each copy true.

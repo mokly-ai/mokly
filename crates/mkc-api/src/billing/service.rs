@@ -57,7 +57,8 @@ pub(crate) struct DatabaseBillingService {
 pub(crate) struct BillingServiceConfig {
     /// Canonical application origin used for hosted-session returns.
     pub(crate) app_origin: String,
-    /// Shared overage verification state.
+    /// Overage state of Checkout's metered line: the shared verification, or a
+    /// disabled state while the metered writes are off.
     pub(crate) overage: OverageVerification,
 }
 

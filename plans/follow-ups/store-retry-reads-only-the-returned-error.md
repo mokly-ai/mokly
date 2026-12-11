@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from the branch `calummoore/agents-panel-m6-agent-logins-muqf`, the wider fix of review finding 406, split off from its direct fix.
-- **Location:** `crates/mkc-store-pg/src/retry.rs:27-43` (`Backoff::execute`) and `:45-58` (`retryable`), `crates/mkc-store-pg/src/transaction.rs:30-47` (`DatabaseAttempt::run`), `crates/mkc-store-pg/src/runner/mod.rs:71-98` (the second user of `Backoff`), and the default instrumentation that `crates/mkc-store-pg/tests/maintenance/blob_reservation_batch_tests.rs:40` and `crates/mkc-store-pg/tests/viewer/query_shape_tests.rs:40` install.
+- **Location:** `crates/mkc-store-pg/src/retry.rs:27-43` (`Backoff::execute`) and `:45-58` (`retryable`), `crates/mkc-store-pg/src/transaction.rs:30-47` (`DatabaseAttempt::run`), `crates/mkc-store-pg/src/runner/store.rs:64-111` (`mutate`, the second user of `Backoff`, at `:78`), and the default instrumentation that `crates/mkc-store-pg/tests/maintenance/blob_reservation_batch_tests.rs:40` and `crates/mkc-store-pg/tests/viewer/query_shape_tests.rs:40` install.
 - **Reason:** The fix changes the shared transaction seam of every store write, outside the files of the branch that found it.
 
 - **Terms:**
@@ -11,7 +11,7 @@
   - **Retryable failure:** a Postgres serialization failure or uniqueness violation, which a new attempt can pass.
   - **Policy rollback:** a transaction callback that returns a rejection, which `DatabaseAttempt::run` rolls back and reports as `Ok(())`.
 - **Background:**
-  - `docs/protocol/cloud/persistence-transactions.md:15-19` requires that a serialization or uniqueness conflict retries the whole transaction, at most eight times, and that a policy rollback does not retry.
+  - `docs/protocol/cloud/persistence-transactions.md:20-23` requires that a serialization or uniqueness conflict retries the whole transaction, at most eight times, and that a policy rollback does not retry.
   - `retryable` starts a new attempt only when the attempt returns `Error::Internal` and its source chain holds a Diesel `DatabaseError` of the kind `SerializationFailure` or `UniqueViolation`. `Backoff::execute` returns at once when an attempt returns `Ok`.
   - So every store method and every transaction callback must keep a Diesel error of the right kind in its source chain. A call site that replaces it with a new error type or a generic internal error turns a retryable failure into a final HTTP 500, and the types allow it.
   - The agent login save of 2026-12-04, in `crates/mkc-store-pg/src/agent_logins.rs`, first rebuilt the Diesel error with the same kind and a fixed message. That kept the retry, but its tests did not cover it. Its review moved the save to `.context(…)` and added a Postgres test that forces a serialization failure, so that one call site is now covered.

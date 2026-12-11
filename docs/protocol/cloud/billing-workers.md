@@ -101,12 +101,14 @@ licensed items from Stripe to fill the dates. The webhook and seat pass confirm
 the end of an existing Stripe pool when the period start matches. The pool
 keeps its reported cents when the end changes.
 
-While the shared overage verification is verified, the pass reads a live subscription from
-Stripe when its saved metered item is missing, unconfirmed, or on a different
-price or meter. If the item is absent, the pass adds the
+While the [metered writes](./billing-subscriptions.md#configuration) are on and
+the shared overage verification is verified, the pass reads a live
+subscription from Stripe when its saved metered item is missing, unconfirmed,
+or on a different price or meter. If the item is absent, the pass adds the
 [overage](./billing-catalogue.md#agent-overage) item with the verified price
 and no quantity. It uses the key `agent-overage-item:{subscription}:{price}`
-and reads the subscription again to confirm the item.
+and reads the subscription again to confirm the item. While the metered writes
+are off, the pass neither adds nor moves a metered item.
 
 An incompatible item moves to the verified price with
 `proration_behavior=create_prorations`. A flexible subscription moves on the
@@ -186,7 +188,8 @@ seat writes use. If either seat price is unavailable, neither writer runs;
 webhook reads, Portal sessions and cancellation still recover existing
 subscriptions. An unanswered overage read stops new overage room until a later
 read passes. A field mismatch keeps it stopped until restart. The shared
-verified result then enables Checkout, the seat pass and report delivery.
+verified result then enables report delivery and, while the metered writes are
+on, the metered item of Checkout and of the seat pass.
 Checkout availability and its refusal reasons are defined in
 [Checkout And Portal](./billing-subscriptions.md#checkout-and-portal), and
 Stripe identity is defined in the

@@ -16,7 +16,7 @@
     - `crates/mkc-api/src/agent_turns/projection/end.rs:49-55`: the server passes the runner's code and message unchanged.
     - `packages/app/src/viewer/agent/log.tsx:87-105`: the failed turn, with its Details at `:103`.
     - `packages/app/src/viewer/agent/turn-retry.ts:14-23`: `offersRetry`, which keeps Try again for every code except `login-required`, `permission-denied` and `plan-required`.
-  - The rules: `docs/protocol/cloud/agent-logins.md:160-171` (a Claude subscription at its usage limit), `agent-sessions-turns.md:175-181` ("Ends Of A Turn"), `model-gateway.md`, and the Claude Code pin check of `infra/README.md:96-99`.
+  - The rules: `docs/protocol/cloud/agent-logins.md:163-174` (a Claude subscription at its usage limit), `agent-sessions-turns.md:175-181` ("Ends Of A Turn"), `model-gateway.md`, and the Claude Code pin check of `infra/README.md:96-99`.
 - **Reason:** The fix changes agent-runner, another repository, and then moves its pin in this repository.
 
 - **Terms:**
@@ -26,7 +26,7 @@
   - **Details:** the closed disclosure under a failed turn in the Agent tab's log, which shows the error message of its `turn-end` event.
   - **Output filter:** the runner's mask, which replaces each copy of its own credentials and secrets with `[redacted]` before it saves or sends an event.
 - **Background:**
-  - `agent-logins.md:160-165` says that a Claude subscription at its usage limit is not a refused login. The turn then ends as Claude Code ends it, and the log shows Claude's reply, or the failed turn with the runner's error.
+  - `agent-logins.md:163-168` says that a Claude subscription at its usage limit is not a refused login. The turn then ends as Claude Code ends it, and the log shows Claude's reply, or the failed turn with the runner's error.
   - Since commit `5bd8b4e55` of 2026-12-10, the Agent tab's failed turn shows the error message of its `turn-end` event in Details. The server passes the runner's code and message unchanged.
   - At the pin, the runner ends a failed Claude Code run as `agent_failed` with "The agent process failed.". Only an answer that dropped again after a continue gets `answer_dropped`, and a resume that did not start gets `resume_failed`.
   - The runner keeps the error kind of an assistant frame and draws no reply for it. It reads the kind only to tell a login failure from a dropped answer.
@@ -45,13 +45,12 @@
     - No rule of agent-runner or of Mokly changes.
     - Details then shows the limit's text, and Try again stays, with no app change.
     - Mokly cannot act on the cause, because every failure keeps one code.
-- **Left out:** A line over the composer at the limit. It breaks the decision of `agent-logins.md:166-171`. That decision chose no skip of a subscription at its usage limit, rather than a skip until its reset or a line over the composer. It says that a line needs a usage limit that the pinned gateway does not report. The gateway forwards a rate-limited answer, and its end call gets the HTTP status but no error kind. So a report of the limit is an agent-runner change too.
+- **Left out:** A line over the composer at the limit. It breaks the decision of `agent-logins.md:169-174`. That decision chose no skip of a subscription at its usage limit, rather than a skip until its reset or a line over the composer. It says that a line needs a usage limit that the pinned gateway does not report. The gateway forwards a rate-limited answer, and its end call gets the HTTP status but no error kind. So a report of the limit is an agent-runner change too.
 - **Wider fix:** C. Claude Code's own text of every failure, a new kind included, then reaches Details with no change in Mokly.
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/agent-turn-retry-on-the-server.md`, same flow: a useful cause tells the reader whether its retry can help. They do not conflict.
   - `plans/follow-ups/branch-template-claude-pin-unchecked-against-release.md`, same fix step: B and C move the agent-runner pin with its Claude Code pin check. That item says that a pin move can leave the two Claude pins different.
   - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`, weak link, shared fix: its root question covers the agent-runner links after the next pin move, which B and C make. Its option C moves the pins and the links in one step.
-  - `plans/follow-ups/own-endpoint-answers-can-return-the-key.md`: the same pin. Options B and C here change agent-runner and move the pin, so one pin move can carry both.
 - **Recommendation:** C. It shows Claude Code's own cause in Details and changes no rule. B also gives each cause a code, but its new code changes a rule of agent-runner, which needs the user.
 - **Action:** fix after merge, apply C, because it changes agent-runner, another repository, and then moves its pin in this repository.

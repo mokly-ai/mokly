@@ -16,10 +16,22 @@ pub struct BillingSettings {
     pub api_origin: String,
     /// Stripe's subscription invoice finalization grace in seconds.
     pub finalization_grace_seconds: u32,
+    /// Write the metered overage line: Checkout's line and the seat worker's add.
+    pub overage_writes: bool,
 }
 
 /// Default Stripe invoice finalization grace when the environment omits it.
 pub const DEFAULT_FINALIZATION_GRACE_SECONDS: u32 = 3_600;
+
+/// Read the strict switch of the metered overage writes, which is off when absent.
+fn overage_writes(environment: &dyn Environment) -> Result<bool> {
+    const SETTING: &str = "MKC_BILLING_OVERAGE_WRITES";
+    match environment.get(SETTING).as_deref() {
+        None | Some("false") => Ok(false),
+        Some("true") => Ok(true),
+        Some(_) => Err(Error::Invalid(SETTING)),
+    }
+}
 
 /// Load the invoice grace without requiring a Stripe credential.
 pub fn finalization_grace_seconds(environment: &dyn Environment) -> Result<u32> {
@@ -76,6 +88,7 @@ impl BillingConfigProvider for BillingEnvironmentConfig {
             webhook_secret,
             api_origin,
             finalization_grace_seconds: finalization_grace_seconds(self.environment.as_ref())?,
+            overage_writes: overage_writes(self.environment.as_ref())?,
         }))
     }
 }

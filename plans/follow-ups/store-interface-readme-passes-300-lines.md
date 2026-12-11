@@ -36,7 +36,7 @@
   - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: the same class for `crates/mkc-store-pg`, which implements these contracts. Its option C splits that README by the same store areas.
   - `plans/follow-ups/mkc-api-readme-passes-300-lines.md`: the same class for the API crate README.
   - `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md`: the same file. It names the paragraph of `ScopedTokens`, which option C moves.
-  - `plans/follow-ups/store-autocommit-runs-callbacks-outside-a-transaction.md`: the same file. Its option A changes the text of `Store::autocommit`, at lines 20, 119, 385 and 389 of this README. Option C moves line 119.
+  - `plans/follow-ups/store-autocommit-runs-callbacks-outside-a-transaction.md`: the same file. Its option A changes the text of `Store::autocommit`, at lines 20, 120-121, 387 and 391 of this README. Option C moves lines 120-121.
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md`: a shared fix. A split accounts for each rule that it moves, which is the goal "with every fact kept".
   - `plans/follow-ups/changed-files-have-no-length-check.md`: its check would report a README that grows past the rule, in the change that grows it.
   - The same class for other docs: `plans/follow-ups/mockups-readme-passes-300-lines.md`, `shell-readme-length.md`, `sidecar-readme-split.md`, `operator-docs-pass-300-lines.md`, `site-readme-passes-300-lines.md`, `cloud-development-guide-passes-300-lines.md`, `example-readme-passes-300-lines.md` and `cli-and-model-readmes-pass-300-lines.md`, in the same folder. The last one splits its READMEs into topic pages, as option C does.

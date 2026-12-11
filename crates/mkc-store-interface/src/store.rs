@@ -218,6 +218,11 @@ impl<T, E: TransactionError> Transaction for PolicyCallback<'_, T, E> {
 struct MissingOutcome;
 
 /// A transactional store. Callbacks must perform database work only.
+///
+/// A callback may run more than once. A value that it makes, such as an ID, a
+/// time or a nonce, must not leave the database before the write commits: no
+/// provider call, response or log may name it until then. So a retry may make
+/// a new value.
 #[unimock::unimock(api = StoreMock)]
 pub trait Store: Send + Sync {
     /// Run atomically, retrying serialization conflicts up to eight attempts.

@@ -1,0 +1,41 @@
+# Preview secret sync hides its key work
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 2, finding 4161 and its check: the rename of option D. The same branch applied the README part of D before the merge.
+- **Location:**
+  - The function `preview_sync_verifier` at `infra/scripts/preview-common.sh:116-158`, and its only caller at `infra/scripts/preview-deploy.sh:58`.
+  - The command that it wraps: `prepare_preview_secret` at `infra/scripts/preview-lifecycle.py:123-156`, which calls `ensure_preview_secret_keys` at `:108-120`.
+  - The tests of the step: `infra/tests/test_preview_secret_keys.py` and the one-write assertions of `infra/tests/test_preview_lifecycle_shell.py:86-87`.
+- **Reason:** The rename changes two shell scripts that the branch does not change, and the deploy works as it should.
+
+- **Terms:**
+  - **Secret `preview-sign-in`:** the Kubernetes Secret of one PR preview, which holds the preview password's verifier copy and the key that seals agent logins.
+  - **Rollout marker:** a random value on Secret `preview-sign-in` that the chart puts in the API pod, so a change of the data replaces the pod.
+- **Background:**
+  - Secret `preview-sign-in` holds the verifier copy under the key `preview-sign-in` and the login key under `secret-keys`.
+  - Before Helm, `preview-deploy.sh` calls `preview_sync_verifier`. The function reads the verifier from the Secret Manager secret `mkc-preview-sign-in-password`, reads Secret `preview-sign-in`, runs `preview-lifecycle.py prepare-preview-secret` (`preview-common.sh:142-145`), and makes one `create` or `replace` of the Secret (`:146-156`).
+  - `prepare_preview_secret` first calls `ensure_preview_secret_keys`, which generates `secret-keys` when it is absent and refuses a malformed value. Then it copies the verifier or deletes the copy. Any change of the data saves a new rollout marker (`preview-lifecycle.py:151-153`), so a change of the key alone also replaces the API pod (`test_preview_secret_keys.py:18-40`).
+  - On `origin/main`, `prepare_preview_secret` handled only the verifier, so the name was true. Branch commits `7a17277e3` (the key step) and `c27d4c63d` (a new marker for any change of the data) widened the command.
+  - The API mounts the key from Secret `preview-sign-in` as `secret-keys` (`infra/helm/mokly-cloud/templates/_runtime.tpl:107-114`). That volume source is `optional: true`, and the entrypoint exports the key only when the file exists (`infra/docker/entrypoint.sh:8-11`). So a deploy that skips the step starts the API without the key and reports no error. `test_preview_secret_keys.py` fails on such a change.
+  - The fix of 2026-12-11 changed the script list of `infra/README.md`: the shell helpers handle Secret `preview-sign-in` with its verifier copy and its login key, and `prepare-preview-secret` creates or checks the key.
+- **Problem:** The shell call is named `preview_sync_verifier`, but it also makes or checks the login key and changes the rollout marker when either entry changes. A reader of `preview-deploy.sh:58` sees a verifier step only.
+- **Impact if no action:** A change to the preview password's deploy can miss that this call also provisions the key that agent logins need.
+- **Root question:** How does a maintainer who changes the preview password's deploy see that the same step creates and keeps the agent login key?
+- **Options:**
+  - **A.** Rename the function and its caller to `preview_sync_sign_in_secret`. Keep the one Secret update and the same marker output. Effort: Small.
+  - **B.** Keep one outer function for the Secret, with a helper that fetches the verifier and a helper that applies the manifest. Cost: it splits the current function, and neither helper is the key step. Effort: Small.
+  - **C.** Add a comment at the deploy call that names the two entries and the rollout marker. Cost: the name still names only the verifier, and the comment needs upkeep. Effort: Small.
+  - **D.** A, and the script list of `infra/README.md`, so that both places where a maintainer learns what the helper does name the key step. The README part is done since 2026-12-11, so the rename remains. Effort: Small.
+  - **E.** Move the login key into its own namespace Secret, such as `secret-keys`, so that `preview_sync_verifier` handles only the verifier and keeps its name. Cost: changes to `preview-lifecycle.py`, `preview-common.sh`, the projected volume of the chart, a rollout trigger for a new key, the infra and chart tests, and the four docs that give the place of the key: `docs/protocol/cloud/pr-preview-environments.md:31-32`, `docs/protocol/cloud/preview-scripts.md:95-100`, `docs/ops/preview.md:169-170` and the section "Preview Secrets" of `docs/ops/secrets.md`. The deploy must create this Secret beside an existing database, which `preview-common.sh:98-101` refuses for the other generated Secrets. A preview that already holds a key in `preview-sign-in` loses its saved logins unless the deploy moves the key. Effort: Medium.
+  - **F.** Give the key a named step of its own in `preview-deploy.sh`, such as `preview_ensure_login_key` with its own Python command, before `preview_sync_verifier`, which then keeps its name and its scope. Cost: with its own write, a first deploy makes a create and then a replace, which loosens the one-write assertions of `test_preview_lifecycle_shell.py:86-87` on `origin/main`, so that form needs the user. A form with one write must pass a staged manifest, and the data from before both steps, from one command to the next. Effort: Medium.
+- **Left out:**
+  - A rename of Secret `preview-sign-in` to a name that covers both entries: E is better on every point. It also gives each Secret a true name, and it keeps the Secret name that `origin/main`, its protocol text and the existing previews use.
+  - A deploy log line that names the key step: it fails the goal, because the maintainer reads the code, not the log of an earlier run.
+  - A lint for helper names: it fails the goal, because a lint cannot judge whether a name covers what the function does.
+- **Wider fix:** None. The name of A and D names the whole Secret, so it stays true when the Secret gets another entry. E removes the shared cause for this one Secret only, so it is a direct fix.
+- **Previous examples:** None found. `preview_ensure_secret` at `preview-common.sh:86` shows the naming that A follows: a name for the whole Secret that the function handles.
+- **Related:**
+  - `plans/follow-ups/dns-token-write-location-is-untested.md`: a weak link, the same two scripts. Its fix changes the DNS token steps of `preview-common.sh` and `preview-deploy.sh`, and the rename here changes other lines. Neither item waits for the other.
+- **Recommendation:** D. Its README part is done, and its rename makes the call say what it prepares, for the same lifecycle. E and F are Medium for a Low naming problem.
+- **Action:** fix after merge, apply D, because its README part is done, and the rename that remains changes two shell scripts that the branch does not change.

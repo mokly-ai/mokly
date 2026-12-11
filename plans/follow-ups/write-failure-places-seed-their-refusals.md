@@ -21,7 +21,8 @@
 - **Left out:** Seeding a refusal for one write only, because it still sends no request and cannot show which operation made the refusal.
 - **Wider fix:** B. Starting from rest and refusing only the pressed operation removes seeded state as evidence for the action's wiring.
 - **Previous examples:** Review finding 6 of 2026-11-26 on the desktop connect screen, fixed in branch `calummoore/test-audit-app-and-cloud-rust-fl63`.
-- **Related:** `plans/follow-ups/billing-test-reads-built-by-hand.md`: the same file, `write-failure-places.ts`. That item moves its billing reads into a shared fixture module, which the shared DOM fixture of B here can import. Neither item waits for the other.
-- **Related:** `plans/follow-ups/app-tests-replace-the-request-hook.md`: the same files and the same kind of fix. Its option C moves `write-failure-places.ts` to one shared mounted setup, and option B here moves every write-failure place to one shared DOM fixture. One shared setup can serve both.
+- **Related:**
+  - `plans/follow-ups/billing-test-reads-built-by-hand.md`: the same file, `write-failure-places.ts`. That item moves its billing reads into a shared fixture module, which the shared DOM fixture of B here can import. Neither item waits for the other.
+  - `plans/follow-ups/app-tests-replace-the-request-hook.md`: the same files and the same kind of fix. Its option C moves `write-failure-places.ts` to one shared mounted setup, and option B here moves every write-failure place to one shared DOM fixture. One shared setup can serve both.
 - **Recommendation:** A. It closes the real gaps place by place, with the harness that already exists.
 - **Action:** fix after merge, apply A, because the direct fix covered the one path that no test caught, and the rest is wider test work.

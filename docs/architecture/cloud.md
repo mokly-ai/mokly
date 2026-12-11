@@ -171,10 +171,13 @@ mail, calls a provider, or orchestrates a workflow. Each table has one query
 owner and one behavior owner, listed in
 [Persistence boundaries](../protocol/cloud/persistence-boundaries.md). A write that
 must be atomic runs as one serializable transaction whose callback holds
-queries and policy only; hashing, clocks, identifier generation, and provider
-calls happen outside it. A side effect such as an email is recorded during
-the transaction and executed only after the commit, so a rolled-back write
-sends nothing.
+queries and policy only; provider calls happen outside it. A value that the
+callback makes, such as an identifier, a digest or a time, does not leave the
+database before the commit, so a retry may make a new one. The runner store
+writes at READ COMMITTED under a row lock, as
+[Atomic Work](../protocol/cloud/persistence-transactions.md#atomic-work) says.
+A side effect such as an email is recorded during the transaction and executed
+only after the commit, so a rolled-back write sends nothing.
 
 Blob storage is content addressed within a project: a file is one object per
 project and hash, reference counted from the publication files that use it,

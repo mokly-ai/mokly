@@ -284,9 +284,14 @@ whose features the product does not offer yet takes the typed field
 marked group out, and a marked drawing stays on the page. The rows of a
 marked group stay in the source and in its tests. The mockup's
 `parts/pricing-data.ts` marks the same group with the comment line above its
-entry and draws it. The Agents group keeps its mark until production turns
-agent sessions on. The change that turns them on removes the mark, in the
-mockups and on the site, and so publishes the group.
+entry and draws it. The Agents group keeps its mark until production runs
+agent sessions. The change that turns them on keeps the mark. A later change
+removes it, in the mockups and on the site, and so publishes the group, after
+the configuration answer of production says `agentLogins: true` and
+`branchSandboxes: true` and a branch run there, with a turn on Mokly credits,
+passes. Reason: the site publishes each push to `main` at once, but
+production runs that push later, and not at all when its promotion fails or
+is off.
 
 Before go-live, run the alignment pass of the ahead pages and the marks:
 

@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: outside the scope of the F18 review of 2026-10-20.
 - **Location:** `packages/viewer/src/shell/layout_breakpoint.ts:10-12`,
-  `packages/viewer/src/shell/README.md:476-480` (the paragraph on `layout_breakpoint.ts`), and
+  `packages/viewer/src/shell/README.md:492-499` (the paragraph on `layout_breakpoint.ts`, with the claim at lines 494-496), and
   `packages/ui/src/embedded-layout/embedded-layout.css:164`.
 - **Reason:** A viewer review found the false claim in files that its
   change did not touch, so a separate branch corrects it.
@@ -19,7 +19,9 @@
     right panel become sheets.
   - The comment of `NARROW_SHELL` in `layout_breakpoint.ts`, at lines 7-13,
     says that every shell and viewer rule and script reads this one query.
-    The shell README repeats the claim at lines 476-480, in the paragraph on `layout_breakpoint.ts`.
+    The shell README repeats the claim at lines 494-496, in the paragraph on
+    `layout_breakpoint.ts` at lines 492-499. Commit `8a1dc681f` of 2026-12-11
+    moved that paragraph down.
   - `layout_breakpoint.ts` also exports the 1180px panel step as
     `NARROW_PANELS`. The `@mokly/ui` stylesheets repeat both queries, and
     the viewer's styles test holds them to both. The 560px container query
@@ -47,7 +49,7 @@
     Small.
   - **B.** Apply A, and give each width a named constant in one breakpoint
     module that every rule reads. The `@mokly/ui` stylesheets cannot import
-    the TypeScript queries, as `packages/viewer/src/shell/README.md:481-483`
+    the TypeScript queries, as `packages/viewer/src/shell/README.md:497-499`
     says, so the CSS still repeats each width. The styles test at
     `packages/viewer/tests/styles.test.ts:188-210` reads only `@media`
     queries, so it must also learn to read the 560px `@container` query.
@@ -57,18 +59,23 @@
 - **Wider fix:** None. The `documentation` skill already requires docs that
   match the code.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/host-tab-width-can-hide-the-stage.md`: the
-  same code. Its options B and E rewrite the 73.75rem width rules of
-  `floating-panel.css` and `shell-layout.css`, which option B here gives
-  named constants.
 - **Related:**
+  - `plans/follow-ups/host-tab-width-can-hide-the-stage.md`: the
+    same code. Its options B and E rewrite the 73.75rem width rules of
+    `floating-panel.css` and `shell-layout.css`, which option B here gives
+    named constants.
   - [shell-readme-length.md](./shell-readme-length.md): the same file. Each
     of its options can move the breakpoint paragraph of
-    `packages/viewer/src/shell/README.md` at lines 476-483 that A here
+    `packages/viewer/src/shell/README.md` at lines 492-499 that A here
     rewords. The change that lands second moves or rewords that paragraph.
+  - `plans/follow-ups/starting-values-in-script-and-css.md`: a weak link, the
+    same 73.75rem panel step. The catalogue's starting widths follow that
+    step, which the script and the stylesheets declare apart, and option B
+    here gives the step a named constant. Neither item waits for the other.
 - **Recommendation:** A. It corrects the docs without a code
   change.
-- **Action:** fix after merge, apply A, because a comment and a
-  README that contradict the code are docs drift.
+- **Action:** fix after merge, apply A, because the claim is in files outside
+  the change of the review that found it, and A only rewords the text to match
+  the code.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L4839).

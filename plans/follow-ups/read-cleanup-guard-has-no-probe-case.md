@@ -31,5 +31,6 @@
 - **Related:**
   - `plans/follow-ups/use-resource-refresh-failure-drops-value.md`: a weak link, the same read effect of `useResource`. Option B there adds a background refresh whose failure keeps the value, and the probe here can drive that case too. Neither item waits for the other.
   - `plans/follow-ups/read-owners-hand-write-request-sequence.md`: the same helper. It moves `useFocusReads` and `followBuild` onto the request sequence. After both fixes, `useFocusReads` can also use the hook of C here. Neither item waits for the other.
+  - `plans/follow-ups/app-tests-replace-the-request-hook.md`: a weak link, the same stand-in. Its option C removes `resource-doubles.ts`, so the pane tests then run the real `useResource` and its cleanup. Neither item waits for the other.
 - **Recommendation:** C. It is the structural wider fix and no condition blocks it: it puts the cleanup of both effect owners in one hook with one test.
 - **Action:** fix after merge, apply C, because the guard and its missing case are older than the branch, and C reaches `use-slug-suggestion.ts`, which the branch does not change.

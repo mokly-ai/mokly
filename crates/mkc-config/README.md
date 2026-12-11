@@ -73,7 +73,12 @@ outside development fails startup naming the key.
 `stripe` requires the API key and the webhook secret, and an HTTP Stripe
 origin is accepted only in development. Set
 `MKC_STRIPE_FINALIZATION_GRACE_SECONDS` to Stripe's invoice finalization
-grace. It defaults to `3600`.
+grace. It defaults to `3600`. In `stripe` mode, `MKC_BILLING_OVERAGE_WRITES`
+is the strict switch of the metered overage writes, Checkout's overage line and
+the seat worker's add: an absent value or exact `false` gives
+`BillingSettings.overage_writes` false, exact `true` gives true, and every
+other value fails startup with `Error::Invalid("MKC_BILLING_OVERAGE_WRITES")`.
+The default is off, so a process that does not set it writes no metered line.
 
 `MKC_SECRET_KEYS` is an optional comma-separated list of `keyId:base64url`
 pairs with 32-byte keys. Each key ID occurs once. The first key seals new
@@ -194,7 +199,7 @@ check compares the documented and the rendered settings in both directions.
 - [preview.rs](./src/preview.rs) — `PreviewSignInSettings` loads the shared account's email, its optional `mkc-auth` verifier, and its initial workspace plan under the `preview_sign_in` capability.
 - [desktop.rs](./src/desktop.rs) — `DesktopConfig`, the strict `MKC_DESKTOP_CLIENT` flag that both `Settings` and `CatalogueSettings` read.
 - [github.rs](./src/github.rs) — `GitHubSettings`, `GitHubConfigProvider` and `GitHubEnvironmentConfig`, the all-or-none App integration, and `WEB_ORIGIN`, GitHub's own web origin, which tells a development origin from GitHub's.
-- [billing.rs](./src/billing.rs) — `BillingSettings`, `BillingConfigProvider` and `BillingEnvironmentConfig`, the explicit Stripe selection and origin rule.
+- [billing.rs](./src/billing.rs) — `BillingSettings`, `BillingConfigProvider` and `BillingEnvironmentConfig`, the explicit Stripe selection and origin rule, and the strict `MKC_BILLING_OVERAGE_WRITES` switch.
 - [e2b.rs](./src/e2b.rs) — the rules that both E2B groups share: the one `MKC_E2B_API_KEY` and the refusal of a key that no group uses, the deployment ID form, and the build reference form of the branch template.
 - [builds.rs](./src/builds.rs) — `BuildSettings`, `BuildConfigProvider` and `BuildEnvironmentConfig`, the all-or-none E2B build group, which requires the shared API key and the GitHub settings.
 - [branch_sandboxes.rs](./src/branch_sandboxes.rs) — `BranchSandboxSettings`, `BranchSandboxConfigProvider` and `BranchSandboxEnvironmentConfig`, the all-or-none E2B branch sandbox group with its own deployment ID and a build reference template, which requires the shared API key and the GitHub settings.

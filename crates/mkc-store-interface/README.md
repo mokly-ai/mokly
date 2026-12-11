@@ -21,10 +21,12 @@ read-only at READ COMMITTED; and `autocommit`, one atomic statement without a
 transaction envelope, rollback or retry. The callback receives `dyn Queries`,
 the union of every query trait, and returns `Decision::Commit` or
 `Decision::Rollback`; a rollback lets a service reject work without adding its
-policy errors to the store contract. Because a callback may run again,
-generate identifiers, credentials and ordinary event timestamps before it and
-deliver email after the commit. Build ownership queries are the exception:
-they read the live `BuildClock` guard after their locks, on each attempt.
+policy errors to the store contract. Because a callback may run again, a
+value that it makes, such as an identifier, a credential, a nonce or an event
+time, must not leave the database before the commit: no provider call,
+response or log may name it until then, so a retry may make a new value.
+Deliver email after the commit. Build ownership queries read the live
+`BuildClock` guard after their locks, on each attempt.
 `Callback` adapts a closure that always commits. `run_transaction` runs a
 closure that can refuse: it returns the value of the attempt that commits,
 rolls back and returns a policy refusal, and gives a store failure back to

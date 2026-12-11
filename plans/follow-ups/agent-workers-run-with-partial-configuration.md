@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1, findings 3603 and 3605 and their checks, in one item because one session runtime fixes both.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1, findings 3603 and 3605 and their checks, in one item because one session runtime fixes both. Corrected on 2026-12-11 from review round 2 of the same branch, finding 4157: the environments of the dark release.
 - **Location:**
   - `crates/mkc-api/src/application_composition.rs:181` (the title job), `:224` (the agent session workers) and `:244` (the start value `branch_sandboxes`). The file has 297 lines under the 300-line cap of `cargo xtask rust-file-length-lint`.
   - `crates/mkc-api/src/sandbox_runtime.rs:44` (`compose` of the sandbox worker) and `crates/mkc-api/src/agent_sessions/composition.rs:34` (the turn workers).
@@ -11,7 +11,7 @@
   - `crates/mkc-api/src/polling_loop.rs:39`, the absent-worker state of the shared loop.
   - Tests: `crates/mkc-api/src/agent_sessions/_tests_/sandbox_worker_tests.rs:164-170`, a served test that resumes a sandbox with an empty key list, and the `Some(...)` wrapper at `crates/mkc-api/src/agent_sessions/_tests_/turn_stop_support.rs:101`.
   - Docs: the session title paragraph of `crates/mkc-api/README.md`, `docs/ops/environment.md:268-273` (the title key), and in `docs/ops/secrets.md` the sentence "Every replica runs the session title loop" and the title check, which says that PR previews never mount the key.
-- **Reason:** No environment of the dark release has the partial setup that causes harm, sandbox settings with no key list, and the first merge keeps every agent switch off.
+- **Reason:** No environment of the dark release has the partial setup that causes harm, sandbox settings with no key list, and the first merge keeps every agent switch off in both stable environments, `main-preview` and production.
 
 - **Terms:**
   - **Branch sandbox worker:** the service that claims sandbox jobs and reconciles the sandbox provider's (E2B) inventory.
@@ -19,7 +19,8 @@
   - **Turn hooks:** the `SandboxTurns` value through which the sandbox worker dispatches, stops and ends turns.
   - **Title job:** the job that names a session from its first message, with an optional model call. Each replica runs it at start and every 30 seconds.
   - **Key list:** `MKC_SECRET_KEYS`, which the model gateway and the runner channel need.
-  - **Dark release:** the first merge of the agents work into `main`, with every agent switch off in every environment, by Cal's decision of 2026-12-11.
+  - **Agent switches:** the chart values `agentLogins`, `moklyCredits` and `branchSandboxes`, off in the two stable environments, `main-preview` and production, at the first merge of the agents work into `main`. PR previews turn `agentLogins` on by design, in `infra/helm/mokly-cloud/environments/preview-pr.yaml`.
+  - **Dark release:** the first merge of the agents work into `main`, by Cal's decision of 2026-12-11, with every agent switch off in both stable environments, `main-preview` and production. PR previews keep agent logins on by design, as `docs/protocol/cloud/rest-api-surface.md` says, and they run no branch sandbox, no Mokly credits and no GitHub.
 - **Background:**
   - The configuration answer reports `branchSandboxes: true` only when the API has the branch sandbox settings and a model gateway (`application_composition.rs:244`). `docs/protocol/cloud/rest-api-surface.md:175` and `docs/protocol/cloud/agent-sessions-routes.md:56` fix that rule, so the workers must follow it.
   - Two separate chart switches set the key list and the branch sandbox settings (`infra/helm/mokly-cloud/values.yaml:33` and `:43`). Every PR preview runs agent logins without sandboxes (`infra/helm/mokly-cloud/environments/preview-pr.yaml:6`, `infra/helm/mokly-cloud/templates/_branch_sandboxes.tpl:3`).

@@ -17,6 +17,7 @@
   - On a branch preview, the path is Cloudflare (`infra/terraform/foundation/preview.tf:53-60`), a TCP load balancer and ingress-nginx, with read and send timeouts of 3,600 seconds and a body limit of 100m (`ingress.yaml:98-121`). No BackendConfig exists there.
   - By Cloudflare's documentation, its proxy answers HTTP 524 when the origin sends nothing for 100 seconds, and only an Enterprise plan can raise that. It refuses a request body above 100 MB on Free and Pro, 200 MB on Business and 500 MB on Enterprise, with HTTP 413. The repository does not record the plan of the zone.
   - The gateway takes request bodies of up to 100,000,000 bytes (`crates/runner-sidecar/src/upload.rs:13` at agent-runner `30e0f6b`), and a model answer can stream for many minutes.
+  - The gateway passes the body of each successful answer unchanged, as `docs/protocol/cloud/model-gateway.md` says, so it holds back no `ping` event of a long answer. Decision 3650 D of 2026-12-11, by Cal, keeps those bodies unchanged and accepts the risk of an own endpoint that echoes its key.
   - The Browser Integrity Check of Cloudflare answers 403 to requests that look like a bot, and a sandbox's model requests are not from a browser. The operators keep it off, as `docs/ops/environment.md:110-111` requires, but only the dashboard holds that setting.
   - No test or check sends a long model answer or a large request body through Cloudflare to the gateway.
 - **Problem:** No check shows that a long streamed model answer, or a large model request, passes Cloudflare and the GCE ingress to and from the gateway.
@@ -24,7 +25,7 @@
 - **Root question:** How does Mokly know that the deployed path to the gateway carries the longest answer and the largest request that a turn sends?
 - **Options:**
   - **A.** On `main-preview`, once a turn runs through the deployed gateway, run one turn whose model answer streams for more than 100 seconds, and send one model request with a body of about 30 MB. The check passes when the answer reaches its final event with no HTTP 524 and the request gets no HTTP 413. Effort: Small.
-  - **B.** Make the record of the API host DNS-only, so that Cloudflare does not proxy the gateway. The API ingress serves a Cloudflare Origin CA certificate (`infra/helm/mokly-cloud/values.yaml:128`), which only Cloudflare trusts, so B also needs a publicly trusted certificate, and the REST API and the live channel lose Cloudflare's protection. Effort: Medium.
+  - **B.** Make the record of the API host DNS-only, so that Cloudflare does not proxy the gateway. The API ingress serves a Cloudflare Origin CA certificate (`infra/helm/mokly-cloud/values.yaml:140`), which only Cloudflare trusts, so B also needs a publicly trusted certificate, and the REST API and the live channel lose Cloudflare's protection. Effort: Medium.
   - **C.** Serve the gateway on a host of its own with a DNS-only record and a publicly trusted certificate. It adds a host, a certificate and a Helm route. Effort: Medium.
   - **D.** A probe after each deploy that streams one long answer through `/gateway`. It also catches a later change of a Cloudflare setting, but it is a new deploy check and needs a credential, so it waits for the user. Effort: Medium.
 - **Left out:** Change nothing, because the first failure would reach members.

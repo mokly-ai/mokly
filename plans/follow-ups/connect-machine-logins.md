@@ -74,6 +74,7 @@
   - `plans/follow-ups/native-binary-notices-hand-kept.md`: a weak link. A new pin of agent-runner can make its notices file stale, and no check fails.
   - `plans/follow-ups/connect-members-guide.md`: a weak link. The guide says which login a turn uses on a member's machine.
   - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: a shared pin move. Its option G needs an agent-runner commit and a new pin at `Cargo.toml:37-45`, so one pin move can carry both changes.
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a shared pin move. The opt-in turn of option D here needs an agent-runner commit and a new pin, and option C there moves the seven agent-runner pins of `Cargo.toml`, every agent-runner link of the docs and the agent-runner section of the four native notices in one command.
 - **Recommendation:** D, the answer of Cal of 2026-12-04, built with the answers of the three decision items.
 - **Action:** ask the user, because the work depends on the three open decision items, and no build of D is clearly best before their answers.
 - **Task:**

@@ -23,7 +23,7 @@ use super::stripe_scenarios::PriceScenario;
 
 #[test]
 fn flexible_checkout_and_price_replacement_require_a_confirming_read() {
-    let Some(app) = Harness::start_with_price_scenario(PriceScenario::VerifiedOverage) else {
+    let Some(app) = Harness::start_with_overage_writes(PriceScenario::VerifiedOverage, true) else {
         return;
     };
     let workspace = live_workspace(&app, "Verified agent overage", "evt_verifiedoverage");
@@ -78,7 +78,7 @@ fn flexible_checkout_and_price_replacement_require_a_confirming_read() {
 
 #[test]
 fn classic_price_replacement_waits_for_the_confirmed_renewal() {
-    let Some(app) = Harness::start_with_price_scenario(PriceScenario::VerifiedOverage) else {
+    let Some(app) = Harness::start_with_overage_writes(PriceScenario::VerifiedOverage, true) else {
         return;
     };
     let workspace = live_workspace(&app, "Classic overage", "evt_classiccheckout");
@@ -130,7 +130,7 @@ fn classic_price_replacement_waits_for_the_confirmed_renewal() {
 
 #[test]
 fn invalid_meter_stops_overage_but_keeps_checkout_and_seat_writes_available() {
-    let Some(app) = Harness::start_with_price_scenario(PriceScenario::InvalidMeter) else {
+    let Some(app) = Harness::start_with_overage_writes(PriceScenario::InvalidMeter, true) else {
         return;
     };
     let workspace = live_workspace(&app, "Invalid agent meter", "evt_invalidmeter");
@@ -151,7 +151,7 @@ fn invalid_meter_stops_overage_but_keeps_checkout_and_seat_writes_available() {
 
 #[test]
 fn seat_worker_backfills_a_live_subscription_and_adopts_after_a_lost_response() {
-    let Some(app) = Harness::start_with_price_scenario(PriceScenario::VerifiedOverage) else {
+    let Some(app) = Harness::start_with_overage_writes(PriceScenario::VerifiedOverage, true) else {
         return;
     };
     let workspace = live_workspace(&app, "Backfill agent overage", "evt_beforebackfill");
@@ -259,7 +259,7 @@ pub(super) fn stored_overage_item(app: &Harness, workspace: &str) -> Option<Bill
     item
 }
 
-fn metered_item(price_id: &str) -> BillingOverageItem {
+pub(super) fn metered_item(price_id: &str) -> BillingOverageItem {
     BillingOverageItem {
         id: OVERAGE_ITEM.into(),
         price_id: Some(price_id.into()),
@@ -279,7 +279,7 @@ fn overage_price_moves(app: &Harness) -> Vec<Call> {
         .collect()
 }
 
-fn overage_creates(app: &Harness) -> Vec<Call> {
+pub(super) fn overage_creates(app: &Harness) -> Vec<Call> {
     app.stripe
         .calls()
         .into_iter()

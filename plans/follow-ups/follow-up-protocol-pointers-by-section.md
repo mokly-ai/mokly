@@ -684,6 +684,7 @@
     changes the section "Scope" of the same file. One pull request to the
     skills repository can carry both. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same cause. That item lists moved pointers into protocol pages and other files. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-11.md](./follow-up-text-errors-2026-12-11.md): the shared wider fix. That item corrects two moved line pointers into another follow-up item, and option J here names the slot or quotes the words beside such a pointer, so that the next move cannot break it. Neither item waits for the other.
 - **Recommendation:** I. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. G gives each code pointer a path and a symbol that

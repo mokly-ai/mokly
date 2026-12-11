@@ -1,8 +1,9 @@
 # Site Pricing
 
-Status: The comparison leaves out its Agents group. The group publishes with
-the production switch-on of agent sessions, in
-[the last milestone of the agents panel plan](../../../plans/agents-panel.md#milestone-67-last-pull-request).
+Status: The comparison leaves out its Agents group. The group publishes after
+production runs agent sessions, in the
+[post-merge follow-up](../../../plans/agents-panel.md#post-merge-follow-up-non-blocking)
+of the agents panel plan.
 
 This is the pricing-page sub-contract of [Site](./site.md).
 [Billing](./billing.md) owns every plan fact: the plans, the seat kinds and the

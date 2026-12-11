@@ -17,6 +17,7 @@
   - The address drawings already do it right: `slugEdits` in `product-states.ts:177-180` gives each address form a typed draft that differs from the stored address, and the write cases of the addresses expect that draft.
   - On 2026-12-11 the branch that found the problem fixed the same defect in the Billing limit drawings in this way: the saving and refused drawings draw a typed amount beside the stored limit.
 - **Problem:** The saving and refused drawings of the Account, Workspace and Project name forms show the stored name in the field, so they draw a save that the app cannot send.
+- **Screenshot:** The saving drawings of the Account, Workspace and Project forms, and the refused drawings of the Account and Project forms, with the stored name marked in the Name, Workspace name or Project name field of each.
 - **Impact if no action:** A reviewer of the catalogue reads that an unchanged name can be saved, and a later form drawing copies the stored value into its write drawings.
 - **Root question:** How do the name write drawings show the typed name that the app sends?
 - **Options:**
@@ -30,5 +31,6 @@
 - **Related:**
   - `plans/follow-ups/mockups-cannot-draw-nothing-to-send.md`: the same drawings at rest. That item decides how a resting drawing draws Save changes disabled beside the stored name, and A here fixes only the write drawings, which need no change of the mockup check. Neither item waits for the other.
   - `plans/follow-ups/account-pane-drawing-has-two-primaries.md`: a weak link, the same Account drawing. It changes the tone of Connect GitHub, not the name form.
+  - `plans/follow-ups/nothing-to-send-has-no-shared-rule.md`: the same name forms. Its option C calls a form sendable only when its name differs from the stored one, which is the state that the save drawings here must show. Neither item waits for the other.
 - **Recommendation:** A. It fixes the write drawings now, with no change of the mockup check, as the Billing fix did.
 - **Action:** fix after merge, apply A, because the drawings are on `origin/main` and the branch that found the problem changed only the Billing drawings.

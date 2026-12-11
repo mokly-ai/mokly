@@ -260,8 +260,9 @@ const allHidden = [sessions.dark.starter, sessions.wider.starter].map(
 
 // Catches a reviewer's row that draws a draft or a + that a reviewer cannot
 // use, a draft that draws the × of a close that would bring it back at once
-// (review finding 2745), and a clock that opens the history of another
-// reader, with another row, another + or a tab that the reader hid shown.
+// (a draft that is the row's only tab draws no ×, as viewer-chrome-agent.md
+// says), and a clock that opens the history of another reader, with another
+// row, another + or a tab that the reader hid shown.
 test("the tab row of a reader who hid every tab holds the draft only for a reader who can start, with no ×, and its clock opens that reader's history", () => {
   for (const [path, reader, tabs, end] of hiddenRows)
     for (const viewport of viewports) {

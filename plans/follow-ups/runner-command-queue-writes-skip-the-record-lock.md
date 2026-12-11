@@ -18,6 +18,7 @@
   - The store's append `queue_agent_runner_command` inserts a row in the caller's transaction and returns `true`, or `false` for a command ID that already waits. Postgres gives the row its `id` from an identity column at the insert, and the command pump reads the waiting rows of a sandbox in `id` order.
   - The append checks only that the sandbox row exists, through the foreign key. It does not check that the record has not ended.
   - Mokly's API write transactions run SERIALIZABLE (`docs/protocol/cloud/persistence-transactions.md`), and the planned callers append in the transaction of their session event, after the record lock, as the lock order says.
+  - "Atomic Work" of that page names one exception, by decision 3700 A of 2026-12-11: the runner store writes each checkpoint, receipt and command delete, the turn-end delete included, in one READ COMMITTED transaction under a lock on the runner's state row. The row locks of D hold at that level too.
   - The transaction that stores the first end of a turn deletes the turn's rows (`delete_turn`, in the runner store). The transaction that ends a record deletes every row of the record (`delete_sandbox`, inside `end_agent_branch_sandbox`).
   - Every end of a record holds the record `FOR UPDATE`: each end path calls `records::lock`, which calls `lock_agent_branch_sandbox` (`crates/mkc-store-pg/src/agent_sandboxes/records.rs`). The end paths are in `crates/mkc-agent-sandboxes/src/`: `jobs/clone.rs`, `end` in `jobs/run.rs`, `passes/lost.rs` and `passes/renewal.rs`.
 - **Problem:**
@@ -47,5 +48,6 @@
   - `plans/follow-ups/store-retry-reads-only-the-returned-error.md`: a weak link, the same `retry.rs` seam, which the runner store uses through `Backoff`.
   - `plans/follow-ups/secret-denial-lost-at-channel-end.md`: its option B would add a READ COMMITTED writer of this queue, which B and D here protect. Its recommended option G adds a new table with the same pair of deletes at the turn end and the record end, so D's lock rule must cover that table too.
   - `plans/follow-ups/receiver-stop-waits-for-a-slot-after-its-turn-ended.md`: a weak link. Its option C relies on the turn-end delete of this queue, which option D here changes.
+  - `plans/follow-ups/store-autocommit-runs-callbacks-outside-a-transaction.md`: the same runner command delete. Its option A makes that delete a narrow store method, which keeps the lock order that D here sets.
 - **Recommendation:** D. It puts the open check and the order in the one write that every caller uses, at any isolation level, and the same lock rule removes the deadlock of the two deletes.
 - **Action:** fix after merge, apply D, because it is a Rare product bug: the planned callers of the turns milestone already keep the races away, and the deadlock recovers on its own.

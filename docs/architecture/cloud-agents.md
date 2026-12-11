@@ -46,9 +46,12 @@ requirements.
 ## The Model Gateway
 
 The API serves the model gateway, the `runner-sidecar` gateway of
-agent-runner, on a Kubernetes Service of its own. The sandbox holds a turn
-token and never a stored login. The gateway adds the turn's login to each
-model request and meters the answers on Mokly credits. Before it forwards a
+agent-runner, on a Kubernetes Service of its own. Mokly sends no stored
+login into the sandbox, which holds a turn token instead. The gateway adds
+the turn's login to each model request and meters the answers on Mokly
+credits. An own endpoint that sends its key back in a successful answer can
+still expose that key in the sandbox, an accepted risk of the
+[model gateway](../protocol/cloud/model-gateway.md). Before it forwards a
 request on Mokly credits, it holds the request's largest cost in the
 database, so that the requests that run at once share the credits that are
 left. Every API replica serves the gateway, and the replicas share the stored

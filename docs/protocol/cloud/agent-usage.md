@@ -172,8 +172,8 @@ what readers see of the pools.
 - An operator command sends again each report that a temporary failure
   stopped, when the resend cannot bill a cent twice.
   [Overage reports](./billing-workers.md#overage-reports) gives both rules.
-- A live subscription whose metered item bills another price or meter moves
-  to the verified overage price, as
+- While the metered writes are on, a live subscription whose metered item
+  bills another price or meter moves to the verified overage price, as
   [Seat reconciliation](./billing-workers.md#seat-reconciliation) says. Until
   Mokly reads the moved item back, the workspace has no overage room.
 - When an owner deletes a Team workspace, the final Stripe invoice bills the

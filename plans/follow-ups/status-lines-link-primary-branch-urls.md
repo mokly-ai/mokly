@@ -10,6 +10,7 @@
   - **Status line:** the line under a page's title that names the behaviour that is not built yet and links the plan milestone that builds it.
   - **Branch URL:** a GitHub URL of a file on a named branch of this repository, such as `https://github.com/mokly-ai/mokly/blob/{branch}/plans/{plan}.md#{milestone}`. A permalink names a commit in place of a branch, and a release link names a tag, such as `v{version}` or `desktop-v{version}`.
   - **Primary branch:** the branch of a plan, here `calummoore/adding-agents-panel-plan-brrd`, the branch of the agents panel plan `plans/agents-panel.md`. The `delegating` skill deletes a primary branch after it merges into `main`.
+  - **Agent switches:** the chart values `agentLogins`, `moklyCredits` and `branchSandboxes`, off in the two stable environments, `main-preview` and production, at the first merge of the agents work into `main`. PR previews turn `agentLogins` on by design, in `infra/helm/mokly-cloud/environments/preview-pr.yaml`.
 - **Background:**
   - The `documentation` skill gives a page whose behaviour is not built yet a status line that links the plan milestone that builds it. While the plan is only on its branch, a page on `main` can link the plan only through a branch URL.
   - `tests/markdown_links.test.ts` checks the local links and anchors of `AGENTS.md`, `docs/`, `plans/`, every `README.md` and the Markdown files under the AGPL paths. At line 150 it skips each link that has a scheme, so it never follows a branch URL or its anchor.
@@ -38,5 +39,6 @@
   - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: a weak link. It records that the guide link tests accept unversioned GitHub URLs, the same class in `tests/guides_structure.test.ts`.
   - `plans/follow-ups/desktop-app-local-mode-has-no-status-line.md`: a weak link. Its status line would meet the cost of B if it must link a plan that is not on `main`.
   - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a weak link, the same line of the link test. Its links name another repository, `Firna-AI/agent-runner`, at a commit, so B here does not refuse them.
+  - `plans/follow-ups/plan-template-assumes-one-pull-request.md`: a weak link, the same section "Status lines" of the shared `documentation` skill. Option C here changes that section, which gives no link target for the post-merge work that the **Background** of that item names. Neither item waits for the other.
 - **Recommendation:** B. The class came back once after its first cases, and the rule makes the existing link test follow each plan link.
 - **Action:** decide after merge, because B adds a new check to the link test and C changes a shared skill, which only the user approves, and the merge of the agents panel branch removes each current case.

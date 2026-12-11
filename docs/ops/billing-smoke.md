@@ -18,6 +18,12 @@ billing disabled. The release renderer reads this switch from the environment's
 }
 ```
 
+The chart value `api.billingOverageWrites` renders `MKC_BILLING_OVERAGE_WRITES`
+for a billing-enabled API. It is `false` in `values.yaml`, and neither stable
+overlay sets it, so Checkout and the seat worker write no Agent overage item
+until a reviewed values change turns it on, as
+[Deployment](./deploy.md#images-migration-and-rollout) says.
+
 The API resolves the price identifiers from catalogue lookup keys.
 The API mounts the environment's `mkc-<environment>-stripe-secret-key` and
 `mkc-<environment>-stripe-webhook-secret` Secret Manager IDs through CSI; the
@@ -174,9 +180,11 @@ Checkout stays unavailable while either seat price is missing or differs from
 the catalogue. Confirm also that the log reports `billing overage verified`.
 While the overage price or its meter fails its check, the log reports
 `billing overage verification failed` with the field, Team overage stops at the
-pool, and Checkout and the seat worker add no metered item. Once the overage
-price verifies, the seat worker adds the Agent overage item, with no quantity,
-to each live subscription that lacks it.
+pool, and Checkout and the seat worker add no metered item. While
+`api.billingOverageWrites` is off, they add none either, and the log still
+reports `billing overage verified`. Once the overage price verifies and the
+value is on, the seat worker adds the Agent overage item, with no quantity, to
+each live subscription that lacks it.
 
 ## Webhook Endpoint
 
@@ -207,7 +215,10 @@ stripe listen -p mokly --forward-to http://127.0.0.1:8080/v1/billing/webhooks
 ## Walkthrough
 
 Run each step as an owner of a `main-preview` workspace and record the UTC
-time, workspace ID and Stripe object IDs in `docs/ops/deploy.md`:
+time, workspace ID and Stripe object IDs in `docs/ops/deploy.md`. Run the
+Agent overage item checks of steps 1, 2 and 8 after the values change that
+turns `api.billingOverageWrites` on. Before that change, confirm in step 1 that
+the subscription holds no Agent overage item:
 
 1. Open Settings → Billing on a free workspace; it offers Upgrade to Team
    with both seat prices. Start Checkout; Stripe shows the trial and

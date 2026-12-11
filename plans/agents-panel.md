@@ -3058,6 +3058,11 @@ live with Milestone 22, the first merge into `main`, while `agentLogins`,
 production. Not chosen: **B**, hide the pool and add no overage line while the
 agents are off. **C**, switch the agents on with the merge.
 
+Note of 2026-12-11, from decision 3750 D: this answer is narrowed. The two
+metered writes, the overage line of Team Checkout and the seat worker's add of
+that line, go live with a values pull request after both Deploy jobs of the
+merge pass. The other billing parts ship with the merge.
+
 Asked 2026-12-11 by the plan's orchestrator.
 
 - **Severity:** Medium, the grade of the working agent of this branch,
@@ -3117,6 +3122,1275 @@ Asked 2026-12-11 by the plan's orchestrator.
   no one.
 - **Action:** ask the user, because it decides what live billing shows, which
   Cal answered with A.
+
+### 3650. Own endpoint answers can return the stored key: D
+
+Decided 2026-12-11, Cal: **D**. Cal's words: "that's just a silly finding,
+over the top, not practical". The gateway keeps the body of each successful
+answer unchanged, and Mokly accepts the risk.
+`docs/protocol/cloud/model-gateway.md` and
+`docs/protocol/cloud/agent-logins.md` now say that Mokly sends no login into a
+sandbox. They record the accepted risk: an own endpoint that sends its
+key back in a successful answer can expose that key to code in the branch
+sandbox, and to the session log when Claude repeats it. No code changes. The
+answer does not include G, so the save route keeps its key rule of 1 to 4096
+characters. A key of one or two characters therefore still changes ordinary
+headers of its answers, as the **Background** below says. The follow-up item
+`own-endpoint-answers-can-return-the-key.md` closes. Not chosen, each as more
+work than the risk needs: **A**, a filter at Mokly's gateway boundary, which
+needs the key from the sidecar. **B**, an answer policy in the sidecar, which
+can hold back events and change ordinary answers. **C**, a managed connector,
+which adds a service and its cost. **E**, B built to change no answer without
+a key, which needs an agent-runner change and a pin move. **F**, A built in
+Mokly only, which adds a turn read and a login open to each model request.
+**G**, a minimum key length at save, which adds a rejection.
+
+Asked 2026-12-11 by the review of Milestone 22 (finding 3650 of round 1, with
+its re-check of round 2).
+
+- **Severity:** High. **Effort:** Medium. **Confidence:** High.
+  **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch
+  `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1,
+  finding 3650 and its check. Updated on 2026-12-11 by the re-check of review
+  round 2: no likelihood, because this is a security problem that an attacker
+  drives; a new root question; options F and G; four details of E; more
+  approaches under **Left out**; the session log in the impact; and the link
+  to `gateway-streams-unchecked-through-cloudflare.md`.
+- **Location:**
+  - `crates/mkc-api/src/model_gateway/model_logins.rs:98`, the
+    `AgentLoginKind::Endpoint` arm that gives the gateway the stored key of an
+    own endpoint.
+  - `crates/mkc-api/src/model_gateway/composition.rs:176`, where the API
+    builds the pinned gateway with `Gateway::new(GatewaySettings { .. })`.
+  - `docs/protocol/cloud/model-gateway.md:20`, "No login enters a Mokly
+    sandbox", and `docs/protocol/cloud/agent-logins.md:54`, the same guarantee
+    for logins.
+  - `Cargo.toml:39-45`, the pin of the seven `Firna-AI/agent-runner` crates at
+    `ee58a2d042b150a5a563afc177205a4cb9d68d62`.
+  - In `Firna-AI/agent-runner` at `ee58a2d`:
+    `crates/runner-sidecar/src/proxy.rs:148-151`, the response handler, which
+    refuses an encoded answer only when it is an error;
+    `crates/runner-sidecar/src/redaction.rs:22-29` (`Mask::new`) and `:84-89`,
+    the mask of headers and error bodies;
+    `crates/runner-sidecar/src/http.rs:16-25`, the one HTTP client of the
+    sidecar; and `docs/credential-sidecar.md:179`, "Request bodies and
+    successful response bodies pass unchanged".
+  - For F: the turn row, with `login_id` at
+    `crates/mkc-store-interface/src/agent_turns.rs:28` and `token_digest` at
+    `:30`; the Git credential route in front of the gateway at
+    `crates/mkc-api/src/model_gateway/git_credential/route.rs:17-22`, which
+    finds the running turn by the digest of its token at
+    `credentials.rs:79-81`; `RunningTurn` at
+    `crates/mkc-store-interface/src/scoped_tokens.rs:17-26`, which no longer
+    holds the login ID; and the turn token read of the sidecar at agent-runner
+    `crates/runner-sidecar/src/headers.rs:51-63` at `ee58a2d`.
+  - For G: the key length of the save route at
+    `crates/mkc-api/src/agent_logins/input.rs:172`, and the key rule of
+    `docs/protocol/cloud/agent-logins.md:96-98`.
+- **Reason:** Every option changes a recorded rule: B and E change
+  agent-runner's rule that successful answers pass unchanged, A and F change
+  the same rule for Mokly's gateway, D narrows Mokly's guarantee that no login
+  enters a sandbox, and G adds a rejection, so no option is clearly best
+  without Cal.
+
+- **Terms:**
+  - **Own endpoint:** an agent login with the address and the fixed key of a
+    service that serves the Anthropic Messages API. A member can store one as
+    a personal login, and a workspace administrator as a workspace login
+    (`docs/protocol/cloud/agent-logins.md:25`).
+  - **Model gateway:** the `runner-sidecar` library of
+    `Firna-AI/agent-runner`, which `mkc-api` serves under `/gateway`. It adds
+    the stored login to each model request of an agent turn.
+  - **Turn token:** the signed token that a turn in a Mokly sandbox sends to
+    the gateway in place of a login.
+  - **Branch sandbox:** the one sandbox of an agent branch. The sessions of
+    several members of a project can run in it
+    (`docs/protocol/cloud/agent-sessions-sandbox.md:27`).
+- **Background:**
+  - Mokly keeps each login outside the sandbox. The sandbox holds only a turn
+    token, and the gateway adds the login to each model request.
+  - For an own endpoint, the gateway sends the stored key to the endpoint. It
+    masks the key in the headers and the error bodies of the answer. It passes
+    a successful answer body unchanged, as agent-runner's
+    `docs/credential-sidecar.md:179` says. Conductive records the same rule
+    (`docs/protocol/model-gateway-requests.md:82` of that repository).
+  - `docs/protocol/cloud/model-gateway.md:20` and
+    `docs/protocol/cloud/agent-logins.md:54`, both new on this branch, say
+    that no login enters a Mokly sandbox, because the gateway adds the login
+    and the sandbox holds a turn token instead. That reason holds for what
+    Mokly sends. It does not cover what an endpoint sends back.
+  - `docs/protocol/cloud/model-gateway.md:7-9` leaves the gateway routes to
+    the agent-runner page, so a change of Mokly's gateway rule also changes
+    the rule that page states.
+  - Cal allowed every Conductive login kind, own endpoints included, on
+    2026-11-26.
+  - The same header mask takes an own endpoint's key at any length
+    (`redaction.rs:22` at `ee58a2d`), and the save route accepts endpoint keys
+    from one character (`crates/mkc-api/src/agent_logins/input.rs:172`). So a
+    one-letter key such as `x` drops the headers `x-should-retry` and
+    `x-request-id` and changes `content-type: text/event-stream` on every
+    answer of that login. The minimum length of option E answers this case
+    when it also governs the header and error mask, and G answers it for A, C,
+    D and F.
+  - The session log of an agent session goes to each reader with member
+    access, reviewers included
+    (`docs/protocol/cloud/agent-sessions.md:91-92`). The output filter of the
+    runner never holds the endpoint key, so it cannot mask a key that Claude
+    repeats from an answer.
+  - Each `PUT` of a login stores it under a new ID
+    (`docs/protocol/cloud/agent-logins.md:93-94`), so one ID never names two
+    keys. The turn row holds the login ID and the digest of the turn token.
+    The Git credential route already finds the running turn by the digest of
+    its token, in front of the gateway. So Mokly can find the key of a turn's
+    login with no help from the sidecar, which F uses.
+  - Decision 3400 A of 2026-12-11, by Cal: the first pull request of the
+    agents panel merges as a dark release, and every agent switch stays off in
+    the stable environments. So no turn runs there before a switches pull
+    request.
+- **Problem:** A successful answer that echoes the request credentials, for
+  example a JSON field that quotes the request header, carries the stored key
+  into the sandbox. This holds for a workspace key and for a personal key,
+  because code of another member's session in the shared branch sandbox can
+  use a running turn's token. The error mask also misses a key that the
+  endpoint encodes or spreads over several events, and a 2xx answer with a
+  content encoding.
+- **Impact if no action:** A member, or another member of the same branch, can
+  receive the key of an own endpoint and use it outside the turn and after its
+  expiry. When Claude repeats the echo, the key also reaches the session log,
+  which each reader with member access reads, reviewers included.
+- **Root question:** What does Mokly promise about the key of an own endpoint,
+  personal or workspace, in each answer that the endpoint sends back, and
+  where does Mokly keep that promise with no change to an answer that holds no
+  key?
+- **Options:**
+  - **A.** Filter successful answers at the Mokly gateway boundary, tied to
+    the exact login that the gateway used upstream. The outer gateway must
+    then receive credential information from the sidecar. It changes
+    agent-runner's pass-unchanged rule for Mokly's gateway. An answer hook in
+    `runner-sidecar` that lets Mokly wrap each answer body is this option as
+    written. Effort: Medium.
+  - **B.** Add an opt-in answer policy to the pinned sidecar, where it already
+    holds the upstream credential, and turn it on for own endpoints in Mokly.
+    Test a successful streamed answer with a synthetic key split across
+    frames. A copy of the error mask holds back the longest pattern less one
+    byte at the end of each chunk (`redaction.rs:84-89`). Cost: a key can have
+    4096 characters (`docs/protocol/cloud/agent-logins.md:96`), and Claude
+    Code aborts an answer when no bytes reach it, for example when a gateway
+    holds back the `ping` events of a long thinking pause (Anthropic's gateway
+    guide, "Streaming",
+    `https://code.claude.com/docs/en/llm-gateway-protocol`). The error mask
+    also adds the endpoint's origin and takes a key of any length, so it would
+    change ordinary answers that quote the address or contain a short key such
+    as `none`. Needs an agent-runner change and a pin move. Effort: Medium.
+  - **C.** Put own endpoints behind a managed connector that enforces the same
+    answer rule. It adds a service and an operating cost. Effort: Large.
+  - **D.** Keep answers unchanged and record the risk. In `model-gateway.md`
+    and `agent-logins.md`, say that Mokly sends no login into a sandbox. Add
+    an accepted risk: an own endpoint that sends its key back in an answer
+    gives that key to the code in the branch sandbox, as in agent-runner and
+    Conductive, and to the session log and its readers when Claude repeats it.
+    Cost: a member, or another member of the same branch, can learn a key from
+    such an endpoint, a reader of the session log can too, and the guarantee
+    gets weaker. It changes a requirement. Effort: Small.
+  - **E.** B, built so that it changes no answer that holds no credential. The
+    sidecar applies the policy to each login that names its own upstream, not
+    to a Mokly login kind. It masks the credential only, not the endpoint's
+    origin, and only from a minimum length that the user sets. The
+    agent-runner output filter takes a value only from eight characters, by
+    the user's choice of 2026-11-30 (agent-runner
+    `plans/follow-ups/mcp-urls-and-args-stay-unmasked.md:16`). Mokly's
+    terminal rule rejected a minimum length
+    (`docs/protocol/mokly-upload.md:127-128`). The minimum length also governs
+    the header and error mask of a login under the policy, so a short key no
+    longer drops a header or changes `content-type`. E masks each complete
+    server-sent event and holds back only an incomplete event, so each `ping`
+    passes at once. An answer that is not an event stream, such as
+    `count_tokens` or a message without `stream`, keeps the byte mask of the
+    error path, because such an answer has no pause. It logs each match
+    without the key. It refuses or decodes a 2xx answer with a content
+    encoding; a refusal is a new rejection, so the user approves it. Tests: a
+    key in one event that arrives in two chunks, a `ping` alone in a long
+    pause, and an answer that quotes the endpoint's address. Cost: an
+    agent-runner change and a pin move, with the four native notices
+    (`packages/native-*/THIRD-PARTY-NOTICES`), the dependency record of
+    `runner-sidecar`, and the pinned links of `model-gateway.md` in the same
+    commit. The decode branch adds a decompression dependency to
+    `runner-sidecar`, which the native `mokly` binary also builds through
+    `runner-cli` (agent-runner `crates/runner-cli/Cargo.toml:22`,
+    `crates/mokly-cli/Cargo.toml:88`), so the dependency record covers both
+    builds. The refuse branch adds none. A key under the minimum length stays
+    unmasked, and so does a key that the endpoint encodes or splits across two
+    or more events. Effort: Medium.
+  - **F.** A, built in Mokly only. A layer in front of the gateway routes,
+    beside the Git credential route, reads the turn token from the header that
+    the sidecar reads: `x-api-key`, or one `Authorization: Bearer`
+    (agent-runner `crates/runner-sidecar/src/headers.rs:51-63` at `ee58a2d`).
+    It finds the running turn by the digest of the token, and it opens the
+    turn's login when that login is an own endpoint. A failed read refuses the
+    request, as a failed turn check of the gateway does. It masks that key in
+    each 2xx answer by the rules of E: each complete server-sent event, the
+    key only, from a minimum length that the user sets, with a log line that
+    holds no key. It refuses or decodes a 2xx answer with a content encoding,
+    as E does. It reads the login ID of a running turn again, because
+    `RunningTurn` no longer holds it since a fix of 2026-12-11 removed it.
+    Cost: a second turn read and a login open for each model request of an own
+    endpoint, or a cache for each turn. Its token read must stay the same as
+    the sidecar's. The rule holds for Mokly only, and agent-runner records the
+    risk nowhere for its other backends. It changes the pass-unchanged rule
+    for Mokly's gateway, as A does, so the user decides. It needs no
+    agent-runner change and no pin move, so the notices, the dependency record
+    and the pinned links stay. Effort: Medium.
+  - **G.** With A, C, D or F, which keep the header and error mask of the
+    sidecar: the save route refuses an own-endpoint key under a minimum length
+    that the user sets, as in E, and
+    `docs/protocol/cloud/agent-logins.md:96-98` states the new floor. A short
+    key then cannot drop `x-request-id` or change `content-type`. Cost: a new
+    rejection that the user approves, and an endpoint that ignores its key
+    needs a longer placeholder. Effort: Small.
+- **Left out:**
+  - Removal of own endpoints, because it breaks Cal's answer of 2026-11-26
+    that allows every Conductive login kind.
+  - Error masking alone, because successful answers stay unchanged, so it
+    fails the goal.
+  - A refusal of each answer that holds the key, in place of a mask, because
+    it adds a rejection and fails a request that E can save. The log line of E
+    also tells the operator.
+  - An HTTP client that Mokly gives the gateway, which masks the key that it
+    sends. E is better on every point: it needs an agent-runner change of the
+    same size, keeps the no-redirect and no-proxy rules in the one client of
+    the sidecar (`http.rs:16-25`), and protects every backend.
+  - A test request at save time, because an endpoint can change after the test
+    and an echo can depend on the request.
+  - A short-lived token in place of the stored key, because an own endpoint is
+    any Messages API service with that service's fixed key.
+  - Own endpoints for personal logins only, because a personal key reaches the
+    other members of a shared branch sandbox in the same way.
+  - A filter that passes only the known fields of the Messages API. It fails
+    the goal: an echo in a known field, such as a text block or an ID, passes,
+    and the filter drops new fields that Claude Code reads.
+  - An allowlist of endpoint hosts that do not echo. It breaks Cal's answer of
+    2026-11-26, because an own endpoint is any service that serves the
+    Messages API (`docs/protocol/cloud/agent-logins.md:25-26`).
+  - A turn token that only its own session can use, on the sandbox side. The
+    member whose own turn runs on a workspace login gets the answer anyway,
+    and in the shared sandbox the code of each session can read a turn's token
+    (`docs/protocol/cloud/agent-sessions-sandbox.md:27-32`).
+  - A mark on the login after a match, because a match that the mask catches
+    leaks nothing, and the log line of E or F tells the operator.
+- **Wider fix:** E. B as written must know which Mokly login kinds have their
+  own upstream. E keys the policy on the login's own upstream, so a later
+  login kind with its own upstream, such as a Codex own endpoint, needs no new
+  opt-in. F is a direct fix for Mokly only.
+- **Previous examples:** Commit `e09bb3ba6` kept the publication token out of
+  output, viewer URLs and sidecars. Commit `3a7df65c5` limited terminal
+  redaction to data that callers supply.
+- **Related:**
+  - `own-endpoint-destination-rule.md`: the same agent-runner crate and the
+    same pin. Its option E changes `runner-sidecar` and moves the pin. One
+    agent-runner change and one pin move can serve both.
+  - `open-pull-request-misses-a-late-refusal-mark.md`: its options B and C
+    change the pinned `runner-sidecar` and move the pin, so one agent-runner
+    change and one pin move can carry both. Neither item waits for the other.
+  - `refused-grant-git-requests-get-403.md`: its option C changes the pinned
+    `runner-sidecar` and moves the pin. One pin move can carry both.
+  - `runner-hides-the-cause-of-a-failed-claude-run.md`: its options B and C
+    change agent-runner and move the same pin. One pin move can carry both.
+  - `agent-runner-doc-links-at-older-pin.md`: B, E and A as written move the
+    pin, and that item's option C moves the pins, every doc link and the
+    notices in one step. C, D, F and G move no pin.
+  - `gateway-streams-unchecked-through-cloudflare.md`: the same streamed
+    answers. Cloudflare answers HTTP 524 after 100 seconds with no bytes, so a
+    mask that holds back `ping` events, as B as written does, can also end a
+    long answer at Cloudflare. Option A of that item, a turn that streams for
+    more than 100 seconds on `main-preview`, also proves the `ping` rule of E
+    or F end to end.
+- **Recommendation:** E. It is the structural wider fix: the code that adds
+  the key also keeps the key out of each answer, for each login with its own
+  upstream and each backend of agent-runner. It adds no stall and changes no
+  ordinary answer, which a copy of the error mask would do. Mokly already adds
+  the changes that it needs to agent-runner. Under decision 3400 A no turn
+  runs before a switches pull request, so the code of E can land after the
+  first merge of the agents panel, when both switch steps wait for it. F is
+  the choice when Cal wants no agent-runner change: it gives Mokly the same
+  protection, for a second turn read and a token read that must match the
+  sidecar's.
+- **Action:** ask the user, because every option changes a recorded rule: B
+  and E change agent-runner's rule that successful answers pass unchanged, A
+  and F change it for Mokly's gateway, D narrows Mokly's guarantee, and G adds
+  a rejection.
+
+### 3700. Agent writes break the atomic-work rule: A
+
+Decided 2026-12-11, Cal: **A**, graded Low. Cal asked why a slightly different
+date would matter. The plainer explanation that followed: it does not matter,
+because no value of the agent callbacks leaves the database before commit, so
+a retry that makes a new ID, time or nonce changes nothing that anyone saw.
+The harm is then only docs that state a stricter rule than the code keeps, so
+the grade is Low, in place of the Medium of the item below. Docs only, with no
+code change. "Atomic Work" of
+`docs/protocol/cloud/persistence-transactions.md`, the persistence paragraph
+of `docs/architecture/cloud.md`, the doc of the `Store` trait and the README
+of `mkc-store-interface` state the rule: a value made inside a write's
+callback must not leave the database, to a provider, a response or a log that
+names it, before the write commits, so a retry may make a new ID, time or
+nonce. "Atomic Work" also names the READ COMMITTED writes of the runner store
+under a row lock, with their reason, the connection budget of at most eight
+connections for each API pod. It links the fence rule in the runner store
+paragraph of `crates/mkc-store-pg/README.md`. The sentence about the one
+`autocommit` write of `mkc-auth` stays. The follow-up item
+`agent-writes-break-the-atomic-work-rule.md` closes. Not chosen: **B**, the
+code brought to the rule, because writers of one runner then fail and retry
+during event bursts. **C**, A with every value moved out of the callbacks,
+because that move costs work for no harm. **D**, serializable writes behind a
+session lock, because a lock can stay on a pooled connection. **E**, the docs
+of A with about eight call sites changed, because those call sites do no harm.
+**F**, E with the callback rule in the code docs, for the same reason. **G**,
+the values of E from one value source, because it adds a second way to make
+IDs. **H**, serializable writes behind a lock of the process, because it is
+Large and includes the work of E.
+
+Asked 2026-12-11 by the review of Milestone 22 (finding 3700 of round 1, with
+its re-check of round 2).
+
+- **Severity:** Medium. **Effort:** Medium, the grade of the recommended
+  option F; option A is Small. **Confidence:** High. **Harder later:** Yes,
+  because each new callback of the agent work can copy the pattern of a value
+  made inside the callback.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch
+  `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1,
+  finding 3700 and its check. Updated on 2026-12-11 by the re-check of review
+  round 2: a new root question, options F, G and H, the recommendation F in
+  place of the first recommendation E, two more seals with a fresh nonce, the
+  fence that the round 1 fix put into a shared query, and the corrected link
+  to `expired-sandbox-claims-still-write.md`.
+- **Location:**
+  - The rule: `docs/protocol/cloud/persistence-transactions.md:11-15`, section
+    "Atomic Work", and `docs/architecture/cloud.md:173-176`, the persistence
+    paragraph. Both are unchanged from `origin/main`.
+  - The isolation: `crates/mkc-store-pg/src/transaction.rs:12-19` and `:36-38`
+    (`Mode::ReadCommitted`), `crates/mkc-store-pg/src/runner/store.rs:81-105`
+    (`mutate` with `Mode::ReadCommitted`),
+    `crates/mkc-store-pg/src/runner/mod.rs:8-19`, and the runner store
+    paragraph of `crates/mkc-store-pg/README.md:236-242`, which states the
+    fence and its reader rule (the first write of a runner and
+    `lock_sandbox_receipt_runners`).
+  - The fence of the readers: the shared query `lock_sandbox_receipt_runners`
+    at `crates/mkc-store-pg/src/runner/projection.rs:66-72`, which both end
+    paths call (`crates/mkc-api/src/agent_turns/sandbox_stops.rs:130` and
+    `crates/mkc-store-pg/src/agent_sandboxes/jobs.rs:164`), its rule at
+    `crates/mkc-store-interface/src/agent_receipt_projection.rs:83-85`, and
+    its test at
+    `crates/mkc-store-pg/tests/runner/finalizer_fence_tests.rs:25-70`.
+  - A third statement of the rule: the doc of the `Store` trait, "Callbacks
+    must perform database work only"
+    (`crates/mkc-store-interface/src/store.rs:220`).
+  - Values made inside a transaction callback, all under `crates/mkc-api/src/`
+    unless named: `agent_sessions/writes.rs:121` and
+    `agent_sessions/starts.rs:142` (turn IDs),
+    `agent_sessions/sandbox_place.rs:50` (pause job ID),
+    `agent_sessions/sandboxes.rs:114-115` and `:144-151` (record, operation,
+    job and interval IDs), `agent_sessions/names.rs:33` (name entropy),
+    `agent_turns/lifecycle.rs:47-80` (the turn token is signed inside the
+    callback), `model_gateway/issuer.rs:166` (the token digest),
+    `agent_runners/commands.rs:116` (`created_at` of each queued runner
+    command, read from the clock), `agent_runners/seal.rs:49` (the seal
+    nonce), and `crates/mkc-agent-sandboxes/src/passes/meter.rs:118` (pause
+    job ID in the meter pass).
+  - Two more seals with a fresh nonce inside a serializable callback: the seal
+    of a GitHub grant at `github/kept_grant.rs:88-89`, in the callback of
+    `github/callback.rs:84-97`, and at `model_gateway/token_lock.rs:115`, in
+    the callback of `token_lock.rs:66-75`. Each takes its nonce at
+    `github_grant.rs:75`.
+  - The carriers of `Runtime` into the callbacks, for G: `ProjectMember` at
+    `agent_sessions/service.rs:204` and `SandboxTrigger` at
+    `agent_sessions/sandboxes.rs:32`, with the `run` closure of
+    `AgentSessionsService::execute` at `agent_sessions/service.rs:70-78`.
+  - The agent's design call in `plans/agents-panel.md`, the paragraph that
+    starts "The runner store runs on the shared pool of the API, in READ
+    COMMITTED transactions", while that plan exists.
+- **Reason:** The persistence docs on `origin/main` contradict the changed
+  code now, and each option changes their requirement with only an agent
+  design call behind it, B only through the nonce exception that it needs, so
+  Cal decides before the merge.
+
+- **Terms:**
+  - **Runner store:** the Postgres store of the `runner-receiver` library in
+    `crates/mkc-store-pg/src/runner/`. It writes the checkpoint, the receipts
+    and the command deletes of each runner.
+  - **Atomic-work rule:** the "Atomic Work" section of
+    `persistence-transactions.md`: each atomic write is one serializable
+    transaction, and its callback makes no identifier, secret or ordinary
+    event time. The architecture doc adds hashing and clocks.
+  - **Fence:** the statement `UPDATE agent_branch_sandboxes SET state = state`
+    of a runner's first checkpoint. It makes an older serializable transaction
+    fail on the record lock.
+  - **Finalizer:** the serializable transaction that ends an agent turn.
+- **Background:**
+  - On `origin/main`, every write of `Store::transaction` runs serializable
+    and retries a serialization or uniqueness failure.
+  - The agents work adds a third transaction mode. The runner store writes
+    each checkpoint, receipt and command delete in one READ COMMITTED
+    transaction under a row lock on the runner's state row. The agent's design
+    call gives the reason: a separate pool with Postgres session locks breaks
+    the connection budget of `docs/ops/environment.md:332` (at most eight
+    connections for each API pod), and the row lock orders the writers of one
+    runner, because READ COMMITTED reads the newest row after the lock wait,
+    where a serializable snapshot fails.
+  - The fence serves the order of
+    `docs/protocol/cloud/agent-sessions-turns.md:193-196`: an end by Mokly
+    comes after every runner event that Mokly stored before it. Serializable
+    isolation alone gives a serial order, not this real-time order. Without
+    the fence, Postgres aborts a finalizer whose snapshot predates a
+    serializable first checkpoint only when each transaction reads what the
+    other writes. So every option keeps the fence.
+  - Since a fix of 2026-12-11, the shared query `lock_sandbox_receipt_runners`
+    holds the readers' half of the fence: it locks the records
+    `FOR NO KEY UPDATE` before their state rows, both end paths call it, and
+    `finalizer_fence_tests.rs` fails without it. The runner store paragraph of
+    the store README states the fence and its reader rule. So A, C and E need
+    no fence rule in a protocol doc: the rule is mechanics that the README
+    states and one query keeps. The test stays valid under each option, B, D
+    and H included, because a serializable lock fails on any update that
+    commits after the snapshot.
+  - The writers of one runner run on the replica that holds the link of its
+    branch sandbox, as "Replicas" of
+    `docs/protocol/cloud/connected-machines.md` says for its runner commands.
+    So one process can order them before it takes a connection.
+  - The turn token is a deterministic Ed25519 signature with no nonce
+    (agent-runner `crates/runner-sidecar/src/token.rs:56-70` at the pinned
+    `ee58a2d`). It signs the turn ID, the expiry and the login that the
+    callback admits (`crates/mkc-api/src/agent_sessions/writes.rs:68-74`,
+    `crates/mkc-api/src/model_gateway/issuer.rs:119-148`). With a pre-made
+    turn ID and start time, two attempts with the same reads sign the same
+    token.
+  - The seal nonce of a runner command, and of the two grant seals of the
+    **Location**, must be fresh on each attempt. AES-256-GCM
+    (`crates/mkc-api/src/secret_sealing.rs:6`) must not seal two plaintexts
+    under one nonce, a retry can change the plaintext, and Postgres writes the
+    row of an aborted attempt to the WAL.
+  - `ProjectMember` and `SandboxTrigger` carry `Runtime` into the callbacks,
+    and E removes it from `SandboxTrigger` only. On `origin/main` each call
+    site makes or receives its own values
+    (`crates/mkc-api/src/github/callback.rs:72-82`,
+    `crates/mkc-publications/src/build_worker/claim.rs:37-39`), as a
+    convention only.
+  - The `documentation` skill moves internal call order out of a protocol doc,
+    into the code docs and the README, in the change that touches that doc.
+    "Identifiers, secrets and ordinary event times are generated before the
+    callback" is such call order. The observable rule stays: a value that
+    leaves the database is the value of the committed attempt, as
+    `persistence-transactions.md:29-30` says for builds.
+  - No external effect sees a value made inside a callback before commit, so
+    this part does no harm today.
+- **Problem:** The runner store's writes are atomic but not serializable, and
+  the agent callbacks make identifiers, a secret, a digest and event times
+  inside the callback. Both docs still say the opposite. Only crate READMEs
+  and an agent design call record the exception, and no user decision changed
+  the requirement.
+- **Impact if no action:** The persistence contract states a guarantee that
+  the code does not keep. A later change that relies on serializable runner
+  writes can add a race that the fence does not cover.
+- **Root question:** What must the atomic writes of the agent work guarantee
+  about their order against concurrent writes and about the values that a
+  retry can change, and where does each rule live, so that the persistence
+  contract states only what the code keeps?
+- **Options:**
+  - **A.** Amend "Atomic Work", the persistence paragraph of
+    `docs/architecture/cloud.md` and the `Store` trait doc. Name the runner
+    store's READ COMMITTED writes under the checkpoint lock, with their
+    reason. The fence rule for serializable readers needs no protocol text,
+    because the shared query keeps it and the store README states it. Allow an
+    identifier or a secret from inside a callback when nothing outside the
+    database sees it before commit. Cost: a requirement on `origin/main`
+    changes, and the rule then needs a check of where each value goes before
+    commit. Effort: Small.
+  - **B.** Bring the code to the rule. Run the runner store's writes
+    serializable with the existing retry, and make every ID, name and turn
+    token before each callback. Cost: lock waits between writers of one runner
+    become serialization failures and retries during event bursts, which the
+    design call rejected. A start needs a pool of pre-made IDs. The turn token
+    cannot move without a read of the admitted login before the transaction
+    and a recheck inside it. B must also move the pause job ID of the meter
+    pass and the command time. B still keeps a seal with a fresh nonce inside
+    three callbacks (`agent_runners/commands.rs:106-109`,
+    `github/kept_grant.rs:88-89` and `model_gateway/token_lock.rs:115`), so it
+    also needs the nonce exception of E. Effort: Medium.
+  - **C.** Keep READ COMMITTED and document it as A does, but move the ID,
+    name and token generation out of the callbacks as B does, with the same
+    costs for the turn token. Effort: Medium.
+  - **D.** Keep the serializable rule, and make two writers of one runner wait
+    for each other, not fail. Run the runner store's writes serializable.
+    Before `BEGIN`, each write takes a session-level advisory lock on the key
+    of its runner, on its pooled connection, and releases it after the commit.
+    Keep the fence. Treat the values in the callbacks as E does. Cost: a lock
+    that stays on a pooled connection after a panic or a failed unlock stops
+    the writes of that runner until the connection closes, so each write needs
+    a guard that unlocks or discards the connection. Each write sends two more
+    statements. A waiting writer holds one of the eight connections. A
+    conflict with a serializable reader still retries. Effort: Large.
+  - **E.** Document the READ COMMITTED writes of the runner store in "Atomic
+    Work" and in the architecture doc, as A does, with the reason and the
+    rejected serializable writes. Keep the reader rule of the fence in the
+    runner store paragraph of `crates/mkc-store-pg/README.md`, which states
+    it. Make each value that comes from entropy or the clock before the
+    callback:
+    - the turn IDs (`writes.rs:121`, `starts.rs:142`);
+    - the record, operation, job and interval IDs (`sandboxes.rs:114-115` and
+      `:144-151`), which `SandboxTrigger` then carries in place of its
+      `runtime`;
+    - the pause job IDs (`sandbox_place.rs:50`, `meter.rs:118`), each derived
+      from one pre-made ID and the record ID, as the meter derives its charge
+      ID (`meter.rs:101`); sandbox jobs are claimed by record ID, not job ID
+      (`crates/mkc-store-pg/src/agent_sandboxes/jobs.rs:48`), so the derived
+      ID changes no order;
+    - a seed from which `names.rs:33` derives each candidate name;
+    - the time of the caller as the `created_at` of a queued command
+      (`commands.rs:116`).
+
+    Amend the identifier sentence of "Atomic Work", "hashing" in the
+    architecture doc, and the `Store` trait doc, only for the values that a
+    callback derives from its reads, such as the turn token and its digest,
+    and for a seal nonce that is fresh on each attempt. Add a test whose store
+    runs the callback twice and checks that the stored IDs are the pre-made
+    ones, as
+    `crates/mkc-publications/src/_tests_/build_worker/warning_replay_tests.rs`
+    replays a callback. Cost: a requirement on `origin/main` changes, but only
+    for the values that cannot move. About eight call sites change. Effort:
+    Medium.
+
+  - **F.** E, with each rule in its home. "Atomic Work" keeps the observable
+    rules: a write that must be atomic commits whole or not at all; a value
+    that a reply, a mail, a provider call or a runner command carries is the
+    value of the committed attempt; an effect runs only after commit; and the
+    retry rule. It names the READ COMMITTED writes of the runner store as E
+    does. The callback rule, "queries and typed policy decisions only" with
+    identifiers, secrets and event times made before the callback, moves with
+    E's exceptions, the derived values and the fresh seal nonces, into the
+    `Store` trait doc (`crates/mkc-store-interface/src/store.rs:220`) and the
+    README of `mkc-store-interface`. The persistence paragraph of
+    `docs/architecture/cloud.md` keeps the responsibilities of stores and
+    services and drops "hashing, clocks, identifier generation". E's code
+    changes and its replay test stay. Cost: reviewers find the callback rule
+    in a README, not in the protocol, and the protocol text changes more than
+    under E. As under E, the derived pause job ID in
+    `crates/mkc-api/src/agent_sessions/sandbox_place.rs:50` needs the `uuid`
+    feature `v5`, which `crates/mkc-api/Cargo.toml:67` does not turn on, so it
+    adds a dependency record. Effort: Medium.
+  - **G.** E's code part from one value source. Before the first attempt, the
+    agent session service, in the `run` closure of
+    `AgentSessionsService::execute`, and the meter pass make one seed and one
+    time. Each attempt gets a source that starts again from them.
+    `ProjectMember`, `SandboxTrigger`, `names.rs` and the meter's `charge`
+    take IDs, name entropy and times from it in place of `Runtime`. So each
+    attempt makes the same values, and the methods that run inside these
+    callbacks have no `Runtime` to reach. The seals keep their own fresh
+    nonces. Amend the rule as E or F does. Cost: a second way to make IDs next
+    to the pattern of `origin/main`. The k-th ID of an attempt can serve
+    another row when an attempt reads other rows. That is safe, but a test
+    must know the order. Effort: Medium.
+  - **H.** D, with the order of one runner's writers kept in the process. Run
+    the writes of the runner store serializable. Before it takes a pooled
+    connection, each write takes an async lock of the process, keyed by the
+    runner ID and kept in `PgRunnerStores`, and it holds the lock until the
+    commit. Each snapshot then starts after the previous commit of that
+    runner, with no session lock and no connection held while it waits. Keep
+    the fence, and treat the values as E or F does. Cost: during a link
+    handover, a writer on the old replica and one on the new replica still
+    conflict, and the later one retries once. A conflict with a serializable
+    reader still retries, as under D. The tested READ COMMITTED mode goes, and
+    the lock map must drop the entry of an idle runner. It costs less than D,
+    because no lock can stay on a pooled connection and no write sends more
+    statements. Effort: Large, as D, because it includes E's value work. Its
+    isolation part alone is Medium.
+- **Left out:**
+  - A separate pool with Postgres session locks for the runner store, because
+    it breaks the connection budget of `docs/ops/environment.md`.
+  - No change, because the contract then keeps a rule that the code breaks.
+  - Serializable readers that become READ COMMITTED with explicit locks. It
+    removes the serializable rule from billing and turn writes that keep it,
+    and each reader then needs its own lock rule.
+  - A seal nonce made before the callback, because it breaks the one-nonce
+    rule of AES-256-GCM.
+  - A move of the isolation sentence to a README as mechanics. It fails the
+    goal: "serializable" is the concurrency guarantee that the policy checks
+    of "Atomic Work" rely on (`persistence-transactions.md:15-17`), so the
+    protocol must state it or its exception.
+  - A transaction-level advisory lock as the first statement of a serializable
+    runner write. It fails the goal: the snapshot is taken when that statement
+    starts, before its wait, so the writers of one runner still fail. That is
+    why D takes a session lock before `BEGIN`.
+- **Wider fix:** None. The `documentation` skill's rule that a behaviour
+  change updates its protocol doc is in force for this drift. G is the
+  structural form of the code part. It is an option, not the wider fix.
+- **Previous examples:** "Atomic Work" names the one `autocommit` write of
+  `mkc-auth`, the stale session touch (`persistence-transactions.md:40-41`).
+  The connect link record writes
+  (`crates/mkc-api/src/connect/link/records.rs:136` on `origin/main`) are not
+  named. The build worker makes its lease token before the claim callback
+  (`crates/mkc-publications/src/build_worker/claim.rs:37-39`), which follows
+  the identifier rule.
+- **Related:**
+  - `expired-sandbox-claims-still-write.md`: options that conflict, and the
+    form of its fix waits for the answer here. Its recommended D writes each
+    new job ID with `gen_random_uuid()` inside the serializable claim
+    transaction (`crates/mkc-agent-sandboxes/src/jobs/claims.rs:61-63`,
+    `crates/mkc-agent-sandboxes/src/store.rs:21-29`), which only A here
+    allows, because no one outside the database sees the ID before commit.
+    Under every other option, D there derives each new job ID from one value
+    made before the claim and the record ID, as E here derives the pause job
+    IDs.
+  - `absorbed-warning-logs-inside-a-retried-charge.md`: the same rule. An
+    effect runs inside a retried transaction callback there. Neither item
+    waits for the other.
+  - `runner-command-queue-writes-skip-the-record-lock.md`: the same writes of
+    the runner command queue and their lock order. Neither item waits for the
+    other.
+  - `store-autocommit-runs-callbacks-outside-a-transaction.md`: the same
+    section, "Atomic Work". Its option A or D names the connect link record
+    writes and the runner command delete of the agent work
+    (`crates/mkc-api/src/agent_runners/queue.rs:42`) beside the session touch,
+    and the answer here rewrites that section, so the second change to land
+    puts the other's sentence into its text. Neither item waits for the other.
+- **Recommendation:** F, which differs from the first recommendation, E, only
+  in where the callback rule lives. Like E, it keeps the identifier rule that
+  the ID sites of `origin/main` follow (builds, publications, platform,
+  connect and GitHub) at the cost of about eight call sites, narrows the
+  change of that rule to the values that cannot move, and documents the
+  isolation exception that has a recorded reason. It also moves the call-order
+  rule to the code docs and the README, as the `documentation` skill requires
+  of a change that touches "Atomic Work". If Cal keeps the merged isolation
+  rule, H replaces D, because it keeps the same rule with less cost and risk.
+  A is the cheaper choice if Cal accepts a rule that needs a check of where
+  each value goes before commit.
+- **Action:** ask the user, because the persistence docs on `origin/main`
+  contradict the changed code now, and each option changes their requirement
+  with only an agent design call behind it, B only through the nonce exception
+  that it needs.
+
+### 3750. Rollback API cannot read metered lines: D
+
+Decided 2026-12-11, Cal: **D**, in its narrower form. A release value keeps
+the two metered writes, the overage line of Team Checkout and the seat
+worker's add of that line, off in the first deploy of both stable
+environments, `main-preview` and production. The startup check of the overage
+price and meter stays in the first deploy, so the API still logs
+`billing overage verified`. After both Deploy jobs of the merge pass, a small
+values pull request turns the value on. Its rollback target is then this
+release, which reads metered lines. Reason: each API revision that can serve
+during the first deploy, its rolling overlap and its rollback stays free of
+metered lines and of saved Checkout requests that hold one, with all code in
+the first pull request and no release on `main` before the merge. Cal does not
+do the values pull request: the orchestrator of this plan owns it. Milestone
+17 holds it for `main-preview`, and "Post-merge follow-up" holds it for
+production. The first pull request into `main` builds the value, its test and
+its doc lines, among them a sentence in the rollback paragraph of
+`docs/ops/deploy.md`: a revert of the merge commit after the value is on must
+keep the metered reader. This narrows decision 3404 A, as the note there says.
+Option C stays as the `decide after merge` follow-up item
+`provider-writes-outrun-the-rollback-reader.md`, because the class recurs. The
+follow-up item `rollback-api-cannot-read-metered-lines.md` closes. Not chosen:
+**A**, a compatibility API first, because it needs a release on `main` before
+the merge. **B**, a stop of the old API and a removal of the lines on
+rollback, because of the downtime and the provider writes. **C**, a deployment
+phase for provider data changes, now that follow-up item. **E**, the two API
+key edits after both Deploy jobs, because it needs a second Stripe Dashboard
+visit and a manual step with no guard. **F**, the writes off until branch
+sandboxes run, because it reopens decision 3404 A. **G**, A with no metered
+line in Checkout, because it also needs a release on `main` first.
+
+Asked 2026-12-11 by the review of Milestone 22 (finding 3750 of round 1, with
+its re-check of round 2).
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium.
+  **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch
+  `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1,
+  finding 3750 and its check. Corrected on 2026-12-11 from review round 2 of
+  the same branch, finding 4157: the environments of the dark release. Updated
+  on 2026-12-11 by the re-check of review round 2: options F and G, two
+  refinements of D, the gap of B, more approaches under **Left out**, and the
+  revert of the merge commit.
+- **Location:**
+  - `crates/mkc-api/src/billing/checkout.rs:192`, where Team Checkout adds the
+    metered overage line.
+  - `crates/mkc-billing/src/seats/overage_item.rs:109-131`
+    (`reconcile_overage_item`) and `:187-216` (`add_overage_item`), where the
+    seat worker adds the line to each live Team subscription.
+  - `crates/mkc-billing/src/worker/plan.rs:86-90`, the new reader, which sets
+    a metered line apart.
+  - `crates/mkc-billing/src/overage_price.rs:50`
+    (`OverageVerification::disabled()`) and `:251-253` (a stable mismatch).
+  - `infra/helm/mokly-cloud/templates/workloads.yaml:15-26`, the rolling
+    update of the API, and `infra/scripts/rollout.sh:43-48`, `:90-92` and
+    `:106-110`, the automatic rollback to the preceding Helm revision.
+  - On `origin/main` at `03b35577c`:
+    `crates/mkc-billing-interface/src/objects.rs:86-92`, which requires an
+    integer quantity on each subscription item;
+    `crates/mkc-billing/src/worker/plan.rs:42`, which matches each item to a
+    seat kind; `crates/mkc-billing-interface/src/provider.rs:27`, where
+    `LineItem.quantity` is an `i64`; `crates/mkc-billing/src/lifecycle.rs:49`
+    with `crates/mkc-billing-stripe/src/client/billing.rs:139`, the cancel of
+    a workspace deletion; and `crates/mkc-billing/src/worker/worker.rs:59`,
+    the dead letter after eight attempts.
+  - For D, F and G: the overage state of Checkout at
+    `crates/mkc-api/src/billing_services.rs:83`, which only `checkout.rs:192`
+    reads, the seat worker at `:113`, the startup check and the shared state
+    at `:61-62`, the log line `billing overage verified` at
+    `crates/mkc-billing/src/overage_price.rs:139`, the setting behind
+    `branchSandboxes` at `crates/mkc-api/src/configuration.rs:21`, and the
+    reservation column `billing_checkout_sessions.overage_price_id` at
+    `crates/mkc-db/migrations/202612081200_agent_usage/up.sql:13`.
+  - The docs that an answer changes:
+    `docs/protocol/cloud/billing-subscriptions.md`,
+    `docs/protocol/cloud/billing-workers.md:104-110`,
+    `docs/ops/billing-smoke.md:175-179` and the Stripe check of the overage
+    item at `:220-222`, `docs/protocol/cloud/billing-subscriptions.md:19-22`,
+    the rollback paragraph of `docs/ops/deploy.md`, and the first-merge
+    checklist (Milestone 22) in `plans/agents-panel.md` while that plan
+    exists.
+- **Reason:** Cal answers before the merge into `main`, because the hazard
+  starts at the first deploy of the merge, and options D and E move the
+  metered line or the Stripe key edits that Cal's decisions of 2026-12-11
+  place in the first deploy.
+
+- **Terms:**
+  - **Metered line:** the Stripe subscription item that bills agent overage
+    from the meter. Stripe gives it no quantity.
+  - **Seat worker:** the billing worker that reconciles the licensed seats of
+    each live Team subscription every 60 seconds on each API replica, and now
+    also adds a missing metered line.
+  - **Checkout reservation:** Mokly's saved Stripe Checkout request (prices,
+    quantities and request key), which a retry replays under the same
+    idempotency key.
+  - **Rollback target:** the API revision that `infra/scripts/rollout.sh`
+    restores when a deploy or its smoke check fails.
+  - **Dark release:** the first merge of the agents work into `main`. Cal
+    decided on 2026-12-11 that every agent switch (`agentLogins`,
+    `moklyCredits`, `branchSandboxes`) stays off in both stable environments,
+    `main-preview` and production, and that the billing parts ship live with
+    that merge.
+- **Background:**
+  - The first deploy of the merge adds the metered line to existing Team
+    subscriptions through the seat worker, and new Team Checkout requests
+    carry it. Both writes run while the agent switches are off, because the
+    billing parts ship live.
+  - The stable API can run old and new pods together during its rolling
+    update. A failed rollout or smoke check restores the previous Helm
+    revision.
+  - The previous API (`origin/main`) requires an integer quantity on every
+    item and matches every item to a seat kind. A metered line has no
+    quantity, so it fails decoding. A metered line with a quantity would still
+    fail seat matching.
+  - The previous API also rebuilds a pending Checkout reservation that this
+    release saved, but it cannot send the metered line, because its
+    `LineItem.quantity` is an `i64`. Stripe then answers `idempotency_error`,
+    and the old API deletes the reservation.
+  - Cal decided on 2026-12-11 to edit the four restricted Stripe keys before
+    the merge, in one Dashboard visit: Billing Meters write on both catalogue
+    keys, and Billing Meters read and Billing Meter Events write on both API
+    keys.
+  - Production has no paying customer, by the same decision that ships the
+    billing parts live. `main-preview` holds live test-mode Team
+    subscriptions.
+  - That decision is 3404 A of 2026-12-11. Its option E, which kept the
+    overage line off until branch sandboxes run, was not chosen. The agents
+    panel plan brings decision 3404 back to Cal before production takes its
+    first paying customer while the agents are off.
+  - No overage bills before an owner sets a limit, which is zero until then
+    (`docs/protocol/cloud/agent-usage.md:161-162`). The seat worker adds the
+    metered line to each live subscription, new ones included, within one pass
+    of 60 seconds.
+  - Since a fix of 2026-12-11, the Checkout form of this release sends no
+    billing mode. So the metered line is the only part of a saved Checkout
+    request that `origin/main` cannot rebuild, and
+    `crates/mkc-api/tests/billing/checkout_replay_tests.rs` proves the replay
+    of an older request. Since another fix of the same day, a deletion waits
+    only for an attempt in flight while overage is unverified, as under E or
+    under D through `OverageVerification::disabled()`
+    (`crates/mkc-billing/src/overage_closing.rs:27-28`).
+  - An open Checkout session that holds the metered line can still complete
+    after a rollback.
+  - A revert of the merge commit on `main` after the writes are on deploys the
+    API of `origin/main` again beside the metered lines. No doc gives a revert
+    as a recovery path for the API, only for Foundation
+    (`docs/ops/foundation.md:187-188`), so a revert is a deliberate step.
+- **Problem:** Stripe keeps the metered lines when Helm restores the old API.
+  The old worker then fails to decode or to match each subscription that holds
+  one, and the old API cannot replay a saved Checkout request that holds one.
+  After a rollback, the old API also cannot decode the cancel answer of such a
+  subscription, so it refuses workspace deletion as unavailable after Stripe
+  has already canceled the subscription. A retry under the same derived key
+  gets the same answer.
+- **Impact if no action:** Old workers can fail to confirm an upgrade or to
+  apply a payment or a cancellation. They dead-letter each delivery of those
+  subscriptions after eight attempts, or at once for a deletion event, until a
+  compatible API returns.
+- **Root question:** How can this release write metered lines, to Stripe
+  subscriptions and to saved Checkout requests, only while each API revision
+  that can serve beside it or after its rollback can read and replay them?
+- **Options:**
+  - **A.** Deploy a compatibility API first. It reads metered items before any
+    worker or Checkout creates them, and it stays the rollback target. To
+    replay a saved Checkout request, it must also send a line with no
+    quantity. Cost: a preparation release on `main` before the merge. Effort:
+    Medium.
+  - **B.** Stop the old API before metered writes. On rollback, remove the
+    zero-use lines that this release added before the old API returns. Cost:
+    downtime and provider writes. A later deploy within Stripe's 24-hour key
+    window then replays each deleted create under the key
+    `agent-overage-item:{subscription}:{price}`, so B needs the fix of
+    `metered-line-repair-replays-a-deleted-line.md` first. B removes only the
+    subscription lines, so it must also expire each open Checkout session that
+    holds the line (`POST /v1/checkout/sessions/{id}/expire`) and delete its
+    reservation before the old API returns. Effort: Large.
+  - **C.** Add a deployment phase for provider data changes. Enable new writes
+    only after all readers support the new shape and the rollback target can
+    read it. It changes the release process for later billing changes. Effort:
+    Large.
+  - **D.** Keep the metered line of Checkout and the add of the seat worker
+    off in the first deploy of both stable environments, with a release value.
+    One way is to compose `OverageVerification::disabled()` while the value is
+    off. A narrower form builds D at the two writers only, the overage state
+    of Checkout (`billing_services.rs:83`) and the seat worker (`:113`), and
+    keeps the startup check and the shared state of
+    `billing_services.rs:61-62` as they are. Then the startup check still logs
+    `billing overage verified` and means it, the two log checks of the
+    first-merge checklist stay in the first deploy, and only the Stripe check
+    of the overage item (`docs/ops/billing-smoke.md:220-222`) moves. Turn the
+    value on with a values change after both Deploy jobs of the merge pass.
+    The rollback target of that deploy is then this release, whose reader sets
+    a metered line apart. Cost: a release value with its test; lines in
+    `billing-subscriptions.md`, `billing-workers.md`, `billing-smoke.md` and
+    `deploy.md`; a second deploy. The metered line and the
+    `billing overage verified` check of the first-merge checklist move to that
+    deploy, so the user must agree. Under the narrower form, only the metered
+    line and its Stripe check move. The line that D adds to the rollback
+    paragraph of `deploy.md` must say that a revert of the merge after the
+    value is on keeps the metered reader. The value `api.uploadBlobGzip`
+    (`docs/ops/publish-smoke.md`, section "Gzip Blob rollout") is a precedent
+    for a behaviour that a later deploy turns on. Effort: Medium.
+  - **E.** Do the two catalogue key edits before the merge, so that the Deploy
+    run still passes. Do the two API key edits (Billing Meters read, Billing
+    Meter Events write) only after both Deploy jobs pass, then restart the API
+    in each stable environment. Until the restart, Stripe refuses the meter
+    read, overage verification records a stable mismatch, and Checkout and the
+    seat worker add no metered line (`docs/ops/billing-smoke.md:175-179`).
+    Cost: no code, but a second Stripe Dashboard visit, which removes the
+    one-visit reason of Cal's key decision, and Cal's Stripe access. The alert
+    of `infra/terraform/environment/alerts.tf:87` fires in both stable
+    environments until the restart. The order is a manual step with no guard.
+    Effort: Small.
+  - **F.** Keep the two writes off until `branchSandboxes` is on in the
+    environment, as option E of decision 3404 offered. Checkout and the seat
+    worker get the overage state only when the API runs with branch sandboxes,
+    the setting behind `branchSandboxes` of the configuration answer
+    (`crates/mkc-api/src/configuration.rs:21`). The first deploy of the merge
+    then writes no metered line. The deploy that turns the agents on, after
+    the switches pull request of `main-preview` and after the switch-on of
+    production, has this release as its rollback target. Cost: it reopens
+    Cal's answer 3404 A now, because the line waits for the agents, not for
+    one more deploy. The options check of 3404 recommended A because the other
+    options "protect no one" while production has no paying customer, a reason
+    that did not weigh the rollback. F needs no new release value and no extra
+    deploy. The startup check still logs `billing overage verified`, and every
+    agent surface follows one switch. It needs two Rust tests and lines in
+    `billing-subscriptions.md`, `billing-workers.md` and `billing-smoke.md`.
+    Effort: Medium.
+  - **G.** A, with no metered line in the Checkout of this release. The seat
+    worker adds the line to each live subscription, new ones included, at its
+    next pass. The compatibility release then needs only an optional item
+    quantity and a skip of metered items in seat matching. It needs no
+    quantity-less Checkout line, and not the reservation column
+    `billing_checkout_sessions.overage_price_id`. The branch migration adds
+    that column
+    (`crates/mkc-db/migrations/202612081200_agent_usage/up.sql:13`), so A, as
+    written, must bring it to `main` in its own migration before it can replay
+    a saved request. G keeps Cal's choice in 3404 A, the line live with the
+    first merge, and the one Dashboard visit of 3401 A. It also covers a
+    revert of the merge commit. Cost: the compatibility release on `main`
+    before the merge, as in A; the reservation column and its store code leave
+    the branch; `billing-subscriptions.md:19-22` and the Checkout step at
+    `docs/ops/billing-smoke.md:220-222` change; and a new Team subscription
+    has no metered line for up to one seat pass (60 seconds), which bills
+    nothing. Effort: Medium.
+- **Left out:**
+  - A retry of the same webhook on the old API, because it still cannot decode
+    or match the line.
+  - Turning off the automatic rollback for this deploy. A new pod that never
+    gets ready still runs its seat worker, because the worker loops start with
+    the servers (`crates/mkc-api/src/application_server.rs:195-203`), so the
+    old pods keep serving beside metered lines. It also overrides the rollback
+    of `rollout.sh:90-110` on `origin/main`.
+  - Accepting the risk with a recovery step: a fix-forward deploy, then
+    `mkc-api requeue-billing-delivery` for each dead letter that the alert of
+    `infra/terraform/environment/alerts.tf:35` reports. It fails the goal, but
+    it is the fallback if the user rejects every option.
+  - A metered line with a quantity, because the old decoder also requires a
+    seat kind for each item.
+  - A runtime fence that writes only when each serving pod reports the new
+    reader, because a rollback restores pods that report nothing.
+  - A separate Stripe subscription that holds only the overage line. It fails
+    the goal: the old worker receives the events of that subscription and
+    fails to decode its metered item, and it fails a second live subscription
+    of a workspace as a conflict
+    (`docs/protocol/cloud/billing-workers.md:48-50` on `origin/main`).
+  - Stripe invoice items in place of the meter. They keep metered items off
+    subscriptions, but they break Cal's answer 552 B, one shared definition of
+    a correct Stripe meter and price, a requirement that stays.
+  - A tolerant old reader, that is, a change of "No match is malformed" of
+    `billing-workers.md:105-108` on `origin/main`. No change reaches the
+    rollback target of this release, and the reader of this release already
+    sets apart each metered line with a meter (`billing-workers.md:163-166`),
+    the kind of item that a later billing change most likely adds.
+- **Wider fix:** C. It answers, for each new provider write, which revision
+  can read it now and which revision can read it after a rollback. A tolerant
+  reader is not a wider fix here, as **Left out** says.
+- **Previous examples:** `catalogue-archive-ignores-rollout-time.md` records
+  another Stripe change that must account for requests and workers of an older
+  rollout.
+- **Related:**
+  - `checkout-refusal-drops-an-open-session.md`: the same cause in the
+    Checkout replay. D and E save no Checkout request with a metered line
+    until this release is the rollback target, so they cover the old API's
+    replay. A covers it only when its compatibility release also sends a line
+    with no quantity.
+  - `metered-line-repair-replays-a-deleted-line.md`: work that waits for the
+    answer. Option B here needs its fix first.
+  - `serving-seat-worker-overage-untested.md`: option D composes
+    `OverageVerification::disabled()` through the overage wiring of the
+    serving seat worker (`crates/mkc-api/src/billing_services.rs:113`), which
+    that item says no test covers. D's test of the release value can close
+    part of it.
+  - `deletion-invoice-bills-pending-seat-changes.md`, a weak link: the same
+    deletion cancel. After a rollback, the old API cannot decode the cancel
+    answer of a subscription with a metered line. Neither item waits for the
+    other.
+  - `duplicate-meter-lines-allow-a-create.md`: the same create branch of
+    `overage_item.rs`. The gate of D and that fix change the same branch, with
+    no conflict.
+  - `plans/follow-ups/new-reply-fields-break-the-previous-app.md`: the same
+    rollout window in the other direction, where an app of the new release
+    meets a reply of the previous API.
+- **Recommendation:** D, in its narrower form. It keeps each revision that can
+  serve during the first deploy, its rolling overlap and its rollback free of
+  metered lines and of saved Checkout requests that hold one, with all code in
+  this branch, no compatibility release on `main` before the merge, and one
+  small values change after the merge. The narrower form moves less of 3404 A
+  than the cost line of D says. F is close: it needs no release value and no
+  second deploy, and it answers the planned return of decision 3404 now, but
+  it holds the line until the agents run, which reopens Cal's answer of the
+  same day. Choose G if Cal wants the line live with the first merge and
+  accepts a release on `main` first. C stays the wider fix for later provider
+  changes.
+- **Action:** ask the user, because the High hazard starts at the first deploy
+  of the merge, D, E and F change the timing of Cal's decisions of 2026-12-11
+  on the live billing parts and on the Stripe key edits, and A and G need a
+  release on `main` before the merge. If the merge deploys before an answer,
+  and both stable environments run it with no rollback, the hazard of the
+  automatic rollback has ended, and the item keeps C, for later provider
+  changes. A revert of the merge commit after the writes are on stays a
+  hazard, which only A and G cover.
+
+### 3753. Deletion invoice bills pending seat changes: A
+
+Decided 2026-12-11, Cal: **A**. Cal approves the final collection of the
+pending seat changes. The final invoice of a Team workspace deletion bills the
+seat changes of the period that no earlier invoice billed, and the overage
+that Stripe holds. The deletion contract in
+`docs/protocol/cloud/billing-plan-gates.md` and the confirmation row of
+`docs/protocol/cloud/billing.md` name both charges: "Your final invoice
+includes this period’s seat changes and the overage Stripe received." The
+pricing answer and its drawing say the same. The contract's "without
+proration" now says what `prorate=false` gives: no credit for the remaining
+days. The cancel keeps `invoice_now=true` and `prorate=false`, so no code
+changes. One Stripe question stays open: whether that cancel bills the overage
+at all. Stripe's cancel guide says that without proration all metered usage is
+discarded, and its API reference says that `invoice_now` invoices any
+un-invoiced metered usage. A test-mode check after the merge, a TODO of
+Milestone 17, answers it, and the follow-up item
+`workspace-deletion-drops-unbilled-overage.md` records the result. The
+follow-up items `deletion-invoice-bills-pending-seat-changes.md` and
+`deletion-copy-omits-seat-changes.md` close. Not chosen: **B**, the old cancel
+when no report could reach Stripe, because it needs a new store query and
+fails step 8 of the billing smoke. **C**, the overage on an invoice of its
+own, because it needs a second invoice and recovery flow. **D**, a deletion of
+the pending seat items before the cancel, because Mokly is then not paid for
+them, and both API keys need a new write right. **E**, a bill for each seat
+change when it happens, because each change then gets its own invoice and card
+charge. **F**, a cancel at the period end, because it changes the immediate
+cancel of the contract. **G**, as written, because its contract phrase is part
+of this answer, and the Milestone 17 TODO holds its test-mode run in place of
+a new smoke step. **H**, the cancel of `origin/main`, because Mokly then
+absorbs the overage of the period.
+
+Asked 2026-12-11 by the review of Milestone 22 (finding 3753 of round 1, with
+its re-check of round 2).
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:**
+  High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch
+  `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1,
+  finding 3753 and its check. Updated on 2026-12-11 by the re-check of review
+  round 2: a new root question, Stripe's cancel guide and the missing run of
+  smoke step 8, options G and H, the recommendation G in place of the first
+  recommendation A, and more approaches under **Left out**.
+- **Location:**
+  - `crates/mkc-billing-stripe/src/client/billing.rs:145-156`
+    (`cancel_subscription`), which now sends `invoice_now=true` at `:152`.
+  - `crates/mkc-billing/src/lifecycle.rs:42-84` (`cancel_for_deletion`), with
+    the closing step of the overage reports at `:62-72` (its rule is in
+    `crates/mkc-billing/src/overage_closing.rs`) and the cancel at `:73`.
+  - `docs/protocol/cloud/billing-plan-gates.md:48-64`, the deletion contract,
+    and `docs/protocol/cloud/billing.md:116`, the confirmation copy of "Delete
+    workspace on Team".
+  - `docs/protocol/cloud/billing-workers.md:92`, "Proration follows the
+    subscription's Stripe default."
+  - `docs/ops/billing-smoke.md:245-252`, step 8, which sends a test meter
+    event straight to Stripe and expects a final invoice, with no seat change.
+  - `crates/mkc-store-interface/src/agent_overage_delivery.rs:78`
+    (`ClosingOverageQueue`).
+- **Reason:** No decision of Cal approves the new seat charge at deletion, and
+  options A, D, G and H trade that charge, and the overage, against the
+  behaviour of `origin/main`.
+
+- **Terms:**
+  - **Proration item:** a pending Stripe invoice item that charges or credits
+    part of a billing period after a seat count changes. It waits for the next
+    invoice.
+  - **Final invoice:** the invoice that Stripe makes at once when a cancel
+    sends `invoice_now=true`. It collects every pending item of the
+    subscription.
+  - **Overage:** the agent use above a Team workspace's included pool, which
+    Stripe bills through the metered line.
+- **Background:**
+  - The seat worker changes seats with Stripe's ordinary proration, so a seat
+    change leaves a proration item until the next invoice.
+  - On `origin/main`, an immediate workspace deletion cancels the subscription
+    with an empty cancel form. Stripe then removes the pending proration
+    items.
+  - The agents panel work added a final invoice at deletion, so that an owner
+    cannot delete a workspace to escape the overage of the period. That was
+    the agent's design call of 2026-12-05. Cal's decision of 2026-12-05 to ask
+    fewer questions and freeze the scope lets agents make such calls, and Cal
+    can reverse each one.
+  - Cal decided on 2026-12-11 that the billing parts of the agents work ship
+    live with the first merge into `main`, while every agent switch stays off.
+    So the overage is zero, but the cancel change is live.
+  - The deletion contract on `origin/main` cancels "immediately" and rejects a
+    hold until a Portal cancellation ends.
+  - The deletion contract of this branch says that Stripe "creates a final
+    invoice without proration" (`billing-plan-gates.md:50-51`), which the seat
+    lines contradict. What `prorate=false` gives is no credit for the
+    remaining days.
+  - Stripe's cancel reference, read again on 2026-12-11, says: "Pending
+    invoice items are included on a final invoice if you generate one", "To
+    prevent billing, manually delete them", and "if the subscription is set to
+    cancel immediately, pending prorations are removed if `invoice_now` and
+    `prorate` are both set to false." Its cancel guide says that a customer
+    can still be billed for pending invoice items when "the subscription
+    cancellation includes a final invoice".
+  - Stripe's cancel guide, section "Prorate for usage-based billing", read on
+    2026-12-11 (`https://docs.stripe.com/billing/subscriptions/cancel`), says:
+    "If you don't prorate the subscription, all metered usage gets discarded".
+    The API reference of `invoice_now` says that it "invoices for any
+    un-invoiced metered usage". The two disagree on the overage of a cancel
+    with `prorate=false`.
+  - The repository records no run of step 8 of `docs/ops/billing-smoke.md`,
+    the only check of what the final invoice holds. Step 8 checks the overage
+    line, but it makes no seat change.
+  - No client deletes a workspace yet: `packages/app/src/data/workspaces.ts`
+    sends no request that deletes a workspace, and the Terms send a workspace
+    deletion to email (`apps/site/src/content/legal/terms.md:198-199`).
+- **Problem:** The cancel now sends `invoice_now=true` for every live
+  subscription. Stripe puts the pending proration items on that final invoice,
+  also with `prorate=false`
+  ([Stripe cancel reference](https://docs.stripe.com/api/subscriptions/cancel)).
+  A Team workspace that changed seats in the period therefore gets a new seat
+  charge at deletion, also with zero overage. The confirmation copy and the
+  deletion contract do not name that charge. And by Stripe's cancel guide, a
+  cancel with `prorate=false` discards the metered usage, so the final invoice
+  can bill the seat changes and still drop the overage that the contract says
+  it bills. No run of step 8 shows which source holds.
+- **Screenshot:** The Stripe final invoice of a test Team workspace deleted
+  after a seat change with zero agent use, with the pending seat charge marked
+  that the final invoice collected.
+- **Impact if no action:** The first merge changes what a Team deletion bills
+  on `origin/main` without a decision. The charge comes with each Team
+  deletion after a seat change in the period, before and after the agents go
+  on.
+- **Root question:** Which charges of its last period should a Team workspace
+  deletion bill, its seat changes and its overage, and how do the deletion
+  contract and its confirmation name each one?
+- **Options:**
+  - **A.** Approve the final collection of pending seat changes. Record it in
+    the deletion contract and the confirmation copy (`billing-plan-gates.md`,
+    `billing.md:116`, `apps/site/src/components/pricing/questions.ts:77`,
+    `docs/mockups/src/screens/design/site/parts/pricing-questions-data.ts:73`).
+    It keeps the new charge and makes it explicit. It also closes
+    `deletion-copy-omits-seat-changes.md`, whose option A is this one. Effort:
+    Small.
+  - **B.** Keep the old cancel for a workspace with no report that could have
+    reached Stripe, and ask for a final invoice when Stripe could hold
+    overage. Cost: a new store query of sent and unknown reports, because
+    `ClosingOverageQueue` holds only the unsent count and the active and due
+    facts. B puts its check in the closing step of
+    `crates/mkc-billing/src/overage_closing.rs`, which `cancel_for_deletion`
+    calls at `lifecycle.rs:62-72`. Its queue read counts only reports with
+    `sent_at IS NULL`
+    (`crates/mkc-store-pg/src/agent_overage_delivery.rs:136-159`), so B needs
+    a second aggregate for the sent and outcome-unknown reports of the period,
+    a field of `ClosingDelivery::Finished`, and a parameter of
+    `BillingProvider::cancel_subscription`. Step 8 of `billing-smoke.md` sends
+    its meter event straight to Stripe, so B gives that deletion no final
+    invoice and the step fails. With the agent switches off on `main-preview`,
+    no Mokly report can prove that path. The seat charge comes back for each
+    deletion with overage. Effort: Medium.
+  - **C.** Collect the overage on its own invoice, apart from the pending seat
+    changes. It needs a Stripe test-mode proof and a second invoice and
+    recovery flow. Effort: Large.
+  - **D.** Delete the pending seat items before the final invoice. Before the
+    cancel, list the pending proration items of the subscription and delete
+    each one, as the Stripe cancel reference says: "To prevent billing,
+    manually delete them." Then cancel with `invoice_now=true` and
+    `prorate=false`, so the final invoice bills only the overage. Each
+    deletion drops the seat changes, as on `origin/main`, and the current
+    contract and copy stay true. Cost: Mokly is not paid for the seat changes
+    of the last period. It needs a provider call that lists with pagination
+    and deletes. Both API keys need a write right for invoice items, which Cal
+    adds in the Stripe Dashboard, and a leaked API key can then write invoice
+    items. A seat write between the cleanup and the cancel still reaches the
+    invoice. It needs a client test, a lifecycle test, and a seat change in
+    step 8 of `billing-smoke.md`. Effort: Medium.
+  - **E.** Bill each seat change when it happens: the three seat writes send
+    `proration_behavior=always_invoice`, so no seat item is pending at a
+    deletion. It changes the rule of `billing-workers.md:92`. Cost: each seat
+    change gets its own invoice and card charge, a failed payment of a seat
+    change becomes a new path to an unpaid invoice and `past_due`, and the
+    invite copy at `docs/protocol/cloud/billing.md:83` changes. The new field
+    must be saved in the seat command, or a seat command of the previous
+    release replays its key with a new form. It needs a Stripe test-mode run.
+    Effort: Large.
+  - **F.** Delete the workspace at once and cancel the subscription at the
+    period end, as option D of `workspace-deletion-drops-unbilled-overage.md`
+    says. Stripe then bills the seat changes and the overage on its normal
+    last invoice. It changes the immediate cancel of the contract on
+    `origin/main`. Cost: report and customer records outlive the workspace,
+    and the deletion contract, its confirmation, the pricing answer and its
+    mockup change. A Stripe test-mode run must confirm the last invoice.
+    Effort: Large.
+  - **G.** Do A. Also change step 8 of `docs/ops/billing-smoke.md`: after the
+    trial ends, add a seat, for example a reviewer, and wait until Stripe
+    shows its proration item. After the deletion, confirm that the final
+    invoice carries the seat proration line and the known amount on the Agent
+    overage line. In the contract, reword "creates a final invoice without
+    proration" (`docs/protocol/cloud/billing-plan-gates.md:50-51`), which the
+    seat lines contradict, so that it says what `prorate=false` gives: no
+    credit for the remaining days. Cost: one more smoke step and one phrase.
+    The run needs `main-preview` and Stripe test mode, so an operator runs it
+    after the merge, with the open billing smoke task of
+    `plans/follow-ups/billing-smoke-not-run-on-main-preview.md`. It is the
+    only proof of the two charges that the new copy names, because Stripe's
+    cancel guide and its API reference disagree on the overage with
+    `prorate=false`. Effort: Small.
+  - **H.** Return to the cancel of `origin/main`. Send the empty cancel form,
+    so that Stripe removes the pending seat items and makes no final invoice.
+    Mokly absorbs the overage of the period. Say so in the deletion paragraph
+    of `billing-plan-gates.md`, drop the final invoice sentence from the
+    confirmation row at `billing.md:116`, rewrite step 8 of
+    `billing-smoke.md`, and record in the agents panel plan the reversal of
+    the agent's design call of 2026-12-05. The first merge then changes
+    nothing in what a deletion bills. Cost: once the agent switches go on, an
+    owner can delete a Team workspace to escape the overage of the period,
+    until a later answer, such as F, bills it. The closing step of the overage
+    reports then sends reports that no invoice bills, so H keeps it as it is
+    or removes it. It needs no unproven Stripe behaviour. Effort: Small.
+- **Left out:**
+  - Toggling `prorate` alone, because the pending items stay on the final
+    invoice. Also, `prorate=true` credits the remaining days, against the
+    no-refund rule. If the guide of Stripe holds, `prorate=true` is also what
+    bills the overage, so the no-refund rule then excludes each immediate
+    final invoice that bills it.
+  - A condition on the agent switches, a final invoice only while
+    `moklyCredits` or `branchSandboxes` is on, because it ties a billing rule
+    to the switches, which Cal declined for the other billing parts on
+    2026-12-11, and the charge comes back when the switches go on. Cal also
+    chose A of decision 3404 over its E, which tied the overage line to branch
+    sandboxes.
+  - A Stripe Dashboard workflow that deletes pending items after a cancel. The
+    cancel guide says that the workflow "runs when the subscription ends and
+    deletes only its pending invoice items", and by then the final invoice
+    holds them.
+  - A customer balance credit for the seat lines, in place of the deletion of
+    D, with the Customers write right that the API key already has
+    (`docs/ops/billing-smoke.md:69`). It fails the goal. Stripe Tax is on
+    (`automatic_tax` at `crates/mkc-api/src/billing/checkout_input.rs:45`),
+    and Stripe applies a balance credit after tax, so the owner still pays the
+    tax of the seat lines. Stripe also applies the credit to the next invoice
+    of the customer that it finalizes, not to a chosen invoice
+    (`https://docs.stripe.com/billing/customer/balance`).
+  - A read of the Stripe meter summary as the source of the overage fact of B.
+    It misses the events that the closing step has just sent, because Stripe
+    shows an event in the summary only after a delay, which step 8 waits for
+    (`docs/ops/billing-smoke.md:247-248`). So B still needs Mokly's reports.
+  - An edit of the final invoice after the cancel. No Stripe source says that
+    the invoice of `invoice_now` stays a draft whose seat lines Mokly can
+    delete, and where it does, the edit needs the same new write right as D.
+  - A return to the cancel of `origin/main` came back as H. Its earlier reason
+    here, that an owner can then delete the workspace to escape the overage,
+    is a cost of an agent's design call that Cal can reverse, not a failure of
+    the goal. The overage is zero until the switches go on, and the benefit
+    that H gives up is unproven while Stripe's guide says that without
+    proration all metered usage gets discarded.
+- **Wider fix:** F. It has no deletion rule of its own: each charge settles
+  through Stripe's normal last invoice, so no rule for one kind of charge can
+  change another kind. It changes the immediate cancel of the contract on
+  `origin/main`, so it waits for the user. It also needs no answer to the
+  disagreement of Stripe's guide and API reference, because Stripe's normal
+  last invoice at the period end bills the metered usage, as each renewal
+  does.
+- **Previous examples:** Commit `028fae9e9` brought in this pending seat
+  charge at deletion, which `deletion-copy-omits-seat-changes.md` records for
+  the copy.
+- **Related:**
+  - `workspace-deletion-drops-unbilled-overage.md`: work that waits for the
+    same answer. It asks the user and recommends a cancel at the period end,
+    option F here, which bills the pending seat changes as A does. Ask the two
+    items together.
+  - `deletion-copy-omits-seat-changes.md`: the same cause. Option A here is
+    its option A, so one change closes both. G closes it too, and so does H,
+    because no seat charge is then left to name. It kept the cancel only
+    "because commit `028fae9e9` already bills the seat changes", and that
+    commit was not a user choice.
+  - `rollback-api-cannot-read-metered-lines.md`: a weak link, the same
+    deletion cancel. After a rollback, the API of `origin/main` sends the
+    empty cancel form, the form of H here, but it cannot decode the cancel
+    answer of a subscription with a metered line, and no option here changes
+    that. Neither item waits for the other.
+  - `billing-smoke-not-run-on-main-preview.md`: the same smoke walkthrough.
+    The run of step 8 that G asks for belongs to that open task, which runs
+    `docs/ops/billing-smoke.md` on `main-preview`. Neither item waits for the
+    other.
+- **Recommendation:** G, which differs from the first recommendation, A, by
+  one smoke step and one contract phrase. Like A, it gives one rule at Small
+  effort and with no new Stripe right: the final invoice bills all that Stripe
+  holds for the period, as the period end of F also does. A writes both
+  charges into the contract and the copy, and only a test-mode run can show
+  what the final invoice holds, because Stripe's cancel guide and its API
+  reference disagree on the overage with `prorate=false`. If that run shows no
+  overage line, the final invoice bills only the seat changes, and H, or F
+  with `workspace-deletion-drops-unbilled-overage.md`, becomes the better
+  answer. D stays the choice if Cal wants deletions to keep dropping the seat
+  changes and still bill the overage, and it ranks above B. H is the choice if
+  Cal wants the first merge to keep the deletion billing of `origin/main`.
+- **Action:** ask the user, because the first merge changes what a deletion
+  bills on `origin/main` with no decision behind it, and A, D, G and H trade a
+  billed seat charge and the overage against the old behaviour, so no option
+  is clearly best without Cal.
 
 ### Answers of 2026-12-06 recorded in other places
 
@@ -3615,7 +4889,10 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   its login until it ends.
 - Mokly's own API keys are hidden logins of the gateway. They are API keys,
   never subscriptions.
-- Logins are stored encrypted and never reach a sandbox.
+- Logins are stored encrypted and never reach a sandbox. Narrowed on
+  2026-12-11 by decision 3650 D: Mokly sends no login into a sandbox, and an
+  own endpoint that sends its key back in a successful answer can expose that
+  key to code in the branch sandbox, as an accepted risk.
 - My calls of 2026-12-02, from the mockups: two panes hold the logins, both
   titled Agents, one in the You section and one in the Workspace section.
   Each lists Claude with the kind of its login and a row menu with Replace
@@ -3779,7 +5056,11 @@ Cal can reverse each one.
   absorbs the overage that is still unsent. Reason: the immediate cancel
   otherwise drops the period's overage, and the owner still leaves at once
   (review 551 F). Its option D, a cancel at the period end, stays for Cal,
-  because D reverses the immediate cancel.
+  because D reverses the immediate cancel. Changed on 2026-12-11 by decision
+  3753 A: that invoice also bills the seat changes of the period that no
+  earlier invoice billed, and "no proration" means no credit for the
+  remaining days. Whether the invoice bills the overage with `prorate=false`
+  waits for the test-mode check of Milestone 17.
 - An overage report that the worker cannot send before the invoice of its
   period closes ends as a typed `missed-invoice` failure with an error log,
   and Mokly absorbs its cents. A configured finalization grace, one hour by
@@ -4454,7 +5735,11 @@ My calls of 2026-12-08, from the last TODO of this milestone, under decision
     implements. The same commit declares `runner-protocol` at the same pin,
     for the protocol types that the receiver and the link use in `mkc-api`.
     `sha2` 0.11 moves from a test dependency to a normal one, for the digest
-    of each turn token.
+    of each turn token. Corrected on 2026-12-11 after review finding 4155:
+    `sha2` does not move. `crates/mkc-api/Cargo.toml` declares it as a normal
+    dependency, `sha2 = "0.11.2"`, and keeps its test declaration,
+    `sha2 = "0.11.0"`, under `[dev-dependencies]`. Both use the default
+    features, so the test declaration adds nothing.
   - **Need:** decision 6 puts the gateway in `mkc-api`, and the sidecar
     router is the gateway of the shared runner of decision 8 A. The
     standard library has no Ed25519 and no SHA-256, and the workspace does
@@ -4962,7 +6247,10 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
     declares. It declares `reqwest` 0.13 with `blocking`, `serde`,
     `serde_json`, `thiserror`, `unimock`, `url` and `internal-error`, each a
     crate that `mkc-api` already declares, and `tiny_http` 0.12 as its test
-    server.
+    server. Corrected on 2026-12-11 after review finding 4155: `mkc-api`
+    declares `reqwest` only as a test dependency. Its normal build gets
+    `reqwest` through other crates, such as `mkc-github`,
+    `mkc-email-postmark`, `mkc-billing-stripe` and `mkc-file-store-gcs`.
   - **Need:** one call of the Messages API for each title. The standard
     library has no HTTPS client.
   - **Candidates:** the blocking `reqwest` client and `tiny_http`, chosen,
@@ -4976,7 +6264,12 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
   - **Brings:** the build of the new crate has 130 packages, each of them
     already in the API build, where the `blocking` feature of `reqwest` was
     already on. So the API build gains only `mkc-title-model`. No native
-    library.
+    library. Corrected on 2026-12-11 after review finding 4155: the build of
+    the new crate builds one native library, AWS-LC, bundled. The default
+    TLS features of `reqwest` 0.13.5 bring `rustls` with `aws-lc-rs` 1.18.2
+    and `aws-lc-sys` 0.46.0, whose build script compiles the AWS-LC C source
+    that it carries into the binary. "No native library" holds only for the
+    gain of the API build, which already built AWS-LC on `origin/main`.
   - **Artifact needs:** none.
   - **Licence:** AGPL-3.0-only for the new crate, as for each `mkc-` crate.
     MIT OR Apache-2.0 for `tiny_http`, in test builds only.
@@ -5838,7 +7131,8 @@ is on `origin/main`. Cal can reverse each one.
     packages before and after, because `mkc-store-pg` already built the
     crate; the lock gains one dependency line.
   - **Artifact needs:** none: no build script and no native library.
-  - **Licence:** MIT, as decision 8 A chose. **Consumers inherit:** none.
+  - **Licence:** MIT, as decision 8 A chose. **Consumers inherit:** none;
+    `mkc-catalogue-server`, which builds `mkc-api`, builds the same packages.
     Corrected on 2026-12-11 after review finding 3656: `mkc-catalogue-server`
     has `mkc-api` only as a test dependency, and it builds `runner-receiver`
     through `mkc-store-pg`, as the record of that crate under "The shared
@@ -7441,13 +8735,24 @@ My calls of 2026-12-11, from the fix round of the first review against
   carries it until production turns agents on, and the cloud mockups keep
   drawing the group. The site output check lists the published groups, so
   the switch-on changes that list on purpose. Reason: the page is a paid
-  offer, not a marked drawing (findings 3755, 3951 and 4000).
+  offer, not a marked drawing (findings 3755, 3951 and 4000). Corrected on
+  2026-12-11 after review finding 4151: the switch-on keeps the mark, so it
+  does not change that list. A later pull request removes the mark, and so
+  changes the list on purpose, after `GET /v1/configuration` on
+  `https://api.mokly.ai` answers `agentLogins: true` and
+  `branchSandboxes: true` and the production branch run, with a turn on
+  Mokly credits, passes. Reason: the Site workflow publishes each push to
+  `main` at once, but production runs that push later, and not at all when
+  its promotion fails or is off.
 - `PanelTabs` and `PanelTabItem` take the tab ID type, with the released
   `PanelTab` as the default, so each released use compiles and a host with
   its own tabs gets an exact union. The new `HostSlotName` values and the
   required `showPanel()` of `MoklyViewerHandle` stay breaking changes of the
   0.x packages, recorded in the upgrade guide and in the release note
-  (finding 3851).
+  (finding 3851). Corrected on 2026-12-11 after review finding 4154: the
+  upgrade guide records the two breaks, and the pull request TODO of
+  Milestone 22 writes the release note. The tab types keep `PanelTab` as
+  their default, so they add no break.
 - One closing step decides whether a workspace deletion waits: for an
   attempt in flight in every state, and for due reports only while the
   overage price and meter are verified. Only the verified gate implements it
@@ -7468,6 +8773,77 @@ My calls of 2026-12-11, from the fix round of the first review against
 - The login-key enablement of `docs/ops/secrets.md` turns on one
   environment at a time, `main-preview` first, with the legal step before
   the key is mounted where GitHub sign-in runs (findings 4004 and 3701).
+
+My calls of 2026-12-11, from the fix round of the second review, under
+rule 185. Cal can reverse each one.
+
+- Browser sign-in reads the page's one configuration answer from the
+  app-root provider, and no screen reads the configuration route itself.
+  While a read runs again after a failed read, the provider tells its
+  readers so, and sign-in draws its waiting form. The other readers keep the
+  failed state, so a settled answer does not turn back into a pending one
+  for them. This extends the first call of this group. Reason: one answer
+  per page, and the Sign-In Section of `preview-sign-in.md` (finding 4053).
+- The New branch + settles each refusal that the project answer already
+  gives, no start permission or a private project of a Free workspace,
+  before it waits for the configuration read or the workspace read. Reason:
+  the Wait rule reserves the place only while a read can still make the
+  action available (finding 4056).
+- The custom-tab overload of `PanelTabs` takes function-valued callbacks,
+  so each host callback must accept every tab of its strip, and a private
+  type in place of `NoInfer` keeps the published declarations readable by
+  TypeScript before 5.4. The released overload keeps its method-style
+  callbacks, so each released call compiles. Reason: a host callback cannot
+  drop a custom tab, and the release adds no compiler floor (findings 4054
+  and 4050).
+- Send of the Agent tab and Create of New branch are disabled while the
+  message field is blank, that is, empty or only white space, as the route's
+  rule says. Try again stays enabled while it can send kept messages again.
+  The decision line is on the Agent tab page only, because that page has
+  four lines left under its cap. Reason: the app and the drawings already
+  follow this rule, and both pages are new on this branch (finding 4055).
+- The rule that the app reads the configuration answer once per page load
+  has one home, `viewer-address-state.md`, and the New branch page links
+  it. Reason: each fact lives in one place (the checks of findings 4052 and
+  4053).
+- The legal text of each stable environment merges in a pull request of its
+  own before the switches pull request of that environment, and the
+  operator first checks Deploy Main Site of that merge and the live pages.
+  The legal step names the saved agent logins, own endpoints and workspace
+  logins included, because the same key list seals them. Reason: the Site
+  and Deploy workflows run apart on one push (finding 4150).
+- The Agents group of the pricing comparison publishes in a pull request of
+  its own after the production branch run, with a turn on Mokly credits,
+  and that pull request also removes the status line of `site-pricing.md`.
+  Reason: the offer must follow the first production turn (finding 4151).
+- The release note of this pull request is a `BREAKING CHANGE:` footer
+  directly below the `!` squash title: a lead line that wraps, two `- `
+  lines and no blank line, as Release Please 17.6.0 parses it (finding
+  4154).
+- Each new pull request TODO of Milestone 17 runs its checks, commit and
+  review before it opens, and the switches pull request of `main-preview`
+  has separate open and merge TODOs. Both switches pull requests wait until
+  Cal answered each item that waited for Cal at the merge of Milestone 22
+  and its fix is on `main`, or until Cal accepted the item open. Reason: the
+  template order, and a switch-on that turns on own endpoints while the
+  item of the shared keys is open (finding 4163 and the re-check of finding
+  3650). Changed on 2026-12-11 by decisions 3650 D, 3700 A, 3750 D and 3753
+  A: Cal answered all four items, and their fixes merge with Milestone 22, so
+  neither switches pull request waits for them, and their wait TODOs are
+  gone.
+- Option C of decision 3750 stays a `decide after merge` follow-up item,
+  because the class recurs: a release writes provider data that its rollback
+  target cannot read, as the catalogue archive and the new reply fields also
+  show. The item is `provider-writes-outrun-the-rollback-reader.md`.
+- The release value of decision 3750 D is the chart value
+  `api.billingOverageWrites`. It is `false` in `values.yaml`, neither stable
+  overlay sets it, and the API reads its variable
+  `MKC_BILLING_OVERAGE_WRITES` only while billing is on. An unset variable
+  reads as off. A value other than `true` or `false` fails startup with the
+  key-only error, as each boolean setting of `mkc-config` does on
+  `origin/main`. Reason: a metered line cannot be taken back in Stripe, the
+  renderer refuses extra keys in the billing group of the app configuration,
+  and only a reviewed pull request changes the `api` values.
 
 **Replaced design calls**
 
@@ -8441,13 +9817,17 @@ real login. That item also asks for a Codex turn and a run of
 `agent-runner measure`, which v1 does not run. So the item stays open after
 the proof.
 
-- [ ] Before the first push, Cal prepares the App registration of the
+- [x] Before the first push, Cal prepares the App registration of the
       deployment that the proof uses:
-  - [ ] Change "Repository permissions → Contents" to "Read and write".
-  - [ ] Confirm that "Expire user authorization tokens" is enabled.
-  - [ ] Accept the new permission on the `mokly-ai` installation of that
+  - [x] Change "Repository permissions → Contents" to "Read and write".
+  - [x] Confirm that "Expire user authorization tokens" is enabled.
+  - [x] Accept the new permission on the `mokly-ai` installation of that
         App.
-  - [ ] Record the date in `docs/ops/deploy.md`.
+  - [x] Record the date in `docs/ops/deploy.md`.
+  - Checked on 2026-12-11 by Cal: the `mokly-main-preview` App already had
+    Contents read and write and expiring user tokens, and its `mokly-ai`
+    installation had no pending permission request, so nothing needed a
+    change.
 
   Milestone 32 changed the registration table of
   `docs/ops/github-app-smoke.md` to Contents write, as item 47 A says.
@@ -8468,7 +9848,15 @@ the proof.
       `Cargo.toml`.
 - [ ] Build, check and record `mokly-branch-v2` from that release, as
       `docs/ops/branch-template.md` says. Pin it in
-      `infra/e2b/branch/e2b.Dockerfile` and `infra/e2b/branch/e2b.toml`.
+      `infra/e2b/branch/e2b.Dockerfile` and `infra/e2b/branch/e2b.toml`, in
+      a pull request into `main`. Before it opens:
+  - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+  - [ ] Commit with Conventional Commits and push the branch.
+  - [ ] Review the complete local diff against `origin/main` with the
+        `implementation-review` skill after the push. Report the findings,
+        then apply the fix rule: fix the `fix now` findings, record
+        follow-up items under `plans/follow-ups/` for the rest, re-review
+        once, and report.
 - [ ] Add the secrets of `main-preview`:
   - [ ] The first version of `mkc-main-preview-secret-keys`, as
         `docs/ops/secrets.md`, "Agent Login Encryption Keys", says.
@@ -8491,12 +9879,15 @@ the proof.
       and `perProcess: 4`. The deployment ID must differ from
       `main-preview-builds`. Do it only after Milestone 22 merges, because
       the renderer of the old `main` refuses an unknown member.
-- [ ] Prepare the legal change that the switches pull request below
-      carries, as review findings 3701 E and 3952 D say. The site
-      publishes only from `main`, and `main-preview` has no site, so the
-      one public text covers `main-preview` with the switches on and
-      production with them off. Each sentence stays true in both. Cal
-      approves the wording and the effective date:
+- [ ] Prepare the legal change in a pull request of its own into `main`,
+      which merges before the switches pull request below, as review
+      findings 3701 E, 3952 D and 4150 A say. The site publishes only from
+      `main`, and `main-preview` has no site, so the one public text covers
+      `main-preview` with the switches on and production with them off.
+      Each sentence stays true in both, and also while every switch is
+      still off. This has one cost: between the two merges, the pages state
+      processing that no environment runs yet. Cal approves the wording and
+      the effective date:
   - [ ] The kept GitHub token: with the switch on, each GitHub sign-in and
         connection keeps the member's GitHub user token and refresh token,
         encrypted, and a turn's push and Open pull request use it. A later
@@ -8506,6 +9897,15 @@ the proof.
         `apps/site/src/content/legal/privacy.md`, whose section 7 now says
         that Mokly stores no GitHub user token, and sections 3 and 4 of
         `apps/site/src/content/legal/security.md`, which say the same.
+  - [ ] The saved agent logins: with the switch on, a member can save a
+        Claude subscription token, an Anthropic API key or an own endpoint
+        with its key, and an owner or an admin can save a workspace login,
+        each sealed with the key list that seals the kept GitHub token. A
+        replace or a remove deletes a login, and so does the deletion of its
+        account or its workspace. Change sections 2 and 7 of
+        `apps/site/src/content/legal/privacy.md`, whose section 2 names no
+        stored model credential, and
+        `apps/site/src/content/legal/security.md`.
   - [ ] Anthropic's turns: Anthropic serves each turn of an agent session
         that runs on a Claude subscription, an Anthropic API key or Mokly
         credits, as `plans/follow-ups/legal-pages-omit-two-providers.md`
@@ -8519,16 +9919,42 @@ the proof.
         `docs/mockups/src/screens/design/site/parts/legal-documents.tsx`
         and their tests. Change the Security drawing, which says that
         Mokly stores token digests instead of credentials. Change
-        `docs/protocol/cloud/site-legal.md` in the same pull request.
+        `docs/protocol/cloud/site-legal.md` in this legal pull request, not
+        in the switches pull request, so that the contract and the pages
+        change together and the switch changes no stated fact.
   - [ ] Cal decides whether the change is material under section 12 of
-        the Privacy Policy, and sends the notice if it is.
+        the Privacy Policy. If it is, Cal sends the notice before the
+        switches pull request merges.
+- [ ] Verify, commit and review the legal pull request, then open and merge
+      it:
+  - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+  - [ ] Commit with Conventional Commits and push the branch.
+  - [ ] Review the complete local diff against `origin/main` with the
+        `implementation-review` skill after the push. Report the findings,
+        then apply the fix rule: fix the `fix now` findings, record
+        follow-up items under `plans/follow-ups/` for the rest, re-review
+        once, and report.
+  - [ ] After the merge, check that **Deploy Main Site** of the merge commit
+        of the legal pull request passed, and that the live
+        `https://mokly.ai/privacy/` and `https://mokly.ai/security/` pages
+        show the new effective date.
 - [ ] Open the switches pull request into `main`. It sets
       `agentLogins.enabled: true` and `moklyCredits.enabled: true`, and
       `sessionTitles.enabled: true` when the title key exists, in
       `infra/helm/mokly-cloud/environments/main-preview.yaml` only.
-      Production keeps every switch off. Merge it after the secrets and the
-      variable above, because a CSI mount of a secret with no version stops
-      the API pods. Its Deploy run passes when:
+      Production keeps every switch off, and the pull request carries no
+      legal text. Before it opens:
+  - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+  - [ ] Commit with Conventional Commits and push the branch.
+  - [ ] Review the complete local diff against `origin/main` with the
+        `implementation-review` skill after the push. Report the findings,
+        then apply the fix rule: fix the `fix now` findings, record
+        follow-up items under `plans/follow-ups/` for the rest, re-review
+        once, and report.
+- [ ] Merge the switches pull request after the secrets and the variable
+      above, because a CSI mount of a secret with no version stops the API
+      pods, and after the live check of the legal pull request above. Its
+      Deploy run passes when:
   - [ ] The plan job renders `branchSandboxes.enabled: true` with the
         reference of `mokly-branch-v2`.
   - [ ] `GET /v1/configuration` on `https://br-main.preview.api.mokly.ai`
@@ -8536,6 +9962,39 @@ the proof.
   - [ ] No start log of a new API pod has
         `Mokly credits are off: MKC_ANTHROPIC_API_KEY is not set` or
         `mokly key refused`.
+- [ ] After both Deploy jobs of the merge of Milestone 22 pass, open a values
+      pull request that turns the release value of decision 3750 D,
+      `api.billingOverageWrites`, on for `main-preview`. Owner: the
+      orchestrator of this plan (Cal's answer of 2026-12-11). The pull request
+      sets `api.billingOverageWrites: true` in
+      `infra/helm/mokly-cloud/environments/main-preview.yaml`, changes the
+      `main-preview` entry of `DEFAULTS` in
+      `infra/helm/tests/overage_writes_contract.py` to `"true"`, runs
+      `python3 infra/helm/tests/check.py --update` and reviews the goldens of
+      `main-preview`, and updates the sentences that say neither stable
+      overlay sets the value, in the Helm README, `docs/ops/environment.md`
+      and `docs/ops/billing-smoke.md`. Verify, commit and review it, then open
+      and merge it:
+  - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+  - [ ] Commit with Conventional Commits and push the branch.
+  - [ ] Review the complete local diff against `origin/main` with the
+        `implementation-review` skill after the push. Report the findings,
+        then apply the fix rule: fix the `fix now` findings, record
+        follow-up items under `plans/follow-ups/` for the rest, re-review
+        once, and report.
+  - [ ] After its Deploy run passes, check that a live Team subscription of
+        `main-preview` gains the metered line within one seat pass of 60
+        seconds, and that the Stripe check of the Agent overage item in the
+        walkthrough of `docs/ops/billing-smoke.md` passes.
+- [ ] After that values pull request, answer the Stripe question of decision
+      3753 A in Stripe test mode on `main-preview`. Delete a Team test
+      workspace that changed seats and has overage in the period, and read
+      its final invoice: does it bill the overage line, and the seat line?
+      To get such a workspace, follow the deletion step of the walkthrough of
+      `docs/ops/billing-smoke.md`, and add a seat after the trial ends. Wait
+      until Stripe shows the proration item of that seat before you send the
+      test meter event. Record the result in
+      `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`.
 - [ ] Run a branch on `main-preview` with E2B and Claude: make the branch,
       see the live screens, push, and open the pull request on a test
       repository. Only `main-preview` can run the proof, because the chart
@@ -9518,9 +10977,12 @@ in both stable environments, `main-preview` and production, and
 and they run no branch sandbox, no Mokly credits and no GitHub, so no agent
 session runs in them. Billing stays on:
 the billing parts of the agents work ship live, as decision 3404 A says. The
-Billing pane shows the agent pool and the overage limit, the Deploy run
-creates the overage meter and price in live Stripe, and Team Checkout and the
-billing worker add the metered overage line, which stays at zero while no
+Billing pane shows the agent pool and the overage limit, and the Deploy run
+creates the overage meter and price in live Stripe. The release value of
+decision 3750 D keeps the metered overage line of Team Checkout and of the
+billing worker off in this deploy. A values pull request of each stable
+environment turns it on after both Deploy jobs of this merge pass, as
+Milestone 17 and "Post-merge follow-up" say. The line stays at zero while no
 agent runs. `agentLogins`, `sessionTitles` and `moklyCredits` are `false` in
 `infra/helm/mokly-cloud/values.yaml` and in the stable overlays
 `infra/helm/mokly-cloud/environments/main-preview.yaml` and
@@ -9529,19 +10991,21 @@ agent runs. `agentLogins`, `sessionTitles` and `moklyCredits` are `false` in
 `MKC_MAIN_PREVIEW_APP_CONFIG` and `MKC_PRODUCTION_APP_CONFIG` can turn it on.
 Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
 
-- [ ] Before this pull request merges, Cal adds the meter rights to the four
+- [x] Before this pull request merges, Cal adds the meter rights to the four
       restricted Stripe keys, as decision 3401 A says. An edit keeps each key
       value, so Secret Manager does not change:
-  - [ ] Test mode, the key in `mkc-main-preview-stripe-catalogue-key`: add
+  - [x] Test mode, the key in `mkc-main-preview-stripe-catalogue-key`: add
         Billing Meters write.
-  - [ ] Live mode, the key in `mkc-production-stripe-catalogue-key`: add
+  - [x] Live mode, the key in `mkc-production-stripe-catalogue-key`: add
         Billing Meters write.
-  - [ ] Test mode, the key in `mkc-main-preview-stripe-secret-key`, and live
+  - [x] Test mode, the key in `mkc-main-preview-stripe-secret-key`, and live
         mode, the key in `mkc-production-stripe-secret-key`: add Billing
         Meters read and Billing Meter Events write.
-  - [ ] Record the date of the test-mode edits in `docs/ops/deploy.md`,
+  - [x] Record the date of the test-mode edits in `docs/ops/deploy.md`,
         "Billing Activation", and the date of the live-mode edits in
         `docs/ops/production.md`, "Billing".
+  - Done on 2026-12-11: Cal edited the four keys in place, in test and live
+    mode, with no new key and so no new secret version.
 - [x] Before this pull request merges, compare `docs/ops/`, `infra/` and
       `.github/workflows/` with `origin/main`. Make each setup step outside
       the repository that the merged code needs a TODO of this milestone
@@ -9587,7 +11051,25 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
 - [ ] Open the pull request into `main`. Its description gives the decisions
       and the design calls of this plan with their dates, says that the plan
       stays until the last pull request, and lists the follow-up items that
-      the change adds.
+      the change adds. Its squash title is
+      `feat(agents)!: add the agents panel with every agent switch off`.
+      Directly below the title, before the list of commit messages, the
+      squash body starts with this release note, as review finding 4154 B
+      says. The note has no blank line, so Release Please keeps all of it,
+      and it stays inside the first 64 KiB of the message, which Release
+      Please reads:
+
+  ```text
+  BREAKING CHANGE: code that covers every host slot name, or that
+  implements the viewer handle itself, needs a change before it compiles.
+  - `HostSlotName` of `@mokly/ui/embedded-layout` names two new host
+    slots. Handle the new values `"hostTab"` and `"statusEnd"` in each
+    `switch` or `Record` that covers every slot.
+  - `MoklyViewerHandle` of `@mokly/viewer` has a new method. Add
+    `showPanel()` to each object that you write as a `MoklyViewerHandle`,
+    such as a test double or a proxy.
+  ```
+
 - [ ] After the merge, watch the Foundation run and the Deploy run of `main`:
   - [ ] The Foundation run creates `mkc-{environment}-secret-keys`,
         `mkc-{environment}-title-key` and
@@ -9604,6 +11086,12 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
   - [ ] The API log of `main-preview` has `billing overage verified`.
   - [ ] The API log of production has `billing overage verified` too, after
         "Deploy production workloads" in the same Deploy run.
+  - [ ] No Team subscription of `main-preview` or production gains the
+        metered line in this deploy, because the release value of decision
+        3750 D is off. More than one seat pass of 60 seconds after each
+        Deploy job, Stripe shows no Agent overage item on a live Team
+        subscription of `main-preview` in test mode, or of production in
+        live mode.
   - [ ] `GET /v1/configuration` answers `agentLogins: false` and
         `branchSandboxes: false` on `https://br-main.preview.api.mokly.ai`
         and on `https://api.mokly.ai`.
@@ -9613,6 +11101,17 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
 Depends on: 17
 
 - [ ] Record each item of "Later work" as a follow-up item.
+- [ ] Verify the final tree before the commit below, and again after the
+      deletion of this plan, before the pull request opens:
+  - Run both commands of the Markdown check of `AGENTS.md`:
+    `npm run format:check` and
+    `npm test -- tests/markdown_links.test.ts`.
+  - Run the fresh check of the new follow-up items that the `plans` skill
+    asks for before the commit that adds them.
+  - Search `docs/`, `plans/` and every `README.md` for `agents-panel.md`,
+    because the link check reads no code span.
+  - When the pull request changes a file that is not Markdown, also run
+    the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
@@ -9684,8 +11183,9 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
 - `api-worker-loops-have-no-stop-step.md` (1106 E), the split wider fix of
   the review of Milestone 8, and three problems outside its scope:
   `api-pod-stop-cuts-model-answers.md`,
-  `gateway-streams-unchecked-through-cloudflare.md` and
-  `comments-name-plan-milestones.md`.
+  `gateway-streams-unchecked-through-cloudflare.md` and the comments that
+  name plan milestones, which `test-helper-comments-cite-plan-calls.md`
+  holds since 2026-12-11.
 - From the plan `mokly-connect`: the planner check of bounded prune deletes
   (205), the skills change of item 219, and the generated notices of 204 G.
 - From the review of Milestone 32:
@@ -9755,30 +11255,70 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         `enabled` set to `true`, a released branch template reference as
         `template`, and a `deploymentId` apart from the build one of
         production.
-  - [ ] Before the switches pull request of production, Cal approves the
-        legal text for production, as review findings 3701 E and 3952 D
-        say. The switches pull request carries it: the Privacy Policy and
-        the Security page then state the kept GitHub token, Anthropic's
-        turns and, when the title key exists, the session titles, as the
-        legal TODO of Milestone 17 lists them, for production too. It moves
-        each copy of the effective date. Cal decides whether the change is
-        material under section 12 of the Privacy Policy, and sends the
-        notice if it is.
-  - [ ] In the same switches pull request, publish the Agents group of the
-        pricing comparison: remove its ahead mark in
-        `apps/site/src/components/pricing/compare-rows.ts` and
-        `docs/mockups/src/screens/design/site/parts/pricing-data.ts`, and add
-        the group to the published groups that
-        `apps/site/tests/marketing_output.test.ts` lists, as review finding
-        3755 E says. The Site workflow publishes the Pricing page
-        from `main`, so the page offers agent sessions from the push that
-        turns them on.
+  - [ ] Before the switches pull request of production, merge the legal
+        text for production in a pull request of its own into `main`, as
+        review findings 3701 E, 3952 D and 4150 A say. Cal approves the
+        text: the Privacy Policy and the Security page then state the kept
+        GitHub token, the saved agent logins, Anthropic's turns and, when
+        the title key exists, the session titles, as the legal TODO of
+        Milestone 17 lists them, for production too. Each sentence stays
+        true while the production switches are still off, as Milestone 17
+        asks for `main-preview`: between the two merges, the pages state
+        processing that production does not run yet. The pull request moves
+        each copy of the effective date and carries the change of
+        `docs/protocol/cloud/site-legal.md`. Cal decides whether the change
+        is material under section 12 of the Privacy Policy. If it is, Cal
+        sends the notice before the switches pull request merges.
+  - [ ] After that merge, check that **Deploy Main Site** of the merge
+        commit of the legal pull request passed, and that the live
+        `https://mokly.ai/privacy/` and `https://mokly.ai/security/` pages
+        show the new effective date.
   - [ ] Open the switches pull request of
         `infra/helm/mokly-cloud/environments/production.yaml` after the
         secrets and the variable, because a CSI mount of a secret with no
-        version stops the API pods.
+        version stops the API pods. Merge it only after the live check of
+        the legal pull request above, as the switches pull request of
+        `main-preview` in Milestone 17 says. It keeps the ahead mark of the
+        pricing comparison.
+  - [ ] After both Deploy jobs of the merge of Milestone 22 pass, open a
+        values pull request that turns the release value of decision 3750 D,
+        `api.billingOverageWrites`, on for production. Owner: the
+        orchestrator of this plan (Cal's answer of 2026-12-11). It changes
+        `infra/helm/mokly-cloud/environments/production.yaml`, the
+        production entry of `DEFAULTS` in
+        `infra/helm/tests/overage_writes_contract.py`, the goldens of
+        production and the same doc sentences as the values pull request of
+        `main-preview` in Milestone 17. Verify, commit and review it, then
+        open and merge it:
+    - [ ] Run the targeted tests and the complete gate named in
+          `AGENTS.md`.
+    - [ ] Commit with Conventional Commits and push the branch.
+    - [ ] Review the complete local diff against `origin/main` with the
+          `implementation-review` skill after the push. Report the findings,
+          then apply the fix rule: fix the `fix now` findings, record
+          follow-up items under `plans/follow-ups/` for the rest, re-review
+          once, and report.
+    - [ ] After its Deploy run passes, check that the API log of production
+          has `billing overage verified`, and that each live Team
+          subscription of production, when one exists, gains the metered
+          line within one seat pass of 60 seconds.
 - [ ] Run a branch in production with Claude, push, and open its pull
-      request.
+      request. Run one turn of the branch on Mokly credits, with no personal
+      and no workspace login, and check that it charges the pool, because
+      the configuration answer has no `moklyCredits` field and the Agents
+      group of the pricing comparison offers Mokly credits.
+- [ ] Publish the Agents group of the pricing comparison in a pull request
+      of its own into `main`, as review findings 3755 E and 4151 A say.
+      Merge it only after `GET /v1/configuration` on `https://api.mokly.ai`
+      answers `agentLogins: true` and `branchSandboxes: true`, and after the
+      production branch run above passes. Remove the ahead mark of the group
+      in `apps/site/src/components/pricing/compare-rows.ts` and
+      `docs/mockups/src/screens/design/site/parts/pricing-data.ts`, add the
+      group to the published groups that
+      `apps/site/tests/marketing_output.test.ts` lists, and remove the
+      status line of `docs/protocol/cloud/site-pricing.md`. Reason: the Site
+      workflow publishes each push to `main` at once, but production runs
+      that push later, and not at all when its promotion fails or is off.
 - [ ] Before production takes its first paying customer while its agent
       switches are off, bring decision 3404 back to Cal. Its reason, that
       the project is not in production, then ends, and options B, D and E of

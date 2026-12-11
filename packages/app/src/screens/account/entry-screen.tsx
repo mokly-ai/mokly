@@ -7,12 +7,8 @@ import { AppLink } from "../../components/app-link";
 import { Field } from "../../components/field";
 import { formFailure } from "../../components/form-failure";
 import { Pending } from "../../components/page-parts";
-import {
-  readConfiguration,
-  sendMagicLink,
-  startGitHubSignIn,
-} from "../../data/auth";
-import { useResource } from "../../data/use-resource";
+import { sendMagicLink, startGitHubSignIn } from "../../data/auth";
+import { useConfigurationRead } from "../../data/configuration-provider";
 import { isDesktopShell } from "../../navigation/desktop-shell";
 import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 
@@ -34,8 +30,11 @@ export function EntryScreen({
   mode: EntryMode;
   returnTo: string;
 }) {
-  return isDesktopShell() ? (
-    <DesktopEntryScreen mode={mode} returnTo={returnTo} />
+  if (isDesktopShell()) {
+    return <DesktopEntryScreen mode={mode} returnTo={returnTo} />;
+  }
+  return mode === "sign-in" ? (
+    <BrowserSignIn returnTo={returnTo} />
   ) : (
     <BrowserEntry mode={mode} returnTo={returnTo} />
   );
@@ -132,15 +131,38 @@ function signInWaitPanel(): ReactElement {
 
 /**
  * The sign-in screen's wait, which the session guard draws while it sends a
- * signed-out reader here, and sign in draws while it reads the configuration
- * answer: the same panel with each control in its waiting form, so nothing
- * moves when sign in replaces it and nothing the reader could type is lost on
- * the way. In the desktop app's window, sign in is the window's own entry, so
- * the guard draws its wait.
+ * signed-out reader here, and sign in draws while it waits for the page's
+ * configuration answer: the same panel with each control in its waiting form,
+ * so nothing moves when sign in replaces it and nothing the reader could type
+ * is lost on the way. In the desktop app's window, sign in is the window's own
+ * entry, so the guard draws its wait.
  */
 export function SignInWait() {
   if (isDesktopShell()) return <DesktopSignInWait />;
   return signInWaitPanel();
+}
+
+/**
+ * Sign in in a browser tab, which takes the page's configuration answer from
+ * the app's root: it waits while the answer is read, also while a read after
+ * a failed read runs, and draws the password section where the answer names
+ * a shared account. Only sign in mounts this part, so sign up neither waits
+ * for the answer nor reads it again after a failed read.
+ */
+function BrowserSignIn({ returnTo }: { returnTo: string }) {
+  const { state, retrying } = useConfigurationRead();
+  return (
+    <BrowserEntry
+      mode="sign-in"
+      returnTo={returnTo}
+      waiting={state.status === "loading" || retrying}
+      account={
+        state.status === "ready"
+          ? state.value.previewPassword?.account
+          : undefined
+      }
+    />
+  );
 }
 
 /**
@@ -154,25 +176,25 @@ export function SignInWait() {
  * inserts nothing; Continue with GitHub stays busy until the page leaves for
  * GitHub.
  *
- * Sign in also reads the configuration answer, and draws its wait until the
- * answer comes. Where the answer names a shared account, the password section
- * follows the email form. A failed read draws the form without it.
+ * While `waiting`, sign in draws its wait, which is the same `EntryLayout`
+ * element as the panel that replaces it. Where its configuration answer names
+ * a shared account, the password section follows the email form.
  */
 function BrowserEntry({
   mode,
   returnTo,
+  waiting = false,
+  account,
 }: {
   mode: EntryMode;
   returnTo: string;
+  /** Whether sign in waits for the page's configuration answer. */
+  waiting?: boolean;
+  /** The shared account that sign in's password section signs in. */
+  account?: string;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
-  const signsIn = mode === "sign-in";
-  const configuration = useResource(
-    readConfiguration,
-    "configuration",
-    signsIn,
-  ).state;
 
   const sent = useCallback(() => {
     router.push(
@@ -214,11 +236,7 @@ function BrowserEntry({
       says: "Enter a complete email address.",
     },
   });
-  if (signsIn && configuration.status === "loading") return signInWaitPanel();
-  const account =
-    signsIn && configuration.status === "ready"
-      ? configuration.value.previewPassword?.account
-      : undefined;
+  if (waiting) return signInWaitPanel();
   return (
     <EntryLayout
       mode={mode}

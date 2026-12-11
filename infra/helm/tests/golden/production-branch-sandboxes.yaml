@@ -335,6 +335,8 @@ spec:
               value: stripe
             - name: MKC_STRIPE_FINALIZATION_GRACE_SECONDS
               value: "3600"
+            - name: MKC_BILLING_OVERAGE_WRITES
+              value: "false"
             - name: MKC_CATALOGUE_ORIGIN
               value: "https://catalogues.invalid"
             - name: MKC_FILE_STORE

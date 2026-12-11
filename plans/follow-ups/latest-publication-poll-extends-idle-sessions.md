@@ -39,5 +39,6 @@
   - `plans/follow-ups/authentication-records-activity-for-every-caller.md`: a shared wider fix. Its option D gives the read-only authentication that B here needs.
   - `plans/follow-ups/publication-view-latest-press-untested.md`: the same poll in `latest.ts`. Its test of **View latest** on an ordinary publication drives the poll that the answer here changes. Neither answer depends on the other.
   - `plans/follow-ups/agent-tab-reads-while-hidden.md`: a weak link. Its option A stops the Agent tab's conversation reads while nobody sees them, which lowers the agent polls that **Impact** names. Neither waits for the other.
+  - `plans/follow-ups/store-autocommit-runs-callbacks-outside-a-transaction.md`: a weak link, the same session touch at `crates/mkc-auth/src/sessions.rs:86-94`. Option A there changes how the touch writes, and the options here change when it runs, so the change that lands second adapts.
 - **Recommendation:** B. It stops the known automatic callers from moving the idle deadline with a smaller change of the app than D. D protects the codebase best.
 - **Action:** ask the user, because every option changes the session rule or the polls of the app, and the options have real trade-offs.

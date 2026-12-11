@@ -52,6 +52,38 @@ fn absent_or_empty_mode_disables_billing_and_complete_settings_enable_it() {
 }
 
 #[test]
+fn metered_overage_writes_default_off_and_accept_strict_flags() {
+    assert!(
+        !configured(values())
+            .load(false)
+            .unwrap()
+            .unwrap()
+            .overage_writes
+    );
+    for (value, expected) in [("true", true), ("false", false)] {
+        let mut settings = values();
+        settings.insert("MKC_BILLING_OVERAGE_WRITES", value.to_owned());
+        let loaded = configured(settings).load(false).unwrap().unwrap();
+        assert_eq!(loaded.overage_writes, expected, "{value}");
+    }
+}
+
+#[test]
+fn metered_overage_writes_reject_non_boolean_values() {
+    for value in ["", "TRUE", "1", " true", "false "] {
+        let mut settings = values();
+        settings.insert("MKC_BILLING_OVERAGE_WRITES", value.to_owned());
+        assert!(
+            matches!(
+                configured(settings).load(false),
+                Err(Error::Invalid("MKC_BILLING_OVERAGE_WRITES"))
+            ),
+            "{value:?}"
+        );
+    }
+}
+
+#[test]
 fn every_missing_or_empty_required_setting_rejects_stripe_mode() {
     for key in ["MKC_STRIPE_SECRET_KEY", "MKC_STRIPE_WEBHOOK_SECRET"] {
         let mut missing = values();

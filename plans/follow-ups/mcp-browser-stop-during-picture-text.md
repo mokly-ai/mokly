@@ -28,5 +28,6 @@
 - **Related:**
   - `plans/follow-ups/mcp-browser-error-line-double-period.md`: the same text. Its option B gives each text that ends with the error line one final mark, so the new text of B here can use the same helper.
   - `plans/follow-ups/mcp-serve-port-taken-while-serve-is-down.md`: a weak link, the same error table. Its option B adds a refusal text there, as B here adds a row.
+  - `plans/follow-ups/picture-limit-text-names-the-browser.md`: the same error table in "Browser" of the pictures page, and the same class, a text that names a cause that did not happen. That item changes the limit text of the table, and B here adds a row to it, so ask the two together, so that the table changes once.
 - **Recommendation:** B. The first command already tells the two cases apart, so the text can say which one happened, and the error line stays.
 - **Action:** decide after merge, because B and C change a tool error text that `docs/protocol/mokly-mcp-pictures.md` states, and B adds the fact "during the picture", so the user decides the change of that stated text.

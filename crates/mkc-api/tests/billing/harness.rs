@@ -63,14 +63,26 @@ impl Harness {
         Self::start_with_price_scenario(PriceScenario::Complete)
     }
 
+    /// Start with the metered overage writes off, as when
+    /// `MKC_BILLING_OVERAGE_WRITES` is unset.
     pub(super) fn start_with_price_scenario(price_scenario: PriceScenario) -> Option<Self> {
-        Self::start_with_billing(price_scenario, None)
+        Self::start_with_billing(price_scenario, None, false)
+    }
+
+    /// Start with the metered overage writes, Checkout's overage line and the
+    /// seat worker's add, on or off.
+    pub(super) fn start_with_overage_writes(
+        price_scenario: PriceScenario,
+        overage_writes: bool,
+    ) -> Option<Self> {
+        Self::start_with_billing(price_scenario, None, overage_writes)
     }
 
     pub(super) fn start_with_system_billing() -> Option<Self> {
         Self::start_with_billing(
             PriceScenario::VerifiedOverage,
             Some(Arc::new(SystemBillingProviderFactory)),
+            false,
         )
     }
 
@@ -78,12 +90,14 @@ impl Harness {
         Self::start_with_billing(
             PriceScenario::RetryingOverage,
             Some(Arc::new(SystemBillingProviderFactory)),
+            false,
         )
     }
 
     fn start_with_billing(
         price_scenario: PriceScenario,
         billing: Option<Arc<dyn BillingProviderFactory>>,
+        overage_writes: bool,
     ) -> Option<Self> {
         let database_scenario = DATABASE_SCENARIO
             .lock()
@@ -98,27 +112,20 @@ impl Harness {
             Utc::now()
         };
         let runtime = Arc::new(TestRuntime::new(now));
-        let factory = ConfiguredApplicationFactory {
-            builds: Arc::new(mkc_api::build_providers::SystemBuildProviderFactory),
-            branch_sandboxes: Arc::new(Unimock::new(())),
-            github: Arc::new(SystemGitHubProviderFactory),
-            billing: billing.unwrap_or_else(|| {
+        let factory = application_factory(
+            billing.unwrap_or_else(|| {
                 Arc::new(RecordedBillingFactory {
                     origin: stripe.origin.clone(),
                 })
             }),
-            runtime: runtime.clone(),
-            intervals: WorkerIntervals {
-                billing_delivery: QUICK_WORKER_PAUSE,
-                ..WorkerIntervals::default()
-            },
-            ..Default::default()
-        };
+            runtime.clone(),
+        );
         let app = factory
             .create(settings(
                 schema.scoped_url().to_owned(),
                 listener.address,
                 &stripe.origin,
+                overage_writes,
             ))
             .unwrap();
         let store = PgStoreFactory {
@@ -246,5 +253,25 @@ impl Harness {
 
     pub(super) fn assert_no_server_errors(&self) {
         assert_eq!(self.server_errors.load(Ordering::SeqCst), 0);
+    }
+}
+
+/// The test composition of one API: its billing factory, its clock and the
+/// quick billing delivery pause.
+pub(super) fn application_factory(
+    billing: Arc<dyn BillingProviderFactory>,
+    runtime: Arc<TestRuntime>,
+) -> ConfiguredApplicationFactory {
+    ConfiguredApplicationFactory {
+        builds: Arc::new(mkc_api::build_providers::SystemBuildProviderFactory),
+        branch_sandboxes: Arc::new(Unimock::new(())),
+        github: Arc::new(SystemGitHubProviderFactory),
+        billing,
+        runtime,
+        intervals: WorkerIntervals {
+            billing_delivery: QUICK_WORKER_PAUSE,
+            ..WorkerIntervals::default()
+        },
+        ..Default::default()
     }
 }

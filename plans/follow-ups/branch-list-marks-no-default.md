@@ -39,6 +39,8 @@
   - A default name on the project read, because it needs the same answer of the user as D, and it serves only the readers of the project read, while D serves every reader of the branch list.
 - **Wider fix:** D. A flag on each row is a marker that every reader of the branch list uses, the selector, the standalone entry and the project-created screen.
 - **Previous examples:** None found. The start branches route already marks its default row and tests an unobserved default in `crates/mkc-api/src/agent_sessions/_tests_/start_branch_tests.rs:59`, which D follows.
-- **Related:** `plans/follow-ups/paged-lists-repeat-moved-rows.md`, weak link, same code: it reads the same query, `branches.sql:5-11` and `:49-51`, and its option D keys the `everyBranch` rows that D here gives a flag.
+- **Related:**
+  - `plans/follow-ups/paged-lists-repeat-moved-rows.md`, weak link, same code: it reads the same query, `branches.sql:5-11` and `:49-51`, and its option D keys the `everyBranch` rows that D here gives a flag.
+  - `plans/follow-ups/branch-addresses-wait-for-agent-discovery.md`: the same `Branch` view and the same `branches.sql`. Its option G adds an optional agent branch ID to the rows of the branch list, beside the `default` flag of D here, so one change of the query and the view can serve both.
 - **Recommendation:** D. It puts the fact that orders the rows on the rows themselves, so no reader of the list can disagree with it.
 - **Action:** decide after merge, because D changes the branch list's response, which `origin/main` ships, and a change of shipped output needs the user's answer.

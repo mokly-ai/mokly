@@ -76,6 +76,8 @@ capabilities:
   value: stripe
 - name: MKC_STRIPE_FINALIZATION_GRACE_SECONDS
   value: {{ printf "%d" (int64 .Values.billing.finalizationGraceSeconds) | quote }}
+- name: MKC_BILLING_OVERAGE_WRITES
+  value: {{ .Values.api.billingOverageWrites | quote }}
 {{- end }}
 {{ include "mkc.publicationEnv" . }}
 - name: MKC_MAILER

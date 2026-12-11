@@ -32,5 +32,6 @@
 - **Related:**
   - `plans/follow-ups/options-check-judgments-miss-plan-decisions.md`: another change to the shared `plans` skill from the same review. One pull request to the skills repository can carry both.
   - `plans/follow-ups/item-fields-after-added-facts.md`: another rule for the section "Status lines" of the shared `documentation` skill. When C is chosen, one pull request can carry both.
+  - `plans/follow-ups/plan-template-assumes-one-pull-request.md`: the same pages of the shared skills. Its option D changes the closing-TODO sentence of the section "TODOs" of `skills/plans/SKILL.md`, where B here adds a rule. Its **Background** names the section "Status lines" of the `documentation` skill, which C here changes. One skills pull request can carry both. Neither item waits for the other.
 - **Recommendation:** B. The rule then sits beside the rule for the completing commit, and each branch that narrows one line finds the others.
 - **Action:** decide after merge, because B changes the shared `plans` skill, which the user merged in the `Firna-AI/skills` repository, and no recorded user decision covers the change.

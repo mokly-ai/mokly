@@ -228,6 +228,7 @@ rendered setting cannot go undocumented.
 | `MKC_MAILER`                                                       | `env:api@all`                                                      | Stable uses Postmark; PR uses logs                                                                                                            |
 | `MKC_BILLING`                                                      | `env:api@production,main-preview`                                  | Stable API billing mode; rendered only when `billing.enabled` is true                                                                         |
 | `MKC_STRIPE_FINALIZATION_GRACE_SECONDS`                            | `env:api@production,main-preview`                                  | Invoice grace in seconds. Set `billing.finalizationGraceSeconds` to the same value as the Stripe Dashboard. Default 3600.                     |
+| `MKC_BILLING_OVERAGE_WRITES`                                       | `env:api@production,main-preview`                                  | Checkout's metered overage line and the seat worker's add; strict boolean from `api.billingOverageWrites`, default false                      |
 | `POSTMARK_FROM`                                                    | `env:api@production,main-preview`                                  | Stable Postmark sender                                                                                                                        |
 | `MKC_PREVIEW_SIGN_IN_EMAIL`                                        | `env:api@preview-pr`                                               | PR preview sign-in account `preview@mokly.ai`; configures it alone, and the verifier below is optional                                        |
 | `MKC_PREVIEW_SIGN_IN_PLAN`                                         | `env:api@preview-pr`                                               | `team` for PRs; optional `free` (default) or `team`; requires the preview sign-in email and capability                                        |
@@ -495,6 +496,15 @@ renders no `MKC_BILLING` or `MKC_STRIPE_*` values and no Stripe CSI objects,
 and PR environments never enable it. The chart owns the billing values and
 secret mounts. Terraform owns billing delivery alerts. See
 [Billing](../protocol/cloud/billing.md) for the runtime contract.
+
+`api.billingOverageWrites` renders `MKC_BILLING_OVERAGE_WRITES` for a
+billing-enabled API. The API accepts only `true` or `false`, reads an absent
+value as `false`, and fails startup on any other value. While it is `false`,
+Checkout sends and saves no metered overage item and the seat worker adds none;
+the startup overage check, report delivery and deletion work as usual.
+`values.yaml` sets it to `false`, and neither stable overlay sets it.
+[Deployment](./deploy.md#images-migration-and-rollout) says when a values
+change turns it on.
 
 [Outbound links](../protocol/cloud/web-product-shell.md#outbound-links) defines
 the app's site-link origins, including the desktop shell. The app has no

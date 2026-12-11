@@ -20,6 +20,7 @@ from namespace_contract import (
     check_preview_sign_in_rollout_marker,
 )
 from network_contract import check_stable_network_without_hooks, check_stable_port_collision
+from overage_writes_contract import check_overage_writes
 from runtime_settings import check_runtime_settings
 from title_key_contract import check_title_key
 
@@ -86,6 +87,7 @@ def check(update=False):
             renders[environment] = rendered
             documents = chart_support.parse_yaml(rendered)
             check_api_secrets(environment, options, run)
+            check_overage_writes(environment, options, run)
             check_title_key(environment, options, run)
             check_connect_workload(documents, 8090, 14)
             check_catalogue_stream(documents, environment, catalogue_domain)
