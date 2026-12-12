@@ -10004,7 +10004,7 @@ the proof.
         of the legal pull request passed, and that the live
         `https://mokly.ai/privacy/` and `https://mokly.ai/security/` pages
         show the new effective date.
-- [ ] Open the switches pull request into `main`. It sets
+- [x] Open the switches pull request into `main`. It sets
       `agentLogins.enabled: true` and `moklyCredits.enabled: true`, and
       `sessionTitles.enabled: true` when the title key exists, in
       `infra/helm/mokly-cloud/environments/main-preview.yaml` only.
@@ -10028,8 +10028,10 @@ the proof.
     - Result of 2026-12-12: the Helm check, the infrastructure contract
       tests and the Markdown checks passed. The local repository suite
       passed its checks and stopped in the Rust test build on a full disk.
-  - [ ] Run the complete gate named in `AGENTS.md`. The CI of the pull
+  - [x] Run the complete gate named in `AGENTS.md`. The CI of the pull
         request runs it. Tick this TODO when that CI passes.
+    - Result of 2026-12-12: CI run 48996108739 of `35015ae96`, after the
+      merge of `main` with #861, passed the complete gate.
   - [x] Commit with Conventional Commits and push the branch.
   - [x] Review the complete local diff against `origin/main` with the
         `implementation-review` skill after the push. Report the findings,
@@ -10041,6 +10043,9 @@ the proof.
       fixed all three, 4460 with the rollback step of the merge TODO below.
       `plans/follow-ups/rollback-keeps-the-newer-api-secret-list.md` holds
       its chart fix.
+  - Result of 2026-12-12: [PR #862](https://github.com/mokly-ai/mokly/pull/862)
+    is open as a draft. It stays a draft until Cal says that the secrets
+    and the variable exist.
 - [ ] Before the switches pull request merges, check that Cal answered
       `plans/follow-ups/gateway-buffers-parallel-large-bodies.md`, the item
       that holds the switches pull request of `main-preview`, and that the
