@@ -9882,10 +9882,17 @@ the proof.
       command of the same binary, the plain-test half of option D of
       decision 3402. Branch:
       `calummoore/agents-panel-m17-live-proof-preparation-9apm`.
-- [ ] After Milestone 22 merges, release `@mokly/mokly` with `mokly mcp`
+- [x] After Milestone 22 merges, release `@mokly/mokly` with `mokly mcp`
       and the `gh` wrapper, as decisions 3402 B and 3403 B say. Check that
       the `Cargo.lock` of the release names the agent-runner pin of the root
-      `Cargo.toml`.
+      `Cargo.toml`. Branch: `calummoore/agents-panel-m17-live-proof-vflr`.
+  - Result of 2026-12-12: [PR #846](https://github.com/mokly-ai/mokly/pull/846)
+    merged as `2aa112e9e`, and Release run 48973992038 published the 10
+    packages of 0.29.0. The release pull request needed a rebase on `main`
+    and new contract fixtures. Its `Cargo.lock` names the agent-runner pin
+    `ee58a2d04` of the root `Cargo.toml`. The published CLI answers
+    `mokly mcp --help` and `mokly connect --help`, and its binary holds the
+    `gh` wrapper.
 - [ ] Build, check and record `mokly-branch-v2` from that release, as
       `docs/ops/branch-template.md` says. Pin it in
       `infra/e2b/branch/e2b.Dockerfile` and `infra/e2b/branch/e2b.toml`, in
