@@ -33,6 +33,7 @@ pub(super) struct Doc;
         reasons::NOT_FOUND,
         reasons::PAYLOAD_TOO_LARGE,
         reasons::PERMISSION_DENIED,
+        reasons::SCOPE_MISSING,
         reasons::SESSION_EXPIRED,
         reasons::UNAUTHENTICATED,
         reasons::VALIDATION_FAILED,

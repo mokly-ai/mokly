@@ -12,6 +12,16 @@ use crate::operation::Operation;
 use crate::payload::{Payload, Reply};
 use crate::upload_error::UploadError;
 
+/// Refuse mixed credential types or a malformed bearer on a bearer route.
+pub(crate) fn check_credential_headers(request: &Request) -> Result<()> {
+    match &request.authorization {
+        Ok(None) => Ok(()),
+        Ok(Some(_)) | Err(_) if request.credential.is_some() => Err(ApiError::ValidationFailed),
+        Err(_) if request.operation.checks_bearer_scope() => Err(ApiError::Unauthenticated),
+        _ => Ok(()),
+    }
+}
+
 pub(crate) fn authorize_bearer(
     auth: &dyn Authenticator,
     operation: Operation,
@@ -59,7 +69,7 @@ impl ApiDispatcher {
         if request.operation.agent_sessions()
             && !request.mutating
             && request.credential.is_none()
-            && request.bearer.is_none()
+            && request.bearer().is_none()
         {
             return Err(ApiError::NotFound);
         }
@@ -85,13 +95,11 @@ impl ApiDispatcher {
     }
 
     pub(crate) fn authorize_request(&self, request: &Request) -> Result<Option<Identity>> {
-        if let Some(bearer) = &request.bearer {
-            if request.credential.is_some()
-                || matches!(
-                    request.operation,
-                    Operation::RotateSession | Operation::SignOut
-                )
-            {
+        if let Some(bearer) = request.bearer() {
+            if matches!(
+                request.operation,
+                Operation::RotateSession | Operation::SignOut
+            ) {
                 return Err(ApiError::ValidationFailed);
             }
             if !request.operation.checks_bearer_scope() {

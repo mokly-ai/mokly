@@ -12,6 +12,9 @@ use tokio::sync::Notify;
 /// The WebSocket close code for replica shutdown.
 pub const SHUTDOWN_CLOSE_CODE: u16 = 1001;
 
+/// An in-memory check of whether a socket can receive a notice kind.
+pub type NoticeFilter = Box<dyn Fn(&str) -> bool + Send + Sync>;
+
 /// The next item for the route to send to a project socket.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Outbound {
@@ -23,6 +26,7 @@ pub enum Outbound {
 
 pub(super) struct OutboundQueue {
     capacity: NonZeroUsize,
+    notice_filter: NoticeFilter,
     ready: Notify,
     state: Mutex<QueueState>,
 }
@@ -43,9 +47,10 @@ enum CloseState {
 }
 
 impl OutboundQueue {
-    pub(super) fn new(capacity: NonZeroUsize) -> Self {
+    pub(super) fn new(capacity: NonZeroUsize, notice_filter: NoticeFilter) -> Self {
         Self {
             capacity,
+            notice_filter,
             ready: Notify::new(),
             state: Mutex::default(),
         }
@@ -53,6 +58,11 @@ impl OutboundQueue {
 
     /// A resync at the tail already covers losses before the socket reads it.
     pub(super) fn send(&self, message: Arc<ServerMessage>) {
+        if let ServerMessage::Signal(ServerSignal::Notice(notice)) = message.as_ref()
+            && !(self.notice_filter)(&notice.kind)
+        {
+            return;
+        }
         {
             let mut state = self.state.lock();
             if state.messages.len() == self.capacity.get() {

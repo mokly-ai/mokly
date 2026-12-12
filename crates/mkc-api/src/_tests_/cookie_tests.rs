@@ -177,7 +177,7 @@ fn request(operation: Operation, origin: &str) -> Request {
         body,
         body_error: None,
         credential: Some("old".into()),
-        bearer: None,
+        authorization: Ok(None),
         csrf: Some("csrf".into()),
         origin: Some(origin.into()),
         peer: "127.0.0.1".into(),

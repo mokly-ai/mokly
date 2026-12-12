@@ -40,9 +40,9 @@ boundary and owns the error reason catalogue.
   [Approvals](../protocol/cloud/approvals.md) own their semantics.
 - Send an API key in `Authorization: Bearer` on operations that declare the
   `apiKey` scheme. A bearer supplies its own scopes and needs no CSRF token
-  or Origin. A request with both a session cookie and a bearer receives
-  400 `validation-failed`. The upload exchange accepts a publishing key or a
-  build upload grant. [Scopes](../protocol/cloud/scopes.md)
+  or Origin. After the availability check, a request with both a session
+  cookie and a bearer receives 400 `validation-failed`. The upload exchange
+  accepts a publishing key or a build upload grant. [Scopes](../protocol/cloud/scopes.md)
 - Resource responses omit key digests, session credentials and provider
   tokens. An API key secret appears once in the creation response.
 

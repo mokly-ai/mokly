@@ -86,6 +86,6 @@ fn file_diff(project: ProjectId) -> Request {
 fn bearer_request(operation: Operation) -> Request {
     let mut request = request(operation, Vec::new(), None, None);
     request.credential = None;
-    request.bearer = Some("key".to_owned());
+    request.authorization = Ok(Some("key".to_owned()));
     request
 }

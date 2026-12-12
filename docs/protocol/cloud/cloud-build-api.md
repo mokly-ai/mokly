@@ -175,8 +175,8 @@ sends a `build` notice, because the read finds `pullRequest` there.
 A lease renewal changes only lease fields, so it sends no `build` notice.
 The log counters that a log append updates, such as `log_sequence` and
 `log_bytes`, are not fields of `Build`. So a log append sends only its
-`build-log` notices, which cover it. The [live channel](./live-channel.md)
-authorizes the socket. The build reads apply their own access rules.
+`build-log` notices, which cover it. The [live channel](./live-channel.md#notices)
+checks the notice scope. The build reads apply their own access rules.
 
 `pullRequest` and `canCancel` also take values from other records. The read
 takes the title and author of `pullRequest`, and the repository name in its

@@ -87,9 +87,10 @@ Decision: the listener answers with its own page after **Allow** and after
 receiver, and a discovery field of one receiver, because each ties the CLI to
 one receiver.
 
-After it opens the browser, the CLI prints
+After the browser opener succeeds or has run for one second, the CLI prints
 `Waiting for browser approval. To paste a code, rerun with --no-browser.`
-It waits for the browser return without reading terminal input.
+It waits for the browser return without reading terminal input. On Unix,
+Ctrl+C in the terminal interrupts the CLI and leaves the browser open.
 
 With `--no-browser`, if the listener cannot start, or if the browser cannot
 open, the CLI prints the authorization address with the redirect

@@ -49,22 +49,23 @@ write, and the Stripe webhook. An unconfigured environment returns
 `operation-unavailable`. The Stripe webhook has the same 2 MiB body limit
 as GitHub deliveries.
 
-For preview sign-in, agent logins, the agent branch and session starts, the
-agent session message, and every implemented GitHub operation, absent runtime
-configuration returns 503 `operation-unavailable` before
-required session authentication and operation-specific Origin, CSRF or
-JSON-body validation. A configured operation performs required session
-authentication and validates Origin and CSRF before the body. It consumes
-admission after JSON decoding and body-shape checks pass. Each operation
-uses the steps it needs. The preview, OAuth and GitHub authentication operations follow the same
-precedence. The OAuth token and revoke routes decode a form body.
+An operation that needs runtime configuration checks availability before it
+checks the credential. For preview sign-in, agent logins, agent branch and
+session starts, agent session messages, and every implemented GitHub
+operation, absent configuration returns 503 `operation-unavailable` before
+operation-specific Origin, CSRF or JSON-body validation. A configured
+operation checks the credential and any required Origin and CSRF token
+before it validates the body. It consumes admission after JSON decoding and
+body-shape checks pass. The preview, OAuth and GitHub authentication
+operations follow the same precedence. The OAuth token and revoke routes
+decode a form body.
 
 The [cloud build API](./cloud-build-api.md) implements five operations,
 project and reference fields, and four reasons. The generated document and
 [REST catalogue](./rest-api.md#reason-catalogue) describe them.
 
-`GET /v1/live/projects/{projectId}` upgrades to a WebSocket for a signed-in
-member and answers 101. [Live channel](./live-channel.md)
+`GET /v1/live/projects/{projectId}` upgrades to a WebSocket for an authorized
+credential and answers 101. [Live channel](./live-channel.md)
 
 The running router's methods, paths and operation IDs match the generated
 document exactly, as [Contract source](./rest-api.md#contract-source) requires.

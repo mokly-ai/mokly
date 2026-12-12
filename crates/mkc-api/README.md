@@ -255,12 +255,14 @@ publication upload routes.
 The check point also enforces the project list of a personal key before a
 workspace-wide change. Direct build reads and build data in publication
 lists share the [build access rules](../../docs/protocol/cloud/cloud-build-api.md#access).
+The availability check precedes credential header refusals on optional operations.
 
 `GET /v1/live/projects/{projectId}` opens a WebSocket for a member or a key
 owned by the project. The credential needs `projects:read`. A cookie upgrade
 requires an admitted Origin. A bearer upgrade offers `mokly.bearer.{token}`
 beside `mokly.live.v1`. The server selects `mokly.live.v1` when offered. Open
-sockets recheck the credential and project access every 30 seconds.
+sockets recheck the credential and project access every 30 seconds. The API
+uses the credential's scopes to select the kinds of notices the hub delivers.
 The API starts one hub with the Postgres relay when it begins serving.
 Each replica opens two dedicated relay connections on `MKC_DATABASE_URL`, one
 to listen and one to send.

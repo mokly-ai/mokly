@@ -4,9 +4,6 @@ use std::result;
 
 use axum::http::HeaderMap;
 
-use crate::error::{ApiError, Result};
-use crate::operation::Operation;
-
 pub(crate) fn text<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers.get(name)?.to_str().ok()
 }
@@ -38,19 +35,4 @@ pub(crate) fn bearer(headers: &HeaderMap) -> result::Result<Option<&str>, Invali
         .and_then(|value| value.strip_prefix("Bearer "))
         .map(Some)
         .ok_or(InvalidBearer)
-}
-
-/// Read the bearer for a REST route and reject mixed credential types.
-pub(crate) fn rest_bearer(
-    headers: &HeaderMap,
-    operation: Operation,
-    has_session: bool,
-) -> Result<Option<&str>> {
-    match bearer(headers) {
-        Ok(None) => Ok(None),
-        Ok(Some(_)) | Err(_) if has_session => Err(ApiError::ValidationFailed),
-        Ok(bearer) => Ok(bearer),
-        Err(_) if operation.checks_bearer_scope() => Err(ApiError::Unauthenticated),
-        Err(_) => Ok(None),
-    }
 }

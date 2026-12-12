@@ -27,6 +27,7 @@ use crate::live_clock::LiveClock;
 use crate::{request_headers, response};
 
 use super::access::{SocketAccess, UpgradeCredential};
+use super::notice_scope;
 use super::socket::Socket;
 
 const OUTBOUND_CAPACITY: usize = 256;
@@ -122,9 +123,14 @@ impl LiveServer {
             return Err(ApiError::OperationUnavailable);
         }
         let token = self.sockets.token();
+        let scopes = session.scopes;
         let connection = self
             .hub
-            .register_subscriber(project, session.subscriber)
+            .register_filtered_subscriber(
+                project,
+                session.subscriber,
+                Box::new(move |kind| notice_scope::permits(scopes, kind)),
+            )
             .context("register live socket")?;
         let socket = Socket {
             session: Arc::new(session),

@@ -13,7 +13,6 @@ use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::action::Action;
-use crate::contract::route_fixture::routes;
 use crate::dispatch::{ApiDispatcher, DispatchOutcome, Dispatcher, Request};
 use crate::error::ApiError;
 use crate::github::service::GitHubIntegration;
@@ -29,7 +28,9 @@ mod fixture;
 #[path = "agent_scope_tests.rs"]
 mod agent_scope_tests;
 
-use fixture::{dispatcher, identity, request, valid_body};
+use fixture::{
+    dispatcher, identity, invalid_credential_requests, optional_operations, request, valid_body,
+};
 
 const APP_ORIGIN: &str = "https://app.example.com";
 
@@ -105,7 +106,10 @@ fn unconfigured_optional_operations_precede_request_validation() {
     let dispatcher = dispatcher(Arc::new(auth), None);
     let operations = optional_operations();
     assert_eq!(operations.len(), 26);
-    for operation in operations {
+    for operation in operations
+        .into_iter()
+        .chain([Operation::OpenAgentBranchPullRequest])
+    {
         let valid_body = valid_body(operation);
         for (body, origin, csrf) in [
             (b"{".to_vec(), Some(APP_ORIGIN), Some("csrf")),
@@ -123,6 +127,15 @@ fn unconfigured_optional_operations_precede_request_validation() {
                     Err(ApiError::OperationUnavailable)
                 ),
                 "{operation:?} must be unavailable before request validation"
+            );
+        }
+        for request in invalid_credential_requests(operation) {
+            assert!(
+                matches!(
+                    dispatcher.dispatch(request),
+                    Err(ApiError::OperationUnavailable)
+                ),
+                "{operation:?} must be unavailable before checking credential headers"
             );
         }
     }
@@ -279,12 +292,4 @@ fn configured_webhook_still_requires_its_headers() {
         dispatcher.dispatch(request),
         Err(ApiError::ValidationFailed)
     ));
-}
-
-fn optional_operations() -> Vec<Operation> {
-    routes()
-        .into_iter()
-        .map(|route| route.operation_id)
-        .filter(|operation| operation.optional_configuration().is_some())
-        .collect()
 }

@@ -92,9 +92,12 @@ checks the user's membership, role, or right to act on the session.
 
 The API takes a credential from the `mkc_session` cookie or from
 `Authorization: Bearer`. A bearer is an API key (`mkc_`), an OAuth access
-token (`mka_`), or a build upload grant (`mkb_`) on the upload routes. A
-request that carries both a cookie and a bearer returns 400
-`validation-failed`.
+token (`mka_`), or a build upload grant (`mkb_`) on the upload routes. The
+operation's [availability check](./rest-api-surface.md#implemented-surface)
+precedes the credential check. The check point returns 400 `validation-failed`
+for a request with both a session cookie and an authorization header. A
+malformed authorization header returns 401 `unauthenticated` on a bearer
+route when the request has no session cookie.
 
 Each route names exactly one scope, or is credential-only or anonymous. The
 API checks a request with a credential in this order, and the first failed

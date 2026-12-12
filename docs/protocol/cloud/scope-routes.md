@@ -81,9 +81,8 @@ gets 403 `permission-denied` on these routes when it holds the required scope.
 | `DELETE /v1/projects/{projectId}`                                   | `projects:write`   |
 | `GET /v1/live/projects/{projectId}`                                 | `projects:read`    |
 
-The [live channel](./live-channel.md) names `projects:read`, because its
-notices carry no content, and each read that follows a notice names its own
-scope.
+`projects:read` opens the [live channel](./live-channel.md). The
+[notice rules](./live-channel.md#notices) give the scope for each kind.
 
 ## Publications
 

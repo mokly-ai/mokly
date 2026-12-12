@@ -6,9 +6,9 @@ that follow them.
 
 ## Notice Kinds
 
-Agent branches and sessions send three [notice kinds](./live-channel.md#notices)
-to the live sockets of their project. Only members hold a live socket, so these
-notices reach only the readers that the reads admit.
+Agent branches and sessions send three notice kinds to their project's sockets
+with agent read access. The [live channel](./live-channel.md#notices) gives the
+scope for these kinds.
 
 | Kind            | Sent on                                                                                                                                                                                                                  | `id`           | `sequence`                   |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ---------------------------- |

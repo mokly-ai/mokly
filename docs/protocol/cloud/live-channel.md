@@ -47,9 +47,9 @@ Only a signed-in reader with [member access](./cloud-build-api.md#access) to the
 project, or a project key of the project, gets a socket. The credential must
 hold `projects:read`, as
 [Route scopes](./scope-routes.md#projects) gives. For an anonymous reader, the
-client opens no socket and keeps polling. Decision: members only, because a
-notice can name a member-only record, such as a build, and each client event
-reaches the other readers. The server checks an upgrade in the order below.
+client keeps polling. A socket gets only the notices of the kinds its credential
+can read, because a notice can name a record outside the reader's scopes.
+The server checks an upgrade in the order below.
 The first failed check refuses it with the `rpc-error` envelope of
 [REST transport](./rest-transport.md).
 
@@ -129,27 +129,21 @@ during a rollout.
 
 A notice carries the `kind` of the changed record, its `id` and a `sequence`,
 but none of its content. The client reads the change through the REST read of
-that kind, so each read keeps its own access rule. Decision: notices without
-content. Content on the socket, sent by the code of each writer, was rejected,
-because the server would then need an access rule for each kind, and a writer
-could forget its notice.
+that kind, so each read keeps its own access rule. A shared notice format
+lets every writer of a record send the same notice.
 
-A trigger on each table that has a notice kind calls the SQL function
-`mkc_live_notice(project, kind, id, sequence)` inside the write transaction.
-Every trigger calls this one function, so the shape of a notice lives in one
-place. The function notifies on the Postgres channel `mkc_live_notice` with the
-project, the kind, the ID and the sequence. Because a trigger sends the notice,
-every writer of the table notifies. Because Postgres delivers a notification
-only after its transaction commits, a rolled-back write sends no notice.
+A qualifying write sends its notice only after commit, whichever writer makes
+the change. Each replica delivers it to the allowed sockets of its project.
+The `id` is a UUID string. The `sequence` is an integer. Each kind has one
+required read scope and a protocol page that defines its writes and reads.
 
-Each replica listens on `mkc_live_notice` and sends each notice to every
-socket of its project, or a later `resync`, as [Resync](#resync) says. `id` is a UUID string, and `sequence` is an integer.
-The protocol doc of each kind defines the writes that send it, its `id`, its
-`sequence` and the reads that follow it:
+| Kinds                                          | Scope           | Protocol page                                         |
+| ---------------------------------------------- | --------------- | ----------------------------------------------------- |
+| `build`, `build-log`                           | `builds:read`   | [Cloud build API](./cloud-build-api.md#live-notices)  |
+| `agent-branch`, `agent-session`, `agent-event` | `agents:read`   | [Agent sessions notices](./agent-sessions-notices.md) |
+| `connect-link`                                 | `projects:read` | [Connected machines](./connected-machines.md#notices) |
 
-- `build` and `build-log`: [Cloud build API](./cloud-build-api.md#live-notices).
-- `agent-branch`, `agent-session` and `agent-event`: [Agent sessions: notices](./agent-sessions-notices.md).
-- `connect-link`: [Connected machines](./connected-machines.md#notices).
+A browser session holds every scope and receives all known notice kinds.
 
 Only the writes that the doc of a kind names send its notices. The read of a
 kind can take a field from another record. Unless the doc of the kind names
@@ -169,8 +163,8 @@ replicas, and the gap marks of dropped events.
 
 ## Resync
 
-An open socket gets every notice of its project, or a later `resync` when it
-can have missed one. On `resync`, the client reads again each kind that the
+An open socket gets each allowed notice of its project, or a later `resync`
+when it can have missed one. On `resync`, the client reads again each kind that the
 app shows. The cases below send `resync`.
 
 A replica that loses its subscription to the two channels can miss notices

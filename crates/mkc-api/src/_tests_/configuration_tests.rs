@@ -107,6 +107,53 @@ async fn an_unconfigured_overage_limit_route_returns_unavailable_before_decoding
     assert_eq!(body["error"]["reason"], "operation-unavailable");
 }
 
+#[tokio::test]
+async fn an_agent_start_checks_availability_before_credential_headers() {
+    for (authorization, cookie, status, reason) in [
+        (
+            "Bearer fixture",
+            Some("mkc_session=fixture"),
+            StatusCode::BAD_REQUEST,
+            "validation-failed",
+        ),
+        (
+            "Basic fixture",
+            None,
+            StatusCode::UNAUTHORIZED,
+            "unauthenticated",
+        ),
+    ] {
+        for (configured, expected_status, expected_reason) in [
+            (
+                false,
+                StatusCode::SERVICE_UNAVAILABLE,
+                "operation-unavailable",
+            ),
+            (true, status, reason),
+        ] {
+            let mut request =
+                Request::post("/v1/projects/00000000-0000-0000-0000-000000000001/agent-branches")
+                    .header(header::AUTHORIZATION, authorization)
+                    .body(Body::empty())
+                    .unwrap();
+            if let Some(cookie) = cookie {
+                request
+                    .headers_mut()
+                    .insert(header::COOKIE, cookie.parse().unwrap());
+            }
+            request
+                .extensions_mut()
+                .insert(ConnectInfo("127.0.0.1:1234".parse::<SocketAddr>().unwrap()));
+            let response = checked(router(None, None, None, configured), request).await;
+            assert_eq!(response.status(), expected_status);
+            let body: Value =
+                serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap())
+                    .unwrap();
+            assert_eq!(body["error"]["reason"], expected_reason);
+        }
+    }
+}
+
 fn router(
     github: Option<Arc<dyn GitHubIntegration>>,
     billing: Option<Arc<dyn BillingService>>,

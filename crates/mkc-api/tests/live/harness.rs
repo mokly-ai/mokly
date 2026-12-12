@@ -189,10 +189,14 @@ impl Harness {
     }
 
     pub(super) fn notice(&self, project: ProjectId) {
+        self.notice_kind(project, "build");
+    }
+
+    pub(super) fn notice_kind(&self, project: ProjectId, kind: &str) {
         self.relay.inject_notice(ProjectNotice {
             project,
             notice: Notice {
-                kind: "build".into(),
+                kind: kind.into(),
                 id: Uuid::from_u128(8),
                 sequence: 12,
             },
@@ -209,6 +213,13 @@ pub(super) async fn receive(
 pub(super) async fn assert_notice(
     socket: &mut (impl Stream<Item = tungstenite::Result<Message>> + Unpin),
 ) {
+    assert_notice_kind(socket, "build").await;
+}
+
+pub(super) async fn assert_notice_kind(
+    socket: &mut (impl Stream<Item = tungstenite::Result<Message>> + Unpin),
+    kind: &str,
+) {
     let frame = receive(socket).await;
     let Message::Text(text) = frame else {
         panic!("expected a text notice, got {frame:?}");
@@ -218,7 +229,7 @@ pub(super) async fn assert_notice(
         body,
         json!({
             "type": "notice",
-            "kind": "build",
+            "kind": kind,
             "id": "00000000-0000-0000-0000-000000000008",
             "sequence": 12
         })

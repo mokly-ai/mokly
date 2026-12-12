@@ -3,6 +3,10 @@
 The `mokly-cli` tests cover native commands, comparison, and process recovery.
 Run commands from the repository root.
 
+The [login prompt tests](./login_prompt_tests.rs) use an isolated loopback
+receiver on Linux. They check empty terminal input, cancellation, and the
+browser opener's process group, detached output and pasted-code fallback.
+
 Changes integration tests isolate cache directories for each child process.
 They check exact entry names through the native build composition, including
 HTML, React, and stylesheet edits.

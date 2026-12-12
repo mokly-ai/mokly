@@ -39,6 +39,7 @@ pub(crate) trait SocketAccess: Send + Sync {
 pub(crate) struct LiveSession {
     project: ProjectId,
     pub(super) subscriber: Subscriber,
+    pub(super) scopes: ScopeSet,
     credential: StoredCredential,
 }
 
@@ -62,10 +63,11 @@ impl SocketAccess for DatabaseSocketAccess {
                 self.auth.origin(origin.as_deref())?;
                 let cookie = cookie.as_deref().ok_or(ApiError::Unauthenticated)?;
                 let credential = StoredCredential::Session(hash(cookie));
-                let subscriber = self.check(project, &credential, None)?;
+                let (subscriber, scopes) = self.check(project, &credential, None)?;
                 Ok(LiveSession {
                     project,
                     subscriber,
+                    scopes,
                     credential,
                 })
             }
@@ -108,6 +110,7 @@ impl DatabaseSocketAccess {
         Ok(LiveSession {
             project,
             subscriber,
+            scopes: identity.scopes,
             credential,
         })
     }
@@ -117,9 +120,9 @@ impl DatabaseSocketAccess {
         project: ProjectId,
         credential: &StoredCredential,
         expected: Option<Subscriber>,
-    ) -> Result<Subscriber> {
+    ) -> Result<(Subscriber, ScopeSet)> {
         let now = self.runtime.now();
-        let mut subscriber = None;
+        let mut admitted = None;
         self.read(&mut |queries| {
             let (actor, scopes, current) = credential.resolve(queries, now)?;
             if expected.is_some_and(|subscriber| subscriber != current) {
@@ -127,10 +130,10 @@ impl DatabaseSocketAccess {
             }
             Operation::OpenLiveChannel.require_scope(scopes)?;
             member_access(queries, &actor, project)?;
-            subscriber = Some(current);
+            admitted = Some((current, scopes));
             Ok(())
         })?;
-        subscriber.ok_or(ApiError::Unauthenticated)
+        admitted.ok_or(ApiError::Unauthenticated)
     }
 
     fn read(&self, operation: &mut dyn FnMut(&mut dyn Queries) -> Result<()>) -> Result<()> {

@@ -44,6 +44,7 @@ pub(super) struct Doc;
         reasons::PERMISSION_DENIED,
         reasons::PULL_REQUEST_NO_COMMITS,
         reasons::RATE_LIMITED,
+        reasons::SCOPE_MISSING,
         reasons::SESSION_EXPIRED,
         reasons::START_BRANCH_MISSING,
         reasons::UNAUTHENTICATED,

@@ -33,7 +33,7 @@ impl ApiDispatcher {
     }
 
     fn issue_oauth_authorization(&self, request: &Request) -> Result<Reply> {
-        if request.bearer.is_some() {
+        if request.bearer().is_some() {
             return Err(ApiError::ValidationFailed);
         }
         let identity = self.authorize_request(request)?;
@@ -125,6 +125,11 @@ impl ApiDispatcher {
             next_cursor: page.next_cursor,
         })))
     }
+}
+
+/// Render a request refusal for an OAuth form endpoint.
+pub(crate) fn invalid_oauth_request() -> Reply {
+    form_error(OAuthErrorCode::InvalidRequest, None)
 }
 
 fn form_error(error: OAuthErrorCode, retry_after: Option<i64>) -> Reply {

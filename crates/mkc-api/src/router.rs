@@ -156,23 +156,14 @@ impl RouterFactory {
                             } else {
                                 None
                             };
-                            let bearer = match request_headers::rest_bearer(
-                                &parts.headers,
-                                route.operation_id,
-                                cookie.is_some(),
-                            ) {
-                                Ok(bearer) => bearer.map(str::to_owned),
-                                Err(error) => {
-                                    return response::request_failure(route.operation_id, error);
-                                }
-                            };
                             let request = dispatch::Request {
                                 operation: route.operation_id,
                                 params,
                                 body,
                                 body_error,
                                 credential: cookie,
-                                bearer,
+                                authorization: request_headers::bearer(&parts.headers)
+                                    .map(|bearer| bearer.map(str::to_owned)),
                                 csrf: field("x-csrf-token"),
                                 origin: field("origin"),
                                 peer: client_ip.to_string(),

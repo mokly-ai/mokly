@@ -15,10 +15,34 @@ use tungstenite::http::header;
 use uuid::Uuid;
 
 use super::fixtures::{MEMBER, MEMBER_TOKEN, PRIVATE, PUBLIC, VISITOR};
-use super::harness::{Harness, assert_notice, receive};
+use super::harness::{Harness, assert_notice, assert_notice_kind, receive};
 use super::route_tests::{assert_refusal, close_code};
 
 const UNADMITTED_ORIGIN: &str = "https://unadmitted.example.com";
+
+#[tokio::test]
+async fn a_project_read_key_gets_link_notices_while_a_session_also_gets_agent_and_build_notices() {
+    let Some(app) = Harness::start() else {
+        return;
+    };
+    let (_, key) = seed_key(
+        &app,
+        1,
+        KeyOwner::Project(PRIVATE),
+        [Scope::ProjectsRead],
+        None,
+    );
+    let mut project = app.open_bearer(PRIVATE, &key, None).await;
+    let mut member = app.open(PRIVATE, MEMBER_TOKEN).await;
+
+    app.notice_kind(PRIVATE, "agent-branch");
+    app.notice(PRIVATE);
+    app.notice_kind(PRIVATE, "connect-link");
+
+    assert_notice_kind(&mut member, "agent-branch").await;
+    assert_notice(&mut member).await;
+    assert_notice_kind(&mut project, "connect-link").await;
+}
 
 #[tokio::test]
 async fn bearers_upgrade_without_an_admitted_origin_and_echo_only_the_live_protocol() {
@@ -30,14 +54,14 @@ async fn bearers_upgrade_without_an_admitted_origin_and_echo_only_the_live_proto
         &app,
         1,
         KeyOwner::Personal(MEMBER),
-        Scope::ProjectsRead,
+        [Scope::ProjectsRead, Scope::BuildsRead],
         None,
     );
     let (_, project) = seed_key(
         &app,
         2,
         KeyOwner::Project(PRIVATE),
-        Scope::ProjectsRead,
+        [Scope::ProjectsRead, Scope::BuildsRead],
         None,
     );
 
@@ -57,19 +81,19 @@ async fn bearer_refusals_require_scope_and_project_access_and_reject_mixed_crede
     let Some(app) = Harness::start() else {
         return;
     };
-    let (_, limited) = seed_key(&app, 1, KeyOwner::Project(PUBLIC), Scope::Publish, None);
+    let (_, limited) = seed_key(&app, 1, KeyOwner::Project(PUBLIC), [Scope::Publish], None);
     let (_, other) = seed_key(
         &app,
         2,
         KeyOwner::Project(PRIVATE),
-        Scope::ProjectsRead,
+        [Scope::ProjectsRead],
         None,
     );
     let (_, current) = seed_key(
         &app,
         3,
         KeyOwner::Project(PUBLIC),
-        Scope::ProjectsRead,
+        [Scope::ProjectsRead],
         None,
     );
     let mut mixed = app.bearer_request(PUBLIC, &current, Some(UNADMITTED_ORIGIN));
@@ -115,17 +139,12 @@ async fn bearer_sockets_close_after_the_credential_or_project_access_ends() {
     let now = app.clock.now();
     let check_after = TimeDelta::seconds(30);
     let owner = KeyOwner::Project(PUBLIC);
-    let (revoked_id, revoked) = seed_key(&app, 1, owner, Scope::ProjectsRead, None);
-    let (_, expired) = seed_key(&app, 2, owner, Scope::ProjectsRead, Some(now + check_after));
-    let (_, current) = seed_key(&app, 3, owner, Scope::ProjectsRead, None);
+    let scopes = [Scope::ProjectsRead, Scope::BuildsRead];
+    let (revoked_id, revoked) = seed_key(&app, 1, owner, scopes, None);
+    let (_, expired) = seed_key(&app, 2, owner, scopes, Some(now + check_after));
+    let (_, current) = seed_key(&app, 3, owner, scopes, None);
     let oauth = seed_oauth(&app, check_after);
-    let (_, personal) = seed_key(
-        &app,
-        4,
-        KeyOwner::Personal(VISITOR),
-        Scope::ProjectsRead,
-        None,
-    );
+    let (_, personal) = seed_key(&app, 4, KeyOwner::Personal(VISITOR), scopes, None);
     let grant = Grant {
         id: Uuid::from_u128(9).into(),
         project_id: PUBLIC,
@@ -194,7 +213,7 @@ fn seed_key(
     app: &Harness,
     number: u128,
     owner: KeyOwner,
-    scope: Scope,
+    scopes: impl IntoIterator<Item = Scope>,
     expires_at: Option<DateTime<Utc>>,
 ) -> (TokenId, String) {
     let secret = format!("mkc_{number:064x}");
@@ -205,7 +224,7 @@ fn seed_key(
         name: format!("Live test key {number}"),
         prefix: secret[..12].to_owned(),
         token_hash: hash(&secret),
-        scopes: [scope].into_iter().collect(),
+        scopes: scopes.into_iter().collect(),
         project_ids: None,
         expires_at,
         created_at: app.clock.now(),
@@ -225,7 +244,9 @@ fn seed_oauth(app: &Harness, access_lifetime: TimeDelta) -> String {
         id: Uuid::from_u128(1),
         user_id: MEMBER,
         client_id: "mokly-desktop".into(),
-        scopes: [Scope::ProjectsRead].into_iter().collect(),
+        scopes: [Scope::ProjectsRead, Scope::BuildsRead]
+            .into_iter()
+            .collect(),
         device_label: None,
         created_at: now,
         last_used_at: Some(now),

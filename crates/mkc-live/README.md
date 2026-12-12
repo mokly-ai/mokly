@@ -5,7 +5,7 @@ crate to register authorized project sockets and connect them to a relay.
 
 ## Responsibilities
 
-- Deliver notices and client events to the sockets of their project.
+- Apply each socket's notice filter and deliver its project messages.
 - Coalesce and publish client events on the live channel tick.
 - Enforce message limits on input and on the events sent to peers.
 - Signal resync after a relay gap or an outbound queue overflow.
@@ -19,6 +19,8 @@ user or a key owned by the project. The API checks the credential and project
 access before registration and while the socket is open. It passes client
 text to the connection handle and reads messages and close codes from the
 handle. Dropping the handle removes its registration.
+The hub applies the filter supplied at registration before a notice enters
+the socket's outbound queue.
 The hub ignores runner command notices, which concern no socket.
 
 The `test-support` feature provides `MemoryRelay`. Share one relay across

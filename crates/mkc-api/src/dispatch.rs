@@ -23,12 +23,14 @@ use crate::endpoints::{self, Endpoint};
 use crate::error::{ApiError, Result};
 use crate::github::service::GitHubIntegration;
 use crate::health::HealthCheck;
+use crate::oauth_dispatch::invalid_oauth_request;
 use crate::operation::Operation;
 use crate::pagination::Pagination;
 use crate::payload::{Payload, Reply};
 use crate::platform::service::Platform;
 use crate::preview_dispatch::PreviewHashSlots;
 use crate::publication_views::AccessGrantView;
+use crate::request_authorization::check_credential_headers;
 use crate::viewer::input::Query;
 use crate::viewer::service::Viewer;
 use crate::views::account::{MagicLinkView, SessionIssuedView};
@@ -74,6 +76,23 @@ impl Dispatcher for ApiDispatcher {
         if !request.operation.implemented() {
             return Err(ApiError::OperationUnavailable);
         }
+        let target = self.dispatch_target(request.operation.optional_configuration())?;
+        let pull_requests = if request.operation == Operation::OpenAgentBranchPullRequest {
+            Some(
+                self.pull_requests
+                    .clone()
+                    .ok_or(ApiError::OperationUnavailable)?,
+            )
+        } else {
+            None
+        };
+        if let Err(error) = check_credential_headers(&request) {
+            return if request.operation.oauth_form() {
+                Ok(DispatchOutcome::Reply(invalid_oauth_request()))
+            } else {
+                Err(error)
+            };
+        }
         if request.operation.oauth() {
             return self.dispatch_oauth(&request).map(DispatchOutcome::Reply);
         }
@@ -81,15 +100,15 @@ impl Dispatcher for ApiDispatcher {
             let reply = self.exchange_connect_code(&request)?;
             return Ok(DispatchOutcome::Reply(reply));
         }
-        if request.operation == Operation::OpenAgentBranchPullRequest {
+        if let Some(service) = pull_requests {
             return self
-                .admit_pull_request(request)
+                .admit_pull_request(request, service)
                 .map(DispatchOutcome::PullRequest);
         }
         if request.operation == Operation::GetAgentTurnFileDiff {
             return self.admit_file_diff(request).map(DispatchOutcome::FileDiff);
         }
-        match self.dispatch_target(request.operation.optional_configuration())? {
+        match target {
             DispatchTarget::GitHub(github) => {
                 return self
                     .dispatch_github(request, github)

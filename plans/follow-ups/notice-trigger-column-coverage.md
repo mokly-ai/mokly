@@ -7,7 +7,7 @@
 - **Reason:** The fix is a test for the class, which the user must approve, and it reaches the `builds` test, which the branch that found it did not change. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 
 - **Terms:**
-  - **Notice:** a `pg_notify` on the Postgres channel `mkc_live_notice` that a database trigger sends when a row commits. The API sends it to the live sockets of the project, and the app then reads the record again. `docs/protocol/cloud/live-channel.md` states the rules.
+  - **Notice:** A message that names a committed record change. The API sends it to project sockets with the read scope for its kind, as `docs/protocol/cloud/live-channel.md` specifies.
   - **Change list:** the columns in the `WHEN (ROW(OLD...) IS DISTINCT FROM ROW(NEW...))` clause of an update trigger. A change to one of them sends a notice. The `builds` trigger also sends one through a second condition: a change of `repository_id` while `pull_request` is set.
   - **Silent column:** a column of a notice table that the change list leaves out, so that a change to it alone sends no notice.
   - **Test for the class:** a test that catches every case of a defect class, here every column of every notice table. The `testing` skill of the shared skills requires the user's approval for one.

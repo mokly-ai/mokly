@@ -60,9 +60,8 @@ An OAuth access token or an API key authenticates a request with
 access tokens, and [API keys](./api-keys.md) defines the keys. Each bearer
 passes the check point of [Scopes](./scopes.md#the-check-point), as the
 session does. A bearer request needs no CSRF token and no admitted Origin,
-because the browser never sends a bearer by itself. A request that carries
-both the session cookie and a bearer returns 400 `validation-failed`. A
-refused bearer request answers with the `rpc-error` envelope and carries no
+because the browser never sends a bearer by itself. A refused bearer request
+answers with the `rpc-error` envelope and carries no
 `WWW-Authenticate` header. Decision: no challenge header, because the API
 keeps one error envelope. Rejected: the `WWW-Authenticate` challenge of
 RFC 6750.

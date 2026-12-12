@@ -15,6 +15,7 @@ Mokly opens your browser. Sign in to your account and check the requested
 scopes. A scope limits what the CLI can do with your account.
 Select **Allow**, then return to the terminal.
 To paste a code, stop the command and run it again with `--no-browser`.
+On Unix, Ctrl+C stops the command and leaves the browser open.
 
 The default scopes are `projects:read`, `publications:read`, and `publish`.
 Use `--scope {scopes}` to add scopes. Separate multiple scopes with commas.

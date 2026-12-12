@@ -47,7 +47,9 @@ mode.
 
 `entry_login` connects the command to [mokly-login](../mokly-login/README.md).
 `login_interaction` opens the platform browser and reports that sign-in is
-waiting. It reads silent terminal input for the pasted-code path.
+waiting, even when the opener waits for the browser to close. On Unix, the
+opener runs in its own process group. `login_interaction` reads silent
+terminal input for the pasted-code path.
 `login_output` writes the sign-in, status, and sign-out lines through the
 same redactor that protects upload credentials.
 

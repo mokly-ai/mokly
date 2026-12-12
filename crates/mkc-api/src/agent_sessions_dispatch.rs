@@ -51,14 +51,12 @@ impl ApiDispatcher {
         )
     }
 
-    /// Admit a press of Open pull request. Without its service, which needs
-    /// the GitHub settings and the gateway, the route answers
-    /// `operation-unavailable` before it authenticates the reader.
-    pub(crate) fn admit_pull_request(&self, mut request: Request) -> Result<AdmittedPullRequest> {
-        let service = self
-            .pull_requests
-            .clone()
-            .ok_or(ApiError::OperationUnavailable)?;
+    /// Admit a press of Open pull request with the configured service.
+    pub(crate) fn admit_pull_request(
+        &self,
+        mut request: Request,
+        service: Arc<dyn AgentPullRequests>,
+    ) -> Result<AdmittedPullRequest> {
         let identity = self.authorize_agent(&mut request)?;
         let (project, branch) =
             pull_request_target(&request.params, &request.body, &request.query)?;

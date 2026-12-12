@@ -1,6 +1,10 @@
 //! Browser opening and silent terminal input for sign-in.
 
+use std::future::Future;
 use std::io::{self, BufRead, IsTerminal, Read};
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
+use std::pin::Pin;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -24,17 +28,34 @@ use crate::serve_controls::browser_command;
 use crate::terminal::Terminal;
 
 const CODE_LIMIT: usize = 8 * 1024;
+const BROWSER_OPEN_GRACE: Duration = Duration::from_secs(1);
+
+#[cfg_attr(test, unimock::unimock(api = BrowserOpenerMock))]
+/// Start the browser opener and report its exit result.
+pub(super) trait BrowserOpener: Send + Sync {
+    fn open<'a>(&self, url: &'a Url) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>>;
+}
+
+pub(super) struct SystemBrowser;
+
+impl BrowserOpener for SystemBrowser {
+    fn open<'a>(&self, url: &'a Url) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(open_browser(url))
+    }
+}
 
 pub(super) struct LoginInteraction<'a> {
     pub(super) terminal: &'a dyn Terminal,
     pub(super) redactor: &'a Redactor,
+    pub(super) opener: &'a dyn BrowserOpener,
 }
 
 #[async_trait]
 impl Interaction for LoginInteraction<'_> {
     async fn open_browser(&self, url: &Url) -> bool {
-        let opened = open_browser(url).await;
-        if opened {
+        let mut opener = self.opener.open(url);
+        let result = tokio::time::timeout(BROWSER_OPEN_GRACE, &mut opener).await;
+        if !matches!(result, Ok(false)) {
             self.terminal.stdout(
                 &fixed!(
                     "Waiting for browser approval. To paste a code, rerun with --no-browser.\n"
@@ -42,7 +63,10 @@ impl Interaction for LoginInteraction<'_> {
                 .into(),
             );
         }
-        opened
+        match result {
+            Ok(opened) => opened,
+            Err(_) => opener.await,
+        }
     }
 
     async fn paste_code(&self, url: &Url) -> Result<String> {
@@ -171,6 +195,7 @@ async fn open_browser(url: &Url) -> bool {
         return false;
     };
     command
+        .process_group(0)
         .env_remove("MOKLY_TOKEN")
         .env_remove("MOKLY_CONNECT_CODE");
     tokio::process::Command::from(command)
@@ -209,3 +234,7 @@ pub(super) fn host_name() -> Option<String> {
     let read = unsafe { GetComputerNameW(name.as_mut_ptr(), &mut length) };
     (read != 0).then(|| String::from_utf16_lossy(&name[..length as usize]))
 }
+
+#[cfg(test)]
+#[path = "_tests_/login_interaction_tests.rs"]
+mod tests;

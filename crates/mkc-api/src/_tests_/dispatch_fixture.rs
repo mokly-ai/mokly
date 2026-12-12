@@ -14,10 +14,14 @@ use mkc_store_interface::user::User;
 use unimock::Unimock;
 use uuid::Uuid;
 
+use crate::contract::route_fixture::routes;
 use crate::dispatch::{ApiDispatcher, Request, WebhookHeaders};
 use crate::github::service::GitHubIntegration;
 use crate::operation::Operation;
+use crate::request_headers::InvalidBearer;
 use crate::views::oauth::OAuthDiscovery;
+
+use super::APP_ORIGIN;
 
 /// Build a dispatcher with the authentication and optional GitHub mocks.
 pub(super) fn dispatcher(
@@ -91,6 +95,33 @@ pub(super) fn valid_body(operation: Operation) -> Vec<u8> {
     }
 }
 
+pub(super) fn optional_operations() -> Vec<Operation> {
+    routes()
+        .into_iter()
+        .map(|route| route.operation_id)
+        .filter(|operation| operation.optional_configuration().is_some())
+        .collect()
+}
+
+pub(super) fn invalid_credential_requests(operation: Operation) -> [Request; 2] {
+    let mut mixed = request(
+        operation,
+        valid_body(operation),
+        Some(APP_ORIGIN),
+        Some("csrf"),
+    );
+    mixed.authorization = Ok(Some("fixture".to_owned()));
+    let mut malformed = request(
+        operation,
+        valid_body(operation),
+        Some(APP_ORIGIN),
+        Some("csrf"),
+    );
+    malformed.credential = None;
+    malformed.authorization = Err(InvalidBearer);
+    [mixed, malformed]
+}
+
 /// Build the dispatcher input with a session and webhook headers.
 pub(super) fn request(
     operation: Operation,
@@ -104,7 +135,7 @@ pub(super) fn request(
         body,
         body_error: None,
         credential: Some("session".to_owned()),
-        bearer: None,
+        authorization: Ok(None),
         csrf: csrf.map(str::to_owned),
         origin: origin.map(str::to_owned),
         peer: "127.0.0.1".to_owned(),

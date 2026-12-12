@@ -31,6 +31,8 @@ directory with an `up.sql` and a `down.sql` that reverses it, and
 `origin/main` changes, so a merged migration is frozen: change a schema with
 a new migration, never by editing SQL that has merged. There are no seed
 migrations; scripts and fixtures create data through the API after migrating.
+Before a migration copies rows from a table that a live release writes, it
+locks that table in `ACCESS EXCLUSIVE` mode.
 When you edit an unmerged migration that a local database has already
 applied, use a fresh disposable database.
 
@@ -251,7 +253,7 @@ the existing rows are preserved.
 - [migrations/](./migrations/) — one `<YYYYMMDDHHMM>_<description>` directory per migration with `up.sql` and `down.sql`; [migration-lock.txt](./migration-lock.txt) records their hashes.
 - [migration.rs](./src/migration.rs) — `MigrationRunner`, which applies the embedded migrations under a Postgres advisory lock so concurrent starts serialize, and `MigrationStatus`, the readiness reader on its own one-connection pool.
 - [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the groups of the root `diesel.toml`. The separate commands above split the session and turn schemas and generate the remaining groups.
-- [API key migration](./migrations/202612111530_api_keys/) — copies project tokens into `api_keys` with `publish` and no expiry. A write-through view supports the previous API during rollout and rollback. It shows finite keys and keys without `publish` as revoked. The SQL rollback restores the project token table from the view.
+- [API key migration](./migrations/202612111530_api_keys/) — locks the old table and copies project tokens into `api_keys` with `publish` and no expiry. A write-through view supports the previous API during rollout and rollback. It shows finite keys and keys without `publish` as revoked. The SQL rollback restores the project token table from the view.
 - [API key schema](./src/schema/api_keys.rs) — the independent `api_keys` group, with one owner per key, scopes and an optional personal project list.
 - The OAuth schema holds user logins and the digests of their codes and token pairs. Every login has an idle deadline. Deleting a login removes its digests. The rollback drops the three tables. [OAuth migration](./migrations/202612111800_oauth_logins/) · [OAuth schema](./src/schema/oauth.rs)
 - [Desktop grants table](./migrations/202611061200_desktop_grants/) — supports desktop sign-in and pruning in the previous API release during rollout and rollback.

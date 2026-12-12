@@ -80,6 +80,7 @@ fn get_billing() {}
         reasons::OPERATION_UNAVAILABLE,
         reasons::PAYLOAD_TOO_LARGE,
         reasons::PERMISSION_DENIED,
+        reasons::SCOPE_MISSING,
         reasons::SESSION_EXPIRED,
         reasons::UNAUTHENTICATED,
         reasons::VALIDATION_FAILED,

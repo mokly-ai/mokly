@@ -2,5 +2,6 @@
 
 pub(crate) mod access;
 pub(crate) mod handler;
+mod notice_scope;
 mod socket;
 mod writer;

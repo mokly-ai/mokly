@@ -9,7 +9,7 @@ use mkc_live_interface::error::{Error, Result};
 use mkc_live_interface::messages::{ServerMessage, ServerSignal};
 use mkc_live_interface::relay::{InboundEvent, ReplicaId, TickBatch};
 
-use crate::outbound::OutboundQueue;
+use crate::outbound::{NoticeFilter, OutboundQueue};
 use crate::tick::{PendingEvent, PendingEvents};
 
 type ProjectSockets = HashMap<u64, Arc<OutboundQueue>>;
@@ -27,6 +27,7 @@ impl State {
         &mut self,
         project: ProjectId,
         capacity: NonZeroUsize,
+        notice_filter: NoticeFilter,
     ) -> Result<(u64, Arc<OutboundQueue>)> {
         if self.stopped {
             return Err(Error::HubStopped);
@@ -36,7 +37,7 @@ impl State {
             .checked_add(1)
             .ok_or(Error::ConnectionIdsExhausted)?;
         self.last_id = id;
-        let outbound = Arc::new(OutboundQueue::new(capacity));
+        let outbound = Arc::new(OutboundQueue::new(capacity, notice_filter));
         self.projects
             .entry(project)
             .or_default()

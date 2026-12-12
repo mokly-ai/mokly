@@ -92,10 +92,8 @@ session history.
 - Every reader with member access hides and shows tabs, reviewers included.
   Decision: no role and no GitHub account, rather than the rules of a start,
   because a hidden tab changes only the reader's own view.
-- A hide or a show sends no [notice](./agent-sessions-notices.md). Decision:
-  no notice, rather than a notice to every member, because a hide or a show
-  changes only the reader's own view, and each notice goes to every member of
-  the project.
+- A hide or a show changes only the reader's own view. The decision keeps
+  that change out of the project's shared [agent notices](./agent-sessions-notices.md).
 
 ## Routes
 

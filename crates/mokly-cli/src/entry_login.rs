@@ -12,7 +12,7 @@ use mokly_cli::output::Style;
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_login::{Client, CredentialStore, Receiver, Result, Secrets, SignIn, Store};
 
-use crate::login_interaction::{LoginInteraction, host_name};
+use crate::login_interaction::{LoginInteraction, SystemBrowser, host_name};
 use crate::terminal::Terminal;
 
 enum Action<'a> {
@@ -64,6 +64,7 @@ pub(super) fn run(
         let interaction = LoginInteraction {
             terminal: terminal.as_ref(),
             redactor,
+            opener: &SystemBrowser,
         };
         runtime.block_on(execute(
             action,
