@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.29.0](https://github.com/mokly-ai/mokly/compare/v0.28.0...v0.29.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **agents:** code that covers every host slot name, or that implements the viewer handle itself, needs a change before it compiles.
+    - `HostSlotName` of `@mokly/ui/embedded-layout` names two new host
+      slots. Handle the new values `"hostTab"` and `"statusEnd"` in each
+      `switch` or `Record` that covers every slot.
+    - `MoklyViewerHandle` of `@mokly/viewer` has a new method. Add
+      `showPanel()` to each object that you write as a `MoklyViewerHandle`,
+      such as a test double or a proxy.
+
+### Features
+
+* **agents:** add the agents panel with every agent switch off ([#855](https://github.com/mokly-ai/mokly/issues/855)) ([51f6b6d](https://github.com/mokly-ai/mokly/commit/51f6b6d9bcbbec754efdf65da153ef833d01ba99))
+* **cloud:** detect the config path of the chosen repository ([#839](https://github.com/mokly-ai/mokly/issues/839)) ([8f9b729](https://github.com/mokly-ai/mokly/commit/8f9b729579bb4c2f8a350242019968f06db397a6))
+* **cloud:** turn on the metered overage writes in main-preview ([#857](https://github.com/mokly-ai/mokly/issues/857)) ([a8474de](https://github.com/mokly-ai/mokly/commit/a8474de77febedee5e524bb2b8610c3a6755e626))
+* **cloud:** turn on the metered overage writes in production ([#858](https://github.com/mokly-ai/mokly/issues/858)) ([2bf9489](https://github.com/mokly-ai/mokly/commit/2bf948983247d3bbbd8154782ab40f3902ce2e5b))
+
+
+### Bug Fixes
+
+* **viewer:** hold a loading canvas frame so a pinch zooms the canvas ([#826](https://github.com/mokly-ai/mokly/issues/826)) ([e7888fb](https://github.com/mokly-ai/mokly/commit/e7888fb0b3d9618245c789b7a33c49ba134ffde1))
+
 ## [0.28.0](https://github.com/mokly-ai/mokly/compare/v0.27.0...v0.28.0) (2026-12-10)
 
 
