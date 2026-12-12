@@ -58,9 +58,10 @@ We collect and process these categories where relevant:
   address of a service that serves the Anthropic Messages API together with
   that service's key; each agent login that an owner or an admin saves for a
   workspace: an Anthropic API key, or an own endpoint, stored as its address
-  together with its key; and, where Mokly offers agent sessions, your GitHub
-  user access token, its refresh token and its expiry, and the short-lived
-  GitHub tokens that Mokly makes for agent turns that need GitHub access.
+  together with its key; and, where Mokly offers agent sessions or agent
+  logins, your GitHub user access token, its refresh token and its expiry, and
+  the short-lived GitHub tokens that Mokly makes for agent turns that need
+  GitHub access.
 - **Support and complaint data:** messages, feedback, screenshots, documents
   and other details you send when asking for help, exercising a right or making
   a complaint.
@@ -112,11 +113,11 @@ We use personal data:
 - where Mokly offers agent sessions, to run them, including storing their
   messages, logs and turns, sending the model requests of each turn, running
   turns on Mokly credits and naming sessions, relying on contract;
-- where Mokly offers agent sessions, to keep your GitHub user token, to have
-  GitHub make from it a short-lived token when an agent turn that you start
-  needs GitHub access, with which the agent can push its branch and open a
-  pull request, and to open the pull requests that you ask for, relying on
-  contract;
+- where Mokly offers agent sessions or agent logins, to keep your GitHub user
+  token, to have GitHub make from it a short-lived token when an agent turn
+  that you start needs GitHub access, with which the agent can push its branch
+  and open a pull request, and to open the pull requests that you ask for,
+  relying on contract;
 - to send magic links, invitations, security messages and important service
   notices, relying on contract or legitimate interests;
 - to answer support requests, privacy requests and complaints, relying on
@@ -223,13 +224,13 @@ Current service records follow these specific boundaries:
   window resets.
 - GitHub OAuth flows expire after 10 minutes. Expired OAuth flow records
   become eligible after one day, and daily cleanup removes eligible records.
-- Where Mokly offers agent sessions, a GitHub sign-in or connection can keep
-  your GitHub user access token, its refresh token and its expiry. A later
-  sign-in or connection that keeps a token replaces them. Disconnecting GitHub
-  or deleting your account deletes them. A token that GitHub refuses to
-  refresh can no longer be used, but it stays stored until one of those
-  events. The GitHub App installation flow keeps no token, and Mokly discards
-  every other provider credential after the callback.
+- Where Mokly offers agent sessions or agent logins, a GitHub sign-in or
+  connection can keep your GitHub user access token, its refresh token and its
+  expiry. A later sign-in or connection that keeps a token replaces them.
+  Disconnecting GitHub or deleting your account deletes them. A token that
+  GitHub refuses to refresh can no longer be used, but it stays stored until
+  one of those events. The GitHub App installation flow keeps no token, and
+  Mokly discards every other provider credential after the callback.
 - Mokly revokes each GitHub token of an agent turn when the turn ends or a
   new token replaces it, and retries a failed revocation. Mokly keeps that
   token, encrypted, until its turn ends or a new token replaces it, and then

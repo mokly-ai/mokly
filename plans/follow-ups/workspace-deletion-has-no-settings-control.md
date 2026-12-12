@@ -39,5 +39,6 @@
   - [workspace-deletion-drops-unbilled-overage.md](./workspace-deletion-drops-unbilled-overage.md): a weak link, the same confirmation. Its option D, a cancel at the period end, changes the copy of the "Delete workspace on Team" confirmation at `docs/protocol/cloud/billing.md:116`, which the pane here shows. Neither item waits for the other.
   - [legal-pages-omit-two-providers.md](./legal-pages-omit-two-providers.md): a weak link, the same legal approval. That item names Stripe and E2B in `docs/protocol/cloud/site-legal.md` "Data And Providers" and in the Privacy Policy, and Cal approves that legal text too, so one legal review can take the Terms change of step 3 here with it. Neither item waits for the other.
   - [legal-text-drops-rule-conditions.md](./legal-text-drops-rule-conditions.md): a weak link, the same contract `site-legal.md` and the same approval of legal text. Neither item waits for the other.
+  - [terms-omit-provider-purposes.md](./terms-omit-provider-purposes.md): its change of the Terms moves the same `effective` date and the same copies, so one Terms change can take both. Neither item waits for the other.
 
 Source: [the post-merge task](https://github.com/mokly-ai/mokly/blob/4f7d66430ad0bc9818c46c6fb4b589fa07716708/plans/privacy-retention-alignment.md?plain=1#L375-L394) of the deleted plan.

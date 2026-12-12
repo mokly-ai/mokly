@@ -9966,10 +9966,10 @@ the proof.
   - [ ] Cal decides whether the change is material under section 12 of
         the Privacy Policy. If it is, Cal sends the notice before the
         switches pull request merges.
-  - Result of 2026-12-12: both pages state each fact above with the
-    condition "where Mokly offers agent sessions", or with the act that
-    starts it. Section 9 of the Privacy Policy also names the cookie of an
-    agent branch's live screens, which the TODO did not list, and the
+  - Result of 2026-12-12: each fact above has the condition "where Mokly
+    offers agent sessions", the kept GitHub token "where Mokly offers agent
+    sessions or agent logins", or the act that starts it. Section 9 also
+    names the live-screen cookie, which the TODO did not list, and the
     signed-in key `mokly.signed-in`, missing since #663. All four legal
     pages take the effective date 2026-12-14. The pull request waits for
     Cal's approval of the wording and the date, and for his answer to item
@@ -9981,7 +9981,8 @@ the proof.
     the merge.
 - [ ] Verify, commit and review the legal pull request, then open and merge
       it:
-  - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+  - [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+    - Result of 2026-12-12: the CI of `d4a2d0554` passed the complete gate.
   - [x] Commit with Conventional Commits and push the branch.
   - [x] Review the complete local diff against `origin/main` with the
         `implementation-review` skill after the push. Report the findings,

@@ -104,23 +104,26 @@ contract and the affected Markdown in the same change.
 ## Agent Features
 
 - The Privacy Policy and the Security page state each fact of this section
-  with the condition "where Mokly offers agent sessions", or with the act of a
-  person that starts the processing, such as saving an agent login or
-  starting a turn. Decision: one conditional text, rather than a text that
+  with the condition of the switch that starts it: "where Mokly offers agent
+  sessions"; for the kept GitHub user token, which the key that seals agent
+  logins starts, "where Mokly offers agent sessions or agent logins"; or the
+  act of the person that starts the processing, such as saving an agent login
+  or starting a turn. Decision: one conditional text, rather than a text that
   names an environment, because the site publishes one text for every
   environment from `main`, so the text must be true where agent sessions are
-  on and where they are off.
+  on, where they are off, and where only agent logins are on.
 - Each fact below is on at least one page: the Privacy Policy states each topic,
   and the Security page the kept token, the token of a turn and the saved
   logins.
-- [Kept GitHub user token](./github-sign-in.md#web-flow): a GitHub sign-in or
-  connection can keep the member's user access token, refresh token and
-  expiry, encrypted; Mokly refreshes an expiring token before use and uses it
-  to have GitHub make the token of a turn and to open the pull requests that
-  the member asks for; a later sign-in or connection that keeps one replaces
-  it, a GitHub disconnect or an account deletion deletes it, and a token that
-  GitHub refuses to refresh stays until then; the installation flow keeps no
-  token, and every other provider credential is discarded after the callback.
+- [Kept GitHub user token](./github-sign-in.md#web-flow): where Mokly offers
+  agent sessions or agent logins, a GitHub sign-in or connection can keep the
+  member's user access token, refresh token and expiry, encrypted; Mokly
+  refreshes an expiring token before use and uses it to have GitHub make the
+  token of a turn and to open the pull requests that the member asks for; a
+  later sign-in or connection that keeps one replaces it, a GitHub disconnect or
+  an account deletion deletes it, and a token that GitHub refuses to refresh
+  stays until then; the installation flow keeps no token, and every other
+  provider credential is discarded after the callback.
 - [Token of a turn](./github-app-requests.md#the-github-token-of-a-turn): Mokly
   makes one only when a turn needs GitHub access and Mokly holds a usable user
   token of its starter, and the agent can push and open a pull request with it;

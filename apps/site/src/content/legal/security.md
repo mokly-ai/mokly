@@ -50,12 +50,12 @@ SHA-256 digest.
 
 GitHub sign-in uses OAuth state, PKCE and an exact callback address. Mokly
 accepts only a verified primary GitHub email for sign-in. Where Mokly offers
-agent sessions, a GitHub sign-in or connection can keep the member's GitHub
-user access token, its refresh token and its expiry, encrypted, for the uses
-in section 4. A later sign-in or connection that keeps a token replaces them,
-and disconnecting GitHub or deleting the account deletes them. The GitHub App
-installation flow keeps no token, and Mokly discards every other provider
-credential after the callback.
+agent sessions or agent logins, a GitHub sign-in or connection can keep the
+member's GitHub user access token, its refresh token and its expiry, encrypted,
+for the uses in section 4. A later sign-in or connection that keeps a token
+replaces them, and disconnecting GitHub or deleting the account deletes them.
+The GitHub App installation flow keeps no token, and Mokly discards every other
+provider credential after the callback.
 
 Signed-in sessions use a cryptographically random credential whose digest is
 stored in the database. The cookie is Secure, HttpOnly and SameSite=Lax, is

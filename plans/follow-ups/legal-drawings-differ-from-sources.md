@@ -41,5 +41,6 @@
 - **Related:**
   - `plans/follow-ups/legal-drawings-copy-front-matter.md`: the same objects of `legal-documents.tsx`, and B builds on its import. Apply that item first.
   - `plans/follow-ups/legal-pages-omit-two-providers.md`: its option A edits Privacy sections 2 and 5, which the Privacy drawing abridges at `legal-documents.tsx:83-101`.
+  - `plans/follow-ups/terms-omit-provider-purposes.md`: a weak link, the same `TERMS` object of `legal-documents.tsx`. Neither item waits for the other.
 - **Recommendation:** B. It is the structural wider fix, nothing blocks it, and after the import of the related item it is a small change in one file.
 - **Action:** fix after merge, apply B, because B builds on the import of `plans/follow-ups/legal-drawings-copy-front-matter.md`, which also waits until after the merge.

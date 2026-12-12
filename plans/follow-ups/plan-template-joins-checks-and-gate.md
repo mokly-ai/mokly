@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-12, from the branch `calummoore/agents-panel-after-the-first-merge-oion`, the blocked wider fix E of review finding 4311.
-- **Location:** `skills/plans/templates/plan.md:67` of the shared skills repository `Firna-AI/skills`, the TODO "Run the targeted tests and the complete gate named in `AGENTS.md`." For option B, the section "TODOs" of `skills/plans/SKILL.md`. Open copies in this repository: `plans/agents-panel.md:9893`, `:9984`, `:10015` and `:11268-11269`, `plans/live-presence-cursors.md:201` and `plans/desktop-download-page.md:179`.
+- **Location:** `skills/plans/templates/plan.md:67` of the shared skills repository `Firna-AI/skills`, the TODO "Run the targeted tests and the complete gate named in `AGENTS.md`." For option B, the section "TODOs" of `skills/plans/SKILL.md`. Open copies in this repository: `plans/agents-panel.md:9893`, `:10016` and `:11269-11270`, `plans/live-presence-cursors.md:201` and `plans/desktop-download-page.md:179`.
 - **Reason:** The fix lands in `Firna-AI/skills`, and the branch of the **Added** line already split its own ticked copy, so no work here waits for it.
 
 - **Terms:**
@@ -27,8 +27,9 @@
   - One `finish-work` TODO in place of the closing TODOs, option E of `plans/follow-ups/plan-template-assumes-one-pull-request.md`, because the plan then shows neither result.
 - **Wider fix:** A. It removes the joined form that causes the class.
 - **Previous examples:**
-  - `plans/agents-panel.md:10073`: the `main-preview` copy, ticked on 2026-12-12 with "The CI of the pull request runs the complete gate."
-  - `plans/agents-panel.md:11469-11474`: the production copy, ticked the same day after only the Helm and Markdown checks, then split.
+  - `plans/agents-panel.md:9984-9985`: the copy of the legal pull request of `main-preview`, ticked on 2026-12-12 with "the CI of `d4a2d0554` passed the complete gate".
+  - `plans/agents-panel.md:10074`: the `main-preview` copy, ticked on 2026-12-12 with "The CI of the pull request runs the complete gate."
+  - `plans/agents-panel.md:11470-11475`: the production copy, ticked the same day after only the Helm and Markdown checks, then split.
 - **Related:**
   - `plans/follow-ups/plan-template-assumes-one-pull-request.md`: the same TODO, and options that conflict. Its option D puts the joined TODO into each pull request milestone, and its option E replaces the closing TODOs. One skills pull request can carry both answers. Neither item waits for the other.
   - `plans/follow-ups/plan-template-lacks-status-line-slot.md`, a weak link: the same template file. One skills pull request can carry both. Neither item waits for the other.
