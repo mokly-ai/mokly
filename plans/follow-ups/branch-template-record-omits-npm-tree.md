@@ -13,7 +13,7 @@
 - **Category:** Process.
 - **Terms:**
   - **Branch template:** the E2B image of the sandbox of each agent branch, built from `infra/e2b/branch/e2b.Dockerfile`.
-  - **npm tree:** the packages and versions that one global `npm install` of `@anthropic-ai/claude-code` and `@mokly/mokly` puts in `/usr/local/lib/node_modules`: about 39 packages with Mokly 0.27.0, as the record of `mokly-branch-v1` in `docs/ops/branch-template-evidence.md` says.
+  - **npm tree:** the packages and versions that one global `npm install` of `@anthropic-ai/claude-code` and `@mokly/mokly` puts in `/usr/local/lib/node_modules`: about 39 packages with Mokly 0.27.0 and with Mokly 0.29.0, as the records of `mokly-branch-v1` and `mokly-branch-v2` in `docs/ops/branch-template-evidence.md` say.
 - **Background:**
   - The Dockerfile pins Claude Code and the Mokly CLI at exact versions, and npm resolves the ranges of their dependencies at each build.
   - The release record names the base digest, each pinned version with its checksum, the advisories of the pins and the Git version that the check reports.
@@ -33,4 +33,4 @@
   - `plans/follow-ups/branch-template-pass-not-tied-to-deploy.md`: the same check and assertion. Its option B makes a change of the assertion, such as the tree line of B here, need a new pass record for each deployed reference.
   - `plans/follow-ups/branch-template-check-skips-mokly-mcp.md`: the same check and assertion. Its option A adds `mokly mcp --help` to the assertion, so one change can carry both.
 - **Recommendation:** B. The check already runs in each candidate, so one more line records the tree with no new operator step.
-- **Action:** fix after merge, apply B, because the only recorded release, `mokly-branch-v1` in `docs/ops/branch-template-evidence.md`, runs in no environment yet, so no deployed release lacks its tree today. The next release, `mokly-branch-v2`, comes after the code of the agent branches reaches `main`, and its record lacks the tree unless B lands first.
+- **Action:** fix after merge, apply B, because neither recorded release, `mokly-branch-v1` nor `mokly-branch-v2` in `docs/ops/branch-template-evidence.md`, runs in an environment yet, so the check that the runbook requires before an environment uses a release can still record the tree. The record of `mokly-branch-v2`, of 2026-12-12, gives no tree: it gives only "39 packages" and the npm warning that names `esbuild` alone.

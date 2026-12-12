@@ -9893,12 +9893,19 @@ the proof.
     `ee58a2d04` of the root `Cargo.toml`. The published CLI answers
     `mokly mcp --help` and `mokly connect --help`, and its binary holds the
     `gh` wrapper.
-- [ ] Build, check and record `mokly-branch-v2` from that release, as
+- [x] Build, check and record `mokly-branch-v2` from that release, as
       `docs/ops/branch-template.md` says. Pin it in
       `infra/e2b/branch/e2b.Dockerfile` and `infra/e2b/branch/e2b.toml`, in
-      a pull request into `main`. Before it opens:
+      a pull request into `main`. Before it opens: Branch:
+      `calummoore/agents-panel-m17-live-proof-vflr`.
+  - Result of 2026-12-12: `mokly-branch-v2`, build reference
+    `xt5mmgve0zc1m8zy5um2:d0e25022-0c92-498e-a24a-553f220952f7`, E2B team
+    `firna`, was built from `@mokly/mokly` 0.29.0 and passed its live check.
+    `docs/ops/branch-template-evidence.md` records it, with a run by hand of
+    `mokly mcp` and of `gh` through the wrapper of `mokly connect` with no
+    runner socket. No environment uses it yet.
   - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-  - [ ] Commit with Conventional Commits and push the branch.
+  - [x] Commit with Conventional Commits and push the branch.
   - [ ] Review the complete local diff against `origin/main` with the
         `implementation-review` skill after the push. Report the findings,
         then apply the fix rule: fix the `fix now` findings, record

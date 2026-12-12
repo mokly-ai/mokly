@@ -47,7 +47,7 @@
   - `plans/follow-ups/hosted-html-revalidation-keeps-an-old-policy.md`: a weak link, the same `HostHeaders::apply`. A here changes the framing policy that a revalidated document keeps.
   - `plans/follow-ups/connect-cannot-tell-member-machine.md`: a weak link, the same exchange. A here adds a field to the exchange answer, as its option B does.
   - `plans/follow-ups/frame-probe-host-check-admits-invalid-origins.md`: the same host origin rule. The frames of the live screens mount in the desktop shell only because the probe accepts `mokly-app://desktop`, and that item changes which host origins the probe accepts. Neither answer depends on the other.
-  - `plans/follow-ups/connect-release-unpinned-in-session-template.md`: the same release. The branch sandbox template pins `@mokly/mokly` 0.27.0, which refuses a second `--host-origin`, so A reaches sandboxes only through a new pin there.
+  - `plans/follow-ups/connect-release-unpinned-in-session-template.md`: the same release. The branch sandbox template pins `@mokly/mokly` 0.29.0, which refuses a second `--host-origin` as 0.27.0 does, so A reaches sandboxes only through a new pin there.
   - `plans/follow-ups/frame-probe-answers-previous-wire-version.md`: a weak link, the same desktop shell. The shell's bundled frame adapter meets the probe of the sandbox's CLI on the live screens, so an older shell can fail to mount them. Neither answer depends on the other.
   - `plans/follow-ups/serve-selection-redirect-cors-untested.md`: the same CORS rule of Serve. A here changes the field that that test would check.
 - **Recommendation:** A. It keeps the reader's own `Origin`, keeps one sandbox for every reader, and serves each later host too.
