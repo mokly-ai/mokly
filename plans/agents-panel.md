@@ -9894,9 +9894,7 @@ the proof.
     `mokly mcp --help` and `mokly connect --help`, and its binary holds the
     `gh` wrapper.
 - [x] Build, check and record `mokly-branch-v2` from that release, as
-      `docs/ops/branch-template.md` says. Pin it in
-      `infra/e2b/branch/e2b.Dockerfile` and `infra/e2b/branch/e2b.toml`, in
-      a pull request into `main`. Before it opens: Branch:
+      `docs/ops/branch-template.md` says. Branch:
       `calummoore/agents-panel-m17-live-proof-vflr`.
   - Result of 2026-12-12: `mokly-branch-v2`, build reference
     `xt5mmgve0zc1m8zy5um2:d0e25022-0c92-498e-a24a-553f220952f7`, E2B team
@@ -9904,13 +9902,27 @@ the proof.
     `docs/ops/branch-template-evidence.md` records it, with a run by hand of
     `mokly mcp` and of `gh` through the wrapper of `mokly connect` with no
     runner socket. No environment uses it yet.
-  - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [ ] Pin it in `infra/e2b/branch/e2b.Dockerfile` and
+      `infra/e2b/branch/e2b.toml`, in a pull request into `main`. Branch:
+      `calummoore/agents-panel-m17-live-proof-vflr`. Before it opens:
+  - [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+    - Result of 2026-12-12: the 20 branch template tests, Prettier and the
+      Markdown link test passed. 374 of the 376 infrastructure contracts
+      passed. The other 2 need `helm`, which the workspace machine lacks.
+      The live template check passed. The CI of the pull request runs the
+      complete gate.
   - [x] Commit with Conventional Commits and push the branch.
-  - [ ] Review the complete local diff against `origin/main` with the
+  - [x] Review the complete local diff against `origin/main` with the
         `implementation-review` skill after the push. Report the findings,
         then apply the fix rule: fix the `fix now` findings, record
         follow-up items under `plans/follow-ups/` for the rest, re-review
         once, and report.
+    - Result of 2026-12-12: one round, as Cal asked for this task. The
+      first-pass review on Codex `gpt-6.2-sol` gave findings 4400 to 4402,
+      and a finding check added 4403. 4401 to 4403 are fixed. 4400 is
+      deferred as `plans/follow-ups/branch-template-recheck-uses-current-pins.md`,
+      and the blocked wider fix of 4401 is
+      `plans/follow-ups/flaky-timeout-items-omit-the-bounded-waits.md`.
 - [ ] Add the secrets of `main-preview`:
   - [ ] The first version of `mkc-main-preview-secret-keys`, as
         `docs/ops/secrets.md`, "Agent Login Encryption Keys", says.

@@ -148,6 +148,7 @@
     that item removes that default, so the loss cannot compile. The rule here
     still covers every other wait. Neither item waits for the other.
   - [cargo-test-commands-have-no-hang-limit.md](./cargo-test-commands-have-no-hang-limit.md): the same gap. Its answer decides whether a plain `cargo test` run of these tests has a limit.
+  - `plans/follow-ups/flaky-timeout-items-omit-the-bounded-waits.md`: a weak link, the same file `skills/testing/references/deterministic-tests.md`. Its options C and E change the section "Unrelated flaky tests" there, and B here adds a deadline rule to the same file. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** C. It makes most waits fail at once and bounds the rest,
   at the lowest cost.
 - **Action:** ask the user, because C changes the shared `testing` skill, a

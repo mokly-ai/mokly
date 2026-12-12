@@ -14,7 +14,9 @@ rules.
   - Built 2026-12-09T14:02:11Z in 1 min 34 s with `e2b@2.64.0` through
     `infra/e2b/build/build-template.mjs` of the release pin change, with
     `ROOT_FOLDERS` `/usr/local`, from the Dockerfile at `9ae7fe251`, which
-    `e2ccebbb8` keeps, with 2 vCPU and 4096 MiB.
+    `e2ccebbb8` keeps, with 2 vCPU and 4096 MiB. The Git blob ID of that
+    Dockerfile is `ad6721251`. A squash merge keeps the blob ID, but not the
+    commits, so `git cat-file -p ad6721251` shows the Dockerfile.
   - Base
     `debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0`.
   - Node 24.21.0, checksum
@@ -42,7 +44,9 @@ rules.
   E2B team `firna`. No environment uses it yet.
   - Built 2026-12-12T13:44:17Z in 1 min 24 s with `e2b@2.64.0` through
     `infra/e2b/build/build-template.mjs`, with `ROOT_FOLDERS` `/usr/local`,
-    from the Dockerfile at `4d61dd18e`, with 2 vCPU and 4096 MiB.
+    from the Dockerfile at `4d61dd18e`, with 2 vCPU and 4096 MiB. The Git
+    blob ID of that Dockerfile is `c6314c945`, which
+    `git cat-file -p c6314c945` shows.
   - Base
     `debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0`.
   - Node 24.21.0, checksum

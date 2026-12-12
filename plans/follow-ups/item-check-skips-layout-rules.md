@@ -52,5 +52,6 @@
   - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md), [follow-up-list-approval-state.md](./follow-up-list-approval-state.md), and [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): weak links. Each changes `follow-ups.sh`, which C here extends. Neither answer depends on the other.
   - `plans/follow-ups/item-checks-miss-plan-process.md`: the same prompt of "Checking new items". One skills branch can carry both. Neither answer depends on the other.
   - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): a case of this class. That item lists missing slots that the fresh item check did not catch. Neither item waits for the other.
+  - `plans/follow-ups/flaky-timeout-items-omit-the-bounded-waits.md`: a weak link, the same prompt of "Checking new items" in `skills/plans/references/follow-up-items.md`. Its option D adds a point there for a flaky-test item whose time limit fired. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** B. One point in the prompt covers every rule of the layout where each new item is already checked.
 - **Action:** ask the user, because each option changes the shared skills or adds a gate.

@@ -36,5 +36,7 @@
 - **Left out:** A longer escalation time, because a test fix must not raise a time limit. Ignore the teardown error, because it hides a Serve that does not stop.
 - **Wider fix:** B. The escalation then always reports what Serve was doing.
 - **Previous examples:** `a062f18bd` and `47a563ea0` changed the same host cleanup.
+- **Related:**
+  - `plans/follow-ups/renderer-links-serve-test-times-out-on-slow-runners.md`: a weak link. Its option F gives the `serve` test helper the same bounded stop of `scripts/verification/serve-process.mjs`, SIGINT and then SIGKILL after 10 seconds. A Serve that does not exit within 10 seconds of SIGINT, as here, would then fail a Node test too. Neither item waits for the other.
 - **Recommendation:** B. It finds this cause and makes the next one visible.
 - **Action:** fix after merge, apply B, because the failure is in code that this branch does not change.
