@@ -31,9 +31,7 @@ function prepareDocument(
   parse: (source: string) => Document,
   embedded = false,
 ): boolean {
-  const href = doc.querySelector("base[href]")?.getAttribute("href");
-  const base =
-    href == null ? fallback : (resolvedAddress(href, fallback) ?? fallback);
+  const base = snapshotDocumentBase(doc, fallback);
   return rewriteDocumentAddresses(doc, {
     base,
     embedded,
@@ -44,6 +42,14 @@ function prepareDocument(
         : source;
     },
   });
+}
+
+/** The effective base before a snapshot removes its base elements. */
+export function snapshotDocumentBase(doc: Document, fallback: string): string {
+  const href = doc.querySelector("base[href]")?.getAttribute("href");
+  return href == null
+    ? fallback
+    : (resolvedAddress(href, fallback) ?? fallback);
 }
 
 function serializeDocument(doc: Document): string {

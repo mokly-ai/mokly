@@ -5,6 +5,7 @@ use std::io;
 
 use runner_core::Error;
 
+use crate::connect::runner::gh_wrapper::GhWrapperError;
 use crate::connect::runner::mcp::McpFileError;
 use crate::output::{Mode, Style};
 use crate::redaction::Redactor;
@@ -23,6 +24,9 @@ fn each_warning_keeps_its_fixed_words_and_seconds_for_a_short_code_and_redacts_i
         .with_secret(Some("e"))
         .with_secret(Some("3"));
     let system = io::Error::other("device busy");
+    let gh_write = GhWrapperError::Write {
+        source: io::Error::other("device busy"),
+    };
     let runner = Error::Task;
     let cases = [
         (
@@ -88,6 +92,16 @@ fn each_warning_keeps_its_fixed_words_and_seconds_for_a_short_code_and_redacts_i
             "MCP register",
             ConnectWarning::McpRegisterFailed(&McpFileError::Directory),
             "! Connect could not register the Mokly MCP server: the MCP file has no parent directory.\n",
+        ),
+        (
+            "gh helper prepare with a fixed cause",
+            ConnectWarning::GhHelperPrepareFailed(&GhWrapperError::Path),
+            "! Connect could not prepare the gh helper: the PATH cannot be written to the environment file.\n",
+        ),
+        (
+            "gh helper prepare with a system error",
+            ConnectWarning::GhHelperPrepareFailed(&gh_write),
+            "! Connect could not prepare the gh helper: d[redacted]vic[redacted] busy.\n",
         ),
         (
             "runner files prepare",

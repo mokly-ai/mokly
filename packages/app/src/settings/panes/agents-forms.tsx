@@ -1,0 +1,185 @@
+import type { FieldOwner } from "../../api/form-error";
+import type { ApiReason } from "../../api/reasons";
+import type {
+  AgentLoginKind,
+  SetAgentLogin,
+  SetWorkspaceAgentLogin,
+  WorkspaceLoginKind,
+} from "../../api/types";
+import { Field } from "../../components/field";
+import { ExternalLink } from "../../components/page-parts";
+
+/**
+ * The form of each kind of login that Connect sends, and the body that each
+ * one sends. Each kind keeps its own values, so a reader who switches kinds
+ * and back finds what they pasted, and no value crosses into a field that
+ * means something else.
+ */
+
+/** What the reader pasted into each kind's form, by the fields of its body. */
+export interface PastedLogins {
+  subscription: { token: string };
+  "api-key": { apiKey: string };
+  endpoint: { url: string; apiKey: string };
+}
+
+/** Every form empty, as the modal opens. */
+export const nothingPasted: PastedLogins = {
+  subscription: { token: "" },
+  "api-key": { apiKey: "" },
+  endpoint: { url: "", apiKey: "" },
+};
+
+/** Whether every field of one kind's form holds something to send. */
+export function filled(kind: AgentLoginKind, pasted: PastedLogins): boolean {
+  return Object.values(pasted[kind]).every((value) => value.trim().length > 0);
+}
+
+/**
+ * Where a refused value's cause stands. The subscription and API key forms
+ * have one field, which the cause names. The API does not say which value of
+ * an own endpoint it refused, so that cause stands above Connect.
+ */
+export const fieldOwners = {
+  subscription: { "validation-failed": "token" },
+  "api-key": { "validation-failed": "key" },
+  endpoint: {},
+} as const satisfies Record<
+  AgentLoginKind,
+  Partial<Record<ApiReason, FieldOwner>>
+>;
+
+/**
+ * The workspace login that one kind's form sends. A pasted value loses the
+ * spaces around it, which a copy often carries and no key or address holds.
+ */
+export function workspaceLogin(
+  kind: WorkspaceLoginKind,
+  pasted: PastedLogins,
+): SetWorkspaceAgentLogin {
+  if (kind === "api-key") {
+    return { kind, apiKey: pasted["api-key"].apiKey.trim() };
+  }
+  return {
+    kind,
+    url: pasted.endpoint.url.trim(),
+    apiKey: pasted.endpoint.apiKey.trim(),
+  };
+}
+
+/** The member's own login that one kind's form sends. */
+export function accountLogin(
+  kind: AgentLoginKind,
+  pasted: PastedLogins,
+): SetAgentLogin {
+  return kind === "subscription"
+    ? { kind, token: pasted.subscription.token.trim() }
+    : workspaceLogin(kind, pasted);
+}
+
+/**
+ * The form of one kind of login: what to paste, and where. `whose` names the
+ * account an API key belongs to, "your" or the workspace's. While Connect's
+ * write runs, every field waits disabled with its value in it, and a value
+ * that Mokly refused keeps its place, with the cause on the field that the
+ * form gives it.
+ */
+export function KindForm({
+  kind,
+  whose,
+  pasted,
+  onPaste,
+  disabled,
+  error,
+  autoFocus,
+}: {
+  kind: AgentLoginKind;
+  whose: string;
+  pasted: PastedLogins;
+  onPaste: (next: PastedLogins) => void;
+  disabled: boolean;
+  /** The cause a refused value puts on the field that holds it. */
+  error: (field: string) => string | undefined;
+  /** Whether the form's first field takes the focus as it appears. */
+  autoFocus: boolean;
+}) {
+  switch (kind) {
+    case "subscription":
+      return (
+        <>
+          <p className="fo-copy">
+            Run <code>claude setup-token</code> on your computer, then paste the
+            token that it prints.
+          </p>
+          <Field
+            label="Subscription token"
+            name="agent-login-token"
+            type="secret"
+            value={pasted.subscription.token}
+            onChange={(token) =>
+              onPaste({ ...pasted, subscription: { token } })
+            }
+            placeholder="Paste the token"
+            disabled={disabled}
+            error={error("token")}
+            autoFocus={autoFocus}
+          />
+        </>
+      );
+    case "api-key":
+      return (
+        <>
+          <p className="fo-copy">
+            {"Paste an API key of " + whose + " Anthropic account."}
+          </p>
+          <ExternalLink
+            to="https://console.anthropic.com/settings/keys"
+            label="Make one on Anthropic"
+            newTab
+          />
+          <Field
+            label="Anthropic API key"
+            name="agent-login-key"
+            type="secret"
+            value={pasted["api-key"].apiKey}
+            onChange={(apiKey) => onPaste({ ...pasted, "api-key": { apiKey } })}
+            placeholder="Paste the key"
+            disabled={disabled}
+            error={error("key")}
+            autoFocus={autoFocus}
+          />
+        </>
+      );
+    case "endpoint":
+      return (
+        <>
+          <p className="fo-copy">
+            An address that serves the Anthropic Messages API.
+          </p>
+          <Field
+            label="Address"
+            name="agent-login-address"
+            type="identifier"
+            value={pasted.endpoint.url}
+            onChange={(url) =>
+              onPaste({ ...pasted, endpoint: { ...pasted.endpoint, url } })
+            }
+            placeholder="https://gateway.example.com"
+            disabled={disabled}
+            autoFocus={autoFocus}
+          />
+          <Field
+            label="Key"
+            name="agent-login-endpoint-key"
+            type="secret"
+            value={pasted.endpoint.apiKey}
+            onChange={(apiKey) =>
+              onPaste({ ...pasted, endpoint: { ...pasted.endpoint, apiKey } })
+            }
+            placeholder="Paste the key"
+            disabled={disabled}
+          />
+        </>
+      );
+  }
+}

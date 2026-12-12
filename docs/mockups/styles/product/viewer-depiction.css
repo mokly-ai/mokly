@@ -9,6 +9,15 @@
    be light in a dark document. `sample-screen.tsx` sets the `--fo-sample-*`
    properties from the shared tokens of that view's scheme, so this file
    copies no token value. */
+/* A cover over the preview pane, such as the note over an agent branch's
+   dimmed start screens, over the canvas and the entry bar and under the
+   right panel and the dock. */
+.fo-stage-overlay-static {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+}
 /* The sample fills the frame's document box, which holds the frame's
    nominal size, so it lays out as the page at that size would and the frame
    scales it with the canvas's zoom. */
@@ -93,6 +102,12 @@
   margin-top: var(--mk-space-2);
   border-radius: var(--mk-radius-chrome);
   background: var(--fo-sample-ink-muted);
+}
+/* The hero action as an agent session changed it: the accent fill of the
+   frame's scheme, and wider. */
+.fo-sample-action-edited {
+  width: 160px;
+  background: var(--fo-sample-accent);
 }
 .fo-sample-cards {
   display: grid;

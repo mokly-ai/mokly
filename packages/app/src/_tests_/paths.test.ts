@@ -56,9 +56,14 @@ test("setup paths carry the workspace and a candidate installation", () => {
 test("settings paths use root, sentinel, or project scope", () => {
   assert.equal(settingsPath({ pane: "sections" }), "/settings");
   assert.equal(settingsPath({ pane: "account" }), "/settings/account");
+  assert.equal(settingsPath({ pane: "agents" }), "/settings/agents");
   assert.equal(
     settingsPath({ pane: "workspace", workspaceSlug: "mokly" }),
     "/mokly/-/settings",
+  );
+  assert.equal(
+    settingsPath({ pane: "workspace-agents", workspaceSlug: "mokly" }),
+    "/mokly/-/settings/workspace-agents",
   );
   assert.equal(
     settingsPath({ pane: "github", workspaceSlug: "mokly" }),

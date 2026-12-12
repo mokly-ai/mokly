@@ -2,3 +2,9 @@ environment: main-preview
 desktopClient: true
 database:
   mode: cloudsql
+agentLogins:
+  enabled: false
+sessionTitles:
+  enabled: false
+moklyCredits:
+  enabled: false

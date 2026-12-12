@@ -8,7 +8,7 @@
 - **Location:** `list_runs` at `infra/scripts/foundation-gate.py:24-42`, the
   registration limit at `:19-20` and `:83-91`, the argument test at
   `infra/tests/test_foundation_gate.py:71`, the fixture command at
-  `infra/tests/fixtures/README.md:184-188`, the wait rule at
+  `infra/tests/fixtures/README.md:186-190`, the wait rule at
   `docs/protocol/cloud/foundation-promotion.md:64-83`, and the run queries of
   release preparation at `scripts/release/evidence_github.mjs:59-68`.
 - **Reason:** The next push to `main` deployed both changes, so the failures
@@ -77,10 +77,20 @@ main --commit {sha}`. The `--commit` filter maps to the `head_sha` query of
 - **Wider fix:** D. It removes the dependence on one GitHub index from both
   jobs that read runs by commit.
 - **Previous examples:** The two Deploy runs above, on 2026-12-02.
-- **Related:** `plans/follow-ups/foundation-old-commit-reruns-not-refused.md`:
-  the same script and the same wait loop. Its option B adds a refusal there,
-  so the two changes can land together.
+- **Related:**
+  - `plans/follow-ups/foundation-old-commit-reruns-not-refused.md`:
+    the same script and the same wait loop. Its option B adds a refusal there,
+    so the two changes can land together.
+  - `plans/follow-ups/site-and-deploy-runs-have-no-order.md`: the same wait
+    script. Its option D copies the wait of `foundation-gate` for the Site run,
+    so a fix of the wait here applies to that copy too. Neither item waits for
+    the other.
+  - `plans/follow-ups/cloudflare-api-errors-fail-infrastructure-plans.md`: a
+    weak link, the same Deploy wait. A short fault of the Cloudflare API fails
+    the Foundation plan there, and a lag of the GitHub run lists fails the wait
+    here. Each fault stops the deploy of `main` until a person re-runs it.
+    Neither item waits for the other.
 - **Recommendation:** C. It uses a source that stayed current during the lag
   and keeps the 5-minute rule. D protects the codebase best.
-- **Action:** fix after merge, apply C, because it changes no requirement. D
-  follows in a separate change, because it reaches the release scripts.
+- **Action:** fix after merge, apply C, because it changes no requirement, and
+  D follows in a separate change, as it reaches the release scripts.

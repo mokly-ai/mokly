@@ -1,0 +1,40 @@
+# Agent drawings link another reader's view
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`, the check of review finding 3014.
+- **Location:**
+  - The tab row's links: `sessionPaths`, `rowTab`, `TabReader`, `starterReader` and `reviewerReader` in `docs/mockups/src/screens/product/viewer/agent-tabs.tsx`.
+  - The clock of the session history: `HistoryControl` in `docs/mockups/src/screens/product/viewer/agent-history.tsx`.
+  - The readers that copy another reader: `hidAlex` in `docs/mockups/src/screens/product/viewer/agent-session-panels.tsx:182`, and `calHidAll` and `samHidAll` in `docs/mockups/src/screens/product/viewer/agent-row-screens.tsx:51-62`.
+  - The head that most drawings share: `pushedHead` in `docs/mockups/src/screens/product/viewer/agent-branch-panel.tsx:137-146`, which names `starterReader`.
+  - The reviewer's drawing: `ReviewerPanel` in `agent-session-panels.tsx`. Cal's view of Alex's session: `ReaderPanel` in `agent-session-panels.tsx:216-238`.
+- **Reason:** The links come from the base branch, and the branch that found them changed only the clocks of its own new drawings.
+
+- **Terms:**
+  - **Drawing:** one page of the cloud's mockup catalogue under `docs/mockups`. The agents panel's drawings live under `product/viewer/standalone/agent`, and this item gives each path under that folder.
+  - **Tab row:** the head of the Agent tab, with one tab for each session that the reader has not hidden, then + and the session history at the row's end.
+  - **Clock:** the session history's control at the end of the tab row. It opens the list of every session of the branch, where a hidden session says Hidden.
+  - **Reader:** the signed-in member that a drawing shows the tab to. A reader who can start has the row's +, and a composer in the sessions that the reader started. A reviewer has neither.
+- **Background:**
+  - The fixture `docs/mockups/src/fixtures/agent-session.ts` gives Cal's agent branch two sessions: Cal's "Wider hero button" and Alex's "Dark mode check".
+  - Each tab links to a drawing of its session. `sessionPaths` maps Cal's session to `agent`, Cal's own view with his composer, and Alex's session to `reader`, Cal's view of Alex's session. `reader` draws the + and Open pull request, and the line "Alex runs this session." in place of the composer.
+  - Each clock links to the drawing that `TabReader.history` names. `starterReader` and `reviewerReader` both name `history`, Cal's open history with Alex's tab hidden and gone from the row. The screen `history` holds three variants, so it has room for one more. The screen `reviewer` holds two.
+  - `pushedHead` gives `starterReader` to every drawing that uses it. Alex is the reader of `credits/spent/reader`, `credits/limit/reader`, `credits/team-spent/reader` and `refused/workspace`, which use it.
+  - `hidAlex`, `calHidAll` and `samHidAll` copy `starterReader` or `reviewerReader` with a spread, so each one keeps every destination that it does not name again.
+  - `docs/protocol/cloud/agent-sessions-names-and-tabs.md` says that a hide changes only the reader's own view, so a link from a drawing must keep its reader and its hidden tabs.
+- **Problem:** Sam's `reviewer` drawing links Alex's tab to `reader` and its clock to `history`, which show Cal's +, Open pull request and, in `history`, Cal's composer. Alex's drawings link Cal's tab to `agent` and the clock to `history`, both views of Cal. Every drawing that shows both of Cal's tabs links its clock to `history`, where Alex's tab is hidden.
+- **Impact if no action:** A reader who follows the catalogue's links sees the view of another reader, or a hide that nobody made. A reviewer of the design can take the wrong view for the product's rule.
+- **Root question:** How does each link of the agents panel's drawings lead to a view of the same reader, with the same hidden tabs?
+- **Options:**
+  - **A.** Link a tab or a clock only where a drawing of that reader's destination exists. Every other tab and clock draws with no link. The flow through the catalogue then stops at those controls. Effort: Small.
+  - **B.** Add the missing destinations as drawings, each where its screen has room under the limit of four variants of `docs/protocol/cloud/product-mockups.md`. Effort: Medium.
+    - Sam's view of Alex's session, and Sam's open history with no tab hidden.
+    - Cal's open history with no tab hidden.
+    - Alex's view of Cal's session, and Alex's open history.
+  - **C.** Remove the stored destinations from `TabReader`. It keeps the reader's name, whether the reader can start, and the hidden tabs. The row looks up each destination in one table of drawings, by that reader, those hidden tabs and the session or the history. A key with no drawing gives no link, as A does, and B adds drawings to the table. Effort: Medium.
+- **Left out:** Change nothing. It fails the goal, because the links keep showing another reader's view.
+- **Wider fix:** C, a structural fix. A spread such as `hidAlex` then cannot carry a destination of another reader, because the table derives each destination from the reader and the hidden tabs.
+- **Previous examples:** The branch that found this gave its two new drawings of a reader who hid every tab their own clock targets, `history/all-hidden` for Cal and `history/reviewer` for Sam, in `calHidAll` and `samHidAll` of `agent-row-screens.tsx`. Its test is "the tab row of a reader who hid every tab holds the draft only for a reader who can start, with no ×, and its clock opens that reader's history" in `docs/mockups/src/_tests_/agent-tab.test.ts`.
+- **Recommendation:** C, with A for each destination that has no drawing. It closes the class, also for spread readers, and it adds no drawing that the design does not need.
+- **Action:** fix after merge, apply C, because the links are on the base branch, outside the drawings of the branch that found them.

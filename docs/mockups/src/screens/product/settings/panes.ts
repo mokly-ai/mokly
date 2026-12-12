@@ -24,6 +24,13 @@ export const panes = [
     summary: "The CLI and apps you allowed",
   },
   {
+    id: "agents",
+    title: "Agents",
+    section: "You",
+    icon: "tokens",
+    summary: "Your login for Claude",
+  },
+  {
     id: "workspace",
     title: "Workspace",
     section: "Workspace",
@@ -43,6 +50,13 @@ export const panes = [
     section: "Workspace",
     icon: "members",
     summary: "People, roles and invitations",
+  },
+  {
+    id: "workspace-agents",
+    title: "Agents",
+    section: "Workspace",
+    icon: "tokens",
+    summary: "Logins for every member’s sessions",
   },
   {
     id: "billing",
@@ -88,6 +102,13 @@ export const panes = [
 }[];
 
 export type PaneId = (typeof panes)[number]["id"];
+
+/**
+ * The panes that a member or a reviewer does not see: Billing, which only
+ * owners and admins read. The rail of a drawing that such a reader reads
+ * leaves them out.
+ */
+export const memberHiddenPanes: readonly PaneId[] = ["billing"];
 
 /** The mobile index is a route of the same registry, not a pane of its own. */
 export type SurfaceId = PaneId | "sections";

@@ -27,7 +27,10 @@ its grants and credentials. Workspace deletion requires an owner, name and
 version, detaches all GitHub installations bound to it, and cascades its
 projects and memberships. Detachment preserves repository references from
 projects in other workspaces that previously disconnected from the same
-installation. Deleted reads return 404;
+installation. A project or workspace deletion keeps the record of each
+GitHub token of its agent turns until Mokly revokes that token, as
+[GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+says. Deleted reads return 404;
 there is no restore or soft-delete state. Sessions end on sign-out, expiry or
 rotation. An OAuth login ends on revoke or at an end that
 [OAuth server](./oauth-server.md#logins) defines. API key revocation is

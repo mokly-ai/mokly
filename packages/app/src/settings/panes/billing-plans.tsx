@@ -19,23 +19,26 @@ import type { Write } from "../write";
 
 import { money, seatRows, trialDays, unitAmount } from "./billing-facts";
 import type { PlanSituation } from "./billing-facts";
+import { AgentPoolWaiting } from "./billing-pool";
 
 /** The width in px of Manage billing at a page action's size. */
 const manageBillingWidth = 133;
 
 /**
  * A subscribed workspace's layout, which its facts and their waits both draw:
- * a state above the facts where the subscription has one, the facts, and what
- * the reader can do below them.
+ * a state above the facts where the subscription has one, the facts, what
+ * the reader can do below them, and the agent pool under the plan.
  */
 function TeamPlanLayout({
   alert,
   rows,
   below,
+  pool,
 }: {
   alert?: ReactNode;
   rows: readonly (readonly [string, ReactNode])[];
   below: ReactNode;
+  pool: ReactNode;
 }) {
   return (
     <div className="fo-stack">
@@ -44,6 +47,7 @@ function TeamPlanLayout({
         <Facts rows={rows} />
         {below}
       </section>
+      {pool}
     </div>
   );
 }
@@ -51,7 +55,8 @@ function TeamPlanLayout({
 /**
  * The subscribed workspace's facts while billing is read, the most common
  * form: each value a bar of one text line, and a placeholder for the action,
- * which the plan and the reader decide. `plan` stands in the Plan value: the
+ * which the plan and the reader decide, then the agent pool's wait, because
+ * the pool comes with the same read. `plan` stands in the Plan value: the
  * read's name, or a bar where the read has not started.
  */
 export function TeamPlanWaiting({ plan }: { plan: ReactNode }) {
@@ -69,6 +74,7 @@ export function TeamPlanWaiting({ plan }: { plan: ReactNode }) {
           <ControlPlaceholder size="md" width={manageBillingWidth} />
         </div>
       }
+      pool={<AgentPoolWaiting />}
     />
   );
 }
@@ -90,7 +96,8 @@ export function TeamPlanWait({ label }: { label: string }) {
  * this page — nothing was pressed and nothing was refused — so its one action
  * replaces Manage billing rather than joining it. `external` is whether the
  * Portal opens outside the app, as in the desktop app's window, where Manage
- * billing carries the external glyph too.
+ * billing carries the external glyph too. `pool` is the agent pool, which
+ * stands under the plan's facts.
  */
 export function TeamPlan({
   billing,
@@ -98,12 +105,14 @@ export function TeamPlan({
   portal,
   onPortal,
   external = false,
+  pool,
 }: {
   billing: Billing;
   situation: PlanSituation;
   portal: Write;
   onPortal: () => void;
   external?: boolean;
+  pool: ReactNode;
 }) {
   const manage = (
     label: string,
@@ -159,6 +168,7 @@ export function TeamPlan({
           )
         )
       }
+      pool={pool}
     />
   );
 }
@@ -171,18 +181,21 @@ export function TeamPlan({
  * Stripe would not charge is worse than no number, so the plans on the public
  * site are where the reader is sent for one. `external` is whether Checkout
  * opens outside the app, as in the desktop app's window, where Upgrade to Team
- * carries the external glyph.
+ * carries the external glyph. `pool` is the agent pool, which stands between
+ * the headline and the Team section.
  */
 export function FreePlan({
   billing,
   checkout,
   onCheckout,
   external = false,
+  pool,
 }: {
   billing: Billing;
   checkout: Write;
   onCheckout: () => void;
   external?: boolean;
+  pool: ReactNode;
 }) {
   const editor = unitAmount(billing, "editor");
   const collaborator = unitAmount(billing, "collaborator");
@@ -192,6 +205,7 @@ export function FreePlan({
       <StateMessage title="Free for open-source catalogues" icon="project">
         Every project is public.
       </StateMessage>
+      {pool}
       <Section title="Team">
         {priced && (
           <Facts

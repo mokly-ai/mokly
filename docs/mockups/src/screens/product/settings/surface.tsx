@@ -20,23 +20,40 @@ import { paneScreenPath, panes, sections } from "./panes";
 /**
  * The section rail. A pane in `unaddressed` has no address yet, so its entry
  * draws itself, disabled and with no link, as a control with a known label
- * does while a read runs.
+ * does while a read runs. A pane in `hidden` is one that the reader does not
+ * see, so the rail leaves it out. Each section is a group named by its
+ * label, so two panes with one title, such as Agents under You and under
+ * Workspace, keep their section in their name for assistive technology.
  */
 function Rail({
   current,
   unaddressed,
+  hidden,
 }: {
   current: SurfaceId;
   unaddressed: readonly PaneId[];
+  hidden: readonly PaneId[];
 }) {
   return (
     <nav className="fo-dialog-sections" aria-label="Settings sections">
       {sections.map((section) => (
-        <div className="fo-nav-group" key={section}>
-          <span className="fo-group-label">{section}</span>
+        <div
+          className="fo-nav-group"
+          key={section}
+          role="group"
+          aria-labelledby={"settings-rail-" + section.toLowerCase()}
+        >
+          <span
+            className="fo-group-label"
+            id={"settings-rail-" + section.toLowerCase()}
+          >
+            {section}
+          </span>
           <div className="fo-nav">
             {panes
-              .filter((pane) => pane.section === section)
+              .filter(
+                (pane) => pane.section === section && !hidden.includes(pane.id),
+              )
               .map((pane) => {
                 const entry = (
                   <>
@@ -113,6 +130,7 @@ export function SettingsSurface({
   title,
   screen,
   unaddressed = [],
+  hidden = [],
   modal,
   macApp = false,
   children,
@@ -130,6 +148,11 @@ export function SettingsSurface({
    */
   unaddressed?: readonly PaneId[];
   /**
+   * The panes that the reader does not see, such as Billing for a member or
+   * a reviewer. The desktop rail leaves them out.
+   */
+  hidden?: readonly PaneId[];
+  /**
    * A confirmation or reveal the pane opened over itself, or on mobile a
    * row's open menu sheet. It is drawn above the frame rather than inside the
    * pane body, because it concerns one row and the list stays where the
@@ -146,7 +169,7 @@ export function SettingsSurface({
       <SettingsDialog
         moklyInstance={"settings-" + pane}
         label="Settings"
-        rail={<Rail current={pane} unaddressed={unaddressed} />}
+        rail={<Rail current={pane} unaddressed={unaddressed} hidden={hidden} />}
         header={heading}
         actions={
           <Action

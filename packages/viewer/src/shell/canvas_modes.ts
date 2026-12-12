@@ -9,14 +9,29 @@
  * draws: a click on the empty canvas clears it, and Escape steps it up one
  * level, so in the Browse tab both clear only a selected frame. On a variant
  * set, a frame's label selects its frame in the Browse tab and in Inspect.
+ * Each host tab follows Inspect's rules where the entry has Inspect, so a
+ * click selects as in Inspect while that host tab stays shown.
  */
 
-import type { PanelTab } from "@mokly/ui/panel-tabs";
+import type { PanelStripTab, PanelTab } from "@mokly/ui/panel-tabs";
 
 import type { CanvasSelected } from "./canvas_selection.js";
+import { isShellTab } from "./host_tab.js";
 
 /** The tab whose rules the canvas follows. */
 export type CanvasMode = PanelTab;
+
+/**
+ * The mode of a shown tab: its own, and for a host tab Inspect's where the
+ * entry has Inspect, and the Browse tab's otherwise.
+ */
+export function tabCanvasMode(
+  tab: PanelStripTab,
+  inspectable: boolean,
+): CanvasMode {
+  if (isShellTab(tab)) return tab;
+  return inspectable ? "inspect" : "browse";
+}
 
 /**
  * The mode of a workspace's canvas: the shown tab's. A removed entry's
@@ -24,10 +39,10 @@ export type CanvasMode = PanelTab;
  * rules of Changes, which selects nothing.
  */
 export function workspaceCanvasMode(
-  tab: PanelTab,
+  tab: PanelStripTab,
   removed: boolean,
 ): CanvasMode {
-  return removed ? "changes" : tab;
+  return removed ? "changes" : tabCanvasMode(tab, true);
 }
 
 /** Whether a click on a frame selects: only in Inspect. */

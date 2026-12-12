@@ -13,7 +13,8 @@ use mkc_domain::client_origins::{AdmittedOrigins, DESKTOP_ORIGIN};
 use tower::ServiceExt;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::dispatch::{DispatchMock, DispatchOutcome};
+use crate::dispatch::DispatchMock;
+use crate::dispatch_outcome::DispatchOutcome;
 use crate::payload::Reply;
 use crate::router::{RouterBuilder, RouterFactory};
 

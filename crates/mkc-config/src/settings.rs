@@ -11,14 +11,21 @@ use thiserror::Error;
 use url::Url;
 
 use crate::billing::{BillingConfigProvider, BillingEnvironmentConfig, BillingSettings};
+use crate::branch_sandboxes::{
+    BranchSandboxConfigProvider, BranchSandboxEnvironmentConfig, BranchSandboxSettings,
+};
 use crate::builds::{BuildConfigProvider, BuildEnvironmentConfig, BuildSettings};
 use crate::capabilities::DeploymentEnvironment;
 use crate::connect::ConnectSettings;
 use crate::desktop::DesktopConfig;
+use crate::e2b::{E2B_API_KEY, refuse_unused_api_key};
 use crate::github::{GitHubConfigProvider, GitHubEnvironmentConfig, GitHubSettings};
+use crate::mokly_keys::{ANTHROPIC_API_KEY, MoklyKey, read_mokly_key};
 use crate::preview::{PreviewSignInConfig, PreviewSignInSettings};
 use crate::proxy::{ProxyConfig, TrustedProxies};
 use crate::publications::{PublicationConfig, PublicationSettings};
+use crate::secret_keys::{SECRET_KEYS, SecretKey, read_secret_keys};
+use crate::title_key::{TITLE_KEY, TitleKey, read_title_key};
 
 /// Configuration failures identify the key, never its secret value.
 #[derive(Debug, Error, internal_error::ErrorContract)]
@@ -89,10 +96,21 @@ pub struct Settings {
     pub github: Option<GitHubSettings>,
     /// Optional fully configured isolated builds.
     pub builds: Option<BuildSettings>,
+    /// Optional fully configured sandboxes of agent branches.
+    pub branch_sandboxes: Option<BranchSandboxSettings>,
     /// Optional fully configured Stripe billing integration.
     pub billing: Option<BillingSettings>,
     /// Optional capability-gated preview sign-in identity.
     pub preview_sign_in: Option<PreviewSignInSettings>,
+    /// Ordered encryption keys. The first key seals new credentials.
+    pub secret_keys: Vec<SecretKey>,
+    /// Mokly's Anthropic API key, which pays for Mokly credits. No value of it
+    /// stops the API.
+    pub mokly_claude_key: MoklyKey,
+    /// Admit HTTP on loopback for options that support local development.
+    pub http_loopback: bool,
+    /// The optional key of the session title calls.
+    pub title_key: TitleKey,
     /// Separate catalogue origin, storage and private access configuration.
     pub publications: PublicationSettings,
 }
@@ -100,7 +118,7 @@ pub struct Settings {
 /// Environment seam for configuration unit tests.
 #[unimock::unimock(api = EnvironmentMock)]
 pub trait Environment: Send + Sync {
-    /// Read an environment variable; non-Unicode values remain present as empty input.
+    /// Read an environment variable. Non-Unicode values remain present.
     fn get(&self, key: &str) -> Option<String>;
 }
 
@@ -112,6 +130,11 @@ impl Environment for ProcessEnvironment {
         match env::var(key) {
             Ok(value) => Some(value),
             Err(env::VarError::NotPresent) => None,
+            Err(env::VarError::NotUnicode(_))
+                if matches!(key, SECRET_KEYS | TITLE_KEY | ANTHROPIC_API_KEY) =>
+            {
+                Some("\u{fffd}".to_owned())
+            }
             Err(env::VarError::NotUnicode(_)) => Some(String::new()),
         }
     }
@@ -181,10 +204,18 @@ impl ConfigProvider for EnvironmentConfig {
             environment: self.environment.clone(),
         }
         .load(capabilities.http_loopback)?;
+        let e2b_api_key = self.environment.get(E2B_API_KEY);
         let builds = BuildEnvironmentConfig {
             environment: self.environment.clone(),
         }
-        .load(github.is_some())?;
+        .load(github.is_some(), e2b_api_key.as_deref())?;
+        let branch_sandboxes = BranchSandboxEnvironmentConfig {
+            environment: self.environment.clone(),
+        }
+        .load(github.is_some(), e2b_api_key.as_deref())?;
+        if builds.is_none() && branch_sandboxes.is_none() {
+            refuse_unused_api_key(e2b_api_key.as_deref())?;
+        }
         Ok(Settings {
             trusted_proxies: self.proxies()?,
             database_url,
@@ -196,11 +227,16 @@ impl ConfigProvider for EnvironmentConfig {
             mail,
             github,
             builds,
+            branch_sandboxes,
             billing: BillingEnvironmentConfig {
                 environment: self.environment.clone(),
             }
             .load(capabilities.http_loopback)?,
             preview_sign_in: self.preview_sign_in(capabilities.preview_sign_in)?,
+            secret_keys: read_secret_keys(self.environment.as_ref())?,
+            mokly_claude_key: read_mokly_key(self.environment.as_ref()),
+            http_loopback: capabilities.http_loopback,
+            title_key: read_title_key(self.environment.as_ref()),
             publications,
         })
     }

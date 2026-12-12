@@ -54,6 +54,24 @@ pub(crate) fn authorize_bearer(
 }
 
 impl ApiDispatcher {
+    /// Check an agent credential and report any deferred body failure.
+    pub(crate) fn authorize_agent(&self, request: &mut Request) -> Result<Identity> {
+        if request.operation.agent_sessions()
+            && !request.mutating
+            && request.credential.is_none()
+            && request.bearer.is_none()
+        {
+            return Err(ApiError::NotFound);
+        }
+        let identity = self
+            .authorize_request(request)?
+            .ok_or(ApiError::Unauthenticated)?;
+        if let Some(error) = request.body_error.take() {
+            return Err(error);
+        }
+        Ok(identity)
+    }
+
     pub(crate) fn read_session(&self, identity: Option<&Identity>) -> Result<Reply> {
         let identity = identity.ok_or(ApiError::Unauthenticated)?;
         let payload = match identity.session() {

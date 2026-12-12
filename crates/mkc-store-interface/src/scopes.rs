@@ -79,6 +79,10 @@ define_scopes!(
     KeysRead = "keys:read",
     /// `keys:write`.
     KeysWrite = "keys:write",
+    /// `agents:read`.
+    AgentsRead = "agents:read",
+    /// `agents:write`.
+    AgentsWrite = "agents:write",
 );
 
 /// A scope outside the protocol inventory.

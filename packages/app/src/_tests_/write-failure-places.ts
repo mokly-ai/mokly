@@ -11,7 +11,9 @@ import type {
 } from "../api/types";
 import type { SettingsContextValue } from "../settings/context";
 
+import { emptyAgentPool } from "./agent-pool-fixture";
 import { answers } from "./resource-doubles";
+import { approvalPlaces } from "./write-failure-oauth";
 
 /**
  * The places of `write-failure-places.test.ts`: each screen or card that
@@ -39,6 +41,7 @@ const free: Billing = {
   plan: "free",
   seats,
   subscription: null,
+  agentPool: emptyAgentPool("free", 3),
   manageable: true,
   checkoutAvailable: true,
 };
@@ -53,6 +56,7 @@ const team: Billing = {
     cancelAtPeriodEnd: false,
     paymentFailedAt: null,
   },
+  agentPool: emptyAgentPool("team", 3),
   manageable: true,
   checkoutAvailable: false,
 };
@@ -89,14 +93,6 @@ const login: OAuthLogin = {
   current: false,
 };
 
-/** An approval page request from the Mokly CLI, as `mokly login` opens it. */
-const cliRequest =
-  "?response_type=code&client_id=mokly-cli" +
-  "&redirect_uri=http%3A%2F%2F127.0.0.1%3A41926%2Fcallback" +
-  "&scope=projects%3Aread+publications%3Aread+publish&state=xyz" +
-  "&code_challenge=_-BU_nrgy23GXDr5th1SCfQ5hR20PQulmXM33xVGaOs" +
-  "&code_challenge_method=S256";
-
 /** A settings pane in its host, with every exit a no-op. */
 async function inSettings(pane: ReactElement): Promise<ReactElement> {
   const { SettingsProvider } = await import("../settings/context");
@@ -125,7 +121,7 @@ async function inSettings(pane: ReactElement): Promise<ReactElement> {
 async function billingPane(billing: Billing): Promise<ReactElement> {
   const { BillingPane } = await import("../settings/panes/billing-pane");
   answers.set("billing:", billing);
-  return createElement(BillingPane, { workspace });
+  return inSettings(createElement(BillingPane, { workspace }));
 }
 
 /** A build card for one build of a project that builds, read by its owner. */
@@ -159,9 +155,9 @@ export const places: Place[] = [
     controls: { "upgrade-to-team": "Try again" },
   },
   {
-    name: "Billing pane, Team: Manage billing (portal)",
+    name: "Billing pane, Team: Manage billing (portal) and Save limit",
     screen: () => billingPane(team),
-    controls: { "manage-billing": "Try again" },
+    controls: { "manage-billing": "Try again", "save-limit": "Try again" },
   },
   {
     name: "GitHub pane: Add GitHub account",
@@ -185,6 +181,38 @@ export const places: Place[] = [
       });
     },
     controls: { "confirm-remove-github-account": "Try again" },
+  },
+  {
+    // The first render has no pasted token yet, so the control also refuses a
+    // press; the fragment around it does not depend on that.
+    name: "Agents pane: Connect",
+    screen: async () => {
+      const { ConnectLogin } = await import("../settings/panes/agents-connect");
+      const close = () => undefined;
+      return createElement(ConnectLogin, {
+        kinds: ["subscription", "api-key", "endpoint"] as const,
+        start: "subscription",
+        whose: "your",
+        send: async () => undefined,
+        onClose: close,
+        onConnected: close,
+      });
+    },
+    controls: { "connect-agent-login": "Try again" },
+  },
+  {
+    name: "Agents pane: Remove",
+    screen: async () => {
+      const { RemoveLogin } = await import("../settings/panes/agents-remove");
+      const close = () => undefined;
+      return createElement(RemoveLogin, {
+        whose: "your",
+        remove: async () => undefined,
+        onClose: close,
+        onRemoved: close,
+      });
+    },
+    controls: { "confirm-remove-agent-login": "Try again" },
   },
   {
     // The first render has no repository yet, so the control also refuses a
@@ -224,15 +252,7 @@ export const places: Place[] = [
     },
     controls: { "stage-publish": "Try again" },
   },
-  {
-    name: "OAuth approval page: Allow and Use another account",
-    screen: async () => {
-      const { OAuthAuthorizeScreen } =
-        await import("../screens/account/oauth-authorize-screen");
-      return createElement(OAuthAuthorizeScreen, { search: cliRequest });
-    },
-    controls: { allow: "Try again", "use-another-account": "Try again" },
-  },
+  ...approvalPlaces,
   {
     // The name is empty, so the control also refuses a press; the fragment
     // around it does not depend on that.

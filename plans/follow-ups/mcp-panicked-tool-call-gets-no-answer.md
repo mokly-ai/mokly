@@ -1,0 +1,35 @@
+# A panicked MCP tool call gets no answer
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`: item 2280, a new problem of that branch that the orchestrator found after its last review round. The check of review finding 2253 first named it.
+- **Location:** `crates/mokly-mcp/src/server/session.rs:179-203`, `Session::ended`, with the `Err` branch at lines 195-201, and `:76-80`, the `running` map of `Session`. `crates/mokly-mcp/src/server/_tests_/session_tests.rs`, whose `tools` helper mocks the `Tools` trait of `crates/mokly-mcp/src/tools/set.rs` with Unimock. `crates/mokly-mcp/src/server/answers.rs:75-123`, `ProtocolError` with its codes and its messages, where the new error goes. `docs/protocol/mokly-mcp.md`, section "Protocol", with its table of protocol errors.
+- **Reason:** Only a bug of the server or a panic of a dependency causes the case, and the fix stays in one function and one table of the protocol page.
+
+- **Terms:**
+  - **MCP server:** the `mokly mcp` command, which answers an agent's JSON-RPC 2.0 requests on standard output. Each `tools/call` request runs as its own Tokio task.
+  - **`JoinError`:** the Tokio error that a `JoinSet` gives for a task that panicked or was cancelled. `JoinError::id()` gives the ID of that task.
+  - **Tool error:** a tool result with `isError: true`, which the agent reads as a failed call that it can correct.
+- **Background:**
+  - The session keeps each running call in `running`, a map from the request ID to the `AbortHandle` of its task. `notifications/cancelled` aborts the task and removes its entry, and that call gets no answer, as the protocol page says.
+  - When a task ends, `Session::ended` gets either `Ok((task, (id, output)))` or `Err(JoinError)`. For `Ok`, it answers the request, unless the entry is gone or belongs to a newer task with the same ID.
+  - For `Err`, it logs `tracing::error!(%error, "a tool call failed")` when the error is a panic, removes the entry whose handle has the task ID of the error, and writes no answer. `mokly mcp` installs the warning layer of the CLI at `crates/mokly-cli/src/entry_mcp.rs:64-66`, so it writes such an event as one warning line on standard error.
+  - The `JoinError` carries only the task ID. The request ID is the key of the `running` entry whose `AbortHandle::id()` equals that task ID.
+  - The workspace lints of `Cargo.toml` deny `unwrap_used`, `expect_used` and `panic` for each crate that sets `[lints] workspace = true`, `mokly-mcp` included. So only a bug, such as an index out of range, or a panic inside a dependency makes a tool call panic.
+  - JSON-RPC 2.0 asks for one response to each request. `docs/protocol/mokly-mcp.md`, section "Protocol", gives the protocol errors -32700, -32600, -32601 and -32602 in a table, and says that a tool error is a tool result with `isError`. It says nothing of a call that panics.
+  - The MCP specification of `2025-11-25` reports server errors as JSON-RPC errors, and the failures of a tool's own work as tool results with `isError`.
+- **Problem:** A tool call whose task panics gets no answer. The client waits for that request until its own time limit, and no doc line or test covers the case.
+- **Impact if no action:** After a server bug, the agent waits for a picture or a list that never comes, and then sees only the timeout of its client, with no cause.
+- **Root question:** What does the client receive for a tool call whose task panics?
+- **Options:**
+  - **A.** Answer the request with the JSON-RPC error -32603 and a fixed message, such as "The tool failed inside the server.". In the `Err` branch of `Session::ended`, remove the `running` entry whose `AbortHandle::id()` equals `JoinError::id()`, and answer with its key. A cancelled call has no entry, so it still gets no answer. Add the row to the table of protocol errors. Add a session test whose mocked tool returns a future that panics, and expect the -32603 answer for its ID. Cost: one more code and message in `ProtocolError`, and one more row on the protocol page. `session_tests.rs` already allows `clippy::panic` for the whole file, so the test needs no new lint exception. Effort: Small.
+  - **B.** As A, but answer with a tool error result, `isError: true`, with the same fixed text. Add one sentence to the section "Protocol". Cost: the agent reads a tool error as a call that it can correct, so it may call again with other arguments, although the cause is in the server. Effort: Small.
+  - **C.** End the server when a call panics, as the MCP code of the agent runner does. Cost: one bug ends each other running call and the session, and the client must start the server again. The page must state the new exit. Effort: Small.
+  - **D.** Change nothing. Cost: the client waits until its own limit. Effort: Small.
+- **Left out:** A restart of the panicked call: the same bug panics again, so it fails the goal.
+- **Wider fix:** A. Each request then gets one answer, also when its task fails in a way that the code does not expect.
+- **Previous examples:** The MCP code of the agent runner, `crates/runner-core/src/secrets/mcp.rs:143` in the repository `Firna-AI/agent-runner` at revision `ee58a2d`, which the workspace `Cargo.toml` pins. There, a call task that fails and was not cancelled ends the whole server with `McpError::Io`.
+- **Related:**
+  - `plans/follow-ups/mcp-blocked-answer-write-hides-stop.md`: the same file and the same path of each answer. A here changes `Session::ended` in `session.rs`, and option D of that item changes the session loop and `write` in the same file. One branch can fix both, and the answer of A then goes through the writer of that item.
+- **Recommendation:** A. The MCP specification gives server errors as JSON-RPC errors, and -32603 is the JSON-RPC code for an internal error, so the client ends its wait with a true cause.
+- **Action:** fix after merge, apply A, because it is a Rare product bug of Low severity that only a bug of the server causes, and its fix does not get harder after the merge.

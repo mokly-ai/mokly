@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::credentials::Secret;
 use crate::error::Result;
 
 /// Open/closed GitHub pull request state; merged is a separate property.
@@ -140,6 +141,81 @@ pub struct Created {
     pub id: i64,
     /// GitHub's browser URL.
     pub html_url: String,
+}
+
+/// A new pull request from one branch of a repository into another branch of
+/// the same repository.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct NewPullRequest {
+    /// User-visible title, at most 256 characters.
+    pub title: String,
+    /// The branch that holds the changes.
+    pub head: String,
+    /// The branch that the changes go into.
+    pub base: String,
+    /// Whether GitHub opens the pull request as a draft.
+    pub draft: bool,
+}
+
+/// GitHub's answer to the create of a pull request.
+#[derive(Clone, Debug)]
+pub enum CreateOutcome {
+    /// GitHub opened the pull request.
+    Opened(PullRequest),
+    /// GitHub refused the create with HTTP 422.
+    Refused(CreateRefusal),
+}
+
+/// What GitHub named when it refused the create of a pull request with HTTP
+/// 422. It comes from the `field` of each error that GitHub lists, never from
+/// GitHub's message text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CreateRefusal {
+    /// GitHub named the head, as for a head branch that it does not have. The
+    /// head wins when GitHub names both branches.
+    Head,
+    /// GitHub named the base and not the head, as for a base branch that it
+    /// does not have.
+    Base,
+    /// GitHub named neither branch, as for an open pull request of the same
+    /// branches or a head with no commit that the base lacks.
+    Neither,
+}
+
+/// A read of the pull requests whose head is one branch of a repository.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeadPullRequests {
+    /// The state of the pull requests.
+    pub state: State,
+    /// The head branch, a branch of the repository itself, not of a fork.
+    pub head: String,
+    /// The base branch, or none for any base.
+    pub base: Option<String>,
+}
+
+/// Pull request calls made with a member's own GitHub App user token, so that
+/// GitHub names the member as the author and checks the member's access.
+#[unimock::unimock(api = UserPullRequestsMock)]
+pub trait UserPullRequests: Send + Sync {
+    /// Open `pull` in `repository`, an `owner/name` full name, with `token`.
+    /// GitHub's refusal with HTTP 422 is an outcome, not an error.
+    fn create(
+        &self,
+        token: &Secret,
+        repository: &str,
+        pull: &NewPullRequest,
+    ) -> Result<CreateOutcome>;
+    /// The pull requests of `repository` that `query` selects, with `token`.
+    /// The answer is one page: the newest 100.
+    fn list_by_head(
+        &self,
+        token: &Secret,
+        repository: &str,
+        query: &HeadPullRequests,
+    ) -> Result<Vec<PullRequest>>;
+    /// The number of commits that the branch `head` of `repository` has and
+    /// the branch `base` lacks, from GitHub's compare, with `token`.
+    fn ahead_by(&self, token: &Secret, repository: &str, base: &str, head: &str) -> Result<u64>;
 }
 
 /// PR reads and writes; cloud review product policy belongs to a later milestone.

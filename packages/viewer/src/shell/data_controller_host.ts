@@ -11,6 +11,8 @@ export interface ShellDataHost {
   prepare(next: ShellDataSnapshot): () => void;
   /** The route on screen now. */
   route(): ShellRoute;
+  /** Remount after another live deployment answers. */
+  liveDeploymentChanged?(): void;
   versionError(error: MoklyVersionError): void;
   /** A browser warning: live editing or live updates are unavailable. */
   warn(message: string, cause?: unknown): void;

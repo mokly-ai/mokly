@@ -194,10 +194,11 @@ test("the settings index lists the panes available in each scope", () => {
     rail.main,
     (element) => attribute(element, "class") === "fo-nav-item",
   ).map(label);
-  assert.deepEqual(entries.slice(3, 7), [
+  assert.deepEqual(entries.slice(4, 9), [
     "Workspace",
     "GitHub accounts",
     "Members",
+    "Agents",
     "Billing",
   ]);
   const index = drawnPage("product/settings/sections", "mobile");
@@ -209,9 +210,11 @@ test("the settings index lists the panes available in each scope", () => {
       "product/settings/account",
       "product/settings/personal-keys",
       "product/settings/signed-in-apps",
+      "product/settings/agents",
       "product/settings/workspace",
       "product/settings/github",
       "product/settings/members",
+      "product/settings/workspace-agents",
       "product/settings/billing",
       "product/settings/project",
       "product/settings/project-keys",
@@ -224,5 +227,6 @@ test("the settings index lists the panes available in each scope", () => {
     "product/settings/account",
     "product/settings/personal-keys",
     "product/settings/signed-in-apps",
+    "product/settings/agents",
   ]);
 });

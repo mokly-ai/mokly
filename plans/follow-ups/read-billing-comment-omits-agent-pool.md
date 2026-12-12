@@ -1,0 +1,31 @@
+# `readBilling`'s comment leaves out the agent pool
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the review of `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`, a problem outside the scope.
+- **Location:** `packages/app/src/data/billing.ts:9-18` (the doc comment of `readBilling`).
+- **Reason:** The omission is older than the branch. The comment left out `checkoutAvailable` when it was written on 2026-11-20, and `agentPool` since 2026-12-04, and the branch did not change the comment.
+- **Category:** Docs or spec.
+
+- **Terms:**
+  - **Agent pool:** the `agentPool` field of the billing read. It holds the session minutes and Mokly credits of the period, the overage, the owner's overage limit and the overage minute price.
+- **Background:**
+  - `readBilling` in `packages/app/src/data/billing.ts:19-26` reads `GET /v1/workspaces/{workspaceId}/billing` for an owner or an admin. The Billing pane draws its answer.
+  - Its doc comment at `:9-18` says what the read carries: "the plan itself, both seat kinds in use with the verified unit amount of each, the subscription facts, and whether this reader may act on them".
+  - The comment then says that every value is the API's, and that the pane computes the monthly total from the counts and amounts and never types a price of its own. Its last paragraph says that a deployment with no billing answers `operation-unavailable`, and that the pane then says billing opens soon.
+  - Commit `5cba4dc4b` of 2026-11-20 brought the comment into this repository. The read already carried `checkoutAvailable` then. Commit `7dcead208` of 2026-12-04 added `agentPool` to the read.
+  - The "Checkout And Portal" section of `docs/protocol/cloud/billing-subscriptions.md` lists what the read returns, `agentPool` and `checkoutAvailable` included.
+- **Problem:** The comment presents its list as the whole read. The list leaves out `agentPool` and `checkoutAvailable`. A reader of the comment learns a read without the pool that the Billing pane draws, and without the fact that decides whether Checkout is offered.
+- **Impact if no action:** A reader of `billing.ts` misses two parts of the read, and the list drifts again with the next field.
+- **Root question:** How does the comment of `readBilling` stay true when the read gains a field?
+- **Options:**
+  - **A.** Add the two fields to the list, for example "the agent pool of the period with its overage limit and the overage minute price" and "whether Checkout is available". The cost: the list stays a copy of the type, and the next field makes it wrong again. Effort: Small.
+  - **B.** Drop the field list from the comment. Keep the facts that the type does not state: the readers are owners and admins, every value is the API's, the pane computes the monthly total from the counts and amounts and never types a price or an amount of its own, and a deployment without billing answers `operation-unavailable`, for which the pane says billing opens soon. Name the "Checkout And Portal" section of `billing-subscriptions.md` for what the read returns. The cost: a reader of `billing.ts` opens the type or the protocol doc to see the fields. Effort: Small.
+- **Left out:**
+  - Only two approaches are real, because the comment either lists the fields or leaves the list to the type and the protocol doc.
+  - Change nothing. The list reads as the whole answer, so it contradicts the read.
+- **Wider fix:** B. The generated type and the protocol doc hold the field list, so no comment copy can drift.
+- **Previous examples:** None found.
+- **Related:** `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: the same read. Its options add a field to the agent pool. With A here, that field also goes into the comment. With B, the comment needs no change. Neither item waits for the other.
+- **Recommendation:** B. It is the structural wider fix: the `documentation` skill puts a type list in generated reference, and B keeps only the rules that the type cannot state.
+- **Action:** fix after merge, apply B, because the omission is older than the branch, and the review left it for a separate branch.

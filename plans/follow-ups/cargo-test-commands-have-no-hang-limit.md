@@ -1,0 +1,39 @@
+# Listed cargo test commands have no hang limit
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`, review round 2 of Milestone 33: a problem outside the scope that the check of review finding 2278 found.
+- **Location:** `docs/protocol/ci-test-timing.md`, the opening paragraph, "Their test runner is their hang guard, locally and in CI", and the section "Hang Guards And Budgets". `.config/nextest.toml:17-21`, the hang guard of nextest. `docs/protocol/developer-test-commands.md:12-21`, the `cargo test` commands, and `:172-173`, the commands of the `mkc-` crates. The command block at lines 227-234 of `crates/mokly-cli/tests/README.md`, with five `cargo test -p mokly-cli` commands. The other 56 Markdown files outside `plans/` that list `cargo test -p`, `cargo test --workspace` or `cargo test --release`, such as the crate READMEs under `crates/`.
+- **Reason:** The protocol page and the command lists are both on `origin/main`, older than the branch that found them, and they disagree on whether a local Rust test run has a hang limit.
+
+- **Terms:**
+  - **nextest:** `cargo-nextest`, the Rust test runner of the gate, which runs each test in its own process. `cargo nextest run` starts it.
+  - **libtest:** the default Rust test harness that `cargo test` runs. On stable Rust it has no time limit for each test.
+  - **Hang guard:** a limit that stops a test that does not end, and fails it.
+- **Background:**
+  - `docs/protocol/ci-test-timing.md` says in its opening paragraph that the test runner of the Rust tests "is their hang guard, locally and in CI".
+  - Its section "Hang Guards And Budgets" says: "The Rust test runner stops and fails each test that runs for 300 seconds." It records the decision "one limit for every Rust test, enforced by the test runner". It rejected the CI job timeout alone, because a stalled test then held its job for up to two hours "and a local run had no limit". It rejected per-test waits alone, because a hang can come from any wait.
+  - `.config/nextest.toml` holds that limit: `slow-timeout = { period = "60s", terminate-after = 5 }`. It holds only for `cargo nextest run`.
+  - `docs/protocol/developer-test-commands.md` gives `cargo nextest run -p <crate>` for one crate, and also says that `cargo test -p <crate>` runs the tests and the doc tests, one test binary at a time, and that `cargo test --workspace` runs the default targets. It gives `cargo test -p mokly-cli --features design-matrix --test design_attribution_tests` for the design matrix, and `cargo test -p` for one `mkc-` crate.
+  - `crates/mokly-cli/tests/README.md` lists five `cargo test -p mokly-cli` commands in its command block at lines 227-234. In all, 58 Markdown files outside `plans/` list a plain `cargo test` command, most of them crate READMEs.
+  - `AGENTS.md` gives `cargo nextest run -p <crate>` for one crate, and `cargo test --doc -p <crate>` only for its doc tests.
+  - Three follow-up items record a test that hangs on a regression, and each says that a plain `cargo test` then waits without end.
+- **Problem:** The timing contract says that the runner bounds each Rust test also in a local run, but the commands that the docs list run libtest, which stops no hung test. A hung test under those commands waits without end.
+- **Impact if no action:** A developer or an agent who runs a listed `cargo test` command waits without end on a test that hangs, with no failure and no cause. The decision reason "a local run had no limit" then still holds for those commands.
+- **Root question:** Does every documented way to run the Rust tests locally stop a hung test, as the timing contract says?
+- **Options:**
+  - **A.** Change the timing contract. It states that the 300-second limit holds under `cargo nextest run` and the gate, and that a plain `cargo test` run has no limit for each test. Cost: a local `cargo test` keeps waiting without end on a hang, and the page changes the reason of a decision in force. Effort: Small.
+  - **B.** Change the command lists. Each doc and README that lists `cargo test -p`, `cargo test --workspace` or `cargo test --release` lists the same run with `cargo nextest run`, with its features, its test binary and its profile, and keeps `cargo test --doc` for the doc tests. Cost: edits in 58 files. A later README can list `cargo test` again, and only a review catches it. Effort: Medium.
+  - **C.** Add a whole-binary watchdog to the Rust test binaries, such as a thread that `mokly-test-support` starts and that aborts the process after 300 seconds. It holds also under `cargo test`. Cost: each test binary must start the watchdog, it bounds a whole binary and not one test, and it adds a second hang mechanism beside nextest. Effort: Medium.
+  - **D.** A lint in the repository suite that rejects a plain `cargo test` command in a Markdown file outside `plans/`, with B. Cost: it adds a gate, which needs the user. Effort: Medium.
+- **Left out:**
+  - A limit inside each test that can hang: it breaks a decision that stays, which rejects per-test waits alone, because a hang can come from any wait.
+  - A Cargo alias that makes `cargo test` run nextest: Cargo does not let an alias replace a built-in command, so it fails the goal.
+- **Wider fix:** C. Each Rust test binary then has a limit, whatever command runs it. D only detects a listed command.
+- **Previous examples:** `plans/follow-ups/indexed-overlap-test-hangs-serially.md`, `plans/follow-ups/render-writer-test-waits-without-exit.md` and `plans/follow-ups/threaded-test-waits-without-exit.md` each record a test that waits without end under a plain `cargo test`.
+- **Related:**
+  - `plans/follow-ups/indexed-overlap-test-hangs-serially.md`: the same gap. Its test hangs on a lost override, and "a plain `cargo test` waits without end". The answer here decides whether that run has a limit.
+  - `plans/follow-ups/render-writer-test-waits-without-exit.md`: the same gap, for the render writer tests.
+  - `plans/follow-ups/threaded-test-waits-without-exit.md`: the same gap, for the threaded test waits.
+- **Recommendation:** B. The listed commands then follow the decision in force, and each local run that the docs give has the 300-second limit, with no new mechanism. C best protects the codebase, because it bounds every run, but it replaces the decision "enforced by the test runner" with a second mechanism in each test binary, so it waits for the user's answer to that decision.
+- **Action:** decide after merge, because the timing contract and the command lists on `origin/main` disagree, and the user decides which side is right.

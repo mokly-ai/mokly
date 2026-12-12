@@ -10,6 +10,7 @@ export function session(
       name: "person@example.com",
       email: "person@example.com",
       githubConnected,
+      githubTokenUsable: githubConnected,
     },
     csrfToken,
     workspaceIds: [],

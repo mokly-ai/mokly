@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: a problem that its documentation milestone found in two pages that the branch changed.
 - **Location:**
-  - `docs/protocol/cloud/cloud-build-runner.md:4` to `:7`, `:16`, `:18`, `:43`, `:49` to `:66`, `:81`, `:133` to `:134`, `:214`, `:222`, and `:227`.
+  - `docs/protocol/cloud/cloud-build-runner.md:4` to `:7`, `:16`, `:18`, `:43`, `:49` to `:66`, `:81`, `:133` to `:134`, `:226`, `:234`, and `:239`.
   - `docs/protocol/cloud/cloud-build-sandbox.md:32`.
   - The READMEs that take the names: `crates/mkc-build-interface/README.md`, `crates/mkc-build-sandbox/README.md`, `crates/mkc-publications/README.md`, `crates/mkc-config/README.md`, and `crates/mkc-api/README.md`.
 - **Reason:** The branch defers the same-change move of the documentation skill, because the move reaches crate READMEs outside the branch and does not serve its purpose.
@@ -20,7 +20,7 @@
   - `cloud-build-runner.md` names `mkc-build-interface`, `BuildRunner`, `BuildRequest`, `BuildLogSink`, `BuildStep`, and `BuildOutcome` at lines 4 and 5. It names `mkc-build-sandbox`, `sandbox-interface`, `mkc-api`, and `sandbox-e2b` at lines 6 and 7.
   - The same page names `BuildRequest` at line 16, the comparison values `CurrentOnly` and `Base { base_ref }` at line 18, and `cli_error` at line 43.
   - It names `MoklyCliCode` and the typed CLI code values `UploadFailed`, `GitUncommitted`, `Unrecognized`, and `None` at lines 49 to 66. It names `stream_process` at line 81 and `MIN_MOKLY_VERSION` at lines 133 and 134.
-  - It names `mkc-api` at line 214, the `ipnet` parser at line 222, and `mkc-build-sandbox` at line 227.
+  - It names `mkc-api` at line 226, the `ipnet` parser at line 234, and `mkc-build-sandbox` at line 239.
   - `cloud-build-sandbox.md` names `mkc-build-sandbox::policy::denied_destinations` at line 32.
   - `cloud-build-sandbox.md:24` dates a decision in force: "(decided 2026-11-24)" for the missing `0.0.0.0/8` deny range. `main` moved the swap rules and their dated decision to `docs/protocol/cloud/cloud-build-template.md`, which dates its decisions at `:15` ("decided 2026-11-28", the template size) and at `:42` to `:43` ("decided 2026-11-30", swap in the start command). Under the rule above, these dates stay.
   - The READMEs already hold most of the names. `crates/mkc-build-interface/README.md` names `BuildRunner`, `BuildLogSink`, `BuildRequest`, `BuildOutcome`, `cli_error`, `MoklyCliCode`, and the typed codes `UploadFailed`, `GitUncommitted`, and `Unrecognized`.
@@ -52,6 +52,7 @@
   - `plans/follow-ups/cloud-cache-line-names-unreachable-directory.md`: both edit the Steps section of `cloud-build-runner.md`. A here rewords line 81, and options B and E there change the publish environment at lines 84 to 86. Merge the two edits.
   - `plans/follow-ups/build-deny-rules-e2b-rejects.md`: it quotes the dated `0.0.0.0/8` decision at line 24 of `cloud-build-sandbox.md`, which stays, and names `policy::denied_destinations`, which A moves from line 32 to the README. Point that item to the README after the move.
   - `plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`: it names the Publish part of the Steps section, where `MIN_MOKLY_VERSION` stands at lines 133 and 134. A moves that name to the README.
+  - `plans/follow-ups/branch-sandbox-egress-skips-operator-deny-list.md`: a weak link. Its option D moves `policy::denied_destinations` out of `mkc-build-sandbox`, so the README that takes the name here must follow the move.
   - `plans/follow-ups/dated-decisions-in-protocol-pages.md`: options that conflict. That open item asks Cal whether a decision in force on a protocol page gives its date and its decider. The step of A here that keeps the date at `docs/protocol/cloud/cloud-build-sandbox.md:24` waits for that answer. The other steps of A do not wait.
   - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): a weak link, the same file. Its option B repoints the link of `docs/protocol/cloud/cloud-build-runner.md:151`, a page that this item rewords. Neither item waits for the other.
 - **Recommendation:** A. The `documentation` skill settles the move, and the READMEs already hold most of the names.

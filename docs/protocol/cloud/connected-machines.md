@@ -1,7 +1,5 @@
 # Connected Machines
 
-Status: The sandbox record and the start of `mokly connect` with a code in `MOKLY_CONNECT_CODE` are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) builds them. Until then, no sandbox start creates a code, and the API reads the end of a sandbox from the end of its current link. So the code of a sandbox that ends before its first exchange works until it expires. [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) of that plan carries the runner protocol of the agent sessions on the link, and it sends the runner commands of other replicas through a Postgres notice. [Milestone 11](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-11-turns) stops a turn after 2 hours. [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host, which sends the screen requests.
-
 Mokly Cloud is a host of the public [connect link](../mokly-connect-link.md).
 A branch sandbox is the E2B sandbox that holds the checkout of one branch for
 the agents panel. Each branch sandbox runs [`mokly connect`](../mokly-connect.md)
@@ -13,6 +11,9 @@ create a code.
 Decision: Mokly's own sandboxes also run `mokly connect`, so that the screens
 have one path in every place. Connect for members' machines only was
 rejected, because the screens then have two paths.
+
+[Connected machines: retention and limits](./connected-machines-limits.md)
+owns the retention of the connect records and the cap on the link sockets.
 
 ## Codes
 
@@ -34,15 +35,15 @@ program and the code is the credential. The API checks an exchange in the
 order below. The first check that fails answers with the `rpc-error`
 envelope of [REST transport](./rest-transport.md), and no link opens.
 
-| Check                                                                  | Refusal                           |
-| ---------------------------------------------------------------------- | --------------------------------- |
-| The body is a JSON object, and its `linkVersion` is a positive integer | 400 `validation-failed`           |
-| A body of version 1 has the fields and grammar of the link exchange    | 400 `validation-failed`           |
-| The rate window of the peer IP has room                                | 429 `rate-limited`                |
-| `linkVersion` is 1                                                     | 426 `connect-unsupported-version` |
-| The code is known, unused and unexpired, and its sandbox record runs   | 400 `connect-code-invalid`        |
-| `repository` and `configPath` resolve to the project of the code       | 403 `permission-denied`           |
-| `branch` equals the branch of the sandbox record                       | 403 `permission-denied`           |
+| Check                                                                         | Refusal                           |
+| ----------------------------------------------------------------------------- | --------------------------------- |
+| The body is a JSON object, and its `linkVersion` is a positive integer        | 400 `validation-failed`           |
+| A body of version 1 has the fields and grammar of the link exchange           | 400 `validation-failed`           |
+| The rate window of the peer IP has room                                       | 429 `rate-limited`                |
+| `linkVersion` is 1                                                            | 426 `connect-unsupported-version` |
+| The code is known, unused and unexpired, and its sandbox record has not ended | 400 `connect-code-invalid`        |
+| `repository` and `configPath` resolve to the project of the code              | 403 `permission-denied`           |
+| `branch` equals the branch of the sandbox record                              | 403 `permission-denied`           |
 
 The API reads `linkVersion` before the fields and the code, so that an earlier
 CLI learns that it must update, also when its fields differ or its code is bad.
@@ -85,11 +86,11 @@ in a Mokly sandbox. The agents panel checks the sender of each message.
 reads the link token from `Authorization: Bearer`. It reads no session and
 needs no CSRF token. The API checks an upgrade in the order below.
 
-| Check                                                                        | Refusal                     |
-| ---------------------------------------------------------------------------- | --------------------------- |
-| The request is a `GET` that asks for a WebSocket upgrade with a bearer token | 400 `validation-failed`     |
-| The replica is not shutting down and has a free slot of its [cap](#limits)   | 503 `unavailable`           |
-| The token names a current link, not replaced, whose sandbox record runs      | 401 `connect-token-invalid` |
+| Check                                                                                                    | Refusal                     |
+| -------------------------------------------------------------------------------------------------------- | --------------------------- |
+| The request is a `GET` that asks for a WebSocket upgrade with a bearer token                             | 400 `validation-failed`     |
+| The replica is not shutting down and has a free slot of its [cap](./connected-machines-limits.md#limits) | 503 `unavailable`           |
+| The token names a current link, not replaced, whose sandbox record has not ended                         | 401 `connect-token-invalid` |
 
 A successful upgrade answers 101. A new socket of a link closes the earlier
 socket of that link. Decision: the stop and the cap are one admission step
@@ -99,7 +100,7 @@ with 1001. So during shutdown or at the cap, a bad token gets 503.
 ## The Link's Own Check
 
 Every 30 seconds, the replica that holds a socket checks that the sandbox
-record of its link still runs and that its project still exists. When a check fails, the API closes
+record of its link has not ended and that its project still exists. When a check fails, the API closes
 the link with code 4403. Its close reason is `sandbox ended` or
 `project deleted`. A check that cannot read the database keeps the link open. The next
 check runs 30 seconds later.
@@ -176,8 +177,8 @@ link. The expiry of the turn token ends the model requests of the turn.
 
 ## Replicas
 
-The session host serves the screens of a branch sandbox to the readers of
-the app. Each replica serves an internal route for screen requests on a port
+The [session host](./catalogue-session-host.md) serves the screens of a
+branch sandbox to the readers of the app. Each replica serves an internal route for screen requests on a port
 that only pods reach. A network policy admits only the API and the catalogue
 server to that port. A replica or the session host sends each screen request
 to the replica that holds its link. A screen request carries only these parts
@@ -192,7 +193,38 @@ reaches a sandbox. A list of removed fields was rejected, because a new
 credential field passes until someone adds it to the list.
 
 Runner commands of other replicas reach the replica that holds the link
-through a Postgres notice.
+through a Postgres notice. Each command of a turn waits in Postgres from the
+transaction that takes it until the API stores the runner's end of its turn
+or the sandbox record ends. A Postgres notice wakes the replica that holds the
+link. That replica sends each waiting command once on the runner channel of the
+link, and again on each new runner channel, with the same `commandId`. So a
+command that the API takes while the link is down reaches the runner when the
+link comes back.
+A command that the API takes after it stored the runner's end of its turn
+never acts: the API drops a `turn` or a `stop`, and the runner ignores the
+other commands, as its protocol says of a turn that does not run.
+
+Decision: commands wait in Postgres and a notice wakes the replica that holds
+the link, rather than the commands inside the notice, because a notice holds
+less than 8,000 bytes and is lost while the link is down.
+
+A [diff read](./agent-sessions-diffs.md) goes to the replica that holds the
+branch's current link. When the replica that takes the read holds the link, it
+asks the runner itself. Else it posts the root and the path of the file to
+`/links/{linkId}/diff` on the internal port of the replica that holds the
+link. That replica sends `files.diff` with a new command ID on the open runner
+channel of the link. It answers the runner's reply to that command ID. The
+replica that takes the read waits at most 15 seconds for that answer, so that
+the read answers inside the load balancer's limit of 30 seconds.
+
+Decision: the read goes to the replica that holds the link, because the runner
+sends its reply only on the connection of its command. A queued command with a
+Postgres notice was rejected, because the reply then needs a second way back,
+and a read must not wait for a link that is down.
+
+The internal diff route takes any root and path, as the internal screen route
+sends any request to serve. The REST diff read is the one place that checks
+the reader.
 
 ## Deployment
 
@@ -202,48 +234,6 @@ environment gives the same prefix an Ingress with read and send timeouts of
 3,600 seconds. Decision: on the GCP load balancer this timeout also ends a
 WebSocket, so each link reconnects at least once an hour, and the reconnect
 path stays in use.
-
-## Retention
-
-`mkc-api prune` deletes connect records after the retention window of magic
-links, `MKC_AUTH_LINK_RETENTION_SECONDS`. A record becomes eligible for
-deletion at these times:
-
-- A code: the window after its expiry, also when the code was used.
-- A link record: the window after its replacement or after the end of its
-  sandbox record, whichever comes first.
-- The heartbeat record of a replica: the window after its last heartbeat. The
-  record stays while a link record names the replica.
-
-The command deletes eligible records in bounded batches within a time budget,
-as [Authentication retention](./persistence-transactions.md#authentication-retention)
-says.
-
-## Limits
-
-Each API process has a cap on its link sockets, as a deployment setting. The
-default cap is 14. Each link socket uses one slot of the cap. Its slot starts
-when its upgrade passes the cap check, before the 101. The slot ends when the
-replica has finished with the closed socket, which includes the release of
-its claim. A replica at its cap refuses an upgrade with 503 `unavailable`, and
-`mokly connect` retries after its delay. Decision: the slot starts at the cap
-check, before the 101, not when the socket opens, so that two upgrades for the
-last slot cannot both get the 101.
-
-The default of the cap comes from a measurement of one busy link, which costs
-the API process about 36 MiB, with one runner message of the largest size in
-each direction, a full 16 MiB connection window and its 1 MiB stream windows.
-The memory request of the API container covers the busy links at the default
-cap and the peaks of uploads and index reads. Decision: the request equals the
-limit, because the cluster reserves only the request. A lower cap and a memory
-refusal were rejected, because they hold fewer sandboxes or add a failure.
-
-Decision: a cap for each process and the exchange rate window. No cap for
-each user account applies to branch sandboxes, because a workspace has at
-most two unpaused branch sandboxes, which bounds its links. A cap for each workspace that grows
-with its seats was rejected, because free seats are unlimited. One budget for
-every long-lived connection of the API was rejected, because it reaches into
-the live channel.
 
 Related: [REST API](./rest-api.md),
 [Authentication and sessions](./auth-sessions.md) and the

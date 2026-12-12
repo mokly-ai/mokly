@@ -1,0 +1,34 @@
+# A partial changes report sets the commit count
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m11-turns-8lek` (Milestone 11 of the agents panel plan), review finding 2510 and its check.
+- **Location:**
+  - `crates/mkc-api/src/agent_turns/projection/mapping.rs`, about lines 155 to 158: the read of `unpushedCommits` from each accepted part of a changes report.
+  - `crates/mkc-api/src/agent_turns/projection/_tests_/mapping_tests.rs`, about line 142: the test expects a count from part 1 of 2.
+  - `docs/protocol/cloud/agent-sessions-routes.md`: `commits` and the status line.
+- **Reason:** It needs a changes report large enough to split into parts, and a link that closes before its last part.
+
+- **Terms:**
+  - **Changes report:** the runner's report of the changed files of a checkout and its Git counts. A large report comes in several parts.
+  - **`commits`:** the agent branch read's count of the branch's commits, which Mokly takes from the runner's `unpushedCommits`.
+  - **Receiver:** the runner library in the API that checks each event of a runner before Mokly stores it.
+- **Background:**
+  - The pinned runner (`Firna-AI/agent-runner` at `ee58a2d`) builds every part of one report from one scan with the same counts (`crates/runner-core/src/state/snapshots.rs`), and its receiver refuses a later part whose counts differ from part 1 (`crates/runner-receiver/src/report_parts.rs`).
+  - The runner's docs say that the backend uses a full report only after it stores each part, and keeps the last complete report while parts wait ([Parts and revisions](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/files-and-stats.md#parts-and-revisions)).
+  - The routes page says that the newest changes report of the branch's current sandbox gives `commits`.
+- **Problem:** The projector writes `commits` from every accepted part, also from part 1 of a report whose later parts never arrive. The count is the runner's true count of that scan, so only the receiver's rule breaks, not the number.
+- **Impact if no action:** A report that never completes can still change the branch's count. A later receiver that checks less could then show a count from a report that it would refuse.
+- **Root question:** When should a new report change a branch's commit count?
+- **Options:**
+  - **A.** Project the count only from the last part of a report (`part_number == part_count`), which the receiver accepts only after every earlier part with the same counts. Change the test to expect no count from part 1 of 2 and the count from part 2 of 2. A report of one part keeps its behaviour. Effort: Small.
+  - **B.** Assemble the accepted parts in Mokly before it writes the count. It duplicates the receiver's work. Effort: Medium.
+  - **C.** Have the runner's receiver deliver a typed complete report. It puts the completion rule in one place and needs an agent-runner release and a move of the pin. Effort: Large.
+  - **D.** Ask the runner to send the Git counts in an event that never splits, and project the count only from that event; ship it in one agent-runner release with option C of `plans/follow-ups/restart-commit-count-falls-after-push.md`. It protects only the count. Effort: Large.
+- **Left out:** Keep the count of part 1 because it holds the count: it breaks the receiver's rule, and A costs the same. A staged count in the store: the receiver delivers a last part only after it accepted every earlier part with the same counts, so A gives the same count with no new state.
+- **Wider fix:** C. A complete report protects every field of every file report for a later consumer, with no part numbers to read.
+- **Previous examples:** None found.
+- **Related:** `plans/follow-ups/restart-commit-count-falls-after-push.md`: the same lines of `mapping.rs` and the same field. Its option D changes only the checkout and does not conflict with A. D here and its option C can share one runner release.
+- **Recommendation:** A. One condition gives the documented behaviour with the pinned receiver and no new state.
+- **Action:** fix after merge, apply A, because it is a Rare product bug of Low severity whose early count is the runner's true count of that scan.
+- **Done when:** part 1 of a report of two parts leaves `commits` as it was, part 2 sets it, and `agent-sessions-routes.md` loses its status line for this item.

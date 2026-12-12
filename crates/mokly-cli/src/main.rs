@@ -29,6 +29,8 @@ mod entry;
 mod entry_build;
 mod entry_connect;
 mod entry_login;
+#[cfg(unix)]
+mod entry_mcp;
 mod entry_publish;
 mod entry_serve;
 mod interrupts;

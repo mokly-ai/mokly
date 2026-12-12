@@ -1,0 +1,54 @@
+# Test exit checks count a reaped process as live
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m33-mcp-child-gone-check`, which fixed the same race in the child check of the `mokly-mcp` boundary tests.
+- **Location:**
+  - Rust checks that read once after the process should have exited:
+    - `crates/mokly-cli/tests/serve_js/lifecycle_tests.rs:36-50`: `alive`, with `exists` at lines 71-74. `released_after_worker` reads it once at lines 82-85, for the tests at `lifecycle_tests.rs:13`, `serve_js/startup_tests.rs:45` and `serve_js/startup_tests.rs:80`.
+    - `crates/mokly-cli/tests/serve_git_shutdown_tests.rs:35-47`: `live`, read once at lines 142-143.
+    - `crates/mkc-branch-sandbox/tests/connect_launcher_tests.rs:146-154`: `assert_stopped`.
+    - `crates/mkc-build-sandbox/tests/publish_supervisor_tests.rs:119-137`: `assert_stopped`.
+  - Rust checks that poll until "exited" and then read again:
+    - `crates/mokly-platform/tests/process_tree/unix_status.rs:50-56`: `wait_gone`, with `alive` above it.
+    - `crates/mokly-compare/tests/script_session_tests.rs:150-159`: `wait_gone`, with `process_exists` above it.
+    - `crates/mokly-compare/tests/held_pipe_tests.rs:63-69`: `wait_manager_gone`, with `running` at lines 50-61.
+  - JavaScript checks:
+    - `scripts/verification/process-tree.mjs:50-57`: `running`. `tests/browser_host_parent_death.test.ts:50-54` polls it and reads it again. `tests/serve_process.test.ts:70` and `:150` and `tests/serve_process_interrupt.test.ts:64` read it once.
+    - `tests/sidecar_postcss_lifecycle.test.ts:16`: `exited`, which `:83-85` polls and reads again.
+  - Checks that only poll, which a moment of the dead state cannot fail: `crates/mokly-cli/tests/changes_parent_death_tests.rs:38-49` (`alive`, polled at line 140), `ended` in `crates/mokly-cli/tests/serve_js/lifecycle_tests.rs`, `crates/mokly-git/tests/support/completion.rs:81-94`, and `crates/mokly-git/tests/cancellation_tests.rs:100-114`.
+  - The fixed check: `crates/mokly-mcp/tests/boundaries/started.rs:80-91`, `gone`. `crates/mokly-cli/tests/connect/linux_processes.rs:95-100`, `runs`, counts the dead state too, but counts every read error as exited. `Watched` at lines 44-92 of the same file waits for each exit through a pidfd.
+  - The shared places for a fix: the crate `crates/mokly-test-support`, and `scripts/verification/process-tree.mjs`.
+- **Reason:** The checks are on `origin/main` and outside the diff of the branch that found the race, and only one copy has failed, so one fix in its own branch reaches every open branch.
+
+- **Source:** Implementation.
+- **Category:** Test.
+- **Terms:**
+  - **Zombie:** a process that has exited and waits for its reaper. `/proc/{pid}/stat` and Linux `ps` show its state as `Z`.
+  - **Reaper:** the process that collects a zombie with `wait`: its parent, or for an orphan the nearest subreaper or the init process. While it collects, Linux shows the state `X (dead)` for a moment, and then the process leaves `/proc`.
+  - **Exit check:** a test helper that decides whether a process has exited, from `/proc/{pid}/stat`, from `ps -o stat=`, or from `kill(pid, 0)`.
+- **Background:**
+  - Each exit check in **Location**, except the fixed one, counts an absent process and a zombie as exited, and a process in state `X` as live. `/proc` and Linux `ps` show `X`, and `kill(pid, 0)` still succeeds, because the process keeps its PID until the reaper releases it. The macOS checks read `proc_pidinfo` or BSD `ps`, which have no `X` state.
+  - A check that reads once fails when its read falls in the moment of `X`. A check that polls until "exited" and then reads again fails when the poll reads `Z` and the second read reads `X`. A check that only polls reads once more.
+  - On 2026-12-10, the second shape failed the child check of `crates/mokly-mcp/tests/boundaries/started.rs` in 2 of 500 runs of `cargo nextest run --stress-count 500`, with "the child {pid} of the browser runs". A library loaded with `LD_PRELOAD` logged the state and the start time of each `/proc/{pid}/stat` read. With it, 6 of 1,000 runs failed, each with a read of `Z` and then a read of `X` for the same PID and start time.
+  - The fix of that check counts `Z` and `X` as exited, and counts a failed read as exited only for "no such process": `ENOENT` when the process is gone at the open, and `ESRCH` when the reap comes after the open. It asserts the observation that ended its poll. After it, 500 of 500 and 1,000 of 1,000 runs passed. The product code counts the same two errors as gone, in `crates/mokly-platform/src/unix_process_table/linux.rs:196-198`.
+  - The flaky-test rule of the testing skill asks a fix to reproduce the flake first, and to record the pass counts before and after. A stress run of each test reproduces its copy, as for the MCP check. An example: `cargo nextest run -p mokly-cli --test serve_js_tests --stress-count 500 -E 'test(=serve_js::lifecycle_tests::shutdown_closes_incomplete_clients_and_a_busy_real_sidecar)'`. Counting `X` as exited keeps every assertion, because a process in state `X` has exited.
+  - `crates/mokly-test-support` is already a dev-dependency of `mokly-cli`, `mokly-compare`, `mokly-git` and `mokly-mcp`, but not of `mokly-platform`, `mkc-branch-sandbox` or `mkc-build-sandbox`.
+- **Problem:** Nine exit checks can fail an assertion in the moment of `X`: four Rust checks that read once, three Rust checks that poll and then read again, and the two JavaScript checks. Only the MCP check has failed on record. Nobody has seen the others fail.
+- **Impact if no action:** Each of these tests can fail now and then in CI without a code change. Each failure costs a rerun, and a habit of reruns can hide a real leftover process.
+- **Root question:** How does a test decide, without a race, that a process has exited?
+- **Options:**
+  - **A.** Fix each check in place: count `Z` and `X` as exited, count only "no such process" read errors as exited, and assert the observation that ended a poll. Cost: nine copies keep their own rule, and a new test can copy an old one. Effort: Medium.
+  - **B.** Add one exit check for the Rust tests to `crates/mokly-test-support`, and one for the JavaScript tests to `scripts/verification/process-tree.mjs`, each with the rule of A and a macOS branch through `proc_pidinfo` or `ps`. The nine checks call it, the checks that only poll can call it too, and each poll asserts the observation that ended it. Cost: `mokly-platform`, `mkc-branch-sandbox` and `mkc-build-sandbox` add the dev-dependency, which the repository layout allows, because the cloud may depend on Mokly. The change reaches about fifteen test files. Effort: Medium.
+  - **C.** Wait for an exit event in place of a state read: a pidfd on Linux, as `Watched` does with `rustix`, and `kqueue` with `EVFILT_PROC` and `NOTE_EXIT` on macOS. Cost: two platform paths in each Rust test crate, and the JavaScript checks have no such event, so they still need A or B. Effort: Large.
+- **Left out:** A retry or a longer deadline, because the testing skill refuses both, and the race is in one read, not in a deadline. A rule that counts every read error as exited, as `runs` does now, because it can count a live process as exited. A change of `mokly serve` so that it reaps its child processes before it frees its listener port, because it changes the product stop order for a test, against `crates/mokly-platform/README.md:83-84`. A helper folder of one crate, such as `crates/mokly-cli/tests/process_support/`, because only the test binaries of that crate can include it.
+- **Wider fix:** B. One exit check in each language keeps a new test from copying the race.
+- **Previous examples:** The child check of `crates/mokly-mcp/tests/boundaries/started.rs`, fixed on 2026-12-10. `plans/follow-ups/flaky-serve-binary-kill-exit-race.md` records a failure of `tests/browser_host_parent_death.test.ts`, whose exit check is one of the copies here, with another named cause.
+- **Related:**
+  - `plans/follow-ups/flaky-serve-binary-kill-exit-race.md`: the same test. `tests/browser_host_parent_death.test.ts:50-54` holds a copy, and its option A adds a process-state check, which needs the exit rule here.
+  - `plans/follow-ups/flaky-serve-binary-kill-sigint.md`: the same test file, at lines 55-61. A fix of either item edits it.
+  - `plans/follow-ups/detached-node-child-pid-wait-flaky-macos.md`: the same file. `crates/mokly-compare/tests/script_session_tests.rs` holds a copy, and its option F adds a shared helper module, where the fix of that copy can go.
+  - `plans/follow-ups/non-serve-process-cache-homes.md`: the same file and the same kind of change. Its fix includes a helper into `changes_parent_death_tests.rs`, both items edit `crates/mokly-cli/tests/README.md`, and its wider fix also weighs a move to `mokly-test-support`. Neither item waits for the other.
+  - `plans/follow-ups/process-table-gone-mapping-test.md`: a weak link. It tests the same rule of "no such process" in the product code of `mokly-platform`.
+- **Recommendation:** B. It fixes every copy with the rule that the fixed MCP check and the product code already follow, and a later test gets the exit states right by default.
+- **Action:** fix after merge, apply B, because the checks are on `origin/main` and outside this branch, as the testing skill says for unrelated flaky tests. The fixing branch reproduces each copy with a stress run before it changes it, and it asks the user about a copy that it cannot reproduce.

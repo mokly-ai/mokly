@@ -1,6 +1,7 @@
 //! Pure store-to-resource projections; secrets never cross this boundary.
 
 use mkc_auth::identity::Actor;
+use mkc_auth::scopes::Scope;
 use mkc_domain::values::Role;
 use mkc_store_interface::github_installation::Installation;
 use mkc_store_interface::integration::Integration;
@@ -9,18 +10,24 @@ use mkc_store_interface::organization::Organization;
 use mkc_store_interface::project::Project;
 use mkc_store_interface::user::User;
 
+use crate::agent_sessions::admission::can_start;
 use crate::builds::reads::can_write;
 use crate::views::account::UserView;
 use crate::views::projects::{ProjectSlugLookupView, ProjectView};
 use crate::views::workspaces;
 use crate::views::workspaces::{MemberStatus, MemberView, WorkspaceSlugLookupView, WorkspaceView};
 
-pub(super) fn user(user: User, integration: Option<Integration>) -> UserView {
+pub(super) fn user(
+    user: User,
+    integration: Option<Integration>,
+    github_token_usable: bool,
+) -> UserView {
     UserView {
         id: user.id,
         email: user.email,
         name: user.name,
         github_connected: integration.is_some(),
+        github_token_usable,
     }
 }
 
@@ -66,14 +73,17 @@ pub(super) fn member(member: Member, name: String) -> MemberView {
     }
 }
 
+/// Project capabilities for the reader's effective role and the deployment.
 pub(super) fn project(
     project: Project,
     workspace: &Organization,
     role: Option<Role>,
-    builds_available: bool,
+    repository_connected: bool,
+    builds_configured: bool,
     actor: &Actor,
 ) -> ProjectView {
     let publishing_allowed = workspace.plan.allows_publication(project.visibility);
+    let builds_available = builds_configured && repository_connected;
     ProjectView {
         id: project.id,
         workspace_id: project.organization_id,
@@ -87,8 +97,11 @@ pub(super) fn project(
         can_admin: role.is_some_and(Role::can_admin),
         publishing_allowed,
         automatic_builds: project.automatic_builds,
+        repository_connected,
         builds_available,
         can_request_builds: builds_available && publishing_allowed && can_write(actor, role),
+        can_start_agents: role.is_some_and(can_start) && actor.has_scope(Scope::AgentsWrite),
+        agent_minutes_spent: None,
         version: project.version,
     }
 }

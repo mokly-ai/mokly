@@ -7,6 +7,7 @@ export const signedIn: Session = {
     name: "Person",
     email: "person@example.com",
     githubConnected: false,
+    githubTokenUsable: false,
   },
   workspaceIds: [],
 };

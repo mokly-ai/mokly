@@ -11,7 +11,7 @@ use serde_json::Value;
 pub(super) enum ClaudeMode {
     /// Report success as soon as the prompt arrives.
     Complete,
-    /// Invoke both runner helpers before reporting success.
+    /// Invoke both runner helpers and `gh` before reporting success.
     Helpers,
     /// Keep the turn open until the runner stops the stub.
     Hold,

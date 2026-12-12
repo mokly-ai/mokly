@@ -12,7 +12,7 @@
 - **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:145`,
   `packages/viewer/src/shell/canvas_use_case_frame.tsx:111`,
   `packages/viewer/src/shell/canvas_reading.tsx:74`,
-  `packages/viewer/src/shell/stage_frame.tsx:123`,
+  `packages/viewer/src/shell/stage_frame.tsx:124`,
   `packages/viewer/src/shell/document_stage_frame.tsx:95`,
   `packages/viewer/src/shell/frame_source_hook.ts:49-63`,
   `packages/viewer/src/shell/data_loading.ts:35-50` and `:57-73`,
@@ -47,7 +47,7 @@
     - The reading frame of a page or a Markdown document, at
       `packages/viewer/src/shell/canvas_reading.tsx:74`.
   - The first two get their URL from `useViewFrame`, through `useFrameSource`
-    at `packages/viewer/src/shell/stage_frame.tsx:123`. The reading frame
+    at `packages/viewer/src/shell/stage_frame.tsx:124`. The reading frame
     gets it from `useDocumentFrame`, at
     `packages/viewer/src/shell/document_stage_frame.tsx:95`. `useFrameSource`
     in `packages/viewer/src/shell/frame_source_hook.ts:49-63` resolves the
@@ -89,7 +89,7 @@
     [static-pane-deployment-mix.md](./static-pane-deployment-mix.md).
   - Mokly Cloud gives each publication its own host,
     `p-{publication UUID}.{catalogue domain}`, under
-    `docs/protocol/cloud/catalogue-hosting.md:15`, and its stored files never
+    `docs/protocol/cloud/catalogue-hosting.md:16`, and its stored files never
     change. So the gap needs a host that replaces files in place, such as a
     generic static server.
   - `tests/browser/static_deployment.spec.ts:92` tests the reload of a
@@ -210,12 +210,6 @@
   - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): the same
     race for the comparison panes. C here is option C there, so one change
     closes both gaps. Neither item waits for the other.
-  - [viewer-credential-rule.md](./viewer-credential-rule.md): option A here
-    adds a deployment read, which follows the recorded shell fetch rule of
-    `docs/protocol/mokly-shell-fences.md:63-70`: the standalone shell sends
-    `same-origin` credentials, and an embedded viewer sends none. That item
-    corrects the READMEs that misstate the rule. Neither item waits for the
-    other.
   - [canvas-frame-note-single-prop.md](./canvas-frame-note-single-prop.md):
     the same file, `packages/viewer/src/shell/canvas_live_frame.tsx`. That
     item changes the props of the frame note, not the loads of the frame.
@@ -270,6 +264,13 @@
     adds a trigger to that section, and option C here can change its
     triggers. When C here changes a comparison trigger before A there lands,
     C also edits the two comparison pages. Neither item waits for the other.
+  - [mcp-pictures-can-mix-two-serve-states.md](./mcp-pictures-can-mix-two-serve-states.md):
+    the third case of this class, added on 2026-12-11: a `render_entry`
+    picture of the Mokly MCP server can load a later Serve state than its
+    caption names. Its option C binds a capture to one Serve revision. One
+    design of state-bound addresses can serve that item and the Current stage frames here, so
+    decide the form of C with that item in mind. Neither item waits for the
+    other.
 - **Recommendation:** C. On 2026-12-02 the user chose option C of
   [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) for the
   comparison panes, as its own change. C here is the same change, so it

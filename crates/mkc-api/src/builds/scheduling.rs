@@ -4,7 +4,7 @@ use mkc_auth::identity::Actor;
 use mkc_domain::ids::ProjectId;
 use mkc_domain::pull_request::PullRequestRepositories;
 use mkc_domain::values::Plan;
-use mkc_publications::build_eligibility::{BuildAccess, BuildEligibility};
+use mkc_publications::build_eligibility::{BuildEligibility, RepositoryAccess};
 use mkc_publications::build_scheduler::{BuildReference, BuildSchedule};
 use mkc_store_interface::build_state::BuildTrigger;
 use mkc_store_interface::store::Queries;
@@ -22,7 +22,7 @@ use super::service::BuildsService;
 use super::views;
 
 impl BuildsService {
-    fn eligible(&self, queries: &mut dyn Queries, project: ProjectId) -> Result<BuildAccess> {
+    fn eligible(&self, queries: &mut dyn Queries, project: ProjectId) -> Result<RepositoryAccess> {
         let access = self
             .access(queries, project)
             .context("check build availability")?

@@ -110,6 +110,12 @@ A missing tag, a malformed or absent digest, and any other image fail, under the
 [template pin rule](./cloud-build-template.md#base-image). The
 [verification guide](../../../xtask/README.md) names the checked files and constants.
 
+The [branch sandbox](./agent-sessions-sandbox.md) template follows the same
+base image rule and the same Node version rule as the build template. Its Claude
+Code version must equal the one version that the pinned agent-runner checks,
+because the runner offers Claude only at that version. The toolchain check
+rejects any difference.
+
 ## Verification: `cargo xtask check`
 
 The cloud checks run as the `cloud-*` suites of the repository gate, which

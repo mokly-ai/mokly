@@ -15,6 +15,8 @@ import { callbackLandingPages } from "./callback-landings";
 import { catalogueRoot, screenView } from "./catalogue-paths";
 import { accountOwners } from "./owners/account";
 import { accountSettingsOwners } from "./owners/account-settings";
+import { agentLoginOwners } from "./owners/agent-logins";
+import { agentPanelOwners } from "./owners/agent-panel";
 import { billingOwners } from "./owners/billing";
 import { buildOwners } from "./owners/build";
 import { memberRemovalOwners } from "./owners/member-removal";
@@ -41,6 +43,8 @@ const owners = {
   ...viewerStageOwners,
   ...buildOwners,
   ...viewerPanelOwners,
+  ...agentPanelOwners,
+  ...agentLoginOwners,
 } as const satisfies Record<ScreenId, Owner>;
 
 /**

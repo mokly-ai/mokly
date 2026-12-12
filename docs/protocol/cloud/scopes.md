@@ -28,6 +28,7 @@ because page scripts could read them.
 | GitHub       | `github:read`       | `github:write`     |
 | Billing      | `billing:read`      | `billing:write`    |
 | API keys     | `keys:read`         | `keys:write`       |
+| Agents       | `agents:read`       | `agents:write`     |
 
 The scope list is the order of this table, each read scope before its write
 scope. `publish` covers the plan, blob and completion routes of the upload and
@@ -83,6 +84,9 @@ A build upload grant is not an account credential. It keeps its own table and
 reaches only the upload routes of its own build attempt, as
 [build uploads](./publication-ingest-lifecycle.md) define, because a build
 sandbox is not a user.
+
+Agent routes need an Agents scope and a verified user. The service still
+checks the user's membership, role, or right to act on the session.
 
 ## The Check Point
 

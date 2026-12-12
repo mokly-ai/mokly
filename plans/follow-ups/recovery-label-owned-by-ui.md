@@ -11,7 +11,7 @@
   - The design catalogue's labels: `docs/design/specs/components/controls/parts/copy.ts:55`, `docs/design/specs/canvas/loading/parts/stage_state.tsx:109` and `docs/design/specs/canvas/loading/catalogue.tsx:35`.
   - The users of the design copy of that constant: `docs/design/specs/canvas/props/parts/forms.tsx:58`, `:70` and `:89`, `docs/design/specs/canvas/loading/parts/details.tsx:49` and `:67`, and `docs/design/specs/canvas/outcomes/parts/removed_stage.tsx:42`.
   - `docs/protocol/verification-ratchets.md`, section "Public Package Exports", and `docs/guides/start/upgrade.md`: the audit and the upgrade guide of a change to the public surface of `@mokly/ui`.
-  - `packages/ui/README.md:223-230` and `:351-374`, which describe the states and their Try again.
+  - `packages/ui/README.md:235-242` and `:357-380`, which describe the states and their Try again.
 - **Reason:** On 2026-12-05 the user chose the direct fix for the smaller catalogue JSON change and asked for the change in `@mokly/ui` as a follow-up.
 
 - **Source:** Design.

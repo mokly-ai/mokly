@@ -14,7 +14,7 @@
   `packages/viewer/src/shell/store_actions.ts:173-177`, which carry a
   reader's tab pick to the store.
   `packages/viewer/src/shell/workspace_usage.tsx:36-37`, which adds the
-  intent to a usage link. `docs/protocol/mokly-component-inspector-design.md:41-59`,
+  intent to a usage link. `docs/protocol/mokly-component-inspector-design.md:41-64`,
   the tab rule.
 - **Reason:** The tab rule does not say which tab wins over a pick that the
   reader makes before the details arrive, so a fix adds a requirement that the
@@ -60,7 +60,7 @@
     "Loading preview…". A destination that the Changes filter lists has its
     Changes tab at once. An affected-only destination gets it only when its
     details arrive.
-  - The tab rule at `docs/protocol/mokly-component-inspector-design.md:41-59`
+  - The tab rule at `docs/protocol/mokly-component-inspector-design.md:41-64`
     says that in-shell navigation selects Changes when the destination
     honours a comparison intent. Its decision: an honoured intent selects
     Changes, not Inspect or the kept tab, because the link exists to show the
@@ -97,7 +97,7 @@
     - The honoured intent selects Changes when the destination's details
       arrive, also over a tab that the reader picked since the navigation.
     - Add this precedence to the tab rule in
-      `docs/protocol/mokly-component-inspector-design.md:41-59`.
+      `docs/protocol/mokly-component-inspector-design.md:41-64`.
     - The product code does not change.
     - Test: hold the destination's details, pick Changes and then Inspect,
       release the details, and expect Changes.
@@ -126,7 +126,7 @@
 - **Shared assumptions:**
   - Without a reader's pick, an honoured intent ends with Side by side on the
     Changes tab. Source: the decision of the tab rule at
-    `docs/protocol/mokly-component-inspector-design.md:54-56`. Every option
+    `docs/protocol/mokly-component-inspector-design.md:59-61`. Every option
     keeps it.
   - The reader can pick a tab while the details load. Source: the code at
     `right_panel.tsx:113`, and the tab rule. Every option keeps it.
@@ -161,6 +161,11 @@
     never let a late comparison response replace another screen. No such rule
     covers the panel tab.
 - **Related:**
+  - [flaky-right-panel-tab-memory.md](flaky-right-panel-tab-memory.md):
+    a test of the same store value `panelTab` fails when it leaves an entry
+    before the entry's details arrive. The answer here decides which tab such a
+    reader sees, and that item's option B checks it.
+  - `plans/follow-ups/live-screens-reset-the-right-panel.md`, same code: its option B makes the cloud control the tab, which turns off the comparison intent's tab rule for that host.
   - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md):
     the same code. Its option C removes the `replaced` check of
     `comparisonEligibilityKnown` at `comparison_intent.ts:24`, the function
@@ -174,6 +179,8 @@
     the usage rows that `usageHref` reads, and `usageHref` adds the
     comparison intent at `workspace_usage.tsx:36-37`. Neither item waits for
     the other.
+  - `plans/follow-ups/panel-tab-changes-request-shows-browse.md`: a weak link, the same store value `panelTab`. Neither item waits for the other.
+  - `plans/follow-ups/right-panel-comment-opens-twice.md`: a weak link, the same file, `right_panel.tsx`.
 - **Recommendation:** B. It keeps the reader's newest pick, and the
   comparison that the link asked for is still ready on Changes.
 - **Action:** decide after merge, because B adds a tab precedence that the tab

@@ -21,6 +21,13 @@ import type { ShellRoute } from "./routes.js";
 export type DockControl = "catalogue" | "tab";
 
 /**
+ * A slot container that the shell registers: a slot of the layout or of a
+ * view by its name, or the container of the host tab whose `id` follows
+ * `hostTab:`.
+ */
+export type ShellSlot = HostSlotName | `hostTab:${string}`;
+
+/**
  * The route that a press on a link in the right panel requested: its entry
  * and the instance that it names, which the sheet pan places in view once
  * the route is installed.
@@ -56,7 +63,7 @@ export class ShellElements {
   /** The layer of the workspace's highlight labels. */
   readonly labelLayer = createRef<HTMLDivElement>();
   readonly dock = new ElementRefs<DockControl, HTMLButtonElement>();
-  readonly slots = new ElementRefs<HostSlotName, HTMLDivElement>();
+  readonly slots = new ElementRefs<ShellSlot, HTMLDivElement>();
 
   inTagPicker(target: Node): boolean {
     return Boolean(

@@ -122,6 +122,7 @@ impl Platform for PlatformService {
     fn bearer_session(&self, user: &User) -> Result<BearerSessionView> {
         let mut workspace_ids = Vec::new();
         let mut integration = None;
+        let mut github_token_usable = false;
         self.transact(true, &mut |queries| {
             workspace_ids = queries
                 .user_memberships(user.id)
@@ -132,10 +133,14 @@ impl Platform for PlatformService {
             integration = queries
                 .integration(IntegrationSubject::User(user.id))
                 .context("integration query")?;
+            github_token_usable = queries
+                .usable_github_token(user.id)
+                .context("GitHub grant query")?
+                .is_some();
             Ok(())
         })?;
         Ok(BearerSessionView {
-            user: projection::user(user.clone(), integration),
+            user: projection::user(user.clone(), integration, github_token_usable),
             workspace_ids,
         })
     }

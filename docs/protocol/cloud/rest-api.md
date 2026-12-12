@@ -20,6 +20,12 @@ The running router serves exactly the document's methods, paths and operation
 IDs, including deferred operations. The document is the route registry;
 a separate registry is rejected because it can disagree with the contract.
 Anonymous-read capabilities agree with the document's security requirements.
+Nothing under `/gateway` is part of the REST API, so the document lists no
+route there. Agent-runner defines the request and answer forms of the gateway
+routes, as [Model gateway](./model-gateway.md) says. The API's own Git
+credential route under `/gateway` takes the same request and answers in the
+same forms. It answers by the rules of
+[The GitHub Token Of A Turn](./github-app-requests.md#the-github-token-of-a-turn).
 
 Schema names, wire shapes, required fields, nullability and finite values
 match the API's serialized data. A field that is always present stays required
@@ -30,6 +36,13 @@ UTC strings, and 64-bit integers use JSON numbers below 2^53.
 
 [REST API surface](./rest-api-surface.md) defines operation availability and
 resource response requirements.
+[Agent sessions: routes](./agent-sessions-routes.md) defines the routes of
+agent branches, their sessions and their start branches,
+[Agent sessions: the pull request route](./agent-sessions-pull-request-route.md)
+the route of Open pull request,
+[Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
+the routes of branch names and session tabs, and
+[Agent logins](./agent-logins.md#routes) the routes of agent logins.
 
 ## Requests And Responses
 
@@ -54,43 +67,8 @@ config path grammar.
 
 ## Config Paths
 
-`GET /v1/github/repositories/{repositoryId}/config-paths`, operation
-`listConfigPaths`, lists the Mokly configurations on the head commit of an
-installed repository's default branch. It needs a session. It answers
-`{paths: string[], complete: boolean}`. The path takes the repository ID
-alone, as project creation does. The list is short and bounded, so it is not
-paginated. [GitHub App](./github-app.md#installation-and-authorization)
-defines the repository reads.
-
-The list holds a file path of that commit when all of these hold:
-
-- Its last segment is exactly `mokly.config.json`, the name that the Mokly CLI
-  searches for.
-- It is a valid config path, as
-  [Platform model](./platform-model.md#projects-and-visibility) defines.
-- No segment is `node_modules`.
-
-The paths sort by segment count, then by byte order, so a root configuration
-comes first. The list holds at most 20 paths.
-
-`complete` is false when GitHub truncates the tree, when the tree is too large
-to read, or when the 20-path cap drops a match. A tree that is too large to
-read gives `{paths: [], complete: false}`, not an error. A default branch that
-does not exist, as in an empty repository, gives `{paths: [], complete: true}`.
-The repository form then keeps its default config path.
-
-The repository must be active, in an active, connected installation bound to a
-workspace where the caller is an active member. Any other repository returns
-`not-found`, so a guessed ID discloses nothing. For a member whose role may not
-create a project, such as a reviewer, the operation returns
-`permission-denied`, the reason that project creation returns for that role.
-A file list of a private repository discloses more than
-its name, so the read follows the project creation rule, not the wider
-repository list rule.
-
-Without GitHub configuration the operation returns `operation-unavailable`. A
-GitHub rate limit returns `rate-limited`. A GitHub outage returns
-`unavailable`, as it does for the other GitHub operations.
+[REST config paths](./rest-api-config-paths.md) defines the config path
+read of an installed repository.
 
 ## Connect Routes
 
@@ -135,67 +113,81 @@ stable and PR hop counts and CIDR validation.
 
 This table is the authoritative machine-readable catalogue. Each data shape
 is an object; `—` means `data` is omitted. `Plan` is `"free"` or `"team"`, and
-`IneligibleCause` is `"closed-pull-request"` or `"fork-pull-request"`. Reasons
-marked deferred are reserved for future handlers and are not emitted by any
-implemented operation.
+`IneligibleCause` is `"closed-pull-request"` or `"fork-pull-request"`.
+`BusyAgentBranch` is `{branch: AgentBranch, session: BusyAgentSession}`.
+`AgentBranch` is the branch read of the
+[session routes](./agent-sessions-routes.md). `BusyAgentSession` is the
+session read of those routes with `credits` always null, as
+[The Credit Facts](./agent-usage-notices.md#the-credit-facts) says.
+Reasons marked deferred are reserved for future handlers and are not emitted
+by any implemented operation.
 
-| Reason                         | Code                  | HTTP | When returned                                                                                                                    | Data                                     |
-| ------------------------------ | --------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `validation-failed`            | `bad-request`         | 400  | Invalid JSON, content type, field, ID or cursor                                                                                  | —                                        |
-| `unauthenticated`              | `unauthenticated`     | 401  | Missing, unknown or revoked session, API key or OAuth access token, or an ended key or login                                     | —                                        |
-| `permission-denied`            | `permission-denied`   | 403  | Authenticated action lacks permission                                                                                            | —                                        |
-| `not-found`                    | `not-found`           | 404  | Unknown route, absent or inaccessible resource                                                                                   | —                                        |
-| `version-conflict`             | `failed-precondition` | 400  | Supplied resource version is stale                                                                                               | `{currentVersion: integer}`              |
-| `head-changed`                 | `failed-precondition` | 400  | Deferred: publication head changed                                                                                               | —                                        |
-| `rate-limited`                 | `resource-exhausted`  | 429  | Email, preview, connect or OAuth admission, or a GitHub or Stripe rate limit; positive Retry-After seconds                       | —                                        |
-| `unavailable`                  | `unavailable`         | 503  | Explicitly retryable dependency outage, full preview password queue, or full or stopping link replica                            | —                                        |
-| `duplicate-project`            | `already-exists`      | 409  | Repository/config already belongs to a project                                                                                   | `{existingProjectId: UUID}`              |
-| `slug-taken`                   | `already-exists`      | 409  | Submitted workspace or project slug is claimed by another live subject                                                           | `{field: "slug", suggestedSlug: string}` |
-| `slug-reserved`                | `bad-request`         | 400  | Submitted workspace slug is reserved                                                                                             | `{field: "slug", suggestedSlug: string}` |
-| `last-owner`                   | `failed-precondition` | 400  | Mutation would remove the last workspace owner                                                                                   | —                                        |
-| `csrf-rejected`                | `permission-denied`   | 403  | Missing or mismatched Origin or CSRF token                                                                                       | —                                        |
-| `scope-missing`                | `permission-denied`   | 403  | The credential does not hold the scope that the route names                                                                      | —                                        |
-| `magic-link-invalid`           | `bad-request`         | 400  | Malformed or unknown magic link, or a preview password that the preview's verifier does not accept                               | —                                        |
-| `magic-link-expired`           | `failed-precondition` | 400  | Unused link reached its expiry deadline                                                                                          | —                                        |
-| `magic-link-used`              | `failed-precondition` | 400  | Previously consumed magic link, including a concurrent loser                                                                     | —                                        |
-| `session-expired`              | `unauthenticated`     | 401  | Stored session reached its absolute or idle deadline                                                                             | —                                        |
-| `token-revoked`                | `unauthenticated`     | 401  | Deferred: publishing bearer credential was revoked                                                                               | —                                        |
-| `invitation-expired`           | `failed-precondition` | 400  | Invitation reached its acceptance deadline                                                                                       | —                                        |
-| `already-member`               | `already-exists`      | 409  | Active membership, pending invitation or direct grant already exists                                                             | —                                        |
-| `operation-unavailable`        | `unavailable`         | 503  | Deferred, missing catalogue metadata, absent GitHub, preview sign-in or billing settings, or relay awaits its first subscription | —                                        |
-| `migrations-pending`           | `unavailable`         | 503  | Database has unapplied migrations embedded in the running API                                                                    | —                                        |
-| `method-not-allowed`           | `bad-request`         | 400  | HTTP method unsupported on a registered path                                                                                     | —                                        |
-| `payload-too-large`            | `payload-too-large`   | 413  | Request body exceeds its operation limit                                                                                         | —                                        |
-| `internal-error`               | `internal`            | 500  | Unhandled dependency, storage or runtime failure                                                                                 | —                                        |
-| `invalid-anchor`               | `bad-request`         | 400  | Deferred: comment anchor is invalid                                                                                              | —                                        |
-| `review-closed`                | `failed-precondition` | 400  | Deferred: review no longer accepts changes                                                                                       | —                                        |
-| `github-auth-invalid`          | `bad-request`         | 400  | GitHub OAuth state, verifier or code is invalid, expired or consumed                                                             | —                                        |
-| `github-email-unverified`      | `permission-denied`   | 403  | GitHub supplies no verified primary email                                                                                        | —                                        |
-| `github-identity-conflict`     | `already-exists`      | 409  | GitHub identity or verified email conflicts with an existing account link                                                        | —                                        |
-| `github-installation-conflict` | `already-exists`      | 409  | Installation already belongs to another workspace                                                                                | —                                        |
-| `webhook-signature-invalid`    | `unauthenticated`     | 401  | Returned when a GitHub or Stripe delivery signature is malformed, stale or does not verify                                       | —                                        |
-| `plan-required`                | `failed-precondition` | 400  | Private visibility change or `requestBuild` for a private project on Free                                                        | `{requiredPlan: Plan, feature: string}`  |
-| `subscription-active`          | `failed-precondition` | 400  | Returned by Checkout while the workspace's subscription is live                                                                  | —                                        |
-| `upload-unsupported-version`   | `failed-precondition` | 426  | Unsupported upload envelope, ownership marker or catalogue index version                                                         | —                                        |
-| `upload-invalid-bundle`        | `bad-request`         | 400  | Invalid upload framing, artifacts, type or request metadata                                                                      | —                                        |
-| `upload-unauthorized`          | `unauthenticated`     | 401  | Missing, unknown, malformed or revoked publishing bearer                                                                         | —                                        |
-| `upload-forbidden`             | `permission-denied`   | 403  | Bearer or uploaded repository/config belongs elsewhere                                                                           | —                                        |
-| `builds-unavailable`           | `failed-precondition` | 400  | Build request or enabling Automatic builds without configured builds and installation access                                     | —                                        |
-| `build-ineligible`             | `failed-precondition` | 400  | Requested pull request is closed or comes from a fork                                                                            | `{cause: IneligibleCause}`               |
-| `build-already-active`         | `already-exists`      | 409  | Active build exists for the requested head                                                                                       | `{buildId: UUID}`                        |
-| `build-already-published`      | `already-exists`      | 409  | Ready publication exists for the requested head and config                                                                       | `{publicationId: UUID}`                  |
-| `upload-plan-required`         | `permission-denied`   | 403  | Upload to a private project whose workspace is on the free plan                                                                  | —                                        |
-| `upload-too-large`             | `payload-too-large`   | 413  | Any publication upload ceiling exceeded                                                                                          | —                                        |
-| `upload-unavailable`           | `unavailable`         | 503  | Upload admission exhausted or content being collected                                                                            | —                                        |
-| `upload-timeout`               | `deadline-exceeded`   | 408  | Plan or blob body reception timed out                                                                                            | —                                        |
-| `upload-blob-mismatch`         | `bad-request`         | 400  | Blob body digest or declared length differs from its reservation                                                                 | —                                        |
-| `upload-unknown-blob`          | `not-found`           | 404  | Blob hash not reserved by the owned upload attempt                                                                               | —                                        |
-| `upload-incomplete`            | `aborted`             | 409  | Upload completion while reserved files are not yet stored                                                                        | —                                        |
-| `upload-expired`               | `failed-precondition` | 410  | Upload attempt expired, failed or superseded without a ready publication                                                         | —                                        |
-| `upload-failed`                | `internal`            | 500  | Unhandled ingest or file-store failure                                                                                           | —                                        |
-| `connect-code-invalid`         | `bad-request`         | 400  | Connect code is unknown, used or expired, or its sandbox ended                                                                   | —                                        |
-| `connect-unsupported-version`  | `failed-precondition` | 426  | Connect exchange names a link version that the API does not accept                                                               | —                                        |
-| `connect-token-invalid`        | `unauthenticated`     | 401  | Link token is unknown, or its link was replaced or ended                                                                         | —                                        |
+| Reason                         | Code                  | HTTP | When returned                                                                                                                                  | Data                                                            |
+| ------------------------------ | --------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `validation-failed`            | `bad-request`         | 400  | Invalid JSON, content type, field, ID or cursor                                                                                                | —                                                               |
+| `unauthenticated`              | `unauthenticated`     | 401  | Missing, unknown or revoked session, API key or OAuth access token, or an ended key or login                                                   | —                                                               |
+| `permission-denied`            | `permission-denied`   | 403  | Authenticated action lacks permission                                                                                                          | —                                                               |
+| `not-found`                    | `not-found`           | 404  | Unknown route, absent or inaccessible resource                                                                                                 | —                                                               |
+| `version-conflict`             | `failed-precondition` | 400  | Supplied resource version is stale                                                                                                             | `{currentVersion: integer}`                                     |
+| `head-changed`                 | `failed-precondition` | 400  | Deferred: publication head changed                                                                                                             | —                                                               |
+| `rate-limited`                 | `resource-exhausted`  | 429  | Email, preview, connect or OAuth admission, or a GitHub or Stripe rate limit; positive Retry-After seconds                                     | —                                                               |
+| `unavailable`                  | `unavailable`         | 503  | Explicitly retryable dependency outage, full preview password queue, or full or stopping link replica                                          | —                                                               |
+| `duplicate-project`            | `already-exists`      | 409  | Repository/config already belongs to a project                                                                                                 | `{existingProjectId: UUID}`                                     |
+| `slug-taken`                   | `already-exists`      | 409  | Submitted workspace or project slug is claimed by another live subject                                                                         | `{field: "slug", suggestedSlug: string}`                        |
+| `slug-reserved`                | `bad-request`         | 400  | Submitted workspace slug is reserved                                                                                                           | `{field: "slug", suggestedSlug: string}`                        |
+| `last-owner`                   | `failed-precondition` | 400  | Mutation would remove the last workspace owner                                                                                                 | —                                                               |
+| `csrf-rejected`                | `permission-denied`   | 403  | Missing or mismatched Origin or CSRF token                                                                                                     | —                                                               |
+| `scope-missing`                | `permission-denied`   | 403  | The credential does not hold the scope that the route names                                                                                    | —                                                               |
+| `magic-link-invalid`           | `bad-request`         | 400  | Malformed or unknown magic link, or a preview password that the preview's verifier does not accept                                             | —                                                               |
+| `magic-link-expired`           | `failed-precondition` | 400  | Unused link reached its expiry deadline                                                                                                        | —                                                               |
+| `magic-link-used`              | `failed-precondition` | 400  | Previously consumed magic link, including a concurrent loser                                                                                   | —                                                               |
+| `session-expired`              | `unauthenticated`     | 401  | Stored session reached its absolute or idle deadline                                                                                           | —                                                               |
+| `token-revoked`                | `unauthenticated`     | 401  | Deferred: publishing bearer credential was revoked                                                                                             | —                                                               |
+| `invitation-expired`           | `failed-precondition` | 400  | Invitation reached its acceptance deadline                                                                                                     | —                                                               |
+| `already-member`               | `already-exists`      | 409  | Active membership, pending invitation or direct grant already exists                                                                           | —                                                               |
+| `operation-unavailable`        | `unavailable`         | 503  | Deferred, no catalogue metadata, agent login key, branch sandbox, GitHub, preview sign-in or billing setup, or relay awaits first subscription | —                                                               |
+| `migrations-pending`           | `unavailable`         | 503  | Database has unapplied migrations embedded in the running API                                                                                  | —                                                               |
+| `method-not-allowed`           | `bad-request`         | 400  | HTTP method unsupported on a registered path                                                                                                   | —                                                               |
+| `payload-too-large`            | `payload-too-large`   | 413  | Request body exceeds its operation limit                                                                                                       | —                                                               |
+| `internal-error`               | `internal`            | 500  | Unhandled dependency, storage or runtime failure                                                                                               | —                                                               |
+| `invalid-anchor`               | `bad-request`         | 400  | Deferred: comment anchor is invalid                                                                                                            | —                                                               |
+| `review-closed`                | `failed-precondition` | 400  | Deferred: review no longer accepts changes                                                                                                     | —                                                               |
+| `github-auth-invalid`          | `bad-request`         | 400  | GitHub OAuth state, verifier or code is invalid, expired or consumed                                                                           | —                                                               |
+| `github-email-unverified`      | `permission-denied`   | 403  | GitHub supplies no verified primary email                                                                                                      | —                                                               |
+| `github-identity-conflict`     | `already-exists`      | 409  | GitHub identity or verified email conflicts with an existing account link                                                                      | —                                                               |
+| `github-installation-conflict` | `already-exists`      | 409  | Installation already belongs to another workspace                                                                                              | —                                                               |
+| `webhook-signature-invalid`    | `unauthenticated`     | 401  | Returned when a GitHub or Stripe delivery signature is malformed, stale or does not verify                                                     | —                                                               |
+| `plan-required`                | `failed-precondition` | 400  | Private visibility change, `requestBuild`, an agent branch or session start, or a session message, for a private project on Free               | `{requiredPlan: Plan, feature: string}`                         |
+| `agent-login-required`         | `failed-precondition` | 400  | Agent branch or session start, or session message, when no Claude login can run                                                                | `{plan: Plan, creditsSpent: boolean, resetsAt: string or null}` |
+| `agent-minutes-spent`          | `failed-precondition` | 400  | Agent branch or session start, or session message, when the workspace has used its session minutes and has no overage room                     | `{plan: Plan, resetsAt: string, minutes: integer}`              |
+| `agent-sandbox-limit`          | `failed-precondition` | 400  | Agent branch or session start, or session message, while two other branches of the workspace each have a busy sandbox                          | `{branches: BusyAgentBranch[]}`                                 |
+| `github-sign-in-required`      | `failed-precondition` | 400  | Open pull request when Mokly holds no GitHub token of the reader that it can use, or GitHub refuses that token                                 | —                                                               |
+| `pull-request-no-commits`      | `failed-precondition` | 400  | Open pull request when GitHub does not have the agent branch, or the branch has no commit that its base lacks                                  | —                                                               |
+| `start-branch-missing`         | `failed-precondition` | 400  | Open pull request when GitHub no longer has the start branch and no merged pull request of it gives a base                                     | —                                                               |
+| `agent-sandbox-paused`         | `failed-precondition` | 400  | The diff read while the sandbox that ran the turn is paused                                                                                    | —                                                               |
+| `agent-sandbox-lost`           | `failed-precondition` | 400  | The diff read when the sandbox that ran the turn has ended                                                                                     | —                                                               |
+| `agent-runner-unavailable`     | `unavailable`         | 503  | The diff read when the turn's runner is offline or does not answer within 10 seconds                                                           | —                                                               |
+| `subscription-active`          | `failed-precondition` | 400  | Returned by Checkout while the workspace's subscription is live                                                                                | —                                                               |
+| `upload-unsupported-version`   | `failed-precondition` | 426  | Unsupported upload envelope, ownership marker or catalogue index version                                                                       | —                                                               |
+| `upload-invalid-bundle`        | `bad-request`         | 400  | Invalid upload framing, artifacts, type or request metadata                                                                                    | —                                                               |
+| `upload-unauthorized`          | `unauthenticated`     | 401  | Missing, unknown, malformed or revoked publishing bearer                                                                                       | —                                                               |
+| `upload-forbidden`             | `permission-denied`   | 403  | Bearer or uploaded repository/config belongs elsewhere                                                                                         | —                                                               |
+| `builds-unavailable`           | `failed-precondition` | 400  | Build request or enabling Automatic builds without configured builds and installation access                                                   | —                                                               |
+| `build-ineligible`             | `failed-precondition` | 400  | Requested pull request is closed or comes from a fork                                                                                          | `{cause: IneligibleCause}`                                      |
+| `build-already-active`         | `already-exists`      | 409  | Active build exists for the requested head                                                                                                     | `{buildId: UUID}`                                               |
+| `build-already-published`      | `already-exists`      | 409  | Ready publication exists for the requested head and config                                                                                     | `{publicationId: UUID}`                                         |
+| `upload-plan-required`         | `permission-denied`   | 403  | Upload to a private project whose workspace is on the free plan                                                                                | —                                                               |
+| `upload-too-large`             | `payload-too-large`   | 413  | Any publication upload ceiling exceeded                                                                                                        | —                                                               |
+| `upload-unavailable`           | `unavailable`         | 503  | Upload admission exhausted or content being collected                                                                                          | —                                                               |
+| `upload-timeout`               | `deadline-exceeded`   | 408  | Plan or blob body reception timed out                                                                                                          | —                                                               |
+| `upload-blob-mismatch`         | `bad-request`         | 400  | Blob body digest or declared length differs from its reservation                                                                               | —                                                               |
+| `upload-unknown-blob`          | `not-found`           | 404  | Blob hash not reserved by the owned upload attempt                                                                                             | —                                                               |
+| `upload-incomplete`            | `aborted`             | 409  | Upload completion while reserved files are not yet stored                                                                                      | —                                                               |
+| `upload-expired`               | `failed-precondition` | 410  | Upload attempt expired, failed or superseded without a ready publication                                                                       | —                                                               |
+| `upload-failed`                | `internal`            | 500  | Unhandled ingest or file-store failure                                                                                                         | —                                                               |
+| `connect-code-invalid`         | `bad-request`         | 400  | Connect code is unknown, used or expired, or its sandbox ended                                                                                 | —                                                               |
+| `connect-unsupported-version`  | `failed-precondition` | 426  | Connect exchange names a link version that the API does not accept                                                                             | —                                                               |
+| `connect-token-invalid`        | `unauthenticated`     | 401  | Link token is unknown, or its link was replaced or ended                                                                                       | —                                                               |
 
 Standard codes fix statuses: in particular, `failed-precondition` is 400, not
 409, and there are no standard 405/501 codes. Deferred handlers therefore use

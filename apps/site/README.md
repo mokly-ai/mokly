@@ -277,6 +277,22 @@ cursor outside a depicted Mokly screen, such as Maya's on the hero heading,
 and the pricing questions are fiction of the design file, so they carry no
 mark.
 
+A group of the pricing comparison is a plan claim, not a drawing, so its mark
+works the other way. A group in `src/components/pricing/compare-rows.ts`
+whose features the product does not offer yet takes the typed field
+`ahead: { features: ["agent sessions"], status: "ahead" }`. The page leaves a
+marked group out, and a marked drawing stays on the page. The rows of a
+marked group stay in the source and in its tests. The mockup's
+`parts/pricing-data.ts` marks the same group with the comment line above its
+entry and draws it. The Agents group keeps its mark until production runs
+agent sessions. The change that turns them on keeps the mark. A later change
+removes it, in the mockups and on the site, and so publishes the group, after
+the configuration answer of production says `agentLogins: true` and
+`branchSandboxes: true` and a branch run there, with a turn on Mokly credits,
+passes. Reason: the site publishes each push to `main` at once, but
+production runs that push later, and not at all when its promotion fails or
+is off.
+
 Before go-live, run the alignment pass of the ahead pages and the marks:
 
 1. From the repository root, run
@@ -290,12 +306,13 @@ Before go-live, run the alignment pass of the ahead pages and the marks:
    agent from `src/components/people.ts`, or from the mockups'
    `parts/people.tsx`, makes the type check fail at each `person` that still
    names it.
-4. Remove the mark of each drawing whose features all shipped, in the
-   mockups and on the site.
+4. Remove the mark of each drawing and each pricing group whose features
+   all shipped, in the mockups and on the site.
 
 The Pricing page states only the plan facts of
-[Billing](../../docs/protocol/cloud/billing.md) and
-[Billing plan gates](../../docs/protocol/cloud/billing-plan-gates.md).
+[Billing](../../docs/protocol/cloud/billing.md),
+[Billing plan gates](../../docs/protocol/cloud/billing-plan-gates.md) and
+[Agent usage](../../docs/protocol/cloud/agent-usage.md).
 
 Terms, Privacy, Complaints and Security are Markdown documents under
 `src/content/legal/`. Their effective dates, provider details, retention
@@ -366,7 +383,7 @@ Pages project and attach the domain are in the
 - `src/home.ts` — the home hero copy from `docs/protocol/cloud/site-copy.md`, shared by the hero, the home page description and every social card.
 - `src/pages/index.astro` and `src/components/home/` — the home: `Hero.astro` with `Spread.astro`, `SpreadSets.astro` and `StorybookMark.astro`; `Workspace.astro` with `SpecsPanel.astro`; the modules `BrowseModule.astro` (with `CheckCard.astro`, `Viewer.astro`, `ViewerTree.astro`, `ViewerCompare.astro` and `FitConnector.astro`), `ReviewModule.astro` (with `Thread.astro`), `EditModule.astro` (with `AgentChat.astro`) and `Foundation.astro` (with `Steps.astro`, `Terminal.astro` and `FitWire.astro`), built on `ModuleText.astro`, `ModuleFrame.astro` and `ViewerBarParts.astro`; and the demo app under `home/acme/`, which `Artboard.astro` frames and `CardSelection.astro` selects. Their sheets are `src/styles/home*.css`.
 - `src/components/home/home-island.ts`, `specs-spy.ts` and `demos.ts` — the home demos island: the Specs scroll spy, and the demo states that each frame's sheet animates. `tests/home_island.test.ts` drives it against a stub page, and `tests/browser/home*.spec.ts` check the home in a browser.
-- `src/pages/pricing.astro` and `src/components/pricing/` — the pricing page: `Hero.astro` with the two measured redlines under the heading, `Plans.astro` with the two section boxes and the three `PlanFrame.astro` frames (Team selected, with its measured size tag and Maya's cursor), `Compare.astro` with the props table, and `Questions.astro` with the resolved threads of `Thread.astro`. `hero-copy.ts` holds the approved hero copy, which the page description repeats. `plan-facts.ts` keeps Team's seat prices in USD cents, the trial length and the currency, and derives the shown amounts; `compare-rows.ts` and `questions.ts` hold the compare rows and the threads. The page and its parts load `src/styles/pricing*.css`.
+- `src/pages/pricing.astro` and `src/components/pricing/` — the pricing page: `Hero.astro` with the two measured redlines under the heading, `Plans.astro` with the two section boxes and the three `PlanFrame.astro` frames (Team selected, with its measured size tag and Maya's cursor), `Compare.astro` with the props table, and `Questions.astro` with the resolved threads of `Thread.astro`. `hero-copy.ts` holds the approved hero copy, which the page description repeats. `plan-facts.ts` keeps Team's seat prices in USD cents, the trial length, the currency, the agent pools in minutes and USD cents and which plans permit private projects, and derives the shown amounts; `compare-rows.ts` and `questions.ts` hold the compare rows, which derive each cell of the private-project gate from that one fact, and the threads. `publishedGroups` in `compare-rows.ts` leaves out each group with an ahead mark, and `Compare.astro` draws the rest. The page and its parts load `src/styles/pricing*.css`.
 - `src/legal.ts` and `src/content/legal/` — the legal documents' schema, labels and routes, and their four Markdown sources.
 - `src/components/Policy.astro` and `src/styles/document.css` — one legal document in its page frame, and the sheet of the legal pages, which `src/pages/404.astro` shares.
 - `src/changelog/` — the changelog model and the Atom feed. `parse.ts` reads each release of the installed package's `CHANGELOG.md` with its note groups, whose kind `groups.ts` names from the heading (a heading that names no kind keeps its notes under its own words), and its upgrade notes, which `upgrade.ts` reads in full as topics with their subtopics, paragraphs and lists. `items.ts` splits each note into its scope, its text, its issue and commit links and its nested items, and `notes.ts` splits text into typed segments and keeps only the link destinations that the site publishes. `anchors.ts` gives each release, group, upgrade topic and subtopic an id unique on the page and points a note's fragment for an upgrade heading of the same release at that id. `releases.ts` reads the file, points a relative link to a published guide's Markdown at the guide's page, and adds the readable date. `feed.ts` writes one entry per release, with a line for each note group and one that names the upgrade topics.
@@ -386,9 +403,9 @@ Pages project and attach the domain are in the
 - `tests/helpers/published-protocols.ts`, `tests/docs_reference.test.ts` and `tests/docs_mockup_reference.test.ts` — the expected Reference list and checks of its membership and order in the site and mockup.
 - `tests/legal.test.ts` and `tests/copy.test.ts` — policy front matter, rendered sections and links, and the banned-words rule read from the built pages.
 - `tests/changelog.test.ts`, `tests/changelog_notes.test.ts`, `tests/browser/changelog.spec.ts` and `changelog-layout.spec.ts` — the releases, notes, upgrade notes, anchors, links and feed that the changelog model reads, and in a browser the frames, the filter, the release in view, a link into a closed disclosure, Version history under the tool bar and in the place and the width of the docs Layers panel, the widths without sideways scroll, 200% text in a 320px window, the words of each filter option inside the option and the bar at 320px with 100% and 200% text, the checked filter option in forced colours and the page without script.
-- `tests/pricing.test.ts` and `tests/browser/pricing.spec.ts` — the pricing page's seat prices, trial length and currency against the verified plan catalogue in `crates/mkc-domain/src/billing.rs`, and the page's targets, table roles, hidden depictions, target sizes, sticky plan heads, the phone sizes of the group heads and the Mokly CLI box, and 200% text in a 320px window.
+- `tests/pricing.test.ts` and `tests/browser/pricing.spec.ts` — the pricing page's seat prices, trial length, currency and agent pools against the verified plan catalogue in `crates/mkc-domain/src/billing.rs`, Free's and Team's cells of the private-project gate, the groups that an ahead mark leaves out, and the page's targets, table roles, hidden depictions, target sizes, sticky plan heads, the phone sizes of the group heads and the Mokly CLI box, and 200% text in a 320px window.
 - `tests/lighthouse.test.ts`, `tests/site_workflows.test.ts` and `tests/site_cleanup.test.ts` — the budget against the delivery contract, the site workflow policy, and the Pages cleanup script.
-- `tests/pages.test.ts`, `tests/chrome_output.test.ts`, `tests/docs_output.test.ts` and `tests/marketing_output.test.ts` — the built HTML for every route and the static output of the chrome, docs, home, pricing and changelog.
+- `tests/pages.test.ts`, `tests/chrome_output.test.ts`, `tests/docs_output.test.ts` and `tests/marketing_output.test.ts` — the built HTML for every route and the static output of the chrome, docs, home, pricing and changelog, with the pricing comparison's published groups.
 - `tests/browser/` — Playwright checks layout, focus, navigation and scripts. `pages.spec.ts` checks overflow at 320px, load errors and focus by page template, and skip-link focus by layout. Set `MKC_SITE_CAPTURES=1` to save a full-page image of every route from the 320px run. `large-text.ts` opens one route at 320px and 200% text.
 
 ### Related Docs
@@ -417,5 +434,6 @@ Pages project and attach the domain are in the
   the Canvas values
 - [Guides](../../docs/protocol/mokly-guides.md), which define the HTML sample
   fence
-- [Billing](../../docs/protocol/cloud/billing.md)
+- [Billing](../../docs/protocol/cloud/billing.md) and
+  [Agent usage](../../docs/protocol/cloud/agent-usage.md)
 - [Deployment runbook](../../docs/ops/deploy.md#public-site)

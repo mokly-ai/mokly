@@ -77,6 +77,34 @@ export function LeadLabel({
 }
 
 /**
+ * A Button's label in the Button's own label type and its tone's ink, for
+ * content that draws a glyph after the label, such as Create before the
+ * glyph of the key that sends it. The glyph takes the same ink from what
+ * holds it.
+ */
+export function ToneLabel({
+  label,
+  tone,
+  size,
+}: {
+  label: string;
+  tone: ButtonTone;
+  size: "sm" | "md" | "lg";
+}) {
+  const theme = useSharedUiTheme();
+  const type = useMemo(
+    () => createButtonStyles(theme, size).label,
+    [theme, size],
+  );
+  const ink = { color: resolveTypographyColor(theme.colors, labelRoles[tone]) };
+  return (
+    <Text numberOfLines={1} style={[type, ink]}>
+      {label}
+    </Text>
+  );
+}
+
+/**
  * Whether an element around the Button already holds the icon-only form's
  * tooltip, as a catalogue link's holder does, because the link takes the
  * control itself as its child.

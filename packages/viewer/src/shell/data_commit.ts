@@ -25,6 +25,7 @@ import {
   shareNavSections,
 } from "./nav_model.js";
 import { routeFromUrl, type ShellRoute } from "./routes.js";
+import { hostRoute } from "./store_host_routes.js";
 import type { ShellState } from "./store_state.js";
 import { toRouteTarget } from "./target.js";
 
@@ -151,7 +152,9 @@ export function shellStateWithCatalogue(
   state: ShellState,
   catalogue: Catalogue,
 ): ShellState {
-  const route = reboundRoute(state.route, catalogue);
+  const route = state.liveSelectionRequest
+    ? reboundHostRoute(state, catalogue)
+    : reboundRoute(state.route, catalogue);
   const sections = catalogueNavSections(catalogue);
   const activeId =
     route.view.kind === "target" ? route.view.target.entry.path : undefined;
@@ -186,6 +189,25 @@ export function shellStateWithCatalogue(
     filterBaseline,
     changesStatus,
   };
+}
+
+function reboundHostRoute(state: ShellState, catalogue: Catalogue): ShellRoute {
+  const { route } = state;
+  const previous = route.view;
+  const resolved = hostRoute(catalogue, state.selection, route.fragment, true);
+  if (
+    route.snapshot === resolved.snapshot &&
+    ((previous.kind === "home" && resolved.view.kind === "home") ||
+      (previous.kind === "missing" &&
+        resolved.view.kind === "missing" &&
+        previous.requested === resolved.view.requested) ||
+      (previous.kind === "target" &&
+        resolved.view.kind === "target" &&
+        previous.target.entry === resolved.view.target.entry))
+  )
+    return route;
+  const { snapshot: _oldSnapshot, ...location } = route;
+  return { ...location, ...resolved };
 }
 
 function reboundRoute(route: ShellRoute, catalogue: Catalogue): ShellRoute {

@@ -1,0 +1,32 @@
+# Key settings read non-Unicode by name
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`, the wider fix that the finding check of review item 1607 split off in round 2.
+- **Location:** `crates/mkc-config/src/settings.rs:118-131` (`ProcessEnvironment::get`, with the `matches!` arm at `:123-127`); `crates/mkc-config/src/secret_keys.rs:24-40` (`read_secret_keys`); `crates/mkc-config/src/title_key.rs:40-51` (`read_title_key`); `crates/mkc-config/src/mokly_keys.rs:41-53` (`read_mokly_key`); their unit tests `crates/mkc-config/src/_tests_/title_key_tests.rs` and `mokly_keys_tests.rs`; the process test `crates/mkc-config/tests/key_environment_tests.rs`; `crates/mkc-config/README.md:46-48` and `:73-92`, which describe the adapter and the three key settings.
+- **Reason:** The fix edits the readers of the title key and of the key list, which the branch did not change.
+
+- **Terms:**
+  - **Environment adapter:** `ProcessEnvironment`, the implementation of the `Environment` trait that reads `std::env`. `Environment::get` returns `Option<String>`, which cannot say that a value is not Unicode.
+  - **Key setting:** an optional setting that holds a key: the key list `MKC_SECRET_KEYS`, the title key `MKC_TITLE_KEY`, and the Mokly key `MKC_ANTHROPIC_API_KEY`.
+- **Background:**
+  - The docs give each key setting a rule for a bad value. The title key reads any value outside its rule, a non-Unicode one included, as invalid (`crates/mkc-config/README.md:81-82`). The Mokly key reads "any other value" as invalid and logs the alert line `mokly key refused` with the class `invalid`, while an absent value logs only an info line (`docs/ops/mokly-keys.md:26-32`). The key list says that a malformed value fails startup (`crates/mkc-config/README.md:76-77`).
+  - The adapter decides the non-Unicode case by the setting's name: a name in its `matches!` list gives U+FFFD, which each reader then calls invalid. A name outside the list gives an empty string, which each reader calls absent.
+  - The process test `non_unicode_title_and_mokly_keys_are_invalid` in `key_environment_tests.rs` sets the byte `0xff` in the two Anthropic keys in a child process. No test covers the `SECRET_KEYS` entry of the list, which commit `bfe2477ba` added.
+  - The two Anthropic key readers repeat one rule: three states, 1 to 4096 visible ASCII characters, and a redacted secret.
+- **Problem:** A new key setting must join the adapter's name list, or a non-Unicode value of it reads as absent. Twice a name joined the list with no test: `SECRET_KEYS` in commit `bfe2477ba`, and `ANTHROPIC_API_KEY` in commit `bd6a5abdf` until the process test gained its case. If `SECRET_KEYS` leaves the list, a non-Unicode key list starts the API with no agent login routes, and no test fails.
+- **Impact if no action:** The next key setting can read a bad value as absent, so its alert or its startup failure does not happen.
+- **Root question:** How does each key setting get its value rule, the non-Unicode case included, from one definition that one test checks?
+- **Options:**
+  - **A.** Add `MKC_SECRET_KEYS` to the process test, so that each entry of the list has a test. The list stays. Effort: Small.
+  - **B.** One function reads an optional key by name and gives off, invalid or the value. The two Anthropic readers call it and keep their own types. One table-driven test replaces their two unit tests. The adapter keeps its list. Effort: Medium.
+  - **C.** B, plus no name list. `Environment` gains a method with a default body, for example `get_key`, that returns a non-Unicode value as its own case. The default body calls `get`, so each existing `EnvironmentMock` setup keeps working (unimock 0.6.8 calls a default body that no clause mocks). `ProcessEnvironment` overrides it and drops the `matches!` list. The shared reader and `read_secret_keys` map the case to invalid, and one process test checks the adapter once. Effort: Medium.
+  - **D.** C, plus one rule for every key text. A pure function in `mkc-domain` holds "1 to 4096 visible ASCII characters", and the shared reader and `validate_secret` of the agent login routes (`crates/mkc-api/src/agent_logins/input.rs:172`) call it. A change of the stored login rule then also changes the settings. Effort: Medium.
+- **Left out:**
+  - Reading a non-Unicode value of every setting as invalid. It adds a new rejection for the other settings, for example a non-Unicode `MKC_BILLING`, which reads as disabled today (`crates/mkc-config/src/billing.rs:50`), so it needs the user. C protects the three key settings without it.
+  - A guard that checks each key name against the list, because C leaves no list to check.
+- **Wider fix:** C. The adapter then knows no key names, so a new key setting cannot miss a list.
+- **Previous examples:** Commit `bfe2477ba` added `SECRET_KEYS` to the list with no test; commit `04df38c81` added `TITLE_KEY` with its process test; commit `bd6a5abdf` added `ANTHROPIC_API_KEY`, whose process test case came later.
+- **Related:** `plans/follow-ups/empty-secret-keys-version-starts-silently.md`: the same reader `read_secret_keys` and the same class, a key list value that is set but reads as no key list with no warning. Its options change how a set but empty `MKC_SECRET_KEYS` reads, so one branch can take both items.
+- **Recommendation:** C. It removes the list that each key setting must join, and keeps every other setting's behaviour.
+- **Action:** fix after merge, apply C, because it edits the title key and key list readers, which this branch does not change. Cal's standing rule of 2026-12-08 makes a change to work that is not on `origin/main` a normal fix, and leaves to Cal only a new gate or rejection of shipped behaviour, a change of a stored format, a change of the shared skills, a reversal of his decisions, and a change of shipped output. The readers and the name list are not on `origin/main`, and C keeps the behaviour of each setting that `origin/main` reads, so it is a normal fix.

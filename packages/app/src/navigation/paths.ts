@@ -126,9 +126,12 @@ export function branchPath(
 
 /** A durable settings destination with enough slugs for its scope. */
 export type SettingsPathTarget =
-  | { pane: "sections" | "account" | "personal-keys" | "signed-in-apps" }
   | {
-      pane: "workspace" | "github" | "members" | "billing";
+      pane:
+        "sections" | "account" | "personal-keys" | "signed-in-apps" | "agents";
+    }
+  | {
+      pane: "workspace" | "github" | "members" | "workspace-agents" | "billing";
       workspaceSlug: string;
     }
   | {
@@ -143,13 +146,15 @@ export function settingsPath(target: SettingsPathTarget): string {
   if (
     target.pane === "account" ||
     target.pane === "personal-keys" ||
-    target.pane === "signed-in-apps"
+    target.pane === "signed-in-apps" ||
+    target.pane === "agents"
   )
     return `/settings/${target.pane}`;
   if (
     target.pane === "workspace" ||
     target.pane === "github" ||
     target.pane === "members" ||
+    target.pane === "workspace-agents" ||
     target.pane === "billing"
   ) {
     const base = `${workspacePath(target.workspaceSlug)}/-/settings`;

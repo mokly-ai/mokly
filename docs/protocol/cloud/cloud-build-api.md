@@ -94,7 +94,8 @@ and a caller who may request). `UpdateProject` gains optional
 `automaticBuilds`: present sets the setting and absent keeps it, so clients
 that predate the field keep working; turning it on for a project that cannot
 build is refused with `builds-unavailable`. `Publication` gains nullable
-`buildId`.
+`buildId`. The project read also carries `canStartAgents` for
+[agent starts](./agent-sessions.md#roles).
 
 `Branch` and `PullRequest` rows gain required nullable `newestBuild`, the
 reference's newest build by `(createdAt DESC, id DESC)` in any state.

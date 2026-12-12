@@ -15,6 +15,8 @@ fn replacement_stays_active_until_archive_holds_then_archives_it() {
             "product mokly_team validated prod_team\n",
             "price mokly_team_editor_usd_month replaced price_editor_old -> price_created_1\n",
             "price mokly_team_collaborator_usd_month validated price_collaborator\n",
+            "meter mokly_agent_overage validated mtr_team_overage\n",
+            "price mokly_team_agent_overage_usd_month validated price_agent_overage\n",
         ),
     );
     assert!(stripe.price_active("price_editor_old"));

@@ -1,0 +1,35 @@
+# A live access refusal outlives an offline link
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a new problem that the check of review finding 2791 found.
+- **Location:**
+  - `packages/app/src/viewer/use-live-screen-access.ts:15-45`: one access attempt for each visit and mount key, which only a new mount key starts again.
+  - `packages/app/src/screens/viewer/viewer-screen.tsx:176`: `onRetryAccess`, the stage card's Try again, the only way to start a new attempt.
+  - `packages/app/src/viewer/live-screen-renewal.ts:3`: the screen grant renews every 4 minutes.
+  - `packages/app/src/viewer/agent-stage.ts`: since call 2760, the stage keeps the live source while the link of a running sandbox is not online.
+  - `docs/protocol/cloud/catalogue-session-host.md:81-82`: the session host answers 503 `unavailable` unless an unpaused sandbox has an online link.
+  - `docs/protocol/cloud/viewer-chrome-live-stage.md` (the offline link) and `docs/protocol/cloud/viewer-host.md` ("Live Screens").
+- **Reason:** It needs an access check during the short time that a running sandbox's link is offline, so normal use rarely meets it.
+
+- **Terms:**
+  - **Live screens:** the screens that `mokly serve` in an agent branch's sandbox builds from Claude's edits, which the stage shows through the session host.
+  - **Access check:** the exchange of a screen grant at the session host and a credentialed read of the index, before the stage mounts the live viewer.
+  - **Link:** the connection from the sandbox to the API. It comes back within about 90 seconds after a deploy or a resume.
+- **Background:**
+  - Since call 2760 of 2026-12-10 on the agents panel branch, the stage keeps what it shows while the link of a running sandbox is offline, so the pill says Starting and the stage does not switch to a publication.
+  - While the link is offline, the session host answers 503, and an access check that runs then fails with "Live screens couldn’t open" and Try again.
+  - Before call 2760, the stage switched to a publication while the link was offline, and back to the live screens with a new access check when the link came back.
+- **Problem:** By the code, an access check that fails while the link is offline, at the first mount or at a renewal, leaves the refusal card on the stage after the link comes back, until the reader presses Try again. Nobody ran this.
+- **Impact if no action:** After a deploy or a resume, a reader who watched the live screens can see "Live screens couldn’t open" although the screens are back.
+- **Root question:** How does the live stage recover by itself when the link that a refused access check met comes back?
+- **Options:**
+  - **A.** When the branch read says that the link is online again, start a new access attempt once if the last attempt failed with 503 `unavailable`. Test a refusal while offline and the link's return. Effort: Small.
+  - **B.** Treat a 503 `unavailable` during an access check as a wait, not a refusal: the stage keeps the starting cover and checks again on the link's return. It changes the refusal card's rule of `viewer-host.md`, which needs the user. Effort: Medium.
+- **Left out:** A timed retry of every refusal, because a 401 or a 404 does not end by itself. Fewer than three approaches are real, because the stage either retries on the link's return or does not show the refusal.
+- **Wider fix:** A. The link's return is the one event that ends a 503 of an offline link.
+- **Previous examples:** Commit `49a233706` uses a confirmed project read to recover the project's live connection after a refusal.
+- **Related:**
+  - `plans/follow-ups/live-screens-reset-the-right-panel.md`, same flow: the live screens' remount also resets the right panel. They do not conflict.
+- **Recommendation:** A. It ends the stale card at the moment the cause ends, with no rule change.
+- **Action:** fix after merge, apply A, because a Medium product bug with the likelihood Rare can wait.

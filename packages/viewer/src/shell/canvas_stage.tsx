@@ -52,6 +52,7 @@ import {
   type ShellFrameRegistry,
 } from "./frame_registry.js";
 import { useShellRoot, useShownCanvas } from "./root_context.js";
+import { useStatusEnd } from "./status_end.js";
 import { useShellStore } from "./store_context.js";
 
 /**
@@ -236,6 +237,8 @@ export function CanvasEntryStage({
     return shown && show && !covered ? show(shown) : undefined;
   }, [covered, show]);
   const compact = !useCanvasLayout();
+  // The compact form has no head: the entry bar holds the host's content.
+  const statusEnd = useStatusEnd();
   const active = useCanvasActiveFrame(compact, path, onEscape);
   const end = active.end;
   const emptyClick = useCallback(() => {
@@ -262,6 +265,7 @@ export function CanvasEntryStage({
               onCopyPath: (value) => store.copy(value, `Copied path ${value}`),
               path,
               quietLabel,
+              ...statusEnd,
               status: status ? <ChangeStatus status={status} /> : undefined,
               title,
             }}

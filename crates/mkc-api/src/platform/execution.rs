@@ -3,8 +3,8 @@
 use chrono::{DateTime, Utc};
 use mkc_auth::identity::Actor;
 use mkc_billing::entitlements::Entitlements;
-use mkc_domain::ids::UserId;
-use mkc_publications::build_eligibility::BuildEligibility;
+use mkc_domain::ids::{ProjectId, UserId};
+use mkc_publications::build_eligibility::{BuildEligibility, repository_access};
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
@@ -12,7 +12,7 @@ use crate::action::Action;
 use crate::pagination::Pagination;
 use crate::payload::Reply;
 
-use super::error::{Error, Result};
+use super::error::{Error, ErrorResultExt, Result};
 use super::initial_plan::PreviewWorkspacePlan;
 pub(super) trait Command {
     fn execute(&self, queries: &mut dyn Queries) -> Result<Reply>;
@@ -43,6 +43,17 @@ impl BuildEligibility for Execution<'_> {
 impl Execution<'_> {
     pub(super) fn actor(&self) -> Result<UserId> {
         self.actor.user_id().ok_or(Error::Unauthenticated)
+    }
+
+    /// Whether the repository access rule holds for `project`.
+    pub(super) fn repository_connected(
+        &self,
+        queries: &mut dyn Queries,
+        project: ProjectId,
+    ) -> Result<bool> {
+        Ok(repository_access(queries, project)
+            .context("project repository access")?
+            .is_some())
     }
 }
 

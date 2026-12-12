@@ -17,6 +17,7 @@ import type { LiveDescriptorV3 } from "@mokly/model";
 import { detailKey, type DetailRequest } from "../catalogue/detail_fences.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
 
+import type { ComparisonMode } from "./comparison_presentation.js";
 import {
   shellStateWithCatalogue,
   type ShellDataSnapshot,
@@ -30,6 +31,11 @@ import {
   type DetailDelivery,
 } from "./data_requests.js";
 import type { ShellDataSource, ShellLiveSource } from "./data_source.js";
+import {
+  liveRouteLocation,
+  selectedEntry,
+  type LiveViewerResume,
+} from "./live_selection.js";
 import type { ShellState } from "./store_state.js";
 
 /** The installed render capability of Serve and how live editing stands. */
@@ -59,6 +65,8 @@ interface Current<T> {
 export function useShellDataStore(input: {
   initial: ShellDataSnapshot;
   interactive: boolean;
+  comparisonMode: Current<ComparisonMode>;
+  onLiveDeploymentChanged?: ((resume: LiveViewerResume) => void) | undefined;
   onVersionError?: ((error: MoklyVersionError) => void) | undefined;
   setState: Dispatch<SetStateAction<ShellState>>;
   source: ShellDataSource | undefined;
@@ -82,6 +90,24 @@ export function useShellDataStore(input: {
           };
         },
         route: () => latest.current.stateRef.current.route,
+        ...(input.onLiveDeploymentChanged
+          ? {
+              liveDeploymentChanged: () => {
+                const current = latest.current;
+                const state = current.stateRef.current;
+                current.onLiveDeploymentChanged?.({
+                  selection: state.selection,
+                  request:
+                    state.liveSelectionRequest ??
+                    selectedEntry(state.selection),
+                  location: liveRouteLocation(state.route),
+                  comparison: state.comparisonIntent
+                    ? (state.resumedComparison ?? "side")
+                    : current.comparisonMode.current,
+                });
+              },
+            }
+          : {}),
         versionError: (error) => latest.current.onVersionError?.(error),
         warn: (message, cause) => console.warn(message, cause),
       }),

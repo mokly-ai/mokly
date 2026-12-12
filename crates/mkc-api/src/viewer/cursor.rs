@@ -1,13 +1,17 @@
 //! Opaque versioned cursors binding complete ordering keys to their read scope.
 //!
 //! A cursor is JSON encoded as lowercase hexadecimal bytes. Decoding rejects a
-//! malformed value, another version, or a scope that differs from the request.
+//! malformed value, another version, another operation or project, and a
+//! history filter or a start-branch search that differs from the request's.
 
 use chrono::{DateTime, Utc};
 use mkc_domain::entry_path::EntryPath;
 use mkc_domain::ids::{ProjectId, PublicationId, UserId};
+use mkc_store_interface::agent_branch_list::AgentBranchKey;
+use mkc_store_interface::agent_sessions::SessionKey;
 use mkc_store_interface::build_history::HistoryKey;
 use mkc_store_interface::oauth::OAuthLogin;
+use mkc_store_interface::start_branch::StartBranch;
 use mkc_store_interface::viewer::{BranchKey, HistoryFilter, PublicationKey, PullRequestKey};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -23,6 +27,9 @@ pub(crate) enum Scope {
     History(ProjectId, HistoryFilter),
     BuildHistory(ProjectId, HistoryFilter),
     Screens(ProjectId, PublicationId),
+    AgentBranches(ProjectId),
+    AgentSessions(ProjectId, String),
+    StartBranches(ProjectId, Option<String>),
     OAuthLogins(UserId),
 }
 
@@ -34,6 +41,9 @@ pub(crate) enum Key {
     Publication(PublicationKey),
     History(HistoryKey),
     Screen(EntryPath),
+    AgentBranch(AgentBranchKey),
+    AgentSession(SessionKey),
+    StartBranch(StartBranch),
     OAuthLogin(OAuthLoginKey),
 }
 
@@ -91,6 +101,9 @@ pub(crate) fn decode(value: &str, scope: &Scope) -> Result<Key> {
                 | (Scope::History(..), Key::Publication(_))
                 | (Scope::BuildHistory(..), Key::History(_))
                 | (Scope::Screens(..), Key::Screen(_))
+                | (Scope::AgentBranches(_), Key::AgentBranch(_))
+                | (Scope::AgentSessions(..), Key::AgentSession(_))
+                | (Scope::StartBranches(..), Key::StartBranch(_))
                 | (Scope::OAuthLogins(_), Key::OAuthLogin(_))
         )
     {

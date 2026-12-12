@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { everyScope } from "../../../api/scopes";
 import { icons } from "../../../components/icons";
 import { appOrigin } from "../../../config";
+import { ConfigurationProvider } from "../../../data/configuration-provider";
 import { desktopVerifierKey } from "../../../navigation/desktop-sign-in";
 import {
   shellPage,
@@ -32,10 +33,18 @@ approval.search = new URLSearchParams({
 }).toString();
 const popup = [approval.href, "_blank", "noopener,noreferrer"];
 
-/** The entry screen, loaded through the doubles. */
+/**
+ * The entry screen, loaded through the doubles, under the page's configuration
+ * answer, which browser sign-in reads. A server render never settles that
+ * answer, so browser sign-in draws its waiting form here.
+ */
 async function entry(mode: "sign-in" | "sign-up") {
   const { EntryScreen } = await import("../../../screens/account/entry-screen");
-  return createElement(EntryScreen, { mode, returnTo: "/acme/website" });
+  return createElement(
+    ConfigurationProvider,
+    null,
+    createElement(EntryScreen, { mode, returnTo: "/acme/website" }),
+  );
 }
 
 /** The sign-in screen's wait that the session guard draws, loaded likewise. */

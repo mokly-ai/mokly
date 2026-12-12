@@ -115,11 +115,17 @@ impl RouterFactory {
                                     }
                                 }
                             }
-                            let bytes =
+                            let (body, body_error) =
                                 match request_body::read(route.operation_id, &parts.headers, body)
                                     .await
                                 {
-                                    Ok(bytes) => bytes,
+                                    Ok(bytes) => (bytes.to_vec(), None),
+                                    Err(error)
+                                        if route.operation_id.agent_sessions()
+                                            || route.operation_id.agent_logins() =>
+                                    {
+                                        (Vec::new(), Some(error))
+                                    }
                                     Err(error) => {
                                         return response::request_failure(
                                             route.operation_id,
@@ -150,29 +156,21 @@ impl RouterFactory {
                             } else {
                                 None
                             };
-                            let bearer = match request_headers::bearer(&parts.headers) {
+                            let bearer = match request_headers::rest_bearer(
+                                &parts.headers,
+                                route.operation_id,
+                                cookie.is_some(),
+                            ) {
                                 Ok(bearer) => bearer.map(str::to_owned),
-                                Err(_) if cookie.is_some() => {
-                                    return response::request_failure(
-                                        route.operation_id,
-                                        ApiError::ValidationFailed,
-                                    );
+                                Err(error) => {
+                                    return response::request_failure(route.operation_id, error);
                                 }
-                                Err(_) if route.operation_id.checks_bearer_scope() => {
-                                    return response::failure(ApiError::Unauthenticated);
-                                }
-                                Err(_) => None,
                             };
-                            if cookie.is_some() && bearer.is_some() {
-                                return response::request_failure(
-                                    route.operation_id,
-                                    ApiError::ValidationFailed,
-                                );
-                            }
                             let request = dispatch::Request {
                                 operation: route.operation_id,
                                 params,
-                                body: bytes.to_vec(),
+                                body,
+                                body_error,
                                 credential: cookie,
                                 bearer,
                                 csrf: field("x-csrf-token"),
@@ -213,7 +211,13 @@ impl RouterFactory {
                     .allow_credentials(AllowCredentials::predicate(move |origin, _| {
                         origin == app_origin.as_str()
                     }))
-                    .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
+                    .allow_methods([
+                        Method::GET,
+                        Method::POST,
+                        Method::PUT,
+                        Method::PATCH,
+                        Method::DELETE,
+                    ])
                     .allow_headers([
                         header::AUTHORIZATION,
                         header::CONTENT_TYPE,

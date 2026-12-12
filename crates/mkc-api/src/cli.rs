@@ -65,6 +65,8 @@ enum Command {
         #[arg(long)]
         event: String,
     },
+    /// Make safely replayable stopped overage reports due for delivery.
+    RequeueOverageReports,
 }
 
 pub(crate) trait CommandRunner {
@@ -148,6 +150,7 @@ impl CommandRunner for SystemCommandRunner {
             Command::PublicationCheckStatus => recovery.checks(CheckCommand::Status),
             Command::RequeueBillingDelivery { event } => recovery.billing(Some(&event)),
             Command::BillingDeliveryStatus => recovery.billing(None),
+            Command::RequeueOverageReports => recovery.overage(),
         }
     }
 }

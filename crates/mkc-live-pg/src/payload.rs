@@ -1,15 +1,19 @@
-//! Pack each project's events into valid Postgres notification payloads.
+//! Pack each project's events into valid Postgres notification payloads, and decode the
+//! notifications of the listened channels.
 
 use std::collections::BTreeSet;
 
 use mkc_domain::ids::ProjectId;
 use mkc_live_interface::error::{ErrorResultExt, Result};
 use mkc_live_interface::relay::{InboundEvent, RelayMessage, TickBatch};
+use serde_json::Value;
 
 use crate::pending_gaps::ProjectGap;
 
 pub(super) const NOTICE_CHANNEL: &str = "mkc_live_notice";
 pub(super) const RELAY_CHANNEL: &str = "mkc_live_relay";
+/// The channel of the runner command queue. Its payload is the sandbox ID as UUID text.
+pub(super) const RUNNER_COMMAND_CHANNEL: &str = "mkc_runner_command";
 const PAYLOAD_LIMIT: usize = 7_900;
 
 /// Relay payloads and any dropped event to report for one tick.
@@ -22,10 +26,15 @@ pub(super) struct EncodedTick {
     pub(super) dropped_projects: BTreeSet<ProjectGap>,
 }
 
+/// Decode a notification of a listened channel. The sandbox ID of a runner command notice is
+/// plain text, which the JSON decoder reads as a string, so that every channel has one error.
 pub(super) fn decode(channel: &str, payload: &str) -> serde_json::Result<Option<InboundEvent>> {
     match channel {
         NOTICE_CHANNEL => Ok(Some(InboundEvent::Notice(serde_json::from_str(payload)?))),
         RELAY_CHANNEL => Ok(Some(InboundEvent::Relay(serde_json::from_str(payload)?))),
+        RUNNER_COMMAND_CHANNEL => Ok(Some(InboundEvent::RunnerCommand {
+            sandbox: serde_json::from_value(Value::String(payload.to_owned()))?,
+        })),
         _ => Ok(None),
     }
 }

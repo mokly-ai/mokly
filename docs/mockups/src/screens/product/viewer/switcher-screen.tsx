@@ -3,10 +3,12 @@ import { InputFrame } from "@firna/ui/input";
 import type { Viewport } from "@mokly/mokly";
 
 import { staticNoop } from "../../../components/static-controls";
+import { agentBranches } from "../../../fixtures/agent-session";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { failureReference } from "../../../fixtures/product-states";
 import {
-  listedBranches,
+  branches,
+  listBranches,
   publication,
   pullRequests,
 } from "../../../fixtures/publications";
@@ -17,6 +19,13 @@ import { RefGroup } from "./rows";
 import { ViewerPanelScreen } from "./screen";
 
 const title = "Branches and pull requests";
+
+/**
+ * The branches that the switcher lists, in the API's order: the project's
+ * agent branches stand among the other branches, also one that is not on
+ * GitHub yet, so that other members find their sessions.
+ */
+const listedBranches = listBranches([...branches, ...agentBranches]);
 
 /** What the search finds, which names the field. */
 const searchLabel = "Find a branch or pull request";
@@ -161,6 +170,7 @@ function SwitcherPage({
               destination="product/viewer/standalone"
               building="product/viewer/standalone/publish/publishing"
               unpublished="product/viewer/standalone/publish"
+              agent="product/viewer/standalone/agent"
               current={publication.branch}
               active={active}
             />

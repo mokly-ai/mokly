@@ -13,27 +13,22 @@ struct PackagePin {
     version: String,
 }
 
-pub(super) fn e2b_node(dockerfile: &str, nvmrc: &str) -> Vec<Violation> {
-    let versions: Vec<_> = dockerfile
+/// The value of each `ARG NAME=value` line of a Dockerfile.
+pub(super) fn arguments<'a>(dockerfile: &'a str, name: &str) -> Vec<&'a str> {
+    dockerfile
         .lines()
-        .filter_map(|line| line.trim().strip_prefix("ARG NODE_VERSION="))
-        .collect();
-    if versions.len() != 1 {
-        return vec![Violation::MissingPin("E2B template NODE_VERSION".into())];
-    }
-    compare(
-        "infra/e2b/build/e2b.Dockerfile",
-        "NODE_VERSION",
-        nvmrc.trim(),
-        versions[0],
-    )
+        .filter_map(|line| {
+            line.trim()
+                .strip_prefix("ARG ")?
+                .strip_prefix(name)?
+                .strip_prefix('=')
+        })
+        .collect()
 }
 
-pub(super) fn mokly(package: &str, source: &str) -> Result<Vec<Violation>> {
-    let pin: PackagePin = serde_json::from_str(package).context("parse cloud CLI package pin")?;
-    let path = "crates/mkc-build-sandbox/src/versions.rs";
-    let name = "MIN_MOKLY_VERSION";
-    let values: Vec<_> = source
+/// The value of each `pub const NAME: &str = "value";` of Rust source.
+pub(super) fn string_constants<'a>(source: &'a str, name: &str) -> Vec<&'a str> {
+    source
         .split("pub const ")
         .skip(1)
         .filter_map(|part| {
@@ -48,7 +43,23 @@ pub(super) fn mokly(package: &str, source: &str) -> Result<Vec<Violation>> {
                 .strip_prefix('"')?
                 .strip_suffix('"')
         })
-        .collect();
+        .collect()
+}
+
+/// An E2B template installs the Node release of `.nvmrc`.
+pub(super) fn e2b_node(path: &str, dockerfile: &str, nvmrc: &str) -> Vec<Violation> {
+    let versions = arguments(dockerfile, "NODE_VERSION");
+    if versions.len() != 1 {
+        return vec![Violation::MissingPin(format!("{path} NODE_VERSION"))];
+    }
+    compare(path, "NODE_VERSION", nvmrc.trim(), versions[0])
+}
+
+pub(super) fn mokly(package: &str, source: &str) -> Result<Vec<Violation>> {
+    let pin: PackagePin = serde_json::from_str(package).context("parse cloud CLI package pin")?;
+    let path = "crates/mkc-build-sandbox/src/versions.rs";
+    let name = "MIN_MOKLY_VERSION";
+    let values = string_constants(source, name);
     if values.len() != 1 {
         return Ok(vec![Violation::MissingPin(name.into())]);
     }
@@ -73,8 +84,7 @@ pub(super) fn mokly(package: &str, source: &str) -> Result<Vec<Violation>> {
 }
 
 /// A tagged base digest records both the immutable image and its release source.
-pub(super) fn e2b_base(source: &str) -> Vec<Violation> {
-    let path = "infra/e2b/build/e2b.Dockerfile";
+pub(super) fn e2b_base(path: &str, source: &str) -> Vec<Violation> {
     let mut count = 0;
     let mut violations = Vec::new();
     for line in source.lines() {
@@ -111,29 +121,14 @@ pub(super) fn e2b_base(source: &str) -> Vec<Violation> {
         }
     }
     if count == 0 {
-        violations.push(Violation::MissingPin("E2B template FROM".into()));
+        violations.push(Violation::MissingPin(format!("{path} FROM")));
     }
     violations
 }
 
 /// Read only the cause's own sentence, including a multi-line TypeScript value.
 pub(super) fn failure_sentence(path: &str, text: &str, source: &str) -> Vec<Violation> {
-    let minimum: Vec<_> = source
-        .split("pub const ")
-        .skip(1)
-        .filter_map(|part| {
-            let (declaration, value) = part.split_once('=')?;
-            if declaration.split_once(':')?.0.trim() != "MIN_MOKLY_VERSION" {
-                return None;
-            }
-            value
-                .split_once(';')?
-                .0
-                .trim()
-                .strip_prefix('"')?
-                .strip_suffix('"')
-        })
-        .collect();
+    let minimum = string_constants(source, "MIN_MOKLY_VERSION");
     if minimum.len() != 1 {
         return vec![Violation::MissingPin("MIN_MOKLY_VERSION".into())];
     }

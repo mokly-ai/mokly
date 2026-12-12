@@ -28,7 +28,7 @@
     - Draw the link in place and "Screens couldn’t load" with one Try again in place of the screen choice.
     - Add the state as a sibling screen in a Share folder, in both viewports and both color schemes, as `docs/protocol/cloud/mockups.md:158-159` says. A fifth variant of `product/viewer/share` breaks the four-variant limit.
     - No Share folder exists yet: `share.mockup.tsx` sits in `docs/mockups/src/entries/product/viewer/`. Move it to `share/index.mockup.tsx`, which keeps the entry path `product/viewer/share` under the index rule of `docs/protocol/mokly-entry-modules.md:84-88`. Then add the sibling beside it, as `pull-request/index.mockup.tsx` has `closed.mockup.tsx`, `fork.mockup.tsx` and `plan.mockup.tsx`.
-    - Keep the link visible, as `docs/protocol/cloud/viewer-chrome.md:111-114` and `:121` require.
+    - Keep the link visible, as `docs/protocol/cloud/viewer-chrome.md:123-126` and `:133` require.
     - Remove the `allowedStates` entry for `viewer/panels/share.tsx`, title "Screens couldn’t load", from `docs/mockups/src/_tests_/app-parity-allowances.ts:90-94`.
     - The suite fails with "the catalogue caught up; drop the allowlist line", at `docs/mockups/src/_tests_/app-parity.test.ts:191-201`, until the entry goes.
 - **Left out:**

@@ -1,13 +1,17 @@
 //! Complete end-state command grammar.
 
 use clap::{ArgAction, Args, Parser, Subcommand};
-use mokly_model::host_origin::{HostOrigin, HostOriginError};
 use mokly_publish::redaction::Secret;
-use mokly_server::host_origin::{HostHeaders, HostHeadersError};
+use mokly_server::host_origin::HostHeaders;
 
 use crate::login_options::login_help;
 pub use crate::login_options::{Login, Logout};
 use crate::version::VERSION;
+
+mod values;
+
+pub(crate) use self::values::nonempty;
+use self::values::{host_origin, positive, secret};
 
 /// Parsed public CLI; absent subcommand selects watched Serve.
 #[derive(Debug, Parser)]
@@ -166,6 +170,11 @@ pub struct Connect {
     pub name: Option<String>,
 }
 
+/// Options for the hidden MCP command, which takes none of its own.
+#[cfg(unix)]
+#[derive(Clone, Debug, Args)]
+pub struct Mcp {}
+
 /// CLI commands.
 #[derive(Debug, Subcommand)]
 pub enum Verb {
@@ -184,6 +193,13 @@ pub enum Verb {
     #[command(hide = true, about = "Link this checkout to a host")]
     /// Link this checkout to a host.
     Connect(Connect),
+    #[cfg(unix)]
+    #[command(
+        hide = true,
+        about = "Serve the Mokly MCP tools on standard input and output"
+    )]
+    /// Serve the Mokly MCP tools on standard input and output.
+    Mcp(Mcp),
 }
 
 impl Verb {
@@ -196,6 +212,8 @@ impl Verb {
             Self::Login(_) => "login",
             Self::Logout(_) => "logout",
             Self::Connect(_) => "connect",
+            #[cfg(unix)]
+            Self::Mcp(_) => "mcp",
         }
     }
 }
@@ -208,6 +226,8 @@ impl Cli {
             Some(Verb::Build(command)) => &command.common,
             Some(Verb::Publish(command)) => &command.common,
             Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => &self.common,
+            #[cfg(unix)]
+            Some(Verb::Mcp(_)) => &self.common,
         }
     }
 
@@ -218,6 +238,8 @@ impl Cli {
             Some(Verb::Build(command)) => &mut command.common,
             Some(Verb::Publish(command)) => &mut command.common,
             Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => &mut self.common,
+            #[cfg(unix)]
+            Some(Verb::Mcp(_)) => &mut self.common,
         }
     }
 }
@@ -235,48 +257,6 @@ impl Common {
     }
 }
 
-pub(crate) fn nonempty(value: &str) -> std::result::Result<String, String> {
-    if value.is_empty() {
-        Err("value must not be empty".into())
-    } else {
-        Ok(value.into())
-    }
-}
-
-fn secret(value: &str) -> std::result::Result<Secret, String> {
-    if value.is_empty() {
-        Err("value must not be empty".into())
-    } else {
-        Ok(Secret::new(value))
-    }
-}
-
-fn positive(value: &str) -> std::result::Result<usize, String> {
-    match value.parse::<usize>() {
-        Ok(value) if value > 0 => Ok(value),
-        _ => Err("sidecar count must be a positive integer".into()),
-    }
-}
-
-fn host_origin(value: &str) -> std::result::Result<HostHeaders, String> {
-    let invalid =
-        "host origin must have the form scheme://host[:port] and must not be a file: origin";
-    let origin = match value.parse::<HostOrigin>() {
-        Ok(origin) => origin,
-        Err(HostOriginError::Invalid) => return Err(invalid.into()),
-        Err(HostOriginError::Wildcard) => {
-            return Err("host origin must not have * in its host".into());
-        }
-        Err(HostOriginError::Separator) => {
-            return Err("host origin must not have ; or , in its host".into());
-        }
-    };
-    match HostHeaders::new(&origin) {
-        Ok(headers) => Ok(headers),
-        Err(HostHeadersError::HeaderValue) => Err(invalid.into()),
-    }
-}
-
 #[cfg(test)]
 #[path = "_tests_/grammar_tests.rs"]
 mod grammar_tests;
@@ -284,3 +264,7 @@ mod grammar_tests;
 #[cfg(test)]
 #[path = "_tests_/connect_grammar_tests.rs"]
 mod connect_grammar_tests;
+
+#[cfg(all(test, unix))]
+#[path = "_tests_/mcp_grammar_tests.rs"]
+mod mcp_grammar_tests;

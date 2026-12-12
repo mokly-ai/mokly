@@ -37,6 +37,7 @@ fn project_and_slug_capabilities_follow_plan_availability_and_effective_role() {
                 );
                 let value = read(&app, project.id, "");
                 assert_eq!(value["automaticBuilds"], true);
+                assert_eq!(value["repositoryConnected"], true);
                 assert_eq!(value["buildsAvailable"], true);
                 assert_eq!(
                     value["canRequestBuilds"],
@@ -54,6 +55,7 @@ fn project_and_slug_capabilities_follow_plan_availability_and_effective_role() {
                 );
                 for field in [
                     "automaticBuilds",
+                    "repositoryConnected",
                     "buildsAvailable",
                     "canRequestBuilds",
                     "publishingAllowed",
@@ -223,6 +225,7 @@ fn unconfigured_builds_refuse_requests_and_setting_without_contacting_github() {
     let project = app.install_project();
     let value = read(&app, project.id, "");
     assert_eq!(value["automaticBuilds"], true);
+    assert_eq!(value["repositoryConnected"], true);
     assert_eq!(value["buildsAvailable"], false);
     assert_eq!(value["canRequestBuilds"], false);
     assert!(

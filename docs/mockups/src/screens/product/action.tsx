@@ -53,16 +53,18 @@ export function Action({
   busy?: string;
   icon?: ButtonIcon;
   iconOnly?: boolean;
-  /**
-   * A toggle that is on: the registered Button announces `aria-pressed` and
-   * draws a check before the label.
-   */
-  pressed?: boolean;
   chevron?: boolean;
   size?: "sm" | "md" | "lg";
   block?: boolean;
   /** Keep a constrained chrome label on one ellipsized line. */
   singleLine?: boolean;
+  /**
+   * A toggle that is on, or a control whose opened part shows now: the
+   * registered Button announces `aria-pressed`, and without an `icon` it
+   * draws a check before the label. Without it, the control reports no
+   * pressed state.
+   */
+  pressed?: boolean;
 }) {
   // The registered Button refuses an `undefined` prop value, so each optional
   // prop reaches it only when the caller gave it one.

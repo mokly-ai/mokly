@@ -59,8 +59,9 @@ test("a credential reads one line for each area it reaches", () => {
     "Everything you can do in Mokly",
   ]);
   const cli = everyScope.filter((scope) => scope !== "keys:write");
-  assert.equal(accessLines(cli).length, 10);
-  assert.equal(accessLines(cli).at(-1), "API keys: read");
+  assert.equal(accessLines(cli).length, 11);
+  assert.equal(accessLines(cli).at(-2), "API keys: read");
+  assert.equal(accessLines(cli).at(-1), "Agents: read and write");
 });
 
 test("a project key names its one project in the area of projects", () => {
@@ -91,6 +92,12 @@ test("a form offers the levels its kind may hold, and publishing alone", () => {
     "Read and write",
   ]);
   assert.deepEqual(project("projects:read"), ["No access", "Read"]);
+  assert.deepEqual(project("agents:write"), ["No access"]);
+  assert.deepEqual(levelChoices(areaOf("agents:write"), personalKey.allowed), [
+    "none",
+    "read",
+    "both",
+  ]);
   // A key never makes keys, so a personal key reads API keys at most.
   assert.deepEqual(levelChoices(areaOf("keys:write"), personalKey.allowed), [
     "none",

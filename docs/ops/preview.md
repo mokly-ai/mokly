@@ -166,7 +166,8 @@ Each PR owns the following resources; none needs an operator provisioning step:
 | API, catalogue, app and Postgres 16, one replica each   | Label lifecycle                                          |
 | Postgres PVC `data-postgres-0`, 2 GiB                   | Preserved across pushes; deleted with namespace          |
 | Secrets `postgres-credentials`, `catalogue-signing-key` | Generated once; preserved across pushes                  |
-| Secret `preview-sign-in`                                | The preview password's verifier; copied on each deploy   |
+| Secret `preview-sign-in`: verifier copy                 | The preview password's verifier; copied on each deploy   |
+| Secret `preview-sign-in`: key that seals agent logins   | Generated once; preserved across pushes                  |
 | Certificate/Secret `catalogue-tls`                      | Let's Encrypt `*.pr-N.preview.C`; retained across pushes |
 | DNS-only A `*.pr-N.preview.C`                           | Preview workflow creates/deletes it                      |
 | Objects under `pr-N/` in the shared bucket              | Deleted with the namespace database during cleanup       |

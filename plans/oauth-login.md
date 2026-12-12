@@ -686,6 +686,8 @@ Depends on: 9
 
 Depends on: every other milestone
 
+- The merge with the agents panel records each resolution in
+  `.context/oauth-login/merge-main/resolutions.md`.
 - [ ] Run the targeted tests, both typechecks and the complete gate named in
       `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.

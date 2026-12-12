@@ -22,6 +22,7 @@
 - **Wider fix:** A. The index can resolve the open project from its own address and use `availablePanes` for every link.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md`: the viewer's Projects panel has a separate problem for the same guest.
-- **Recommendation:** A. It keeps the guest's project on the existing Settings index route.
-- **Action:** fix after merge, apply A, because the compact navigation needs a separate fix.
+  - `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md`: the same reader, in the viewer with no workspace. Its option A sends that reader to `/new`, which this item calls the defect.
+  - `plans/follow-ups/phone-drafts-lost-in-settings.md`, same code: its option C opens phone settings over the mounted viewer. That removes the compact hand-over in `dialog-host.tsx`, which A here changes to keep the project. Whichever branch comes second checks a guest's compact Settings again.
+- **Recommendation:** A. It gives the guest the section that the protocol promises, on every screen size.
+- **Action:** fix after merge, apply A, because it is a separate defect on `origin/main` that needs its own branch.

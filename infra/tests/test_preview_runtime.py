@@ -105,11 +105,14 @@ class PreviewRuntimeTests(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
 
     def test_dev_api_creates_and_reuses_its_preview_password(self):
+        key_ids = set()
         for exported_signing_key in (False, True):
             with self.subTest(exported_signing_key=exported_signing_key):
-                self.assert_dev_api_reuses_password(exported_signing_key)
+                key_id = self.assert_dev_api_reuses_secrets(exported_signing_key)
+                self.assertNotIn(key_id, key_ids, "independently generated keys need distinct IDs")
+                key_ids.add(key_id)
 
-    def assert_dev_api_reuses_password(self, exported_signing_key):
+    def assert_dev_api_reuses_secrets(self, exported_signing_key):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             scripts = root / "scripts/cloud"
@@ -125,36 +128,52 @@ class PreviewRuntimeTests(unittest.TestCase):
             cargo = commands / "cargo"
             cargo.write_text(
                 "#!/usr/bin/env bash\n"
-                "printf '%s\\n%s\\n%s\\n' \"$MKC_PREVIEW_SIGN_IN_EMAIL\" "
-                "\"$MKC_PREVIEW_SIGN_IN_PLAN\" \"$MKC_PREVIEW_SIGN_IN_VERIFIER\" >> \"$MKC_TEST_OBSERVED\"\n"
+                "printf '%s\\n' \"$MKC_PREVIEW_SIGN_IN_EMAIL\" \"$MKC_PREVIEW_SIGN_IN_PLAN\" "
+                "\"$MKC_PREVIEW_SIGN_IN_VERIFIER\" \"${MKC_SECRET_KEYS-unset}\" > \"$MKC_TEST_OBSERVED\"\n"
             )
             cargo.chmod(0o755)
             variables = dict(
                 os.environ,
                 PATH=str(commands) + ":" + os.environ["PATH"],
                 MKC_TEST_OBSERVED=str(observed),
+                MKC_ENV="development",
             )
+            variables.pop("MKC_SECRET_KEYS", None)
             if exported_signing_key:
                 variables["MKC_CATALOGUE_SIGNING_KEY"] = "b" * 64
             else:
                 variables.pop("MKC_CATALOGUE_SIGNING_KEY", None)
-            for _attempt in range(2):
-                result = subprocess.run(
-                    ["bash", str(scripts / "dev-api.sh")],
-                    env=variables,
-                    capture_output=True,
-                    text=True,
-                    timeout=15,
-                )
-                self.assertEqual(result.returncode, 0, result.stderr)
             context = root / ".context"
+            launcher = scripts / "dev-api.sh"
+            first_email, first_plan, first, first_key = self.launch_dev_api(
+                launcher, variables, observed
+            )
+            key_file = context / "secret-keys"
+            self.assertTrue(key_file.is_file(), "development must create a private sealing key file")
+            self.assertEqual(stat.S_IMODE(key_file.stat().st_mode), 0o600)
+            stored_key = key_file.read_text().rstrip("\n")
+            key_id, encoded = stored_key.split(":")
+            self.assertTrue(key_id)
+            self.assertRegex(encoded, r"^[A-Za-z0-9_-]{43}$")
+            self.assertEqual(first_key, stored_key)
+            second_email, second_plan, second, second_key = self.launch_dev_api(
+                launcher, variables, observed
+            )
+            self.assertEqual(second_key, stored_key)
+            self.assertEqual(key_file.read_text().rstrip("\n"), stored_key)
+
             password_file = context / "preview-password"
             password = password_file.read_text()
             context_mode = stat.S_IMODE(context.stat().st_mode)
             password_mode = stat.S_IMODE(password_file.stat().st_mode)
-            first_email, first_plan, first, second_email, second_plan, second = (
-                observed.read_text().splitlines()
-            )
+
+            key_file.unlink()
+            for explicit in ("explicit:" + "A" * 43, ""):
+                variables["MKC_SECRET_KEYS"] = explicit
+                *_, exported = self.launch_dev_api(launcher, variables, observed)
+                self.assertEqual(exported, explicit)
+                self.assertFalse(key_file.exists())
+
         self.assertRegex(password, r"^[A-Za-z0-9_-]{32}$")
         self.assertEqual(context_mode, 0o700)
         self.assertEqual(password_mode, 0o600)
@@ -163,6 +182,18 @@ class PreviewRuntimeTests(unittest.TestCase):
         first_salt, _ = self.assert_verifier(password, first)
         second_salt, _ = self.assert_verifier(password, second)
         self.assertNotEqual(first_salt, second_salt)
+        return key_id
+
+    def launch_dev_api(self, launcher, variables, observed):
+        result = subprocess.run(
+            ["bash", str(launcher)],
+            env=variables,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return observed.read_text().splitlines()
 
 
 if __name__ == "__main__":

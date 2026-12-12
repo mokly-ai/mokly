@@ -1,6 +1,5 @@
-//! Authentication and command dispatch, with an async handoff for preview sign-in.
+//! Authentication and command dispatch, with async handoffs for admitted requests.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use mkc_auth::identity::Identity;
@@ -10,10 +9,16 @@ use mkc_publications::error;
 use thiserror::Error;
 
 use crate::action::Action;
+use crate::agent_logins::service::AgentLoginsApi;
+use crate::agent_sessions::file_diff::service::AgentFileDiffs;
+use crate::agent_sessions::pull_request::service::AgentPullRequests;
+use crate::agent_sessions::service::AgentSessionsApi;
 use crate::billing::service::BillingService;
 use crate::builds::service::BuildsApi;
 use crate::configuration::DispatchTarget;
 use crate::connect::service::ConnectApi;
+use crate::dispatch_outcome::DispatchOutcome;
+pub(crate) use crate::dispatch_request::{Request, WebhookHeaders};
 use crate::endpoints::{self, Endpoint};
 use crate::error::{ApiError, Result};
 use crate::github::service::GitHubIntegration;
@@ -22,33 +27,12 @@ use crate::operation::Operation;
 use crate::pagination::Pagination;
 use crate::payload::{Payload, Reply};
 use crate::platform::service::Platform;
-use crate::preview_dispatch::{AdmittedPreview, PreviewHashSlots};
+use crate::preview_dispatch::PreviewHashSlots;
 use crate::publication_views::AccessGrantView;
 use crate::viewer::input::Query;
 use crate::viewer::service::Viewer;
 use crate::views::account::{MagicLinkView, SessionIssuedView};
 use crate::views::oauth::OAuthDiscovery;
-
-pub(crate) struct Request {
-    pub(crate) operation: Operation,
-    pub(crate) params: HashMap<String, String>,
-    pub(crate) body: Vec<u8>,
-    pub(crate) credential: Option<String>,
-    pub(crate) bearer: Option<String>,
-    pub(crate) csrf: Option<String>,
-    pub(crate) origin: Option<String>,
-    pub(crate) peer: String,
-    pub(crate) query: String,
-    pub(crate) mutating: bool,
-    pub(crate) webhook: Option<WebhookHeaders>,
-    pub(crate) billing_signature: Option<String>,
-}
-
-pub(crate) struct WebhookHeaders {
-    pub(crate) delivery_id: String,
-    pub(crate) event: String,
-    pub(crate) signature: String,
-}
 
 /// The health and configuration endpoints are answered before authentication.
 #[derive(Debug, Error)]
@@ -60,31 +44,20 @@ pub(crate) trait Dispatcher: Send + Sync {
     fn dispatch(&self, request: Request) -> Result<DispatchOutcome>;
 }
 
-/// The result of the first blocking phase of API dispatch.
-#[expect(
-    clippy::large_enum_variant,
-    reason = "Ordinary requests usually return a reply, which fits inline without a new allocation."
-)]
-pub(crate) enum DispatchOutcome {
-    /// A response ready to send.
-    Reply(Reply),
-    /// An admitted password exchange that needs a hash permit.
-    Preview(AdmittedPreview),
-}
-
-impl DispatchOutcome {
-    pub(crate) async fn finish(self) -> Result<Reply> {
-        match self {
-            Self::Reply(reply) => Ok(reply),
-            Self::Preview(preview) => preview.finish().await,
-        }
-    }
-}
-
 pub(crate) struct ApiDispatcher {
     pub(crate) health: Arc<dyn HealthCheck>,
     pub(crate) oauth_discovery: OAuthDiscovery,
     pub(crate) builds: Arc<dyn BuildsApi>,
+    pub(crate) agent_logins: Option<Arc<dyn AgentLoginsApi>>,
+    pub(crate) agent_sessions: Arc<dyn AgentSessionsApi>,
+    /// Admit file diff reads and request them from the runner.
+    pub(crate) file_diffs: Arc<dyn AgentFileDiffs>,
+    /// Whether the branch sandbox settings loaded. Without them, both agent
+    /// session starts and the message route answer `operation-unavailable`.
+    pub(crate) branch_sandboxes: bool,
+    /// Open pull request, composed only with the GitHub settings and the
+    /// gateway, which gives the members' GitHub tokens.
+    pub(crate) pull_requests: Option<Arc<dyn AgentPullRequests>>,
     pub(crate) viewer: Arc<dyn Viewer>,
     pub(crate) auth: Arc<dyn Authenticator>,
     pub(crate) platform: Arc<dyn Platform>,
@@ -108,6 +81,14 @@ impl Dispatcher for ApiDispatcher {
             let reply = self.exchange_connect_code(&request)?;
             return Ok(DispatchOutcome::Reply(reply));
         }
+        if request.operation == Operation::OpenAgentBranchPullRequest {
+            return self
+                .admit_pull_request(request)
+                .map(DispatchOutcome::PullRequest);
+        }
+        if request.operation == Operation::GetAgentTurnFileDiff {
+            return self.admit_file_diff(request).map(DispatchOutcome::FileDiff);
+        }
         match self.dispatch_target(request.operation.optional_configuration())? {
             DispatchTarget::GitHub(github) => {
                 return self
@@ -117,6 +98,11 @@ impl Dispatcher for ApiDispatcher {
             DispatchTarget::Billing(billing) => {
                 return self
                     .dispatch_billing(request, billing)
+                    .map(DispatchOutcome::Reply);
+            }
+            DispatchTarget::AgentLogins(service) => {
+                return self
+                    .dispatch_agent_logins(request, service)
                     .map(DispatchOutcome::Reply);
             }
             DispatchTarget::Standard => {}
@@ -131,6 +117,7 @@ impl Dispatcher for ApiDispatcher {
             &request.query,
         )?;
         let reply = match endpoint {
+            Endpoint::AgentSessions => self.dispatch_agent_sessions(request),
             Endpoint::VerifyPreviewSignIn(input) => {
                 return self
                     .admit_preview(request, input)
@@ -266,6 +253,7 @@ impl ApiDispatcher {
             Endpoint::SendMagicLink(_)
             | Endpoint::VerifyMagicLink(_)
             | Endpoint::VerifyPreviewSignIn(_)
+            | Endpoint::AgentSessions
             | Endpoint::GitHub
             | Endpoint::Billing => Err(ApiError::OperationUnavailable),
         }

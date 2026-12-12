@@ -1,0 +1,46 @@
+# Notice triggers lack a column completeness check
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-06, from the branch `calummoore/agents-panel-m5-session-live-notices-oeei` (pull request #740), review finding 900, as its blocked wider fix.
+- **Location:** `crates/mkc-db/migrations/202612031201_build_live_notices/up.sql:15-30`, `crates/mkc-live-pg/tests/postgres/build_notices.rs:14-102`, `crates/mkc-db/migrations/202612051130_agent_live_notices/up.sql:15-25` and `:41-51`, `crates/mkc-store-pg/tests/agent_sessions/notices.rs`, `crates/mkc-store-pg/tests/agent_sessions/notice_cases.rs`.
+- **Reason:** The fix is a test for the class, which the user must approve, and it reaches the `builds` test, which the branch that found it did not change. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
+
+- **Terms:**
+  - **Notice:** a `pg_notify` on the Postgres channel `mkc_live_notice` that a database trigger sends when a row commits. The API sends it to the live sockets of the project, and the app then reads the record again. `docs/protocol/cloud/live-channel.md` states the rules.
+  - **Change list:** the columns in the `WHEN (ROW(OLD...) IS DISTINCT FROM ROW(NEW...))` clause of an update trigger. A change to one of them sends a notice. The `builds` trigger also sends one through a second condition: a change of `repository_id` while `pull_request` is set.
+  - **Silent column:** a column of a notice table that the change list leaves out, so that a change to it alone sends no notice.
+  - **Test for the class:** a test that catches every case of a defect class, here every column of every notice table. The `testing` skill of the shared skills requires the user's approval for one.
+- **Background:**
+  - Three tables have an update trigger with a change list:
+    - `builds` has 32 columns. Its list holds 18. The `repository_id` condition adds one more. The 13 silent columns are `config_path`, `next_attempt_at`, `attempt_operation_id`, `lease_token`, `lease_expires_at`, `deadline_at`, `log_bytes`, `log_head_sequence`, `log_sequence`, `log_elided_bytes`, `sandbox_provider_ref`, `publish_stdout_offset` and `publish_stderr_offset` (`crates/mkc-db/src/schema/build.rs`).
+    - `agent_sessions` has 10 columns. Its list holds 8. `last_sequence` and `title_claimed_until` are silent.
+    - `agent_branches` has 7 columns, and its list holds all of them.
+  - A list holds the columns whose change the protocol doc of the kind names. That is mostly the columns that the REST read shows, with two exceptions:
+    - `builds` also lists `log_complete`, which the `Build` read does not show. `docs/protocol/cloud/cloud-build-api.md`, "Live Notices", names it as the stored log completion flag.
+    - `agent_sessions` leaves out `last_sequence`, which the session read shows as `lastSequence`. The `agent-event` notice of each new event carries the new last sequence, so the event append sends only that notice (`docs/protocol/cloud/agent-sessions.md`, "Notices").
+  - A notice for any write that the doc does not name breaks the live channel rule "Only the writes that the doc of a kind names send its notices".
+  - The agent notice test `notices::committed_agent_writes_send_live_notices_and_rollback_sends_none` proves each agent column that a valid write can change, with one named case each. `agent` cannot change because of its check, and no write changes an `id` or a `project_id`. Every case of one table sends the same notice. So after each write the test commits a marker notice, splits the collected notices at the markers, and checks each case on its own (`record_case`, `send_fence` and `assert_cases` in `notice_cases.rs`). The test uses Diesel.
+  - The build notice test `committed_visible_build_changes_and_log_chunks_send_notices` proves 2 of the 18 `builds` columns, `step` and `log_complete`. It also proves that a lease update and a log append send no `build` notice. It uses `tokio_postgres` and the helpers of `crates/mkc-live-pg/tests/postgres_tests.rs`.
+  - `mkc-test-pg` depends only on `diesel`, `url` and `uuid`, and its README limits it to scratch schemas.
+- **Problem:**
+  - The `testing` skill says, under "Prove that each test can fail": for a guard with two or more conditions, remove each condition in turn and see a case fail. Removing any `builds` column other than `step` and `log_complete` from its list fails no test, and so does removing the `repository_id` condition.
+  - For all three tables, a later migration can add a column that a read shows and leave it out of the change list, and no test fails. That is the likelier break: later work adds the sandbox state and the pull request state to the agent branch read.
+- **Impact if no action:** A write to a column that the list misses sends no notice. A reader then sees the old value until its next read: for a build, its 30-second safety poll; for an agent record, the next notice or resync.
+- **Root question:** How does the gate prove that each change to a column that a read shows sends its notice, and that no other change sends one, for every notice trigger, also when a later migration adds a column?
+- **Options:**
+  - **A.** A completeness check for the two agent tables only. The agent notice test reads the columns of `agent_sessions` and `agent_branches` from `information_schema.columns`. It requires one entry for each column: a notify case, a silent case (`last_sequence`, `title_claimed_until`), or a stated reason (`agent` for its check, the keys because no write changes a key). A later column then fails the test until its author decides its notice. A test for the class, so the user must approve it. Effort: Small.
+  - **B.** One sentence in `crates/mkc-db/README.md`: a migration that adds a column to a notice table recreates its update trigger when the read shows the column, and adds its case to the notice test. A reminder, not a check. Effort: Small.
+  - **C.** A for every notice trigger. The `builds` test then gets a case for each listed column, the `repository_id` condition and a silent case for each of its 13 silent columns, or a stated reason. The marker split moves to a helper that both tests use. That helper must work with Diesel and with `tokio_postgres`, and it needs `mkc-live-interface` for `Notice`. In `mkc-test-pg`, it widens that crate beyond scratch schemas. Otherwise each test crate keeps its own copy. A test for the class, so the user must approve it. Effort: Medium.
+  - **D.** One definition of the notified columns for each table. A SQL function for each table returns the fields whose change the doc names. The trigger compares that value on `OLD` and `NEW`, and the store's reads select it. Each table still needs an exception list: `log_complete` notifies but is not shown, `last_sequence` is shown but silent, and the reads also take fields from other records (`branch` in the session read, `pullRequest` and `canCancel` in the build read). It replaces the typed rows in `crates/mkc-store-pg/src/agent_sessions/row.rs`, `crates/mkc-store-pg/src/agent_sessions/branches.rs` and `crates/mkc-store-pg/src/build/row.rs` with a value that the store decodes at run time, and each change to a read then needs a migration. Effort: Medium.
+- **Left out:**
+  - Change nothing: it fails the goal, because a later column that a list misses fails no test.
+  - A lint that matches column names in the SQL and the Rust text: it cannot prove that a change sends a notice, so it fails the goal, and C catches each break that it would catch.
+  - Guards written as exclusions, such as `to_jsonb(OLD) - 'last_sequence' - 'title_claimed_until'`: a later column that the read does not show would then notify on each write until someone excludes it. On the session row, that breaks the rule that an event append sends only its `agent-event` notice.
+  - A session row without `last_sequence`: not a real choice. The event append takes each sequence from an update of that row (`crates/mkc-store-pg/src/agent_sessions/events.rs:120-124`).
+  - Notices sent from the Rust writers: the live channel requires a trigger on each table, so that every writer notifies.
+- **Wider fix:** C. It covers every notice trigger and keeps the typed reads. D is the structural alternative, but it gives up the typed reads and still needs exception lists.
+- **Previous examples:** the build notice test, which proves 2 of its 18 listed columns. The agent notice test at commit `a74a30c5f`, which proved 2 of its 15 listed columns, until commit `060d8e679` added a named case for each reachable column.
+- **Related:** `plans/follow-ups/live-notice-load-unwatched-in-production.md` names the same two notice migrations. Its rate of agent notices, one notice for each session event, holds only while `agent_sessions` keeps `last_sequence` silent, which this item's check would guard.
+- **Recommendation:** C. One helper proves every notice trigger, also each later column, and keeps the typed reads.
+- **Action:** decide after merge, because C adds a test for the class, which the shared `testing` skill leaves to the user, and D gives up the typed reads, so no option is clearly best.

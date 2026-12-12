@@ -94,6 +94,7 @@ fn concurrent_schedulers_create_one_head_and_one_queued_check() {
                         name: "main".into(),
                         head_sha: Some("a".repeat(40)),
                         updated_at: fixture.runtime.now(),
+                        committed_at: None,
                     }),
                 };
                 scope.spawn(move || {

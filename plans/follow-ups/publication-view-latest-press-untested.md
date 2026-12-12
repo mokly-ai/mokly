@@ -1,0 +1,34 @@
+# No test presses View latest on a publication
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: the check of finding 2676 of its review round 2 found it outside the scope. The same code is on `origin/main`.
+- **Location:** The `onLatest` slot value of `packages/app/src/screens/viewer/viewer-screen.tsx:227-234`, whose publication branch at `:229-233` pushes `publicationPath(project.workspaceSlug, project.slug, latest)`. The poll that sets `latest`: `useLatestPublication` in `packages/app/src/viewer/latest.ts`. The button renders only when `onLatest` is set (`packages/app/src/screens/viewer/slots.tsx:170`). The test of the agent branch case: `packages/app/src/_tests_/viewer/agent-view-latest.test.ts:32`, with the helpers `packages/app/src/_tests_/viewer/agent-entry-fixture.ts`, `packages/app/src/_tests_/press-doubles.ts` and `packages/app/src/_tests_/screens/account/connect-desktop-doubles.ts`. The browser check that the button shows: `packages/app/src/_tests_/viewer/widest-centre.ts:66-71`, which `packages/app/src/_tests_/mac-window/switch-width.spec.ts` uses. The rule: `docs/protocol/cloud/viewer-address-state.md:165-168`.
+- **Reason:** The code predates the branch that found the gap, and that branch tested only the agent branch case.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **View latest:** the action of the viewer bar that opens a newer ready publication of the reference that the reader is on.
+  - **Ordinary publication:** a publication address `/:workspace/:project/publications/:publicationId`, outside an agent branch.
+- **Background:**
+  - On an ordinary publication, the app polls the reference of the open publication every 60 seconds while the tab is visible, and once on each `visibilitychange`, never at mount (`latest.ts:64-74`). When a newer ready publication exists, the bar offers **View latest**. Pressing it pushes the address of that publication through the Expo router (`viewer-screen.tsx:229-233`).
+  - `viewer-address-state.md:165-168` says that a newer publication keeps the current publication and selection mounted, offers **View latest**, and never moves a reader silently.
+  - Since 2026-12-10, `agent-view-latest.test.ts` mounts the real `ViewerScreen` with controlled API replies, presses **View latest** on an agent branch, and checks the address and the query. It uses `agent-entry-fixture.ts`, the router double of `press-doubles.ts`, which records each push, and the session double of `connect-desktop-doubles.ts`.
+  - A browser check sees the button on an ordinary publication after a `visibilitychange` (`widest-centre.ts:66-71`), so a change that removes the button fails it. No test presses the button on an ordinary publication.
+- **Problem:** On an ordinary publication, a press of **View latest** that opens the wrong address, or does nothing, fails no test.
+- **Impact if no action:** A change of the viewer screen can make **View latest** open the wrong publication, or nothing, for every reader of an ordinary publication without a failing check.
+- **Root question:** Which test fails when **View latest** on an ordinary publication stops opening the newer publication?
+- **Options:**
+  - **A.** Add a case beside `agent-view-latest.test.ts`: mount `ViewerScreen` on an ordinary publication with a newer ready publication, dispatch `visibilitychange` or advance the fake timers so that the poll asks, press **View latest**, and assert the one router push and its address. See it fail when the push names another publication. Effort: Medium.
+  - **B.** Add the same walk to the app's browser suite, beside the visibility check of `packages/app/src/_tests_/viewer/widest-centre.ts:71`. It exercises the real router, with more setup. Effort: Medium.
+- **Left out:** Fewer than three approaches, because these are the two test levels that see the rendered action. A test of the hook alone cannot see the press.
+- **Wider fix:** None, because the `testing` skill already asks a test to use the entry point that readers use.
+- **Previous examples:** On 2026-12-10 a review found that the agent branch test called the hook's callback, not the rendered action. Commit `ddc94c0ac` then mounted the screen and pressed the action.
+- **Related:**
+  - `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`: the same poll in `latest.ts`. Its answer changes when the poll reads, which the test of A drives. Neither answer depends on the other.
+  - `plans/follow-ups/compact-viewer-hides-latest-publication-offer.md`: the same action, which `slots.tsx:170` places and the compact bar hides. A test of A covers the wide bar only. Neither answer depends on the other.
+  - `plans/follow-ups/version-failure-card-offers-only-reload.md`: the same `onLatest` slot of `viewer-screen.tsx`, which that item would also give the version failure card. Neither answer depends on the other.
+  - `plans/follow-ups/app-list-reads-drop-later-pages.md`: the same poll. Its options move the read that sets `latest` to the branch-filtered publication read, and the test of A here then covers that read too. Neither answer depends on the other.
+- **Recommendation:** A. It reuses the fixtures of the agent branch test at the lower test level.
+- **Action:** fix after merge, apply A, because the code predates the branch that found the gap.

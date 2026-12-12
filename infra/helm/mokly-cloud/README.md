@@ -41,9 +41,28 @@ Stable API renders set `MKC_SITE_ORIGIN=https://<domain>` for hosted email logo
 URLs, including main-preview where `MKC_APP_ORIGIN` uses a preview host. PR API
 renders use the log mailer and have no site-origin setting.
 
-`billing` accepts exactly `enabled: <boolean>`. Stable releases with billing
+`billing` accepts `enabled: <boolean>` and an optional
+`finalizationGraceSeconds`, an unsigned 32-bit integer with the default 3600.
+The [environment setting reference](../../../docs/ops/environment.md#workload-settings)
+gives its rule. Stable releases with billing
 enabled mount the Stripe credentials and set `MKC_BILLING=stripe`; the API
 resolves both catalogue prices by lookup key. PR releases keep billing disabled.
+
+`api.billingOverageWrites`, a boolean with the default `false`, renders
+`MKC_BILLING_OVERAGE_WRITES` for the API of a billing-enabled release. Neither
+stable overlay sets it, so both stable environments start with Checkout's
+metered overage line and the seat worker's add off. A reviewed values change
+turns it on;
+[Deployment](../../../docs/ops/deploy.md#images-migration-and-rollout) says
+when. A value that is not a boolean fails schema validation.
+
+`sessionTitles` accepts `enabled`, a boolean. The default and every
+overlay set it to false. When it is true, a stable release mounts the
+`title-key` CSI entry into the API only, and the entrypoint exports it as
+`MKC_TITLE_KEY`. PR releases never mount it, also when the flag is true. Add a
+secret version before you set the flag, because the CSI mount fails while the
+secret has no version. See
+[Session title key](../../../docs/ops/secrets.md#session-title-key).
 
 `builds` defaults to `enabled: false`. Stable app-config JSON can enable it
 with `template` and `deploymentId`, plus optional `perProcess` (1–16, default 4) and `deniedDestinations` (up to 32 IPs or CIDRs). An empty list renders no
@@ -53,6 +72,18 @@ Only API receives build settings and the `e2b-api-key` CSI entry. Prune gets
 `maintenance.buildRetentionSeconds` (0–31536000, default 2592000) in every
 environment without a secret mount. See
 [Build template](../../../docs/ops/build-template.md) before enabling builds.
+
+`branchSandboxes` defaults to `enabled: false`. Stable app-config JSON can
+enable it with `template` and `deploymentId`, plus optional `perProcess`
+(1–16, default 4). The schema accepts only a `template` that names one build
+as `TEMPLATE_ID:BUILD_ID` with a lowercase UUID as the build ID, and refuses a
+bare template ID or a tag. The API alone receives `MKC_E2B_BRANCH_TEMPLATE`,
+`MKC_E2B_BRANCH_DEPLOYMENT_ID` and `MKC_BRANCH_SANDBOXES_PER_PROCESS`. The
+`e2b-api-key` CSI entry, which builds use too, renders once when either group
+is enabled. Enabled branch sandboxes require GitHub and a deployment ID apart
+from the build one. Partial groups, settings beside a disabled group and PR
+enablement fail render. See
+[Branch template](../../../docs/ops/branch-template.md) before enabling them.
 
 Namespace mode renders StatefulSet/Service `postgres` with the pinned
 `postgres.image` digest, `postgres.storageSize: 2Gi`,
@@ -80,6 +111,46 @@ a 30-second timeout for REST requests.
 In PR previews, the `mokly-cloud-live` Ingress sends `/v1/live/` requests on
 the API host to the `api` Service. It uses the `mkc-preview` ingress class and
 sets the read and send timeouts to 3,600 seconds.
+
+## Model Gateway Routing
+
+In stable environments, the GCE Ingress sends `/gateway/*` on the API host to
+the `api-gateway` Service. This Service targets the API pods on their `http`
+port. Its BackendConfig sets a 3,600-second timeout, so that a long model
+answer can stream to its end.
+
+In PR previews, the `mokly-cloud-gateway` Ingress sends `/gateway/` requests
+on the API host to the `api-gateway` Service. It uses the `mkc-preview`
+ingress class and sets the read and send timeouts to 3,600 seconds. It sets
+the body limit to `100m` and turns off request and response buffering.
+
+The chart renders these routes with the API's other routes. The API serves
+the gateway only while it has `MKC_SECRET_KEYS`, as
+[Agent login encryption keys](../../../docs/ops/secrets.md#agent-login-encryption-keys)
+says.
+
+`moklyCredits.enabled` defaults to `false`. When it is true, the chart mounts
+`anthropic-api-key`, the Mokly key that pays for Mokly credits, into the API
+alone through CSI. Both stable overlays keep it false until an operator
+provisions the key. PR previews have no Mokly key. The render fails with
+"Mokly credits are not enabled in PR environments" when a PR release sets the
+value, and with "Mokly credits require agentLogins.enabled" when a release
+sets it without `agentLogins.enabled`. See
+[Mokly keys](../../../docs/ops/mokly-keys.md).
+
+## Catalogue Routing
+
+The catalogue wildcard host routes the Serve event stream at
+`/mokly-viewer/events` to the catalogue pods. In stable environments, the
+exact path uses the `catalogue-stream` Service and its 3,600-second backend
+timeout. The default catalogue backend keeps its 30-second timeout.
+
+In PR previews, the `mokly-cloud-catalogue-stream` Ingress uses the
+catalogue wildcard TLS certificate. It sends the exact event path to the
+`catalogue` Service with the main Ingress's request settings and
+3,600-second read and send timeouts. It explicitly disables response
+buffering, which is also the controller default. The main preview Ingress
+keeps its 300-second read timeout for other paths.
 
 ## Connect Routing
 
@@ -152,8 +223,8 @@ verifier. The entrypoint exports it as `MKC_PREVIEW_SIGN_IN_VERIFIER` when
 it starts with `$scrypt$`. The chart sets
 `MKC_PREVIEW_SIGN_IN_EMAIL=preview@mokly.ai` and `MKC_PREVIEW_SIGN_IN_PLAN=team`.
 The chart applies `preview.signInRolloutMarker` to the API pod template so the
-Helm upgrade replaces the pod when the verifier changes. The default `none`
-omits the annotation.
+Helm upgrade replaces the pod when data in Secret `preview-sign-in` changes.
+The default `none` omits the annotation.
 Stable renders include none of these settings. The plan is fixed by namespace
 mode, not a configurable chart value. It makes new workspaces created by
 the configured account start on Team. Projects default to private and private
@@ -306,19 +377,24 @@ template change, review every generated diff, then rerun the checks.
 - `templates/_validation.tpl` — `mkc.validateRuntimeEnv`, which rejects runtime assertions that differ from the release origins and storage.
 - `templates/_runtime.tpl` — the workload environment, security context and secret volumes, including `mkc.trustedProxyCidrs`, which appends the Cloudflare list to the mode-specific proxy ranges, and `mkc.sqlProxyHealthPort`, the health port 9090 that the Cloud SQL proxy and the connect port check of `mkc.validate` both use.
 - `templates/_builds.tpl` — `mkc.validateBuilds`, which fails a render that enables builds in a PR preview, without GitHub, with fewer than two API replicas or with a malformed denied destination, and `mkc.buildEnv`, the API's cloud build settings.
+- `templates/_branch_sandboxes.tpl` — `mkc.validateBranchSandboxes`, which fails a render that enables branch sandboxes in a PR preview, without GitHub or with the build deployment ID, and `mkc.branchSandboxEnv`, the API's branch sandbox settings.
 - `templates/_init.tpl` and `files/wait-for-api.mjs` — the namespace-mode init containers: `wait-for-postgres` and `migrate` for the API, and the catalogue's `wait-for-api` gate that polls the API health for the intended revision.
 - `templates/postgres.yaml` — the namespace Postgres Service and StatefulSet, whose PVC `data-postgres-0` is retained on deletion and scale-down.
 - `templates/workloads.yaml` — the three Deployments; the namespace-mode API uses `Recreate`.
 - `templates/migration.yaml`, `templates/database-reset.yaml` and `templates/bootstrap.yaml` — the stable migration Job, the reset hook, and the service accounts and CSI classes.
-- `templates/ingress.yaml` and `templates/certificate.yaml` — the GCE paths, the PR Ingresses for regular, live and connect requests, and `Certificate/catalogue-tls`.
+- `templates/ingress.yaml` and `templates/certificate.yaml` — the GCE paths, the PR Ingresses for regular, live, model gateway and connect requests, and `Certificate/catalogue-tls`.
 - `templates/_network.tpl` — `mkc.stableNetworkSpec`, the spec of the stable policy with its public ingress rule on the named `http` port, and the preview DNS, HTTPS and database-client rules.
 - `templates/network-policy.yaml` and `templates/network-preview.yaml` — the stable policy as the hook `mokly-cloud` and as the ordinary `mokly-cloud-serving` in Cloud SQL mode, and the default-deny policies of namespace mode.
 - `templates/network-connect.yaml` — `api-connect-ingress` and `api-connect-egress`, the NetworkPolicies of the API's `connect` port in both database modes.
-- `templates/services.yaml` — the Services and BackendConfigs, including `api-live` and `api-connect` in stable environments.
+- `templates/services.yaml` — the Services and BackendConfigs, including `api-live` and `api-connect` in stable environments and `api-gateway` in both database modes.
 - `templates/scaling.yaml` and `templates/maintenance.yaml` — the stable autoscalers and disruption budgets, and the maintenance CronJobs.
 - `templates/preview-seed.yaml` — the suspended PR-only CronJob `preview-seed`, which uses the API's image, environment and catalogue signing key. `infra/scripts/preview-seed-job.py` creates each seed Job from it.
 - `../tests/check.py` — the Helm lint, golden renders and rejected-input cases.
+- `../tests/api_secrets_contract.py` — the API-only CSI entries `secret-keys` and `anthropic-api-key`, which `agentLogins.enabled` and `moklyCredits.enabled` turn on in stable releases, and the two refused `moklyCredits.enabled` renders: in a PR release and without `agentLogins.enabled`.
 - `../tests/build_contract.py` — the build settings, the API-only `e2b-api-key` entry and the rejected build configurations.
+- `../tests/overage_writes_contract.py` — the release value `api.billingOverageWrites`: the default of each stable render in `DEFAULTS`, whose entry the values change of an environment edits, a render that follows a changed value, and the refusal of a value that is not a boolean.
+- `../tests/branch_sandbox_contract.py` — the branch sandbox settings beside builds and alone, the one API-only `e2b-api-key` entry and the rejected groups. It compares the render with both groups on to `golden/<environment>-branch-sandboxes.yaml`, which the settings parity reads. The other goldens keep branch sandboxes off.
+- `../tests/title_key_contract.py` — the check of the optional `title-key` mount: the stable API only, only with the flag, and never in a PR preview.
 - `../tests/connect_contract.py` — the API's `connect` port and settings, its NetworkPolicies, the stable connect route, and `check_connect_port_rejections`, the renders that refuse a connect port equal to `api.port` or to 9090 in Cloud SQL mode and accept 9090 in namespace mode.
 
 ### Related Docs
@@ -332,5 +408,6 @@ template change, review every generated diff, then rerun the checks.
 - [Cloud build runner](../../../docs/protocol/cloud/cloud-build-runner.md)
 - [Desktop application](../../../docs/protocol/cloud/desktop-app.md)
 - [Build template](../../../docs/ops/build-template.md)
+- [Branch template](../../../docs/ops/branch-template.md)
 - [Environments](../../../docs/ops/environment.md)
 - [Architecture](../../../docs/architecture/cloud.md)

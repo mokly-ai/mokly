@@ -4,10 +4,14 @@ use mkc_domain::validation;
 use mkc_domain::values::{Role, Visibility};
 use mkc_publications::build_eligibility::BuildEligibility;
 use mkc_store_interface::error::Error as StoreError;
+use mkc_store_interface::organization::Organization;
+use mkc_store_interface::project::Project;
 use mkc_store_interface::store::Queries;
 
 use crate::action::Action;
+use crate::error_data::AgentMinutesSpent;
 use crate::payload::{Payload, Reply};
+use crate::views::projects::ProjectView;
 
 use super::error::{Error, ErrorResultExt, Result};
 use super::execution::Execution;
@@ -39,15 +43,13 @@ impl Execution<'_> {
                         continue;
                     }
                     let (project, role) = self.project_access(queries, project.id)?;
-                    let available = self
-                        .access(queries, project.id)
-                        .context("project build availability")?
-                        .is_some();
+                    let connected = self.repository_connected(queries, project.id)?;
                     projects.push(projection::project(
                         project,
                         &workspace,
                         role,
-                        available,
+                        connected,
+                        self.configured(),
                         &self.actor,
                     ));
                 }
@@ -70,17 +72,8 @@ impl Execution<'_> {
                     .organization(project.organization_id)
                     .context("workspace query")?
                     .ok_or(Error::NotFound)?;
-                let available = self
-                    .access(queries, project.id)
-                    .context("project build availability")?
-                    .is_some();
-                Ok(Reply::ok(Payload::Project(projection::project(
-                    project,
-                    &workspace,
-                    role,
-                    available,
-                    &self.actor,
-                ))))
+                let view = self.project_detail(queries, project, &workspace, role)?;
+                Ok(Reply::ok(Payload::Project(view)))
             }
             Action::UpdateProject(id, input) => {
                 let mut project = self.project_admin(queries, *id)?;
@@ -128,15 +121,13 @@ impl Execution<'_> {
                     .organization(project.organization_id)
                     .context("workspace query")?
                     .ok_or(Error::NotFound)?;
-                let available = self
-                    .access(queries, project.id)
-                    .context("project build availability")?
-                    .is_some();
+                let connected = self.repository_connected(queries, project.id)?;
                 Ok(Reply::ok(Payload::Project(projection::project(
                     project,
                     &workspace,
                     Some(Role::Admin),
-                    available,
+                    connected,
+                    self.configured(),
                     &self.actor,
                 ))))
             }
@@ -171,5 +162,37 @@ impl Execution<'_> {
             | Action::ApiKeys(..)
             | Action::PublishTargets(..) => Err(Error::OperationUnavailable),
         }
+    }
+
+    pub(super) fn project_detail(
+        &self,
+        queries: &mut dyn Queries,
+        project: Project,
+        workspace: &Organization,
+        role: Option<Role>,
+    ) -> Result<ProjectView> {
+        let connected = self.repository_connected(queries, project.id)?;
+        let mut view = projection::project(
+            project,
+            workspace,
+            role,
+            connected,
+            self.configured(),
+            &self.actor,
+        );
+        if view.publishing_allowed
+            && view.can_start_agents
+            && let Some(actor) = self.actor.user_id()
+            && queries
+                .user_github_identity(actor)
+                .context("read project reader's GitHub account")?
+                .is_some()
+        {
+            let pool = self
+                .entitlements
+                .read_agent_pool(queries, workspace.id, self.now)?;
+            view.agent_minutes_spent = AgentMinutesSpent::from_pool(pool);
+        }
+        Ok(view)
     }
 }

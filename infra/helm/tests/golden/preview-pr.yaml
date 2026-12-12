@@ -246,6 +246,18 @@ spec:
     - { name: http, port: 8080, targetPort: http }
 
 ---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+spec:
+  type: ClusterIP
+  selector: { app.kubernetes.io/name: api }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+
+---
 # Source: mokly-cloud/templates/workloads.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -416,6 +428,7 @@ spec:
                   optional: true
                   items:
                     - { key: preview-sign-in, path: preview-sign-in }
+                    - { key: secret-keys, path: secret-keys }
 
 ---
 # Source: mokly-cloud/templates/workloads.yaml
@@ -1076,6 +1089,60 @@ spec:
             backend:
               service:
                 name: api
+                port: { name: http }
+
+---
+# Source: mokly-cloud/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mokly-cloud-gateway
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: 100m
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+spec:
+  ingressClassName: mkc-preview
+  rules:
+    - host: "pr-42.preview.api.example.invalid"
+      http:
+        paths:
+          - path: /gateway/
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port: { name: http }
+
+---
+# Source: mokly-cloud/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mokly-cloud-catalogue-stream
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 100m
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: mkc-preview
+  tls:
+    - secretName: catalogue-tls
+      hosts:
+        - "*.pr-42.preview.catalogues.invalid"
+  rules:
+    - host: "*.pr-42.preview.catalogues.invalid"
+      http:
+        paths:
+          - path: /mokly-viewer/events
+            pathType: Exact
+            backend:
+              service:
+                name: catalogue
                 port: { name: http }
 
 ---

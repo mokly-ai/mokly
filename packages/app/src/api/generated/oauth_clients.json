@@ -32,7 +32,9 @@
       "github:write",
       "billing:read",
       "billing:write",
-      "keys:read"
+      "keys:read",
+      "agents:read",
+      "agents:write"
     ]
   },
   {
@@ -64,7 +66,9 @@
       "billing:read",
       "billing:write",
       "keys:read",
-      "keys:write"
+      "keys:write",
+      "agents:read",
+      "agents:write"
     ]
   }
 ]

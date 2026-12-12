@@ -7,7 +7,8 @@ The hub and relay adapters use this crate to exchange events between replicas.
 
 - Define the JSON messages that project sockets send and receive.
 - Pass each tick to the relay as one batch.
-- Deliver notices, relayed client events and subscription gaps to the hub.
+- Deliver notices, relayed client events, runner command notices and
+  subscription gaps to the hub and the other subscribers.
 
 ## What This Crate Does
 
@@ -16,9 +17,11 @@ socket of the project. `ClientEvent` carries a kind and its fields in one JSON
 object. The `openapi` feature exposes schemas for both socket message types.
 
 `LiveRelay` accepts batches grouped by project. Its subscription delivers
-notices, relayed events and gaps as they occur. Its readiness signal becomes
-true after the first subscription. A relay message can mark lost events for
-its project.
+notices, relayed events, runner command notices and gaps as they occur. Its
+readiness signal becomes true after the first subscription. A relay message
+can mark lost events for its project. `InboundEvent::RunnerCommand` names the
+sandbox record whose runner has a new committed command; it goes to no live
+socket.
 
 ## Quick Start
 

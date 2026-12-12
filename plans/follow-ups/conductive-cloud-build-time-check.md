@@ -4,7 +4,7 @@
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   the post-merge task of its plan.
-- **Location:** `docs/ops/build-template.md:567-581`, the `mokly-build-v10`
+- **Location:** `docs/ops/build-template.md:569-583`, the `mokly-build-v10`
   entry of "Template Releases" in the section "Live Evidence". It holds the
   480.8 s baseline, and step 4 records the results there.
 - **Reason:** The Mokly Cloud receiver accepts only index 11 after the
@@ -100,7 +100,7 @@
      with the old CLI and the new CLI, two runs each, in turn. Create each
      sandbox from the `mokly-build-v10` build reference
      `8qnsulmlnusbrzsrknvd:5eee4395-f51a-405c-b0cc-91addaa81d2b` of the E2B
-     team `firna`, which `docs/ops/build-template.md:567-570` records. Give
+     team `firna`, which `docs/ops/build-template.md:569-572` records. Give
      each sandbox a lifetime longer than the build, at least 30 minutes. The
      360-second lifetime of the template probe in `docs/ops/build-template.md`
      is too short. Install each CLI into the checkout with
@@ -115,10 +115,10 @@
      (`crates/mkc-mokly-contract/src/index.rs:15`). It refuses an older index
      with HTTP 426 and the message "Update Mokly to a release newer than
      0.26.0, then publish again." (`crates/mkc-api/src/upload_error.rs:23`,
-     `docs/protocol/cloud/rest-api-surface.md:145-150`). A managed build also
+     `docs/protocol/cloud/rest-api-surface.md:154-159`). A managed build also
      rejects a CLI below 0.25.0. Update conductive to pin that release and
      push it to its default branch. A push build of the default branch runs
-     without Changes (`docs/protocol/cloud/cloud-builds.md:63`). Get the build
+     without Changes (`docs/protocol/cloud/cloud-builds.md:65`). Get the build
      from `getBuild` (`GET /v1/projects/{projectId}/builds/{buildId}`,
      `docs/protocol/cloud/cloud-build-api.md:28`). Use its `startedAt` and
      `finishedAt` fields to record the interval that users wait

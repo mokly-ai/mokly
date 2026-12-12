@@ -38,7 +38,8 @@ A mounted viewer keeps this shell state:
   a copied address opens the shown viewport.
 - **Panel** is the right panel's selected tab: Browse, Inspect, or Changes, as
   the [inspector design](./mokly-component-inspector-design.md#right-panel)
-  gives them. A full page load selects the Browse tab, or Inspect when its
+  gives them, or one of the [host tabs](./mokly-viewer-api.md#host-tab) that a
+  host adds. A full page load selects the Browse tab, or Inspect when its
   route names an instance, or Changes when it honours a comparison intent of
   the [Changes screen controls](./mokly-changes-controls.md#screen-controls).
   In-shell navigation selects Changes when the destination honours a
@@ -46,11 +47,17 @@ A mounted viewer keeps this shell state:
   instance. Otherwise it keeps the selected tab when the destination has that
   tab. When the destination does not have the kept tab, navigation selects
   the Browse tab. The inspector design records the decisions of these rules.
-  The tab is shell state: no field of the public selection, no address query,
-  no prop, and no event names it. Decision by Cal on 2026-12-03: no viewer
-  prop and no address query sets the first tab, so the tab stays out of every
-  public input. A host needs no tab, because a host pick takes the click in
-  every tab.
+  The tab is shell state: no field of the public selection and no address
+  query names it. A host names any tab, Browse, Inspect, Changes, or one of
+  its own, through `panelTab`, hears it through `onPanelTabChange`, and adds
+  its own tabs, under the [host tab](./mokly-viewer-api.md#host-tab) rules.
+  The rules above do not change a tab that the host names, and they move the
+  tab of a host that names none. Decision 2800 A, by Cal on 2026-12-10: a
+  host names the tab through `panelTab` and adds its own tabs, so a control
+  of the host opens the panel on any tab, not `panelTab` for one host tab
+  alone, nor no prop for the tab. Decision by Cal on 2026-12-03: no address
+  query sets the first tab, so the tab stays out of the address. A host pick
+  needs no tab, because it takes the click in every tab.
 - **Disclosure** covers navigation groups, navigation split width, the
   [split of Inspect](./mokly-viewer-layers-layout.md#place-and-size) between the
   Layers tree and the details, and the compact sheets. Group storage and
@@ -64,20 +71,18 @@ A mounted viewer keeps this shell state:
   canvas selection and its box model, active pick, highlight scope) lives with
   the mounted view and is discarded on route change or source replacement.
 - **Data** is the installed index and the details the shell holds for the
-  page's lifetime. In Serve the standalone shell adopts each publication under
-  the [Serve update rules](./mokly-shell-delivery.md#updates-in-serve). A React
-  host supplies newer data by replacing `index`.
+  page's lifetime. The standalone Serve shell and a viewer with live delivery
+  adopt each publication. For other sources, the React host supplies newer
+  data by replacing `index`. [Serve update rules](./mokly-shell-delivery.md#updates-in-serve)
 
-A source change (index object identity, URL value, object base origin, or
-`detail` function identity) or an adapter change remounts the shell tree,
+A source change (index object identity, URL value, object base origin,
+live source origin, or `detail` function identity) or an adapter change remounts the shell tree,
 cancelling stale loads, pick and frame sessions. Selection changes do not
 remount it. Cleanup tolerates React effect setup and cleanup replay with no
-duplicate listeners or requests. The standalone shell in Serve reads the
-temporary-render capability from the live descriptor under the
-[component controls contract](./mokly-component-controls.md#rendering-boundary); a static build has
-no descriptor, and a React host has no live capability, so its controls are
-read-only under the [controls contract](./mokly-component-controls.md).
-Private tokens never enter the index or a detail.
+duplicate listeners or requests. The standalone Serve shell and a viewer
+following Serve read the temporary-render capability from the live descriptor.
+Other viewers show read-only Props controls. Private tokens stay out of the
+index and details. [Component controls](./mokly-component-controls.md#rendering-boundary)
 
 ## Related Docs
 

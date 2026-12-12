@@ -1,0 +1,57 @@
+# The app replays a failed turn itself
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix C of review finding 2781.
+- **Location:**
+  - `packages/app/src/viewer/agent/turn-retry.ts:21-23` and `:30-41`: `offersRetry` and `turnMessages`.
+  - `packages/app/src/viewer/agent/log-model.ts:76-105`: each turn's `messageIds`, from its `turn` event.
+  - `packages/app/src/viewer/agent/use-agent-tab.ts:98`: the composer's model and effort. `:138-158`: `toSession`, which sends each message with them. `:220-234`: `sendAgain`, which keeps the rest of a retry as `again`.
+  - `packages/app/src/viewer/agent-panel.tsx:206-208` and `packages/app/src/viewer/agent/log.tsx:87-105`: the log's Try again.
+  - `packages/app/src/viewer/agent/foot.tsx:98-101`: the composer's Try again.
+  - `crates/mkc-api/src/agent_turns/service.rs:141-167`: the send route's start and steer rule.
+  - `crates/mkc-api/src/agent_turns/commands.rs:36` and `:47-56`: a turn takes the model and effort of its first message.
+  - `crates/mkc-api/src/agent_turns/lifecycle.rs:64-74`: a turn starts with every waiting message, oldest first. `:113-122`: the `turn` event.
+  - `docs/protocol/cloud/agent-sessions-turns.md:74` ("Model And Effort") and `:175-187` ("Ends Of A Turn"), and the message route at `agent-sessions-routes.md:171-176`.
+- **Reason:** The direct defect is fixed, and each option beyond it changes a documented rule of Try again or adds a route, which needs the user.
+
+- **Terms:**
+  - **Turn:** one run of Claude on the waiting messages of a session, whose `turn` event names their IDs, its `model` and its `effort`.
+  - **Composer:** the message field, the model menu and Send under the Agent tab's log.
+  - **Log's Try again:** the action under a failed turn in the Agent tab's log, which sends every message that started the turn again, oldest first.
+  - **Composer's Try again:** the composer's Send after a refusal, which then sends the refused message and the ones after it, not the field's text.
+  - **Partial retry:** a retry of a failed turn that a refusal stopped after some of its messages went, whose rest the tab keeps as `again`.
+- **Background:**
+  - A turn takes the model and the effort of its first message (`agent-sessions-turns.md:32-33`). A message that steers a running turn keeps the model and the effort of that turn (`:20-22`).
+  - The server does the same. The start command takes `first.model` and `first.effort` (`commands.rs:36`), and the command of a later message carries no choice (`:47-56`).
+  - The `turn` event gives the app the turn's `model` and `effort` (`agent-sessions-turns.md:115-116`, `lifecycle.rs:113-122`).
+  - Each message carries the model and the effort of the composer (`agent-sessions-turns.md:74`). The composer's choice starts at Opus at High each time the tab mounts (`use-agent-tab.ts:98`).
+  - Since commit `5bd8b4e55` of 2026-12-10, the log's Try again sends every message of the failed turn again, oldest first, through the tab's one send. The first send starts a turn or waits, and each later send steers that turn or waits with it.
+  - A refusal partway stands at the composer, whose Try again sends only the refused message and those after it (`agent-sessions-turns.md:182-186`). A design call of 2026-12-10 chose this, so that a message that already went does not go twice.
+  - The log's Try again of the failed turn stays while the composer holds that rest. Its press checks only that no other send runs (`use-agent-tab.ts:224`).
+- **Problem:**
+  - Each retry message carries the composer's model and effort, not those that the failed turn's `turn` event gives. So a retry runs on another model or effort when the composer's choice changed, for example after a reload.
+  - After a partial retry, a second press of the log's Try again sends every message of the turn again. So a message that already went goes twice.
+- **Impact if no action:** A retry can run on another model or effort than the failed turn, which can change its cost and its result. After a partial retry, the log's Try again can repeat a message.
+- **Root question:** How does a retry repeat exactly the work of a failed turn?
+- **Options:**
+  - **A.** Change nothing. The app keeps its replay, and each retry message carries the composer's choice. A second press of the log's Try again can repeat a message. Effort: Small.
+  - **B.** A server operation retries a turn by its ID. Effort: Large.
+    - In one transaction, it stores new messages from the failed turn's stored messages, each with its stored model and effort. It starts or queues them by the same rule as a send (`service.rs:141-167`).
+    - It takes the checks of the message route, the plan gate of a private project included: the send route admits each turn through `TurnAdmission::check` (`crates/mkc-api/src/agent_sessions/admission.rs:40-51`), which answers `plan-required` for a private project on Free.
+    - State the route in `agent-sessions-routes.md` and the OpenAPI document. Change the rules of Try again, and the rule of `agent-sessions-turns.md:74` for a retry. Let Try again call the route.
+    - No partial retry remains.
+  - **C.** The log's Try again gives way while the composer holds the rest of a partial retry. It shows no Try again until that rest went or the reader sent another message. The retry keeps the composer's choice, as `agent-sessions-turns.md:74` says. Add the condition to the offer rule at `:175-178`. Effort: Small.
+  - **D.** C, and each retry message carries the `model` and the `effort` of the failed turn's `turn` event in place of the composer's choice. The rest of a partial retry carries them too. The log model keeps them from that event. Change the rule of `agent-sessions-turns.md:74` for a retry. Effort: Medium.
+- **Left out:**
+  - Joining the messages into one text, because a long pair can pass the 16 KiB body limit of a message (`agent-sessions-routes.md:210`).
+  - Sending the failed turn's model and effort without the give-way of C, because it fails the goal: a second press still repeats a message.
+- **Wider fix:** B. The server holds each message's model and effort, and it stores the retry in one transaction. So no replay in the app can differ from the failed turn.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/runner-hides-the-cause-of-a-failed-claude-run.md`, same flow: it gives the failed turn a useful cause, which tells the reader whether a retry can help. They do not conflict.
+  - `plans/follow-ups/stop-misses-turn-after-token-expiry.md`, same code: it changes the running-turn lookup of `send_target` (`service.rs:141-167`), whose start and steer rule B reuses. One branch rebases on the other.
+  - `plans/follow-ups/phone-drafts-lost-in-settings.md`, weak link, same state: its option B moves the rest of a partial retry into a store outside the viewer screen. B here removes that rest.
+  - `plans/follow-ups/retry-rest-hidden-after-a-notice.md`, shared wider fix: B here is its wider fix, and C here hides the log's Try again while a rest waits, which needs that item's B.
+- **Recommendation:** D. It repeats the failed turn on its own model and effort and stops the repeat, at a fraction of the cost of B. B best protects the codebase, because the server replays its own stored messages in one transaction, but it adds a route.
+- **Action:** decide after merge, because D changes the rule that each message carries the composer's choice, and C keeps that rule at a real trade-off.

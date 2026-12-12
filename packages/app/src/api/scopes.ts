@@ -30,6 +30,7 @@ export const areas = [
   { label: "GitHub", read: "github:read", write: "github:write" },
   { label: "Billing", read: "billing:read", write: "billing:write" },
   { label: "API keys", read: "keys:read", write: "keys:write" },
+  { label: "Agents", read: "agents:read", write: "agents:write" },
 ] as const satisfies readonly Area[];
 
 /** Every scope, in the order of the scope list: each read before its write. */

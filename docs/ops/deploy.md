@@ -202,12 +202,19 @@ main-preview and production.
    derive from the environment; `env` can assert those exact values only.
    App config may also carry `github`, either `{ "enabled": false }` or a
    complete object with `enabled: true`, `appId`, `clientId` and `appSlug`.
-   It may carry `billing` beside it as exactly `{ "enabled": <boolean> }`.
-   PR environment rendering rejects enabled billing.
+   It may carry `billing` beside it with the required `enabled` boolean and
+   the optional `finalizationGraceSeconds`, which defaults to 3600. The
+   [environment setting reference](./environment.md#workload-settings) gives
+   the rule of the grace. PR environment rendering rejects enabled billing.
    It may carry `builds` beside them. Follow [Build template](./build-template.md)
    to publish and verify the template, provision the API-only key, and set the
    complete nonsecret group before enablement. Builds require the GitHub
    group and at least two API replicas. PR rendering rejects enabled builds.
+   It may carry `branchSandboxes` too. Follow
+   [Branch template](./branch-template.md) to publish and check the template
+   and to enable the group, and read its settings in
+   [Branch Sandbox Settings](./environment.md#branch-sandbox-settings). PR
+   rendering rejects enabled branch sandboxes.
    Stable plan jobs use the prefixed `MKC_MAIN_PREVIEW_*_CONFIG` and
    `MKC_PRODUCTION_*_CONFIG` variables. Empty config uses the implemented defaults.
    **The app bundle's build arguments are authoritative for browser origins.**
@@ -646,7 +653,14 @@ rollouts of main-preview and production needed exactly this.
 Stable CI rollout jobs allow 40 minutes for tool setup, Helm and smoke. A Helm
 or smoke failure fails the workflow and rolls back to the preceding Helm
 revision when one exists. Database migrations are never rolled back
-automatically; use backward-compatible forward migrations for live upgrades. A reset that fails
+automatically; use backward-compatible forward migrations for live upgrades.
+Stripe keeps each metered Agent overage item after a rollback, and an API
+without the metered reader cannot read one. So turn `api.billingOverageWrites`
+on only in a values change after a deploy of a release with that reader has
+passed in both stable environments; the rollback target of the values change
+then reads metered items. After the value is on, a revert of the commit that
+added the metered writes must keep the metered reader, because the API before
+that commit cannot read a metered item. A reset that fails
 after database recreation leaves serving and maintenance workloads stopped;
 correct the failure and dispatch the same reset again, or explicitly restore a
 Cloud SQL backup. Helm cannot recover the deleted rows. First-install failure
@@ -706,6 +720,13 @@ permission; after the operator added the permissions and events from
 installation, connect succeeded.
 [Milestone F6](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-follow-ups.md#milestone-f6-first-github-sign-in-findings)
 of the archived follow-ups plan left the typed reason for that failure open.
+
+On 2026-12-11 the operator checked the registration of the
+`mokly-main-preview` App (ID `4991055`) for agent turns. "Expire user
+authorization tokens" is on, and "Repository permissions → Contents" is Read
+and write. The `mokly-ai` installation (ID `162978555`, all repositories) has
+read and write access to checks, code and pull requests, with no pending
+permission request. Nothing needed a change.
 
 The publish proof ran on 2026-09-20 against revision `4020d3f5`. The operator
 signed in with GitHub, bound the existing `mokly-ai` installation (GitHub's
@@ -853,6 +874,12 @@ active attempts first.
 
 ## Billing Activation
 
+Set the Stripe Dashboard invoice finalization grace for subscription invoices
+to **1 hour** in test mode for main-preview. The API's
+`MKC_STRIPE_FINALIZATION_GRACE_SECONDS` uses the billing release value
+`finalizationGraceSeconds`, which defaults to `3600`. Keep the value the
+same in the Dashboard and API.
+
 On 2026-10-30 the operator enabled billing in main-preview, in the Stripe test
 mode of `acct_1UI7K0POK3tj6dqE`:
 
@@ -874,6 +901,12 @@ separate request with a forged signature returned 401
 `validation-failed`. Stripe Tax is active with a GB head office and no
 registration, so Checkout adds no tax. The
 [walkthrough](./billing-smoke.md#walkthrough) has not run yet.
+
+On 2026-12-11 the operator added the meter rights of the agent overage to the
+two restricted keys of test mode, in place: Billing Meters write on the key in
+`mkc-main-preview-stripe-catalogue-key`, and Billing Meters read and Billing
+Meter Events write on the key in `mkc-main-preview-stripe-secret-key`. An edit
+keeps each key value, so the secret versions did not change.
 
 ## Recovery
 

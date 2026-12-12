@@ -6,7 +6,6 @@ import {
   originHeader,
 } from "../api/client";
 import type {
-  Configuration,
   Connection,
   MagicLinkResult,
   PreviewSignIn,
@@ -24,16 +23,6 @@ export async function readSession(): Promise<Session> {
     throw new Error("The browser session has no CSRF token.");
   }
   return session;
-}
-
-/**
- * Read which optional configuration the API has, such as the shared account
- * that the preview password signs in. It needs no session.
- */
-export function readConfiguration(): Promise<Configuration> {
-  return expectBody((id) =>
-    api.GET("/v1/configuration", { headers: correlationHeader(id) }),
-  );
 }
 
 /** Ask the API to send a sign-in link; the answer never reveals an account. */

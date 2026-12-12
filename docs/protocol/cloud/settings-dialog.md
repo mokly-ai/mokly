@@ -12,7 +12,9 @@ components. See [Product navigation](./product-navigation.md) for routes,
 [Product accounts and roles](./product-accounts-and-roles.md) for roles,
 [GitHub accounts](./settings-dialog-github.md) for the workspace account list,
 [Shared controls](./shared-controls.md) for the modal and static overlay rules,
-and [Product mockups](./product-mockups.md) for the screen inventory.
+[Settings dialog states](./settings-dialog-states.md) for loading, writing,
+failures and edits, and [Settings mockups](./settings-mockups.md) for the pane
+paths, state variants, confirmations and reveals.
 
 The dialog and the durable settings routes stay inert while the reader is
 signed out: they read no settings scope until the session is signed in. A
@@ -107,23 +109,27 @@ preserves byte for byte.
 
 ## Sections And Panes
 
-| Section   | Pane             | Contents                                                                     |
-| --------- | ---------------- | ---------------------------------------------------------------------------- |
-| You       | `account`        | Name, email, GitHub connection, sign out                                     |
-| You       | `personal-keys`  | Personal API keys, a three-dot row menu, modal create/reveal/revoke          |
-| You       | `signed-in-apps` | The CLI and apps the reader allowed, a three-dot row menu, modal revoke      |
-| Workspace | `workspace`      | Name, plan, slug/address, GitHub accounts fact, projects overview            |
-| Workspace | `github`         | GitHub accounts, account actions and connection states                       |
-| Workspace | `members`        | Members and roles, pending invitations, invite form, member details          |
-| Workspace | `billing`        | Plan, seats in use, renewal and trial facts, Upgrade to Team, Manage billing |
-| Project   | `project`        | Name, slug/address, repository and config path, visibility, Automatic builds |
-| Project   | `project-keys`   | Project API keys, a three-dot row menu, modal create/reveal/revoke           |
-| Project   | `access`         | Inherited workspace access and project grants                                |
-| Project   | `danger`         | Delete project with name confirmation                                        |
+| Section   | Pane               | Contents                                                                                     |
+| --------- | ------------------ | -------------------------------------------------------------------------------------------- |
+| You       | `account`          | Name, email, GitHub connection, sign out                                                     |
+| You       | `personal-keys`    | Personal API keys, a three-dot row menu, modal create/reveal/revoke                          |
+| You       | `signed-in-apps`   | The CLI and apps the reader allowed, a three-dot row menu, modal revoke                      |
+| You       | `agents`           | The member's own Claude login                                                                |
+| Workspace | `workspace`        | Name, plan, slug/address, GitHub accounts fact, projects overview                            |
+| Workspace | `github`           | GitHub accounts, account actions and connection states                                       |
+| Workspace | `members`          | Members and roles, pending invitations, invite form, member details                          |
+| Workspace | `workspace-agents` | The workspace's Claude login                                                                 |
+| Workspace | `billing`          | Plan, seats in use, renewal and trial facts, the agent pool, Upgrade to Team, Manage billing |
+| Project   | `project`          | Name, slug/address, repository and config path, visibility, Automatic builds                 |
+| Project   | `project-keys`     | Project API keys, a three-dot row menu, modal create/reveal/revoke                           |
+| Project   | `access`           | Inherited workspace access and project grants                                                |
+| Project   | `danger`           | Delete project with name confirmation                                                        |
 
 Repository and config path are read-only. The `project` pane's Automatic
 builds switch is defined in
 [Viewer build navigation](./viewer-build-navigation.md#project-setting-and-onboarding).
+The rail is one group for each section, named by the section, so that
+assistive technology tells the two Agents panes apart.
 
 The Workspace pane's **GitHub accounts** fact row and its administrator-only
 **Manage** action follow the rules in [GitHub accounts](./settings-dialog-github.md).
@@ -154,6 +160,11 @@ canonical slug routes, but sees no Workspace or Members pane: the
 workspace slug carried by a project is navigation data, not workspace
 access.
 
+### Agents Panes
+
+[Agents settings panes](./settings-dialog-agents.md) defines the rows, the
+writes and the states of the two Agents panes.
+
 ## URL Grammar
 
 Desktop addresses the dialog with a `settings` query parameter on any product
@@ -166,22 +177,33 @@ An empty `settings` value shows the index; an unknown value opens the first
 available pane. `returnTo` handling and authorization follow the navigation
 protocol; the parameter never carries credentials and its query is never
 decoded or serialized as part of a settings handoff.
+
+The settings address of Billing takes the optional key `settingsSection=pool`,
+in the `?settings=billing` form and in the route form. With it, the Billing
+pane scrolls the agent pool into view and moves the focus to the pool's
+heading. Other panes ignore the key, and every address without it keeps its
+meaning. Each **Open billing** of the agents panel opens this address, as
+[Agent usage: notices](./agent-usage-notices.md#the-spent-notice) says.
+Reason: an optional key changes no address that already ships.
+
 Mobile and the durable deep-link form use routes:
 
-| Route                                        | Pane             |
-| -------------------------------------------- | ---------------- |
-| `/settings`                                  | Settings index   |
-| `/settings/account`                          | `account`        |
-| `/settings/personal-keys`                    | `personal-keys`  |
-| `/settings/signed-in-apps`                   | `signed-in-apps` |
-| `/:workspace/-/settings`                     | `workspace`      |
-| `/:workspace/-/settings/github`              | `github`         |
-| `/:workspace/-/settings/members`             | `members`        |
-| `/:workspace/-/settings/billing`             | `billing`        |
-| `/:workspace/:project/settings`              | `project`        |
-| `/:workspace/:project/settings/project-keys` | `project-keys`   |
-| `/:workspace/:project/settings/access`       | `access`         |
-| `/:workspace/:project/settings/danger`       | `danger`         |
+| Route                                        | Pane               |
+| -------------------------------------------- | ------------------ |
+| `/settings`                                  | Settings index     |
+| `/settings/account`                          | `account`          |
+| `/settings/personal-keys`                    | `personal-keys`    |
+| `/settings/signed-in-apps`                   | `signed-in-apps`   |
+| `/settings/agents`                           | `agents`           |
+| `/:workspace/-/settings`                     | `workspace`        |
+| `/:workspace/-/settings/github`              | `github`           |
+| `/:workspace/-/settings/members`             | `members`          |
+| `/:workspace/-/settings/workspace-agents`    | `workspace-agents` |
+| `/:workspace/-/settings/billing`             | `billing`          |
+| `/:workspace/:project/settings`              | `project`          |
+| `/:workspace/:project/settings/project-keys` | `project-keys`     |
+| `/:workspace/:project/settings/access`       | `access`           |
+| `/:workspace/:project/settings/danger`       | `danger`           |
 
 On desktop these routes redirect to the project's viewer (the workspace's
 last opened project for workspace routes) with `?settings=` set,
@@ -219,15 +241,3 @@ reference and one **Try again**; a failed Check again read stays beside that
 control with the same failure fragment. Only a successful Free read enters the
 delayed state. Either return value is removed from the address without adding
 a history entry.
-
-## States
-
-[Settings dialog states](./settings-dialog-states.md) defines what a pane
-draws while it loads and while it writes, how it reports a failure, and how
-it edits a name or an address.
-
-## Mockup Representation
-
-[Settings mockups](./settings-mockups.md) defines pane paths, state variants,
-confirmation/reveal screens and static dialog/layer composition. Pane entries
-use path identities.

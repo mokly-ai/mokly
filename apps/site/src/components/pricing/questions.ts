@@ -74,7 +74,7 @@ export const PRICING_QUESTIONS: readonly PricingQuestion[] = [
   },
   {
     answer:
-      "An owner ends Team in the billing pane, and Team stays on until the current billing period ends. Deleting the workspace ends Team at once, and the remaining days are not refunded.",
+      "An owner ends Team in the billing pane, and Team stays on until the current billing period ends. Deleting the workspace ends Team at once, and the remaining days are not refunded. Your final invoice includes this period’s seat changes and the overage Stripe received.",
     asker: "maya",
     icon: "end",
     id: "end",

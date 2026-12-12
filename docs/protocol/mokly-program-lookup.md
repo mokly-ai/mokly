@@ -15,6 +15,8 @@ by name.
   [base install](./mokly-base-install-processes.md#manager-executables).
 - `claude`, for the [agent programs](./mokly-connect-agents.md#agent-programs)
   of `mokly connect`.
+- `gh`, for the `gh` wrapper of the agent processes of `mokly connect`, as
+  [Runner Helpers](./mokly-connect-agents.md#runner-helpers) says.
 
 ## Lookup
 
@@ -45,6 +47,8 @@ missing program does. Each command then reports its normal error:
   `[mokly-sidecar/sidecar-unavailable] node is unavailable`.
 - A probe or an install gives its command-unavailable result.
 - `mokly connect` offers no `claude`.
+- `mokly connect` gives its agent processes no `gh` wrapper, and warns
+  nothing.
 
 ## Decision
 

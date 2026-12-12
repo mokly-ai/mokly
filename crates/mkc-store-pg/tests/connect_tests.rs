@@ -14,6 +14,8 @@ mod fixture;
 mod listener_tests;
 #[path = "connect/release_tests.rs"]
 mod release_tests;
+#[path = "connect/session_screen_tests.rs"]
+mod session_screen_tests;
 
 use fixture::{FIRST_LINK, REPLICA, SANDBOX, SECOND_LINK, code, database, link, now, time};
 

@@ -8,7 +8,10 @@ use std::time::Duration;
 
 use mkc_domain::ids::TokenId;
 use mkc_live_interface::error::Error;
+use mkc_live_interface::relay::{InboundEvent, LiveRelayMock};
+use tokio::sync::broadcast;
 use tokio::time::advance;
+use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
 use crate::connection::Subscriber;
@@ -79,6 +82,29 @@ async fn a_relay_gap_resyncs_every_project_on_each_replica() {
     assert_eq!(receive(&mut first).await, resync_message());
     assert_eq!(receive(&mut second).await, resync_message());
     assert_eq!(receive(&mut remote).await, resync_message());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_runner_command_notice_reaches_no_socket() {
+    let inbound = broadcast::Sender::new(8);
+    let relay = Unimock::new(
+        LiveRelayMock::subscribe
+            .some_call(matching!())
+            .returns(inbound.subscribe()),
+    );
+    let hub = hub(1, Arc::new(relay), 8);
+    let mut socket = hub.register(PROJECT, USER).unwrap();
+
+    inbound
+        .send(InboundEvent::RunnerCommand {
+            sandbox: Uuid::from_u128(9),
+        })
+        .unwrap();
+    inbound
+        .send(InboundEvent::Notice(notice(PROJECT, 17)))
+        .unwrap();
+
+    assert_eq!(receive(&mut socket).await, notice_message(17));
 }
 
 #[tokio::test(start_paused = true)]

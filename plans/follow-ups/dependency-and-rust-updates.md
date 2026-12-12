@@ -105,6 +105,7 @@
     growth of each crate with its script `scripts/crate-growth.sh`. A weak
     link: when an update of this task adds a crate, its record gives the
     packages that each crate gains, as that script prints them.
+  - `plans/follow-ups/dependency-record-has-no-declaration-diff.md`: the same script. Its option B makes `crate-growth.sh` print the changed direct declarations that an update record needs. Neither answer depends on the other.
   - `plans/follow-ups/workspace-lock-holds-yanked-pin-project-lite.md`: a shared fix. The `cargo update` of step 3 moves the yanked `pin-project-lite` 0.2.17 to 0.2.19, which closes that item.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5445).

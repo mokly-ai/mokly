@@ -20,6 +20,8 @@ import {
 } from "../settings/panes/billing-facts";
 import { paneRoute } from "../settings/routes";
 
+import { emptyAgentPool } from "./agent-pool-fixture";
+
 const editorCents = 2000;
 const collaboratorCents = 500;
 
@@ -42,6 +44,7 @@ function billing(over: Partial<Billing> = {}): Billing {
       { kind: "collaborator", inUse: 1, unitAmountCents: collaboratorCents },
     ],
     subscription: subscription(),
+    agentPool: emptyAgentPool(over.plan ?? "team", 3),
     manageable: true,
     checkoutAvailable: false,
     ...over,

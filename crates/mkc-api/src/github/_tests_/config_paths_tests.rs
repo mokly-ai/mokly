@@ -98,7 +98,10 @@ fn a_member_whose_tree_passes_the_response_bound_gets_an_incomplete_empty_list()
             .some_call(matching!(1, "octocat/Hello-World", "main"))
             .returns(Ok(Branch {
                 name: "main".into(),
-                commit: Commit { sha: HEAD.into() },
+                commit: Commit {
+                    sha: HEAD.into(),
+                    commit: None,
+                },
             })),
         RepositoriesMock::tree
             .some_call(matching!(1, "octocat/Hello-World", &HEAD))

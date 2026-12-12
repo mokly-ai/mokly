@@ -1,0 +1,32 @@
+# Protocol pages name a sub-page twice
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the check of finding 1266 of the review of the branch `calummoore/agents-panel-m32-github-access-in-57bn`, a problem outside its scope.
+- **Location:** `docs/protocol/cloud/site.md:10` and `:112-115`, `docs/protocol/cloud/web-app.md:20` and `:139-142`.
+- **Reason:** The two pages are outside the change that found the problem.
+
+- **Terms:**
+  - **Double pointer:** a page that names the same sub-page in its lead paragraph and again in a section that holds only a link to it.
+- **Background:**
+  - Each fact lives in one place, and other docs link to it, as the `documentation` skill says.
+  - The lead paragraph of a protocol page names the sub-pages that own its parts.
+  - On 2026-12-08, `docs/protocol/cloud/agent-sessions.md` dropped its `## Routes` section. That section held one sentence that linked the routes page, which the lead also names.
+- **Problem:**
+  - `site.md` names [Site chrome](../../docs/protocol/cloud/site-chrome.md) in its lead at line 10. Its section "Shared Header And Footer" at lines 112-115 holds only a link to the same page.
+  - `web-app.md` names [Web product shell](../../docs/protocol/cloud/web-product-shell.md) in its lead at line 20. Its section "Product Shell" at lines 139-142 holds only a link to the same page.
+- **Impact if no action:** A reader meets the same pointer twice. A later edit can change one pointer and leave the other wrong.
+- **Root question:** Where does each page name its sub-page, so that it names the sub-page once?
+- **Options:**
+  - **A.** Delete each section that holds only the link, and keep the lead. Check that no link uses the anchor of a deleted section. Effort: Small.
+  - **B.** Keep the sections and remove the sub-page from each lead. Effort: Small.
+- **Left out:** A check of pages for a double pointer, because a new check needs the user, and the class is rare.
+- **Wider fix:** None. The `documentation` skill rule that each fact lives in one place already holds this class.
+- **Previous examples:** `docs/protocol/cloud/agent-sessions.md` dropped its `## Routes` section on 2026-12-08.
+- **Related:** Four items change the same pages. A fix of one moves the line numbers of the others.
+  - `plans/follow-ups/account-shell-remounts-drop-focus.md`: `web-app.md:146-155`.
+  - `plans/follow-ups/settings-skip-link-outside-open-modal.md`: `web-app.md:146`.
+  - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: `web-app.md:149`.
+  - `plans/follow-ups/site-pages-still-marked-ahead.md`: `site.md:197-208`.
+- **Recommendation:** A. The lead is the one list of the owner pages, as `agent-sessions.md` now does.
+- **Action:** fix after merge, apply A, because the pages are outside the branch that found the problem.

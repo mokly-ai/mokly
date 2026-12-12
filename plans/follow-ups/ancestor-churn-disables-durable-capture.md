@@ -222,6 +222,22 @@
       during the run is not known. Nobody traced the run.
     - The test then passed 3 of 3 runs alone, and once more in a full
       `cargo nextest run --locked -p 'mokly-*' -p xtask --no-fail-fast`.
+  - A third natural failure of the same test, on 2026-12-09:
+    - The run was `cargo xtask check --suite repository`, with
+      `CARGO_INCREMENTAL=0` and `CARGO_PROFILE_DEV_DEBUG=0`, on the branch
+      `calummoore/agents-panel-m49-credits-under-running-holds-q7tc`, whose
+      changes touch no `mokly-*` crate and no sidecar code.
+    - The failed case was "index priority", not "link". The failure text,
+      at `plan_invalidation_tests.rs:57:9`: "assertion `left == right`
+      failed: initial capture index priority". The first capture had the
+      same flags as on 2026-12-07: `durable: false` and `plan: false`.
+    - 2669 of the 2670 tests that ran passed, and the run stopped at this
+      failure, with 3805 tests in its list. About an hour before, the disk of the computer had filled up,
+      and old test executables under `target/debug/deps` and the folders
+      `target/debug/examples` and `target/rust-audit-tool` were deleted, so
+      the suite rebuilt some of them in `target/` before its tests. Nobody
+      traced the run.
+    - The test then passed 1 of 1 run alone, on the same build.
   - Test isolation and its limit:
     - Two shared helpers give each owner its own folder under
       `target/durable-capture-fixtures` in the checkout. They serve 16 tests.
@@ -298,6 +314,20 @@
       loop, 6 of 6 runs passed. The branch
       `calummoore/mokly-storybook-integration` gave that build its own cache
       home.
+    - An occurrence on 2026-12-08, not traced: on the branch
+      `calummoore/agents-panel-m35-session-tabs-crsp`, which changes nothing
+      under `crates/mokly-*`, `cargo xtask check --suite repository` failed at
+      test 2486 of 3625.
+      `added_modules_keep_current_plans_but_stale_candidates_reject_them` in
+      `crates/mokly-render/tests/integration/plan_candidate_tests.rs`
+      panicked at line 136, where it expects a sent plan, with "assertion
+      `left == right` failed: stale=false, left: false, right: true" after
+      0.896 s, while the full suite ran in parallel. A rerun alone passed 10
+      of 10 runs, in 1.2 to 1.5 s each:
+      `cargo nextest run --locked -p mokly-render --test integration_tests -E 'test(added_modules_keep_current_plans_but_stale_candidates_reject_them)' --stress-count 10`.
+      The suspected source is the one above: another writer changed an
+      ancestor folder during a capture, under the load of the full run. The
+      checkout is not inside a `.context` folder.
     - A further case on 2026-12-08: a local run of
       `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render -p mokly-server`
       on the branch `calummoore/build-memory-when-most-views-are-added-i4cl`
@@ -309,6 +339,17 @@
       bundle or plan code, and its checkout is not inside a `.context`
       folder. A concurrent test of the four crates that writes in `target` or
       in a folder above it is the likely writer.
+    - An occurrence on 2026-12-09, not traced: on the branch
+      `calummoore/agents-panel-1520-a-dot-branch-names-7nrs`, which changes
+      nothing under `crates/mokly-*`, `cargo xtask check --suite repository`
+      failed at test 2502 of 3625.
+      `selectable_and_hidden_preferred_candidates_reject_plans_and_match_native_results`
+      in `crates/mokly-render/tests/integration/plan_candidate_tests.rs`
+      panicked at line 96 with "initial capture extension-only file", left
+      `durable: false, plan: false`, right `durable: true, plan: true`, after
+      7.6 s. Three reruns alone passed. The next two full runs of the suite
+      passed. The suspected source is the one above. That run also had little
+      free disk space, after earlier runs ran out of it.
     - Another case on 2026-12-08: a local run of
       `cargo xtask check --suite repository` on the branch
       `calummoore/smaller-json-milestone-8-records-by-qmnl` failed

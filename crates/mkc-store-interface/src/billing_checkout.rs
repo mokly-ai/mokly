@@ -23,6 +23,8 @@ pub struct BillingCheckoutSession {
     pub collaborator_price_id: String,
     /// Collaborator quantity captured when the request was reserved.
     pub collaborator_quantity: i32,
+    /// Verified metered price, if one was available when the request was reserved.
+    pub overage_price_id: Option<String>,
     /// Trial offered by this request, when the organization was eligible.
     pub trial_period_days: Option<i32>,
     /// Exact successful-return URL.

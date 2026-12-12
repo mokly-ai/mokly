@@ -1,5 +1,14 @@
 //! Shared reason spellings; operation attributes own the ordered reason lists.
 
+pub(super) const AGENT_LOGIN_REQUIRED: &str = "agent-login-required";
+pub(super) const AGENT_MINUTES_SPENT: &str = "agent-minutes-spent";
+/// The runner could not answer a file diff request.
+pub(super) const AGENT_RUNNER_UNAVAILABLE: &str = "agent-runner-unavailable";
+pub(super) const AGENT_SANDBOX_LIMIT: &str = "agent-sandbox-limit";
+/// The branch whose diff was requested has no current sandbox.
+pub(super) const AGENT_SANDBOX_LOST: &str = "agent-sandbox-lost";
+/// The branch whose diff was requested has a paused sandbox.
+pub(super) const AGENT_SANDBOX_PAUSED: &str = "agent-sandbox-paused";
 pub(super) const ALREADY_MEMBER: &str = "already-member";
 pub(super) const BUILD_ALREADY_ACTIVE: &str = "build-already-active";
 pub(super) const BUILD_ALREADY_PUBLISHED: &str = "build-already-published";
@@ -14,6 +23,7 @@ pub(super) const GITHUB_AUTH_INVALID: &str = "github-auth-invalid";
 pub(super) const GITHUB_EMAIL_UNVERIFIED: &str = "github-email-unverified";
 pub(super) const GITHUB_IDENTITY_CONFLICT: &str = "github-identity-conflict";
 pub(super) const GITHUB_INSTALLATION_CONFLICT: &str = "github-installation-conflict";
+pub(super) const GITHUB_SIGN_IN_REQUIRED: &str = "github-sign-in-required";
 pub(super) const INTERNAL_ERROR: &str = "internal-error";
 pub(super) const INVITATION_EXPIRED: &str = "invitation-expired";
 pub(super) const LAST_OWNER: &str = "last-owner";
@@ -26,11 +36,13 @@ pub(super) const OPERATION_UNAVAILABLE: &str = "operation-unavailable";
 pub(super) const PAYLOAD_TOO_LARGE: &str = "payload-too-large";
 pub(super) const PERMISSION_DENIED: &str = "permission-denied";
 pub(super) const PLAN_REQUIRED: &str = "plan-required";
+pub(super) const PULL_REQUEST_NO_COMMITS: &str = "pull-request-no-commits";
 pub(super) const RATE_LIMITED: &str = "rate-limited";
 pub(super) const SCOPE_MISSING: &str = "scope-missing";
 pub(super) const SESSION_EXPIRED: &str = "session-expired";
 pub(super) const SLUG_RESERVED: &str = "slug-reserved";
 pub(super) const SLUG_TAKEN: &str = "slug-taken";
+pub(super) const START_BRANCH_MISSING: &str = "start-branch-missing";
 pub(super) const SUBSCRIPTION_ACTIVE: &str = "subscription-active";
 pub(super) const UNAUTHENTICATED: &str = "unauthenticated";
 pub(super) const UNAVAILABLE: &str = "unavailable";

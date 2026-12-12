@@ -16,7 +16,7 @@
 - **Terms:**
   - **`Action`:** the app's button composition in `packages/app/src/components/action.tsx`. The catalogue has its own `Action` in `docs/mockups/src/screens/product/action.tsx`.
   - **Group name:** the name of an element with `role="group"`, taken from visible words through `aria-labelledby`. A screen reader says it when focus enters the group.
-  - **Accessible name rule:** the rule at `docs/protocol/cloud/folio-chrome.md:76-82`: a control's accessible name contains the words that it shows, and "a label that is already whole takes no other name".
+  - **Accessible name rule:** the rule at `docs/protocol/cloud/folio-chrome.md:78-84`: a control's accessible name contains the words that it shows, and "a label that is already whole takes no other name".
   - **`Facts`:** the read-only fact list of the app and the catalogue. It draws each row as a `dt` label and a `dd` value, and takes `rows: readonly (readonly [string, ReactNode])[]`.
 - **Background:**
   - Some rows hold a control whose visible label says the action but not what it acts on. The words that say it sit beside the control, and nothing ties them to it. WCAG 2.1 success criterion 1.3.1 asks for that relation in code. A reader who moves with Tab skips the words and hears only the label and "button".
@@ -40,7 +40,7 @@
     - Change the catalogue drawings of the same rows, and the catalogue `Facts`. The catalogue draws the GitHub accounts fact in `docs/mockups/src/screens/product/settings/workspace-form.tsx` and the install step's App fact in `docs/mockups/src/screens/product/account/install-app-screen.tsx:41-55`.
     - Add group checks to the browser specs that reach these rows, such as `config-paths.spec.ts`, `packages/app/src/_tests_/settings/members.spec.ts` and `packages/app/src/_tests_/readable-address-renames.spec.ts`.
   - **C.** Give each control a longer accessible name through `accessibilityLabel`, such as "Manage Ada Lovelace" or "Change slug". It changes the accessible name rule, which says that a label already whole takes no other name, and the visible label then differs from the name. Effort: Small.
-  - **D.** Show the target in the visible label, such as "Manage Ada Lovelace", "Change slug" or "Use apps/web/mokly.config.json". `docs/protocol/cloud/folio-chrome.md:161-164` already asks a destructive control to name the person or project it acts on. It repeats words that the row already shows, so it changes "Say each thing once" in `docs/protocol/cloud/product-copy.md:37-38` for these rows. A long label makes a narrow row or a long path overflow. It changes the drawings and the copy of each row. Effort: Medium.
+  - **D.** Show the target in the visible label, such as "Manage Ada Lovelace", "Change slug" or "Use apps/web/mokly.config.json". `docs/protocol/cloud/folio-chrome.md:163-166` already asks a destructive control to name the person or project it acts on. It repeats words that the row already shows, so it changes "Say each thing once" in `docs/protocol/cloud/product-copy.md:37-38` for these rows. A long label makes a narrow row or a long path overflow. It changes the drawings and the copy of each row. Effort: Medium.
 - **Left out:**
   - An offered-values part of `Field` and the registered `design/input`. It covers only a field that offers values, so it misses the "Manage" and "Change" rows and fails the goal.
   - `aria-describedby` on each button. `Action` drops it, and B says the words once for the row with no change to `@firna/ui`, so B is better on every point.

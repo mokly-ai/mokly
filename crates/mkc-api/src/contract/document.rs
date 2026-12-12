@@ -6,8 +6,10 @@ use super::metadata::{DeferredOperations, Metadata};
 use super::responses::ErrorResponse;
 use super::session_cookie::SessionCookie;
 use super::{
-    account, api_keys, approvals, billing, builds, catalogue_access, comments, configuration,
-    connect, github, grants, health, live, members, oauth, projects, publications, publish_targets,
+    account, agent_branch_list, agent_branch_names, agent_branch_readers, agent_file_diffs,
+    agent_logins, agent_pull_requests, agent_session_tabs, agent_sessions, api_keys, approvals,
+    billing, builds, catalogue_access, comments, configuration, connect, github, grants, health,
+    live, members, oauth, projects, publications, publish_targets, screen_grants, start_branches,
     uploads, workspaces,
 };
 
@@ -40,6 +42,7 @@ impl OpenApi for ApiDoc {
             health::Doc::openapi(),
             configuration::Doc::openapi(),
             account::Doc::openapi(),
+            agent_logins::Doc::openapi(),
             oauth::Doc::openapi(),
             connect::Doc::openapi(),
             github::Doc::openapi(),
@@ -50,6 +53,15 @@ impl OpenApi for ApiDoc {
             publish_targets::Doc::openapi(),
             grants::Doc::openapi(),
             builds::Doc::openapi(),
+            agent_sessions::Doc::openapi(),
+            agent_file_diffs::Doc::openapi(),
+            agent_branch_list::Doc::openapi(),
+            agent_pull_requests::Doc::openapi(),
+            agent_branch_readers::Doc::openapi(),
+            screen_grants::Doc::openapi(),
+            agent_branch_names::Doc::openapi(),
+            agent_session_tabs::Doc::openapi(),
+            start_branches::Doc::openapi(),
             live::Doc::openapi(),
             publications::Doc::openapi(),
             uploads::Doc::openapi(),

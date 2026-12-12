@@ -26,6 +26,6 @@
 - **Left out:** Changing nothing keeps the gap.
 - **Wider fix:** None. The unit test mocks already check the call order, so a direct test closes the gap.
 - **Previous examples:** None found.
-- **Related:** [`plans/follow-ups/unidentified-review-findings-need-verification.md`](https://github.com/mokly-ai/mokly-cloud/blob/10834d30c83cb54b5bdfdb719b99b98febf56fd0/plans/follow-ups/unidentified-review-findings-need-verification.md) listed this finding without its text until 2026-11-01.
+- **Related:** [`plans/follow-ups/unidentified-review-findings-need-verification.md`](https://github.com/mokly-ai/mokly-cloud/blob/10834d30c83cb54b5bdfdb719b99b98febf56fd0/plans/follow-ups/unidentified-review-findings-need-verification.md) listed this finding without its text until 2026-11-01. `plans/follow-ups/catalogue-sync-tests-build-each-sync-by-hand.md` changes the same file: its option C adds a `syncer` builder that the new test of option B here can use. Neither item waits for the other.
 - **Recommendation:** B. It uses the existing unit test mocks, which check the call order. The earlier recommendation was A, which used the old Stripe double. That double is now in this repository, so A is also Small.
 - **Action:** ask the user, because condition 6 holds: missing-test findings wait for the user.

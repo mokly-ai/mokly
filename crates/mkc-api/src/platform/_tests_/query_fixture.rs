@@ -6,6 +6,7 @@ use chrono::Duration;
 use mkc_domain::values::{Plan, Role};
 use mkc_store_interface::billing_subscription::BillingSubscriptionsMock;
 use mkc_store_interface::github_installation::GitHubInstallationsMock;
+use mkc_store_interface::github_token::GitHubTokensMock;
 use mkc_store_interface::integration::IntegrationsMock;
 use mkc_store_interface::member::MembersMock;
 use mkc_store_interface::organization::{OrganizationLookup, OrganizationsMock};
@@ -84,6 +85,10 @@ pub(super) fn queries_with_plan(role: Option<Role>, action: &Action, plan: Plan)
                 .answers(&|_, _| Ok(()))
                 .at_least_times(0),
             IntegrationsMock::integration
+                .each_call(matching!(_))
+                .answers(&|_, _| Ok(None))
+                .at_least_times(0),
+            GitHubTokensMock::usable_github_token
                 .each_call(matching!(_))
                 .answers(&|_, _| Ok(None))
                 .at_least_times(0),

@@ -1,0 +1,34 @@
+# Helm README names only two catalogue prices
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, a problem outside the scope of review round 2, whose docs review read only the fix commit of round 1. The line was the same before that fix commit.
+- **Location:**
+  - `infra/helm/mokly-cloud/README.md:47-49`: "Stable releases with billing enabled mount the Stripe credentials and set `MKC_BILLING=stripe`; the API resolves both catalogue prices by lookup key."
+  - The rules: "Runtime Resolution" at `docs/protocol/cloud/billing-catalogue.md:190-217` and "Agent Overage" at `:219-243`.
+  - The other operator texts of the same fact: `infra/README.md:27-28` and `docs/ops/deploy.md:274-275`, which name no count, and `docs/ops/billing-smoke.md:167-176`, which names the three price lookup keys and the meter.
+- **Reason:** The review that found the line read only the fix commit, which did not change the line, and the stale count misleads an operator only while a billing check fails.
+
+- **Terms:**
+  - **Catalogue price:** a Stripe price that the billing catalogue of `billing-catalogue.md` defines, found by its lookup key.
+  - **Overage price and meter:** the metered price `mokly_team_agent_overage_usd_month` and the Stripe meter `mokly_agent_overage`, which bill the agent overage of a Team workspace.
+- **Background:**
+  - On `origin/main`, the catalogue has two prices, the Editor seat and the Collaborator seat, so "both catalogue prices" was true there.
+  - The agents panel branch added the overage price and its meter to the catalogue. "Agent Overage" says that sync and startup look up the overage price apart from the seat prices, and that startup checks the referenced active meter.
+  - "Runtime Resolution" says what a failed check does: an unverified seat price makes Checkout unavailable until restart, an unanswered overage read leaves overage unavailable while a background pass retries, and a field mismatch keeps overage unavailable until restart.
+  - `docs/ops/billing-smoke.md` asks the operator to confirm the three price lookup keys and the meter, and to look for the log `billing overage verified`.
+  - The same paragraph of the Helm README also said that `billing` "accepts exactly `enabled: <boolean>`" after the branch added `finalizationGraceSeconds`. A fix of 2026-12-11 corrected that sentence and linked the environment reference.
+- **Problem:** The Helm README says that the API resolves "both catalogue prices", which names only the two seat prices. The API also resolves the overage price and checks its meter at startup.
+- **Impact if no action:** An operator who reads the chart README to find why agent overage stays unavailable after a deploy does not learn that the API checks a third price and a meter.
+- **Root question:** How does the chart README state what the API checks in Stripe at startup, so that it stays true when the catalogue changes?
+- **Options:**
+  - **A.** Name each object: the API resolves the two seat prices and the agent overage price by lookup key, and checks the overage meter, as "Runtime Resolution" and "Agent Overage" say, with links to both. Cost: the next catalogue object needs the same edit. Effort: Small.
+  - **B.** Name no count: the API resolves the catalogue prices by lookup key and checks the overage meter, as `infra/README.md` says, with a link to "Runtime Resolution". Effort: Small.
+  - **C.** Remove the sentence on what the API resolves, and keep only what the chart does: it mounts the Stripe credentials and sets `MKC_BILLING=stripe`, with a link to the billing catalogue contract. Cost: an operator who reads only the chart README learns nothing of the startup checks. Effort: Small.
+- **Left out:** None.
+- **Wider fix:** B. A sentence with no count, which links the contract, stays true when the catalogue gains an object.
+- **Previous examples:** The sentence on the `billing` keys in the same paragraph, described in **Background**, which also kept its old text when the branch changed the billing configuration.
+- **Related:**
+  - `plans/follow-ups/app-config-reference-is-hand-kept.md`: the same paragraph of the Helm README. Its options B and E replace the hand-kept billing keys of that paragraph with a link to one reference, so the branch that takes either item changes the same lines. Neither item waits for the other.
+- **Recommendation:** B. It keeps the fact that an operator needs, with no count that the next catalogue change can make wrong.
+- **Action:** fix after merge, apply B, because the line was outside the scope of the review that found it, and the README contradicts no code that an operator acts on until a billing check fails.

@@ -10,8 +10,10 @@ use mkc_store_interface::store::{Store, Transaction};
 
 use crate::queries::PgQueries;
 use crate::retry::{Attempt, Backoff, Retry};
+use crate::runner::RunnerStores;
+use crate::runner::store::PgRunnerStores;
 use crate::runtime::Runtime;
-use crate::transaction::DatabaseAttempt;
+use crate::transaction::{DatabaseAttempt, Mode};
 
 const DEFAULT_POOL_SIZE: u32 = 8;
 /// The pool keeps no idle session, so it starts no connection that no call
@@ -29,6 +31,9 @@ pub trait StoreFactory {
     /// Connect with a pool of up to eight sessions that opens each session
     /// when a call needs it, and a five-second acquisition timeout.
     fn connect(&self, database_url: &str) -> Result<Arc<dyn Store>>;
+    /// Connect one pool, as `connect` does, and return the platform store and
+    /// the runner stores, which share its sessions.
+    fn connect_stores(&self, database_url: &str) -> Result<PgStores>;
 }
 
 /// Creates the Postgres adapter without exposing its runtime concrete type.
@@ -37,7 +42,16 @@ pub struct PgStoreFactory {
     pub runtime: Arc<dyn Runtime>,
 }
 
-type PgPool = Pool<ConnectionManager<PgConnection>>;
+/// The stores of one pool.
+pub struct PgStores {
+    /// The platform store.
+    pub store: Arc<dyn Store>,
+    /// The runner stores, one for each sandbox record.
+    pub runners: Arc<dyn RunnerStores>,
+}
+
+/// The pool of every store of a process.
+pub(crate) type PgPool = Pool<ConnectionManager<PgConnection>>;
 
 struct PgStore {
     pool: PgPool,
@@ -50,6 +64,20 @@ impl StoreFactory for PgStoreFactory {
             pool: open_pool(pool_builder(), database_url)?,
             runtime: self.runtime.clone(),
         }))
+    }
+
+    fn connect_stores(&self, database_url: &str) -> Result<PgStores> {
+        let pool = open_pool(pool_builder(), database_url)?;
+        Ok(PgStores {
+            store: Arc::new(PgStore {
+                pool: pool.clone(),
+                runtime: self.runtime.clone(),
+            }),
+            runners: Arc::new(PgRunnerStores {
+                pool,
+                runtime: self.runtime.clone(),
+            }),
+        })
     }
 }
 
@@ -83,8 +111,8 @@ impl Store for PgStore {
         };
         retry.execute(&mut DatabaseAttempt {
             connection: &mut connection,
-            work,
-            read_only: false,
+            work: &mut |connection| work.run(&mut PgQueries { connection }),
+            mode: Mode::Serializable,
         })
     }
 
@@ -92,8 +120,8 @@ impl Store for PgStore {
         let mut connection = self.pool.get().context("acquire read connection")?;
         let attempt: &mut dyn Attempt = &mut DatabaseAttempt {
             connection: &mut connection,
-            work,
-            read_only: true,
+            work: &mut |connection| work.run(&mut PgQueries { connection }),
+            mode: Mode::ReadCommittedReadOnly,
         };
         attempt.run()
     }

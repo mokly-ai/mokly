@@ -6,6 +6,7 @@ mod config_paths_tests;
 mod deliveries;
 mod desktop_origin_tests;
 mod fixtures;
+mod grant_tests;
 mod harness;
 mod harness_settings;
 mod installation_tests;

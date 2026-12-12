@@ -6,6 +6,8 @@ import {
 } from "@mokly-cloud/tokens/shared-ui-theme";
 import type { ReactNode } from "react";
 
+import { sandboxTones } from "../../../fixtures/agent-session";
+import type { SandboxState } from "../../../fixtures/agent-session";
 import type { PublicationState } from "../../../fixtures/publications";
 import { publicationTones } from "../../../fixtures/publications";
 import { Icon, icons } from "../icons";
@@ -16,6 +18,18 @@ import type { SlotBar } from "./published-bar";
 /** The kind of reference a pill names, which its leading glyph shows. */
 export type ReferenceKind = "branch" | "pullRequest";
 
+/** What a pill says the stage shows: a publication, or a branch's sandbox. */
+export type PillShows = PublicationState | SandboxState;
+
+/** The status tone of each state that a pill names. */
+const pillTones = {
+  ...publicationTones,
+  ...sandboxTones,
+} as const satisfies Record<
+  PillShows,
+  "neutral" | "success" | "warning" | "danger"
+>;
+
 /** The size of the pill's glyphs, in px: its leading glyph and chevron. */
 const glyphSize = 14;
 
@@ -24,20 +38,30 @@ const stateMarkSize = 12;
 
 /**
  * The mark each state takes in the pill: a check for ready, a clock for
- * publishing, an alert for failed and a dash for none. Each state has its
- * own shape, so the pill never says a state by its colour alone.
+ * publishing, an alert for failed and a dash for none. A sandbox's state
+ * takes the mark of the publication state with the same meaning and tone:
+ * Live shows screens as Ready does, Starting waits as Publishing does, and
+ * Paused shows nothing new as none does. Each state's mark differs from the
+ * marks of the other states of its kind, so the pill never says a state by
+ * its colour alone.
  */
 const stateMarks = {
   ready: "ready",
   publishing: "pending",
   failed: "problem",
   none: "absent",
-} as const satisfies Record<PublicationState, IconName>;
+  live: "ready",
+  starting: "pending",
+  paused: "absent",
+} as const satisfies Record<PillShows, IconName>;
 
-/** What the pill says of a publication, with a pull request's author. */
+/**
+ * What the pill says of a publication or a branch's sandbox, with a pull
+ * request's author.
+ */
 export interface PillMeta {
   /** The state, once a read gives it; none while the read runs. */
-  state?: PublicationState;
+  state?: PillShows;
   detail: string;
   sha?: string;
   /** The pull request's author, who leads the state's phrase. */
@@ -165,7 +189,7 @@ export function PillReference({
  * size, or the mark's placeholder at its own size while a read decides the
  * state. It is decorative: the pill's name says the state in words.
  */
-function PillMark({ state }: { state?: PublicationState }) {
+function PillMark({ state }: { state?: PillShows }) {
   const theme = useSharedUiTheme();
   if (state === undefined) return <WaitingMark />;
   const Glyph = icons[stateMarks[state]];
@@ -174,7 +198,7 @@ function PillMark({ state }: { state?: PublicationState }) {
       <Glyph
         size={stateMarkSize}
         strokeWidth={2}
-        color={stateMarkColor(theme, publicationTones[state])}
+        color={stateMarkColor(theme, pillTones[state])}
         aria-hidden
       />
     </span>
@@ -200,8 +224,8 @@ export function PillMarkSlot({
   state,
   part,
 }: {
-  /** The publication's state, once a read gives it. */
-  state?: PublicationState;
+  /** The publication's or the sandbox's state, once a read gives it. */
+  state?: PillShows;
   part?: SlotBar["part"];
 }) {
   return (

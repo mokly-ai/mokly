@@ -36,10 +36,10 @@ pub struct IssuedCode {
 /// Code operations for sandbox startup and machine exchange.
 #[unimock::unimock(api = ConnectApiMock)]
 pub trait ConnectApi: Send + Sync {
-    /// Issue a code for a sandbox start. Production code does not call this yet.
+    /// Issue a code for a sandbox start. The branch sandbox worker calls it for each start of
+    /// `mokly connect`.
     ///
-    /// The exchange reads the sandbox end time only from its current link.
-    /// A code for a sandbox that ends before its first exchange works until it expires.
+    /// The exchange refuses the code once its sandbox record ends.
     fn create_code(&self, start: &SandboxStart) -> Result<IssuedCode>;
     /// Admit and exchange a valid machine request from the selected peer IP.
     fn exchange(&self, body: &[u8], peer: &str) -> Result<LinkGrant>;

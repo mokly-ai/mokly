@@ -5,6 +5,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use mkc_billing::overage_verification::OverageVerificationWorker;
 use mkc_billing::seats::worker::SeatReconciler;
 use mkc_billing::worker::worker::BillingDeliveryWorker;
 
@@ -39,6 +40,32 @@ impl WorkerLoop for BillingWorkerLoop {
 
 pub(crate) struct SeatWorkerLoop {
     pub(crate) worker: Option<Arc<dyn SeatReconciler>>,
+}
+
+pub(crate) struct OverageVerificationLoop {
+    pub(crate) worker: Option<Arc<dyn OverageVerificationWorker>>,
+}
+
+impl WorkerLoop for OverageVerificationLoop {
+    fn run(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        Box::pin(async {
+            let Some(worker) = &self.worker else {
+                return future::pending().await;
+            };
+            let mut delay = Duration::from_secs(1);
+            loop {
+                let worker = worker.clone();
+                let done = tokio::task::spawn_blocking(move || worker.run_once())
+                    .await
+                    .unwrap_or(true);
+                if done {
+                    return future::pending().await;
+                }
+                tokio::time::sleep(delay).await;
+                delay = (delay * 2).min(Duration::from_secs(300));
+            }
+        })
+    }
 }
 
 impl WorkerLoop for SeatWorkerLoop {

@@ -19,6 +19,7 @@ user or a key owned by the project. The API checks the credential and project
 access before registration and while the socket is open. It passes client
 text to the connection handle and reads messages and close codes from the
 handle. Dropping the handle removes its registration.
+The hub ignores runner command notices, which concern no socket.
 
 The `test-support` feature provides `MemoryRelay`. Share one relay across
 test hubs to pass client events and inject notices or gaps.

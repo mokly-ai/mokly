@@ -169,16 +169,27 @@ in the render response, which gives the viewer a second way to read a map; and
 the saved view's map, whose old classes would show after a prop edit, because
 the runtime check does not see a class.
 
-Preview documents stay script-disabled. The shell swaps only the matching
-preview frame and uses the returned usage and the map file for inspection,
-element selection, and highlighting. No
+Same-origin preview documents stay script-disabled. A preview on another
+origin runs scripts so the frame probe can complete its handshake.
+[Frame Probe](./mokly-serve-host.md#frame-probe)
+
+The shell swaps only the matching preview frame. It uses the returned usage
+and the map file for inspection, element selection, and highlighting. No
 client-side prop interpolation or arbitrary HTML execution substitutes for
 the server render. A failed validation or render keeps the last valid
 preview, shows an actionable error, and offers retry and reset.
 
-Only the standalone shell that Serve delivers builds this capability; a
-React host that embeds `MoklyViewer` and the static output have none, their
-controls are read-only, and they open no event stream. The shell keeps the
+The standalone shell that Serve delivers builds this capability. An embedded
+viewer with a [live source](./mokly-viewer-live.md) builds it too, when the
+Serve of that source admits the host page's origin as its
+[host origin](./mokly-serve-host.md). An embedded viewer without a live source
+and the static output have no capability. Their controls are read-only, and
+they open no event stream. An embedded viewer passes the render POST to the
+[host transport](./mokly-shell-fences.md#host-transport) when the host supplies
+it. The transport sends the method, headers, and body from the viewer. The
+viewer checks the response's final URL against the render route. The
+standalone shell uses HEAD for preview expiry checks, and the embedded live
+viewer uses GET. The shell keeps the
 render token in memory. The token never enters the index, a detail, a URL, or
 local storage. The shell discards a render result whose route,
 `deploymentId`, or `revision` differs from the installed ones. Navigation, a

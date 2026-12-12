@@ -26,6 +26,9 @@ use crate::views::account::UserView;
 #[path = "dispatch_fixture.rs"]
 mod fixture;
 
+#[path = "agent_scope_tests.rs"]
+mod agent_scope_tests;
+
 use fixture::{dispatcher, identity, request, valid_body};
 
 const APP_ORIGIN: &str = "https://app.example.com";
@@ -58,6 +61,7 @@ fn browser_session_reaches_scoped_account_update() {
                     name: "Updated".to_owned(),
                     email: "person@example.com".to_owned(),
                     github_connected: false,
+                    github_token_usable: false,
                 })))
             }))
             .once(),
@@ -100,7 +104,7 @@ fn unconfigured_optional_operations_precede_request_validation() {
     );
     let dispatcher = dispatcher(Arc::new(auth), None);
     let operations = optional_operations();
-    assert_eq!(operations.len(), 16);
+    assert_eq!(operations.len(), 26);
     for operation in operations {
         let valid_body = valid_body(operation);
         for (body, origin, csrf) in [

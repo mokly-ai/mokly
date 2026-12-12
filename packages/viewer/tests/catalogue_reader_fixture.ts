@@ -32,7 +32,7 @@ import type {
 } from "./detail_file_fixture.js";
 
 /** Current families by parent path, and historical files by snapshot id. */
-interface DetailFixtures {
+export interface DetailFixtures {
   current: Record<string, FamilyDetailFile>;
   removed: Record<string, HistoricalDetailFile>;
 }

@@ -41,7 +41,7 @@ filter = { only_tables = ["^github_installations$", "^github_repositories$", "^g
 [print_schema.github_identity]
 file = "crates/mkc-db/src/schema/github_identity.rs"
 with_docs = true
-filter = { only_tables = ["^github_user_identities$", "^github_oauth_flows$"] }
+filter = { only_tables = ["^github_user_identities$", "^github_oauth_flows$", "^github_user_tokens$"] }
 
 [print_schema.github_delivery]
 file = "crates/mkc-db/src/schema/github_delivery.rs"
@@ -76,3 +76,18 @@ filter = { only_tables = ["^builds$", "^build_publish_launch_intents$"] }
 file = "crates/mkc-db/src/schema/build_output.rs"
 with_docs = true
 filter = { only_tables = ["^build_upload_grants$", "^build_log_chunks$", "^build_checks$"] }
+
+[print_schema.agent_sessions]
+file = "crates/mkc-db/src/schema/agent_sessions.rs"
+with_docs = true
+filter = { only_tables = ["^agent_branches$", "^agent_sessions$", "^agent_session_messages$", "^agent_session_events$", "^agent_turns$"] }
+
+[print_schema.agent_runner]
+file = "crates/mkc-db/src/schema/agent_runner.rs"
+with_docs = true
+filter = { only_tables = ["^agent_runner_states$", "^agent_runner_receipts$"] }
+
+[print_schema.screen_grants]
+file = "crates/mkc-db/src/schema/screen_grants.rs"
+with_docs = true
+filter = { only_tables = ["^screen_grants$"] }

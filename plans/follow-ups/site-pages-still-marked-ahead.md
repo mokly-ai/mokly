@@ -30,5 +30,6 @@
   - `plans/follow-ups/cloud-drafts-say-retry.md` changes the Retry of `apps/site/src/content/docs/review/comments.md:47` to Try again, on a page that this pass checks.
   - `plans/follow-ups/connect-codex-agent.md`: the site draws the agent Codex, and the pass keeps it only when agent sessions support it. That item lets `mokly connect` offer Codex, which agent sessions need. Until it lands, `mokly connect` offers only Claude.
   - `plans/follow-ups/site-guide-describes-also-found.md`: a stale sentence on `connect-a-repository.md`, one of the ahead pages that this pass compares. Fix it first, or fix it in this pass.
+  - `plans/follow-ups/site-and-deploy-runs-have-no-order.md`: the same ahead marks. Its option G publishes a marked capability group of the Pricing page from the production check, and the alignment pass here finds each mark that stays at go-live. Neither item waits for the other.
 
 Source: [the public site post-merge task](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/public-site.md?plain=1#L294-L303) and [the billing post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/billing.md?plain=1#L1090-L1106) of the deleted plans.

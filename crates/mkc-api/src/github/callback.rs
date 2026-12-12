@@ -50,24 +50,26 @@ impl GitHubService {
             Ok(())
         })?;
         let pending = pending.ok_or(ApiError::GITHUB_AUTH_INVALID)?;
-        let token = self.identities.exchange(&OAuthCode {
+        let grant = self.identities.exchange(&OAuthCode {
             code: input.code,
             verifier: input.code_verifier,
         })?;
-        let github = self.identities.user(&token)?;
+        let token = &grant.access_token;
+        let github = self.identities.user(token)?;
         if github.id <= 0 || github.login.is_empty() {
             return Err(ApiError::GITHUB_AUTH_INVALID);
         }
-        let emails = self.identities.emails(&token)?;
+        let emails = self.identities.emails(token)?;
         let email = emails
             .into_iter()
             .find(|email| email.primary && email.verified)
             .and_then(|email| validation::email(&email.email))
             .ok_or(ApiError::GITHUB_EMAIL_UNVERIFIED)?;
         let installation = match pending.installation_id {
-            Some(id) => Some(self.installation_proof(&token, &github, id)?),
+            Some(id) => Some(self.installation_proof(token, &github, id)?),
             None => None,
         };
+        let kept = self.kept_grant(pending.purpose, &grant, started);
         let now = self.runtime.now();
         let credential = self
             .runtime
@@ -90,6 +92,9 @@ impl GitHubService {
             };
             let command: &dyn VerifiedIdentityCommand = &verified;
             let user = command.resolve(queries)?;
+            if let Some(kept) = &kept {
+                kept.keep(queries, user.id, github.id)?;
+            }
             if let Some(installation) = &installation {
                 let workspace_id = pending
                     .organization_id

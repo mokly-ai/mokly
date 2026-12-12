@@ -15,6 +15,12 @@ mod doubles;
 mod exchange_tests;
 #[path = "connect/failure_tests.rs"]
 mod failure_tests;
+#[path = "connect/gh.rs"]
+mod gh;
+#[path = "connect/gh_helper_tests.rs"]
+mod gh_helper_tests;
+#[path = "connect/gh_wrapper_tests.rs"]
+mod gh_wrapper_tests;
 #[path = "connect/host.rs"]
 mod host;
 #[path = "connect/http.rs"]
@@ -32,6 +38,8 @@ mod lifeline_tests;
 #[cfg(target_os = "linux")]
 #[path = "connect/linux_processes.rs"]
 mod linux_processes;
+#[path = "connect/mcp_entry_tests.rs"]
+mod mcp_entry_tests;
 #[path = "connect/native_dependency_tests.rs"]
 mod native_dependency_tests;
 #[path = "connect/origin_tests.rs"]
@@ -40,6 +48,8 @@ mod origin_tests;
 mod parallel;
 #[path = "connect/process_fixture.rs"]
 mod process_fixture;
+#[path = "connect/process_gh_warning_tests.rs"]
+mod process_gh_warning_tests;
 #[path = "connect/process_path.rs"]
 mod process_path;
 #[path = "connect/process_runner.rs"]

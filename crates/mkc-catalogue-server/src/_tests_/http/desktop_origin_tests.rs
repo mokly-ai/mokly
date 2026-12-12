@@ -41,6 +41,7 @@ async fn catalogue_grants_and_headers_share_the_exact_admitted_origins() {
                 };
                 let origins = AdmittedOrigins::new(app.clone(), desktop);
                 let router = RouterFactory {
+                    sessions: None,
                     handler: Arc::new(CatalogueHandler {
                         catalogue: Arc::new(catalogue),
                         origins: origins.clone(),

@@ -51,6 +51,8 @@
   - `plans/follow-ups/mockups-readme-passes-300-lines.md` is the same class for the mockups README. Its open options cut Key Code mechanics into doc comments, which this item leaves out.
   - `plans/follow-ups/viewer-readme-passes-300-lines.md` is the same class for `packages/viewer/README.md`, with the same shared wider fix. Each item splits its own README, so neither waits for the other.
   - `plans/follow-ups/flaky-site-lighthouse-performance.md` cites README lines that the split moves. The split updates those citations.
+  - `plans/follow-ups/mkc-api-readme-passes-300-lines.md` and `plans/follow-ups/cloud-development-guide-passes-300-lines.md`: the same class. Options B and E of the guide item move its Key Code, which holds the link that this item cites as `docs/development/cloud.md:288`, at line 308 now.
+  - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: the same class for the store crate README.
   - [shell-readme-length.md](./shell-readme-length.md) is the same class for `packages/viewer/src/shell/README.md`, with the same shared wider fix. Each item splits its own README, so neither waits for the other.
   - `plans/follow-ups/operator-docs-pass-300-lines.md` is the same class for four operator docs, `xtask/README.md` and the root `README.md`, with the same shared wider fix. Each item splits its own files, so neither waits for the other.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.

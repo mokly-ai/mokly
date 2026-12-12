@@ -36,6 +36,8 @@
   - Use Python's rule in Sign in. Sign in would then trim the password differently from the email address.
 - **Wider fix:** C. Every password that the command accepts is then one that Sign in sends unchanged, whatever the input file holds.
 - **Previous examples:** The approval reason policy and its contract count white space differently, as `plans/follow-ups/foundation-approval-reason-rule-differs-from-policy.md` records.
-- **Related:** `plans/follow-ups/preview-password-rollout.md`: the post-merge task whose step 3 runs this command. Its password from `secrets.token_urlsafe(24)` holds no white space, so the difference does not touch it.
+- **Related:**
+  - `plans/follow-ups/api-byte-limits-read-as-characters.md`: the same 1-to-1024-byte preview password limit and check, `crates/mkc-api/src/preview_dispatch.rs:55`, which that item moves to a named constant.
+  - `plans/follow-ups/preview-password-rollout.md`: the post-merge task whose step 3 runs this command. Its password from `secrets.token_urlsafe(24)` holds no white space, so the difference does not touch it.
 - **Recommendation:** C. It covers every case with a small change in one script, and the runbook's passwords pass unchanged.
 - **Action:** ask the user, because option C makes the operator command refuse passwords that it accepts today, a new refusal that only the user can approve.

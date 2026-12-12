@@ -89,15 +89,13 @@ impl Execution<'_> {
             .organization(workspace_id)
             .context("workspace query")?
             .ok_or(Error::NotFound)?;
-        let available = self
-            .access(queries, project.id)
-            .context("project build availability")?
-            .is_some();
+        let connected = self.repository_connected(queries, project.id)?;
         Ok(Reply::created(Payload::Project(projection::project(
             project,
             &workspace,
             Some(Role::Admin),
-            available,
+            connected,
+            self.configured(),
             &self.actor,
         ))))
     }

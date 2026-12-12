@@ -227,6 +227,8 @@ rendered setting cannot go undocumented.
 | `MKC_CATALOGUE_HOT_CACHE_BYTES`                                    | `env:catalogue@all`                                                | Verified-object LRU; nonnegative integer bytes, default 134217728, 0 disables                                                                 |
 | `MKC_MAILER`                                                       | `env:api@all`                                                      | Stable uses Postmark; PR uses logs                                                                                                            |
 | `MKC_BILLING`                                                      | `env:api@production,main-preview`                                  | Stable API billing mode; rendered only when `billing.enabled` is true                                                                         |
+| `MKC_STRIPE_FINALIZATION_GRACE_SECONDS`                            | `env:api@production,main-preview`                                  | Invoice grace in seconds. Set `billing.finalizationGraceSeconds` to the same value as the Stripe Dashboard. Default 3600.                     |
+| `MKC_BILLING_OVERAGE_WRITES`                                       | `env:api@production,main-preview`                                  | Checkout's metered overage line and the seat worker's add; strict boolean from `api.billingOverageWrites`, default false                      |
 | `POSTMARK_FROM`                                                    | `env:api@production,main-preview`                                  | Stable Postmark sender                                                                                                                        |
 | `MKC_PREVIEW_SIGN_IN_EMAIL`                                        | `env:api@preview-pr`                                               | PR preview sign-in account `preview@mokly.ai`; configures it alone, and the verifier below is optional                                        |
 | `MKC_PREVIEW_SIGN_IN_PLAN`                                         | `env:api@preview-pr`                                               | `team` for PRs; optional `free` (default) or `team`; requires the preview sign-in email and capability                                        |
@@ -235,6 +237,8 @@ rendered setting cannot go undocumented.
 | `MKC_E2B_BUILD_TEMPLATE`, `MKC_E2B_DEPLOYMENT_ID`                  | `env:api@production,main-preview`                                  | Verified template build reference and exclusive deployment inventory namespace; rendered when `builds.enabled`                                |
 | `MKC_BUILDS_PER_PROCESS`                                           | `env:api@production,main-preview`                                  | Build attempt ceiling per API process; integer 1–16, default 4; rendered when `builds.enabled`                                                |
 | `MKC_E2B_DENIED_DESTINATIONS`                                      | `env:api@production,main-preview`                                  | Optional comma-separated IPs or CIDRs, at most 32; rendered only for an enabled build group with a nonempty list                              |
+| `MKC_E2B_BRANCH_TEMPLATE`, `MKC_E2B_BRANCH_DEPLOYMENT_ID`          | `env:api@production,main-preview`                                  | Verified branch template build reference and exclusive branch sandbox inventory namespace; rendered when `branchSandboxes.enabled`            |
+| `MKC_BRANCH_SANDBOXES_PER_PROCESS`                                 | `env:api@production,main-preview`                                  | Branch sandbox job ceiling per API process; integer 1–16, default 4; rendered when `branchSandboxes.enabled`                                  |
 | `EXPO_PUBLIC_MKC_API_ORIGIN`, `EXPO_PUBLIC_MKC_APP_ORIGIN`         | `env:app@all`                                                      | Required app image build arguments; runtime asserts the same values                                                                           |
 | `MKC_EXPECTED_REVISION`, `PORT`                                    | `env:app@all`                                                      | App startup revision assertion and listener (8080)                                                                                            |
 | `MKC_AUTH_LINK_RETENTION_SECONDS`                                  | `env:maintenance@all`                                              | Prune: seconds after the events in [Scheduled maintenance](./maintenance.md). Default 604800                                                  |
@@ -250,14 +254,24 @@ Secret-backed settings use mounted files and are exported by each image
 entrypoint, so they are not Kubernetes environment entries and are outside the
 workload-settings parity matrix.
 
-| Setting                                                                           | Delivery                                                                                       |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `MKC_CATALOGUE_SIGNING_KEY`                                                       | API and catalogue; stable CSI or PR namespace Secret                                           |
-| `POSTMARK_SERVER_TOKEN`                                                           | Stable API CSI mount                                                                           |
-| `MKC_STRIPE_SECRET_KEY`, `MKC_STRIPE_WEBHOOK_SECRET`                              | Stable API CSI mount when `billing.enabled` is true                                            |
-| `MKC_GITHUB_CLIENT_SECRET`, `MKC_GITHUB_PRIVATE_KEY`, `MKC_GITHUB_WEBHOOK_SECRET` | Stable API CSI mount when `github.enabled` is true                                             |
-| `MKC_E2B_API_KEY`                                                                 | Stable API CSI mount of `e2b-api-key` when `builds.enabled` is true                            |
-| `MKC_PREVIEW_SIGN_IN_VERIFIER`                                                    | PR API only: optional `preview-sign-in` namespace Secret; requires `MKC_PREVIEW_SIGN_IN_EMAIL` |
+| Setting                                                                           | Delivery                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MKC_CATALOGUE_SIGNING_KEY`                                                       | API and catalogue; stable CSI or PR namespace Secret                                                                                                                                                                                                                                                                                     |
+| `MKC_SECRET_KEYS`                                                                 | API only. Seals stored secrets and waiting runner commands, and derives the turn-token keys of the model gateway. Stable CSI when `agentLogins.enabled` is true. PR previews generate a namespace key. Local development reuses a private key file. See [key format, enablement and rotation](./secrets.md#agent-login-encryption-keys). |
+| `POSTMARK_SERVER_TOKEN`                                                           | Stable API CSI mount                                                                                                                                                                                                                                                                                                                     |
+| `MKC_STRIPE_SECRET_KEY`, `MKC_STRIPE_WEBHOOK_SECRET`                              | Stable API CSI mount when `billing.enabled` is true                                                                                                                                                                                                                                                                                      |
+| `MKC_GITHUB_CLIENT_SECRET`, `MKC_GITHUB_PRIVATE_KEY`, `MKC_GITHUB_WEBHOOK_SECRET` | Stable API CSI mount when `github.enabled` is true                                                                                                                                                                                                                                                                                       |
+| `MKC_E2B_API_KEY`                                                                 | Stable API CSI mount of `e2b-api-key` when `builds.enabled` or `branchSandboxes.enabled` is true; one key serves both                                                                                                                                                                                                                    |
+| `MKC_TITLE_KEY`                                                                   | API only. Optional Anthropic key of [session titles](../protocol/cloud/agent-sessions-names-and-tabs.md#session-titles). Stable CSI mount of `title-key` when `sessionTitles.enabled` is true; PR previews never mount it. See [the title key](./secrets.md#session-title-key).                                                          |
+| `MKC_ANTHROPIC_API_KEY`                                                           | API only. Mokly's own Anthropic API key, which pays for Mokly credits. Stable CSI mount of `anthropic-api-key` when `moklyCredits.enabled` is true. None in PR previews or local development. See [Mokly keys](./mokly-keys.md).                                                                                                         |
+| `MKC_PREVIEW_SIGN_IN_VERIFIER`                                                    | PR API only: optional `preview-sign-in` namespace Secret; requires `MKC_PREVIEW_SIGN_IN_EMAIL`                                                                                                                                                                                                                                           |
+
+The title key is optional. With an absent or empty `MKC_TITLE_KEY`, the API
+has no title key and logs one line at start that says so. A value that is not
+1 to 4096 visible ASCII characters also gives no title key, with one warning
+log that never holds the value. The API never refuses to start for this
+setting. With no title key, each session gets the first line of its first
+message as its title.
 
 The preview sign-in verifier is the scrypt verifier of the preview password,
 which each deploy copies from `mkc-preview-sign-in-password`. A malformed
@@ -323,8 +337,11 @@ through at most one connection regardless of worker count; object I/O remains
 parallel and outside transactions. The health reader keeps its separate
 single-connection pool. The live relay holds up to two more dedicated
 sessions on `MKC_DATABASE_URL`: one for `LISTEN` for the whole life of the API
-pod, and one for `NOTIFY` from the first tick with client events. These are
-all the database sessions of a serving API pod. The budget below counts both
+pod, and one for `NOTIFY` from the first tick with client events. The
+`LISTEN` session also listens on the runner command channel of the agent
+sessions, so the runner commands add no session. The runner store of the
+agent sessions uses the application pool and opens no session of its own.
+These are all the database sessions of a serving API pod. The budget below counts both
 relay sessions.
 
 Each stable Cloud SQL instance allows 178 connections. At six desired
@@ -476,9 +493,18 @@ chart renders neither, both must be set together, and either one outside
 
 Billing configuration is all-or-none in the same way: `billing.enabled: false`
 renders no `MKC_BILLING` or `MKC_STRIPE_*` values and no Stripe CSI objects,
-and PR environments never enable it. The chart owns the billing values, secrets
-and delivery alert; see
+and PR environments never enable it. The chart owns the billing values and
+secret mounts. Terraform owns billing delivery alerts. See
 [Billing](../protocol/cloud/billing.md) for the runtime contract.
+
+`api.billingOverageWrites` renders `MKC_BILLING_OVERAGE_WRITES` for a
+billing-enabled API. The API accepts only `true` or `false`, reads an absent
+value as `false`, and fails startup on any other value. While it is `false`,
+Checkout sends and saves no metered overage item and the seat worker adds none;
+the startup overage check, report delivery and deletion work as usual.
+`values.yaml` sets it to `false`, and neither stable overlay sets it.
+[Deployment](./deploy.md#images-migration-and-rollout) says when a values
+change turns it on.
 
 [Outbound links](../protocol/cloud/web-product-shell.md#outbound-links) defines
 the app's site-link origins, including the desktop shell. The app has no
@@ -520,6 +546,9 @@ must differ across environments. Optional `perProcess` is an integer from
 1 through 16, default 4. Optional `deniedDestinations` is an array of up to
 32 IP or CIDR strings. An omitted or empty array renders no deny variable;
 the runner still adds its fixed private, metadata and reserved-range denies.
+Branch sandboxes do not use the list, as their
+[network reach](../protocol/cloud/agent-sessions-sandbox.md#network-reach)
+says.
 CIDR prefix lengths use one or two decimal digits for IPv4 and one through
 three for IPv6. CIDR decimal octets can have leading zeros; bare IPs use the
 strict IP grammar. IPv6 zone IDs and dotted netmasks are invalid, matching the
@@ -535,9 +564,47 @@ from app-config JSON. It defaults to 2592000 and accepts 0–31536000.
 Only prune receives it; maintenance never mounts an E2B key.
 
 Follow [Build template](./build-template.md) before enabling or rotating builds.
-With builds disabled, the chart mounts no E2B key and sets no API build values.
+With builds disabled, the chart sets no API build values, and it mounts the E2B
+key only for enabled branch sandboxes.
 The API schedules nothing, starts no build worker and reports builds unavailable.
 This path applies to every PR preview and any unprovisioned stable environment.
+
+## Branch Sandbox Settings
+
+The tables above define the settings of the
+[branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md) of agent
+branches. `branchSandboxes.enabled` is all-or-none like builds. It requires
+`github.enabled`, because each sandbox clones its repository with a token of
+the GitHub App. PR previews never enable it.
+
+The environment's `MKC_MAIN_PREVIEW_APP_CONFIG` or `MKC_PRODUCTION_APP_CONFIG`
+JSON carries `branchSandboxes`. Omit it or use exactly `{ "enabled": false }`
+before provisioning. To enable it, supply `enabled: true`, `template` (the
+verified build reference `TEMPLATE_ID:BUILD_ID` from the
+[branch template runbook](./branch-template.md), with a lowercase UUID as the
+build ID) and `deploymentId` (1–63 lowercase letters, digits or hyphens).
+The renderer, the chart and the API refuse a bare template ID or a tag, because
+each can start another build later. Optional `perProcess` is an integer from 1
+through 16, default 4. It caps the sandbox jobs that one API process runs at
+once.
+
+The deployment ID belongs only to branch sandboxes and must differ across
+environments. It must also differ from the build `deploymentId`, because each
+worker destroys the sandboxes of its own inventory that it does not hold. The
+renderer and the chart reject an equal pair.
+
+The renderer rejects secrets and unsupported fields in this group. The chart
+rejects partial or disabled groups with branch values, branch sandboxes
+without GitHub, and PR enablement. The API alone receives the settings. The
+API also receives the E2B key `e2b-api-key`, the one key of the E2B team that
+builds use too, when either group is enabled.
+
+Follow [Branch template](./branch-template.md) before enabling or rotating
+branch sandboxes. With the group disabled, the chart sets no branch sandbox
+value. The API then reports `branchSandboxes: false` in `GET /v1/configuration`
+and answers each agent session start and message with
+`operation-unavailable`. This path applies to every PR preview and any
+unprovisioned stable environment.
 
 ## Availability
 

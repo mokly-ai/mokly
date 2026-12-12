@@ -4,7 +4,9 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
+use mkc_agent_sandboxes::worker::SandboxWorker;
 use mkc_auth::runtime::{Runtime, SystemRuntime};
+use mkc_billing::overage_verification::OverageVerificationWorker;
 use mkc_billing::seats::worker::SeatReconciler;
 use mkc_billing::worker::worker::BillingDeliveryWorker;
 use mkc_config::settings::Settings;
@@ -13,19 +15,26 @@ use mkc_live::connection::ClientEventKind;
 use mkc_live_interface::relay::LiveRelay;
 use mkc_publications::build_reconciliation::BuildReconciler;
 use mkc_publications::build_worker::service::BuildWorker;
+use mkc_title_model::anthropic::{AnthropicFactory, TitleModelFactory};
 use tokio::net::TcpListener;
 
+use crate::agent_runners::RunnerWakes;
+use crate::agent_turns::runtime::TurnWorkers;
 use crate::billing_providers::{BillingProviderFactory, SystemBillingProviderFactory};
+use crate::branch_providers::{BranchProviderFactory, SystemBranchProviderFactory};
 use crate::build_providers::{BuildProviderFactory, SystemBuildProviderFactory};
 use crate::check_runtime::CheckDelivery;
 use crate::connect::link::LinkListener;
 use crate::dispatch::Dispatcher;
 use crate::error::Result;
 use crate::github_providers::{GitHubProviderFactory, SystemGitHubProviderFactory};
+use crate::github_token_source::GitHubTokenSource;
 use crate::github_worker::worker::DeliveryWorker;
 use crate::live::handler::LiveComposition;
 use crate::live_clock::{LiveClock, TokioLiveClock};
+use crate::model_gateway::composition::ModelGateway;
 use crate::preview_seed::service::PreviewSeeder;
+use crate::session_titles::composition::Titles;
 use crate::upload::UploadHandler;
 use crate::worker_intervals::WorkerIntervals;
 
@@ -67,6 +76,8 @@ pub struct ConfiguredApplicationFactory {
     pub runtime: Arc<dyn Runtime>,
     /// Build provider factory; tests inject a runner without E2B access.
     pub builds: Arc<dyn BuildProviderFactory>,
+    /// Branch sandbox provider factory; tests inject a provider without E2B access.
+    pub branch_sandboxes: Arc<dyn BranchProviderFactory>,
     /// Override the Postgres relay when embedding the API.
     pub live_relay: Option<Arc<dyn LiveRelay + Send + Sync>>,
     /// Client event kinds accepted by the live hub.
@@ -75,6 +86,13 @@ pub struct ConfiguredApplicationFactory {
     pub live_clock: Arc<dyn LiveClock>,
     /// Worker loop pauses; production uses the defaults.
     pub intervals: WorkerIntervals,
+    /// Session title model factory; production uses Anthropic's Messages API.
+    pub title_models: Arc<dyn TitleModelFactory>,
+    /// A source of a fresh token of a member's kept GitHub grant that replaces
+    /// the gateway's source for Open pull request; tests put a double here.
+    /// Production leaves it `None` and takes the token from the gateway. Open
+    /// pull request needs the GitHub settings and the gateway in both cases.
+    pub github_tokens: Option<Arc<dyn GitHubTokenSource>>,
 }
 
 pub(crate) struct ApiApplication {
@@ -85,13 +103,20 @@ pub(crate) struct ApiApplication {
     pub(crate) check_worker: Option<Arc<dyn CheckDelivery>>,
     pub(crate) build_worker: Option<Arc<dyn BuildWorker>>,
     pub(crate) build_reconciler: Option<Arc<dyn BuildReconciler>>,
+    pub(crate) sandbox_worker: Option<Arc<dyn SandboxWorker>>,
     pub(crate) github_worker: Option<Arc<dyn DeliveryWorker>>,
     pub(crate) billing_worker: Option<Arc<dyn BillingDeliveryWorker>>,
+    pub(crate) overage_worker: Option<Arc<dyn BillingDeliveryWorker>>,
+    pub(crate) overage_verifier: Option<Arc<dyn OverageVerificationWorker>>,
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
     pub(crate) link_listener: Arc<dyn LinkListener>,
+    pub(crate) runner_wakes: Option<Arc<RunnerWakes>>,
+    pub(crate) turn_workers: Option<Arc<dyn TurnWorkers>>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) live: LiveComposition,
+    pub(crate) model_gateway: Option<Arc<ModelGateway>>,
     pub(crate) intervals: WorkerIntervals,
+    pub(crate) titles: Titles,
 }
 
 impl ApplicationFactory for SystemApplicationFactory {
@@ -107,10 +132,13 @@ impl Default for ConfiguredApplicationFactory {
             billing: Arc::new(SystemBillingProviderFactory),
             runtime: Arc::new(SystemRuntime),
             builds: Arc::new(SystemBuildProviderFactory),
+            branch_sandboxes: Arc::new(SystemBranchProviderFactory),
             live_relay: None,
             live_event_kinds: &[],
             live_clock: Arc::new(TokioLiveClock),
             intervals: WorkerIntervals::default(),
+            title_models: Arc::new(AnthropicFactory),
+            github_tokens: None,
         }
     }
 }

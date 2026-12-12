@@ -82,6 +82,8 @@ impl State {
         Some(TickBatch { replica, projects })
     }
 
+    /// Send an inbound event to the sockets that it concerns. A runner command notice concerns
+    /// no socket.
     pub(super) fn deliver(&self, replica: ReplicaId, event: InboundEvent) {
         match event {
             InboundEvent::Notice(notice) => {
@@ -113,6 +115,7 @@ impl State {
                     }
                 }
             }
+            InboundEvent::RunnerCommand { .. } => {}
         }
     }
 

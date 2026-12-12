@@ -197,7 +197,7 @@ test("the marker layer places each host marker and lets the pointer through", ()
   assertSameElement(layer.current, container.firstElementChild);
 });
 
-test("with the catalogue's sheet, the rail host floats with its slots, and the dock stands over the stage", () => {
+test("with the catalogue's sheet, the root gives the floating panels their widths, the rail host floats with its slots, and the dock stands over the stage", () => {
   const closed: string[] = [];
   const { container } = render(
     layout({
@@ -209,12 +209,14 @@ test("with the catalogue's sheet, the rail host floats with its slots, and the d
       },
       dock: <div data-dock="" />,
       navigationWidth: 260,
+      panelWidth: 440,
       slots: { railStart: "Above", sidePanel: { content: "Side", width: 200 } },
     }),
   );
   const root = container.firstElementChild as HTMLElement;
   assert.equal(root.getAttribute("data-canvas-layout"), "");
   assert.equal(root.style.getPropertyValue("--mbk-nav-width"), "260px");
+  assert.equal(root.style.getPropertyValue("--mbk-panel-width"), "440px");
   const rail = container.querySelector(".mokly-rail-host");
   assertSameElement(
     rail?.parentElement?.parentElement,

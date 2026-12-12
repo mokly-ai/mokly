@@ -28,6 +28,8 @@ use uuid::Uuid;
 mod build_notices;
 #[path = "postgres/connect_link_notices.rs"]
 mod connect_link_notices;
+#[path = "postgres/runner_command_notices.rs"]
+mod runner_command_notices;
 
 const TEST_KIND: &str = "test-event";
 

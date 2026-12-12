@@ -1,0 +1,41 @@
+[package]
+name = "mkc-agent-sandboxes"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only"
+authors.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+async-trait = "0.1.92"
+chrono = "0.4.45"
+internal-error = { workspace = true }
+mkc-auth = { workspace = true }
+mkc-billing = { workspace = true }
+mkc-branch-sandbox = { workspace = true }
+mkc-domain = { workspace = true }
+mkc-github-interface = { workspace = true }
+mkc-publications = { workspace = true }
+mkc-store-interface = { workspace = true }
+sandbox-interface = { workspace = true }
+thiserror = "2.0.20"
+tokio = { version = "1.53.1", features = ["macros", "rt", "sync", "time"] }
+tracing = "0.1.44"
+unimock = "0.6.8"
+uuid = { version = "1.26.1", features = ["v5"] }
+
+[dev-dependencies]
+diesel = { version = "2.3.13", features = ["postgres", "chrono", "uuid"] }
+mkc-db = { workspace = true }
+mkc-store-pg = { workspace = true }
+mkc-test-pg = { workspace = true }
+tokio = { version = "1.53.1", features = ["macros", "rt", "test-util"] }
+uuid = { version = "1.26.1", features = ["v5", "v7"] }
+
+[lints]
+workspace = true
+
+[[test]]
+name = "sandboxes"
+path = "tests/sandboxes/mod.rs"

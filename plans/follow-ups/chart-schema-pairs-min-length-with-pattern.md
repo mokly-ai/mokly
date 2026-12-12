@@ -1,0 +1,33 @@
+# Chart schema pairs minLength with patterns
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), the blocked wider fix of review finding 2205 of round 2, raised as item 2206.
+- **Location:**
+  - `infra/helm/mokly-cloud/values.schema.json:255-274`: the four maintenance schedules `pruneSchedule`, `githubPruneSchedule`, `checkStatusSchedule` and `publicationSchedule`, each with `"minLength": 1` beside the pattern `^\S+(\s+\S+){4}$`, which refuses the empty string on its own.
+  - `infra/helm/tests/check.py:326`: the Helm contract case of an empty `maintenance.publicationSchedule`, which expects the `minLength` message.
+- **Reason:** A change of the schedules changes the Helm error that `origin/main` ships for an empty schedule, and a check for the class is a new check, so the user chooses both.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Chart schema:** the JSON Schema of the Helm values of the Mokly Cloud chart, which Helm applies to each render, so that a bad value fails the deploy before any Kubernetes change.
+- **Background:**
+  - Finding 2205 found that the branch sandbox template rule kept `"minLength": 1` beside a new pattern that already refuses an empty value. The branch removed the leftover keyword, and its contract test now expects the pattern message for an empty template.
+  - In the same file, the four maintenance schedules hold the same pair. A Helm 4.3 render of an empty schedule prints two errors, `minLength: got 0, want 1` and the pattern error, and `check.py:326` asserts the first.
+  - Other `minLength` keywords in the file, such as `builds.template` at line 189, have no pattern beside them and still do their own work.
+- **Problem:** Five properties of one schema held two keywords for one rule, and four still do. A reader must find out which keyword holds the rule, and the empty case tests the keyword that does nothing on its own.
+- **Impact if no action:** The next pattern added beside a `minLength` repeats the pair, and the schema keeps two error lines for each empty value.
+- **Root question:** Does each format rule of the chart schema live in one keyword?
+- **Options:**
+  - **A.** Remove `minLength` from the four schedules, and make `check.py:326` expect "does not match pattern". It changes the Helm error that `origin/main` ships for an empty schedule: one line instead of two. Effort: Small.
+  - **B.** A, and add a check to the infra tests that reads `values.schema.json` and fails when a property pairs `minLength: 1` with a pattern that refuses the empty string. It is a new check in the gate, and Python's `re` reads these simple patterns as Helm does, but not every ECMA-262 pattern. Effort: Medium.
+  - **C.** Keep the pairs, and add a `$comment` beside each that says why: `minLength` gives an empty value a plain first error. It keeps two error lines. Effort: Small.
+- **Left out:** A generated schema that cannot hold the pair, because JSON Schema lets any keyword sit beside a pattern, and a generator is Large work for a Low class.
+- **Wider fix:** B. It is a detection fix, because no structural fix fits the schema format.
+- **Previous examples:** The branch sandbox template rule of `values.schema.json`, which finding 2205 fixed on 2026-12-09 on the branch `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- **Related:**
+  - `plans/follow-ups/build-template-config-accepts-bare-id.md`: its option B adds a pattern to `builds.template`, which keeps `"minLength": 1` at line 189, so that change must remove the keyword too.
+  - `plans/follow-ups/app-config-reference-is-hand-kept.md`: a weak link, the same chart schema. Option E there makes `infra/helm/mokly-cloud/values.schema.json` the one declaration of the app-config groups and moves `infra/helm/tests/check.py` onto it, so the change that lands second keeps the other's schedule rules.
+- **Recommendation:** B. It states each rule once and stops the next pair before it merges.
+- **Action:** decide after merge, because A changes the Helm error that `origin/main` ships and B adds a check to the gate, which only the user can approve.

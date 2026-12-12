@@ -20,6 +20,7 @@ export type SlotRefs = Record<
 export function useSlotRefs(): SlotRefs {
   const projects = useRef<HTMLSpanElement | null>(null);
   const switcher = useRef<HTMLSpanElement | null>(null);
+  const newBranch = useRef<HTMLSpanElement | null>(null);
   const history = useRef<HTMLSpanElement | null>(null);
   const share = useRef<HTMLSpanElement | null>(null);
   const account = useRef<HTMLSpanElement | null>(null);
@@ -27,6 +28,7 @@ export function useSlotRefs(): SlotRefs {
   const refs = useRef<SlotRefs>({
     projects,
     switcher,
+    newBranch,
     history,
     share,
     account,

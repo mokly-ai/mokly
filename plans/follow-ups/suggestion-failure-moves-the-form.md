@@ -22,6 +22,7 @@
 - **Wider fix:** None. The rule that a wait draws its loaded layout covers waits only, and each error state is its own layout.
 - **Previous examples:** `packages/app/src/settings/panes/workspace-github.tsx:56-68`, the GitHub accounts fact's failed read.
 - **Related:**
+  - `plans/follow-ups/start-search-retries-a-refused-text.md`: the same card. Its option E hides "Address couldn’t load" for a refused address suggestion, and B here moves that card. Both change the suggestion-failure rule of `docs/protocol/cloud/product-mockups.md`, so a later branch can ask Cal about both at once. Neither item waits for the other.
   - `plans/follow-ups/address-retry-draws-second-primary.md`: the same state card and its **Try again**. Its recommended option B draws that **Try again** `quiet` `sm`. Option B here replaces the card with a line that has a quiet **Try again** and keeps **Details**. Option D there is close, but it drops **Details**. Apply this answer first, or restyle the card there and replace it here later.
 - **Recommendation:** B. It keeps the address line's place and reuses the failure form that the GitHub accounts fact already has.
 - **Action:** ask the user, because B changes the drawing and the protocol text of the suggestion failure, and no recorded decision covers that change.

@@ -135,7 +135,7 @@ export async function projectSettingsPathFor(
 export async function workspaceSettingsPathFor(
   page: Page,
   workspaceId: string,
-  pane: "workspace" | "github" | "members" | "billing",
+  pane: "workspace" | "github" | "members" | "workspace-agents" | "billing",
 ): Promise<string> {
   const address = await workspaceAddress(page, workspaceId);
   return settingsPath({ pane, workspaceSlug: address.slug });

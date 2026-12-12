@@ -41,6 +41,7 @@ export function session(csrfToken = "csrf-original"): SessionIssued["session"] {
       name: "person@example.com",
       email: "person@example.com",
       githubConnected: true,
+      githubTokenUsable: true,
     },
     csrfToken,
     workspaceIds: [workspaceId],

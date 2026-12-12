@@ -1,7 +1,8 @@
 # Billing Workers
 
 This document owns Stripe webhook acceptance and reconciliation, seat
-reconciliation, delivery retry, and the way the workers use verified prices.
+reconciliation, overage report delivery, delivery retry, and the way the
+workers use verified prices.
 [Billing](./billing.md) owns the plan catalogue, seat model, roles, and product
 copy; [Billing plan gates](./billing-plan-gates.md) owns the plan-gated writes;
 [Billing subscriptions](./billing-subscriptions.md) owns the subscription
@@ -75,7 +76,7 @@ pass compares each workspace's seat counts with the item quantities Stripe
 last reported and adds, updates or removes a kind's item so the subscription
 matches.
 
-Before a provider write, one durable command per workspace and seat kind
+Before a seat item write, one durable command per workspace and seat kind
 records the create, update or delete operation and every provider parameter.
 Its key is `seats:{workspace}:{kind}:{command_id}`. At most one worker
 executes a command at a time.
@@ -95,19 +96,85 @@ A create command Stripe refuses as invalid (an HTTP 400 or 422 response) is
 deleted, so the next pass can reserve a fresh command with the current
 verified price. Every other failure keeps the retry behavior above.
 
+When a live subscription's saved period has no start, the pass reads its
+licensed items from Stripe to fill the dates. The webhook and seat pass confirm
+the end of an existing Stripe pool when the period start matches. The pool
+keeps its reported cents when the end changes.
+
+While the [metered writes](./billing-subscriptions.md#configuration) are on and
+the shared overage verification is verified, the pass reads a live
+subscription from Stripe when its saved metered item is missing, unconfirmed,
+or on a different price or meter. If the item is absent, the pass adds the
+[overage](./billing-catalogue.md#agent-overage) item with the verified price
+and no quantity. It uses the key `agent-overage-item:{subscription}:{price}`
+and reads the subscription again to confirm the item. While the metered writes
+are off, the pass neither adds nor moves a metered item.
+
+An incompatible item moves to the verified price with
+`proration_behavior=create_prorations`. A flexible subscription moves on the
+current pass. A classic subscription waits for a Stripe read that shows its
+next period has started. Overage becomes available after a later subscription
+read confirms the new price and meter. Failed reads and writes wait for
+another pass. Licensed seat commands leave the metered item alone.
+
+## Overage Reports
+
+The API keeps the exact overage of a Team workspace. It records each whole
+cent of that overage as a report for the next invoice. It drops the rest below
+one cent at the end of the billing period. Only a paid Stripe period with a
+confirmed metered item on the verified price and meter can incur an overage
+report. A report worker runs only while the overage price and its meter are
+verified. It sends each due report to the
+[overage meter](./billing-catalogue.md#agent-overage) as one meter event for
+the workspace's Stripe customer. The event carries the report's occurrence
+time and uses the report's UUID as its identifier. Each attempt uses its own
+request key and keeps the same meter event identifier. A lost claim cannot
+overwrite its successor's outcome.
+
+The worker retries a timeout, a 5xx response, or a rate limit. The backoff
+starts at five seconds, doubles up to 30 minutes, and honors a longer Stripe
+retry delay. The retry window closes 24 hours after the start of the first
+attempt whose outcome is unknown. An expired claim with no saved outcome
+counts as unknown. A rate limit does not start that window.
+
+A definite refusal stops the report on its first refusal and stores a typed
+failure. A report also stops if its event is older than 35 days, its identifier
+window has closed, or its workspace has no Stripe customer. The send cutoff
+is the report's billing period end plus the configured Stripe invoice
+finalization grace, less five minutes. At the cutoff the worker logs and
+saves `missed-invoice`. If the grace is five minutes or less, the cutoff is
+the period end.
+
+A stopped report stays inspectable with its failure. The database-only
+`mkc-api requeue-overage-reports` command makes it due again if its event
+time, identifier window, and invoice cutoff still allow delivery. Reports
+already marked `missed-invoice` stay stopped. See
+[Overage report recovery](../../ops/check-recovery.md#overage-report-recovery).
+
 ## Price Integrity
 
-Startup verification of both catalogue prices is defined in
-[Runtime Resolution](./billing-catalogue.md#runtime-resolution). A verified
-price records its `price_` identifier as that seat kind's verified identity;
-an unverified price stays unverified until restart.
+Startup verification of the two seat prices is defined in
+[Runtime Resolution](./billing-catalogue.md#runtime-resolution), and that of
+the overage price and its meter in
+[Agent Overage](./billing-catalogue.md#agent-overage). A verified seat price
+records its `price_` identifier as that seat kind's verified identity; an
+unverified seat price stays unverified until restart. An unanswered overage
+read leaves overage unavailable while a background pass retries it with
+backoff. A field mismatch leaves overage unavailable until restart.
 
-The mapping order is the embedded price's recognized `lookup_key`,
-equality with a verified price identity, the embedded price's
-`metadata[mokly_seat_kind]` naming a catalogue seat kind, then the seat kind
-already stored for that provider item ID. No match is malformed. Superseded and
-archived prices retain the metadata, so a delayed first webhook for a
-subscription sold before a replacement still reconciles.
+Reconciliation first sets the metered item apart: an item whose price holds
+the overage lookup key or is a metered price with a meter, so an earlier
+overage price is still recognized. The metered item is not a seat and has no
+quantity. Reconciliation records its price and meter for the overage check.
+Every other item maps to a seat kind in this order: the embedded
+price's recognized `lookup_key`, equality with a verified price identity, the
+embedded price's `metadata[mokly_seat_kind]` naming a catalogue seat kind, then
+the seat kind already stored for that provider item ID. No match is malformed.
+Superseded and archived prices retain the metadata, so a delayed first webhook
+for a subscription sold before a replacement still reconciles. The webhook and
+seat pass use one metered-line resolver. It prefers the verified price and
+meter, then one line on that meter, then one stale line for a move, and rejects
+duplicate lines on the verified meter.
 
 Seat reconciliation updates or removes an existing item regardless of which
 price it carries and uses the verified identity only when adding a kind's item.
@@ -115,10 +182,14 @@ Seat commands compare existing state by seat kind and provider item, not price
 identity, so a subscription on a replaced price keeps reconciling.
 
 The pane offers Upgrade without an amount and links the site's pricing page
-rather than showing a number Stripe would not charge when a catalogue price is
+rather than showing a number Stripe would not charge when a seat price is
 unverified. Verified identities are the only ones Checkout and price-bearing
-seat writes use. If either price is unavailable, neither writer runs; webhook
-reads, Portal sessions and cancellation still recover existing subscriptions.
+seat writes use. If either seat price is unavailable, neither writer runs;
+webhook reads, Portal sessions and cancellation still recover existing
+subscriptions. An unanswered overage read stops new overage room until a later
+read passes. A field mismatch keeps it stopped until restart. The shared
+verified result then enables report delivery and, while the metered writes are
+on, the metered item of Checkout and of the seat pass.
 Checkout availability and its refusal reasons are defined in
 [Checkout And Portal](./billing-subscriptions.md#checkout-and-portal), and
 Stripe identity is defined in the

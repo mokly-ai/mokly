@@ -1,0 +1,26 @@
+[package]
+name = "mkc-branch-sandbox"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only"
+authors.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+async-trait = "0.1.92"
+futures-util = { version = "0.3.34", default-features = false }
+internal-error.workspace = true
+sandbox-interface.workspace = true
+semver = { version = "1.0.28", default-features = false }
+thiserror = "2.0.21"
+tokio = { version = "1.53.2", features = ["time"] }
+unimock = "0.6.8"
+uuid = "1.27.0"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile = "3.27.0"
+tokio = { version = "1.53.2", features = ["io-util", "macros", "net", "process", "rt", "test-util", "time"] }

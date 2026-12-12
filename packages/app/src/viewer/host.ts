@@ -1,8 +1,12 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import type {
   CatalogueReadModel,
   DetailSource,
+  MoklyViewerHandle,
+  ViewerError,
+  ViewerHostTab,
+  ViewerLiveTransport,
   ViewerTransport,
 } from "@mokly/viewer";
 
@@ -24,9 +28,19 @@ export type ViewerScheme = "light" | "dark";
  */
 export type ViewerTheme = "light" | "dark";
 
-/** A logical cloud control that can occupy fallback and package chrome. */
+/**
+ * A logical cloud control that can occupy fallback and package chrome. The
+ * publication pill carries New branch's + joined to it, which is a control of
+ * its own.
+ */
 export type ViewerSlotName =
-  "projects" | "switcher" | "history" | "share" | "account" | "more";
+  | "projects"
+  | "switcher"
+  | "newBranch"
+  | "history"
+  | "share"
+  | "account"
+  | "more";
 
 /** The typed form of the viewer's URL keys. */
 export interface ViewerSelection {
@@ -63,13 +77,30 @@ export interface ViewerSlots {
    * bar draws no Changes tab, so it never draws the check.
    */
   check?: ReactNode;
+  /**
+   * The Agent tab, which the package's right panel lists after Browse,
+   * Inspect and Changes. The cloud's own bar has no right panel, so it never
+   * draws it.
+   */
+  agent?: ViewerHostTab;
+  /**
+   * Live after the entry's change status, in the package's `statusEnd`
+   * slot, while an agent branch's shown screens follow its sandbox.
+   */
+  tag?: ReactNode;
+  /**
+   * The cover over the preview, in the package's stage overlay, while an
+   * agent branch's stage shows its start branch's screens dimmed.
+   */
+  cover?: ReactNode;
 }
 
 /** What the stage shows; only `ready` mounts a catalogue. */
 export type ViewerStatus = "ready" | "loading" | "unpublished" | "unavailable";
 
-/** A catalogue whose index the host has read: what the package mounts. */
-export interface HostedCatalogue {
+/** A publication whose index the host has read. */
+interface HostedPublication {
+  kind: "publication";
   /** The publication origin and the credential policy of every read. */
   source: CatalogueSource;
   /** The catalogue index v11 copy the package is given as an object. */
@@ -78,6 +109,17 @@ export interface HostedCatalogue {
   detail: DetailSource;
   transport?: ViewerTransport;
 }
+
+interface HostedLiveScreens {
+  kind: "live";
+  origin: string;
+  transport: ViewerLiveTransport;
+  mountKey: number;
+  onError: (error: ViewerError) => void;
+}
+
+/** The catalogue the package may mount after the stage confirms access. */
+export type HostedCatalogue = HostedPublication | HostedLiveScreens;
 
 /**
  * The boundary between the cloud and `@mokly/viewer`. It is controlled: the
@@ -105,6 +147,16 @@ export interface ViewerHostProps {
   slots?: ViewerSlots;
   /** Keep the fallback mounted while one of its slot activations concludes. */
   holdReady?: boolean;
+  /**
+   * The right panel's tab: the tab that the host names for one render, such
+   * as the Agent tab after a start, and each tab that the panel shows.
+   */
+  panel?: { tab: string | undefined; onChange: (tab: string) => void };
+  /**
+   * Receives the package's handle once it shows the catalogue, such as for
+   * opening the right panel's sheet.
+   */
+  viewerRef?: Ref<MoklyViewerHandle>;
 }
 
 /** The selection a route falls back to before any URL state is read. */

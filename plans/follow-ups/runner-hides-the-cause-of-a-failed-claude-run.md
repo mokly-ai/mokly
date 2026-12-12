@@ -1,0 +1,56 @@
+# The runner hides why a Claude run failed
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix D of review finding 2783, and a new problem that the check of 2783 found.
+- **Location:**
+  - agent-runner at the pin `ee58a2d042b150a5a563afc177205a4cb9d68d62` (`Cargo.toml:39-45`):
+    - `crates/runner-agents/src/claude/events.rs:61-63`: an assistant frame with an error keeps that error and draws no reply.
+    - `crates/runner-agents/src/claude/events.rs:219-231` and `session.rs:113-119`: a failed result becomes `AgentError::Failed`, or `ResumeFailed` for a resume that did not start.
+    - `crates/runner-agents/src/claude/events.rs:255-259`: the runner reads three assistant error kinds, the login failures, and no other kind.
+    - `crates/runner-core/src/runtime/end.rs:43-51`: `agent_failed` with "The agent process failed.", `answer_dropped` and `resume_failed`.
+    - `crates/runner-core/src/filter/fields.rs:45`: the output filter masks the error message of a `TurnFailed` event.
+    - `docs/turns-and-agents.md:56` and `:185-186`: the rules for the error of a failed turn.
+    - `crates/runner-agents/tests/fixtures/claude_long.py:45`, `:86`, `:93`, `:109` and `:123`: the failed results that the runner's tests send.
+  - Mokly:
+    - `crates/mkc-api/src/agent_turns/projection/end.rs:49-55`: the server passes the runner's code and message unchanged.
+    - `packages/app/src/viewer/agent/log.tsx:87-105`: the failed turn, with its Details at `:103`.
+    - `packages/app/src/viewer/agent/turn-retry.ts:14-23`: `offersRetry`, which keeps Try again for every code except `login-required`, `permission-denied` and `plan-required`.
+  - The rules: `docs/protocol/cloud/agent-logins.md:163-174` (a Claude subscription at its usage limit), `agent-sessions-turns.md:175-181` ("Ends Of A Turn"), `model-gateway.md`, and the Claude Code pin check of `infra/README.md:96-99`.
+- **Reason:** The fix changes agent-runner, another repository, and then moves its pin in this repository.
+
+- **Terms:**
+  - **Runner:** agent-runner, the service in each branch sandbox that runs Claude Code and reports each turn's events and end.
+  - **Usage limit:** the limit of a Claude subscription, which resets by itself, so Mokly does not mark the login refused.
+  - **Gateway:** the model gateway, agent-runner's `runner-sidecar` gateway that the API serves, which adds the login to each model request of Claude.
+  - **Details:** the closed disclosure under a failed turn in the Agent tab's log, which shows the error message of its `turn-end` event.
+  - **Output filter:** the runner's mask, which replaces each copy of its own credentials and secrets with `[redacted]` before it saves or sends an event.
+- **Background:**
+  - `agent-logins.md:163-168` says that a Claude subscription at its usage limit is not a refused login. The turn then ends as Claude Code ends it, and the log shows Claude's reply, or the failed turn with the runner's error.
+  - Since commit `5bd8b4e55` of 2026-12-10, the Agent tab's failed turn shows the error message of its `turn-end` event in Details. The server passes the runner's code and message unchanged.
+  - At the pin, the runner ends a failed Claude Code run as `agent_failed` with "The agent process failed.". Only an answer that dropped again after a continue gets `answer_dropped`, and a resume that did not start gets `resume_failed`.
+  - The runner keeps the error kind of an assistant frame and draws no reply for it. It reads the kind only to tell a login failure from a dropped answer.
+  - agent-runner's spec says that the error of `turn.failed` holds a stable `code` and a `message`. It also says that an agent process that fails or exits early fails its turn with `agent_failed`. No runner doc states the text "The agent process failed.".
+  - The output filter masks only the runner's own credentials and secrets, so a limit text reaches Details unchanged.
+- **Problem:** At a usage limit, the reader sees "Claude couldn’t finish this turn", with Details "The agent process failed.". Nothing says that the subscription reached its limit. Nobody ran this. The runner's tests send failed results, but no test sends an assistant frame with an `error` field.
+- **Impact if no action:** A reader retries into the same limit and cannot tell a usage limit from any other failure.
+- **Root question:** How does the reader learn that a turn failed at a Claude subscription's usage limit?
+- **Options:**
+  - **A.** Change nothing, and state in `agent-logins.md` that the log names no usage limit. Effort: Small.
+  - **B.** In agent-runner, keep the cause of a failed Claude Code run. Its error kind, such as `rate_limit`, becomes the turn's error code. Claude Code's own error text, masked by the output filter, becomes its message. Then move the pin in this repository, with its Claude Code pin check. Effort: Large.
+    - B changes the rule of agent-runner that a failed agent process fails its turn with `agent_failed`, and no recorded decision allows that change.
+    - The new code does not join the codes after which the log offers no Try again, because a usage limit resets by itself. So Try again stays.
+    - Details then shows the limit's text with no other app change.
+  - **C.** In agent-runner, keep the code `agent_failed`, and send Claude Code's own error text in place of "The agent process failed.". The text comes from Claude Code's frames, such as the `errors` and the `result` of its result frame, and the output filter masks it. Then move the pin in this repository, with its Claude Code pin check. Effort: Large.
+    - No rule of agent-runner or of Mokly changes.
+    - Details then shows the limit's text, and Try again stays, with no app change.
+    - Mokly cannot act on the cause, because every failure keeps one code.
+- **Left out:** A line over the composer at the limit. It breaks the decision of `agent-logins.md:169-174`. That decision chose no skip of a subscription at its usage limit, rather than a skip until its reset or a line over the composer. It says that a line needs a usage limit that the pinned gateway does not report. The gateway forwards a rate-limited answer, and its end call gets the HTTP status but no error kind. So a report of the limit is an agent-runner change too.
+- **Wider fix:** C. Claude Code's own text of every failure, a new kind included, then reaches Details with no change in Mokly.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/agent-turn-retry-on-the-server.md`, same flow: a useful cause tells the reader whether its retry can help. They do not conflict.
+  - `plans/follow-ups/branch-template-claude-pin-unchecked-against-release.md`, same fix step: B and C move the agent-runner pin with its Claude Code pin check. That item says that a pin move can leave the two Claude pins different.
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`, weak link, shared fix: its root question covers the agent-runner links after the next pin move, which B and C make. Its option C moves the pins and the links in one step.
+- **Recommendation:** C. It shows Claude Code's own cause in Details and changes no rule. B also gives each cause a code, but its new code changes a rule of agent-runner, which needs the user.
+- **Action:** fix after merge, apply C, because it changes agent-runner, another repository, and then moves its pin in this repository.

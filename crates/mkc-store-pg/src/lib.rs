@@ -2,6 +2,15 @@
 
 #![warn(unreachable_pub)]
 
+mod agent_credit_holds;
+mod agent_logins;
+mod agent_overage_delivery;
+mod agent_runner_commands;
+mod agent_sandboxes;
+mod agent_sessions;
+mod agent_turn_deadlines;
+mod agent_turns;
+mod agent_usage;
 mod api_key;
 mod auth_prune;
 mod billing_checkout;
@@ -35,6 +44,7 @@ mod github_refs;
 mod github_repository;
 mod github_retention;
 mod github_rows;
+mod github_token;
 mod grant;
 mod integration;
 mod magic_link;
@@ -53,8 +63,13 @@ mod publication_screens;
 mod queries;
 mod rate_limit;
 mod retry;
+pub mod runner;
 pub mod runtime;
+mod scoped_tokens;
+mod screen_grants;
 mod session;
+mod start_branch;
+pub mod store_error;
 mod transaction;
 mod user;
 mod viewer;

@@ -1,0 +1,48 @@
+# The branch control loses its element during a read
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, an open question of the build of Milestone 64 in part 4 of Milestone 13. Review finding 2862 of round 5 of the same part added the search after a failed read, and this item holds that finding with its options.
+- **Location:**
+  - `packages/app/src/viewer/panels/new-branch-top.tsx`: the New branch dialog's top row. It is a waiting region while the branch control or the proposed name waits, and the row's own markup once both answer (about lines 151-155). `startWaits` and the `retried` flag (about lines 97-120) choose the control's form. `dismiss` (about lines 109-112) gives the focus back to the branch control after Escape or a pick.
+  - `packages/app/src/viewer/panels/new-branch-state.ts:103-107` and `:124-133`: a typed search starts its own read, and the list's rows wait for it.
+  - `packages/app/src/components/placeholders.tsx:72`: `WaitRegion`, the waiting region.
+  - `docs/protocol/cloud/viewer-chrome-new-branch.md:31-32`: the control's wait. `:55-58`: after a failed read, "Start from" until a read names the branch, also during a retry. `:72-77`: the list's reads and its failed read.
+  - `packages/app/README.md:284`: the same rules, and Escape or a pick gives the focus back to the branch control.
+- **Reason:** Both cases need a short wait or a failed read of the start branches, which only a network, server or login fault causes, so normal use rarely meets them.
+
+- **Terms:**
+  - **Top row:** the New branch dialog's first row: the branch control, the proposed name and the project.
+  - **Branch control:** the button of the top row that names the start branch and opens the Start from list.
+  - **Waiting region:** the app's `Pending`, which draws a read's placeholder form and names the read once for screen readers.
+- **Background:**
+  - Since commit `0900f3600` of 2026-12-11, the top row is one waiting region while the branch control or the proposed name waits, and its own markup once both answer. Call 2841 of 2026-12-11 in `plans/agents-panel.md` chose that one region.
+  - After a failed read of the start branches, the control says "Start from", also while Try again reads again. Call 2842 of 2026-12-11 chose it, so that the open list keeps its anchor. A `retried` flag that only Try again sets keeps that form.
+  - Since commit `1cf2b7ee3` of 2026-12-10, Escape and a pick give the focus back to the branch control.
+- **Problem:**
+  - When the row's wait ends, the row swaps its waiting form for its own markup. A branch control that had the focus during the wait is then a new element, and the focus falls to the page. Nobody ran this.
+  - After a failed read, a typed search starts a read without the `retried` flag. The control then turns into its placeholder during that read, and the row names the read a second time. Escape then finds no branch control to focus. A DOM probe showed it: after a failed first read of the start branches, it opened the list, typed a letter in the search and pressed Escape, and the row held the control's placeholder, so `anchor.current` was null and no element took the focus.
+- **Screenshot:** In New branch after a failed first read, the reader types in Start from, and the box marks the placeholder where the branch control stood.
+- **Impact if no action:** A keyboard reader who reached the branch control in the short wait, or who presses Escape in a search after a failed read, must find the control again.
+- **Root question:** How does the branch control stay one element, the anchor of the list and the focus target of Escape, from its first draw until the dialog closes?
+- **Options:**
+  - **A.** Keep the Start from control after the first failure, through a search or a retry. Add the failed-read search case to the dialog's test. Effort: Small.
+  - **B.** Give the branch control its own state from the read of the start branches. It keeps its last usable form while the list runs a search or a retry. Test a search and Escape after a failed read. Effort: Small.
+  - **C.** Keep the failure in the list while the reader types: a failed read of the start branches leads the rows, also during a search, and no search read starts while it stays failed. Try again reads the start branches again, and the typed search reads when that read no longer fails. It needs one sentence in `viewer-chrome-new-branch.md`. Effort: Small.
+  - **D.** Apply B, and keep one element around the top row in both forms, so the control also keeps its element when the wait for the name ends. Tests: the focus stays on the control when the wait for the name ends. A search after a failed read gives one "Reading the branches…" status, from the list. Escape during that search focuses the control. The waiting region can need a form that stays mounted after its wait, a new prop of `WaitRegion`. Effort: Small.
+  - **E.** Draw the branch control as a button in every state, with a bar in place of the branch name during the first read. It reverses call 2841, changes the drawing `agent/new-branch/reading`, and still needs the one element of D. Effort: Medium.
+  - **F.** Move the focus back to the branch control when the wait ends and the control had the focus. The search case stays. Effort: Small.
+- **Left out:**
+  - A disabled search after a failed read, because the page keeps the focus in the search with Try again as the active row for Enter. Its variant that keeps the search but reads nothing until Try again is C.
+  - A stable anchor or a fallback focus target for Escape, because the placeholder and the second status stay.
+  - Keeping the branch control out of the Tab order while it waits, because the reader then cannot open the list as soon as the shown branch is known.
+- **Wider fix:** D. One element keeps its node and its focus through every read and every end of a wait, also when a later change adds a read.
+- **Previous examples:** Call 2842 of 2026-12-11 in `plans/agents-panel.md` keeps "Start from" during a retry, so that the open list keeps its focus target.
+- **Related:**
+  - `plans/follow-ups/start-from-press-drops-search-focus.md`, same code: a press on Try again drops the search's focus. Apply both in one change, because B and D replace the `retried` flag. One browser step can test both: a press on Try again, typed text, then Escape.
+  - `plans/follow-ups/start-search-reads-after-a-failed-read.md`, same code: C here also stops the wasted search reads after a failed read.
+  - `plans/follow-ups/start-search-retries-a-refused-text.md`, weak link: its option B and C here both change `rows` in `new-branch-state.ts`. Neither waits for the other.
+  - `plans/follow-ups/new-branch-name-wait-names-the-branches.md`, same code and a shared wider fix: its option D gives each read of the row its own waiting region, so the row never waits as a whole. With that D, B here fixes this item, and the one-element wrapper of D here is not needed. Take both items in one branch.
+- **Recommendation:** D. The control keeps one element through every read and every end of a wait, so the list's anchor and the focus of Escape never go. When the branch also takes D of `new-branch-name-wait-names-the-branches.md`, B here is enough.
+- **Action:** fix after merge, apply D, because a Medium product bug with the likelihood Rare can wait.
+- **Done when:** The status lines of `docs/protocol/cloud/viewer-chrome-new-branch.md` and `packages/app/README.md` no longer name a branch control that turns into its placeholder during a search after a failed read.

@@ -114,6 +114,10 @@ pub(super) fn queries(action: &Action) -> impl Clause {
                 .each_call(matching!(_))
                 .answers(&|_, _, _| Ok(()))
                 .at_least_times(0),
+            GitHubRepositoriesMock::github_project_repository
+                .each_call(matching!(_))
+                .answers(&|_, _| Ok(None))
+                .at_least_times(0),
             GitHubInstallationsMock::github_installation
                 .each_call(matching!(_))
                 .answers(&|_, _| Ok(Some(installation())))

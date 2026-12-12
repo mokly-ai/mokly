@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { createRef } from "react";
 
 import { EntryBar, type EntryBarFrame } from "../src/entry-bar/entry-bar.js";
 
@@ -39,6 +40,30 @@ test("a quiet label follows the status, such as a removed entry's previous versi
     title?.lastElementChild?.className,
     "mbk-canvas-quiet-label mbk-entry-bar-quiet mbk-reset",
   );
+});
+
+test("the host's statusEnd content follows the status in its own container, which slotRef receives, and an absent slot draws none", () => {
+  const slotRef = createRef<HTMLDivElement>();
+  const { container, rerender } = render(
+    <EntryBar
+      quietLabel="Showing previous version"
+      slot={<span>Live</span>}
+      slotRef={slotRef}
+      status={<span data-status="">Changed</span>}
+      title="Welcome"
+    />,
+  );
+  const title = container.querySelector(".mbk-entry-bar-title");
+  assert.equal(
+    title?.innerHTML,
+    '<span class="mbk-canvas-title-tag mbk-reset">Welcome</span>' +
+      '<span data-status="">Changed</span>' +
+      '<div data-mokly-slot="statusEnd"><span>Live</span></div>' +
+      '<span class="mbk-canvas-quiet-label mbk-entry-bar-quiet mbk-reset">Showing previous version</span>',
+  );
+  assert.equal(slotRef.current?.dataset.moklySlot, "statusEnd");
+  rerender(<EntryBar slot={false} title="Welcome" />);
+  assert.equal(container.querySelector("[data-mokly-slot]"), null);
 });
 
 test("the frame picker is a native select named Frame that lists the frames and reports a pick", () => {

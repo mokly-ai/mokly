@@ -91,7 +91,7 @@ link opens that installation's manage page on GitHub in a new tab. With several
 bound accounts, it opens the `github` settings pane.
 
 Config path and the project slug with its address preview follow the select.
-Choosing a repository reads its [config paths](./rest-api.md#config-paths).
+Choosing a repository reads its [config paths](./rest-api-config-paths.md#config-paths).
 While the read runs, Config path stays editable and shows a loader named
 "Finding config files", and **Create project** is disabled. A press that
 waits for the answer was rejected, because the reader must see the path before

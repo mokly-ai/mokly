@@ -1,12 +1,14 @@
-//! Prove that the real binary serves both embedded runner helpers.
+//! Prove that the real binary serves both embedded runner helpers and gives
+//! `gh` the GitHub token of the turn through its wrapper.
 
 use std::ffi::OsStr;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use http::{Method, Request, Response, StatusCode};
 use hyper::body::Incoming;
 use hyper::service::service_fn;
+use mokly_cli::connect::runner::gh_helper::NO_GITHUB_TOKEN;
 use mokly_link::host::HostLink;
 use runner_core::protocol::turn_events::TurnEndState;
 use runner_core::protocol::turns::Agent;
@@ -20,8 +22,14 @@ use super::runner_backend::{TURN_TOKEN, hello, open, ready, turn, turn_end, welc
 
 const GITHUB_TOKEN: &str = "fixture-github-token";
 
-/// Run one Claude turn that calls the real MCP and Git credential helpers.
-pub(super) async fn exercise_helpers(link: &dyn HostLink, checkout: &Path, expected_path: &OsStr) {
+/// Run one Claude turn that calls the real MCP and Git credential helpers, and
+/// `gh` by name, while Connect keeps `run_folder`.
+pub(super) async fn exercise_helpers(
+    link: &dyn HostLink,
+    checkout: &Path,
+    expected_path: &OsStr,
+    run_folder: &Path,
+) {
     let (requests, mut received) = mpsc::unbounded_channel();
     let gateway = listen(service_fn(move |request: Request<Incoming>| {
         let requests = requests.clone();
@@ -75,19 +83,22 @@ pub(super) async fn exercise_helpers(link: &dyn HostLink, checkout: &Path, expec
 
     let record = claude::record(checkout);
     assert_helpers(&record);
+    let wrapper = assert_search_paths(&record, expected_path, run_folder);
+    assert_gh(&record, &wrapper, run_folder);
+    let mut requests = Vec::new();
+    while let Ok((method, headers)) = received.try_recv() {
+        let authorization = headers
+            .get("authorization")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        requests.push((method, authorization));
+    }
+    let request = (Method::POST, Some(format!("Bearer {TURN_TOKEN}")));
     assert_eq!(
-        record.get("search_paths"),
-        Some(&json!({
-            "PATH": expected_path.to_str().unwrap(),
-            "LD_LIBRARY_PATH": null,
-        })),
-        "Claude must inherit the filtered search paths"
+        requests,
+        [request.clone(), request],
+        "Git and gh each ask the loopback gateway once with the turn token"
     );
-    let (method, headers) = received
-        .try_recv()
-        .expect("Git reached the loopback gateway");
-    assert_eq!(method, Method::POST);
-    assert_eq!(headers["authorization"], format!("Bearer {TURN_TOKEN}"));
     assert_fixed_origin(&record).await;
 }
 
@@ -131,6 +142,81 @@ fn assert_helpers(record: &Value) {
             "protocol=https\nhost=github.com\nusername=x-access-token\npassword={GITHUB_TOKEN}\n"
         )
     );
+}
+
+/// Check that Claude finds the `gh` wrapper folder of the run folder first,
+/// then the filtered search paths, and return the wrapper folder.
+fn assert_search_paths(record: &Value, expected_path: &OsStr, run_folder: &Path) -> PathBuf {
+    let search_paths = &record["search_paths"];
+    assert_eq!(
+        search_paths["LD_LIBRARY_PATH"],
+        Value::Null,
+        "Claude must inherit the filtered search paths"
+    );
+    let (wrapper, inherited) = search_paths["PATH"]
+        .as_str()
+        .unwrap()
+        .split_once(':')
+        .unwrap();
+    assert_eq!(
+        (Path::new(wrapper).parent(), inherited),
+        (Some(run_folder), expected_path.to_str().unwrap()),
+        "Claude must find the gh wrapper of the run folder first, then the filtered search paths"
+    );
+    PathBuf::from(wrapper)
+}
+
+/// Check what the real `gh` got through the wrapper, and that no file of the
+/// run folder holds the GitHub token.
+fn assert_gh(record: &Value, wrapper: &Path, run_folder: &Path) {
+    let gh = &record["gh"];
+    assert_eq!(
+        (&gh["status"], &gh["stderr"]),
+        (&json!(0), &json!("")),
+        "{gh}"
+    );
+    let report: Value = serde_json::from_str(gh["output"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        report,
+        json!({
+            "args": ["first argument", "it's \"second\""],
+            "GH_TOKEN": GITHUB_TOKEN,
+            "GITHUB_TOKEN": null,
+            "GH_ENTERPRISE_TOKEN": NO_GITHUB_TOKEN,
+            "GITHUB_ENTERPRISE_TOKEN": null,
+        })
+    );
+    let files = regular_files(run_folder);
+    assert!(files.contains(&wrapper.join("gh")), "{files:?}");
+    let holding: Vec<_> = files
+        .iter()
+        .filter(|file| {
+            fs::read(file)
+                .unwrap()
+                .windows(GITHUB_TOKEN.len())
+                .any(|bytes| bytes == GITHUB_TOKEN.as_bytes())
+        })
+        .collect();
+    assert_eq!(
+        holding,
+        Vec::<&PathBuf>::new(),
+        "no file of the run folder may hold the GitHub token"
+    );
+}
+
+/// List the regular files under `folder`, in its subfolders too.
+fn regular_files(folder: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for entry in fs::read_dir(folder).unwrap() {
+        let entry = entry.unwrap();
+        let kind = entry.file_type().unwrap();
+        if kind.is_dir() {
+            found.extend(regular_files(&entry.path()));
+        } else if kind.is_file() {
+            found.push(entry.path());
+        }
+    }
+    found
 }
 
 async fn assert_fixed_origin(record: &Value) {

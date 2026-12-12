@@ -2,28 +2,41 @@
  * The right panel of the routed entry: it floats over the canvas's right
  * edge, or opens as the panel's sheet in the compact layout. Its head is the
  * tab strip: Browse always, Inspect where the entry has something to
- * inspect, and Changes where the entry has it, in that order. Its body
- * scrolls the selected tab's content while the strip stays. The store holds
- * the selected tab, which survives in-shell navigation to an entry that has
- * it; once the shell knows that an entry lacks the selected tab, Browse is
- * selected. The panel tells the store which tab it shows, so the dock names
- * that tab, and it tells the frame registry, whose element reads and frame
- * Inspect state follow Inspect, and whose highlights only draw while the
- * Browse tab shows. The bodies of the other tabs stay mounted and hidden, so
- * their folded sections and fields keep their state.
+ * inspect, Changes where the entry has it, and last the host's tabs that the
+ * host gives, in the host's order. Its body shows the selected tab's content
+ * while the strip stays. The store holds the selected tab, which survives
+ * in-shell navigation to an entry that has it; once the shell knows that an
+ * entry lacks the selected tab, Browse is selected. The panel tells the store
+ * which tab it shows, so the dock names that tab, and it tells the frame
+ * registry, whose element reads and frame Inspect state follow Inspect and
+ * each host tab, where a click selects as in Inspect, and whose highlights
+ * only draw while the Browse tab shows. The bodies of the other tabs stay
+ * mounted and hidden, so their folded sections, their fields and the host's
+ * content keep their state.
  */
 
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
 
 import { FloatingPanel } from "@mokly/ui/floating-panel";
 import {
+  PanelHostTabBody,
   PanelTabBody,
   PanelTabs,
+  type PanelStripTab,
   type PanelTab,
   type PanelTabItem,
 } from "@mokly/ui/panel-tabs";
 
+import type { ViewerHostTab } from "../host/types.js";
+
+import { tabCanvasMode } from "./canvas_modes.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
+import {
+  hostTabOf,
+  hostTabSlot,
+  panelTabKey,
+  useHostTabs,
+} from "./host_tab.js";
 import { useShellIdentifierScope } from "./identifier_context.js";
 import { useShellRoot } from "./root_context.js";
 import { usePanelSheet } from "./sheets.js";
@@ -40,14 +53,25 @@ export interface EntryPanelTabs {
 }
 
 /**
- * The tab that the panel shows: the store's, where the entry has it, and
- * Browse otherwise.
+ * The tab that the panel shows: the store's, where the panel has it, and
+ * Browse otherwise. The panel has each host tab that the host gives.
  */
-export function shownPanelTab(
-  stored: PanelTab,
+function shownPanelTab(
+  stored: PanelStripTab,
   offered: EntryPanelTabs,
-): PanelTab {
-  return stored !== "browse" && offered[stored] ? stored : "browse";
+  hostTabs: readonly ViewerHostTab[],
+): PanelStripTab {
+  if (stored === "inspect" || stored === "changes")
+    return offered[stored] ? stored : "browse";
+  return stored === "browse" || hostTabOf(stored, hostTabs) === undefined
+    ? "browse"
+    : stored;
+}
+
+/** The tab that the routed entry's panel shows, by the tabs that it has. */
+export function useShownPanelTab(offered: EntryPanelTabs): PanelStripTab {
+  const stored = useShellStore().state.panelTab;
+  return shownPanelTab(stored, offered, useHostTabs());
 }
 
 export function EntryRightPanel({
@@ -72,6 +96,7 @@ export function EntryRightPanel({
   settled?: boolean | undefined;
 }) {
   const store = useShellStore();
+  const hostTabs = useHostTabs();
   const identifier = useShellIdentifierScope();
   const elements = useShellRoot()?.elements;
   const offered = {
@@ -79,17 +104,19 @@ export function EntryRightPanel({
     inspect: inspect !== undefined,
   };
   const stored = store.state.panelTab;
-  const tab = shownPanelTab(stored, offered);
+  const tab = shownPanelTab(stored, offered, hostTabs);
+  // Each host tab follows Inspect's canvas rules, so it reads elements too.
+  const selecting = tabCanvasMode(tab, offered.inspect) === "inspect";
   const registry = useOptionalShellFrameRegistry();
   useLayoutEffect(() => {
     if (!registry) return;
-    registry.elements.setDemand({ inspect: tab === "inspect" });
+    registry.elements.setDemand({ inspect: selecting });
     registry.inspection.highlightModes.showBrowse(tab === "browse");
     return () => {
       registry.elements.setDemand({ inspect: false });
       registry.inspection.highlightModes.showBrowse(false);
     };
-  }, [registry, tab]);
+  }, [registry, selecting, tab]);
   // The dock names the tab that the panel shows, also before the shell
   // knows whether the entry has the stored one.
   useLayoutEffect(() => {
@@ -99,39 +126,54 @@ export function EntryRightPanel({
   useEffect(() => {
     if (settled && stored !== tab) store.setPanelTab(tab);
   }, [settled, stored, tab]);
-  const tabId = (id: PanelTab) => identifier(`mb-panel-tab-${id}`);
-  const panelId = (id: PanelTab) => identifier(`mb-panel-body-${id}`);
+  const tabId = (id: PanelStripTab) =>
+    identifier(`mb-panel-tab-${panelTabKey(id)}`);
+  const panelId = (id: PanelStripTab) =>
+    identifier(`mb-panel-body-${panelTabKey(id)}`);
   const body = (id: PanelTab, content: ReactNode) => (
     <PanelTabBody hidden={tab !== id} id={panelId(id)} labelledBy={tabId(id)}>
       {content}
     </PanelTabBody>
   );
+  const tabs: PanelTabItem<PanelStripTab>[] = [
+    BROWSE,
+    ...(offered.inspect ? [INSPECT] : []),
+    ...(offered.changes ? [CHANGES] : []),
+    ...hostTabs.map(({ id, label }) => ({ id, label })),
+  ];
   return (
     <FloatingPanel
       head={
         <PanelTabs
-          onSelect={(next) => store.setPanelTab(next)}
+          onSelect={(next) => store.choosePanelTab(next)}
           panelId={panelId}
           selected={tab}
           selectedRef={elements?.panelTab}
           tabId={tabId}
-          tabs={[
-            BROWSE,
-            ...(offered.inspect ? [INSPECT] : []),
-            ...(offered.changes ? [CHANGES] : []),
-          ]}
+          tabs={tabs}
         />
       }
       label="Panel"
       noun="panel"
       ref={elements?.panel}
       scroll
-      sheet={usePanelSheet()}
+      sheet={usePanelSheet(tab)}
       side="right"
     >
       {body("browse", browse)}
       {offered.inspect ? body("inspect", inspect) : null}
       {offered.changes ? body("changes", changes) : null}
+      {hostTabs.map((host) => (
+        <PanelHostTabBody
+          hidden={tab !== host.id}
+          id={panelId(host.id)}
+          key={host.id}
+          labelledBy={tabId(host.id)}
+          slotRef={elements?.slots.ref(hostTabSlot(host.id))}
+        >
+          {host.content}
+        </PanelHostTabBody>
+      ))}
     </FloatingPanel>
   );
 }

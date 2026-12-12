@@ -3,7 +3,7 @@
 - **Severity:** Medium (estimate). **Likelihood:** Common. **Effort:** Large (estimate). **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from Milestones 12L and 12M of the deleted `plans/mokly-cloud-follow-ups.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `crates/mkc-api/src/error.rs:29-36`, `crates/mkc-api/src/error_mapping.rs:51-55`, `crates/mkc-api/src/error_data.rs:38-52`, `packages/app/src/api/form-error.ts:114-125`, `packages/app/src/screens/account/cli-form-screen.tsx:118-125`, `packages/app/src/screens/account/choose-repository-screen.tsx:154-161` and `docs/protocol/cloud/rest-api.md:62`.
+- **Location:** `crates/mkc-api/src/error.rs:29-36`, `crates/mkc-api/src/error_mapping.rs:51-55`, `crates/mkc-api/src/error_data.rs:38-52`, `packages/app/src/api/form-error.ts:114-125`, `packages/app/src/screens/account/cli-form-screen.tsx:118-125`, `packages/app/src/screens/account/choose-repository-screen.tsx:154-161` and `docs/protocol/cloud/rest-api.md:65`.
 - **Reason:** The fix changes the API and the app together, which is Large, and no recorded user decision approves it.
 - **Checked:** 2026-10-31, at commit `f568853e`. The decision is still open. `ValidationFailed` still carries no data, and both account forms still report it above the controls.
 - **Category:** Product bug.
@@ -27,6 +27,7 @@
 - **Wider fix:** B. The contract then names the field for every form.
 - **Previous examples:** `SlugConflict` already carries `SlugField`.
 - **Related:**
+  - `plans/follow-ups/start-search-retries-a-refused-text.md`, a weak link: both items handle a `validation-failed` that the app cannot tie to one input. When B here names the field, its options B and E can test for the refused field, not only the reason. Neither item waits for the other.
   - `plans/follow-ups/cloud-config-path-grammar-incomplete.md`: the same refusal. A config path with a colon, or with more than 512 bytes, gets `validation-failed`, and the cloud protocol page does not list those two rules. No option of either item depends on the other.
   - `plans/follow-ups/config-path-schema-texts-differ.md`: the same refusal. Its option C moves the config path refusal into decoding, which must still produce the field that option B here names.
 - **Recommendation:** B. A refusal then lands on the field that caused it.

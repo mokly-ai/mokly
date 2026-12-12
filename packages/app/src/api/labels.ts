@@ -1,4 +1,10 @@
-import type { Installation, Plan, User, Visibility } from "./types";
+import type {
+  AgentLoginKind,
+  Installation,
+  Plan,
+  User,
+  Visibility,
+} from "./types";
 
 /**
  * The name a reader has set, when they have set one.
@@ -55,6 +61,17 @@ export function day(instant: string): string | undefined {
 }
 
 /**
+ * One instant as its day in UTC, for a boundary that Mokly sets in UTC rather
+ * than one the reader's own day decides, such as the first of a calendar
+ * month at midnight UTC.
+ */
+export function utcDay(instant: string): string | undefined {
+  const date = new Date(instant);
+  if (Number.isNaN(date.getTime())) return undefined;
+  return date.getUTCDate() + " " + months[date.getUTCMonth()];
+}
+
+/**
  * One instant as a day seen from `now`: `today`, a day of this year, or a day
  * with its year, so a key that ends next year never reads as ending this year.
  */
@@ -73,6 +90,17 @@ export const accountKindLabels = {
   user: "Personal",
   organization: "Organization",
 } as const satisfies Record<Installation["accountKind"], string>;
+
+/**
+ * How each kind of agent login reads, which is all that a pane shows of a
+ * login and what the Connect modal offers. Keyed by every kind, so a kind the
+ * API adds fails to compile until it has words.
+ */
+export const loginKindLabels = {
+  subscription: "Subscription",
+  "api-key": "API key",
+  endpoint: "Own endpoint",
+} as const satisfies Record<AgentLoginKind, string>;
 
 /**
  * What an account adds to its name where its state is read in passing. A

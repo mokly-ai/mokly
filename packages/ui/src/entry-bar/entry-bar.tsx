@@ -1,7 +1,8 @@
 /**
  * The entry bar of the compact layout, over the top of the canvas. It names
  * the selected entry with its title in a dark tag, a `Component` kind tag for
- * a component, its change status, and a quiet label, such as `Showing
+ * a component, its change status, the host's `statusEnd` content, and a
+ * quiet label, such as `Showing
  * previous version`, and it holds the frame picker at its end: a native select named `Frame` that lists the entry's shown frames,
  * led by the glyph of the picked frame's kind. The bar shows below the
  * layout breakpoint only, where the section's head, which names the entry
@@ -11,6 +12,7 @@
 import type { ReactNode, Ref } from "react";
 
 import type { CanvasFrameKind } from "../canvas-frame/canvas-frame.js";
+import { StatusEnd } from "../embedded-layout/host-slot.js";
 import { CanvasIcon } from "../icons/canvas-icons.js";
 
 /** One frame that the picker lists. */
@@ -67,6 +69,8 @@ export function EntryBar({
   picker,
   quietLabel,
   ref,
+  slot,
+  slotRef,
   status,
   title,
 }: {
@@ -81,6 +85,13 @@ export function EntryBar({
   quietLabel?: string | undefined;
   /** Receives the bar, such as for a host that places marks below it. */
   ref?: Ref<HTMLDivElement> | undefined;
+  /**
+   * The host's content after the status, in the `statusEnd` container, such
+   * as a tag that says the screens are live. An absent slot draws nothing.
+   */
+  slot?: ReactNode;
+  /** Receives the slot's container, so the shell can tell host content apart. */
+  slotRef?: Ref<HTMLDivElement> | undefined;
   /** The entry's change status, such as a `ChangeStatus`. */
   status?: ReactNode;
   /** The entry's title. */
@@ -97,6 +108,7 @@ export function EntryBar({
           </span>
         ) : null}
         {status}
+        <StatusEnd content={slot} slotRef={slotRef} />
         {quietLabel ? (
           <span className="mbk-canvas-quiet-label mbk-entry-bar-quiet mbk-reset">
             {quietLabel}

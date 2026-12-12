@@ -33,6 +33,7 @@ function user(name: string, email = "jordan.mccallister@example.com"): User {
     name,
     email,
     githubConnected: false,
+    githubTokenUsable: false,
   };
 }
 

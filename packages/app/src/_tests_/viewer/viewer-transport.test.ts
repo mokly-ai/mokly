@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ViewerRead } from "@mokly/viewer";
+import type { ViewerLiveRead } from "@mokly/viewer";
 
 import { catalogueReads } from "../../viewer/catalogue-source.web";
 
@@ -15,7 +15,7 @@ const comparison = {
 } as const;
 
 function host(
-  input: Pick<ViewerRead, "kind" | "url">,
+  input: Pick<ViewerLiveRead, "kind" | "url">,
   statuses: readonly number[],
   renew = async () => {},
 ) {
@@ -37,7 +37,7 @@ function host(
     await renew();
   });
   const controller = new AbortController();
-  const read: ViewerRead = {
+  const read: ViewerLiveRead = {
     kind: input.kind,
     url: new URL(input.url),
     signal: controller.signal,
@@ -102,6 +102,36 @@ test("a second 401 ends a private viewer read after one renewal", async () => {
   const request = {
     url: comparison.url.href,
     init: { credentials: "include", signal: read.signal },
+  };
+  assert.deepEqual(calls, [request, request]);
+});
+
+test("the viewer transport keeps the render POST, headers and body on a retry", async () => {
+  const { answers, calls, read, transport } = host(
+    {
+      kind: "render",
+      url: new URL("/mokly-viewer/components/render", generation),
+    },
+    [401, 200],
+  );
+  const headers = new Headers({
+    "content-type": "application/json",
+    "x-mokly-render-token": "render-token",
+  });
+  const body = '{"entryPath":"components/action/default","revision":1}';
+  assert.equal(
+    await transport({ ...read, method: "POST", headers, body }),
+    answers[1],
+  );
+  const request = {
+    url: read.url.href,
+    init: {
+      credentials: "include",
+      signal: read.signal,
+      method: "POST",
+      headers,
+      body,
+    },
   };
   assert.deepEqual(calls, [request, request]);
 });

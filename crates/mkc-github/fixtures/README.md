@@ -24,10 +24,21 @@ one selected repository with Contents read and implicit Metadata read. Tests
 assert the repository-ID and permissions request and prove it bypasses the
 shared token cache. PR detail/list records retain `head.repo.id` and
 `base.repo.id`; a missing head repository is tested as null.
+`branch.json` retains the head commit's `commit.committer.date`, the time
+by which the Start from list orders its branches.
 
 `installation-organization.json`, `repositories-organization.json` and
 `organization-membership.json` model a second installation on `fixture-org`,
 its one repository and the OAuth user's active administrator membership.
+
+`user.json` keeps the `name` of `/user`, the display name that GitHub gives as
+null when the account has none. `oauth-token.json` keeps the refresh token and
+both lifetimes that GitHub adds when the App issues expiring user tokens.
+
+`scoped-token.json` models the 200 answer of the App's scoped-token call: the
+new token, its `expires_at`, and the installation's Contents write, Pull
+requests write and Metadata read. Tests assert the Basic client credentials,
+the `target_id`, the one repository and the three permissions of the request.
 
 `tree.json` models the recursive Git tree of the recorded branch's head
 commit. It mixes blob, directory and submodule entries. It holds the three
@@ -45,4 +56,5 @@ Sources: [installations](https://docs.github.com/en/rest/apps/installations),
 [checks](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference),
 [pull requests](https://docs.github.com/en/rest/pulls/pulls),
 [rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api),
-[user OAuth tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app).
+[user OAuth tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app),
+[the authenticated user](https://docs.github.com/en/rest/users/users#get-the-authenticated-user).

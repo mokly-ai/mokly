@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-03, from the branch `calummoore/branch-status-indicator-c8mj`, review round 2, outside its scope.
-- **Location:** `packages/app/src/viewer/latest.ts:13` and `:55-80`, `packages/app/src/_tests_/viewer/latest.test.ts`, `docs/protocol/cloud/viewer-address-state.md:160-163`.
+- **Location:** `packages/app/src/viewer/latest.ts:13` and `:55-80`, `packages/app/src/_tests_/viewer/latest.test.ts`, `docs/protocol/cloud/viewer-address-state.md:166-169`.
 - **Reason:** The branch that found it changed the publication pill, not the newer-publication poll.
 
 - **Terms:**
@@ -11,7 +11,7 @@
 - **Background:**
   - `useLatestPublication` in `latest.ts` asks for the reference's newest ready publication with `setInterval(ask, latestPollIntervalMs)`, where `latestPollIntervalMs` is 60,000. It also asks on each `visibilitychange`, but `ask` returns at once unless the tab is visible.
   - `viewer-address-state.md` says: "The visible tab polls its current reference every sixty seconds; a hidden tab does not."
-  - A publication address reads only the publication at entry, not its reference row (`packages/app/src/viewer/entry.ts:183-189`).
+  - A publication address reads only the publication at entry, not its reference row (`packages/app/src/viewer/entry.ts:207-213`).
   - The two tests in `latest.test.ts` do not cover when the first ask runs.
 - **Problem:** The first ask runs 60 seconds after the page opens, or when the tab becomes visible. A reader who opens an old publication address sees no View latest for up to a minute, although a newer publication already exists.
 - **Screenshot:** None, because a static drawing shows no time; the state is the full bar of an old publication in its first minute, with no View latest.

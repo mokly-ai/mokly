@@ -18,6 +18,7 @@
   - The API already deletes a workspace. `DELETE /v1/workspaces/{workspaceId}`, the operation `deleteWorkspace` of `docs/api/openapi.json`, takes the body schema `DeleteProject`, which needs `confirmationName` and `version`. It cancels a live subscription first.
   - Its error reasons are `csrf-rejected`, `internal-error`, `not-found`, `operation-unavailable`, `payload-too-large`, `permission-denied`, `session-expired`, `unauthenticated`, `unavailable`, `validation-failed`, and `version-conflict`. Unconfigured billing returns `operation-unavailable`, and a provider outage returns `unavailable` and leaves the workspace unchanged.
   - `docs/protocol/cloud/product-accounts-and-roles.md:131-132` says that only owners delete a workspace.
+  - For a Team workspace, the confirmation adds the copy of the "Delete workspace on Team" row of `docs/protocol/cloud/billing.md:116`: "Team ends now. There is no refund for the remaining days. Your final invoice includes this period’s seat changes and the overage Stripe received." Decision 3753 A of 2026-12-11, by Cal, settled that copy.
   - `docs/protocol/cloud/persistence-boundaries.md:129-132` says that workspace deletion succeeds with published builds, and that it removes the builds and the publications with their workspace.
   - The app does not call the operation. Only its generated client `packages/app/src/api/generated/schema.ts` names it.
   - Project deletion is the model. `docs/protocol/cloud/settings-dialog.md:32-34` keeps it as its own danger pane: the pane is the confirmation, and its typed name is the deliberate friction. `docs/protocol/cloud/product-mockups-settings.md:31` lists its mockup, `product/settings/danger`.
@@ -35,5 +36,7 @@
   - [workspace-pane-mockup-lacks-role.md](./workspace-pane-mockup-lacks-role.md): the same files, the workspace pane mockup and its app pane. Neither item waits for the other.
   - [workspace-pane-failure-covers-the-pane.md](./workspace-pane-failure-covers-the-pane.md): the same files. Neither item waits for the other.
   - [cleanup-grace-wording-conflates-orphan-age.md](./cleanup-grace-wording-conflates-orphan-age.md): a weak link, the same source plan and the same legal pages. Neither item waits for the other.
+  - [workspace-deletion-drops-unbilled-overage.md](./workspace-deletion-drops-unbilled-overage.md): a weak link, the same confirmation. Its option D, a cancel at the period end, changes the copy of the "Delete workspace on Team" confirmation at `docs/protocol/cloud/billing.md:116`, which the pane here shows. Neither item waits for the other.
+  - [legal-pages-omit-two-providers.md](./legal-pages-omit-two-providers.md): a weak link, the same legal approval. That item names Stripe and E2B in `docs/protocol/cloud/site-legal.md` "Data And Providers" and in the Privacy Policy, and Cal approves that legal text too, so one legal review can take the Terms change of step 3 here with it. Neither item waits for the other.
 
 Source: [the post-merge task](https://github.com/mokly-ai/mokly/blob/4f7d66430ad0bc9818c46c6fb4b589fa07716708/plans/privacy-retention-alignment.md?plain=1#L375-L394) of the deleted plan.

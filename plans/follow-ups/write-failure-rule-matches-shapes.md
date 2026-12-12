@@ -20,7 +20,7 @@
 - **Left out:** Review by eye only. Three reviews show the cost.
 - **Wider fix:** B. A rule about the importing module cannot be defeated by attributes. Hand-written cause markup still needs the shape check.
 - **Previous examples:** The three review rounds that found new shapes.
-- **Related:** `plans/follow-ups/receiver-buffered-decode-lint.md`: the same kind of fix. Its option C is a shape rule for buffered serde decodes, which must also match imports and aliases.
+- **Related:** `plans/follow-ups/receiver-buffered-decode-lint.md`: the same kind of fix. Its option C is a shape rule for buffered serde decodes, which must also match imports and aliases. `plans/follow-ups/pressed-writes-bypass-use-write.md`: the same kind of fix. Its option F is an ast-grep rule in the same `rules/typescript/` directory, and it weighs that rule against a structural option. Neither waits for the other.
 - **Recommendation:** B. It takes the attribute shapes out of the rule's job, although hand-written cause markup still needs the shape check.
 - **Action:** ask the user, because condition 3 holds: B adds a stricter lint rule.
 

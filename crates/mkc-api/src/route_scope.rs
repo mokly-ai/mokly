@@ -107,7 +107,7 @@ impl Operation {
                 ScopeRequirement::WorkspaceWrite(Scope::GitHubWrite)
             }
             Self::GetBilling => ScopeRequirement::Required(Scope::BillingRead),
-            Self::StartCheckout | Self::OpenBillingPortal => {
+            Self::StartCheckout | Self::OpenBillingPortal | Self::SetAgentOverageLimit => {
                 ScopeRequirement::WorkspaceWrite(Scope::BillingWrite)
             }
             Self::ListPersonalApiKeys | Self::ListProjectApiKeys | Self::ListOAuthLogins => {
@@ -118,6 +118,30 @@ impl Operation {
             | Self::RevokePersonalApiKey
             | Self::CreateProjectApiKey
             | Self::RevokeProjectApiKey => ScopeRequirement::Required(Scope::KeysWrite),
+            Self::ListAgentBranches
+            | Self::SuggestAgentBranchName
+            | Self::GetAgentBranch
+            | Self::ListAgentSessions
+            | Self::GetAgentSession
+            | Self::ListAgentSessionEvents
+            | Self::GetAgentTurnFileDiff
+            | Self::ListStartBranches
+            | Self::ListAccountAgentLogins
+            | Self::ListWorkspaceAgentLogins => ScopeRequirement::Required(Scope::AgentsRead),
+            Self::CreateAgentBranch
+            | Self::OpenAgentBranchPullRequest
+            | Self::ReportAgentBranchReader
+            | Self::IssueScreenGrant
+            | Self::CreateAgentBranchSession
+            | Self::ShowAgentSessionTab
+            | Self::HideAgentSessionTab
+            | Self::SendAgentSessionMessage
+            | Self::StopAgentSessionTurn
+            | Self::SetAccountAgentLogin
+            | Self::RemoveAccountAgentLogin => ScopeRequirement::Required(Scope::AgentsWrite),
+            Self::SetWorkspaceAgentLogin | Self::RemoveWorkspaceAgentLogin => {
+                ScopeRequirement::WorkspaceWrite(Scope::AgentsWrite)
+            }
         }
     }
 

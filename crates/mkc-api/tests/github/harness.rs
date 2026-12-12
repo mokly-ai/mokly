@@ -9,6 +9,8 @@ use mkc_api::billing_providers::SystemBillingProviderFactory;
 use mkc_api::build_providers::{BuildProviderFactory, SystemBuildProviderFactory};
 use mkc_api::github_providers::SystemGitHubProviderFactory;
 use mkc_api::worker_intervals::WorkerIntervals;
+use mkc_config::secret_keys::{SecretKey, read_secret_keys};
+use mkc_config::settings::EnvironmentMock;
 use mkc_domain::ids::UserId;
 use mkc_github_double::server::RecordedGitHub;
 use mkc_store_interface::error::Result as StoreResult;
@@ -32,6 +34,8 @@ use super::harness_settings::settings;
 
 pub(super) const APP: &str = "https://app.example.com";
 pub(super) const SECRET: &str = "fixture-webhook-secret-with-32-bytes";
+/// One key of `MKC_SECRET_KEYS` with fixed test material.
+const SECRET_KEYS: &str = "integration:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 
 /// Each scenario opens multiple real pools; keep the suite within default Postgres limits.
 static DATABASE_SCENARIO: Mutex<()> = Mutex::new(());
@@ -62,7 +66,7 @@ impl Harness {
     }
 
     pub(super) fn start_with_runtime(runtime: Arc<dyn mkc_auth::runtime::Runtime>) -> Option<Self> {
-        Self::configured(runtime, false, RunMode::Fail, false)
+        Self::configured(runtime, false, RunMode::Fail, false, Vec::new())
     }
 
     pub(super) fn start_with_desktop_client(desktop_client: bool) -> Option<Self> {
@@ -71,6 +75,7 @@ impl Harness {
             false,
             RunMode::Fail,
             desktop_client,
+            Vec::new(),
         )
     }
 
@@ -80,6 +85,7 @@ impl Harness {
             true,
             RunMode::Fail,
             false,
+            Vec::new(),
         )
     }
 
@@ -89,6 +95,23 @@ impl Harness {
             true,
             mode,
             false,
+            Vec::new(),
+        )
+    }
+
+    /// An API with one key in `MKC_SECRET_KEYS`, so that it keeps grants.
+    pub(super) fn start_with_secret_keys() -> Option<Self> {
+        let environment = Unimock::new(
+            EnvironmentMock::get
+                .some_call(matching!("MKC_SECRET_KEYS"))
+                .returns(Some(SECRET_KEYS.to_owned())),
+        );
+        Self::configured(
+            Arc::new(mkc_auth::runtime::SystemRuntime),
+            false,
+            RunMode::Fail,
+            false,
+            read_secret_keys(&environment).unwrap(),
         )
     }
 
@@ -97,6 +120,7 @@ impl Harness {
         configured: bool,
         mode: RunMode,
         desktop_client: bool,
+        secret_keys: Vec<SecretKey>,
     ) -> Option<Self> {
         let database_scenario = DATABASE_SCENARIO
             .lock()
@@ -141,6 +165,7 @@ impl Harness {
         };
         let mut settings = settings(&schema, listener.address, configured, &github.origin);
         settings.desktop_client = desktop_client;
+        settings.secret_keys = secret_keys;
         let app = factory.create(settings).unwrap();
         let store = PgStoreFactory {
             runtime: Arc::new(SystemRuntime),

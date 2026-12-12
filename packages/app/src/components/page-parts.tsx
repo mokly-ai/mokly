@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { appAddress } from "../config";
 
@@ -88,18 +88,30 @@ export function SectionHeading({
   description,
   children,
   titleId,
+  headingRef,
 }: {
   title: SectionTitle;
   description?: ReactNode;
   children?: ReactNode;
   /** Names the heading, for a section that points at it rather than restating it. */
   titleId?: string;
+  /**
+   * The heading itself, for a section that an address opens at: the heading
+   * then takes the focus from a script, and only from a script.
+   */
+  headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
   return (
     <div className="review-section-heading">
       <div className="fo-section-copy">
         {typeof title === "string" ? (
-          <h2 id={titleId}>{title}</h2>
+          <h2
+            id={titleId}
+            ref={headingRef}
+            tabIndex={headingRef ? -1 : undefined}
+          >
+            {title}
+          </h2>
         ) : (
           <h2 aria-hidden="true">
             {title.before === undefined ? null : title.before + " "}
@@ -119,6 +131,7 @@ export function Section({
   children,
   action,
   labelled,
+  headingRef,
 }: {
   title: SectionTitle;
   description?: string;
@@ -130,6 +143,8 @@ export function Section({
    * navigating landmarks does not hear the same words twice.
    */
   labelled?: boolean;
+  /** The heading, for a section that an address opens at. */
+  headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
   const titleId = useId();
   return (
@@ -141,6 +156,7 @@ export function Section({
         title={title}
         description={description}
         titleId={labelled ? titleId : undefined}
+        headingRef={headingRef}
       >
         {action}
       </SectionHeading>

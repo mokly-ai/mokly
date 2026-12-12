@@ -10,7 +10,7 @@ use std::sync::Arc;
 #[cfg(unix)]
 use mokly_cli::connect::{
     environment::{SEARCH_PATHS, absolute_entries},
-    runner::helpers::Helper,
+    runner::{gh_helper, helpers::Helper},
 };
 use mokly_cli::fixed;
 use mokly_cli::grammar::Verb;
@@ -24,6 +24,8 @@ use mokly_cli::version::MoklyVersion;
 use mokly_publish::redaction::Secret;
 use terminal_size::{Width, terminal_size};
 
+#[cfg(unix)]
+use crate::entry_mcp;
 use crate::serve_lifeline::{self, Lifeline};
 use crate::serve_terminal::ServeTerminal;
 use crate::terminal::{SystemTerminal, Terminal};
@@ -31,7 +33,9 @@ use crate::{entry_connect, entry_login, entry_publish, entry_serve};
 
 pub(super) fn main() -> ExitCode {
     let terminal: Arc<dyn Terminal> = Arc::new(SystemTerminal::default());
-    let arguments: Vec<_> = env::args_os()
+    let raw_arguments: Vec<OsString> = env::args_os().collect();
+    let arguments: Vec<_> = raw_arguments
+        .iter()
         .map(|value| value.to_string_lossy().into_owned())
         .collect();
     let token = env::var("MOKLY_TOKEN").ok().map(Secret::new);
@@ -41,7 +45,7 @@ pub(super) fn main() -> ExitCode {
             .with_secret(connect_code.as_ref().map(Secret::expose)),
     );
     #[cfg(unix)]
-    if let Some(helper) = Helper::parse(&arguments) {
+    if let Some(helper) = Helper::parse(&raw_arguments) {
         return run_helper(helper, &redactor, terminal.as_ref());
     }
     let parsed = parse(&arguments);
@@ -105,6 +109,10 @@ pub(super) fn main() -> ExitCode {
     }
     if let Some(status) = entry_login::run(cli.command.as_ref(), &style, &redactor, &terminal) {
         return status;
+    }
+    #[cfg(unix)]
+    if let Some(Verb::Mcp(_)) = &cli.command {
+        return entry_mcp::run(terminal, &style, &redactor);
     }
     let environment = Environment {
         sidecars: env::var("MOKLY_SIDECARS").ok(),
@@ -189,9 +197,12 @@ fn run_helper(helper: Helper<'_>, redactor: &Redactor, terminal: &dyn Terminal) 
             .err()
             .map(|error| error.to_string()),
         Helper::GitCredential(operation) => runtime
-            .block_on(runner_cli::git_credential(operation))
+            .block_on(runner_cli::git_credential(&operation.to_string_lossy()))
             .err()
             .map(|error| error.to_string()),
+        Helper::Gh { program, arguments } => {
+            Some(gh_helper::run(&runtime, program, arguments).to_string())
+        }
     };
     if let Some(error) = error {
         terminal.stderr(&helper_error(&error, redactor));

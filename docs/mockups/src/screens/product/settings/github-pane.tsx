@@ -11,6 +11,7 @@ import { Action, Pending, StateMessage } from "../page-parts";
 
 import { accountMenu, addAccount, ConnectedAccounts } from "./github-accounts";
 import type { Reader } from "./github-accounts";
+import { memberHiddenPanes } from "./panes";
 import { SettingsSurface } from "./surface";
 
 /**
@@ -61,6 +62,7 @@ export function GitHubPane({
       modal={overlay}
       viewport={viewport}
       title="GitHub accounts"
+      hidden={administers ? [] : memberHiddenPanes}
     >
       {state === "loading" ? (
         <Pending label="Loading GitHub accounts" labelMode="screen-reader-only">

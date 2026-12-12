@@ -58,7 +58,7 @@ test("the settings index waits with every section and pane an owner sees", () =>
       byClass(loaded.main, "content-list-row").map(label),
       where,
     );
-    assert.equal(rowLinks(loaded).length, 11, where);
+    assert.equal(rowLinks(loaded).length, 13, where);
     assert.deepEqual(rowLinks(page).map(destination), [], where);
     assert.equal(byClass(held, "fo-wait-text").length, 0, where);
   }
@@ -131,9 +131,11 @@ test("a pane asked for by its address waits with the scope's text as bars", () =
     "Account",
     "Personal API keys",
     "Signed-in apps",
+    "Agents",
     "Workspace",
     "GitHub accounts",
     "Members",
+    "Agents",
     "Billing",
     "Project",
     "Project API keys",

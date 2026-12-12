@@ -21,6 +21,7 @@ use tempfile::TempDir;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 
 use super::claude::{self, ClaudeMode};
+use super::gh;
 use super::host::{CODE, ExchangeReply, TestHost, UpgradeReply};
 use super::http::{full, guarded};
 #[cfg(target_os = "linux")]
@@ -37,6 +38,7 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
         let state = TempDir::new().unwrap();
         let stub_bin = state.path().join("bin");
         claude::install(&stub_bin, ClaudeMode::Helpers);
+        gh::install(&stub_bin, 0);
         checkout_with_viewer(checkout.path());
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
         let mut path_entries =
@@ -112,7 +114,13 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
                 .to_bytes()
                 .is_empty()
         );
-        exercise_helpers(link.link.as_ref(), checkout.path(), &expected_path).await;
+        exercise_helpers(
+            link.link.as_ref(),
+            checkout.path(),
+            &expected_path,
+            &child.run_folder(),
+        )
+        .await;
 
         child.terminate();
         while status.next().await.expect("status ended before goodbye") != StatusLine::Goodbye {}

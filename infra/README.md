@@ -21,7 +21,10 @@ from the environment's app-config JSON with three API-only CSI mounts. See
 [Secrets](../docs/ops/secrets.md).
 
 Billing follows the same explicit boundary for stable environments: app-config
-JSON carries only `billing.enabled`; the API resolves catalogue prices by
+JSON carries `billing.enabled` and the optional
+`billing.finalizationGraceSeconds`, which the
+[environment setting reference](../docs/ops/environment.md#workload-settings)
+describes; the API resolves catalogue prices by
 lookup key, receives CSI-mounted `stripe-secret-key` and
 `stripe-webhook-secret` values, and Terraform provides a billing-delivery
 alert. PR releases cannot enable it. See
@@ -30,6 +33,22 @@ Stable promotion reads a separate environment `stripe-catalogue-key` only when
 billing is enabled, reconciles Stripe before rollout, and never mounts that key
 into a workload.
 
+Stable releases mount `secret-keys` into the API through CSI when
+`agentLogins.enabled` is true. Both stable overlays keep it false.
+PR previews enable agent logins and keep a generated key in their namespace.
+See [Agent login encryption keys](../docs/ops/secrets.md#agent-login-encryption-keys).
+
+Stable releases mount `title-key` into the API through CSI when
+`sessionTitles.enabled` is true. Every overlay keeps it false, and PR previews
+never mount it, so their sessions use the first line of the first message as
+the title. See [Session title key](../docs/ops/secrets.md#session-title-key).
+
+Stable releases mount `anthropic-api-key`, the Mokly key that pays for Mokly
+credits, into the API through CSI when `moklyCredits.enabled` is true. Both
+stable overlays keep it false until an operator provisions the key. PR
+previews have no Mokly key. Terraform provides an alert when Anthropic
+refuses the key. See [Mokly keys](../docs/ops/mokly-keys.md).
+
 Cloud builds use an explicit `builds.enabled` group beside GitHub in stable
 app-config JSON. The API alone receives the E2B key through CSI. The chart
 requires GitHub and at least two API replicas. PR releases and unprovisioned
@@ -37,6 +56,15 @@ stable releases keep builds disabled. Prune receives build retention in every
 environment without a build credential. See
 [Build template](../docs/ops/build-template.md) for publishing, verification,
 foundation imports, enablement and rotation.
+
+Branch sandboxes of agent branches use an explicit `branchSandboxes.enabled`
+group beside builds in stable app-config JSON. The API alone receives the
+branch template reference, the deployment ID and the per-process ceiling. It
+receives the one E2B key through CSI when either group is enabled. The chart
+requires GitHub and a deployment ID apart from the build one. PR releases keep
+branch sandboxes disabled. See
+[Branch template](../docs/ops/branch-template.md) for publishing, checks,
+enablement and rotation.
 
 ## Layout And Operation
 
@@ -68,7 +96,12 @@ foundation imports, enablement and rotation.
   Its base image uses a tagged SHA-256 digest. The candidate assertion requires
   glibc 2.28 or newer. Toolchain and infrastructure
   tests reject a missing or malformed pin.
-- `e2b/tests/`: candidate assertion; local regressions run with infrastructure contracts.
+- `e2b/branch/`: credential-free branch sandbox Dockerfile, its versioned
+  template definition and the check of a released build. Its base and Node are
+  those of the build template. The toolchain check also requires its Claude
+  Code release to equal the agent-runner pin.
+- `e2b/tests/`: candidate assertions of both templates; local regressions run
+  with infrastructure contracts.
 - `tests/`: smoke/cleanup contracts and real CLI-output provenance.
 
 Rollout smoke receives `MKC_DESKTOP_CLIENT` from the same Helm environment
@@ -233,10 +266,11 @@ Terraform/rollout wrappers reject PR inputs. The main deploy runs
 platform values before planning main-preview; the installer inventories and
 authorizes every cluster-scoped chart object before its idempotent upgrades.
 `preview-deploy.sh` creates and validates generated Secrets and reconciles
-DNS and IAM. It syncs the preview verifier before Helm and passes its rollout
-marker to the chart. Helm replaces the API pod when the marker changes. The
-deploy waits for TLS and runs smoke checks. `preview-destroy.sh` deletes the namespace before
-external state. `preview-link.py` reads exact-address links from API logs.
+DNS and IAM. It stages the API encryption key and syncs the preview verifier
+before Helm. It passes the namespace Secret's rollout marker to the chart. Helm
+replaces the API pod when the marker changes. The deploy waits for TLS and
+runs smoke checks. `preview-destroy.sh` deletes the namespace before external
+state. `preview-link.py` reads exact-address links from API logs.
 The parallel, credential-free capture job checks out the
 PR with full history and runs the PR's own `capture-catalogue.py`,
 which installs the PR's locked packages, runs the PR's workspace Mokly
@@ -272,11 +306,14 @@ the PR comment, evidence, costs and cleanup.
 - `docker/mkc-api.Dockerfile`, `docker/mkc-catalogue-server.Dockerfile` and `docker/app.Dockerfile` — the three workload images. The catalogue image builds `@mokly/frame` in a Node stage and sets `MKC_FRAME_PROBE_FILE` to its frame probe, and its `.dockerignore` matches the app image. The `MKC_BUILD_SHA` build argument bakes the revision. `docker/entrypoint.sh` and `docker/catalogue-entrypoint.sh` load mounted secrets before they exec the binary. The API entrypoint accepts a mounted preview verifier with the `$scrypt$` prefix and warns when it ignores another format.
 - `docker/app-server.mjs` and `docker/app-build-config.mjs` — the Node server for the Expo export, which asserts the baked origins, serves `/`, `/_health` and `/_config`, marks every document `noindex` and sends the Content Security Policy whose catalogue sources come from the `MKC_CATALOGUE_BASE_DOMAIN` that the build configuration records beside the baked origins.
 - `e2b/build/e2b.Dockerfile` and `e2b/build/e2b.toml` — the credential-free cloud build sandbox image and its versioned template definition.
-- [e2b/build/build-template.mjs](./e2b/build/build-template.mjs) — the operator script that builds one template release through the E2B SDK with the team key and writes its local `e2b.toml`.
+- [e2b/build/build-template.mjs](./e2b/build/build-template.mjs) — the operator script that builds one release of the build or the branch template through the E2B SDK with the team key, with a swap file of half its memory, gives each folder of its optional `ROOT_FOLDERS` back to root in the start command, and writes its local `e2b.toml`.
+- `e2b/team-key.mjs` — keeps the team key of the release and check scripts on the one E2B API and out of each failure line.
 - `e2b/tests/assert_build_template.py` — the candidate assertion that checks a fresh build template through the workload's streaming-process boundary.
+- `e2b/branch/e2b.Dockerfile` and `e2b/branch/e2b.toml` — the branch sandbox image with pinned Node, `gh`, Claude Code and Mokly, and its versioned template definition.
+- [e2b/branch/check-template.mjs](./e2b/branch/check-template.mjs) — the operator script that runs `e2b/tests/assert_branch_template.py`, the branch candidate assertion, as `user` in one sandbox of a released build and destroys it.
 - `scripts/environment.sh` — the stable environment names: the namespace, hosts and Terraform variables of `production` and `main-preview`.
 - `scripts/render-values.py` — validates release inputs and writes the nonsecret Helm values; `--origins` and `--domain-layout` print the derived hosts.
-- `scripts/build_values.py` — validates the nonsecret cloud build group before `render-values.py` writes it into the release values.
+- `scripts/build_values.py` — validates the nonsecret E2B groups, builds and branch sandboxes, before `render-values.py` writes them into the release values.
 - `scripts/rollout.sh` — the stable Helm rollout and smoke; `RESET_RELEASE=true` stops the workloads, recreates the database under the reset identity and migrates it from empty before the release.
 - `scripts/terraform-environment.sh`, `scripts/terraform-foundation.sh` and `scripts/terraform-root.sh` — the stable-environment and foundation plan, check and apply wrappers, and the shared body that both source.
 - `scripts/terraform-plan-policy.py`, `scripts/terraform_plan_roots.py` and `scripts/terraform_approval_format.py` — the destructive-action policy whose `approval` command generates the committed document, the Terraform roots and foundation trust set that it checks, and the module that formats the generated approval JSON for the repository's Prettier check.
@@ -290,8 +327,8 @@ the PR comment, evidence, costs and cleanup.
 - `scripts/preview-platform.sh`, `scripts/preview-platform-ready.sh` and `scripts/preview-platform-common.sh` — the shared platform installer, the read-only readiness gate and their shared shell helpers. The helpers hold the one origin certificate validator that installation and readiness use.
 - `scripts/preview-platform-helper.py` — validates the platform inputs, reads the Cloudflare CIDR list from the workload chart, inventories the rendered cluster-scoped objects and checks the Origin CA SANs. Its `tls-secret` command decodes the cluster TLS Secret into private files for the shared validator.
 - `helm/platform/cert-manager-values.yaml`, `helm/platform/ingress-nginx-values.yaml` and `helm/platform/cluster-issuer.yaml` — the static platform chart values and the issuer template with its one catalogue-domain placeholder.
-- `scripts/preview-common.sh`, `scripts/preview-deploy.sh` and `scripts/preview-destroy.sh` — the PR shell helpers for generated Secrets, the DNS token and the preview verifier, and the deploy and cleanup entry points.
-- `scripts/preview-lifecycle.py` — namespace Secret validation and cloud lifecycle commands. `preview-verifier` generates the verifier. `prepare-preview-secret` validates it, stages changes to the namespace Secret and prints the rollout marker. `preview_lifecycle_core.py` holds `preview_parts()` and `PreviewInputError`. `preview_lifecycle_cloud.py` updates and deletes the Cloudflare record. `preview_lifecycle_gcp.py` manages conditional bucket IAM with etag retries and removes objects in batches.
+- `scripts/preview-common.sh`, `scripts/preview-deploy.sh` and `scripts/preview-destroy.sh` — the PR shell helpers for generated Secrets, the DNS token and Secret `preview-sign-in`, with its verifier copy and its login key, and the deploy and cleanup entry points.
+- `scripts/preview-lifecycle.py` — namespace Secret validation and cloud lifecycle commands. `preview-verifier` generates the verifier. `prepare-preview-secret` creates the login key `secret-keys` of Secret `preview-sign-in` when it is absent and refuses a malformed one, validates the verifier, stages changes to that namespace Secret and prints the rollout marker, which it changes when either entry changes. `preview_lifecycle_core.py` holds `preview_parts()` and `PreviewInputError`. `preview_lifecycle_cloud.py` updates and deletes the Cloudflare record. `preview_lifecycle_gcp.py` manages conditional bucket IAM with etag retries and removes objects in batches.
 - `scripts/preview-link.py` and `scripts/preview_link_sources.py` — the sign-in log reader and its kubectl pod-log source.
 - `scripts/capture-catalogue.py` — the unprivileged catalogue capture; `catalogue_capture_endpoint.py` is the loopback receiver, `catalogue_capture_plan.py` the gzip framing check and bounded plan reader, and `catalogue_capture_state.py` the exchange state.
 - `scripts/record-catalogue-capture.py` — rebuilds the isolated smoke fixture and records the real workspace CLI outcomes. Its `--check` mode compares raw streams while reading variable paths and timing values separately. `catalogue_recording_cases.py` owns the real receiver cases, and `catalogue_recording_streams.py` owns the comparison.

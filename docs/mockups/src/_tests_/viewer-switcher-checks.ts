@@ -1,6 +1,8 @@
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
+import { agentCopy } from "../fixtures/agent-copy";
+import { agentBranches } from "../fixtures/agent-session";
 import {
   branches,
   buildingPullRequest,
@@ -33,15 +35,19 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
   const branchRows = page
     .getByRole("list", { name: "Branches", exact: true })
     .getByRole("listitem");
-  await expect(rows).toHaveCount(branches.length + pullRequests.length);
+  const references =
+    branches.length + agentBranches.length + pullRequests.length;
+  await expect(rows).toHaveCount(references);
   await expect(rows.first()).toContainText(branches[0].name);
   // The default branch comes first. The other names follow in bytewise order.
+  // The project's agent branch stands among the other branches.
   await expect(branchRows).toHaveText([
     /^main/,
     /^alex\/bun-migration/,
     /^alex\/onboarding-copy/,
     /^alex\/token-rotation/,
     /^calummoore\/firna-controls/,
+    /^calummoore\/lisbon-7k2q/,
     /^calummoore\/protocol-docs/,
     /^calummoore\/sydney-v1/,
   ]);
@@ -55,9 +61,7 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
       reference.detail,
     );
 
-  await expect(rows.getByRole("link")).toHaveCount(
-    branches.length + pullRequests.length - 1,
-  );
+  await expect(rows.getByRole("link")).toHaveCount(references - 1);
   await expect(
     rows.filter({ hasText: "No publication yet" }).getByRole("link"),
   ).toHaveCount(1);
@@ -92,6 +96,14 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
     "Unable to publish",
   );
   expect(await opens("alex/onboarding-copy")).toBe("product/viewer/standalone");
+  // An agent branch's row says what its sandbox gives the stage, as the pill
+  // does, with no SHA, and opens the drawing of the branch's address.
+  for (const agent of agentBranches) {
+    const row = rows.filter({ hasText: agent.name });
+    await expect(row).toContainText(agentCopy.states[agent.sandbox]);
+    await expect(row.locator(".mono-value")).toHaveCount(0);
+    expect(await opens(agent.name)).toBe("product/viewer/standalone/agent");
+  }
 }
 
 async function expectNoSearchRing(search: Locator): Promise<void> {

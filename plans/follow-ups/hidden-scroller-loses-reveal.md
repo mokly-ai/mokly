@@ -102,6 +102,7 @@
     the helper.
   - `plans/follow-ups/right-panel-tabs-share-one-scroller.md`: the same
     scroll model of the panel. Neither item waits for the other.
+  - `plans/follow-ups/layers-tree-assumes-left-to-right.md`: a weak link. Its option A changes `scrollRowIntoView` in `layers-scroll.ts` to read no direction.
 - **Recommendation:** A. One helper removes the class for the tree and for
   Selection, and the catalogue can use it next.
 - **Action:** fix after merge, apply A, because the gap is older than the

@@ -199,7 +199,7 @@ export function ShellLayout({
   return (
     <div
       className={rootClassName("mbk", { resizing })}
-      {...canvasLayoutMarks(catalogueSheet !== undefined, navigationWidth)}
+      {...canvasLayoutMarks(catalogueSheet !== undefined, { navigationWidth })}
       data-drawer={drawerOpen ? "open" : "closed"}
       data-mokly-color-scheme={colorScheme}
       data-mokly-shell=""

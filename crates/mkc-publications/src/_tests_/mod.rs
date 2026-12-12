@@ -31,6 +31,7 @@ mod moved_screen_tests;
 mod oauth_upload_ready_tests;
 mod policy_tests;
 mod rejected_check_tests;
+mod repository_access_tests;
 mod reservation_batch_tests;
 mod reservation_fixture;
 mod reservation_partition_tests;

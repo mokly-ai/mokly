@@ -27,6 +27,7 @@
 - **Left out:** None. The options cover now, later and never.
 - **Wider fix:** None.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/desktop-local-mode-needs-serve-contract.md`: work that waits. B here writes the Windows plan after local mode exists, and that item resumes local mode. Both name `docs/protocol/cloud/desktop-app.md:3-16`.
 - **Recommendation:** B. Local mode is the reason for the shell, so a Windows build adds little before it.
 - **Action:** ask the user, because condition 4 holds: the timing trades reach against signing cost, and the user closed the earlier plan without a reason.
 

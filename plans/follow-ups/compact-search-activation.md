@@ -22,7 +22,7 @@
   - **Row activation:** a click or Enter on a catalogue row, which opens
     that entry as a new route.
 - **Background:**
-  - `docs/protocol/mokly-viewer.md:182-190`, in Rendered Features And Slots, defines the compact search. The
+  - `docs/protocol/mokly-viewer.md:189-197`, in Rendered Features And Slots, defines the compact search. The
     open surface covers the row, focuses the input, and keeps both host
     top-bar slots mounted. Close or Escape restores the control and its
     focus. The page says nothing about a row activation.
@@ -36,7 +36,7 @@
   - On each new route, `withRoute` in `store_filters.ts` closes the
     navigation drawer at line 57 and the tag picker at line 62. It cannot
     close the compact search, because the store does not hold that state.
-  - Typing in the search calls `setSearch` at `packages/viewer/src/shell/store_actions.ts:206-209`, which calls `updateSelection` at `:48-63`. In an embedded viewer, `updateSelection` proposes the selection to the host, at `:52-55`. The reader then activates a row of the catalogue.
+  - Typing in the search calls `setSearch` at `packages/viewer/src/shell/store_actions.ts:205-208`, which calls `updateSelection` at `:48-63`. In an embedded viewer, `updateSelection` proposes the selection to the host, at `:52-55`. The reader then activates a row of the catalogue.
 - **Problem:** After the user opens an entry from a search result, the
   search surface stays open over the top row. The menu button and the host
   slots stay covered until the user presses Close or Escape.
@@ -81,6 +81,6 @@
     its **Added** line did not change. Neither item waits for the other.
 - **Recommendation:** D. It matches the drawer and the tag
   picker, and it covers every route change, not only one row type.
-- **Action:** decide after merge, because D adds compact search behaviour that the viewer contract of `docs/protocol/mokly-viewer.md:182-190` does not state, and only the user adds a requirement.
+- **Action:** decide after merge, because D adds compact search behaviour that the viewer contract of `docs/protocol/mokly-viewer.md:189-197` does not state, and only the user adds a requirement.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L4900).

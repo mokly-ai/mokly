@@ -51,3 +51,27 @@ menu or one confirmation modal — and no overlay opens a layer of its own, and
 each declared situation is registered where it says it is. Policy tests
 enforce these rules. The screen inventory is in
 [Product mockups](./product-mockups.md).
+
+## API Keys And Signed-in Apps
+
+The two API key panes share their parts. A row shows the key's name, the
+start of its secret, what it may do in the
+[words on screens](./scopes.md#words-on-screens), the project that limits a
+personal key, its end and its last use. The create modal asks for **Key
+name**, then **Expires**, with 90 days chosen from 30, 90 or 365 days or
+Never, then one choice for each area that the kind of key may reach. A
+personal key adds **Project access**, the registered `design/multi-select`,
+whose hint says "Leave empty for all projects." The project key form starts
+at Publish without Read, the key that CI needs. The personal key form starts
+with what the Mokly CLI asks for, and its API keys area offers Read only. The
+reveal is titled **Save your key** and says "Copy it now. You can view this
+secret only once." A revoke asks **Revoke {name}?**, says "Anything that uses
+this key stops working.", and offers **Revoke key** and **Keep key**.
+
+The Signed-in apps pane names each sign-in by its client and the device label
+that it sent, and the label proves nothing. A revoke asks
+**Revoke {client} on {device}?**, says "It stops working until you sign it in
+again.", and offers **Revoke {client}** and **Keep signed in**. In the desktop
+app's window, the app's own sign-in carries a **This app** badge, and its
+revoke says "This signs you out of this app." A browser runs on its session,
+which is no sign-in of the list, so the browser marks none.

@@ -158,6 +158,16 @@ orchestrator on 2026-12-02: the Browse tab and Inspect show the current frames,
 not the chosen compare mode, because only Changes compares, a click in Inspect
 selects in a current frame, and comparison documents have no inspection.
 
+While any [host tab](./mokly-viewer-api.md#host-tab) is the selected tab, the
+canvas follows the rules of Inspect where the entry has Inspect, and a click
+on a frame selects as in Inspect while that host tab stays the selected tab.
+Inspect shows that selection when the reader opens it. For an entry without
+Inspect, the canvas follows the rules of the Browse tab. Every host tab of a
+host follows these same rules. Decision: a click selects as in Inspect and
+keeps the host tab, rather than selecting nothing as in Changes, switching to
+Inspect, or following a rule that each host tab chooses, so that the reader
+keeps the host's panel in view and still selects on the canvas.
+
 In every tab:
 
 - A press in a frame makes it the
@@ -178,7 +188,8 @@ In every tab:
   on the canvas does.
 - At most one frame, instance, or element is selected at a time.
 - A component or element selection made in Inspect stays while the Browse tab
-  or Changes shows, and only Inspect draws it. A route change clears it.
+  or Changes shows, and only Inspect, or a host tab that follows its rules,
+  draws it. A route change clears it.
 
 Decision of the element inspection orchestrator on 2026-12-02: in Inspect too,
 a modified or a middle click on a marked link selects nothing and follows the

@@ -1,33 +1,33 @@
 # Architecture
 
-Status: The branch sandboxes are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) starts them, [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) runs their agent sessions, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that requests their live screens.
-
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
 publishes each branch's exported catalogue, hosts the viewer, posts a GitHub
-check with the Changes count, and can build the catalogue itself in a
-one-shot sandbox. This doc describes the components, the responsibility of
-each, the boundaries between them, and the flow of data across those
-boundaries. It does not describe modules, files, or functions: those live in
-each crate or package `README.md` under `### Key Code`. The requirements at
-every boundary live in the [protocol docs](../protocol/cloud/README.md).
+check with the Changes count, can build the catalogue itself in a
+one-shot sandbox, and runs an agent that changes a project's mockups on a
+branch of its own, from the viewer. This doc describes the components, the
+responsibility of each, the boundaries between them, and the flow of data
+across those boundaries. It does not describe modules, files, or functions:
+those live in each crate or package `README.md` under `### Key Code`. The
+requirements at every boundary live in the
+[protocol docs](../protocol/cloud/README.md).
 
 ## Components
 
-| Component        | Runs as                                                                                                         | Responsibility                                                                                                                                                      |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Producer         | The `@mokly/mokly` CLI on a developer's computer, in the customer's CI or in a build sandbox                    | Signs a computer in with `mokly login`, builds the catalogue, compares it with its base, and publishes the export through the upload exchange                       |
-| Public site      | A static Astro build on Cloudflare Pages                                                                        | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                                                                      |
-| Origin router    | A Cloudflare Worker on the public apex and preview hosts                                                        | Gives the site and the product one public origin and selects Pages or the app by path                                                                               |
-| App              | The Expo web build, served by its own workload                                                                  | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots                                               |
-| Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in as an OAuth client, the store of its refresh token, and the updater |
-| API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, the OAuth server, scopes and API keys, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers     |
-| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves a ready publication on that publication's own host, with exact bytes except the frame probe                                                                  |
-| Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                                                                    |
-| Branch sandbox   | An E2B sandbox for one branch, running `mokly connect`                                                          | Holds one outbound link to the API, serves the live screens of the branch, and runs its agent sessions                                                              |
-| Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                                                                    |
-| Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project                                                                                              |
-| Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP                                                                  | Identity and check runs, payment, email delivery, build sandboxes, DNS and edge delivery, and the cluster and cloud storage                                         |
+| Component        | Runs as                                                                                                         | Responsibility                                                                                                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Producer         | The `@mokly/mokly` CLI on a developer's computer, in the customer's CI or in a build sandbox                    | Signs a computer in with `mokly login`, builds the catalogue, compares it with its base, and publishes the export through the upload exchange                                                                         |
+| Public site      | A static Astro build on Cloudflare Pages                                                                        | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                                                                                                                        |
+| Origin router    | A Cloudflare Worker on the public apex and preview hosts                                                        | Gives the site and the product one public origin and selects Pages or the app by path                                                                                                                                 |
+| App              | The Expo web build, served by its own workload                                                                  | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots                                                                                                 |
+| Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in as an OAuth client, the store of its refresh token, and the updater                                                   |
+| API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, the OAuth server, scopes and API keys, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers                                                       |
+| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves a ready publication on that publication's own host, with exact bytes except the frame probe, and the live screens of each agent branch on its session host                                                     |
+| Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                                                                                                                      |
+| Branch sandbox   | An E2B sandbox per agent branch, from the branch sandbox template, paused while idle                            | Runs `mokly connect` on the agent branch, which holds one outbound link to the API, serves the live screens with Mokly serve, and runs the agent sessions with the agent runner, the Mokly MCP server, `git` and `gh` |
+| Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                                                                                                                      |
+| Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project                                                                                                                                                |
+| Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP, Anthropic                                                       | Identity and check runs, payments, email delivery, sandboxes, DNS and edge delivery, the cluster, cloud storage, and models                                                                                           |
 
 The producer and the viewer are the open-source Mokly packages of this
 repository, which the cloud uses from the workspace, not from published
@@ -40,42 +40,8 @@ Mokly protocol docs, as the
 
 ### The API
 
-The API is one process. Its HTTP surface is the REST API that the app and
-the producer call. The API's Rust types generate the OpenAPI document of that
-surface; the API serves exactly the document's operations, and the app's
-typed client is generated from it. Its services own the behavior of each
-record: the account and platform services own users, workspaces,
-projects, grants, slugs, and API keys; the authentication service
-owns magic links, sessions, the scopes, the known OAuth clients, OAuth codes,
-logins and tokens, and rate limits; the GitHub integration service
-owns installations, repository state, and webhook deliveries; the
-publication service owns upload attempts, ready publications, branch
-aliases, access grants, retention, blob collection, the check outbox, and
-cloud builds with their attempts, logs, and build-scoped tokens; the billing
-service owns customers, subscriptions, seat commands, and plan entitlements.
-
-Every request passes one check point. It resolves the credential, a session
-cookie, an OAuth access token or an API key, to one identity with scopes, and
-checks the scope of the route before the services check roles. The
-[scopes](../protocol/cloud/scopes.md) and the
-[OAuth server](../protocol/cloud/oauth-server.md) hold the requirements.
-
-The same process runs the workers that drain the durable queues in the
-database: the GitHub delivery worker that applies webhook deliveries, the
-billing delivery worker that applies Stripe events, and the seat reconciler
-that keeps seat counts and Stripe quantities equal. With GitHub configured,
-every replica also runs the check delivery loop that creates and updates the
-`Mokly` check runs of publications and builds. With builds configured, every
-replica also runs the build worker, which claims queued builds, runs each
-attempt in a sandbox, and reconciles the environment's sandboxes. Publication
-cleanup and blob collection are workers behind the same traits; the API binary
-runs them as a daily maintenance command in each stable environment, using
-only the database and the file store.
-
-The API binary is a composition root. It constructs the concrete adapters
-(Postgres, the file store, the GitHub, Stripe, and Postmark clients, the E2B
-sandbox runner, and the upload memory budget) and injects them into the
-services as trait objects. A service never names an adapter.
+[The API](./cloud-api.md) describes the API process, the services that own
+each record, the workers that it runs, and its composition root.
 
 ### The live channel
 
@@ -115,6 +81,16 @@ publication state of its own. Private publications are reached through a
 one-use grant that the API issues and the catalogue host exchanges for its own
 access cookie.
 
+The catalogue server also runs the session host of each agent branch, on a
+host of its own. The session host serves the live screens of the branch from
+the serve in its branch sandbox. A screen grant of the API gives a reader the
+host's own access cookie, and the session host checks member access on each
+request. It reads the branch's sandbox, its current link and the replica that
+holds that link from the database. It sends each screen request to that
+replica's internal screen route, and it passes back an allowed part of the
+answer. The [session host](../protocol/cloud/catalogue-session-host.md)
+contract holds the requirements.
+
 ### The app
 
 The app is a browser application. The viewer is the application: the
@@ -129,19 +105,28 @@ network. It signs in as the known OAuth client `mokly-desktop` and sends a
 bearer token in place of the cookie. iOS and Android host the web build in a
 web view with native chrome around it.
 
+### Agent sessions
+
+[Agent sessions](./cloud-agents.md) describes the agent branches, their branch
+sandboxes, the model gateway and the GitHub access of agent turns. The API
+also calls Anthropic directly, with a title key of Mokly's own and outside the
+model gateway, to name each session from its first message.
+
 ## Boundaries
 
 ### Three origins
 
-| Origin           | Hosts                                                             | Serves                                                         |
-| ---------------- | ----------------------------------------------------------------- | -------------------------------------------------------------- |
-| Public origin    | `<domain>` in production; `<label>.preview.<domain>` in previews  | The site at its declared paths and the app at every other path |
-| API origin       | `api.<domain>`; `<label>.preview.api.<domain>` in previews        | The REST API and the live channel                              |
-| Catalogue origin | `p-<publication id>.<catalogue domain>`, one host per publication | The publication's files                                        |
+| Origin           | Hosts                                                                                                                                          | Serves                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Public origin    | `<domain>` in production; `<label>.preview.<domain>` in previews                                                                               | The site at its declared paths and the app at every other path   |
+| API origin       | `api.<domain>`; `<label>.preview.api.<domain>` in previews                                                                                     | The REST API, the live channel and the model gateway             |
+| Catalogue origin | `p-<publication id>.<catalogue domain>`, one host per publication; `s-<agent branch id>.<catalogue domain>`, one session host per agent branch | The publication's files, and the live screens of an agent branch |
 
 Published catalogues are user-authored HTML, so they are served only from
 the catalogue origin. The app and the API never serve publication files, and
 the viewer loads screen frames and catalogue data from the catalogue origin.
+The live screens of an agent branch are user content too, so a session host
+on the catalogue domain serves them.
 The router sits in front of the public origin only: it passes the site's
 declared paths to Pages and proxies every other path to the app workload,
 and it holds no state. The API and the catalogue origins are reached
@@ -158,9 +143,16 @@ crates use the `mkc-` prefix.
 An `-interface` crate holds the traits, the data transfer objects, and the
 error contract that cross a boundary. An adapter crate implements one
 interface against one provider: the Postgres store, the GCS and local file
-stores, the GitHub client, the Stripe client, and the Postmark mailer. A
-service crate (`mkc-auth`, `mkc-publications`, `mkc-billing`) depends on
-interfaces, on `mkc-domain`, on `mkc-mokly-contract`, and on other service
+stores, the GitHub client, the Stripe client, and the Postmark mailer.
+`mkc-build-sandbox` and `mkc-branch-sandbox` run the provider steps of the
+build and branch sandboxes over the provider-neutral `sandbox-interface`.
+`mkc-agent-sandboxes` uses the provider trait of `mkc-branch-sandbox`, and only
+the API binary constructs the E2B backends. `mkc-session-host` holds the
+screen access and the client of the internal screen route, which both
+binaries use. A service crate
+(`mkc-auth`, `mkc-publications`, `mkc-billing`, `mkc-agent-sandboxes`,
+`mkc-session-host`) depends
+on interfaces, on `mkc-domain`, on `mkc-mokly-contract`, and on other service
 crates, never on an adapter. `mkc-domain` is pure: typed identifiers, value types, validation, permissions, and the entry
 path grammar. `mkc-mokly-contract` decodes and validates the producer's
 artifacts within fixed limits and never touches HTTP, the database, or the
@@ -183,10 +175,13 @@ mail, calls a provider, or orchestrates a workflow. Each table has one query
 owner and one behavior owner, listed in
 [Persistence boundaries](../protocol/cloud/persistence-boundaries.md). A write that
 must be atomic runs as one serializable transaction whose callback holds
-queries and policy only; hashing, clocks, identifier generation, and provider
-calls happen outside it. A side effect such as an email is recorded during
-the transaction and executed only after the commit, so a rolled-back write
-sends nothing.
+queries and policy only; provider calls happen outside it. A value that the
+callback makes, such as an identifier, a digest or a time, does not leave the
+database before the commit, so a retry may make a new one. The runner store
+writes at READ COMMITTED under a row lock, as
+[Atomic Work](../protocol/cloud/persistence-transactions.md#atomic-work) says.
+A side effect such as an email is recorded during the transaction and executed
+only after the commit, so a rolled-back write sends nothing.
 
 Blob storage is content addressed within a project: a file is one object per
 project and hash, reference counted from the publication files that use it,
@@ -226,7 +221,8 @@ holds the preview lifecycle requirements.
 - [Repository layout](../protocol/cloud/repository-layout.md) and
   [Persistence boundaries](../protocol/cloud/persistence-boundaries.md).
 - [Origin router](../protocol/cloud/origin-router.md),
-  [Catalogue hosting](../protocol/cloud/catalogue-hosting.md), and
+  [Catalogue hosting](../protocol/cloud/catalogue-hosting.md),
+  [Session host](../protocol/cloud/catalogue-session-host.md), and
   [Viewer](../protocol/cloud/viewer.md).
 - [Publication upload](../protocol/cloud/publication-upload.md),
   [Publication ingest](../protocol/cloud/publication-ingest.md),
@@ -236,6 +232,14 @@ holds the preview lifecycle requirements.
   [Cloud build runner](../protocol/cloud/cloud-build-runner.md),
   [Cloud build sandbox](../protocol/cloud/cloud-build-sandbox.md), and
   [Cloud build API](../protocol/cloud/cloud-build-api.md).
+- [Agent sessions](../protocol/cloud/agent-sessions.md),
+  [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md),
+  [Names and tabs](../protocol/cloud/agent-sessions-names-and-tabs.md),
+  [Diffs](../protocol/cloud/agent-sessions-diffs.md),
+  [Agent logins](../protocol/cloud/agent-logins.md),
+  [Model gateway](../protocol/cloud/model-gateway.md),
+  [Agent usage](../protocol/cloud/agent-usage.md), and
+  [Agent credit holds](../protocol/cloud/agent-credit-holds.md).
 - [REST API](../protocol/cloud/rest-api.md),
   [Live channel](../protocol/cloud/live-channel.md),
   [Platform model](../protocol/cloud/platform-model.md),

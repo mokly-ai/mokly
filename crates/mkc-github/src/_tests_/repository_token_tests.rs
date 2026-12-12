@@ -13,7 +13,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::tokens::{CachedTokensFactory, InstallationTokenIssuer, TokensFactory};
 
-use super::fixtures::{api, app_jwt, now, response};
+use super::fixtures::{api, app_jwt, bearer, now, response};
 
 #[test]
 fn scoped_mint_uses_app_jwt_one_repository_and_only_contents_read() {
@@ -25,7 +25,7 @@ fn scoped_mint_uses_app_jwt_one_repository_and_only_contents_read() {
                 .answers(&|_, request| {
                     assert_eq!(request.method, Method::Post);
                     assert_eq!(request.endpoint, api("/app/installations/1/access_tokens"));
-                    assert_eq!(request.bearer.as_ref().unwrap().expose(), "app-jwt");
+                    assert_eq!(bearer(request), Some("app-jwt"));
                     let body: serde_json::Value =
                         serde_json::from_str(request.body.as_ref().unwrap()).unwrap();
                     assert_eq!(

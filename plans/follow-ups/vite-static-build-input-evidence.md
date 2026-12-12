@@ -198,6 +198,10 @@
     option C maps each env name to its physical file for watching in
     `bundle_finish::finish`. D maps the same record for evidence in the same
     function, so one mapping can serve both.
+  - `plans/follow-ups/static-build-fails-after-an-imported-stylesheet-edit.md`:
+    the same code. Its option C changes which baseline `capture` gives a
+    stylesheet from the stored module digests, which `build_prepare.rs`
+    passes, so a fix here through option B must agree with it.
   - `plans/follow-ups/vite-setup-read-time-evidence.md`: a shared wider fix.
     Its option C adds a read-time digest to each setup input record. Deliver
     the static observations of D from that record.

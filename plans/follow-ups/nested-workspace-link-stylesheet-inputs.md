@@ -24,6 +24,7 @@
 - **Left out:** rejecting nested workspace links, because npm and pnpm can create them for a nested workspace root, and a rejection is a new build error.
 - **Wider fix:** B, because every logical `node_modules` input then uses the same mapping, whatever reached it.
 - **Previous examples:** the JavaScript dependency inputs map logical `node_modules` paths through `crates/mokly-graph/src/dependency_inputs.rs`.
+- **Related:** `plans/follow-ups/static-build-fails-after-an-imported-stylesheet-edit.md`: the same code, with another cause. Both faults end in the same error from `capture` in `crates/mokly-static/src/fingerprint.rs`, which checks each stylesheet input. That item changes which baseline a stylesheet takes, so a fix of either item keeps the rule of the other.
 - **Recommendation:** B. It reuses the mapping that JavaScript inputs already use.
 - **Action:** fix after merge, apply B. The failure predates this change and needs its own reproduction test.
 - **Done when:** a build whose CSS imports `@acme/ui/skin.css` through `app/node_modules/@acme/ui`, with `skin.css` only under a built folder that Git ignores, succeeds. A test in `crates/mokly-cli/tests` covers it.

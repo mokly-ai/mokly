@@ -37,7 +37,7 @@ test("a settings route on a wide surface draws the dialog's wait until it hands 
     await expect(heading).toHaveCount(1);
     await expect(heading).toHaveText("Billing");
     const rail = dialog.getByRole("navigation", { name: "Settings sections" });
-    await expect(rail.getByRole("link")).toHaveCount(11);
+    await expect(rail.getByRole("link")).toHaveCount(13);
     await expect(rail.getByRole("link", { name: "Billing" })).toHaveAttribute(
       "aria-current",
       "page",

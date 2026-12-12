@@ -5,6 +5,7 @@ use mkc_store_interface::build_history::{BuildSummary, ViewerBuild};
 use mkc_store_interface::build_log::BuildLogWindow;
 use mkc_store_interface::build_state::BuildState;
 
+use crate::viewer::projection::pull_request_url;
 use crate::viewer::views::PublicationPullRequest;
 
 use super::views;
@@ -34,10 +35,7 @@ pub(super) fn build(row: ViewerBuild, can_cancel: bool) -> views::Build {
             number: pull.number,
             title: pull.title,
             author: pull.author,
-            url: format!(
-                "https://github.com/{}/pull/{}",
-                pull.repository, pull.number
-            ),
+            url: pull_request_url(&pull.repository, pull.number),
         }),
         base_ref: value.base_ref,
         step: value.step.into(),

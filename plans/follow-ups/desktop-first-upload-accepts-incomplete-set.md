@@ -29,6 +29,8 @@
 - **Left out:** Filling the gaps on a rerun mixes files of two builds, and the update file of a new build names a different hash. A check before the draft lookup has the stricter rerun rule of C.
 - **Wider fix:** B. One fixed-set check serves every consumer.
 - **Previous examples:** `plans/follow-ups/dev-preparation-partial-build.md` records a consumer that accepted incomplete build output before a later check failed.
-- **Related:** `plans/follow-ups/desktop-first-latest-release-not-proven.md`: the same code. That item still has to prove the rerun reuse of `publishRelease` on a real release, the path beside the first-upload path that B here changes. So a fix here changes the code that its rerun check runs.
+- **Related:**
+  - `plans/follow-ups/desktop-first-latest-release-not-proven.md`: the same code. That item still has to prove the rerun reuse of `publishRelease` on a real release, the path beside the first-upload path that B here changes. So a fix here changes the code that its rerun check runs.
+  - `plans/follow-ups/desktop-release-skips-the-production-api-check.md`: the same `promote` job and its rerun. Its option A holds that job in draft until production serves the release commit, so a rerun of the promotion here can also wait for that check.
 - **Recommendation:** B. It stops a wrong set before any upload with the check that preview already runs, and it keeps the rerun reuse that the owner chose.
 - **Action:** fix after merge, apply B, because the review ran after the two fix rounds and the severity is Medium.

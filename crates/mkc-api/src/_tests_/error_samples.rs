@@ -2,16 +2,18 @@
 
 use std::borrow::Cow;
 
+use chrono::DateTime;
 use mkc_domain::values::{self, Plan};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::build_error::BuildError;
 use crate::connect_error::ConnectError;
-use crate::error::ApiError;
+use crate::error::{AgentSessionError, ApiError};
 use crate::error_data::{
-    ActiveBuild, BuildIneligible, DuplicateProject, IneligibleCause, PlanRequired, PublishedBuild,
-    SlugConflict, SlugField, VersionConflict,
+    ActiveBuild, AgentLoginRequired, AgentMinutesSpent, AgentSandboxLimit, BuildIneligible,
+    DuplicateProject, IneligibleCause, PlanRequired, PublishedBuild, SlugConflict, SlugField,
+    VersionConflict,
 };
 use crate::sign_in_error::SignInError;
 use crate::upload_error::UploadError;
@@ -96,6 +98,40 @@ pub(crate) fn samples() -> Vec<Sample> {
             },
         ),
         plain(ApiError::SubscriptionActive),
+        carrying(
+            |data| ApiError::AgentSession(AgentSessionError::LoginRequired(data)),
+            AgentLoginRequired {
+                plan: Plan::Team,
+                credits_spent: true,
+                resets_at: Some(DateTime::UNIX_EPOCH),
+            },
+        ),
+        carrying(
+            |data| ApiError::AgentSession(AgentSessionError::MinutesSpent(data)),
+            AgentMinutesSpent {
+                plan: Plan::Free,
+                resets_at: DateTime::UNIX_EPOCH,
+                minutes: 300,
+            },
+        ),
+        carrying(
+            |data| ApiError::AgentSession(AgentSessionError::SandboxLimit(data)),
+            AgentSandboxLimit {
+                branches: Vec::new(),
+            },
+        ),
+        plain(ApiError::AgentSession(
+            AgentSessionError::GitHubSignInRequired,
+        )),
+        plain(ApiError::AgentSession(
+            AgentSessionError::PullRequestNoCommits,
+        )),
+        plain(ApiError::AgentSession(
+            AgentSessionError::StartBranchMissing,
+        )),
+        plain(ApiError::AgentSession(AgentSessionError::SandboxPaused)),
+        plain(ApiError::AgentSession(AgentSessionError::SandboxLost)),
+        plain(ApiError::AgentSession(AgentSessionError::RunnerUnavailable)),
         plain(ApiError::CsrfRejected),
         plain(ApiError::ScopeMissing),
         plain(ApiError::SignIn(SignInError::MagicLinkInvalid)),

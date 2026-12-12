@@ -1,0 +1,43 @@
+# Callback props accept narrower host callbacks
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes, because each release that ships a method-style callback adds a member that needs an exemption or a recorded break.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 2, item 4165 of its final calls: the wider fix C of review finding 4054, from its check. The same branch applied option A of 4054 before the merge, for the custom-tab overload of `PanelTabs`.
+- **Location:**
+  - The lint setup: `eslint.config.js`, which loads `typescript-eslint` at `:7` and its recommended preset at `:44`, and sets the TypeScript rules at `:82-92`. The rule `method-signature-style` of `@typescript-eslint/eslint-plugin` 8.74.0, at `node_modules/@typescript-eslint/eslint-plugin/dist/rules/method-signature-style.js`.
+  - Released callback props in method style, all on `origin/main`: `onToggle` of `FramesFilter` at `packages/ui/src/frames-filter/frames-filter.tsx:64` and `:126`, `onExpandedChange` of `FloatingPanelSheet` at `packages/ui/src/floating-panel/floating-panel.tsx:32`, and `onChange` of `EntryBarPicker` at `packages/ui/src/entry-bar/entry-bar.tsx:32`.
+  - The released overload of `PanelTabs` at `packages/ui/src/panel-tabs/panel-tabs.tsx:108`, with its method-style `onSelect`, `panelId` and `tabId` at `:59`, `:61` and `:66`, and the strip props at `packages/ui/src/panel-tabs/strip-tabs.tsx:45` and `:82-86`.
+  - The methods of `MoklyViewerHandle` at `packages/viewer/src/host/types.ts:139-145`.
+  - The break rule: `docs/protocol/npm-release.md:3-5` and `docs/guides/start/upgrade.md`.
+- **Reason:** C adds a new lint, which only the user approves, and it changes released declarations, each of which needs an exemption or a break that the upgrade guide records.
+
+- **Terms:**
+  - **Method signature:** a member such as `onSelect(id: Id): void`, whose parameters TypeScript checks in both directions, also under `strictFunctionTypes`.
+  - **Function-valued property:** a member such as `onSelect: (id: Id) => void`, whose parameters `strictFunctionTypes` checks in one direction only.
+  - **Host callback:** a function that an app passes to a component of the published packages, such as the viewer passing `panelId` to `PanelTabs`.
+- **Background:**
+  - A method signature accepts a host callback whose parameter is narrower than the values that the component passes. A function-valued property rejects it under `strictFunctionTypes`, which `"strict": true` at `tsconfig.json:18` turns on.
+  - Review round 2 of 2026-12-11 found that the custom-tab overload of `PanelTabs` declared `onSelect`, `panelId` and `tabId` as method signatures. A host could pass `panelId={(id: PanelTab) => BODIES[id]}` on a strip that also has an `agent` tab. The strip then called the callback with `agent` and got `undefined`, so the tab lost its panel. On `origin/main` the viewer passed callbacks typed for the built-in tabs only, so this is the upgrade path of a host.
+  - The fix of that day gave the custom-tab overload function-valued properties. An in-memory check then rejected the narrower callbacks with TS2769, while the released cases still compiled.
+  - The released overload keeps its method-style callbacks. Function-valued properties there break a released call, a strip of built-in tabs whose `onSelect` takes `"browse" | "changes"`, with TS2769, and make the overload incompatible with its implementation signature, with TS2394.
+  - A line search of `packages/ui/src` and `packages/viewer/src/host` finds 34 method-style members with a parameter. Some are internal, and seven are the methods of `MoklyViewerHandle`, which the viewer implements and the host calls.
+  - The installed plugin has `@typescript-eslint/method-signature-style` with an autofix and the default option `"property"`. Of its presets, only `all` turns it on.
+- **Problem:** The released callback props in method style accept a host callback whose parameter is narrower than the values that the component passes, such as an `onToggle` that handles only some toggle names. The component then calls the callback with a value that the host does not handle, and no type check fails.
+- **Impact if no action:** A host can pass the type check while a toggle, a sheet or a picker of its viewer ignores a reader's action. The next method-style callback with a union parameter repeats the gap that the custom tab overload had.
+- **Root question:** How do the published packages make each host callback accept every value that the component can pass to it?
+- **Options:** Option A of the finding, the function-valued properties of the custom-tab overload, is done. Its B and D change only the tab strip, so they are under **Left out**.
+  - **C.** Turn on `@typescript-eslint/method-signature-style` with `"property"` for the published packages in `eslint.config.js`. Each callback member then gets function-valued properties. For each released member that the lint flags, choose an exemption with its reason, or a break that the upgrade guide records, as the released overload of `PanelTabs` shows. Decide the methods of `MoklyViewerHandle` too, which are methods that a host calls, not callbacks. Cost: a new lint, which only the user approves. Effort: Medium.
+  - **E.** Change nothing. Fix each callback when a review finds it, as the branch of the **Added** line did for the custom-tab overload. Cost: the gap repeats with each new method-style callback. Effort: Small.
+- **Left out:**
+  - B, each tab definition with its own panel ID, tab ID and selection action, and D, a provider that links each custom tab to its body: each changes only the tab strip, so it does not answer the root question for the other callbacks.
+  - A compiler option: no option makes the parameters of a method signature contravariant, because `strictFunctionTypes` leaves method signatures out by design.
+  - A shared callback type alias: nothing makes a new declaration use it, so it fails the goal.
+  - A check of the callback results at run time: it cannot tell whether a host handled a call of `onSelect` or `onToggle`, so it fails the goal.
+  - Fewer than three distinct approaches remain, because only a lint or a review can make a new declaration use function-valued properties.
+- **Wider fix:** C. A lint flags each new method-style member, so the class cannot come back without a recorded exemption.
+- **Previous examples:** The custom-tab overload of `PanelTabs`, fixed on 2026-12-11. `plans/follow-ups/visibility-callbacks-drop-the-event-type.md` records another callback whose declared arguments hide the value that its caller passes.
+- **Related:**
+  - `plans/follow-ups/breaking-changes-recorded-only-at-branch-end.md`: the same release record. That item makes each break reach the release notes and the upgrade guide, and its examples include the widened `PanelTabs` types of this branch. Each released member that C changes in place of an exemption is such a break. Neither item waits for the other.
+  - `plans/follow-ups/released-declarations-state-no-typescript-floor.md`: the same published declarations of `@mokly/ui`. Each declaration that C changes must still compile with the floor that its D states. Neither item waits for the other.
+- **Recommendation:** C. It is the only option that stops the next method-style callback, and the exemptions keep each released member as it is unless the user takes the break.
+- **Action:** decide after merge, because C adds a new lint, which only the user approves.

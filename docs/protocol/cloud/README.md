@@ -25,28 +25,25 @@ Change a doc only when a requirement or a decision changes.
   [generated files](./repository-generated-files.md) the ignore rules,
   untracked output trees and committed golden files.
 - [Publication upload](./publication-upload.md) — the exchange, envelope
-  versions, limits, errors and publication idempotency; the
-  [upload exchange](./publication-upload-exchange.md) owns the plan, blob and
-  completion wire contract and
-  [upload validation](./publication-upload-validation.md) the plan archive,
-  ownership marker and comparison checks, with the
-  [catalogue index](./publication-review.md) versions, entry paths, Changes
-  count and screens.
+  versions, limits, errors and publication idempotency; the [upload
+  exchange](./publication-upload-exchange.md) owns the plan, blob and completion
+  wire contract and [upload validation](./publication-upload-validation.md) the
+  plan archive, ownership marker and comparison checks, with the [catalogue
+  index](./publication-review.md) versions, entry paths, Changes count and
+  screens.
 - [Mokly artifact compatibility](./mokly-artifact-compatibility.md) — workspace
-  package boundary and drift checks;
-  [fixture regeneration](./mokly-fixture-regeneration.md) defines fixture
-  ownership, reproducible output, the moves and index corpus and the CLI
-  failure codes.
+  package boundary and drift checks; [fixture
+  regeneration](./mokly-fixture-regeneration.md) defines fixture ownership,
+  reproducible output, the moves and index corpus and the CLI failure codes.
 - [Deployment smoke checks](./deployment-smoke-checks.md) — health, build revision,
   migration readiness, app serving, catalogue isolation and the connect routes
   after every rollout, and the main-preview connect probe;
   [build readiness](./deployment-build-readiness.md) owns the build-enabled
   release rules.
 - [Infrastructure promotion](./infrastructure-promotion.md) — the promotion
-  sequence, exact-plan apply, destructive-action approval and single-use
-  cleanup and recovery;
-  [foundation promotion](./foundation-promotion.md) owns the Foundation
-  workflow, its identities, the Deploy wait and the trust set.
+  sequence, exact-plan apply, destructive-action approval and single-use cleanup
+  and recovery; [foundation promotion](./foundation-promotion.md) owns the
+  Foundation workflow, its identities, the Deploy wait and the trust set.
 - [PR preview environments](./pr-preview-environments.md) — namespace/data/host
   contracts, [shared platform](./preview-platform.md),
   [script interfaces](./preview-scripts.md) and the
@@ -91,15 +88,18 @@ Change a doc only when a requirement or a decision changes.
 - [Postmark template synchronization](./email-postmark-sync.md) — trusted
   deployment, server comparison, create/update and credential scope.
 - [GitHub App](./github-app.md) — provider contracts, installations and
-  repository reads; [webhooks](./github-app-webhooks.md) owns delivery
-  acceptance, recovery and the event handlers.
+  repository reads; [requests](./github-app-requests.md) owns the provider
+  requests, the token cache, and the commits and pull requests of Publish;
+  [webhooks](./github-app-webhooks.md) owns delivery acceptance, recovery and
+  the event handlers.
 - [GitHub sign-in](./github-sign-in.md) — PKCE, verified identity linking and sessions.
 - [REST API](./rest-api.md) — the Rust contract source and the reason
   catalogue; the [API surface](./rest-api-surface.md) owns the operations and
   their responses, [transport](./rest-transport.md) the request and response
   rules, limits, pagination, versions and the error envelope, and
   [trusted proxies](./rest-proxies.md) the verified client-IP selection and
-  hop configuration.
+  hop configuration, and [config paths](./rest-api-config-paths.md) the
+  config path read of an installed repository.
 - [Live channel](./live-channel.md) — the WebSocket of each open project:
   authentication, access checks, messages, notices, resync, limits, reconnect
   and close codes; [client events](./live-channel-client-events.md) owns the
@@ -186,7 +186,8 @@ Change a doc only when a requirement or a decision changes.
   screen, the browser step, the scheme handoff and the tokens in the shell.
 - [Settings dialog](./settings-dialog.md) — settings panes over the working page, URL grammar, mobile routes;
   [states](./settings-dialog-states.md) owns pane loading, writes, failures and address editing;
-  [GitHub accounts](./settings-dialog-github.md) owns the workspace account pane.
+  [GitHub accounts](./settings-dialog-github.md) owns the workspace account pane;
+  [Agents panes](./settings-dialog-agents.md) owns the two panes of agent logins.
 - [Settings mockups](./settings-mockups.md) — pane paths, states and modal/layer drawings.
 - [Viewer](./viewer.md) — the viewer as the application, the private artifact
   limit and catalogue isolation; [Viewer host](./viewer-host.md) owns the
@@ -194,13 +195,14 @@ Change a doc only when a requirement or a decision changes.
 - [Viewer catalogue](./viewer-catalogue.md) — index and entry detail fetch,
   version gate, the package-owned read model and snapshot selection.
 - [Viewer chrome](./viewer-chrome.md) — slots, the bar's actions, overlays,
-  publication context and mockups;
-  [account menu](./viewer-chrome-account.md) owns the avatar trigger, the
-  account menu with Theme, Settings, Docs, Changelog and Sign out, and More's
-  account rows,
-  [check slot](./viewer-chrome-check.md) owns the check in the Changes tab, and
+  publication context and mockups; [account menu](./viewer-chrome-account.md)
+  owns the avatar trigger, the account menu with Theme, Settings, Docs,
+  Changelog and Sign out, and More's account rows,
+  [check slot](./viewer-chrome-check.md) owns the check in the Changes tab,
   [switcher](./viewer-chrome-switcher.md) owns the search, the rows and the keys
-  of the publication switcher.
+  of the publication switcher, and [agents panel](./viewer-chrome-agent.md) the
+  [+ beside the branch selector and the New branch dialog](./viewer-chrome-new-branch.md),
+  the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md) and the [live stage](./viewer-chrome-live-stage.md).
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
@@ -212,7 +214,8 @@ Change a doc only when a requirement or a decision changes.
   [install steps](./product-mockups-account-steps.md) and
   [desktop app](./product-mockups-account-desktop.md) drawings,
   [settings](./product-mockups-settings.md), [viewer](./product-mockups-viewer.md)
-  with its [builds](./product-mockups-viewer-builds.md), and
+  with its [builds](./product-mockups-viewer-builds.md) and its
+  [agents panel](./product-mockups-viewer-agent.md), and
   [Mac app](./product-mockups-mac-app.md).
 - [Product API](../../api/README.md) — the OpenAPI document generated from the
   Rust contract, and its conventions.
@@ -222,7 +225,7 @@ Change a doc only when a requirement or a decision changes.
   owns the delta exchange and build uploads;
   [blob durability](./publication-blob-durability.md) owns durability markers
   and parallel storage writes.
-- [Catalogue hosting](./catalogue-hosting.md) — isolated origins, private access and static delivery.
+- [Catalogue hosting](./catalogue-hosting.md) — isolated origins, private access and static delivery, with the [session host](./catalogue-session-host.md) for the live screens of agent branches and the [storage boundary](./catalogue-hosting-storage.md).
 - [Catalogue delivery](./catalogue-delivery.md) — headers, ranges, compression and cache.
 - [Changes check](./changes-check.md) — immutable check results and rerequests,
   and [build checks](./changes-check-builds.md) the check of each cloud build.
@@ -233,18 +236,14 @@ Change a doc only when a requirement or a decision changes.
   [template](./cloud-build-template.md), the
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
+- [Agent sessions](./agent-sessions.md) — branches, sandbox lifecycle, model
+  credentials, usage and route contracts.
 - [Connected machines](./connected-machines.md) — the host side of
-  `mokly connect` for branch sandboxes: codes, link tokens, the exchange and
-  the link upgrade, the online state, notices and limits.
+  `mokly connect`: codes, link tokens, the exchange, the link upgrade, the
+  online state, notices, runner commands and [limits](./connected-machines-limits.md).
 - [Retention](./retention.md) — successful publications kept until parent deletion, attempt and grant cleanup, and fenced content collection.
 
 ## Boundary With The Open-Source Protocol
 
-The Mokly protocol docs under [`docs/protocol/`](../README.md) own the
-contracts for the CLI and its configuration, the build output, the artifact
-inventory, the `mokly-upload.json` envelope, the catalogue index and the entry
-details, and the `@mokly/viewer` and `@mokly/ui` package APIs. Docs here link
-to those contracts and never restate them as if they were owned here. When the
-cloud needs a change to any of them, the change updates the Mokly contract
-first, in the same change or an earlier one, as the
-[repository boundary](../repository-layout.md#boundary) defines.
+[Boundary with the open-source protocol](./open-source-protocol-boundary.md)
+says which contracts the Mokly protocol docs own and how docs here use them.

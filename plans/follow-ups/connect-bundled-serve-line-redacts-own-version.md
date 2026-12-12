@@ -33,5 +33,6 @@
 - **Previous examples:** The branch `calummoore/mokly-connect-544-f-terminal-message-npqp` made `ServeUrl` in `crates/mokly-cli/src/computed_values.rs`, `PublishSummary` in `crates/mokly-cli/src/one_shot_summary.rs` and `UploadLabel` in `crates/mokly-cli/src/one_shot/counts.rs` computed for the same reason. Commit `4f08db92d` made `CLAUDE_VERSION` a fixed part of the `agent claude` line.
 - **Related:**
   - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: a weak link. Its option A rewrites the definition of input in the same section "Token Exposure" of `docs/protocol/mokly-upload.md`. If that rewrite lands first, check that the version of the running binary stays fixed copy under the new text.
+  - `plans/follow-ups/gh-helper-error-redacts-its-own-words.md`: the same class in the error line of the `gh` helper of `mokly connect`, where a one-letter secret changes Mokly's own words. One branch can fix both. Neither item waits for the other.
 - **Recommendation:** B. It prints the text of `VERSION` unchanged from either source, cannot print reported text as fixed, and stays in `connect/lines.rs` and its test.
 - **Action:** fix after merge, apply B, because the token exposure rule already makes the version of the running binary fixed copy, and this Rare product bug of Low severity costs the same to fix after the merge.

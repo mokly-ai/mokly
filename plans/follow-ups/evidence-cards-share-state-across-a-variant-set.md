@@ -15,14 +15,14 @@
     workspace with `workspaceKey`.
   - `packages/viewer/src/shell/workspace.tsx:98-99`, which decides for each
     routed entry whether the Changes tab holds the evidence.
-  - `packages/viewer/src/shell/workspace_panel.tsx:188` and `:151`, the
+  - `packages/viewer/src/shell/workspace_panel.tsx:186` and `:151`, the
     evidence in the Changes tab and in the Browse tab.
   - `packages/viewer/src/shell/public_workspace.ts:129` and
     `packages/viewer/src/shell/workspace_evidence.tsx:123-124`, where each
     entry's file list comes from its own views.
   - `packages/viewer/src/catalogue/shell_model.ts:177-199`, where a view takes
     its resource evidence from the loaded detail only, and
-    `packages/viewer/src/shell/data_store.ts:105-108`, the effect that
+    `packages/viewer/src/shell/data_store.ts:131-134`, the effect that
     requests the details after the route changes.
   - `packages/viewer/src/shell/data_requests.ts:46-47`, where the route of a
     current page of the set requests the one family file of the set, through
@@ -60,7 +60,7 @@
     a card that opens and closes, with the open rule.
     `docs/protocol/mokly-css-evidence-shell.md:48-54` states the open rule.
     It says nothing about a move between two entries that share a workspace.
-  - `packages/ui/README.md:206-210` says that a reader's choice holds while
+  - `packages/ui/README.md:208-212` says that a reader's choice holds while
     the evidence stays mounted.
   - `workspaceKey` mounts a component under its own path. It mounts a variant
     with an eligible parent under the parent's path. So every move inside a
