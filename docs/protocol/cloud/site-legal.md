@@ -113,27 +113,30 @@ contract and the affected Markdown in the same change.
 - Each fact below is on at least one page: the Privacy Policy states each topic,
   and the Security page the kept token, the token of a turn and the saved
   logins.
-- [Kept GitHub user token](./github-sign-in.md#web-flow): each GitHub sign-in or
-  connection keeps the member's user access token, refresh token and expiry,
-  encrypted; Mokly refreshes an expiring token before use and uses it to have
-  GitHub make the token of each turn that the member starts and to open the pull
-  requests that the member asks for; a later sign-in or connection that keeps
-  one replaces it, a GitHub disconnect or an account deletion deletes it, and a
-  token that GitHub refuses to refresh stays until then; the installation flow
-  keeps no token, and every other provider credential is discarded after the
-  callback.
-- [Token of a turn](./github-app-requests.md#the-github-token-of-a-turn): it
-  covers only the repository of the agent branch, with its stated permissions,
-  where both the App and the member can write; the user token never enters a
-  sandbox; Mokly revokes it at the turn's end, retries a failed revocation, and
-  keeps it only until the revocation succeeds or it expires, also after a
-  project or workspace deletion.
+- [Kept GitHub user token](./github-sign-in.md#web-flow): a GitHub sign-in or
+  connection can keep the member's user access token, refresh token and
+  expiry, encrypted; Mokly refreshes an expiring token before use and uses it
+  to have GitHub make the token of a turn and to open the pull requests that
+  the member asks for; a later sign-in or connection that keeps one replaces
+  it, a GitHub disconnect or an account deletion deletes it, and a token that
+  GitHub refuses to refresh stays until then; the installation flow keeps no
+  token, and every other provider credential is discarded after the callback.
+- [Token of a turn](./github-app-requests.md#the-github-token-of-a-turn): Mokly
+  makes one only when a turn needs GitHub access and Mokly holds a usable user
+  token of its starter, and the agent can push and open a pull request with it;
+  it covers only the repository of the agent branch, with its stated
+  permissions, where both the App and the member can write; the user token
+  never enters a sandbox; Mokly keeps it, encrypted, until its turn ends or a
+  new token replaces it, and then until Mokly has revoked it or it has expired,
+  also after a project or workspace deletion; Mokly retries a failed
+  revocation.
 - [Saved agent logins](./agent-logins.md): a member's Claude subscription token,
   Anthropic API key or own endpoint, and a workspace's API key or own endpoint,
-  saved by an owner or an admin; Mokly encrypts these logins and both GitHub
-  tokens with AES-256-GCM beside the provider's encryption at rest, and only the
-  API receives the keys; a read returns only kind and state; no login enters a
-  sandbox, and Mokly adds it to each model request outside it; a login stays
+  saved by an owner or an admin; an own endpoint is stored as its address and
+  its key; Mokly encrypts these logins and both GitHub tokens with AES-256-GCM
+  beside the provider's encryption at rest, and only the API receives the keys;
+  a read never returns the key, the token or the address; Mokly sends no login
+  into a sandbox and adds it to each model request outside it; a login stays
   until it is replaced or removed, or its account or workspace is deleted.
 - Recipients of a turn: [Anthropic](./model-gateway.md) is a provider and a
   recipient; a turn uses the starter's login, the workspace login, then Mokly
@@ -142,13 +145,16 @@ contract and the affected Markdown in the same change.
   workspace, and an own endpoint sends the turn to its service; a turn's model
   requests carry the session's messages and the content that the agent reads or
   writes in its sandbox; [GitHub](./github-app-requests.md#agent-branches)
-  receives the pushes and pull requests, with the starter as each commit's
-  author and committer.
+  receives the pushes and pull requests; each commit's author and committer is
+  the display name of the starter's GitHub account, or its GitHub login when
+  the account has no usable display name, with the account's no-reply address.
 - [Session titles](./agent-sessions-names-and-tabs.md#session-titles): where
   Mokly names sessions with Anthropic's model, which needs a title key, Mokly
   sends Anthropic at most the first 4,000 characters of the first message and
-  nothing else, with its own key, never a saved login; otherwise the title is
-  the first line, and Anthropic receives no part of the message for it.
+  nothing else, with its own key, never a saved login, and a request that fails
+  or that Anthropic refuses gives the first-line title; where Mokly does not
+  name sessions with the model, the title is the first line, and no part of the
+  message goes to Anthropic for the title.
 - [Agent session data](./agent-sessions.md): a data category, the purposes of
   sessions and of the kept user token with the lawful basis of contract, and
   [retention](./persistence-boundaries.md) of branches and sessions, with their

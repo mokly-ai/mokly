@@ -50,7 +50,7 @@ SHA-256 digest.
 
 GitHub sign-in uses OAuth state, PKCE and an exact callback address. Mokly
 accepts only a verified primary GitHub email for sign-in. Where Mokly offers
-agent sessions, each GitHub sign-in or connection keeps the member's GitHub
+agent sessions, a GitHub sign-in or connection can keep the member's GitHub
 user access token, its refresh token and its expiry, encrypted, for the uses
 in section 4. A later sign-in or connection that keeps a token replaces them,
 and disconnecting GitHub or deleting the account deletes them. The GitHub App
@@ -78,10 +78,10 @@ uses installation credentials only for the connected workflow and keeps user
 authentication separate from repository installation authorization.
 
 Where Mokly offers agent sessions, Mokly uses a member's kept GitHub user token
-to have GitHub create a GitHub token for each agent turn that the member
-starts, and to open a pull request when the member presses Open pull request.
-Mokly refreshes an expiring user token before it uses it. The user token never
-enters an agent's sandbox.
+to have GitHub create a short-lived GitHub token when an agent turn that the
+member starts needs GitHub access, and to open a pull request when the member
+presses Open pull request. Mokly refreshes an expiring user token before it
+uses it. The user token never enters an agent's sandbox.
 
 The GitHub token of a turn covers only the repository of the agent branch,
 with write access to contents and pull requests and read access to metadata.
@@ -90,9 +90,9 @@ revokes it when the turn ends and retries a failed revocation. A token whose
 revocation keeps failing works until it expires at GitHub.
 
 If a member saves an agent login, Mokly stores it encrypted. A read of a login
-returns only its kind and state, never its key, token or address. Mokly sends
-no login into an agent's sandbox. It adds the login to each model request of a
-turn outside the sandbox.
+never returns its key, token or address. Mokly sends no login into an agent's
+sandbox. It adds the login to each model request of a turn outside the
+sandbox.
 
 Publishing tokens contain 256 random bits. Mokly stores a SHA-256 digest and a
 short non-secret prefix, returns the full token only when it is created and

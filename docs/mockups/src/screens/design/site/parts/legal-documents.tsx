@@ -161,7 +161,7 @@ export const SECURITY: LegalDocument = {
         <p>
           One-use magic links and GitHub OAuth create revocable, server-side
           sessions. Mokly stores magic links and session credentials as digests.
-          Where Mokly offers agent sessions, it also keeps a member's GitHub
+          Where Mokly offers agent sessions, it can also keep a member's GitHub
           user token, encrypted.
         </p>
       ),

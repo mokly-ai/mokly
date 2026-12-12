@@ -54,12 +54,13 @@ We collect and process these categories where relevant:
   records of turns on Mokly credits, the model use that Mokly pays for with
   its own Anthropic API keys.
 - **Agent logins and tokens:** each agent login that a member saves: a Claude
-  subscription token, an Anthropic API key, or an own endpoint, which is the
-  address of a service that serves the Anthropic Messages API with that
-  service's key; each agent login that an owner or an admin saves for a
-  workspace: an Anthropic API key or an own endpoint; and, where Mokly offers
-  agent sessions, your GitHub user access token, its refresh token and its
-  expiry, and the short-lived GitHub token of each agent turn.
+  subscription token, an Anthropic API key, or an own endpoint, stored as the
+  address of a service that serves the Anthropic Messages API together with
+  that service's key; each agent login that an owner or an admin saves for a
+  workspace: an Anthropic API key, or an own endpoint, stored as its address
+  together with its key; and, where Mokly offers agent sessions, your GitHub
+  user access token, its refresh token and its expiry, and the short-lived
+  GitHub tokens that Mokly makes for agent turns that need GitHub access.
 - **Support and complaint data:** messages, feedback, screenshots, documents
   and other details you send when asking for help, exercising a right or making
   a complaint.
@@ -112,9 +113,10 @@ We use personal data:
   messages, logs and turns, sending the model requests of each turn, running
   turns on Mokly credits and naming sessions, relying on contract;
 - where Mokly offers agent sessions, to keep your GitHub user token, to have
-  GitHub make from it a short-lived token for each agent turn that you start,
-  with which the agent pushes its branch, and to open the pull requests that
-  you ask for, relying on contract;
+  GitHub make from it a short-lived token when an agent turn that you start
+  needs GitHub access, with which the agent can push its branch and open a
+  pull request, and to open the pull requests that you ask for, relying on
+  contract;
 - to send magic links, invitations, security messages and important service
   notices, relying on contract or legitimate interests;
 - to answer support requests, privacy requests and complaints, relying on
@@ -191,15 +193,18 @@ address saved with that login, as the person who saved that login directs.
 A turn's model requests carry the messages of the session and the repository
 files, command output and other content that the agent reads or writes in its
 sandbox. The commits of a turn name the member who started it as author and
-committer, with the display name of that member's GitHub account and the
-account's GitHub no-reply address.
+committer, with the display name of that member's GitHub account, or the
+GitHub login when the account has no usable display name, and the account's
+GitHub no-reply address.
 
 Where Mokly names agent sessions with Anthropic's model, it sends Anthropic at
 most the first 4,000 characters of the first message of each session, to name
 the session, and no other part of the session. Mokly makes that request with
-its own key, not with a saved agent login. Elsewhere, the title is the first
-line of the first message, and Mokly sends Anthropic no part of the message for
-the title.
+its own key, not with a saved agent login. When that request fails or
+Anthropic refuses it, the title is the first line of the first message. Where
+Mokly does not name sessions with Anthropic's model, the title is also the
+first line of the first message, and Mokly sends Anthropic no part of the
+message for the title.
 
 ## 7. Retention
 
@@ -218,16 +223,17 @@ Current service records follow these specific boundaries:
   window resets.
 - GitHub OAuth flows expire after 10 minutes. Expired OAuth flow records
   become eligible after one day, and daily cleanup removes eligible records.
-- Where Mokly offers agent sessions, each GitHub sign-in or connection keeps
+- Where Mokly offers agent sessions, a GitHub sign-in or connection can keep
   your GitHub user access token, its refresh token and its expiry. A later
   sign-in or connection that keeps a token replaces them. Disconnecting GitHub
   or deleting your account deletes them. A token that GitHub refuses to
   refresh can no longer be used, but it stays stored until one of those
   events. The GitHub App installation flow keeps no token, and Mokly discards
   every other provider credential after the callback.
-- Mokly revokes the GitHub token of an agent turn when the turn ends and
-  retries a failed revocation. It keeps the token, encrypted, only until the
-  revocation succeeds or the token expires, also after its project or
+- Mokly revokes each GitHub token of an agent turn when the turn ends or a
+  new token replaces it, and retries a failed revocation. Mokly keeps that
+  token, encrypted, until its turn ends or a new token replaces it, and then
+  until Mokly has revoked it or it has expired, also after its project or
   workspace is deleted.
 - A saved agent login remains until it is replaced or removed, or until its
   account or workspace is deleted.

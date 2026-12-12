@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { parse } from "parse5";
+import { createElement } from "react";
+
+import { TERMS } from "../screens/design/site/parts/legal-documents";
+import { SITE_SCREENS } from "../screens/design/site/parts/links";
+import { PolicyScreen } from "../screens/design/site/policy_screens";
+
 import {
   attribute,
   byClass,
@@ -8,6 +15,7 @@ import {
   label,
   siteDocument,
 } from "./design-site-test-helpers";
+import { wrapperMarkup } from "./wrapper-markup";
 
 /**
  * Each legal document: its screen, title, first section, source file and
@@ -84,6 +92,21 @@ for (const viewport of ["mobile", "desktop"] as const) {
         policyIds.filter((policyId) => policyId !== id).sort(),
       );
     }
+  });
+
+  test(`${viewport}: a legal document draws its own effective date`, () => {
+    const markup = wrapperMarkup(
+      createElement(PolicyScreen, {
+        active: SITE_SCREENS.terms,
+        document: { ...TERMS, effective: "2027-03-09" },
+        viewport,
+      }),
+      { viewport, colorScheme: "light" },
+    );
+    const time = elements(parse(markup), (node) => node.tagName === "time")[0];
+    assert.ok(time);
+    assert.equal(attribute(time, "datetime"), "2027-03-09");
+    assert.equal(label(time), "9 March 2027");
   });
 
   test(`${viewport}: each legal document is a page frame labelled with its source file`, () => {

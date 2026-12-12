@@ -9982,12 +9982,20 @@ the proof.
 - [ ] Verify, commit and review the legal pull request, then open and merge
       it:
   - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-  - [ ] Commit with Conventional Commits and push the branch.
-  - [ ] Review the complete local diff against `origin/main` with the
+  - [x] Commit with Conventional Commits and push the branch.
+  - [x] Review the complete local diff against `origin/main` with the
         `implementation-review` skill after the push. Report the findings,
         then apply the fix rule: fix the `fix now` findings, record
         follow-up items under `plans/follow-ups/` for the rest, re-review
         once, and report.
+    - Result of 2026-12-12: round 1 gave findings 4422 to 4429, and the
+      checks confirmed all eight. The fix round fixed all eight. Item 4430,
+      the blocked wider fix of six of them, is
+      `plans/follow-ups/legal-text-drops-rule-conditions.md`. Cal set one
+      review round with no re-review for this pull request.
+  - [x] After the last doc edit, find each line pointer in `plans/` into each
+        page that this pull request edits, and correct it by its target
+        text (review finding 4429).
   - [ ] After the merge, check that **Deploy Main Site** of the merge commit
         of the legal pull request passed, and that the live
         `https://mokly.ai/privacy/` and `https://mokly.ai/security/` pages

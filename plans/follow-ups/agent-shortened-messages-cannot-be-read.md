@@ -6,7 +6,7 @@
 - **Location:**
   - `packages/ui/src/agent-work/agent-steps.tsx:42-55`: the private `Step`, which `AgentSteps` (from line 68) draws for each step, draws a message step as one line, and `packages/ui/src/agent-work/agent-work.css` (`.mbk-agent-message-text`, about line 56) cuts it with an ellipsis.
   - The places where a message shows in full: `packages/app/src/viewer/agent/turn-steps.ts` (`threadView`, about line 134) and `packages/app/src/viewer/agent/log-model.ts:128-135`, the reply of an ended thread and of an ended turn; and `log-model.ts:137-149`, drawn at `packages/app/src/viewer/agent/log.tsx:138-146`, the lead of a running turn, what Claude said before its first step, and its last message, the reply that streams.
-  - The rule: the design call of 2026-12-04, from the first drawings of the agents panel, at `plans/agents-panel.md:3738-3742` ("A message line has Conductive's message glyph and the message's words in the secondary ink, cut with an ellipsis"), and `docs/protocol/cloud/viewer-chrome-agent.md:165` ("The thread is read-only, so it holds no control").
+  - The rule: the design call of 2026-12-04, from the first drawings of the agents panel, at `plans/agents-panel.md:5460-5463` ("A message line has Conductive's message glyph and the message's words in the secondary ink, cut with an ellipsis"), and `docs/protocol/cloud/viewer-chrome-agent.md:165` ("The thread is read-only, so it holds no control").
 - **Reason:** It adds a control to each shortened step of every turn and thread, and after the merge it changes the work fold's rule on `main`.
 
 - **Terms:**

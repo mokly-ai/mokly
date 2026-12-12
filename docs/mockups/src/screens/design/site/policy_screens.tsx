@@ -27,7 +27,11 @@ import {
 } from "./parts/links.js";
 import { SitePageFrame } from "./parts/page-frame.js";
 
-function PolicyScreen({
+/**
+ * One legal document's page, with the current page of the site marked as
+ * `active`. The legal mockup test draws it with a document of its own.
+ */
+export function PolicyScreen({
   active,
   document,
   viewport,
