@@ -8836,8 +8836,9 @@ rule 185. Cal can reverse each one.
   target cannot read, as the catalogue archive and the new reply fields also
   show. The item is `provider-writes-outrun-the-rollback-reader.md`.
 - The release value of decision 3750 D is the chart value
-  `api.billingOverageWrites`. It is `false` in `values.yaml`, neither stable
-  overlay sets it, and the API reads its variable
+  `api.billingOverageWrites`. The
+  [Helm README](../infra/helm/mokly-cloud/README.md) gives its default and
+  the value of each stable overlay. The API reads its variable
   `MKC_BILLING_OVERAGE_WRITES` only while billing is on. An unset variable
   reads as off. A value other than `true` or `false` fails startup with the
   key-only error, as each boolean setting of `mkc-config` does on
@@ -9983,6 +9984,12 @@ the proof.
       `infra/helm/mokly-cloud/environments/main-preview.yaml` only.
       Production keeps every switch off, and the pull request carries no
       legal text. Before it opens:
+  - [ ] Search `docs/`, the live parts of `plans/` and every `README.md`
+        for each switch that the pull request changes. Update each passage
+        that states the old value of an overlay (review finding 4310).
+        After the last doc edit, also find each line pointer in `plans/`
+        into each page that the pull request edits, and correct it by its
+        target text (review finding 4312).
   - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
   - [ ] Commit with Conventional Commits and push the branch.
   - [ ] Review the complete local diff against `origin/main` with the
@@ -10027,6 +10034,17 @@ the proof.
       finding 4200, with findings 4300 and 4304).
       Verify, commit and review it, then open and merge it. Branch:
       `calummoore/agents-panel-after-the-first-merge-oion`.
+  - [x] Just before the merge, run the check of `docs/ops/deploy.md` for
+        `main-preview`.
+    - Skipped in part by Cal on 2026-12-12, not passed: Cal skipped step 4,
+      the `helm get values` read of the deployed Helm revision in
+      `mkc-main-preview`. The evidence then was: Deploy run 48908142123 of
+      `51f6b6d9b` passed every job, no later Deploy run existed, and
+      `GET /v1/health` on both stable APIs gave `51f6b6d9b`, the commit that
+      added the metered reader.
+  - [x] Open and merge the pull request.
+    - Result of 2026-12-12: [PR #857](https://github.com/mokly-ai/mokly/pull/857)
+      merged as `a8474de77`.
   - [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
     - Result of 2026-12-12: Cal's message of 2026-12-12 named the checks
       that the change touches. The Helm check, the infrastructure contract
@@ -11033,11 +11051,10 @@ Depends on: every other milestone except 17 and 67. On 2026-12-11, after
 #853 merged Milestones 13 and 66, every milestone except 17 and 67 is
 complete. Milestone 17 runs on the merged code, and Milestone 67 follows it.
 
-Done on 2026-12-12, except three TODOs under "After the merge": the two
-`billing overage verified` reads and the Stripe check of the metered line.
-#855 merged as `51f6b6d9b`, and its Foundation run 48908142083 and Deploy run
-48908142123 passed every job. The three open TODOs need a read of the API log
-or of Stripe, which the session that recorded the results could not make.
+Done on 2026-12-12. #855 merged as `51f6b6d9b`, and its Foundation run
+48908142083 and Deploy run 48908142123 passed every job. Cal skipped the
+Stripe check of the metered line on 2026-12-12, so that TODO is closed as
+skipped, not as passed.
 
 Decision 3400 A: this pull request merges the code into `main` as a dark
 release, and the plan stays in `main`. The dark release means that the three
@@ -11156,7 +11173,7 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
   [PR #855](https://github.com/mokly-ai/mokly/pull/855) opened on 2026-12-11,
   ready for review, at `0f2d4e042`.
 
-- [ ] After the merge, watch the Foundation run and the Deploy run of `main`:
+- [x] After the merge, watch the Foundation run and the Deploy run of `main`:
   - [x] The Foundation run creates `mkc-{environment}-secret-keys`,
         `mkc-{environment}-title-key` and
         `mkc-{environment}-anthropic-api-key` for both stable environments,
@@ -11178,22 +11195,30 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
   - [x] "Deploy main-preview workloads" passes, with `PASS connect-exchange`
         and `PASS connect-link-upgrade`.
     - Result of 2026-12-12: both lines are in its log.
-  - [ ] The API log of `main-preview` has `billing overage verified`.
-    - Open on 2026-12-12: the line is in the API pod log, not in the Deploy
-      log, and the session that recorded these results had no log access.
-  - [ ] The API log of production has `billing overage verified` too, after
+  - [x] The API log of `main-preview` has `billing overage verified`.
+    - Result of 2026-12-12, read in Cloud Logging with Cal's read-only grant:
+      API pods `api-77ccc45856-k7249` (01:07:45Z) and `api-77ccc45856-cn9lc`
+      (01:08:41Z) of `mkc-main-preview` logged it with
+      `price_1UlelDPOK3tj6dqEtnk43FAV` and the lookup key
+      `mokly_team_agent_overage_usd_month`, the test price that the Deploy
+      run created.
+  - [x] The API log of production has `billing overage verified` too, after
         "Deploy production workloads" in the same Deploy run.
-    - Open on 2026-12-12, for the same reason.
-  - [ ] No Team subscription of `main-preview` or production gains the
+    - Result of 2026-12-12, read the same way: API pods
+      `api-687d4d5f88-bdpnz` (01:13:45Z) and `api-687d4d5f88-hjnrz`
+      (01:14:35Z) of `mkc-production` logged it with
+      `price_1UlerDPOK3tj6dqEIksHhs6W`, the live price that the Deploy run
+      created.
+  - [x] No Team subscription of `main-preview` or production gains the
         metered line in this deploy, because the release value of decision
         3750 D is off. More than one seat pass of 60 seconds after each
         Deploy job, Stripe shows no Agent overage item on a live Team
         subscription of `main-preview` in test mode, or of production in
         live mode.
-    - Open on 2026-12-12: no Stripe read was made. The values pull request
-      of `main-preview` adds the item there, so read `main-preview` in
-      Stripe before that pull request merges, or read the creation time of
-      each item after it.
+    - Skipped by Cal on 2026-12-12, not passed: no Stripe read was made.
+      Cal closed the TODO before #857 merged. The evidence then was Deploy
+      run 48908142123, which passed every job with the release value off in
+      both stable renders.
   - [x] `GET /v1/configuration` answers `agentLogins: false` and
         `branchSandboxes: false` on `https://br-main.preview.api.mokly.ai`
         and on `https://api.mokly.ai`.
@@ -11379,8 +11404,14 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         `https://mokly.ai/privacy/` and `https://mokly.ai/security/` pages
         show the new effective date.
   - [ ] Open the switches pull request of
-        `infra/helm/mokly-cloud/environments/production.yaml` after the
-        secrets and the variable, because a CSI mount of a secret with no
+        `infra/helm/mokly-cloud/environments/production.yaml`. Before it
+        opens, search `docs/`, the live
+        parts of `plans/` and every `README.md` for each switch that it
+        changes, and update each passage that states the old value of an
+        overlay (review finding 4310). After the last doc edit, find each
+        line pointer in `plans/` into each page that it edits, and correct
+        it by its target text (review finding 4312). Open it after the secrets and the
+        variable, because a CSI mount of a secret with no
         version stops the API pods. Merge it only after the live check of
         the legal pull request above, as the switches pull request of
         `main-preview` in Milestone 17 says. It keeps the ahead mark of the
@@ -11408,15 +11439,35 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         of `docs/ops/deploy.md`, "Images, Migration And Rollout", for
         production: the API that serves and the deployed Helm release both
         contain the merge of Milestone 22.
-        Verify, commit and review it, then open and merge it:
-    - [ ] Run the targeted tests and the complete gate named in
-          `AGENTS.md`.
-    - [ ] Commit with Conventional Commits and push the branch.
-    - [ ] Review the complete local diff against `origin/main` with the
+        Verify, commit and review it, then open and merge it. Branch:
+        `calummoore/agents-panel-after-the-first-merge-oion`.
+    - [x] Run the targeted tests named in `AGENTS.md`.
+      - Result of 2026-12-12: the Helm check and the Markdown checks
+        passed.
+    - [ ] Run the complete gate. Cal's message of 2026-12-12 limited the
+          local checks to those that the change touches, so the CI of the
+          pull request runs the gate. Tick this TODO when that CI passes.
+    - [x] Commit with Conventional Commits and push the branch.
+    - [x] Review the complete local diff against `origin/main` with the
           `implementation-review` skill after the push. Report the findings,
           then apply the fix rule: fix the `fix now` findings, record
           follow-up items under `plans/follow-ups/` for the rest, re-review
           once, and report.
+      - Result of 2026-12-12: round 3 gave findings 4308 to 4310. The check
+        of 4308 removed it, because the check before the merge is the step
+        above. The check of 4309 chose no change, because the `DEFAULTS`
+        entry of each stable render already fails on a wrong default. 4310
+        is fixed. The re-review, round 4, gave findings 4311 and 4312, and
+        both are fixed.
+    - [ ] Just before the merge, run the check of `docs/ops/deploy.md` for
+          production.
+      - Partial result of 2026-12-12, from the session without cluster
+        access: Deploy run 48952597405 of `a8474de77` passed every job, no
+        Deploy run is in progress, and `GET /v1/health` on
+        `https://api.mokly.ai` gives `a8474de77`, which contains the reader
+        commit `51f6b6d9b`. Step 4, the read of the deployed Helm revision
+        in `mkc-production`, needs cluster access.
+    - [ ] Open and merge the pull request.
     - [ ] After its Deploy run passes, check that the API log of production
           has `billing overage verified`, and that each live Team
           subscription of production, when one exists, gains the metered

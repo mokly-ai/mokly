@@ -1,0 +1,39 @@
+# Serve build state test times out on macOS
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-12, from the branch `calummoore/agents-panel-after-the-first-merge-oion`, PR #858, an unrelated flaky test in its CI.
+- **Location:** `crates/mokly-cli/tests/serve_build_state_tests.rs:111-123` (`until`, the 30-second wait that panicked at `:122`), `:48-86` (`start`, which writes the fixture just before it starts Serve), and the calls of `until` in `the_build_state_follows_rebuilds_and_keeps_failed_renders` at `:192`, `:227`, `:239` and `:259`. The calls at `:271` and `:277` are in `a_rebuild_reports_that_it_waits_for_its_delay`.
+- **Reason:** The diff of PR #858 changes only Helm values, Helm tests, docs and plans, and no `mokly-cli` file.
+
+- **Terms:**
+  - **Build state:** the JSON that `mokly serve` answers at `/mokly-viewer/build.json`: the views that wait for their first render, the views whose newest render failed, and the newest rebuild with its number and state. `rebuild` is absent only before the first rebuild, and its number counts from 1 (`crates/mokly-model/src/build_state.rs:20-23` and `:39-44`, `crates/mokly-server/src/rebuilds.rs:131-136`).
+  - **`until`:** the helper of this test file that reads the build state in a loop until a condition holds, for at most 30 seconds.
+  - **Required CI:** the CI job that fails when any verification job fails (`.github/workflows/ci.yml:1052`).
+- **Background:**
+  - The test starts `mokly serve` and waits until the first build settles with no rebuild (`:192`). It then edits `specs/home.screen.html` three times: rebuild 1 succeeds, rebuild 2 fails on broken front matter, and rebuild 3 succeeds. It waits for rebuild numbers 1, 2 and 3 at `:227`, `:239` and `:259`. `specs/broken.screen.html` fails to render from the start, and the test checks that its two failed views stay.
+  - The watcher is `notify` 9, with FSEvents on macOS (`crates/mokly-watch/README.md`), and a default debounce of 75 ms (`crates/mokly-watch/src/plan/setup.rs:33`). Serve replays watch events from the first build after readiness, and a rescan flag queues a full rebuild (`docs/protocol/mokly-watch.md`, "Watch Targets And Readiness").
+  - On 2026-12-12, in CI run 48960151923 of PR #858 at `5bedba8ba`, the job "Native (macos-26, shard 4/5)" failed. It runs `cargo xtask rust-test-shard --partition 3/4 --no-fail-fast --native`. `mokly-cli::serve_build_state_tests the_build_state_follows_rebuilds_and_keeps_failed_renders` failed after 30.197 s with ``panicked at crates/mokly-cli/tests/serve_build_state_tests.rs:122:6: called `Result::unwrap()` on an `Err` value: Elapsed(())``. The other 558 tests of that nextest run passed, and 5 were skipped.
+  - `gh run rerun 48960151923 --failed` ran the same commit, and the test passed in 0.847 s.
+  - The log has no backtrace. Libtest gives `finished in 30.16s`, so the call that timed out started within 0.16 s of the test start: the first call at `:192`, or at most the second at `:227`. The two other tests of the binary passed in 0.565 s and 3.916 s while this test ran, so a slow rebuild does not explain it.
+  - `37ad6166f` (#813) added the test on 2026-12-10. `51f6b6d9b` (#855) changed it on 2026-12-12 and added a third Serve test to the same binary, which ran in parallel.
+  - Suspected source: an extra rebuild after the start, before the first settled read. After such a rebuild, `rebuild` is present, so the wait at `:192` for no rebuild never ends. `start` writes the fixture just before it starts Serve, which can give FSEvents events that Serve replays as a rebuild. A lost event for the first edit fits a timeout at `:227`.
+- **Problem:** The test failed in 1 of 2 runs of the macOS shard at `5bedba8ba`, with `Elapsed(())` from `until` at `:122:6`. The rerun passed it in 0.847 s.
+- **Impact if no action:** A red Required CI blocks an unrelated pull request until someone reruns the job, and a real regression of the build state can hide behind the reruns.
+- **Root question:** How does each wait of the test see only the rebuilds that its own steps cause, and name its step when it times out?
+- **Options:**
+  - **A.** Make the timeout of `until` name its condition and print the last build state that it read. Run the test on macOS with `cargo nextest run -p mokly-cli --test serve_build_state_tests --stress-count 50` to reproduce the failure. Then fix the step that the message names. Cost: the fix waits for the repeat run to show the step. Effort: Small.
+  - **B.** Give the fixture of `start` file times from before Serve starts, so that the first watch pass sees no new change, as option B of `plans/follow-ups/serve-extra-rebuild-after-start.md` does for its test. Cost: it fixes only the suspected source. Effort: Small.
+  - **C.** Make each wait accept only the state that its own step gives: wait for the content that the step's rebuild renders, not for a rebuild number or for no rebuild. Cost: each wait needs its own content check. Effort: Medium.
+- **Left out:**
+  - A longer timeout or a retry, because the `testing` skill needs the user's approval for both and they hide the cause.
+  - A content comparison in Serve that skips a rebuild with no change, the option of `serve-extra-rebuild-after-start.md` that changes product code, because that item holds it for all Serve tests.
+- **Wider fix:** None, because the source is not known yet. A finds it, and then the fix of `serve-extra-rebuild-after-start.md` can serve both tests.
+- **Previous examples:**
+  - `plans/follow-ups/serve-extra-rebuild-after-start.md`: the test `vite_rebuild_evaluates_an_edited_native_child_behind_an_unchanged_entry` failed six times, two of them in macOS native CI jobs, from an extra rebuild after the start.
+  - `plans/follow-ups/flaky-example-serve-stop-git-revision.md` and `plans/follow-ups/detached-node-child-pid-wait-flaky-macos.md`: other Serve and macOS timing flakes.
+- **Related:**
+  - `plans/follow-ups/serve-extra-rebuild-after-start.md`: the same suspected cause, an extra rebuild after the start, and a possible shared fix for the fixture of `start`. Neither item waits for the other.
+  - `plans/follow-ups/serve-ignored-file-test-rebuild-wait.md`, a weak link: the same class of rebuild wait in another Serve test. Neither item waits for the other.
+- **Recommendation:** A. It names the failing step and reproduces the flake before a fix changes the test.
+- **Action:** decide after merge, because the source of the flake is unknown, and the flaky-test rule of the `testing` skill asks for a repeat run and a named source before a fix.
