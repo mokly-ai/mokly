@@ -13,7 +13,7 @@
   - **`manage_zone_settings`:** The Terraform switch that lets the foundation root manage Cloudflare zone settings. It defaults to false.
 - **Background:**
   - On 2026-09-19 the Browser Integrity Check answered 403 to the smoke runner. It would also answer 403 to the publish CLI and to webhook callers.
-  - `docs/ops/deploy.md:734-735`, item "3. **Browser Integrity Check.**" of [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout), records the incident. The operator turned the check off in both zones.
+  - `docs/ops/deploy.md:740-741`, item "3. **Browser Integrity Check.**" of [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout), records the incident. The operator turned the check off in both zones.
   - `docs/ops/environment.md:110-111` and `docs/ops/deploy.md:243-245` require the check off, or the API and catalogue hosts exempt, as an operator setting.
   - Under `manage_zone_settings`, Terraform manages only the `ssl` setting, and only in the app/API zone of `var.zone_id`. The foundation root has no input for the catalogue zone.
   - No probe checks the setting.
@@ -26,7 +26,7 @@
   - **C.** Keep the documented dashboard setting and change nothing. Drift stays invisible until a client gets 403. Effort: Small.
 - **Left out:** None. The source left out an undocumented dashboard setting. The runbooks now document the setting, so C keeps it as a real option.
 - **Wider fix:** B. Terraform then holds the setting, and a plan shows any drift.
-- **Previous examples:** The 403 of 2026-09-19 in `docs/ops/deploy.md:734-735`, item "3. **Browser Integrity Check.**" of [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout).
+- **Previous examples:** The 403 of 2026-09-19 in `docs/ops/deploy.md:740-741`, item "3. **Browser Integrity Check.**" of [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout).
 - **Related:**
   - [`infra/terraform/README.md#shared-foundation`](../../infra/terraform/README.md#shared-foundation) holds the Cloudflare token list for the same zone settings. It already gives the operator and foundation tokens Zone Settings edit on the app/API zone when `manage_zone_settings` is true. Both adoption steps in that README give each token its zone settings permission before the import and the merge. `docs/ops/secrets.md` already gives the zone-setting token permission. B needs it. `plans/follow-ups/runbooks-state-manual-settings-as-live.md`: the same class, a manual setting that runbooks name and no check reads. It proposes a writing rule for such settings. `plans/follow-ups/gateway-streams-unchecked-through-cloudflare.md`: the check would also answer 403 to the model requests that sandboxes send to the model gateway. `plans/follow-ups/follow-up-protocol-pointers-by-section.md`: the same pointers. Its option A re-anchors the two pointers to `docs/ops/deploy.md:243-245` on lines 6 and 17 here, because the rule is at lines 246-248 of the section "Prerequisites".
   - `plans/follow-ups/operator-docs-pass-300-lines.md`: its split can move the anchor `infra/terraform/README.md#shared-foundation` that this item links.

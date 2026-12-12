@@ -1,0 +1,34 @@
+# Refused Checkout request deletion has no test
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-12, from the branch `calummoore/agents-panel-after-the-first-merge-oion`, a new problem of the finding check of review finding 4305.
+- **Location:** `crates/mkc-api/src/billing/checkout.rs:217-240` (`handle_checkout_failure` and `delete_incomplete_checkout`), `crates/mkc-api/src/billing/error.rs:51-63` (`Error::from_provider`), `docs/protocol/cloud/billing-subscriptions.md:176-178` (section "Configuration"), `crates/mkc-api/tests/billing/stripe_routes.rs:61-67` (the `idempotency_error` answer of the double), `crates/mkc-api/tests/billing/checkout_replay_tests.rs:99-154` (`save_pending_checkout` and `press_upgrade`).
+- **Reason:** The rule and the code are on `origin/main` at `51f6b6d9b`, and the branch of the **Added** line changed neither.
+
+- **Terms:**
+  - **Checkout request:** Mokly's saved Stripe Checkout request, with its prices, quantities and idempotency key `checkout:{id}` (`checkout.rs:197`), which a later press sends again unchanged within its one-hour lifetime (`checkout.rs:26`).
+  - **Definite refusal:** a Stripe answer that says that Stripe ran no part of the request: an HTTP 400, 401, 403, 404, 422 or 429.
+- **Background:**
+  - The API saves each Checkout request before it sends it to Stripe. When Stripe refuses it definitely, `handle_checkout_failure` calls `delete_incomplete_checkout`. That deletes the saved request when it is still the current one and has no Stripe session (`checkout.rs:217-240`). A later press then reserves a new request.
+  - `docs/protocol/cloud/billing-subscriptions.md:176-178` requires this: a definite refusal removes only that same uncompleted request, so that a later press can reserve a new one.
+  - The press that gets the refusal answers HTTP 500 `internal-error`, because `Error::from_provider` maps `InvalidRequest` to `Internal` (`error.rs:51-63`). The test harness counts a 500 as a server error (`crates/mkc-api/tests/billing/harness.rs:200-204`).
+  - The Stripe double of the billing tests answers `400` with `idempotency_error` when a request under a used key has another form (`stripe_routes.rs:61-67`). `complete_lost_checkout` (`crates/mkc-api/tests/billing/stripe_double.rs:251-263`) can send such a first form. A search of `crates/mkc-api` on 2026-12-12 for `idempotency_error`, `invalid_request_error` and `delete_incomplete_checkout` outside the double found only the code. The app double `packages/app/src/_tests_/stripe-routes.ts:45-54` also has the answer, and no test drives it to a Checkout refusal either.
+  - A new request after a refusal reads the overage state of Checkout at `checkout.rs:192`. That state is on only while `api.billingOverageWrites` is on and the overage check passed (`crates/mkc-api/src/billing_services.rs:64` and `:140-149`). So the deletion also decides whether the next request carries the metered item.
+- **Problem:** No test makes Stripe refuse a Checkout request and then checks that the saved request is gone and that the next press reserves a new one. A change that keeps the refused request passes every test.
+- **Impact if no action:** A regression can leave an owner with a refused request that every press sends again, so Upgrade fails until the request expires after one hour.
+- **Root question:** How does the test suite prove the definite-refusal rule of Checkout?
+- **Options:**
+  - **A.** Add one case to `checkout_replay_tests.rs`. Save a pending request with `save_pending_checkout`, and send a changed form under its key first with `complete_lost_checkout`. Press Upgrade with `press_upgrade`. Check the 500 `internal-error` answer, that the saved request is gone, and that the next press reserves a request with a new key (`checkout_calls` of `review_fixes_support.rs:107`). The case cannot end with `assert_no_server_errors()`. Cost: one case of about 40 lines, and it covers one refusal kind. Effort: Small.
+  - **B.** A, plus a case for a 429 answer. The double answers 429 only to subscription reads today (`stripe_routes.rs:178-184`), so B adds a Checkout switch to `stripe_double.rs`, which has 296 of the 300 lines that `cargo xtask rust-file-length-lint` allows, so it also splits that file. The test setup does not retry a 429 (`crates/mkc-api/tests/billing/stripe_factory.rs:21-46`), so the press gets 429 `rate-limited`. Cost: a file split and a new switch in the double. Effort: Medium.
+- **Left out:**
+  - A unit test of `delete_incomplete_checkout` alone, because the rule is about the route and the store together, and the integration harness already serves both.
+  - A case for the session guard at `checkout.rs:232`, because it needs two overlapping presses or a new hook in the double. A press with a stored session returns it before any Stripe call (`checkout.rs:62-64`), which `completed_checkout_is_returned_without_another_provider_write` already tests.
+- **Wider fix:** None. The `testing` skill already asks for a test of each requirement.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/checkout-refusal-drops-an-open-session.md`: the same code and the same rule. A test here pins the rule that its option D changes, and its option E changes the saved request that the test sets up. The change that lands second updates the test. Neither item waits for the other.
+  - `plans/follow-ups/overage-writes-state-shares-the-verification-type.md`, a weak link: the same test file and the read at `checkout.rs:192`. Its option E changes the type of that state. Neither item waits for the other.
+  - `plans/follow-ups/provider-writes-outrun-the-rollback-reader.md`, `plans/follow-ups/catalogue-archive-ignores-rollout-time.md` and `plans/follow-ups/portal-ending-date-ignores-cancel-at.md`, weak links: each names a cause of a refusal that ends in the deletion that this test pins. Neither side waits for the other.
+- **Recommendation:** A. It pins the rule with the existing helpers, and B costs a file split for a second refusal kind that takes the same code path.
+- **Action:** fix after merge, apply A, because the rule and the code are on `origin/main` and outside the review scope of the branch that found it.

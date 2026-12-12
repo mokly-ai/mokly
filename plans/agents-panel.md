@@ -3978,7 +3978,7 @@ its re-check of round 2).
     Meter Events write) only after both Deploy jobs pass, then restart the API
     in each stable environment. Until the restart, Stripe refuses the meter
     read, overage verification records a stable mismatch, and Checkout and the
-    seat worker add no metered line (`docs/ops/billing-smoke.md:183-191`).
+    seat worker add no metered line (`docs/protocol/cloud/billing-subscriptions.md:20-24`).
     Cost: no code, but a second Stripe Dashboard visit, which removes the
     one-visit reason of Cal's key decision, and Cal's Stripe access. The alert
     of `infra/terraform/environment/alerts.tf:87` fires in both stable
@@ -4014,7 +4014,7 @@ its re-check of round 2).
     revert of the merge commit. Cost: the compatibility release on `main`
     before the merge, as in A; the reservation column and its store code leave
     the branch; `billing-subscriptions.md:19-22` and the Checkout step at
-    `docs/ops/billing-smoke.md:222-225` change; and a new Team subscription
+    `docs/ops/billing-smoke.md:227-237` change; and a new Team subscription
     has no metered line for up to one seat pass (60 seconds), which bills
     nothing. Effort: Medium.
 - **Left out:**
@@ -10021,18 +10021,31 @@ the proof.
       and `docs/ops/billing-smoke.md`. It also applies fix D of review
       finding 4201, which edits the same sentences: the saved Checkout
       request keeps its metered line while the writes are off. Just before
-      it merges, check that the API revision that serves `main-preview`
-      contains the merge of Milestone 22, as `docs/ops/deploy.md`, "Images,
-      Migration And Rollout", says since fix D of review finding 4200.
+      it merges, run the check of `docs/ops/deploy.md`, "Images, Migration
+      And Rollout", for `main-preview`: the API that serves and the deployed
+      Helm release both contain the merge of Milestone 22 (fix D of review
+      finding 4200, with findings 4300 and 4304).
       Verify, commit and review it, then open and merge it. Branch:
       `calummoore/agents-panel-after-the-first-merge-oion`.
-  - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-  - [ ] Commit with Conventional Commits and push the branch.
-  - [ ] Review the complete local diff against `origin/main` with the
+  - [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+    - Result of 2026-12-12: Cal's message of 2026-12-12 named the checks
+      that the change touches. The Helm check, the infrastructure contract
+      tests, the Markdown checks, `cargo fmt`, the file-length checks,
+      Clippy of `mkc-api` and the Checkout replay tests passed. The local
+      repository suite stopped twice on a full disk. The CI of the pull
+      request runs the complete gate.
+  - [x] Commit with Conventional Commits and push the branch.
+  - [x] Review the complete local diff against `origin/main` with the
         `implementation-review` skill after the push. Report the findings,
         then apply the fix rule: fix the `fix now` findings, record
         follow-up items under `plans/follow-ups/` for the rest, re-review
         once, and report.
+    - Result of 2026-12-12: round 1 gave findings 4300 to 4302, and round 2
+      gave 4303 to 4307. Both fix rounds fixed every confirmed finding. The
+      check of 4306 removed it as outside the scope, and it became
+      `plans/follow-ups/billing-smoke-log-outcomes-overstated.md`. A new
+      problem outside the scope became
+      `plans/follow-ups/checkout-refusal-release-untested.md`.
   - [ ] After its Deploy run passes, check that a live Team subscription of
         `main-preview` gains the metered line within one seat pass of 60
         seconds, and that the Stripe check of the Agent overage item in the
@@ -11391,9 +11404,10 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         production entry of `DEFAULTS` in
         `infra/helm/tests/overage_writes_contract.py`, the goldens of
         production and the same doc sentences as the values pull request of
-        `main-preview` in Milestone 17. Just before it merges, check that the
-        API revision that serves production contains the merge of Milestone
-        22, as `docs/ops/deploy.md`, "Images, Migration And Rollout", says.
+        `main-preview` in Milestone 17. Just before it merges, run the check
+        of `docs/ops/deploy.md`, "Images, Migration And Rollout", for
+        production: the API that serves and the deployed Helm release both
+        contain the merge of Milestone 22.
         Verify, commit and review it, then open and merge it:
     - [ ] Run the targeted tests and the complete gate named in
           `AGENTS.md`.

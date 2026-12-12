@@ -13,7 +13,7 @@
 - **Background:** The list below gives the facts.
   - On 2026-09-20 the production App lacked the Email addresses read permission. `GET /user/emails` answered 403.
   - The API mapped it to the bare `permission-denied`, "Ask an administrator for access". The landing then showed "GitHub sign-in failed".
-  - `docs/ops/deploy.md:747-751`, the sentence "The first live GitHub connect then failed" of [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout), records it. That incident is history, not proof that the App lacks the permission today.
+  - `docs/ops/deploy.md:753-757`, the sentence "The first live GitHub connect then failed" of [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout), records it. That incident is history, not proof that the App lacks the permission today.
   - Every provider `Forbidden` still maps to `PermissionDenied` in `mapping.rs`. No `github-permission-missing` reason exists.
   - A 403 can also have other causes than a missing App permission.
 - **Problem:** When the App lacks a permission, the reader sees a message about their own access, not about the App's configuration.

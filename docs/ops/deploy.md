@@ -684,20 +684,26 @@ than `main-preview`:
    `curl -s https://br-main.preview.api.mokly.ai/v1/health` for
    `main-preview`, or `curl -s https://api.mokly.ai/v1/health` for
    production.
-4. Read `revision` from the values of the deployed Helm release:
-   `helm get values mokly-cloud -n mkc-{environment} -o json`.
-5. Run `git merge-base --is-ancestor {commit} {revision}` for each of the two
-   revisions. Exit status 0 means that the release has the metered reader.
+4. Find the number of the deployed Helm revision, the one that the rollout
+   restores after a failed smoke check:
+   `helm list -n mkc-{environment} --deployed --filter '^mokly-cloud$' -o json`.
+   An empty list fails the check. Read `revision` from the values of that
+   Helm revision:
+   `helm get values mokly-cloud -n mkc-{environment} --revision {number} -o json`.
+5. Run `git merge-base --is-ancestor {commit} {revision}` for the `revision`
+   of the health reply and for the `revision` of the Helm values. Exit status
+   0 means that the release has the metered reader.
 
 When the check fails, do not merge the values change. Dispatch the Deploy
 workflow from `main` with `reset` off, which deploys the head of `main` with
 the writes still off in that overlay. Wait until it passes, and check again.
 A dispatch reaches production only while `MKC_PRODUCTION_ENABLED` is `true`.
-Until then, keep the values change of production open. After the check
-passes, and while the value is on in an environment, do not bring back an API
-without the metered reader there: no revert that removes the reader, no
-`helm rollback` to a revision from before it, no operator release of an older
-checkout, and no re-run of an older Deploy run.
+Until then, keep the values change of production open. From the moment that
+the check passes in an environment, never bring back an API without the
+metered reader there, also after the value goes off again, because Stripe
+keeps each metered item that the writes added: no revert that removes the
+reader, no `helm rollback` to a revision from before it, no operator release
+of an older checkout, and no re-run of an older Deploy run.
 
 ## First Main-Preview Rollout
 

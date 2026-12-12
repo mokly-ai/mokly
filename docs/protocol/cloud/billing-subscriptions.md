@@ -140,11 +140,11 @@ and its [Agent Overage](./billing-catalogue.md#agent-overage) section.
 
 The metered writes are Checkout's metered item and the seat pass's add of
 that item. A new Checkout request carries the metered item only while the
-writes are on and the shared overage verification is verified. A Checkout
-request saved with the item keeps it until it expires, also after the writes
-go off or the verification fails: a later press returns its stored session or
-sends the saved request again, because Stripe refuses a changed request under
-the same key. While the writes are off, the seat pass adds or moves no
+writes are on and the shared overage verification is verified. A saved
+Checkout request keeps its metered item each time Checkout reuses it, also
+after the writes go off or the verification fails, because Stripe refuses a
+changed request under the same key. The rules at the end of this section say
+when a press reuses a saved request and when that request ends. While the writes are off, the seat pass adds or moves no
 metered item, but the startup overage check, the report worker, webhook
 reconciliation, workspace deletion and the overage room of each pool use the
 shared verification as usual. So a paid Team subscription with a confirmed

@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, round 4 of the review of Milestone 6, outside the scope.
-- **Location:** `docs/ops/deploy.md:788-857` (section "Publish Proof", with `@mokly/mokly@latest` at lines 798 and 816), step 2 of "Frame Upgrade" at `docs/ops/mokly-release-cutover.md:53` and step 6 of "Order" at `:147`, `docs/protocol/cloud/mokly-artifact-compatibility.md:117-133` (the receiver's version gates)
+- **Location:** `docs/ops/deploy.md:794-863` (section "Publish Proof", with `@mokly/mokly@latest` at lines 804 and 822), step 2 of "Frame Upgrade" at `docs/ops/mokly-release-cutover.md:53` and step 6 of "Order" at `:147`, `docs/protocol/cloud/mokly-artifact-compatibility.md:117-133` (the receiver's version gates)
 - **Reason:** The proof text is older than the branch that found the problem, and the branch does not change the proof.
 
 - **Terms:**
@@ -16,8 +16,8 @@
   - The next npm release that writes the new format comes later.
   - The receiver accepts only upload envelope 3, export marker 3, and catalogue index 11 (`docs/protocol/cloud/mokly-artifact-compatibility.md:118-121`).
   - Releases 0.18 to 0.24 write index 9, and releases 0.25.0 to 0.27.0 write index 10 (`docs/protocol/cloud/mokly-artifact-compatibility.md:125-128`).
-  - Step 3 of the proof installs `@mokly/mokly@latest` in a separate installation prefix and publishes with it (`docs/ops/deploy.md:796-801` and the `npm install` command at `:816`).
-  - The runbook says that the proof resolves the newest npm release when it runs (`docs/ops/deploy.md:825`, the sentence "This deployed proof resolves the newest npm release").
+  - Step 3 of the proof installs `@mokly/mokly@latest` in a separate installation prefix and publishes with it (`docs/ops/deploy.md:802-807` and the `npm install` command at `:822`).
+  - The runbook says that the proof resolves the newest npm release when it runs (`docs/ops/deploy.md:831`, the sentence "This deployed proof resolves the newest npm release").
   - Step 2 of "Frame Upgrade", at `docs/ops/mokly-release-cutover.md:53`, runs the proof directly after the deploy.
   - Step 6 of "Order", at `docs/ops/mokly-release-cutover.md:147`, also runs the proof directly after the deploy.
   - "Frame Upgrade" says at `docs/ops/mokly-release-cutover.md:55-56` that a frame upgrade needs no republication. So no step of it publishes with the workspace CLI.
@@ -34,7 +34,7 @@
   - At 21:25 UTC on 2026-12-02, npm still listed 0.24.0, which writes index 9, as `latest`.
   - Releases 0.25.1 on 2026-12-02, 0.26.0 on 2026-12-06 and 0.27.0 on 2026-12-09 followed, and each writes index 10. So the index 10 window closed on 2026-12-02.
   - The index 11 change opens the window again. On 2026-12-10 no release tag writes index 11, so `@mokly/mokly@latest` writes index 10 and gets HTTP 426.
-- **Problem:** Between the deploy of a format change and the next npm release, `@mokly/mokly@latest` writes the earlier format, and the receiver answers HTTP 426 to the proof. Three places run the proof in that window and give no rule for this result: `docs/ops/deploy.md:788-857`, the section "Publish Proof", step 2 of "Frame Upgrade" and step 6 of "Order" in `docs/ops/mokly-release-cutover.md`.
+- **Problem:** Between the deploy of a format change and the next npm release, `@mokly/mokly@latest` writes the earlier format, and the receiver answers HTTP 426 to the proof. Three places run the proof in that window and give no rule for this result: `docs/ops/deploy.md:794-863`, the section "Publish Proof", step 2 of "Frame Upgrade" and step 6 of "Order" in `docs/ops/mokly-release-cutover.md`.
 - **Impact if no action:** An operator who follows the cutover records a failed proof for a deploy that works, or waits with no rule that says when the proof can pass. The runbook says not to read an error as a pass, so the proof step stays blocked until the release.
 - **Root question:** How does the publish proof prove a deployed receiver whose formats no npm release writes yet?
 - **Options:**

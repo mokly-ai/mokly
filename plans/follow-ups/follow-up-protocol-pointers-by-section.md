@@ -539,9 +539,23 @@
     `docs/ops/deploy.md` and `docs/ops/billing-smoke.md`, with no read of
     the target. That kept each earlier error: about 15 pointers in 10 items
     and in `plans/agents-panel.md` then led to other text. The shift also
-    skipped the short forms, such as `:220-222` and `:256-263`. The fix
-    round read the target text of each pointer after the last runbook edit
-    of the round, and re-anchored each one by that text.
+    skipped the short forms, such as `:220-222` and `:256-263`. Its first
+    fix round re-anchored the `path:line` and `:N` forms by their target
+    text. The re-review (finding 4307) then found the forms "line N" and
+    "lines N-M", two plan pointers whose target text the fix round had
+    moved to another page, and the pointers that a second runbook edit of
+    the same round moved again. Its second fix round re-anchored those
+    after the last doc edit of the round. The finding check of 4307 also
+    listed 34 pointers in 20 items that were already wrong on `origin/main`
+    at `51f6b6d9b`, among them `browser-integrity-check-unmanaged.md:6`,
+    `:17` and `:31`, `deploy-render-proof-counts-an-older-chart.md:7-8`,
+    `stable-publish-proof-incomplete.md:6`,
+    `operator-docs-pass-300-lines.md:23`,
+    `connect-link-capacity-does-not-grow.md:9`,
+    `e2b-groups-infer-presence-from-values.md:14` and `:35`,
+    `hot-cache-may-not-pay-for-memory.md:6` and
+    `portal-ending-date-ignores-cancel-at.md:6` and `:30`. Each needs the
+    same read of its target text.
 - **Related:**
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): its option C extends `follow-ups.sh`, beside which H here adds a script. Neither answer depends on the other.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
