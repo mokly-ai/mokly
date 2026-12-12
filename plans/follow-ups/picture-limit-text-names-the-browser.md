@@ -1,0 +1,38 @@
+# The picture limit text names the browser
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, a new problem that the check of review finding 4102 of round 2 found. It is apart from `plans/follow-ups/picture-retries-can-outlast-their-deadline.md`, because a change of a stated tool text needs the user.
+- **Location:**
+  - `crates/mokly-mcp/src/tools/errors.rs:49` (the variant `ToolError::TimedOut`) and `:81` (its text).
+  - `crates/mokly-mcp/src/tools/render.rs`: the deadline arm of a capture at `:155-156`, and the two arms of `Pictures::within`, the reads of a retry, at `:172-177`.
+  - The tests that expect the text: `crates/mokly-mcp/src/tools/_tests_/pictures_tests.rs:130` and `crates/mokly-mcp/src/tools/_tests_/render_fence/fence_tests.rs:165`.
+  - The row "The picture passes its limit" of the error table in the section "Browser" of `docs/protocol/mokly-mcp-pictures.md`.
+- **Reason:** The text stands in a protocol table that the merge brings to `origin/main`, so a change of the text changes a stated tool error, which only the user approves.
+
+- **Terms:**
+  - **`render_entry`:** the tool of the Mokly MCP server, `mokly mcp`, that returns a picture of one view as Serve renders it.
+  - **Serve:** `mokly serve`, the development server of a checkout, which publishes the current catalogue and replaces it after each rebuild.
+  - **Picture deadline:** the 120-second limit of the pictures of one `render_entry` call, which starts when its first picture gets a browser slot.
+  - **Retry read:** a read of a retry: the index read, or the document read, which can wait for Serve to render a rebuilt view.
+- **Background:**
+  - When the index changes during a picture, `render_entry` takes the picture again from the newer index. The pictures and the reads of each retry end at one deadline, 120 seconds after the first picture got its slot.
+  - Each end at the deadline gives one tool error, `ToolError::TimedOut`, with the text "The browser did not finish the picture in 120 seconds.". The pictures page states that text in the row "The picture passes its limit".
+  - The deadline cuts a capture at `render.rs:155-156`, and the reads of a retry at `render.rs:172-177`. No browser runs while a retry reads.
+- **Problem:** When the deadline cuts a retry read, such as a document read that waits for Serve to render a rebuilt view, the tool says "The browser did not finish the picture in 120 seconds." although no browser runs. Each fix of `plans/follow-ups/picture-retries-can-outlast-their-deadline.md` gives the same text for more steps without a browser, such as the slot wait of a retry.
+- **Impact if no action:** An agent that meets the limit during a slow rebuild looks for a browser problem, while Serve was still rendering. The agent's way on is the same, a later call, so the harm is the wrong cause.
+- **Root question:** What does the tool say when the picture deadline ends a call during a step where no browser runs?
+- **Options:**
+  - **A.** Change nothing. Cost: the text keeps naming the browser for a cut read or a cut slot wait. Effort: Small.
+  - **B.** Give the limit one text that names no step, such as "The picture did not finish in 120 seconds.". Change `errors.rs:81`, the row of the pictures page and the two tests. Cost: a change of a stated tool text. Effort: Small.
+  - **C.** Keep the browser text for a cut capture, and give a cut read or slot wait a text of its own, such as "Serve did not give the picture's view in 120 seconds.". Give `TimedOut` the step that the deadline cut, add a row to the pictures page, and add a test for the new text. Cost: one more error case and one more row, and each later step under the deadline needs a text choice. Effort: Small.
+- **Left out:**
+  - A text that names the elapsed time of each step: the agent's way on is the same for each step, so the extra fact does not help the agent act, and it adds words to an error.
+- **Wider fix:** B. A text that names no step stays true for each step that a later change puts under the deadline.
+- **Previous examples:** `plans/follow-ups/mcp-browser-stop-during-picture-text.md`: a browser that stops during the picture gets "stopped before it answered".
+- **Related:**
+  - `plans/follow-ups/picture-retries-can-outlast-their-deadline.md`: the same limit. Its F puts the slot wait of each retry under the deadline, so a cut slot wait also gives this text. Neither item waits for the other.
+  - `plans/follow-ups/mcp-browser-stop-during-picture-text.md`: the same error table in "Browser" of the pictures page, and the same class, a text that names a cause that did not happen. Its B adds a row to that table. Ask the two together, so that the table changes once.
+  - `plans/follow-ups/mcp-serve-port-taken-while-serve-is-down.md`: a weak link, the same error table. Its option B adds a refusal row to that table. Ask it with the two items above, so that the table changes once.
+- **Recommendation:** B. One text that names no step keeps the fact that the agent needs, the limit, and it cannot name a wrong cause for a later step.
+- **Action:** decide after merge, because B and C change a tool error text that `docs/protocol/mokly-mcp-pictures.md` states, which the merge puts on `origin/main`, and the problem is Low.

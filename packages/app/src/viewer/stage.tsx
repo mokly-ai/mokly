@@ -195,18 +195,24 @@ export function FailedPublication({
   );
 }
 
-/** The publication host refused the reader's credential; asking again works. */
+/** Opening the catalogue failed and the reader can try again. */
 export function AccessRefused({
   error,
   onRetry,
+  source = "publication",
 }: {
   error?: ApiError;
   onRetry: () => void;
+  source?: "publication" | "live";
 }) {
   return (
     <StageCard>
       <StateMessage
-        title="This publication couldn’t open"
+        title={
+          source === "live"
+            ? "Live screens couldn’t open"
+            : "This publication couldn’t open"
+        }
         error
         details={
           error ? <ErrorDetails reference={error.requestId} /> : undefined

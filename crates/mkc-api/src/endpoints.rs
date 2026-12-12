@@ -23,6 +23,7 @@ pub(crate) enum Endpoint {
     GitHub,
     Billing,
     DesktopGrant,
+    AgentSessions,
     CatalogueGrant(ProjectId, PublicationId),
     SendMagicLink(MagicLink),
     VerifyMagicLink(VerifyLink),
@@ -42,6 +43,14 @@ pub(crate) fn body<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
     }
 }
 
+/// Decode a request that requires a JSON object.
+pub(crate) fn object<T: DeserializeOwned>(bytes: &[u8]) -> Result<T> {
+    if bytes.iter().find(|byte| !byte.is_ascii_whitespace()) != Some(&b'{') {
+        return Err(Error::InvalidInput);
+    }
+    body(bytes)
+}
+
 pub(crate) fn action(
     operation: Operation,
     params: &HashMap<String, String>,
@@ -57,16 +66,16 @@ pub(crate) fn action(
     if operation.desktop_grant() {
         return Ok(Endpoint::DesktopGrant);
     }
+    if operation.agent_sessions() {
+        return Ok(Endpoint::AgentSessions);
+    }
     match operation {
         Operation::GetHealth => return Ok(Endpoint::GetHealth),
         Operation::GetConfiguration => return Ok(Endpoint::GetConfiguration),
         Operation::SendMagicLink => return Ok(Endpoint::SendMagicLink(body(bytes)?)),
         Operation::VerifyMagicLink => return Ok(Endpoint::VerifyMagicLink(body(bytes)?)),
         Operation::VerifyPreviewSignIn => {
-            if bytes.iter().find(|byte| !byte.is_ascii_whitespace()) != Some(&b'{') {
-                return Err(Error::InvalidInput);
-            }
-            return Ok(Endpoint::VerifyPreviewSignIn(body(bytes)?));
+            return Ok(Endpoint::VerifyPreviewSignIn(object(bytes)?));
         }
         Operation::GetSession => return Ok(Endpoint::GetSession),
         Operation::SignOut => return Ok(Endpoint::SignOut),
@@ -216,7 +225,7 @@ pub(crate) fn action(
     }))
 }
 
-fn query_values(query: &str) -> Result<BTreeMap<String, String>> {
+pub(crate) fn query_values(query: &str) -> Result<BTreeMap<String, String>> {
     let mut values = BTreeMap::new();
     for (key, value) in url::form_urlencoded::parse(query.as_bytes()) {
         if values

@@ -1,0 +1,32 @@
+# GitHub README claims a transport page bound
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, a problem outside the scope that the check of review finding 3604 found.
+- **Location:** `crates/mkc-github/README.md:28-29`; the page loops at `crates/mkc-github/src/checks.rs:34`, `crates/mkc-github/src/repositories.rs:54`, `crates/mkc-github/src/pull_requests.rs:59` and `crates/mkc-github/src/identity.rs:95` and `:110`; the cap answers at `crates/mkc-github/src/checks.rs:47` (`PaginationLimit`, whose text is at `:18`), `pull_requests.rs:72`, `repositories.rs:67` and `identity.rs:105` and `:121` (`Error::InvalidRequest`).
+- **Reason:** The README line and the page loops are the same on `origin/main`. The branch that found the problem changes other parts of `mkc-github`, the transport and the README included, but not this sentence or the page loops.
+
+- **Terms:**
+  - **Transport:** the HTTP layer of `mkc-github` that sends each GitHub request. It bounds the size of a response and the time of a request, and it refuses paths outside the configured origins.
+  - **Page loop:** a `for page in 1..={bound}` loop in one list read that asks GitHub for `per_page=100&page={page}` and stops at the first page with fewer than 100 rows.
+- **Background:**
+  - `mkc-github` is the GitHub provider of the cloud API. Its README says at lines 28-29: "The transport bounds a response to 8 MiB, a request to 30 seconds and pagination to 100 pages".
+  - The transport has no page bound. Each list read pages in its own loop with its own bound:
+    - Check recovery, `checks.rs:34`, reads at most 100 pages and then fails with the internal error `PaginationLimit`, "check pagination exceeded one hundred pages". README lines 47-48 state this bound correctly.
+    - The installation repositories (`repositories.rs:54`), the installation-token pull request list (`pull_requests.rs:59`), the user's emails (`identity.rs:95`) and the user's installations (`identity.rs:110`) read at most 1,000 pages each and then return `Error::InvalidRequest`.
+  - `crates/mkc-api/src/github/mapping.rs:10` answers `Error::InvalidRequest` with the reason `validation-failed`.
+  - On `origin/main` the same README line is at line 28, and the same loops are at `checks.rs:34`, `repositories.rs:55`, `pull_requests.rs:25` and `identity.rs:79` and `:94`.
+- **Problem:** The README states a bound of 100 pages for every list read, but four of the five page loops allow 1,000 pages, and none of the bounds lives in the transport.
+- **Impact if no action:** A reader who plans a change of a list read, or who checks how long a read of a large installation can take, trusts a bound that four reads do not have.
+- **Root question:** How does the README of `mkc-github` state the page bound of each list read as the code applies it?
+- **Options:**
+  - **A.** Correct the README. Remove "and pagination to 100 pages" from the transport sentence. Add one sentence that each list read follows pages of 100 rows in its own loop: check recovery up to 100 pages, as lines 47-48 already say, and the repository, pull request, email and installation lists up to 1,000 pages, after which they fail with `Error::InvalidRequest`. Cost: none. Effort: Small.
+  - **B.** Make the README true: add a page bound of 100 to the transport, or lower the four loops to 100 pages. Cost: it changes shipped behaviour. An installation with more than 10,000 repositories, or a repository with more than 10,000 pull requests in one state, then fails where it reads today. Effort: Small.
+  - **C.** Give the crate one page reader that every list read uses, with the bound and the cap error of each read, and let the README name the reader and each bound once. This is option F of `plans/follow-ups/pull-request-fallback-reads-one-closed-page.md`. Cost: four shipped reads move onto the reader under their present tests. Effort: Medium.
+- **Left out:** None. The three options cover the README, the bounds and the code structure.
+- **Wider fix:** None, because the `documentation` skill rule that each `README.md` stays true to the code is in force. C also gives the bounds one place in the code.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/pull-request-fallback-reads-one-closed-page.md`: the same page loops. Its option F, a page reader for every list read, also corrects this README line, so C here is that option. If that item applies F first, close this item with it.
+- **Recommendation:** A. It makes the README true at no cost and keeps the shipped bounds.
+- **Action:** fix after merge, apply A, because the README line is on `origin/main` and the branch that found it does not change this sentence.

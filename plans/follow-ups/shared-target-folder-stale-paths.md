@@ -192,6 +192,7 @@
   - [scratch-directory-parent-lint.md](./scratch-directory-parent-lint.md): a
     weak link. D changes the `measureCompile` function of
     `scripts/verification/rust-test-weights.mjs`, which that item names.
+  - [image-builds-miss-the-cargo-setting.md](./image-builds-miss-the-cargo-setting.md): a weak link, the same file, `.cargo/config.toml`. Under its option A the image builds read that file, so the `build.build-dir` setting of D here reaches them too, and their final binaries stay under `target/release`. Neither item waits for the other.
 - **Recommendation:** D. One setting covers raw Cargo commands,
   `npm run build`, and `xtask` itself, and the probe confirmed it. C keeps
   the dependency builds that checkouts share, but raw Cargo commands stay

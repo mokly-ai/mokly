@@ -1,4 +1,4 @@
-import { removeQueryKeys } from "../navigation/query";
+import { keepQueryKeys, removeQueryKeys } from "../navigation/query";
 import type { Query } from "../navigation/query";
 
 import type {
@@ -231,6 +231,29 @@ const droppedKeys = new Set(["branch", "screen"]);
  */
 export function carriedQuery(search: string): string {
   return removeQueryKeys(search, droppedKeys);
+}
+
+/**
+ * The viewer's keys that a start carries to the new branch's address: the
+ * screen, the view, the viewport, the scheme, the search and the tags. A
+ * removed record's snapshot belongs to the publication that it came from, and
+ * the reference, the panel and the settings are the old address's own.
+ */
+const startedKeys = new Set([
+  "view",
+  "catalogueScreen",
+  "viewport",
+  "scheme",
+  "search",
+  "tag",
+]);
+
+/**
+ * The query that the new branch's address takes after a start, from the
+ * address that the start left, so the new branch shows the same screen.
+ */
+export function startedQuery(search: string): string {
+  return keepQueryKeys(search, startedKeys);
 }
 
 /**

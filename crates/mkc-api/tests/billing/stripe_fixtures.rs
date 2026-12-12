@@ -2,15 +2,15 @@
 
 use serde_json::{Value, json};
 
-pub(super) type SubscriptionItemFixture<'a> =
-    (&'a str, &'a str, Option<&'a str>, Option<&'a str>, i64);
+use super::stripe_double::Item;
+use super::stripe_prices::metered_terms;
 
 pub(super) fn subscription(
     customer: &str,
     status: &str,
     cancel_at_period_end: bool,
     workspace: Option<&str>,
-    items: &[SubscriptionItemFixture<'_>],
+    items: &[Item],
     period_end: i64,
 ) -> Value {
     let mut value = body("subscription");
@@ -21,43 +21,40 @@ pub(super) fn subscription(
     value["items"]["data"] = Value::Array(
         items
             .iter()
-            .map(|(id, price, lookup_key, seat_kind, quantity)| {
-                let metadata =
-                    seat_kind.map_or_else(|| json!({}), |kind| json!({"mokly_seat_kind": kind}));
-                json!({
-                    "id": id,
+            .map(|item| {
+                let mut value = json!({
                     "object": "subscription_item",
-                    "price": {
-                        "id": price,
-                        "lookup_key": lookup_key,
-                        "metadata": metadata,
-                        "object": "price"
-                    },
-                    "quantity": quantity,
+                    "price": {"object": "price"},
                     "current_period_end": period_end
-                })
+                });
+                set_item_fields(&mut value, item);
+                value
             })
             .collect(),
     );
     value
 }
 
-pub(super) fn item(
-    name: &str,
-    id: &str,
-    price: &str,
-    lookup_key: Option<&str>,
-    seat_kind: Option<&str>,
-    quantity: i64,
-) -> Value {
+pub(super) fn item(name: &str, item: &Item) -> Value {
     let mut value = body(name);
-    value["id"] = json!(id);
-    value["price"]["id"] = json!(price);
-    value["price"]["lookup_key"] = json!(lookup_key);
-    value["price"]["metadata"] =
-        seat_kind.map_or_else(|| json!({}), |kind| json!({"mokly_seat_kind": kind}));
-    value["quantity"] = json!(quantity);
+    set_item_fields(&mut value, item);
     value
+}
+
+fn set_item_fields(value: &mut Value, item: &Item) {
+    value["id"] = json!(item.id);
+    value["price"]["id"] = json!(item.price);
+    value["price"]["lookup_key"] = json!(item.lookup_key);
+    value["price"]["metadata"] = item
+        .seat_kind
+        .as_ref()
+        .map_or_else(|| json!({}), |kind| json!({"mokly_seat_kind": kind}));
+    if let Some(quantity) = item.quantity {
+        value["quantity"] = json!(quantity);
+    } else {
+        value.as_object_mut().unwrap().remove("quantity");
+        value["price"]["recurring"] = metered_terms();
+    }
 }
 
 pub(super) fn prices_by_lookup_key() -> Value {
@@ -76,6 +73,7 @@ pub(super) fn body(name: &str) -> Value {
         "prices-by-lookup-key" => {
             include_str!("../../../mkc-billing-stripe/fixtures/prices-by-lookup-key.json")
         }
+        "meter" => include_str!("../../../mkc-billing-stripe/fixtures/meter.json"),
         "subscription" => include_str!("../../../mkc-billing-stripe/fixtures/subscription.json"),
         "canceled-subscription" => {
             include_str!("../../../mkc-billing-stripe/fixtures/canceled-subscription.json")

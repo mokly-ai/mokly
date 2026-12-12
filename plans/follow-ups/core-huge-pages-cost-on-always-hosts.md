@@ -103,3 +103,9 @@
   and read access to `Firna-AI/conductive`.
 - **Done when:** The pairs and their result are recorded in this item, or in a
   decision item that replaces it.
+- **Related:**
+  - [connect-agents-keep-thp-off.md](./connect-agents-keep-thp-off.md): the
+    same THP design. Each agent that `mokly connect` starts keeps THP off,
+    while the design gives the host setting to the other third-party
+    children. A result here can change which processes turn THP off, and so
+    the answer there.

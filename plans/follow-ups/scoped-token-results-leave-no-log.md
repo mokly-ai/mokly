@@ -1,0 +1,52 @@
+# GitHub token events leave no log line
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m17-live-proof-preparation-9apm`, which prepared the first end-to-end run of an agent branch in a deployed environment. Its read-only investigation found this outside its scope.
+- **Location:**
+  - `crates/mkc-api/src/model_gateway/git_credential/mint.rs:84`: `Mint::run` answers a kept new scoped token with no log line. `Mint.replaces` holds the ID of the token that the new token replaces.
+  - `crates/mkc-api/src/scoped_tokens/revoker.rs:119-130`, `:131-139` and `:155-156`: `settle` returns `Settlement::Delete` for an expired token, an abandoned token, and a token that GitHub revoked or no longer knows. Only the expired token after failed revokes and the abandoned token log an error.
+  - `crates/mkc-api/src/scoped_tokens/revoker.rs:187-203`: `save` deletes the row of a settled token, and logs only a failed delete or delay write.
+  - `crates/mkc-api/src/model_gateway/token_lock.rs:58-89`: `GitHubTokenLock::save` writes the refreshed tokens of a grant. `Saved::Written` returns with no log line.
+  - `crates/mkc-github/src/user_tokens.rs:82-86`: `revoke` maps each success answer to `Revocation::Revoked` and GitHub's 404 to `Revocation::Gone`.
+  - The tests: `crates/mkc-api/src/scoped_tokens/_tests_/revoke_tests.rs`, `retry_tests.rs` and `recording.rs`, which reads the captured events. `crates/mkc-api/src/model_gateway/_tests_/credential_log_tests.rs` with `capture.rs`. The capture type is `Trace` in `crates/mokly-test-support/src/capture.rs`.
+  - `crates/mkc-api/README.md`: the paragraphs of the Git credential route and of the revoke loop, which a new log line can name.
+- **Reason:** No step before the merge needs the lines: the first end-to-end run reads the token rows with read-only SQL, and the lines serve each later operator and incident.
+
+- **Terms:**
+  - **Scoped token:** a GitHub token that the API makes for one agent turn from the user token of the turn's starter, for the repository of the branch only.
+  - **Grant:** the GitHub user token and refresh token that the API keeps for a member, in a row of `github_user_tokens`. The model gateway refreshes it before it expires.
+  - **Git credential route:** `POST {API origin}/gateway/v1/git/credential`. Git in a branch sandbox asks it for the turn's scoped token.
+  - **Revoke loop:** the worker in each API replica that revokes the scoped tokens that the turns no longer need. Its code is under `crates/mkc-api/src/scoped_tokens/`.
+  - **Settle:** the end of a scoped token in the revoke loop. `settle` decides it, and `save` then deletes the token's row.
+- **Background:**
+  - The Git credential route makes a new scoped token at the turn's first Git request. It also makes one when the kept token comes from an earlier user token, has 1 minute or less before GitHub's `expires_at`, or does not open with the key ring.
+  - The route seals the new token and keeps it in a row of `agent_turn_github_tokens` with `expires_at`. The row keeps no ID of the token that it replaces. The store uses that ID only to retire the old row (`crates/mkc-store-pg/src/scoped_tokens/keep.rs:50-59`).
+  - The revoke loop revokes each retired token and each token of an ended turn with GitHub's `DELETE /applications/{client_id}/token`. GitHub answers 204 when it revoked the token, and 404 when the token was already gone.
+  - The loop deletes each row when it settles the token, so no closed row and no close reason exist. A design call of 2026-12-08 chose it.
+  - The revoke loop logs only failures: a failed claim or a failed delete or delay write as `store operation failed`, a failed revoke, a seal that does not open, a token that lived to its expiry after failed revokes, a token with no expiry abandoned after 8 hours, and a failed pass as `scoped GitHub token revoke task failed` (`crates/mkc-api/src/polling_loop.rs:45`).
+  - The refresh of a grant logs only failures too. `token_lease.rs` logs only store failures, and `issuer.rs`, `token_source.rs` and `renewal.rs` under `crates/mkc-api/src/model_gateway/` log nothing.
+  - The API logs at INFO and above (`crates/mkc-api/src/cli.rs:87-90`). No log line holds a token.
+  - Today an operator reads the rows with `psql "$MKC_DATABASE_URL"`, as `docs/ops/check-recovery.md` does for other tables.
+- **Problem:** No log line records a kept new scoped token or its `expires_at`, how GitHub answered its revoke, or that it expired with no revoke. No log line records the refresh of a grant either. An operator must read `agent_turn_github_tokens` during each turn, before the loop deletes the rows, and has no record of when a grant was refreshed.
+- **Impact if no action:** Each incident about a turn's GitHub access needs read-only database access and exact timing. After the settle, no record of the token's end exists, and nothing ties a token change to a grant refresh.
+- **Root question:** How does an operator see when each GitHub token of a turn starts, when it ends, and when the grant behind it changes?
+- **Options:**
+  - **A.** Change nothing. The operator reads the rows during the turn. Effort: Small.
+  - **B.** Add two INFO lines that hold no token:
+    - One line when the route keeps a new scoped token: `token_id`, `turn_id`, `expires_at`, and the ID of the token that it replaced, from `Mint.replaces`.
+    - One line after `save` deleted a settled row, with the result `revoked`, `gone`, `expired` or `abandoned`. A failed delete then logs no settle, so the next pass that settles the token again logs it once.
+    - Keep the expired and abandoned error lines as they are, because `retry_tests.rs:209-225` and `revoke_tests.rs:148-166` compare their exact fields. Those tests read only WARN and ERROR events, so a new INFO line leaves them as they are.
+    - Add tests that capture the lines, and name them in `crates/mkc-api/README.md`. Effort: Small.
+  - **C.** Keep each settled row with a close time and a close reason, through a new migration. It reverses the design call of 2026-12-08 that no closed row stays, and the rows then need their own clean-up. Effort: Medium.
+  - **D.** B, and one INFO line for each refresh of a grant: after `GitHubTokenLock::save` wrote the new tokens, the grant ID and the new `expires_at` of the user token, with no token. Then each token event of the gateway on the GitHub side has one line. Effort: Small.
+- **Left out:** A log line that holds the token or a part of it, because no log may hold a token.
+- **Wider fix:** D. It covers the class: each GitHub token event of the gateway that succeeds without a log line, not only the scoped token.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md`: the same code, `settle` and the delete of a settled row in `revoker.rs`. The settle line of options B and D here would show its second revoke of the same token as `gone`.
+  - `plans/follow-ups/secret-key-loss-effects-not-in-runbook.md`: the same `settle` code and the same README paragraph of the revoke loop. Its option A lists the log texts of the loop in `docs/ops/secrets.md`, so a new line here can join that list.
+  - `plans/follow-ups/pending-work-rows-cascade-with-parent.md`: a weak link. It relies on the delete of each settled row, which option C changes.
+  - `plans/follow-ups/github-double-refuses-turn-token-calls.md`: a weak link. It names the same caller, `Mint::run`, where the kept line of options B and D goes.
+- **Recommendation:** D. One more line, at the same cost, records the grant refresh that ends or replaces a turn's scoped token, so the token lines can be read with their cause.
+- **Action:** fix after merge, apply D, because no step before the merge needs the lines, and each later operator and incident uses them.

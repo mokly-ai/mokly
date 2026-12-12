@@ -42,7 +42,10 @@ export function ReferenceTrigger({
   kind?: ReferenceKind;
   /** The branch, or the pull request's number and title. */
   reference: string;
-  /** What the pill says about the publication or build the stage shows. */
+  /**
+   * What the pill says about the publication or build the stage shows, or
+   * about the sandbox of an agent branch.
+   */
   meta: PillMeta;
   /** The catalogue entry the pill opens. A published slot opens none. */
   to?: string;

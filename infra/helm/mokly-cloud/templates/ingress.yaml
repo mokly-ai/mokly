@@ -1,13 +1,16 @@
 {{- if .Values.ingress.enabled }}
+{{- $catalogueStreamRoute := dict "path" "/mokly-viewer/events" "pathType" "Exact" }}
+{{- $previewAnnotations := dict
+      "nginx.ingress.kubernetes.io/proxy-body-size" "100m"
+      "nginx.ingress.kubernetes.io/proxy-read-timeout" "300"
+      "nginx.ingress.kubernetes.io/proxy-request-buffering" "off" }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: mokly-cloud
   annotations:
     {{- if eq .Values.database.mode "namespace" }}
-    nginx.ingress.kubernetes.io/proxy-body-size: 100m
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
-    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    {{- toYaml $previewAnnotations | nindent 4 }}
     {{- else }}
     kubernetes.io/ingress.class: gce
     kubernetes.io/ingress.global-static-ip-name: {{ printf "mkc-%s" (include "mkc.environment" .) | quote }}
@@ -39,6 +42,12 @@ spec:
       http:
         paths:
           {{- if and (eq $name "api") (eq $.Values.database.mode "cloudsql") }}
+          - path: /gateway/*
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: api-gateway
+                port: { name: http }
           {{- range $route := list "live" "connect" }}
           - path: /v1/{{ $route }}/*
             pathType: ImplementationSpecific
@@ -47,6 +56,13 @@ spec:
                 name: api-{{ $route }}
                 port: { name: http }
           {{- end }}
+          {{- else if and (eq $name "catalogue") (eq $.Values.database.mode "cloudsql") }}
+          - path: {{ $catalogueStreamRoute.path }}
+            pathType: {{ $catalogueStreamRoute.pathType }}
+            backend:
+              service:
+                name: catalogue-stream
+                port: { name: http }
           {{- end }}
           - path: {{ ternary "/" "/*" (eq $.Values.database.mode "namespace") }}
             pathType: {{ ternary "Prefix" "ImplementationSpecific" (eq $.Values.database.mode "namespace") }}
@@ -79,5 +95,58 @@ spec:
                 name: api
                 port: { name: http }
 {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mokly-cloud-gateway
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: 100m
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+spec:
+  ingressClassName: mkc-preview
+  rules:
+    - host: {{ include "mkc.host" (dict "root" . "kind" "api") | quote }}
+      http:
+        paths:
+          - path: /gateway/
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port: { name: http }
+{{- end }}
+{{- if and (eq .Values.database.mode "namespace") .Values.catalogue.enabled }}
+{{- $catalogueHost := printf "*.%s" (include "mkc.catalogueDomain" .) }}
+{{- $streamAnnotations := mergeOverwrite (deepCopy $previewAnnotations) (dict
+      "nginx.ingress.kubernetes.io/proxy-read-timeout" "3600"
+      "nginx.ingress.kubernetes.io/proxy-send-timeout" "3600"
+      "nginx.ingress.kubernetes.io/proxy-buffering" "off") }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mokly-cloud-catalogue-stream
+  annotations:
+    {{- toYaml $streamAnnotations | nindent 4 }}
+spec:
+  ingressClassName: mkc-preview
+  tls:
+    - secretName: catalogue-tls
+      hosts:
+        - {{ $catalogueHost | quote }}
+  rules:
+    - host: {{ $catalogueHost | quote }}
+      http:
+        paths:
+          - path: {{ $catalogueStreamRoute.path }}
+            pathType: {{ $catalogueStreamRoute.pathType }}
+            backend:
+              service:
+                name: catalogue
+                port: { name: http }
 {{- end }}
 {{- end }}

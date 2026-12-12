@@ -1,4 +1,7 @@
 //! Lock and consume the code in the same transaction that replaces the link.
+//!
+//! The code's sandbox record must not have ended, and it must belong to the code's project and
+//! branch. A link binds to the record that asked for the code.
 
 use mkc_domain::repository::RepositoryIdentity;
 use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
@@ -46,11 +49,12 @@ impl Exchange {
         if code.used_at.is_some() || now >= code.expires_at {
             return Err(Error::CodeRefused);
         }
-        if queries
-            .connect_link_state(code.sandbox_id)
-            .context("read sandbox link state")?
-            .is_some_and(|state| state.ended_at.is_some())
-        {
+        let binding = queries
+            .agent_sandbox_binding(code.sandbox_id)
+            .context("read the sandbox record of the code")?;
+        if !binding.is_some_and(|record| {
+            !record.ended && record.project_id == code.project_id && record.branch == code.branch
+        }) {
             return Err(Error::CodeRefused);
         }
         let project = queries

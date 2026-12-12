@@ -1,0 +1,40 @@
+# Stop misses a turn after its token expired
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m11-turns-8lek` (Milestone 11 of the agents panel plan), review finding 2509 and its check.
+- **Location:**
+  - `crates/mkc-api/src/agent_sessions/writes.rs`, `stop` (about lines 141 to 156): Stop finds its turn with `running_agent_turn(id, at)`.
+  - `crates/mkc-store-pg/src/agent_turns.rs`, `running_agent_turn` (about lines 141 to 156): it returns only a turn whose token has not expired.
+  - The other callers of that lookup: `send_target` in `crates/mkc-api/src/agent_turns/service.rs` (about line 148) and `start_waiting` in `crates/mkc-api/src/agent_turns/dispatch.rs` (about line 39).
+  - `crates/mkc-store-pg/src/agent_sessions/read.sql`: the session read's `activity`, which ignores the token's expiry.
+  - `crates/mkc-store-pg/tests/agent_turns/run_tests.rs` (about line 50) and `crates/mkc-api/src/agent_sessions/_tests_/turn_stop_tests.rs` (about line 42).
+  - `docs/protocol/cloud/agent-sessions-turns.md`: "Stop", "Messages" and the status line.
+- **Reason:** It needs a turn whose token expired with no stop from the time-limit pass, which runs every minute, and a Stop in the minute before the expiry pass ends that turn.
+
+- **Terms:**
+  - **Turn token:** the credential that lets Claude send model requests during one turn. It expires 2 hours 10 minutes after the turn's start (`TURN_TOKEN_LIFETIME` in `crates/mkc-api/src/model_gateway/issuer.rs`).
+  - **Stop cause:** the reason of a turn's stop: `member`, `time-limit`, `minutes` or `credits`. The first stop cause of a turn stays.
+  - **Expiry pass:** the minute pass that ends each turn whose token expired with no end, with the cause `time-limit` when the turn has none, and queues the runner's `stop`.
+- **Background:**
+  - The time-limit pass stops each turn that started 2 hours ago or more, so a turn normally has the stop cause `time-limit` before its token expires. A turn reaches its expiry with no stop cause only when that pass did not run, for example while every API replica was down.
+  - Plan call 49 made the session read report a turn with no end as `running`, or `stopping` with a stop cause, also after its token expired, until the expiry pass writes its end within a minute. Each change of `activity` then comes with a committed write.
+  - Stop, the send target and dispatch still find the running turn with `running_agent_turn`, which skips a turn whose token expired.
+  - Plan call 52 keeps the token check for a message: a message steers a running turn only while the turn's token has not expired, else it waits.
+- **Problem:** In that minute, the session reads `running` and the composer shows Stop, but Stop finds no turn. It answers 204, queues no runner `stop` and sets no stop cause. The expiry pass then ends the turn with `time-limit`, so the log says "This turn stopped at the 2-hour limit." and not "You stopped this turn.".
+- **Impact if no action:** A member's Stop of such a turn does nothing visible, and the log gives the wrong cause of its end.
+- **Root question:** Which turn is the session's running turn after its token expires and before Mokly writes its end, for the session read, Stop and a new message?
+- **Options:**
+  - **A.** Give Stop its own lookup of the newest turn with no end on the branch's current sandbox, and keep `running_agent_turn` for the send target and dispatch. Two rules of the running turn then stay. Effort: Small.
+  - **B.** Use one rule with no token check for Stop and the session read, keep token validity for the other decisions, and test Stop after the expiry and before the expiry pass. B changes the lookup that the send target and dispatch also call, so it must also keep their token check. Effort: Small.
+  - **C.** Let Stop end an expired turn itself in the request, through the finalizer of plan call 44, with the cause `member`. It puts the receipt catch-up in the request, and the `turn-end` comes before the member's `stop` event unless Stop reorders its writes. Effort: Medium.
+  - **D.** Use one rule for the session's current turn: the newest turn with no end, with its expiry. The rule lives in `read.sql` and in one store lookup that replaces `running_agent_turn` for Stop, the send target and dispatch; a store test checks that the read and the lookup agree. Stop stops that turn through `stops::request` whether or not its token expired, as the credits stop already does for a turn with no end (`crates/mkc-api/src/agent_turns/credits.rs`, about line 39). A message steers it only while its token is valid, as call 52 says. Test Stop and a message between the expiry and the expiry pass, then the pass's end with `member`. Effort: Small.
+- **Left out:** Change `activity` when the token expires: the change would come with no write and no notice, which breaks call 49 and undoes the fix of finding 2504. A refusal of Stop on an expired turn: a new rejection, which needs the user, and the member still could not stop the turn. A deadline on the runner: it needs a runner release and fails while the link is down.
+- **Wider fix:** D. One rule serves the read, Stop and a new message, so they cannot drift apart again.
+- **Previous examples:** `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md`: an earlier build path lost a stop at shutdown and waited for a lease to expire.
+- **Related:**
+  - Finding 2512 of the same review removed the unused clock of the session read and lock in the same branch, so D needs a clock only in the steer check.
+  - `plans/follow-ups/agent-turn-retry-on-the-server.md`, same code: its option B adds a retry route that starts or steers by the rule of `send_target`. D here replaces the running-turn lookup of that rule. One branch rebases on the other.
+- **Recommendation:** D. B must also keep the token check for a steer and state the message rule; D does both and tests both actions.
+- **Action:** fix after merge, apply D, because it is a Rare product bug of Medium severity that needs an expired token with no stop from the time-limit pass, and its fix does not get harder after the merge. D changes no requirement: `agent-sessions-turns.md` already says that Stop stops the running turn and that a message steers it only while its token has not expired.
+- **Done when:** a Stop between a turn's token expiry and its end by the expiry pass stops the turn with `member`, a message in that time waits, and `agent-sessions-turns.md` loses its status line for this item.

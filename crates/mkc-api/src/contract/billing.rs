@@ -7,6 +7,7 @@
 
 use utoipa::OpenApi;
 
+use crate::billing::agent_pool::{AgentPool, SetAgentOverageLimit};
 use crate::billing::views::{Billing, HostedSession};
 
 use super::aliases::PortalSession;
@@ -18,6 +19,7 @@ use super::responses::ErrorResponse;
 #[derive(OpenApi)]
 #[openapi(paths(
     get_billing,
+    set_agent_overage_limit,
     start_checkout,
     open_billing_portal,
     receive_billing_webhook
@@ -29,7 +31,7 @@ pub(super) struct Doc;
     path = "/v1/workspaces/{workspaceId}/billing",
     operation_id = "getBilling",
     tag = "Workspace",
-    summary = "Read the workspace's plan, seats and subscription.",
+    summary = "Read the workspace's plan, seats, subscription and agent pool.",
     description = "Owners and admins read persisted billing state and verified catalogue prices. Unconfigured billing returns `operation-unavailable`.",
     params(
         ("workspaceId" = String, Path, format = "uuid"),
@@ -51,6 +53,38 @@ pub(super) struct Doc;
     ])))
 )]
 fn get_billing() {}
+
+#[utoipa::path(
+    put,
+    path = "/v1/workspaces/{workspaceId}/billing/agent-overage-limit",
+    operation_id = "setAgentOverageLimit",
+    tag = "Workspace",
+    summary = "Set the workspace's agent overage limit.",
+    description = "Owners only. Updates the limit in whole US dollars and returns the agent pool. The Free pool ignores the saved limit. Unconfigured billing returns `operation-unavailable`.",
+    params(
+        ("workspaceId" = String, Path, format = "uuid"),
+        Csrf,
+        Origin,
+    ),
+    request_body(content = SetAgentOverageLimit, content_type = "application/json"),
+    responses(
+        (status = 200, description = "Updated agent pool.", body = AgentPool, content_type = "application/json"),
+        (status = "4XX", response = ErrorResponse),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    extensions(("x-reasons" = json!([
+        reasons::CSRF_REJECTED,
+        reasons::INTERNAL_ERROR,
+        reasons::NOT_FOUND,
+        reasons::OPERATION_UNAVAILABLE,
+        reasons::PAYLOAD_TOO_LARGE,
+        reasons::PERMISSION_DENIED,
+        reasons::SESSION_EXPIRED,
+        reasons::UNAUTHENTICATED,
+        reasons::VALIDATION_FAILED,
+    ])))
+)]
+fn set_agent_overage_limit() {}
 
 #[utoipa::path(
     post,

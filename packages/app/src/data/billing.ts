@@ -4,7 +4,7 @@ import {
   expectBody,
   mutationHeaders,
 } from "../api/client";
-import type { Billing } from "../api/types";
+import type { AgentPool, Billing } from "../api/types";
 
 /**
  * What an owner or admin may read about the workspace's plan: the plan
@@ -66,4 +66,25 @@ export async function openBillingPortal(workspaceId: string): Promise<string> {
     }),
   );
   return session.url;
+}
+
+/**
+ * Save the workspace's overage limit, in whole US dollars a month, and answer
+ * the agent pool that Mokly stored with it, so the pane shows what was saved.
+ * Only an owner may set it. The Free pool ignores it.
+ *
+ * Refused with `validation-failed` for a value outside the accepted range,
+ * and with `operation-unavailable` while billing is unconfigured.
+ */
+export function saveOverageLimit(
+  workspaceId: string,
+  limitUsd: number,
+): Promise<AgentPool> {
+  return expectBody((id) =>
+    api.PUT("/v1/workspaces/{workspaceId}/billing/agent-overage-limit", {
+      params: { path: { workspaceId }, header: mutationHeaders() },
+      headers: correlationHeader(id),
+      body: { limitUsd },
+    }),
+  );
 }

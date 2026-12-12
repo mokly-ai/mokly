@@ -49,8 +49,8 @@ export type FloatingPanelSide = "left" | "right";
 /**
  * The width of a resizable panel and the callbacks of its separator. The
  * host bounds each width that the separator asks for, and states the shown
- * width on the shell root as `--mbk-panel-width`, which the panel and the
- * canvas's end inset read.
+ * width on the shell root as `--mbk-resized-panel-width`, which the panel
+ * and the canvas's end inset read.
  */
 export interface FloatingPanelResize extends ResizeActions {
   /** The widest panel, in pixels. */

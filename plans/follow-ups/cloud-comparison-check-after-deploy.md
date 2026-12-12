@@ -20,7 +20,7 @@
     `static/mokly-generated/{viewRoute}`, beside the comparison generation.
   - **Marked view:** a view whose entry detail carries `sameDocument: true`,
     because its before bytes equal its current page, under
-    `docs/protocol/mokly-comparison-panes.md:45-53`.
+    `docs/protocol/mokly-comparison-panes.md:42-50`.
   - **main-preview:** the Mokly Cloud environment that each push to `main`
     deploys.
 - **Background:**
@@ -68,7 +68,7 @@
     `docs/ops/environment.md:13-15` and `:49-53`.
   - The catalogue server serves each publication at
     `p-{publication UUID}.{catalogue domain}`, under
-    `docs/protocol/cloud/catalogue-hosting.md:17`. The app has another
+    `docs/protocol/cloud/catalogue-hosting.md:18`. The app has another
     origin, so each pane fetch needs a CORS answer. The CORS layer wraps each
     catalogue route, at `crates/mkc-catalogue-server/src/router.rs:50-51`.
     `docs/protocol/cloud/catalogue-delivery.md:28-29` allows CORS with
@@ -80,7 +80,7 @@
     `docs/protocol/cloud/catalogue-hosting.md` (Private Access) gives the rule.
   - On the free plan, a new project is public. On the Team plan, a new
     project is private by default, under
-    `docs/protocol/cloud/billing-plan-gates.md:18`.
+    `docs/protocol/cloud/billing-plan-gates.md:21`.
   - The upload must name the repository and the exact config path of the
     project, under `docs/protocol/cloud/publication-ingest.md:19-21`. Both
     are read-only after creation, under

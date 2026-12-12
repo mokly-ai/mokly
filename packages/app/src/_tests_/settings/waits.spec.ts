@@ -68,7 +68,7 @@ test("the dialog draws the requested pane while the session loads", async ({
   );
   await expectTitle(page, "Account");
   const rail = dialog.getByRole("navigation", { name: "Settings sections" });
-  await expect(rail.getByRole("link")).toHaveCount(9);
+  await expect(rail.getByRole("link")).toHaveCount(11);
   await expect(
     rail.getByRole("link", { name: "Account", exact: true }),
   ).toHaveAttribute("aria-current", "page");
@@ -108,9 +108,11 @@ test("settings waits draw the rail and the pane's own layout", async ({
   const rail = dialog.getByRole("navigation", { name: "Settings sections" });
   await expect(rail.getByRole("link")).toHaveText([
     "Account",
+    "Agents",
     "Workspace",
     "GitHub accounts",
     "Members",
+    "Agents",
     "Billing",
     "Project",
     "Publishing tokens",
@@ -143,7 +145,7 @@ test("settings waits draw the rail and the pane's own layout", async ({
   const paneLinks = dialog.getByRole("listitem").getByRole("link");
   await expect(paneLinks).toHaveCount(0);
   read.release();
-  await expect(paneLinks).toHaveCount(9);
+  await expect(paneLinks).toHaveCount(11);
 
   // The members read: the pane's headings name the workspace, one row stands
   // for the people, and the invite form and its controls wait.

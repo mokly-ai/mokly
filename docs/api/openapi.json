@@ -773,6 +773,412 @@
         ]
       }
     },
+    "/v1/account/agent-logins": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "List your agent logins.",
+        "operationId": "listAccountAgentLogins",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Login metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentLogin"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "operation-unavailable",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/account/agent-logins/{agent}": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Connect or replace your agent login.",
+        "operationId": "setAccountAgentLogin",
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SessionAgent"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAgentLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Login metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentLogin"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "operation-unavailable",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Remove your agent login.",
+        "operationId": "removeAccountAgentLogin",
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SessionAgent"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Login removed or already absent."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "operation-unavailable",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/agent-logins": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "List the workspace's agent logins.",
+        "operationId": "listWorkspaceAgentLogins",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Login metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentLogin"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/agent-logins/{agent}": {
+      "put": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Connect or replace an agent login as an owner or admin.",
+        "operationId": "setWorkspaceAgentLogin",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SessionAgent"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWorkspaceAgentLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Login metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentLogin"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Remove an agent login as an owner or admin.",
+        "operationId": "removeWorkspaceAgentLogin",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SessionAgent"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Login removed or already absent."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/connect/exchange": {
       "post": {
         "tags": [
@@ -1901,7 +2307,7 @@
           "Workspace"
         ],
         "summary": "Delete a workspace after name confirmation.",
-        "description": "A live subscription is canceled before deletion. Unconfigured billing returns `operation-unavailable`; a provider outage returns `unavailable` and leaves the workspace unchanged.",
+        "description": "Mokly closes overage before canceling a live subscription with a final invoice. Unconfigured billing returns `operation-unavailable`. An active overage delivery attempt or provider outage returns `unavailable` so deletion can be retried.",
         "operationId": "deleteWorkspace",
         "parameters": [
           {
@@ -3810,6 +4216,1234 @@
         ]
       }
     },
+    "/v1/projects/{projectId}/agent-branches": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "List a project's agent branches, newest first.",
+        "operationId": "listAgentBranches",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest-first agent branch page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentBranch"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Create an agent branch and its first Claude session with a message.",
+        "operationId": "createAgentBranch",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgentBranch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "New agent branch and session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBranchCreated"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "agent-login-required",
+          "agent-minutes-spent",
+          "agent-sandbox-limit",
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "plan-required",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-branches/{branchId}/sessions": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Add a Claude session and its first message to an agent branch.",
+        "operationId": "createAgentBranchSession",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgentBranchSession"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "New agent session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "agent-login-required",
+          "agent-minutes-spent",
+          "agent-sandbox-limit",
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "plan-required",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-branches/{branchId}": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Read a project member's agent branch.",
+        "operationId": "getAgentBranch",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agent branch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBranch"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "List a branch's agent sessions, newest first.",
+        "operationId": "listAgentSessions",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "minLength": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest-first session page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentSession"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Read a project member's agent session.",
+        "operationId": "getAgentSession",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current agent session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/events": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Read session events in sequence order.",
+        "operationId": "listAgentSessionEvents",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "maximum": 9007199254740991,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Event page. If more events are stored, nextCursor is the last returned sequence as a decimal string. Send it as after to read the next page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentSessionEvent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/messages": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Record a message from the session starter.",
+        "operationId": "sendAgentSessionMessage",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendAgentSessionMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Stored message event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSessionEvent"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "agent-login-required",
+          "agent-minutes-spent",
+          "agent-sandbox-limit",
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "plan-required",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/stop": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Stop an agent session's current turn.",
+        "operationId": "stopAgentSessionTurn",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Stop request processed."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Read the current diff of a file listed in a turn's end event.",
+        "operationId": "getAgentTurnFileDiff",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "turnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 9007199254740991,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runner file diff outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFileDiffView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "agent-runner-unavailable",
+          "agent-sandbox-lost",
+          "agent-sandbox-paused",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-branches/{branchId}/pull-request": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Open the agent branch's pull request with the reader's GitHub token, or answer the branch's open pull request.",
+        "operationId": "openAgentBranchPullRequest",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The open pull request of the branch into the same base, which GitHub already had.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBranchPullRequest"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The opened pull request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBranchPullRequest"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "github-sign-in-required",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "pull-request-no-commits",
+          "rate-limited",
+          "session-expired",
+          "start-branch-missing",
+          "unauthenticated",
+          "unavailable",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-branches/{branchId}/reader": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Record that a reader shows the agent branch, while its sandbox starts or runs. The report never starts or resumes a sandbox.",
+        "operationId": "reportAgentBranchReader",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Report recorded, or the branch's sandbox is paused or lost."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-branches/{branchId}/screen-grants": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Issue one-use access to the live screens of an agent branch.",
+        "operationId": "issueScreenGrant",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "One-use screen grant. The response uses no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenGrant"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-branches/name-suggestion": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Suggest a free agent branch name for the reader without reserving it.",
+        "operationId": "suggestAgentBranchName",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A name for the reader's GitHub login that no agent branch of the project had when read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBranchNameSuggestion"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/hidden": {
+      "put": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Hide a session's tab for the reader only.",
+        "operationId": "hideAgentSessionTab",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Tab hidden, or already hidden."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Show a session's tab again for the reader.",
+        "operationId": "showAgentSessionTab",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Tab shown, or it was not hidden."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/start-branches": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "List the branches from which a member starts an agent branch.",
+        "operationId": "listStartBranches",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Keep the names that contain this text, ignoring case. The branch whose name is exactly this text, case included, comes directly after the default branch. At most 2048 UTF-8 bytes after one URL decode, with no control characters.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "minLength": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Start branch page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_StartBranch"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/live/projects/{projectId}": {
       "get": {
         "tags": [
@@ -4655,7 +6289,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Read the workspace's plan, seats and subscription.",
+        "summary": "Read the workspace's plan, seats, subscription and agent pool.",
         "description": "Owners and admins read persisted billing state and verified catalogue prices. Unconfigured billing returns `operation-unavailable`.",
         "operationId": "getBilling",
         "parameters": [
@@ -4688,6 +6322,85 @@
           }
         },
         "x-reasons": [
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/billing/agent-overage-limit": {
+      "put": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Set the workspace's agent overage limit.",
+        "description": "Owners only. Updates the limit in whole US dollars and returns the agent pool. The Free pool ignores the saved limit. Unconfigured billing returns `operation-unavailable`.",
+        "operationId": "setAgentOverageLimit",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAgentOverageLimit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated agent pool.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPool"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
           "internal-error",
           "not-found",
           "operation-unavailable",
@@ -5650,6 +7363,1373 @@
         },
         "additionalProperties": false
       },
+      "AgentBranch": {
+        "type": "object",
+        "required": [
+          "id",
+          "projectId",
+          "name",
+          "startBranch",
+          "creator",
+          "createdAt",
+          "commits",
+          "onGitHub",
+          "pullRequest",
+          "sandbox"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A project identifier."
+          },
+          "name": {
+            "type": "string"
+          },
+          "startBranch": {
+            "type": "string"
+          },
+          "creator": {
+            "$ref": "#/components/schemas/AgentSessionActor"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "commits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Commits of this branch that its start branch lacks.",
+            "maximum": 9007199254740991,
+            "minimum": 0
+          },
+          "onGitHub": {
+            "type": "boolean",
+            "description": "Whether the newest tip that GitHub reported for the branch's name, in\nthe project's linked repository, names a commit."
+          },
+          "pullRequest": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentBranchPullRequest",
+                "description": "The branch's pull request in the project's linked repository, or null."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sandbox": {
+            "$ref": "#/components/schemas/AgentBranchSandbox",
+            "description": "The state of the branch's sandbox and its setup step."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentBranchCreated": {
+        "type": "object",
+        "required": [
+          "branch",
+          "session"
+        ],
+        "properties": {
+          "branch": {
+            "$ref": "#/components/schemas/AgentBranch"
+          },
+          "session": {
+            "$ref": "#/components/schemas/AgentSession"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentBranchNameSuggestion": {
+        "type": "object",
+        "description": "A free branch name for the reader, which nothing reserves.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A name of the form {login}/{city}-{suffix} that no agent branch of the project had\nwhen the API read it."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentBranchPullRequest": {
+        "type": "object",
+        "description": "The pull request of an agent branch.",
+        "required": [
+          "number",
+          "state",
+          "url"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "merged"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The pull request on GitHub, with the repository's current name."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentBranchSandbox": {
+        "type": "object",
+        "description": "The sandbox of an agent branch.",
+        "required": [
+          "state",
+          "step",
+          "link"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "The state of the branch's current sandbox, or `lost` when the branch has none.",
+            "enum": [
+              "starting",
+              "running",
+              "paused",
+              "lost"
+            ]
+          },
+          "step": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cloning",
+                  "starting-screens",
+                  "installing"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The setup step while the sandbox starts and its setup is not done, else null."
+          },
+          "link": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentBranchSandboxLink",
+                "description": "The current link of the sandbox and whether it is online, or null when the sandbox has\nno link."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentBranchSandboxLink": {
+        "type": "object",
+        "description": "The link that a branch sandbox holds to the API.",
+        "required": [
+          "id",
+          "online",
+          "serve"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The link ID, which the live notices of the link carry as their `id`."
+          },
+          "online": {
+            "type": "boolean",
+            "description": "Whether the link is online."
+          },
+          "serve": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "starting",
+                  "ready",
+                  "stopped"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest state of Serve, or null before the first report from the link."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentEffort": {
+        "type": "string",
+        "description": "Model effort selected in the composer.",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "AgentFileDiffView": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The patch against the current base of the branch.",
+            "required": [
+              "path",
+              "baseBranch",
+              "patch",
+              "binary",
+              "result"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Display path relative to the file root."
+              },
+              "baseBranch": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Display name of the base branch, if present."
+              },
+              "patch": {
+                "type": "string",
+                "description": "Unified patch for the file."
+              },
+              "binary": {
+                "type": "boolean",
+                "description": "Whether the file is binary."
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "diff"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The runner could not find the file.",
+            "required": [
+              "result"
+            ],
+            "properties": {
+              "result": {
+                "type": "string",
+                "enum": [
+                  "file-not-found"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The runner could not read the file or its diff.",
+            "required": [
+              "result"
+            ],
+            "properties": {
+              "result": {
+                "type": "string",
+                "enum": [
+                  "file-unavailable"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The file diff exceeded the runner's byte limit.",
+            "required": [
+              "result"
+            ],
+            "properties": {
+              "result": {
+                "type": "string",
+                "enum": [
+                  "file-too-large"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "The runner's answer to a file diff read."
+      },
+      "AgentLogin": {
+        "type": "object",
+        "description": "The agent, credential kind and readiness of a connected login.",
+        "required": [
+          "agent",
+          "kind",
+          "state"
+        ],
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/SessionAgent"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AgentLoginKind"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AgentLoginState"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentLoginKind": {
+        "type": "string",
+        "enum": [
+          "subscription",
+          "api-key",
+          "endpoint"
+        ]
+      },
+      "AgentLoginRequired": {
+        "type": "object",
+        "description": "The login and billing facts of a message for which no login is available.",
+        "required": [
+          "plan",
+          "creditsSpent",
+          "resetsAt"
+        ],
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/Plan",
+            "description": "The workspace's current plan."
+          },
+          "creditsSpent": {
+            "type": "boolean",
+            "description": "True if Mokly serves credits and the payer has used the available credits."
+          },
+          "resetsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The Team renewal when its credits are spent."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentLoginState": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "refused"
+        ]
+      },
+      "AgentMinutesSpent": {
+        "type": "object",
+        "description": "The session allowance of a workspace that cannot start more sandbox time.",
+        "required": [
+          "plan",
+          "resetsAt",
+          "minutes"
+        ],
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/Plan",
+            "description": "Plan whose session minutes are spent."
+          },
+          "resetsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time when the allowance resets."
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Included session minutes in the spent allowance.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentModel": {
+        "type": "string",
+        "description": "Claude model alias selected in the composer.",
+        "enum": [
+          "opus",
+          "sonnet",
+          "haiku"
+        ]
+      },
+      "AgentPool": {
+        "type": "object",
+        "description": "Included agent use and overage of the current pool period.",
+        "required": [
+          "plan",
+          "periodStart",
+          "resetsAt",
+          "secondsIncluded",
+          "secondsUsed",
+          "minutesIncluded",
+          "minutesUsed",
+          "creditsIncludedCents",
+          "creditsUsedCents",
+          "creditsLeftCents",
+          "overageSpentCents",
+          "overageLimitCents",
+          "overageMinuteMillicents",
+          "minutesSpent",
+          "creditsLow",
+          "creditsSpent"
+        ],
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/Plan"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resetsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "secondsIncluded": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "secondsUsed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "minutesIncluded": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "minutesUsed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "creditsIncludedCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "creditsUsedCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "creditsLeftCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "overageSpentCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "overageLimitCents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "overageMinuteMillicents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Overage price per session minute in thousandths of a USD cent, null on Free.",
+            "minimum": 0
+          },
+          "minutesSpent": {
+            "type": "boolean"
+          },
+          "creditsLow": {
+            "type": "boolean"
+          },
+          "creditsSpent": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSandboxCause": {
+        "type": "string",
+        "description": "Why the branch's sandbox ended: `lost`, or the cause of a failed start.",
+        "enum": [
+          "lost",
+          "start-branch-missing",
+          "clone-failed",
+          "start-failed",
+          "no-repository",
+          "repository-not-selected",
+          "installation-missing",
+          "installation-suspended",
+          "installation-disconnected",
+          "installation-elsewhere"
+        ]
+      },
+      "AgentSandboxLimit": {
+        "type": "object",
+        "description": "The busy branches whose sandboxes hold both places of a workspace's limit of two.",
+        "required": [
+          "branches"
+        ],
+        "properties": {
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusyAgentBranch"
+            },
+            "description": "One row for each busy branch that the caller can read, oldest branch first."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSession": {
+        "type": "object",
+        "required": [
+          "id",
+          "projectId",
+          "agentBranchId",
+          "branch",
+          "title",
+          "agent",
+          "starter",
+          "createdAt",
+          "lastSequence",
+          "hidden",
+          "activity",
+          "credits"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A project identifier."
+          },
+          "agentBranchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "agent": {
+            "$ref": "#/components/schemas/SessionAgent"
+          },
+          "starter": {
+            "$ref": "#/components/schemas/AgentSessionActor"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSequence": {
+            "type": "integer",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 0
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True when the reader of this request hid the session's tab."
+          },
+          "activity": {
+            "$ref": "#/components/schemas/AgentSessionActivity",
+            "description": "The session's running turn or waiting messages."
+          },
+          "credits": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentSessionCredits",
+                "description": "The starter's current Mokly credit facts when available, or null."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSessionActivity": {
+        "type": "string",
+        "enum": [
+          "idle",
+          "waiting",
+          "running",
+          "stopping"
+        ]
+      },
+      "AgentSessionActor": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An account identifier."
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSessionCredits": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The Team pool has included credits left.",
+            "required": [
+              "leftCents",
+              "resetsAt",
+              "low",
+              "kind"
+            ],
+            "properties": {
+              "leftCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Included credits left, rounded down to whole cents.",
+                "minimum": 0
+              },
+              "resetsAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the pool renews."
+              },
+              "low": {
+                "type": "boolean",
+                "description": "Whether a tenth or less of the included credits remain."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "pool"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The included credits are used up and billable overage room remains.",
+            "required": [
+              "spentCents",
+              "limitCents",
+              "kind"
+            ],
+            "properties": {
+              "spentCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Overage spent this period, rounded up to whole cents.",
+                "minimum": 0
+              },
+              "limitCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The workspace's overage limit in cents.",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "overage"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The included credits and billable overage room are used up.",
+            "required": [
+              "resetsAt",
+              "spentCents",
+              "limitCents",
+              "kind"
+            ],
+            "properties": {
+              "resetsAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the pool renews."
+              },
+              "spentCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Overage spent this period, rounded up to whole cents.",
+                "minimum": 0
+              },
+              "limitCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The workspace's overage limit in cents.",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "spent"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The starter's personal trial on Free.",
+            "required": [
+              "leftCents",
+              "kind"
+            ],
+            "properties": {
+              "leftCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Trial credits left, rounded down to whole cents.",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "trial"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Current Mokly credit facts for a session's starter."
+      },
+      "AgentSessionEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "actor",
+              "messageId",
+              "body",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "$ref": "#/components/schemas/AgentSessionActor"
+              },
+              "messageId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "body": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "message"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "actor",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "$ref": "#/components/schemas/AgentSessionActor"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "stop"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "The end of the branch's sandbox. The event has no actor.",
+            "required": [
+              "sequence",
+              "createdAt",
+              "cause",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "cause": {
+                "$ref": "#/components/schemas/AgentSandboxCause"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "sandbox"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "model",
+              "effort",
+              "messageIds",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "model": {
+                "$ref": "#/components/schemas/AgentModel"
+              },
+              "effort": {
+                "$ref": "#/components/schemas/AgentEffort"
+              },
+              "messageIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "turn"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "thread",
+              "messageId",
+              "text",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string"
+              },
+              "thread": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "messageId": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "text"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "thread",
+              "messageId",
+              "text",
+              "answers",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string"
+              },
+              "thread": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "messageId": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "answers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "reply"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "thread",
+              "tool",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string"
+              },
+              "thread": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tool": {
+                "$ref": "#/components/schemas/AgentSessionTool"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "tool"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "thread",
+              "parentThread",
+              "description",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string"
+              },
+              "thread": {
+                "type": "string"
+              },
+              "parentThread": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "subagent"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "thread",
+              "state",
+              "cause",
+              "durationMs",
+              "files",
+              "omittedFileCount",
+              "filesUnavailable",
+              "error",
+              "endReason",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string"
+              },
+              "thread": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "state": {
+                "$ref": "#/components/schemas/AgentSessionTurnState"
+              },
+              "cause": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentSessionTurnCause"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "durationMs": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AgentSessionTurnFile"
+                }
+              },
+              "omittedFileCount": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "filesUnavailable": {
+                "type": "boolean"
+              },
+              "error": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentSessionTurnError"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "endReason": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentSessionTurnEndReason"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "turn-end"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "AgentSessionTool": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "target",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AgentSessionToolKind"
+          },
+          "target": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AgentSessionToolState"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSessionToolKind": {
+        "type": "string",
+        "enum": [
+          "read",
+          "search",
+          "create",
+          "edit",
+          "run",
+          "computer",
+          "other"
+        ]
+      },
+      "AgentSessionToolState": {
+        "type": "string",
+        "enum": [
+          "running",
+          "done",
+          "stopped",
+          "failed"
+        ]
+      },
+      "AgentSessionTurnCause": {
+        "type": "string",
+        "enum": [
+          "member",
+          "time-limit",
+          "minutes",
+          "credits",
+          "sandbox"
+        ]
+      },
+      "AgentSessionTurnEndReason": {
+        "type": "string",
+        "enum": [
+          "background-work-limit"
+        ]
+      },
+      "AgentSessionTurnError": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSessionTurnFile": {
+        "type": "object",
+        "required": [
+          "path",
+          "previousPath",
+          "change",
+          "added",
+          "removed"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "previousPath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change": {
+            "$ref": "#/components/schemas/AgentSessionTurnFileChange"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 0
+          },
+          "removed": {
+            "type": "integer",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSessionTurnFileChange": {
+        "type": "string",
+        "enum": [
+          "added",
+          "modified",
+          "deleted",
+          "renamed",
+          "untracked"
+        ]
+      },
+      "AgentSessionTurnState": {
+        "type": "string",
+        "enum": [
+          "finished",
+          "stopped",
+          "failed"
+        ]
+      },
       "Anchor": {
         "type": "object",
         "required": [
@@ -5830,6 +8910,7 @@
           "plan",
           "seats",
           "subscription",
+          "agentPool",
           "manageable",
           "checkoutAvailable"
         ],
@@ -5857,9 +8938,12 @@
               }
             ]
           },
+          "agentPool": {
+            "$ref": "#/components/schemas/AgentPool"
+          },
           "manageable": {
             "type": "boolean",
-            "description": "Whether the caller may start Checkout or open the Portal."
+            "description": "Whether the caller may start Checkout, open the Portal, or set the overage limit."
           },
           "checkoutAvailable": {
             "type": "boolean",
@@ -6250,6 +9334,94 @@
         },
         "additionalProperties": false
       },
+      "BusyAgentBranch": {
+        "type": "object",
+        "description": "A branch whose sandbox starts, runs a turn, or has a message that waits for a turn.",
+        "required": [
+          "branch",
+          "session"
+        ],
+        "properties": {
+          "branch": {
+            "$ref": "#/components/schemas/AgentBranch",
+            "description": "The branch, as its read gives it."
+          },
+          "session": {
+            "$ref": "#/components/schemas/BusyAgentSession",
+            "description": "The session that runs the turn, has the oldest waiting message, or started the sandbox,\nin that order."
+          }
+        },
+        "additionalProperties": false
+      },
+      "BusyAgentSession": {
+        "type": "object",
+        "required": [
+          "id",
+          "projectId",
+          "agentBranchId",
+          "branch",
+          "title",
+          "agent",
+          "starter",
+          "createdAt",
+          "lastSequence",
+          "hidden",
+          "activity",
+          "credits"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A project identifier."
+          },
+          "agentBranchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "agent": {
+            "$ref": "#/components/schemas/SessionAgent"
+          },
+          "starter": {
+            "$ref": "#/components/schemas/AgentSessionActor"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSequence": {
+            "type": "integer",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 0
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True when the reader of this request hid the session's tab."
+          },
+          "activity": {
+            "$ref": "#/components/schemas/AgentSessionActivity",
+            "description": "The session's running turn or waiting messages."
+          },
+          "credits": {
+            "type": "null"
+          }
+        },
+        "additionalProperties": false
+      },
       "Callback": {
         "type": "object",
         "required": [
@@ -6428,6 +9600,8 @@
         "required": [
           "github",
           "billing",
+          "agentLogins",
+          "branchSandboxes",
           "previewPassword"
         ],
         "properties": {
@@ -6435,6 +9609,12 @@
             "type": "boolean"
           },
           "billing": {
+            "type": "boolean"
+          },
+          "agentLogins": {
+            "type": "boolean"
+          },
+          "branchSandboxes": {
             "type": "boolean"
           },
           "previewPassword": {
@@ -6636,6 +9816,61 @@
           "codeVerifier": {
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateAgentBranch": {
+        "type": "object",
+        "required": [
+          "startBranch",
+          "message"
+        ],
+        "properties": {
+          "startBranch": {
+            "type": "string",
+            "description": "The branch to start from: a valid Git branch name of at most 255 UTF-8 bytes.",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "description": "Non-empty after trimming whitespace.",
+            "minLength": 1
+          },
+          "model": {
+            "$ref": "#/components/schemas/AgentModel",
+            "description": "Model of the composer. Defaults to opus."
+          },
+          "effort": {
+            "$ref": "#/components/schemas/AgentEffort",
+            "description": "Effort of the composer. Defaults to high."
+          },
+          "name": {
+            "type": "string",
+            "description": "A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps\nit when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in\nlower case, a city of the API's list and four characters from a to z and 0 to 9, and\nno agent branch of the project has it. Else the start makes a new name instead of\nrefusing the request."
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateAgentBranchSession": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Non-empty after trimming whitespace.",
+            "minLength": 1
+          },
+          "model": {
+            "$ref": "#/components/schemas/AgentModel",
+            "description": "Model of the composer. Defaults to opus."
+          },
+          "effort": {
+            "$ref": "#/components/schemas/AgentEffort",
+            "description": "Effort of the composer. Defaults to high."
           }
         },
         "additionalProperties": false
@@ -7031,6 +10266,159 @@
                     "type": "string",
                     "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
                     "enum": [
+                      "agent-login-required"
+                    ],
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "description": "Incoming x-request-id text, otherwise a generated UUID."
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/AgentLoginRequired"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "reason",
+                  "message",
+                  "request_id",
+                  "data"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "bad-request",
+                      "invalid-argument",
+                      "failed-precondition",
+                      "out-of-range",
+                      "unauthenticated",
+                      "permission-denied",
+                      "not-found",
+                      "aborted",
+                      "already-exists",
+                      "resource-exhausted",
+                      "cancelled",
+                      "payload-too-large",
+                      "unavailable",
+                      "internal",
+                      "deadline-exceeded"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
+                    "enum": [
+                      "agent-minutes-spent"
+                    ],
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "description": "Incoming x-request-id text, otherwise a generated UUID."
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/AgentMinutesSpent"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "reason",
+                  "message",
+                  "request_id",
+                  "data"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "bad-request",
+                      "invalid-argument",
+                      "failed-precondition",
+                      "out-of-range",
+                      "unauthenticated",
+                      "permission-denied",
+                      "not-found",
+                      "aborted",
+                      "already-exists",
+                      "resource-exhausted",
+                      "cancelled",
+                      "payload-too-large",
+                      "unavailable",
+                      "internal",
+                      "deadline-exceeded"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
+                    "enum": [
+                      "agent-sandbox-limit"
+                    ],
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "description": "Incoming x-request-id text, otherwise a generated UUID."
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/AgentSandboxLimit"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "reason",
+                  "message",
+                  "request_id",
+                  "data"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "bad-request",
+                      "invalid-argument",
+                      "failed-precondition",
+                      "out-of-range",
+                      "unauthenticated",
+                      "permission-denied",
+                      "not-found",
+                      "aborted",
+                      "already-exists",
+                      "resource-exhausted",
+                      "cancelled",
+                      "payload-too-large",
+                      "unavailable",
+                      "internal",
+                      "deadline-exceeded"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
+                    "enum": [
                       "slug-taken",
                       "slug-reserved"
                     ],
@@ -7235,6 +10623,9 @@
                     "type": "string",
                     "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
                     "enum": [
+                      "agent-runner-unavailable",
+                      "agent-sandbox-lost",
+                      "agent-sandbox-paused",
                       "already-member",
                       "builds-unavailable",
                       "connect-code-invalid",
@@ -7246,6 +10637,7 @@
                       "github-email-unverified",
                       "github-identity-conflict",
                       "github-installation-conflict",
+                      "github-sign-in-required",
                       "head-changed",
                       "internal-error",
                       "invalid-anchor",
@@ -7260,9 +10652,11 @@
                       "operation-unavailable",
                       "payload-too-large",
                       "permission-denied",
+                      "pull-request-no-commits",
                       "rate-limited",
                       "review-closed",
                       "session-expired",
+                      "start-branch-missing",
                       "subscription-active",
                       "token-revoked",
                       "unauthenticated",
@@ -7300,6 +10694,12 @@
         },
         "additionalProperties": false,
         "x-reasons": [
+          "agent-login-required",
+          "agent-minutes-spent",
+          "agent-runner-unavailable",
+          "agent-sandbox-limit",
+          "agent-sandbox-lost",
+          "agent-sandbox-paused",
           "already-member",
           "build-already-active",
           "build-already-published",
@@ -7315,6 +10715,7 @@
           "github-email-unverified",
           "github-identity-conflict",
           "github-installation-conflict",
+          "github-sign-in-required",
           "head-changed",
           "internal-error",
           "invalid-anchor",
@@ -7330,11 +10731,13 @@
           "payload-too-large",
           "permission-denied",
           "plan-required",
+          "pull-request-no-commits",
           "rate-limited",
           "review-closed",
           "session-expired",
           "slug-reserved",
           "slug-taken",
+          "start-branch-missing",
           "subscription-active",
           "token-revoked",
           "unauthenticated",
@@ -7659,6 +11062,94 @@
           }
         }
       },
+      "Page_AgentBranch": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentBranch"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page_AgentLogin": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentLogin"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page_AgentSession": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentSession"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page_AgentSessionEvent": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentSessionEvent"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "Page_AuditEvent": {
         "type": "object",
         "required": [
@@ -7901,6 +11392,28 @@
         },
         "additionalProperties": false
       },
+      "Page_StartBranch": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StartBranch"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "Page_Thread": {
         "type": "object",
         "required": [
@@ -8042,8 +11555,11 @@
           "canAdmin",
           "publishingAllowed",
           "automaticBuilds",
+          "repositoryConnected",
           "buildsAvailable",
           "canRequestBuilds",
+          "canStartAgents",
+          "agentMinutesSpent",
           "version"
         ],
         "properties": {
@@ -8093,13 +11609,32 @@
           "automaticBuilds": {
             "type": "boolean"
           },
+          "repositoryConnected": {
+            "type": "boolean",
+            "description": "The repository access rule holds: an installation still selects the linked repository,\nand that installation is connected, not suspended and bound to this workspace."
+          },
           "buildsAvailable": {
             "type": "boolean",
-            "description": "Builds are configured and the active repository has an active connected installation bound to this workspace."
+            "description": "Builds are configured and the repository is connected."
           },
           "canRequestBuilds": {
             "type": "boolean",
             "description": "Builds are available, publishing is allowed, and the caller is an effective project admin or member."
+          },
+          "canStartAgents": {
+            "type": "boolean",
+            "description": "The reader's effective project role allows starting agent branches and adding sessions.\nThis role check is independent of deployment, plan and repository access."
+          },
+          "agentMinutesSpent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMinutesSpent",
+                "description": "Spent session minutes on a project detail read for a reader who can start sessions.\nNull when sandbox time is available or the read does not disclose the pool."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -8209,8 +11744,11 @@
           "canAdmin",
           "publishingAllowed",
           "automaticBuilds",
+          "repositoryConnected",
           "buildsAvailable",
           "canRequestBuilds",
+          "canStartAgents",
+          "agentMinutesSpent",
           "version",
           "canonicalSlug",
           "canonicalWorkspaceSlug"
@@ -8262,13 +11800,32 @@
           "automaticBuilds": {
             "type": "boolean"
           },
+          "repositoryConnected": {
+            "type": "boolean",
+            "description": "The repository access rule holds: an installation still selects the linked repository,\nand that installation is connected, not suspended and bound to this workspace."
+          },
           "buildsAvailable": {
             "type": "boolean",
-            "description": "Builds are configured and the active repository has an active connected installation bound to this workspace."
+            "description": "Builds are configured and the repository is connected."
           },
           "canRequestBuilds": {
             "type": "boolean",
             "description": "Builds are available, publishing is allowed, and the caller is an effective project admin or member."
+          },
+          "canStartAgents": {
+            "type": "boolean",
+            "description": "The reader's effective project role allows starting agent branches and adding sessions.\nThis role check is independent of deployment, plan and repository access."
+          },
+          "agentMinutesSpent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMinutesSpent",
+                "description": "Spent session minutes on a project detail read for a reader who can start sessions.\nNull when sandbox time is available or the read does not disclose the pool."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -8870,6 +12427,32 @@
         },
         "additionalProperties": false
       },
+      "ScreenGrant": {
+        "type": "object",
+        "required": [
+          "grant",
+          "exchangeUrl",
+          "screensUrl"
+        ],
+        "properties": {
+          "grant": {
+            "type": "string",
+            "description": "One-use secret valid for sixty seconds.",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "exchangeUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Grant exchange URL on the branch's session host."
+          },
+          "screensUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Root URL of the branch's session host."
+          }
+        },
+        "additionalProperties": false
+      },
       "ScreenView": {
         "type": "object",
         "required": [
@@ -8928,6 +12511,28 @@
             "format": "int32",
             "description": "Monthly price per seat in USD cents, null while the price is unverified.",
             "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "SendAgentSessionMessage": {
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "Non-empty after trimming whitespace.",
+            "minLength": 1
+          },
+          "model": {
+            "$ref": "#/components/schemas/AgentModel",
+            "description": "Model of the composer. Defaults to opus."
+          },
+          "effort": {
+            "$ref": "#/components/schemas/AgentEffort",
+            "description": "Effort of the composer. Defaults to high."
           }
         },
         "additionalProperties": false
@@ -9013,6 +12618,13 @@
         },
         "additionalProperties": false
       },
+      "SessionAgent": {
+        "type": "string",
+        "description": "Agent selected at session start.",
+        "enum": [
+          "claude"
+        ]
+      },
       "SessionIssued": {
         "type": "object",
         "required": [
@@ -9028,6 +12640,107 @@
           }
         },
         "additionalProperties": false
+      },
+      "SetAgentLogin": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SetWorkspaceAgentLogin"
+          },
+          {
+            "type": "object",
+            "description": "The subscription request uses one setup token.",
+            "required": [
+              "kind",
+              "token"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "subscription"
+                ]
+              },
+              "token": {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1,
+                "pattern": "^[!-~]+$"
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "description": "A new personal credential, with subscription support."
+      },
+      "SetAgentOverageLimit": {
+        "type": "object",
+        "description": "The new limit in whole US dollars.",
+        "required": [
+          "limitUsd"
+        ],
+        "properties": {
+          "limitUsd": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetWorkspaceAgentLogin": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "apiKey",
+              "kind"
+            ],
+            "properties": {
+              "apiKey": {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1,
+                "pattern": "^[!-~]+$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "api-key"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "url",
+              "apiKey",
+              "kind"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "Endpoint URL, at most 2048 bytes. See docs/protocol/cloud/agent-logins.md#routes.",
+                "maxLength": 2048
+              },
+              "apiKey": {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 1,
+                "pattern": "^[!-~]+$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "endpoint"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
       },
       "ShareLink": {
         "type": "object",
@@ -9081,6 +12794,34 @@
         "properties": {
           "returnTo": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StartBranch": {
+        "type": "object",
+        "description": "One branch from which a member can start an agent branch.",
+        "required": [
+          "name",
+          "default",
+          "committedAt"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The branch name."
+          },
+          "default": {
+            "type": "boolean",
+            "description": "Whether the branch is the default branch of the linked repository."
+          },
+          "committedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The committer date of the branch's head commit, or null when the API\nholds no date for it."
           }
         },
         "additionalProperties": false
@@ -9507,7 +13248,8 @@
           "id",
           "name",
           "email",
-          "githubConnected"
+          "githubConnected",
+          "githubTokenUsable"
         ],
         "properties": {
           "id": {
@@ -9524,6 +13266,10 @@
           },
           "githubConnected": {
             "type": "boolean"
+          },
+          "githubTokenUsable": {
+            "type": "boolean",
+            "description": "True while the API holds a GitHub grant of the user that GitHub has not refused."
           }
         },
         "additionalProperties": false

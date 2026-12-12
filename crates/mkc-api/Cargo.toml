@@ -27,6 +27,9 @@ mkc-upload-memory-interface = { workspace = true }
 mkc-upload-memory = { workspace = true }
 mkc-mokly-contract = { workspace = true, features = ["openapi"] }
 mkc-publications = { workspace = true }
+mkc-session-host = { workspace = true }
+mkc-agent-sandboxes = { workspace = true }
+mkc-branch-sandbox = { workspace = true }
 mkc-build-interface = { workspace = true }
 mkc-build-sandbox = { workspace = true }
 sandbox-interface = { workspace = true }
@@ -44,9 +47,13 @@ mkc-github-interface.workspace = true
 mkc-github.workspace = true
 mkc-email-interface.workspace = true
 mkc-email-postmark.workspace = true
+mkc-title-model.workspace = true
 mkc-live = { workspace = true }
 mkc-live-interface = { workspace = true, features = ["openapi"] }
 mkc-live-pg = { workspace = true }
+runner-sidecar.workspace = true
+runner-protocol.workspace = true
+runner-receiver.workspace = true
 internal-error.workspace = true
 axum = { version = "0.8.9", features = ["ws"] }
 tokio = { version = "1.53.1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
@@ -66,7 +73,6 @@ bytes = "1.12.1"
 subtle = "2.6.1"
 unimock = "0.6.8"
 flate2 = "1.1.10"
-base64 = "0.23.1"
 hyper = "1.12.0"
 ring = "0.17.14"
 futures-util = "0.3.34"
@@ -74,6 +80,10 @@ hyper-util = { version = "0.1.21", features = ["client-legacy", "http1", "tokio"
 tokio-util = { version = "0.7.20", features = ["rt"] }
 mokly-link = { workspace = true }
 tungstenite = { version = "0.29.0", default-features = false }
+ed25519-dalek = { version = "3.0.0", default-features = false }
+sha2 = "0.11.2"
+base64 = "0.23.1"
+async-trait = "0.1.92"
 
 [lints]
 workspace = true
@@ -85,6 +95,7 @@ mkc-test-pg = { workspace = true }
 mkc-test-support = { workspace = true }
 mkc-db = { workspace = true, features = ["unimock"] }
 mkc-github-double = { workspace = true }
+mokly-test-support = { workspace = true }
 diesel = { version = "2.3.13", features = ["postgres"] }
 hmac = "0.13.0"
 reqwest = { version = "0.13.5", features = ["blocking", "json"] }

@@ -132,6 +132,6 @@ impl Query {
     }
 }
 
-fn valid_branch(value: &str) -> bool {
+pub(crate) fn valid_branch(value: &str) -> bool {
     !value.is_empty() && value.len() <= 2048 && !value.chars().any(char::is_control)
 }

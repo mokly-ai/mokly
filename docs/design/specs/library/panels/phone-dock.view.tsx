@@ -43,14 +43,17 @@ function DockControl({
 
 /**
  * The phone's floating dock, with 44px targets: Catalogue, which opens the
- * catalogue sheet; the right panel's current tab, Browse, Inspect, or
- * Changes, which names what a tap on the frame does and opens the panel
- * sheet; and the canvas's Fit. With no entry selected, it holds Catalogue
- * alone.
+ * catalogue sheet; the right panel's current tab, Browse, Inspect, Changes,
+ * or a host's tab with the host's icon and label, which names what a tap on
+ * the frame does and opens the panel sheet; and the canvas's Fit. The dock
+ * names the current tab alone, so a host's other tabs stay in the sheet's
+ * strip. With no entry selected, it holds Catalogue alone.
  */
 export function PhoneDockView({
   catalogueDestination,
   fitDestination,
+  hostIcon,
+  hostLabel,
   tab,
   tabDestination,
   zoom,
@@ -65,8 +68,17 @@ export function PhoneDockView({
         <>
           <span aria-hidden="true" className="cv-dock-rule" />
           <DockControl to={tabDestination}>
-            <CanvasGlyph name={TABS[tab].glyph} size={19} />
-            {TABS[tab].label}
+            {tab === "host" ? (
+              <>
+                {hostIcon}
+                {hostLabel}
+              </>
+            ) : (
+              <>
+                <CanvasGlyph name={TABS[tab].glyph} size={19} />
+                {TABS[tab].label}
+              </>
+            )}
           </DockControl>
         </>
       )}

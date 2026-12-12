@@ -13,6 +13,9 @@ import {
 } from "../page-parts";
 import { ControlPlaceholder, factPlaceholder } from "../placeholders";
 
+import { AgentPool, AgentPoolWaiting } from "./billing-pool";
+import type { LimitWrite, PoolMonth } from "./billing-pool";
+
 /** What the subscription reports about the plan, which one fact carries. */
 export type Plan = "team" | "trial" | "past-due" | "ending";
 
@@ -64,6 +67,7 @@ function seatRows(plan: Plan): readonly (readonly [string, string])[] {
  * it. Payment failed is the state of the subscription rather than a failure of
  * this page — nothing was pressed and nothing was refused — so it draws no
  * reference, and its one action replaces Manage billing rather than joining it.
+ * The agent pool stands under the plan's facts.
  * Manage billing leaves for Stripe's own pages, so while its write runs, the
  * control stays busy until the page leaves. In the desktop app's window it
  * opens them in the browser, so it carries the external glyph there.
@@ -73,12 +77,18 @@ export function TeamPlan({
   role,
   opening = false,
   host = "browser",
+  pool = "team",
+  limit,
 }: {
   plan: Plan;
   role: Role;
   /** Manage billing's write is running. */
   opening?: boolean;
   host?: Host;
+  /** The agent pool's month: in the pool, or past it on overage. */
+  pool?: Exclude<PoolMonth, "free">;
+  /** Save limit's write, while it runs or after Mokly refused it. */
+  limit?: LimitWrite;
 }) {
   const manageable = canManageBilling(role);
   return (
@@ -120,6 +130,7 @@ export function TeamPlan({
           )
         )}
       </section>
+      <AgentPool month={pool} manageable={manageable} limit={limit} />
     </div>
   );
 }
@@ -151,6 +162,7 @@ export function TeamPlanWaiting({ plan }: { plan: ReactNode }) {
           <ControlPlaceholder size="md" width={manageBillingWidth} />
         </div>
       </section>
+      <AgentPoolWaiting />
     </div>
   );
 }
@@ -195,6 +207,7 @@ export function FreePlan({
       <StateMessage title={billing.copy.freeHeadline} icon="project">
         Every project is public.
       </StateMessage>
+      <AgentPool month="free" manageable={manageable} />
       <Section title="Team">
         {verified && (
           <Facts

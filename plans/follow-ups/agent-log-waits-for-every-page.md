@@ -1,0 +1,37 @@
+# The agent log waits for every page
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a new problem that the check of review finding 2743 found.
+- **Location:**
+  - `packages/app/src/data/agent-events.ts:32-66` (`read` of `followAgentEvents`, which collects every page and shows them only after the last one).
+  - `packages/app/src/data/agent-follow.ts:65-76` (`selectLog`, which makes a new log for each switch to a session, and reads its pages with no `limit` at `:71-72`).
+  - `packages/app/src/viewer/agent-panel.tsx:186-191` (the wait that stands in place of `SessionLog` while the log reads).
+  - The events route: `crates/mkc-api/src/agent_sessions/reads.rs:75-78`, the default limit 50 of its query at `crates/mkc-api/src/agent_sessions/input.rs:230`, the maximum 100 at `crates/mkc-api/src/pagination.rs:56-61`, which the schema states at `input.rs:247-254`, and the store reads at `crates/mkc-store-interface/src/agent_sessions.rs:213` and `crates/mkc-store-pg/src/agent_sessions/mod.rs:127`.
+  - `docs/protocol/cloud/agent-sessions-routes.md` ("reads its events by sequence, from a given sequence number").
+- **Reason:** Until Claude runs turns in agent sessions, a session holds few events, so nobody meets the wait yet.
+
+- **Terms:**
+  - **Agent tab:** the cloud's tab of the viewer's right panel, which shows the log of the selected agent session.
+  - **Log:** the session's events in sequence order, which the tab draws as turns.
+- **Background:**
+  - The events route gives a session's events in sequence order, from a given sequence number, 50 a page when the request names no limit, and 100 at most.
+  - `followAgentEvents.read` reads page after page until the route says that no page is left. It keeps the events of each page aside and gives them to the log only after the last page.
+  - Each switch to a session makes a new log (`agent-follow.ts:65-76`), so a return to a session that the reader left a moment ago reads every page again.
+  - Until the first read ends, the tab shows its wait in place of the log.
+- **Problem:** A session with many events shows nothing until the last page arrives. The app names no limit, so a session of 1,000 events needs 20 reads, one after another, before its log shows, on each switch to it.
+- **Impact if no action:** Long sessions open slowly, and each switch back to one waits again.
+- **Root question:** How does the Agent tab show a session's newest turns without waiting for every page of its events?
+- **Options:**
+  - **A.** Give each page to the log as it arrives. The log shows its oldest events first and grows below them. Cost: the reader's place moves while it grows, unless the log keeps its end in view. Effort: Small.
+  - **B.** Keep the log of each session that the reader opened while the branch's watch lives, so a return shows it at once and reads only the new events. Cost: the memory of each opened log, and the first open still waits. Effort: Small.
+  - **C.** A and B together, with no change to the route. Effort: Medium.
+  - **D.** Read the newest events first. The events route gains a read before a sequence number, newest first, with its store reads. The log shows the newest page at once and reads older pages when the reader scrolls up. It changes the events route, its store reads and its page in `agent-sessions-routes.md`. Effort: Large.
+- **Left out:** A larger page alone, because the maximum of 100 events a page still needs ten reads for 1,000 events. A read of the whole session in one answer, because it has no bound.
+- **Wider fix:** D. The newest turns show first for a session of any length.
+- **Previous examples:** `readAgentSessionList` in `packages/app/src/data/agent-sessions.ts:52-66` also waits for every page of the session list before it shows it.
+- **Related:**
+  - `plans/follow-ups/agent-reads-outlive-their-answer.md`, same code: it changes the follower around its reads. One branch rebases on the other.
+  - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same code: its option A keeps the log while the tab is hidden. B here keeps the logs of other sessions too. They do not conflict.
+- **Recommendation:** D. A reader opens a session to see its newest turns, and only D shows them first. C is the choice without a route change.
+- **Action:** decide after merge, because D adds a read at the API boundary that no requirement covers, and C trades the newest-first view for no route change, so no option is clearly best.

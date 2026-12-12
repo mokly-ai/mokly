@@ -1,0 +1,39 @@
+# The viewer keeps slot refs of removed tabs
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review finding 2988 of round 7, part 5 of the agents panel work (Milestone 66).
+- **Location:**
+  - `packages/viewer/src/shell/right_panel.tsx:175`: each host tab body gives its container to the slot ref named by `hostTabSlot` (`packages/viewer/src/shell/host_tab.tsx:162`), which keys it `hostTab:{id}`.
+  - `packages/viewer/src/shell/root_context.tsx:66` (`ShellElements.slots`, an `ElementRefs` of `ShellSlot`, whose type is at `:23-28`) and `:114-118` (`inHostSlot`, which checks the slot refs and the marker layer).
+  - `packages/viewer/src/shell/element_refs.ts:6-27`: `ElementRefs`, which keeps a record for each name that ever rendered and never drops one.
+  - `packages/viewer/src/shell/store_host_routes.ts:144-156`: `hostClick`, the only caller of `inHostSlot`.
+  - The other slot refs, each only for this check: `packages/viewer/src/shell/status_end.tsx:40`, `changes_tab.tsx:70` and `embedded_viewer.tsx:84`.
+  - `packages/ui/src/embedded-layout/host-slot.tsx`: each slot container writes `data-mokly-slot`; the marker layer writes `data-mokly-slot="markers"` at `packages/ui/src/embedded-layout/embedded-layout.tsx:269`.
+  - `packages/viewer/src/shell/README.md:534-536`: the README's account of the host tab containers and their keys.
+- **Reason:** The cost grows only when a host changes its tab ids again and again, and the cloud app's one fixed `agent` id adds nothing.
+
+- **Terms:**
+  - **Slot:** a place in the viewer's screen where the host draws its own React content, such as a host tab's body.
+  - **Slot ref:** a reference to a slot's container, which lets the viewer leave clicks inside it to the host.
+- **Background:** A click in host content stays the host's: `hostClick` asks `inHostSlot` whether the click target lies in a slot container or the marker layer, and else it may open a catalogue entry for a link. Since part 5, each host tab `id` gets its own slot ref in the `ElementRefs` registry of `ShellElements`. The registry creates a record on the first render of a name and keeps it for the shell's life.
+- **Problem:** A removed tab clears the element of its ref, but its record stays. A Node probe registered and detached 1,000 ids and found 1,000 records with no element.
+- **Impact if no action:** A long-lived viewer whose host rotates tab ids keeps more memory and checks more empty records at each catalogue click.
+- **Root question:** How does the viewer recognize host content with work that depends only on the slots that show?
+- **Options:**
+  - **A.** Prune removed host tab ids from the registry when a new list commits. It adds a cleanup step that follows the tab list. Effort: Small.
+  - **B.** Register each slot element when it mounts, and release it when it unmounts, for every dynamic slot ref. Effort: Medium.
+  - **C.** Register one container for the group of host tab bodies. It changes the panel's element tree, so it needs a layout check. Effort: Medium.
+  - **D.** Ask the DOM and keep no records: `inHostSlot` finds the nearest `[data-mokly-slot]` ancestor of the click target inside this shell's root, so a viewer nested in a host slot still handles its own links. The marker layer carries `data-mokly-slot="markers"`, so the check still covers it without its ref. Remove `ShellElements.slots`, the type `ShellSlot`, `hostTabSlot` and the four slot refs above, which exist only for this check, and change the README so that the shell no longer keys each host tab's container as `hostTab:{id}`. Effort: Small.
+  - **E.** Mark host clicks in the React tree: each slot container calls back for each click that passes through it, `ShellElements` keeps those events in a `WeakSet`, and the shell's `onClick` skips them; a portal's link then stays the host's too. It adds a callback prop to `HostSlot` and each part that draws one. Effort: Medium.
+  - **F.** Give every host tab body one stable callback ref that adds and removes its container in a set. Effort: Small.
+- **Left out:** A capped registry, because it can drop a mounted slot. Keys by list position, because each position keeps a record.
+- **Wider fix:** D. With no records, no slot can leave one behind.
+- **Previous examples:** Serve kept released Storybook generations, `plans/follow-ups/storybook-render-listener-leak.md`.
+- **Related:**
+  - `plans/follow-ups/host-portal-links-open-entries.md`, same code and options that could conflict: its option A is E here, a check in the React tree, while D here is a check of the DOM. Both items take the DOM: its recommended C adds to D's check that a target outside the shell's root is host content, so the two land as one check.
+  - `plans/follow-ups/host-content-cleanup-errors.md`: its recommended B draws each slot's content through portals into slot targets that the package owns. That keeps the DOM placement that D reads, so D holds under it; it would change the React tree that E reads.
+  - `plans/follow-ups/nav-summary-refs-outlive-folders.md`, the same class in another instance: the catalogue rail keeps its folder summary refs in its own `ElementRefs`, which also never drops a record. Its recommended C also reads the DOM and keeps no records.
+  - `plans/follow-ups/right-panel-comment-opens-twice.md` and `plans/follow-ups/panel-tab-changes-request-shows-browse.md`, weak links: they change `right_panel.tsx`, whose line 175 D edits.
+- **Recommendation:** D. It removes the records instead of managing their life.
+- **Action:** fix after merge, apply D, because it reaches slot refs of parts outside Milestone 66, and the cost grows only with tab churn.

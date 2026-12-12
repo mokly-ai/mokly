@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::error::Result;
+use crate::meter::{Meter, ReportMeterEvent};
 use crate::objects::{
     CheckoutSession, Customer, PortalSession, Price, Subscription, SubscriptionItem,
 };
@@ -18,13 +19,13 @@ pub struct CreateCustomer {
     pub metadata: BTreeMap<String, String>,
 }
 
-/// One recurring price and licensed quantity in Checkout.
+/// One recurring price in Checkout.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LineItem {
     /// Startup-verified Stripe price identifier.
     pub price: String,
-    /// Positive licensed quantity.
-    pub quantity: i64,
+    /// Positive licensed quantity, or no quantity for metered usage.
+    pub quantity: Option<i64>,
 }
 
 /// Hosted Checkout creation inputs.
@@ -38,7 +39,7 @@ pub struct CreateCheckout {
     pub success_url: String,
     /// Browser destination after abandoned Checkout.
     pub cancel_url: String,
-    /// Editor and optional Collaborator recurring lines.
+    /// Editor and optional Collaborator and overage recurring lines.
     pub line_items: Vec<LineItem>,
     /// Trial length when the organization remains eligible.
     pub trial_period_days: Option<u32>,
@@ -72,7 +73,7 @@ pub trait BillingProvider: Send + Sync {
     ) -> Result<PortalSession>;
     /// Retrieve a subscription with its items and latest invoice expanded.
     fn retrieve_subscription(&self, id: &str) -> Result<Subscription>;
-    /// Cancel a subscription immediately.
+    /// Cancel a subscription and invoice retained meter usage without prorating.
     fn cancel_subscription(&self, id: &str) -> Result<Subscription>;
     /// Add a recurring item to a subscription.
     fn create_subscription_item(
@@ -82,6 +83,13 @@ pub trait BillingProvider: Send + Sync {
         quantity: i64,
         idempotency_key: &str,
     ) -> Result<SubscriptionItem>;
+    /// Add a metered item without a quantity.
+    fn create_metered_subscription_item(
+        &self,
+        subscription: &str,
+        price: &str,
+        idempotency_key: &str,
+    ) -> Result<SubscriptionItem>;
     /// Replace the licensed quantity on a subscription item.
     fn update_subscription_item(
         &self,
@@ -89,10 +97,21 @@ pub trait BillingProvider: Send + Sync {
         quantity: i64,
         idempotency_key: &str,
     ) -> Result<SubscriptionItem>;
+    /// Replace a metered line's price and create the price change's prorations.
+    fn replace_metered_item_price(
+        &self,
+        item: &str,
+        price: &str,
+        idempotency_key: &str,
+    ) -> Result<SubscriptionItem>;
     /// Remove a subscription item.
     fn delete_subscription_item(&self, item: &str) -> Result<()>;
     /// List active prices for one to ten unique Stripe lookup keys.
     fn list_prices_by_lookup_keys(&self, lookup_keys: &[String]) -> Result<Vec<Price>>;
+    /// Retrieve the meter referenced by a recurring price.
+    fn retrieve_meter(&self, id: &str) -> Result<Meter>;
+    /// Report one whole-cent usage increment.
+    fn report_meter_event(&self, event: &ReportMeterEvent) -> Result<()>;
 }
 
 #[cfg(test)]

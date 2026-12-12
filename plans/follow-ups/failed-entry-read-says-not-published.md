@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-10, from the branch `calummoore/branch-status-indicator-c8mj`, the check of review finding 12, outside its scope.
-- **Location:** `packages/app/src/screens/viewer/slots.tsx:54-70`, `packages/app/src/screens/viewer/subject.tsx:14-35` and `:95-130`, `packages/app/src/viewer/entry.ts:106-115`, `packages/app/src/viewer/stage-view.tsx:214-217`, `docs/mockups/src/screens/product/viewer/standalone-screen.tsx:92-107`.
+- **Location:** `packages/app/src/screens/viewer/slots.tsx:54-70`, `packages/app/src/screens/viewer/subject.tsx:14-35` and `:95-130`, `packages/app/src/viewer/entry.ts:101-110`, `packages/app/src/viewer/stage-view.tsx:229-232`, `docs/mockups/src/screens/product/viewer/standalone-screen.tsx:92-107`.
 - **Reason:** The pill says the same on `origin/main`, and its words for a failed read are product copy.
 
 - **Terms:**

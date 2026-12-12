@@ -1,0 +1,46 @@
+# Another process can answer on the serve port
+
+- **Severity:** High. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the check of review finding 2282 of the branch `calummoore/agents-panel-m33-mcp-fallback-serve-only`, a problem outside the scope of that review: item 2285. Updated on 2026-12-10 from the branch `calummoore/agents-panel-m33-mcp-build-errors`: the orchestrator chose A on 2026-12-09 under rule 185 of the agents panel plan, that branch stated the trust on the protocol page, and this item keeps the wider fix D.
+- **Location:**
+  - `crates/mokly-cli/src/entry_mcp.rs:125`, which reads `MOKLY_SERVE_ORIGIN`, and `ServeOrigin::from_setting` in `crates/mokly-mcp/src/serve/origin.rs:41-65`, which accepts the address of any `http:` host and port.
+  - The tool error of a missing origin at `crates/mokly-mcp/src/serve/origin.rs:31`, which tells a person to set the variable to "the address of a running mokly serve, such as http://127.0.0.1:4173".
+  - `bypass_list` in `crates/mokly-mcp/src/browser/switches.rs:84-93`, which lets a browser without Chromium's sandbox reach the serve origin.
+  - Under `mokly connect`: `LoopbackOrigin` in `crates/mokly-cli/src/connect/origin.rs:32-39`, and `write` in `crates/mokly-cli/src/connect/runner/mcp.rs:74-93`, which sets `MOKLY_SERVE_ORIGIN` for the server at lines 80-83.
+  - The pages: `docs/protocol/mokly-mcp.md`, section "Serve Origin", `docs/protocol/mokly-mcp-pictures.md`, section "Browser", and `docs/protocol/mokly-connect-agents.md`, section "Local Serve Origin".
+- **Reason:** A, the trust statement, is done, so the agents panel branch can merge into `main`; the wider fix D adds a serve contract and a proxy in the server, which a later branch builds after the user chooses it.
+
+- **Terms:**
+  - **Mokly MCP server:** the hidden command `mokly mcp` of `crates/mokly-cli`, whose server is the crate `crates/mokly-mcp`. Its tool `render_entry` makes a picture of one view with headless Chromium, from the serve that `MOKLY_SERVE_ORIGIN` names.
+  - **Browser without the sandbox:** a picture browser that the server starts with `--no-sandbox`, as root or where Chromium's sandbox cannot start. It loads only the serve origin.
+  - **Local serve origin:** the loopback listener of `mokly connect`, which forwards each request to the current serve and stays open across each restart of serve.
+- **Background:**
+  - The server reads the catalogue index and each document from the serve origin, and its picture browser loads the document from there.
+  - Under `mokly connect`, the serve origin is the local serve origin. `connect` holds that port for its whole run, so no other process can listen on it.
+  - The server also states a second path: a person sets `MOKLY_SERVE_ORIGIN` to the port of a `mokly serve` that they run. When that serve stops, its port is free. When another process holds the port first, serve takes the next port, as the section "The port" of `docs/guides/cli/serve.md` says, and the other process keeps the port that the variable names.
+  - On a machine with more than one user, another user's process can then answer the reads of the server.
+  - Inside Chromium's sandbox, a hostile document gains little. In a browser without the sandbox, its renderers parse the document with the rights of the server's user.
+  - Option A is done: the section "Serve Origin" of `docs/protocol/mokly-mcp.md` states that the server trusts the process that answers on the serve origin, and that a `MOKLY_SERVE_ORIGIN` that a person sets must name a port that only the user of the server holds.
+- **Problem:** The server trusts any process that answers on the serve origin. `ServeOrigin::from_setting` checks only the form of the address, so on the second path a process of another user can answer it, and its documents reach a renderer without the sandbox.
+- **Impact if no action:** On a shared machine where Chromium's sandbox cannot start, another user can feed content to a renderer that runs with the rights of the server's user. Under `mokly connect`, the product path, the case does not occur.
+- **Root question:** How does the Mokly MCP server know that the process on the serve origin is the serve of its own user?
+- **Options:**
+  - **A.** Done on 2026-12-10. State in the section "Serve Origin" that the server trusts the process on the serve origin, and that a hand-set origin must be a port that only the server's user holds. Keep the tool error text, which names the hand-set path. Cost: the case stays possible for a person who sets the variable by hand. Effort: Small.
+  - **B.** `connect` writes a marker into the environment of the server beside `MOKLY_SERVE_ORIGIN`. A browser without the sandbox runs only when the marker is set, because `connect` then holds the port of the origin. Without the marker, the server refuses a picture without the sandbox. Cost: it adds a refusal, against the decision of the section "Browser" of the pictures page that rejects a refusal of the picture without the sandbox, so the user must choose it. The refusal needs a text in the error table of that section. A hand-started server on a host without the sandbox loses its pictures. Effort: Medium.
+  - **C.** Serve writes a random value at its start into a file for its port in a folder that only its user can read, and it answers the value on a route. The server reads the file for the port of its origin and checks the answer before each picture. Cost: a new contract between serve and the server. A process can still swap in between the check and the load of the browser, so C narrows the case but does not close it. The serve part must also be in a release that checkouts pin, and the serve of a checkout keeps the version that the checkout pins, as the section "Serve" of `docs/protocol/mokly-connect.md` says, so an older serve gives no value. Effort: Large.
+  - **D.** C, and the server proxies each request of a browser without the sandbox: the browser's proxy is a loopback listener of the server, which checks the value of serve and then forwards the request. No process can then swap in between the check and the load. Cost: a data path between the browser and serve that each picture depends on, beside the cost of C. Effort: Large.
+- **Left out:**
+  - A check that a process listens on the port before each picture: another process can take the port after the check, so it fails the goal.
+  - A server that reads the owner of the listening socket: the operating systems give no portable way to read it, and the owner can change after the read.
+- **Wider fix:** D. Each request of a browser without the sandbox then reaches only a serve that proved its identity.
+- **Previous examples:**
+  - The dead proxy of a browser without the sandbox, `DEAD_PROXY` at `crates/mokly-mcp/src/browser/switches.rs:34-42`, was first on loopback port 1, where a container or macOS lets another user listen, so another process could answer the blocked requests. The same branch moved it to port 0, where no socket can listen.
+  - The item `mcp-unsandboxed-browser-loads-other-sites.md`, which commit `ba9401f98` built and deleted: content from other sites reached a renderer without the sandbox.
+- **Related:**
+  - `plans/follow-ups/mcp-pictures-copy-viewer-frame-rules.md`: options that interact. Its options D and E picture the viewer's own page from the serve origin with scripts on, so a process that answers on the serve origin could then run scripts in a renderer without the sandbox.
+  - `plans/follow-ups/mcp-browser-stop-during-picture-text.md`: a weak link, the same error table. Its option B adds a row there, and the refusal of B here also needs one.
+  - `plans/follow-ups/branch-template-check-skips-mokly-mcp.md`: a weak link. It names the same MCP entry of `connect` and changes nothing in it.
+  - `plans/follow-ups/picture-limit-text-names-the-browser.md`: a weak link, the same error table. Option B here adds a refusal row to the table whose limit text that item changes, so ask it with that item and `mcp-browser-stop-during-picture-text.md`, so that the table changes once.
+- **Recommendation:** D. With A done, only D closes the case on the hand-set path: each request of a browser without the sandbox then reaches only a serve that proved its identity.
+- **Action:** decide after merge, because B adds a refusal and C and D add a contract between serve and the server, and the orchestrator ruled on 2026-12-09 that the wider fix waits for the user after the merge.

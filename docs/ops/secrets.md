@@ -11,27 +11,34 @@ The stable-environment IDs below have prefix `mkc-<environment>-` in project
 `mokly-508518`, with environment `production` or `main-preview`. No PR IDs
 are created. [Preview Secrets](#preview-secrets) defines the namespace model.
 
-| Suffix                  | Consumer / owner                                      | Rotation                                                                                                                                                                     |
-| ----------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `catalogue-signing-key` | API and catalogue capability signing / operations     | Generate 32 random bytes as lowercase hex; add version and restart both workloads; existing grants/cookies expire                                                            |
-| `postmark-token`        | API mail adapter / Postmark sync / operations         | Replace Postmark server token, add version, roll API, revoke old token after smoke                                                                                           |
-| `origin-tls-key`        | Ingress bootstrap / operations                        | Generate new key and Cloudflare Origin CA certificate together before expiry                                                                                                 |
-| `origin-tls-id`         | Legacy stable certificate history / operations        | Retained stable identifiers; no new per-PR history ID                                                                                                                        |
-| `origin-tls-cert`       | Ingress bootstrap / operations                        | Same rotation as key; includes internal app-origin, public API and catalogue wildcard SANs                                                                                   |
-| `github-app-key`        | API GitHub App signer / GitHub App owner              | Add replacement App key, roll API, then revoke the old key                                                                                                                   |
-| `github-client-secret`  | API GitHub OAuth / GitHub App owner                   | Add replacement client secret, roll API, then revoke the old secret                                                                                                          |
-| `github-webhook-secret` | API webhook verification / GitHub App owner           | Coordinate the GitHub webhook setting and API rollout                                                                                                                        |
-| `e2b-api-key`           | API cloud build sandboxes / E2B team owner            | Create a replacement E2B key, add version, roll API, verify a build and inventory cleanup, then delete the old key                                                           |
-| `publish-smoke-token`   | Operator publish proof / project owner                | Issue a project publishing token through the API; replace and revoke through the API                                                                                         |
-| `stripe-catalogue-key`  | Deploy workflow catalogue sync / Stripe account owner | Create a [restricted key](../protocol/cloud/billing-catalogue-operations.md#key-per-environment), add a version, dry-run sync, disable old version, delete old key in Stripe |
-| `stripe-secret-key`     | API billing provider / Stripe account owner           | Create a replacement restricted key with the [Billing smoke](./billing-smoke.md#keys-and-secrets) permissions, add version, roll API, then delete the old key                |
-| `stripe-webhook-secret` | API webhook verification / Stripe account owner       | Roll the endpoint secret in Stripe, add version and roll API within Stripe's overlap window                                                                                  |
+| Suffix                  | Consumer / owner                                                                       | Rotation                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `catalogue-signing-key` | API and catalogue capability signing / operations                                      | Generate 32 random bytes as lowercase hex; add version and restart both workloads; existing grants/cookies expire                                                            |
+| `secret-keys`           | API encryption of stored secrets and turn-token keys of the model gateway / operations | See [key format, enablement and rotation](#agent-login-encryption-keys).                                                                                                     |
+| `postmark-token`        | API mail adapter / Postmark sync / operations                                          | Replace Postmark server token, add version, roll API, revoke old token after smoke                                                                                           |
+| `origin-tls-key`        | Ingress bootstrap / operations                                                         | Generate new key and Cloudflare Origin CA certificate together before expiry                                                                                                 |
+| `origin-tls-id`         | Legacy stable certificate history / operations                                         | Retained stable identifiers; no new per-PR history ID                                                                                                                        |
+| `origin-tls-cert`       | Ingress bootstrap / operations                                                         | Same rotation as key; includes internal app-origin, public API and catalogue wildcard SANs                                                                                   |
+| `github-app-key`        | API GitHub App signer / GitHub App owner                                               | Add replacement App key, roll API, then revoke the old key                                                                                                                   |
+| `github-client-secret`  | API GitHub OAuth / GitHub App owner                                                    | Add replacement client secret, roll API, then revoke the old secret                                                                                                          |
+| `github-webhook-secret` | API webhook verification / GitHub App owner                                            | Coordinate the GitHub webhook setting and API rollout                                                                                                                        |
+| `e2b-api-key`           | API cloud build and branch sandboxes / E2B team owner                                  | Create a replacement E2B key, add version, roll API, verify a build, a branch sandbox start and inventory cleanup, then delete the old key                                   |
+| `title-key`             | API session titles / Anthropic account owner                                           | See [enablement, rotation and revocation](#session-title-key).                                                                                                               |
+| `anthropic-api-key`     | API model gateway, Mokly credits / Anthropic account owner                             | See [Mokly keys](./mokly-keys.md).                                                                                                                                           |
+| `publish-smoke-token`   | Operator publish proof / project owner                                                 | Issue a project publishing token through the API; replace and revoke through the API                                                                                         |
+| `stripe-catalogue-key`  | Deploy workflow catalogue sync / Stripe account owner                                  | Create a [restricted key](../protocol/cloud/billing-catalogue-operations.md#key-per-environment), add a version, dry-run sync, disable old version, delete old key in Stripe |
+| `stripe-secret-key`     | API billing provider / Stripe account owner                                            | Create a replacement restricted key with the [Billing smoke](./billing-smoke.md#keys-and-secrets) permissions, add version, roll API, then delete the old key                |
+| `stripe-webhook-secret` | API webhook verification / Stripe account owner                                        | Roll the endpoint secret in Stripe, add version and roll API within Stripe's overlap window                                                                                  |
 
 The chart mounts all three GitHub secrets into the API only when
-`github.enabled` is true, and `e2b-api-key` only when `builds.enabled` is true;
+`github.enabled` is true, `e2b-api-key` only when `builds.enabled` or
+`branchSandboxes.enabled` is true,
+`title-key` only when `sessionTitles.enabled` is true, and `anthropic-api-key`
+only when `moklyCredits.enabled` is true;
 the entrypoint maps them to the runtime's secret
 environment variables. Disabled environments need no active GitHub secret
-versions. Disabled builds need no active E2B key version. The two API Stripe secrets follow the same rule under `billing.enabled`,
+versions. With builds and branch sandboxes disabled, no active E2B key version
+is needed. The two API Stripe secrets follow the same rule under `billing.enabled`,
 exist for stable environments only like `postmark-token`, and use the
 account's test mode on `main-preview` and live mode in production. The
 Terraform, chart and entrypoint support is in place. PR environments use the log mailer with `MKC_ENV=preview`, which
@@ -158,7 +165,8 @@ account** annotated on each Kubernetes service account. Foundation passes its
 created account emails to `modules/secrets`, which owns one scoped
 `google_secret_manager_secret_iam_member.workload` binding per workload/secret.
 The API reads its signing key, three GitHub secrets and (for stable environments)
-Postmark token, two Stripe credentials and E2B key. Catalogue reads only its signing
+Postmark token, two Stripe credentials, E2B key, agent login key list, title
+key and Mokly key. Catalogue reads only its signing
 key. Neither workload reads `stripe-catalogue-key`.
 Workloads cannot read origin TLS credentials or the operator's publish token. The namespace-specific
 Kubernetes-to-Google Workload Identity binding also serves Cloud SQL and GCS.
@@ -382,12 +390,202 @@ Rotate catalogue signing material by adding a new version and restarting both
 invalid; readers obtain new access through the app. Coordinate the rollout to
 minimize mismatched-key failures. Never print the key into logs.
 
-For builds, foundation owns `mkc-<environment>-e2b-api-key` and its API Google
-account's single accessor grant in each stable environment. Deploy, catalogue,
+For builds and branch sandboxes, foundation owns
+`mkc-<environment>-e2b-api-key` and its API Google account's single accessor
+grant in each stable environment. Deploy, catalogue,
 app, migration and maintenance receive no E2B key mount. The API entrypoint
 exports its mounted file as `MKC_E2B_API_KEY` at startup. API process restarts
 are required after rotation. Follow [Build template](./build-template.md) for
-initial provisioning, imports, overlap, rollout and the real build proof.
+initial provisioning, imports, overlap, rollout and the real build proof, and
+[Branch template](./branch-template.md) for branch sandboxes.
+
+## Agent Login Encryption Keys
+
+The API uses the key list `MKC_SECRET_KEYS` in these ways:
+
+- It seals the stored agent logins. Without the list, every
+  [login route](../protocol/cloud/agent-logins.md#routes) answers
+  `operation-unavailable`.
+- It seals the GitHub user token that GitHub sign-in and the GitHub connection
+  keep. Without the list, a sign-in or a connection keeps no token, as
+  [GitHub sign-in](../protocol/cloud/github-sign-in.md#web-flow) says.
+- It seals the GitHub token of each agent turn while the API keeps the token
+  for its revoke, as
+  [GitHub App requests](../protocol/cloud/github-app-requests.md#the-github-token-of-a-turn)
+  says.
+- It gives the keys that sign and check the turn tokens of the model gateway.
+  The first key signs new turn tokens, and the first two keys check them.
+  Without the list, the API serves no model gateway.
+- It seals each runner command of an agent turn while the command waits for
+  the runner of its branch sandbox, as
+  [Connected machines](../protocol/cloud/connected-machines.md#replicas)
+  says. Without the list, the API opens no runner channel of a link.
+
+The value is a comma-separated list of `keyId:base64url` pairs. Each key
+contains 32 random bytes encoded as base64url without padding. Use a unique ID
+for each key. The first key seals new values. All listed keys can open values
+that they sealed.
+
+Let [Foundation](./foundation.md) create the stable secret IDs and grant each
+environment's API service account access to its own ID.
+
+| Environment    | Secret Manager ID              |
+| -------------- | ------------------------------ |
+| `main-preview` | `mkc-main-preview-secret-keys` |
+| `production`   | `mkc-production-secret-keys`   |
+
+The default and both stable overlays set `agentLogins.enabled` to `false`, so
+no stable API mounts the list. Turn agent logins on in one stable environment
+at a time: `main-preview` first, and production only after an agent session
+ran on `main-preview`. For the selected environment:
+
+1. Set `secret` to its ID from the table. Run this command once to generate
+   and upload the first version.
+
+   ```bash
+   python3 -c 'import secrets, sys; sys.stdout.write(f"{secrets.token_hex(16)}:{secrets.token_urlsafe(32)}")' |
+     gcloud secrets versions add "$secret" --project=mokly-508518 --data-file=-
+   ```
+
+2. Publish the legal pages before the key is mounted where GitHub sign-in
+   runs. Both stable environments run GitHub sign-in. With the list, each
+   GitHub sign-in and connection keeps the member's GitHub user token, sealed.
+   Members can also save agent logins, and owners and admins the login of
+   their workspace, sealed with the same list: Claude subscription tokens,
+   Anthropic API keys, and own endpoints with their keys. Anthropic serves
+   each agent turn that runs on a Claude subscription, an Anthropic API key
+   or Mokly credits.
+   - Change the
+     [Privacy Policy](../../apps/site/src/content/legal/privacy.md) and the
+     [Security page](../../apps/site/src/content/legal/security.md) in a
+     legal pull request of their own: they say that Mokly keeps an encrypted
+     GitHub user token and the saved agent logins, when Mokly deletes each,
+     and that Anthropic serves the turns. Cal approves the text and its
+     effective date. The same pull request changes
+     [Site legal documents](../protocol/cloud/site-legal.md#claim-boundary),
+     which gives the rule.
+   - The site publishes only from `main`, so the text also covers
+     `main-preview`. Each sentence stays true while the switch of step 3 is
+     still off. This has a cost: between the two merges, the pages state
+     processing that the selected environment does not run yet.
+   - Merge the legal pull request before the change of step 3. Before step 3
+     merges, check that **Deploy Main Site** of the merge commit of the legal
+     pull request passed, and that the live `https://mokly.ai/privacy/` and
+     `https://mokly.ai/security/` pages show the new effective date.
+   - When Cal finds the change material under section 12 of the Privacy
+     Policy, send the notice before step 3 merges.
+3. Set `agentLogins.enabled` to `true` in the overlay of the selected
+   environment only, under `infra/helm/mokly-cloud/environments/`. Add the
+   version of step 1 first, because the API's secret mount fails while the
+   secret has no version. Merge this change only after the checks of step 2.
+4. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership)
+   to start the API pods with the mounted key. Check that
+   `GET /v1/configuration` on the API origin of that environment returns
+   `agentLogins: true`.
+
+Rotate in two restarts, because the API pods restart one at a time and the
+old pods must know the new key before a new pod uses it:
+
+1. Add a version with the new key in second place: the current first key,
+   then the new key, then the earlier keys. Restart the API pods, and wait
+   until each pod runs the new version. Each pod then opens values and
+   checks turn tokens of the new key, but still seals and signs with the
+   current first key.
+2. Add a version with the new key first, then the previous first key, then
+   the earlier keys. Restart the API pods again.
+3. Keep the previous first key in second place for at least 2 hours 10
+   minutes after the second restart, the life of a turn token. A turn token
+   signed by a key in third place or later stops working. So start the next
+   rotation only after that time.
+
+Keep every key that still opens a stored value.
+
+The API needs the key that sealed a turn's GitHub token to revoke that token.
+Keep the key in the list while such a token can still need its revoke. That
+time ends at GitHub's expiry of the token, or 8 hours after the API made the
+token when GitHub gave no expiry.
+
+An API replica that lacks the key leaves the token for a replica that has the
+key. When no replica has the key, the API
+cannot revoke the token, and it logs an error. The token then works until
+GitHub expires it.
+
+## Session Title Key
+
+The API names each agent session with an Anthropic API key of Mokly's own,
+the title key, as
+[Session titles](../protocol/cloud/agent-sessions-names-and-tabs.md#session-titles)
+says. The title key is not a key of Mokly credits, and the model gateway never
+holds it. Without the key, each session gets the first line of its first
+message as its title, and the API logs one line at start that says so.
+
+Let [Foundation](./foundation.md) create the stable secret IDs and grant each
+environment's API service account access to its own ID. No other workload
+reads it.
+
+| Environment    | Secret Manager ID            |
+| -------------- | ---------------------------- |
+| `main-preview` | `mkc-main-preview-title-key` |
+| `production`   | `mkc-production-title-key`   |
+
+If an operator created the ID or its reader grant by hand, import both as the
+[import rule](./foundation.md#imports) times it. Set `ENVIRONMENT` to
+`main-preview` or `production`, matching the target of the reviewed plan:
+
+```sh
+terraform -chdir=infra/terraform/foundation import \
+  "module.secrets[\"$ENVIRONMENT\"].google_secret_manager_secret.this[\"title-key\"]" \
+  "projects/mokly-508518/secrets/mkc-$ENVIRONMENT-title-key"
+terraform -chdir=infra/terraform/foundation import \
+  "module.secrets[\"$ENVIRONMENT\"].google_secret_manager_secret_iam_member.workload[\"api/title-key\"]" \
+  "projects/mokly-508518/secrets/mkc-$ENVIRONMENT-title-key roles/secretmanager.secretAccessor serviceAccount:mkc-$ENVIRONMENT-api@mokly-508518.iam.gserviceaccount.com"
+```
+
+Import only resources that already exist, and do not import secret versions.
+
+PR previews never mount the key, so their sessions always get the first line
+as the title.
+
+To turn titles on in one stable environment:
+
+1. Create an Anthropic API key for that environment. Set `secret` to its ID
+   from the table, and add the key as a version without putting it in a
+   command argument:
+
+   ```bash
+   read -rs key && printf '%s' "$key" |
+     gcloud secrets versions add "$secret" --project=mokly-508518 --data-file=-
+   ```
+
+2. Update the [Privacy Policy](../../apps/site/src/content/legal/privacy.md)
+   in a legal pull request of its own that merges before step 3, unless the
+   policy already names title calls. It says that Anthropic receives at most
+   the first 4,000 characters of the first message of a session, to name the
+   session. Cal approves the text and its effective date. The site publishes
+   only from `main`, so the text also covers `main-preview`. Before step 3
+   merges, make the checks of step 2 of
+   [Agent Login Encryption Keys](#agent-login-encryption-keys): the live
+   pages, and the notice when Cal finds the change material. When the same
+   switches change turns agent logins on, one legal pull request carries
+   this text and the text of that step.
+3. Set `sessionTitles.enabled` to `true` in that environment's overlay under
+   `infra/helm/mokly-cloud/environments/`. Add the version first, because the
+   API's secret mount fails while the secret has no version. Merge this change
+   only after the checks of step 2.
+4. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership).
+   Check that the API's start logs no longer say that titles use the first
+   line, and that a new session gets a short title.
+
+To rotate the key, create a new Anthropic key and add it as a new version.
+Restart the API as [Identity Boundaries](#identity-boundaries) says, because
+the API reads the key at start. After each API pod runs the new version,
+disable the old version and delete the old key at Anthropic.
+
+To revoke the key, delete it at Anthropic first, which stops its use at once.
+Sessions then get the first line as the title. Set `sessionTitles.enabled` to
+`false` in the overlay, deploy, and then disable each version of the secret.
+Reason for this order: an API pod that starts with the flag on and no enabled
+version fails its secret mount.
 
 ## Preview Secrets
 
@@ -436,6 +634,10 @@ Each deploy also copies the verifier into the PR namespace Secret
 `preview-sign-in`, key `preview-sign-in`, which the API mounts as optional.
 A missing or malformed verifier deletes that copy, as
 [Preview sign-in](../protocol/cloud/preview-sign-in.md#deploy) defines.
+The deploy creates and validates a namespace encryption key under `secret-keys`
+in the same Secret. The API mounts that key when `agentLogins.enabled` is true.
+The PR overlay turns it on. Subsequent deploys reuse the key across verifier
+changes.
 
 The exact URL is
 `postgres://mokly:<password>@postgres:5432/mokly?sslmode=disable&connect_timeout=5`.
@@ -497,10 +699,10 @@ GRANT USAGE, CREATE ON SCHEMA public TO "mkc-main-preview-api@mokly-508518.iam";
 ```
 
 After API migrations create the tables, grant the catalogue user schema access,
-reads and one-use grant consumption. Before the first Helm release, run the API
-image's `migrate` with the API IAM connection from an authenticated operator
-environment. As the administrator, grant database/schema access (replace the
-environment in each identifier):
+reads and deletion of catalogue grants. Before the first Helm release, run
+the API image's `migrate` with the API IAM connection from an authenticated
+operator environment. As the administrator, grant database/schema access
+(replace the environment in each identifier):
 
 ```sql
 GRANT CONNECT ON DATABASE mokly TO "mkc-main-preview-cat@mokly-508518.iam";
@@ -522,7 +724,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "mkc-main-preview-api@mokly-508518.iam" IN SCH
 Catalogue `serve` runs Diesel migration setup and reads migration metadata at
 startup, so it is not a SQL read-only principal. The API migration Job must
 finish first; catalogue has no ownership grant to change existing API tables.
-Future migrations introducing catalogue writes require explicit grants here.
+Direct table writes require explicit grants. The screen grant migration
+gives the catalogue role a function to consume one screen grant. The API's
+`maintain-publications` command prunes expired screen grants.
 PRs use namespace Postgres and generated Secrets; none of these Cloud SQL
 IAM grants applies to them. CI cannot reset stable SQL passwords. Only an
 explicit stable `reset=true` dispatch recreates the database through the Cloud

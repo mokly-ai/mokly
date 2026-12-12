@@ -1,0 +1,37 @@
+# Partial milestone work misses linked status lines
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`, review round 1 of Milestone 33: the wider fix C of review finding 2244, which needs Cal.
+- **Location:** In the `Firna-AI/skills` repository: `skills/plans/SKILL.md`, section "TODOs", the rule for the commit that completes a milestone. `skills/documentation/SKILL.md`, section "Status lines", the rule to narrow a line when part of its behaviour exists.
+- **Reason:** The fix changes a shared skill that every repository uses, and no recorded user decision covers that change.
+
+- **Terms:**
+  - **Status line:** one line directly below the title of a page that says which behaviour of the page is not built yet. It links the plan milestone or the follow-up item that builds it.
+  - **Milestone:** one unit of work of a plan under `plans/`, with its own heading and TODOs. Several branches can build one milestone.
+- **Background:**
+  - The `documentation` skill says: remove the line when the behaviour exists, and when only part of it exists, narrow the line to the part that is still missing. It says that the `plans` skill says which commit does this.
+  - The `plans` skill says: the commit that completes a milestone, by ticking its last unchecked TODO, also removes or narrows each status line that links that milestone. It searches `docs/` and every `README.md` for links to the milestone heading.
+  - No rule asks a commit that builds part of a milestone, and narrows one line, to search for the other lines that link the same milestone.
+  - The case of 2026-12-09: Milestone 33 of `plans/agents-panel.md` adds the Mokly MCP server. One branch built two of its three tools and left the build errors tool for a user decision.
+    - Four status lines link that milestone. The branch narrowed two of them to the missing tool: `docs/protocol/mokly-mcp.md` says "The build errors tool of the server is not built yet", and `docs/protocol/mokly-connect-agents.md` says "The build errors tool of the Mokly MCP server is not built yet". Its docs brief named only those two pages.
+    - The lines of `docs/architecture/cloud-agents.md` and `docs/protocol/cloud/agent-sessions-sandbox.md` still said that the milestone adds "the MCP server". Only a later review found them, and its fix round narrows them.
+- **Problem:** A branch that builds part of a milestone narrows only the status lines that it knows of. No rule makes it search for each line that links the milestone, so the other lines stay wrong until the milestone completes.
+- **Impact if no action:** Readers of the missed pages read that built behaviour does not exist, and those pages disagree with the narrowed ones. The commit that completes the milestone then fixes lines that were already wrong.
+- **Root question:** When a branch builds part of a milestone, how does it find and narrow each status line that links the milestone?
+- **Options:**
+  - **A.** Change nothing. The commit that completes the milestone searches for each line. Cost: the missed lines stay wrong while the milestone is open, which can last for several branches. Effort: Small.
+  - **B.** Add a rule to the section "TODOs" of the shared `plans` skill. A commit that ticks a TODO of an open milestone and narrows a status line first searches `docs/` and every `README.md` for links to the milestone heading. It then narrows each line that it finds. Cost: one more search in each such commit, and the rule covers milestones only, not the partial fix of a follow-up item. Effort: Small.
+  - **C.** Add the rule to the section "Status lines" of the shared `documentation` skill: when you narrow or remove one status line, search `docs/` and every `README.md` for each other line that links the same milestone or follow-up item, and narrow each one. Cost: it also covers the partial fix of a follow-up item, but it puts a commit rule in the skill that leaves the choice of the commit to the `plans` skill. Effort: Small.
+- **Left out:**
+  - A rule for the docs brief of a delegated docs agent: B binds each commit that narrows a line, whoever wrote its brief, so B is better on every point.
+  - A test that compares status lines with the ticks of the plan. The `testing` skill's "What never gets a test" excludes protocol prose and plans. A tick also cannot tell which part of a page is built.
+  - A plan TODO that narrows the lines when the missing part lands: the lines stay wrong until then, so it fails the goal. The completing commit already searches for them.
+- **Wider fix:** B. It stops the class for each milestone that several branches build.
+- **Previous examples:** The case of 2026-12-09 in the **Background**. Commit `3daf0c46d` narrowed the lines of `agent-usage.md` and `model-gateway.md` under a Milestone 46 TODO that named both pages, so it was a planned narrowing, not a missed one. None found before.
+- **Related:**
+  - `plans/follow-ups/options-check-judgments-miss-plan-decisions.md`: another change to the shared `plans` skill from the same review. One pull request to the skills repository can carry both.
+  - `plans/follow-ups/item-fields-after-added-facts.md`: another rule for the section "Status lines" of the shared `documentation` skill. When C is chosen, one pull request can carry both.
+  - `plans/follow-ups/plan-template-assumes-one-pull-request.md`: the same pages of the shared skills. Its option D changes the closing-TODO sentence of the section "TODOs" of `skills/plans/SKILL.md`, where B here adds a rule. Its **Background** names the section "Status lines" of the `documentation` skill, which C here changes. One skills pull request can carry both. Neither item waits for the other.
+- **Recommendation:** B. The rule then sits beside the rule for the completing commit, and each branch that narrows one line finds the others.
+- **Action:** decide after merge, because B changes the shared `plans` skill, which the user merged in the `Firna-AI/skills` repository, and no recorded user decision covers the change.

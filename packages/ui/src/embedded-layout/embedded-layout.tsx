@@ -72,10 +72,11 @@ export function EmbeddedLayout({
   markerLayer,
   navigation,
   navigationWidth,
-  panelWidth,
   onClick,
   onKeyDown,
+  panelWidth,
   ref,
+  resizedPanelWidth,
   resizing,
   slotRef,
   slots,
@@ -122,15 +123,19 @@ export function EmbeddedLayout({
    * floating rail host and the canvas's start inset follow.
    */
   navigationWidth?: number | undefined;
-  /**
-   * The width that the reader chose for the right panel, in pixels, which
-   * the right panel and the canvas's end inset follow.
-   */
-  panelWidth?: number | undefined;
   onClick?: ((event: MouseEvent<HTMLDivElement>) => void) | undefined;
   onKeyDown?: ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined;
+  /**
+   * The right panel's width in the Canvas layout, in pixels, such as a host
+   * tab's: the floating right panel takes it at and above the panel step,
+   * and 28px less below it, and the canvas's end inset follows the panel.
+   * Without it, the panel uses `resizedPanelWidth` or its starting width.
+   */
+  panelWidth?: number | undefined;
   /** Receives the root. */
   ref?: Ref<HTMLDivElement> | undefined;
+  /** The right panel's width from the resize control, in pixels. */
+  resizedPanelWidth?: number | undefined;
   /**
    * The separator that the reader drags, which marks the root with
    * `mbk-nav-resizing` or `mbk-panel-resizing`: the whole shell keeps the drag's cursor, and no frame
@@ -191,8 +196,9 @@ export function EmbeddedLayout({
     <div
       className={rootClassName("mbk mokly-viewer", { resizing })}
       {...canvasLayoutMarks(catalogueSheet !== undefined, {
-        navigation: navigationWidth,
-        panel: panelWidth,
+        navigationWidth,
+        panelWidth,
+        resizedPanelWidth,
       })}
       data-drawer={drawerOpen ? "open" : "closed"}
       data-mokly-color-scheme={colorScheme}

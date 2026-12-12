@@ -68,7 +68,8 @@ export function ViewerPublicationLoadingScreen({
  * A branch with nothing published in a private project on the free plan,
  * while the workspace read decides whether the reader can open Billing. The
  * project trigger names the workspace by its address until that read answers,
- * and the stage's waiting card names the read.
+ * and the stage's waiting card names the read. The project read already
+ * answered that the project starts no branch, so the bar draws no +.
  */
 export function ViewerPlanLoadingScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -78,6 +79,7 @@ export function ViewerPlanLoadingScreen({ viewport }: { viewport: Viewport }) {
       screen="product/viewer/standalone/plan-loading"
       workspace={workspace.slug}
       stage={<StageWait label="Checking publishing access" />}
+      access="read"
     />
   );
 }

@@ -3,6 +3,7 @@
 //! The exchange grants a sandbox link in return for a valid connect code.
 
 mod admission;
+mod codes;
 mod credentials;
 mod dispatch;
 pub mod error;

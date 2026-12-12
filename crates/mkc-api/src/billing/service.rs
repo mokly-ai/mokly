@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
+use mkc_billing::entitlements::Entitlements;
+use mkc_billing::overage_price::OverageVerification;
 use mkc_billing::prices::VerifiedPrices;
 use mkc_billing_interface::provider::{BillingProvider, CreateCustomer};
 use mkc_billing_interface::webhooks::WebhookVerifier;
@@ -14,13 +16,27 @@ use mkc_store_interface::store::{Callback, Store};
 use thiserror::Error;
 
 use crate::billing::error::{Error, ErrorResultExt, Result};
+use crate::error;
 
+use super::agent_pool::AgentPool;
 use super::views::{Billing, HostedSession};
 
 /// Billing behavior used by HTTP dispatch.
-#[unimock::unimock(api = [ReadBillingMock, CheckoutMock, PortalMock, AcceptBillingMock])]
+#[unimock::unimock(api = [
+    ReadBillingMock,
+    SetAgentOverageLimitMock,
+    CheckoutMock,
+    PortalMock,
+    AcceptBillingMock
+])]
 pub(crate) trait BillingService: Send + Sync {
-    fn read(&self, actor: UserId, workspace: OrganizationId) -> Result<Billing>;
+    fn read(&self, actor: UserId, workspace: OrganizationId) -> error::Result<Billing>;
+    fn set_agent_overage_limit(
+        &self,
+        actor: UserId,
+        workspace: OrganizationId,
+        limit_usd: i32,
+    ) -> error::Result<AgentPool>;
     fn checkout(&self, actor: UserId, workspace: OrganizationId) -> Result<HostedSession>;
     fn portal(&self, actor: UserId, workspace: OrganizationId) -> Result<HostedSession>;
     fn accept(&self, signature: &str, body: &[u8]) -> Result<()>;
@@ -32,6 +48,8 @@ pub(crate) struct DatabaseBillingService {
     pub(super) provider: Arc<dyn BillingProvider>,
     pub(super) verifier: Arc<dyn WebhookVerifier>,
     pub(super) prices: Arc<VerifiedPrices>,
+    pub(super) overage: OverageVerification,
+    pub(super) entitlements: Arc<dyn Entitlements>,
     pub(super) app_origin: String,
 }
 
@@ -39,6 +57,9 @@ pub(crate) struct DatabaseBillingService {
 pub(crate) struct BillingServiceConfig {
     /// Canonical application origin used for hosted-session returns.
     pub(crate) app_origin: String,
+    /// Overage state of Checkout's metered line: the shared verification, or a
+    /// disabled state while the metered writes are off.
+    pub(crate) overage: OverageVerification,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -70,6 +91,7 @@ impl DatabaseBillingService {
         provider: Arc<dyn BillingProvider>,
         verifier: Arc<dyn WebhookVerifier>,
         prices: Arc<VerifiedPrices>,
+        entitlements: Arc<dyn Entitlements>,
         config: BillingServiceConfig,
     ) -> Self {
         Self {
@@ -78,6 +100,8 @@ impl DatabaseBillingService {
             provider,
             verifier,
             prices,
+            overage: config.overage,
+            entitlements,
             app_origin: config.app_origin,
         }
     }
@@ -129,8 +153,17 @@ impl DatabaseBillingService {
 }
 
 impl BillingService for DatabaseBillingService {
-    fn read(&self, actor: UserId, workspace: OrganizationId) -> Result<Billing> {
+    fn read(&self, actor: UserId, workspace: OrganizationId) -> error::Result<Billing> {
         self.read_billing(actor, workspace)
+    }
+
+    fn set_agent_overage_limit(
+        &self,
+        actor: UserId,
+        workspace: OrganizationId,
+        limit_usd: i32,
+    ) -> error::Result<AgentPool> {
+        self.save_agent_overage_limit(actor, workspace, limit_usd)
     }
 
     fn checkout(&self, actor: UserId, workspace: OrganizationId) -> Result<HostedSession> {

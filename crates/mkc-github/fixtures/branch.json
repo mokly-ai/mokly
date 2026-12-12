@@ -13,6 +13,19 @@
     "name": "feature/catalogue",
     "commit": {
       "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "commit": {
+        "author": {
+          "name": "The Octocat",
+          "email": "octocat@github.com",
+          "date": "2026-09-16T11:00:00Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-09-16T12:00:00Z"
+        },
+        "message": "Add the catalogue"
+      },
       "url": "https://api.github.com/repos/octocat/Hello-World/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     },
     "protected": false

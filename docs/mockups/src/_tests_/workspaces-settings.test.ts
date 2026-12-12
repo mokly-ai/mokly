@@ -194,10 +194,11 @@ test("the settings index and the rail list the GitHub accounts pane after the Wo
     rail.main,
     (element) => attribute(element, "class") === "fo-nav-item",
   ).map(label);
-  assert.deepEqual(entries.slice(1, 5), [
+  assert.deepEqual(entries.slice(2, 7), [
     "Workspace",
     "GitHub accounts",
     "Members",
+    "Agents",
     "Billing",
   ]);
   const index = drawnPage("product/settings/sections", "mobile");
@@ -207,9 +208,11 @@ test("the settings index and the rail list the GitHub accounts pane after the Wo
       .filter((path) => path?.startsWith("product/settings/")),
     [
       "product/settings/account",
+      "product/settings/agents",
       "product/settings/workspace",
       "product/settings/github",
       "product/settings/members",
+      "product/settings/workspace-agents",
       "product/settings/billing",
       "product/settings/project",
       "product/settings/tokens",

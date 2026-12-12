@@ -17,9 +17,9 @@ use mkc_store_interface::billing_subscription::BillingSubscriptionItem;
 use uuid::Uuid;
 
 use crate::prices::VerifiedPriceIds;
-use crate::retry::retry_deadline;
+use crate::retry::{billing_due_at, retry_deadline};
 use crate::worker::plan::{item_seat_kind, normalize};
-use crate::worker::retry::{AttemptError, due_at};
+use crate::worker::retry::AttemptError;
 
 #[test]
 fn live_subscription_normalizes_items_and_maximum_period() {
@@ -32,6 +32,10 @@ fn live_subscription_normalizes_items_and_maximum_period() {
     assert_eq!(normalized.plan, Plan::Team);
     assert_eq!(normalized.items.len(), 2);
     assert_eq!(normalized.items[0].seat_kind, SeatKind::Editor);
+    assert_eq!(
+        normalized.period_start(None).unwrap().timestamp(),
+        1_799_999_100
+    );
     assert_eq!(
         normalized.current_period_end.unwrap().timestamp(),
         1_800_000_100
@@ -149,9 +153,12 @@ fn retry_schedule_is_exponential_and_honors_the_provider_minimum() {
     let now = Utc.with_ymd_and_hms(2026, 9, 22, 12, 0, 0).unwrap();
     let expected = [5, 10, 20, 40, 80, 160, 320, 320];
     for (attempt, delay) in (1..=8).zip(expected) {
-        assert_eq!(due_at(now, attempt, 0).timestamp(), now.timestamp() + delay);
+        assert_eq!(
+            billing_due_at(now, attempt, 0).timestamp(),
+            now.timestamp() + delay
+        );
     }
-    assert_eq!(due_at(now, 2, 45).timestamp(), now.timestamp() + 45);
+    assert_eq!(billing_due_at(now, 2, 45).timestamp(), now.timestamp() + 45);
     assert_eq!(
         retry_deadline(now, u64::MAX),
         chrono::DateTime::<Utc>::MAX_UTC
@@ -195,6 +202,7 @@ fn subscription(status: SubscriptionStatus) -> Subscription {
         id: "sub_fixture".into(),
         customer: "cus_fixture".into(),
         status,
+        billing_mode: None,
         items: List {
             object: "list".into(),
             data: vec![
@@ -217,6 +225,7 @@ fn item(id: &str, price: &str, quantity: i64, period: i64) -> SubscriptionItem {
         id: id.into(),
         price: PriceRef {
             id: price.into(),
+            recurring: None,
             lookup_key: match price {
                 "price_editor" => Some("mokly_team_editor_usd_month".into()),
                 "price_collaborator" => Some("mokly_team_collaborator_usd_month".into()),
@@ -225,7 +234,8 @@ fn item(id: &str, price: &str, quantity: i64, period: i64) -> SubscriptionItem {
             metadata: BTreeMap::new(),
             extra: BTreeMap::new(),
         },
-        quantity,
+        quantity: Some(quantity),
+        current_period_start: Some(period - 1_000),
         current_period_end: period,
         extra: BTreeMap::new(),
     }

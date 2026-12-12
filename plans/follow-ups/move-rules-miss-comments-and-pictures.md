@@ -33,5 +33,6 @@
   - [crate-topic-pages-skip-link-check.md](./crate-topic-pages-skip-link-check.md): the same topic page `packages/viewer/code.md`, which no link check reads and no search of a move covers. Neither answer depends on the other.
   - [plan-hand-offs-go-stale.md](./plan-hand-offs-go-stale.md): a weak link. Its **Location** names the section "Removals and renames" of the `git-commit` skill, which B here extends. Neither item waits for the other.
   - `plans/follow-ups/browse-head-keeps-inspect-names.md`: the same class, names that the move of the entry head to the Browse tab left behind. Neither answer depends on the other.
+  - [deleted-path-references-have-no-report.md](./deleted-path-references-have-no-report.md): the same section of the shared skills. Option B there extends `scripts/audit-deletions.sh` of the `git-commit` skill and adds no step to "Removals and renames", which the options here extend, so one pull request to the skills repository can carry both.
 - **Recommendation:** B. It closes the gap where the writer looks, at no cost to the gate.
 - **Action:** ask the user, because B changes the shared skills, which live outside this repository.

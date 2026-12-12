@@ -4,7 +4,7 @@ use std::ffi::OsStr;
 use std::fs::Permissions;
 use std::io;
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use mokly_platform::programs;
 use runner_core::protocol::ids::{RootId, RunnerId};
@@ -15,6 +15,8 @@ use tempfile::{Builder, TempDir};
 
 use crate::connect::run::Prepared;
 
+use super::gh_wrapper::{GhWrapper, GhWrapperError};
+use super::helpers::launch_path;
 use super::mcp::MOKLY_SERVER;
 
 /// Find the Claude executable to pass to the runner.
@@ -40,6 +42,9 @@ pub struct RunnerInputs {
     pub state_file: PathBuf,
     /// File with the Mokly MCP registration for this run.
     pub mcp_file: PathBuf,
+    /// File with the environment additions of each agent process, when the
+    /// `gh` wrapper of the run is ready.
+    env_file: Option<PathBuf>,
     run_folder: TempDir,
 }
 
@@ -54,8 +59,23 @@ impl RunnerInputs {
             claude,
             state_file: run_folder.path().join("runner-state.json"),
             mcp_file: run_folder.path().join("mcp.json"),
+            env_file: None,
             run_folder,
         })
+    }
+
+    /// Write the `gh` wrapper of the agent processes into the run folder, for
+    /// the real `gh` on `path`, the `PATH` of the command. Each runner start
+    /// then gives the agent processes its environment file. With no real `gh`,
+    /// nothing changes. On an error, the runner starts without the file.
+    pub fn wrap_gh(
+        &mut self,
+        wrapper: &dyn GhWrapper,
+        executable: &Path,
+        path: &OsStr,
+    ) -> Result<(), GhWrapperError> {
+        self.env_file = wrapper.write(self.run_folder.path(), &launch_path(executable), path)?;
+        Ok(())
     }
 
     /// Delete the private runner folder and return any file system error.
@@ -85,6 +105,7 @@ pub(super) fn settings(
             claude: AgentProgram {
                 path: inputs.claude.clone(),
             },
+            env_file: inputs.env_file.clone(),
             mcp_file: registered.then(|| inputs.mcp_file.clone()),
             mcp_entries: if registered {
                 vec![MOKLY_SERVER.to_owned()]

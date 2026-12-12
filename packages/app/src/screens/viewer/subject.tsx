@@ -1,5 +1,6 @@
 import type { Publication, PullRequest } from "../../api/types";
 import type { PublicationRef } from "../../data/publications";
+import { agentStageShows } from "../../viewer/agent-stage";
 import {
   buildReference,
   buildReferenceLabel,
@@ -7,7 +8,7 @@ import {
 } from "../../viewer/build-state";
 import type { BuildWatch } from "../../viewer/build-watch";
 import type { ViewerEntry } from "../../viewer/entry";
-import type { PublicationState } from "../../viewer/resolution";
+import type { PillShows } from "../../viewer/pill";
 import { refLabel, refOf } from "../../viewer/resolution";
 
 /** What the chrome says about the reference and publication it is showing. */
@@ -28,10 +29,12 @@ export interface ChromeSubject {
   missing: boolean;
   resolving: boolean;
   /**
-   * What the slot says about a build in place of a publication: the state its
-   * switcher row would read, with no SHA, because a build is not a publication.
+   * What the slot says in place of a publication's state: a build's, the
+   * state its switcher row would read, with no SHA, because a build is not a
+   * publication; or an agent branch's, which the decision that chose its
+   * stage gives, so the pill says what the stage shows.
    */
-  status?: { state?: PublicationState; detail: string };
+  status?: { state?: PillShows; detail: string; sha?: string };
 }
 
 /**
@@ -89,6 +92,17 @@ export function chromeSubject(input: {
   const { entry, publicationRef, publication, pullRequest } = input;
   if (entry.kind === "build") {
     return buildSubject(entry.route, input.build, publicationRef, pullRequest);
+  }
+  if (entry.kind === "agent-branch") {
+    const { name } = entry.branch;
+    return {
+      label: name,
+      ref: { kind: "branch", name },
+      unpublished: true,
+      missing: false,
+      resolving: false,
+      status: agentStageShows(entry).pill,
+    };
   }
   const ref =
     publicationRef ??

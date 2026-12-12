@@ -43,6 +43,14 @@ export function useCanvasLayout(): boolean {
 }
 
 /**
+ * Whether the shell draws the compact layout now, narrower than 900px. Code
+ * outside a render reads it; a render reads `useCanvasLayout`.
+ */
+export function inCompactLayout(): boolean {
+  return media(NARROW_SHELL)?.matches ?? false;
+}
+
+/**
  * The catalogue's starting width: 252px, or 224px while the shell is
  * narrower than the 1180px panel step.
  */

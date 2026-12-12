@@ -58,6 +58,12 @@ pub enum InboundEvent {
     Notice(ProjectNotice),
     /// A batch of client events from one replica and project.
     Relay(RelayMessage),
+    /// A committed runner command waits for the runner of a sandbox record. Live sockets get
+    /// nothing from it.
+    RunnerCommand {
+        /// The sandbox record whose runner gets the command.
+        sandbox: Uuid,
+    },
     /// The listener subscribed again after it could have missed messages.
     Gap,
 }
@@ -78,7 +84,7 @@ pub trait LiveRelay: Send + Sync {
     /// needs no transport operation.
     fn publish(&self, batch: TickBatch) -> Result<()>;
 
-    /// Subscribe to new notices, relay messages, and gaps.
+    /// Subscribe to new notices, relay messages, runner command notices, and gaps.
     ///
     /// Keep the subscription open across listener reconnects. Send a gap
     /// after subscribing again. The hub also treats a lagged receiver as a gap.

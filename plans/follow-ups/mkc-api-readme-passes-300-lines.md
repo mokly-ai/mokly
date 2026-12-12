@@ -1,0 +1,63 @@
+# The mkc-api README passes 300 lines
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes, because each new API feature adds text to the README and more follow-up items cite its line numbers, so the split must sort and update more.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (Milestone 35 of the agents panel plan), whose session title work grew the README from 595 to 619 lines.
+- **Location:** `crates/mkc-api/README.md`: "What This Crate Does" (lines 25-333), `## Development` (lines 405-505), and its subsection `### Key Code` (lines 506-599), after that branch.
+- **Reason:** The README passed the split limit before that branch, and the split moves the text of many API areas that the session title work of that branch does not change.
+
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Split limit:** the shared always-on rule "Keep files short. Target about 200 lines and split a file that passes 300."
+  - **Topic page:** a Markdown file beside a crate's `README.md` that holds one area of a long README, such as `crates/mokly-graph/cache.md` and `workers.md`. A sentence of the README links each topic page, as `crates/mokly-graph/README.md:50-54` does. The README keeps no moved heading for it.
+  - **Code page:** a `code.md` file beside a crate's `README.md` that holds the Key Code entries that do not fit in the README. The README keeps its main entry points under `### Key Code` and ends the list with one sentence that links the page: `See [render graph modules](./code.md) for more entry points.` in `crates/mokly-graph/README.md:148`, and the same form in `crates/mokly-server/README.md:198`. Each code page opens with `The [crate README](./README.md) describes the public entry points and usage.`
+  - **Link check:** `tests/markdown_links.test.ts`, which checks the local links and anchors of `AGENTS.md`, every file under `docs/` and `plans/`, every `README.md`, and every Markdown file under the cloud license paths, `crates/mkc-*` included.
+- **Background:**
+  - `crates/mkc-api/README.md` is the README of the Mokly Cloud REST API crate, the composition root that runs every worker.
+  - At commit `d40a05cd5` of 2026-12-08 it had 595 lines and 6,477 words. After the session title work of the branch of the Added line it has 619 lines and 6,832 words.
+  - Its sections after that branch: the opening 15 lines, Responsibilities 9, "What This Crate Does" 309 (lines 25-333; Quick Start starts at 334), Quick Start 71, `## Development` 101 (lines 405-505), and the two subsections of Development that the `documentation` skill puts last in a crate README: `### Key Code` 94 (lines 506-599, 91 entries) and `### Related Docs` 20.
+  - "What This Crate Does" has no subheadings. Its areas, by line, after that branch:
+    - the preview seed command and the API boundary types: 25-54;
+    - agent logins and the model gateway: 55-122, with the GitHub grant lease at 94-101;
+    - the live channel: 124-133;
+    - the platform service and authentication: 134-175;
+    - GitHub and the check loop: 176-216;
+    - cloud builds: 217-247, and two build sentences at 271-272 ("Build failure views expose typed runner causes…");
+    - agent branches, start branches and session titles: 248-270 and 274-294;
+    - billing: 295-306;
+    - publications and viewer reads: 307-319;
+    - `GET /v1/health`: 320-323;
+    - the serving entry points: 325-333.
+  - No gate caps a README. The source file length audit caps changed TypeScript and JavaScript at 300 lines and protocol Markdown at 250 lines.
+  - Topic pages and a code page under `crates/mkc-api/` are inside the cloud license paths, so the link check reads them. The topic pages of the Mokly crates are outside it, as `plans/follow-ups/crate-topic-pages-skip-link-check.md` records.
+  - Inbound anchors: `docs/api/README.md:158` links `#key-code`, `docs/protocol/cloud/rest-api.md:180` and `:182` link `#quick-start` and `#development`, and `packages/app/cloud-builds.md:142` links `#development`. Other pages link the README with no anchor. Each option keeps these three headings in the README.
+  - Other follow-up items cite lines of this README. After that branch the cited text is at new lines, so a split updates each citation: see Related.
+- **Problem:** The README has 619 lines, more than twice the split limit, and each agent feature adds to "What This Crate Does".
+- **Impact if no action:** A reader scans about 6,800 words to find one area of the API, and each new worker or route makes the split larger.
+- **Root question:** How does the mkc-api README get back under the split limit, with every fact kept?
+- **Options:**
+  - **A.** Change nothing. The README stays past the split limit. Effort: Small.
+  - **B.** Move the agent areas, lines 55-122 and 248-270 and 274-294, word for word into a topic page `crates/mkc-api/agents.md`, and link it with one sentence. The README then has about 510 lines. Effort: Small.
+  - **C.** Do B, and move GitHub, the check loop and cloud builds (lines 176-247 and 271-272) into `crates/mkc-api/github-and-builds.md`, and billing, publications and viewer reads (lines 295-319) into `crates/mkc-api/publications-and-billing.md`. `GET /v1/health` stays. The README then has about 420 lines. Effort: Small.
+  - **D.** Do C, and move the text of `## Development` before `### Key Code` (lines 405-505) into `crates/mkc-api/development.md`. The heading `## Development` stays with one sentence that links the page, so `#development` stays valid. The README then has about 320 lines. Effort: Small.
+  - **E.** Do D, and move the Key Code entries past the main entry points into a code page `crates/mkc-api/code.md`, as `crates/mokly-graph` and `crates/mokly-server` do. The README keeps about ten entries, the composition root, the router and the services, and ends `### Key Code` with `See [API modules](./code.md) for more entry points.`. The README then has about 240 lines. Effort: Small.
+  - **F.** Do D, and move the rest of "What This Crate Does" into topic pages: one for the preview seed command and the boundary types, one for the live channel, one for the platform service and authentication, and one for `GET /v1/health` and the serving entry points. The README keeps a short new summary of each area that links its page. The README then has about 235 lines. Effort: Medium.
+- **Left out:** Cut text to a summary that links the protocol docs, because it deletes text that only the user can approve to delete, and E reaches the split limit with moves alone.
+- **Wider fix:** None. `plans/follow-ups/changed-files-have-no-length-check.md` holds a length check for changed Markdown outside `docs/protocol/`, which is a new gate and waits for the user.
+- **Previous examples:** The topic pages and code pages of `crates/mokly-graph` and `crates/mokly-server`, and the sibling pages of `packages/app/README.md`. The move of the API section of `docs/architecture/cloud.md` into `docs/architecture/cloud-api.md` on the branch of the Added line.
+- **Related:**
+  - `plans/follow-ups/cloud-development-guide-passes-300-lines.md`, `plans/follow-ups/site-readme-passes-300-lines.md`, `plans/follow-ups/sidecar-readme-split.md`, `plans/follow-ups/shell-readme-length.md`, `plans/follow-ups/mockups-readme-passes-300-lines.md` and `plans/follow-ups/operator-docs-pass-300-lines.md`: the same class, a doc past the split limit, with the same wider fix.
+  - `plans/follow-ups/changed-files-have-no-length-check.md` holds that wider fix. Its check would report this README in each change that grows it.
+  - `plans/follow-ups/doc-splits-have-no-removal-audit.md`: every option here moves text between docs, so that audit applies.
+  - `plans/follow-ups/cloud-build-pages-name-code.md`: its fix moves code names into this README, and it cites line 127. That text is at line 219 now, in the builds area that C moves.
+  - [`plans/follow-ups/start-from-list-time-and-order.md`](https://github.com/mokly-ai/mokly/blob/65d9c243ed79aae1afa642a27a6eb5af7fea8245/plans/follow-ups/start-from-list-time-and-order.md), deleted when the change that orders the Start from list by each branch's newest commit fixed it: it cited line 254, in the agent area that B moves.
+  - `plans/follow-ups/superseding-build-request-can-answer-500.md` (lines 301-305) and `plans/follow-ups/store-retry-reads-only-the-returned-error.md` (lines 327-331) cite the store-error rule. It is at lines 444-448 now, in the Development text that D moves.
+  - `plans/follow-ups/serving-seat-worker-overage-untested.md`: its option A edits the `worker_intervals.rs` Key Code line, which the branch of the Added line changed. That item cites the line as line 967, where it is now. E can move it to the code page.
+  - `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md`: it names the lease text of the README, at lines 94-101 now, in the agent area that B moves.
+  - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: the same class for the store crate README, with the same code page fix.
+  - `plans/follow-ups/store-interface-readme-passes-300-lines.md`: the same class for the README of the store contracts. Neither item waits for the other.
+  - `plans/follow-ups/store-autocommit-runs-callbacks-outside-a-transaction.md`: a weak link. Its option A rewords the entry of `connect/link/records.rs` at `crates/mkc-api/README.md:990`, which option E here moves into the code page, so the change that lands second keeps the other's words.
+  - `plans/follow-ups/overage-writes-state-shares-the-verification-type.md`, a weak link: the same README. Its option E edits the Key Code entry of `billing_services.rs` in `crates/mkc-api/README.md`, which a split here can move. The change that lands second edits that entry where it then is. Neither item waits for the other.
+- **Recommendation:** E. It brings the README under the split limit with word-for-word moves alone, it follows the code pages of two crates of this repository, and F reaches the same length only with new summary text at Medium effort.
+- **Action:** fix after merge, apply E, because the split moves the text of many API areas outside the session title work of the branch of the Added line, and it updates the line citations of six other items.

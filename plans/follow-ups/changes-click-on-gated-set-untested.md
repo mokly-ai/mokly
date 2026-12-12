@@ -6,25 +6,28 @@
   `calummoore/m12-variant-rows-lifecycle-qne8`.
   Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`, whose protocol edits moved the cited lines.
 - **Location:**
-  - `packages/viewer/src/shell/workspace.tsx:76-103`: the `mode` ref, its
+  - `packages/viewer/src/shell/workspace.tsx:77-104`: the `mode` ref, its
     getter, the set gate, and the shown tab. The canvas mode of that tab
     comes from `useWorkspaceSelection` at
-    `packages/viewer/src/shell/workspace_selection_view.tsx:102`, and line 158
+    `packages/viewer/src/shell/workspace_selection_view.tsx:104`, and line 159
     of `workspace.tsx` writes it to the ref.
   - `packages/viewer/src/shell/workspace_picks.ts:28-37`: `useWorkspacePicks`
     takes `mode` and returns the canvas's frames.
   - `packages/viewer/src/shell/use_canvas_clicks.ts:58-80`, the frame click
     of `useCanvasClicks`, which `useCanvasSelection` runs. Line 69 asks the
     getter.
-  - `packages/viewer/src/shell/use_canvas_selection.ts:170-179`, `escape` of
+  - `packages/viewer/src/shell/use_canvas_selection.ts:171-180`, `escape` of
     `useCanvasSelection`: the Escape step, which asks the getter.
   - `packages/viewer/src/shell/canvas_active_frame.ts:115-117`, the canvas's
     one Escape listener, through `useCanvasEscape` of
     `packages/viewer/src/shell/canvas_escape.ts`. It asks `escape`, which
-    `packages/viewer/src/shell/workspace_selection_view.tsx:161` gives as
+    `packages/viewer/src/shell/workspace_selection_view.tsx:165` gives as
     `onEscape`.
   - `packages/viewer/src/shell/canvas_modes.ts`: `clickSelects`,
-    `canvasClears`, and `workspaceCanvasMode`, the rules of each tab.
+    `canvasClears`, `tabCanvasMode`, and `workspaceCanvasMode`, the rules of
+    each tab. `tabCanvasMode` gives the host's tab of an embedding app the
+    rules of Inspect, so a click selects there too while the host's tab
+    stays shown.
   - `packages/viewer/src/shell/comparison_eligible_frames.ts:184-201`: the set
     gate, `comparisonOffered`.
   - `tests/browser/right_panel_tabs.spec.ts:132-161`, the test "in Changes a
@@ -53,7 +56,9 @@
     workspace has a Changes tab, and Inspect only where it has an Inspect
     tab.
 - **Background:**
-  - A click on a canvas frame selects an instance only while Inspect shows. In
+  - A click on a canvas frame selects an instance while Inspect or a host's
+    tab shows, as `tabSelects` in `packages/viewer/src/shell/right_panel.tsx`
+    says. In
     Changes, a click on a frame selects nothing, and the canvas draws no
     selection. "Clicks By Tab" in
     `docs/protocol/mokly-viewer-selection-canvas.md` states this rule.
@@ -85,11 +90,11 @@
     `packages/viewer/src/shell/canvas_escape_step.ts`), which clears a
     selected frame.
   - `packages/viewer/src/shell/workspace.tsx` computes the shown tab after the
-    set gate. At line 158 it writes to a ref, `mode`, the canvas mode of the
+    set gate. At line 159 it writes to a ref, `mode`, the canvas mode of the
     shown tab, which `useWorkspaceSelection` computes at
-    `workspace_selection_view.tsx:102`. A removed entry gets the mode of Changes in every tab
+    `workspace_selection_view.tsx:104`. A removed entry gets the mode of Changes in every tab
     (`workspaceCanvasMode`). The getter reads that ref. A comment at lines
-    77-78 says why.
+    77-79 says why.
   - The Serve comparison fixture in `tests/helpers/comparison_catalogue.ts`
     holds the Tag set, `components/tag`. Its own example and its Plain variant
     are unmodified, and its Bold variant changed. The fixture's second commit
@@ -149,12 +154,15 @@
     `canvas_escape.ts`, which asks `escape` in `use_canvas_selection.ts`. Its
     test can share the workspace harness that this item adds.
   - [evidence-cards-share-state-across-a-variant-set.md](evidence-cards-share-state-across-a-variant-set.md):
-    the same `workspace.tsx`, whose lines 98-99 decide which tab holds the
+    the same `workspace.tsx`, whose lines 99-104 decide which tab holds the
     evidence, and a shared fix. Each option of that item needs a viewer test
     that renders `ComponentWorkspace` on a variant set with loaded details.
     Build one harness for both. `renderPublicationShell` at
     `packages/viewer/tests/refresh_shell_fixture.tsx:84` takes the details
     and renders the standalone shell, so the harness of B can start from it.
+  - [flaky-right-panel-tab-memory.md](flaky-right-panel-tab-memory.md):
+    the same spec file, `tests/browser/right_panel_tabs.spec.ts`, where another
+    test of the right panel's tabs fails now and then.
   - [inspect-reveal-skipped-after-restore.md](./inspect-reveal-skipped-after-restore.md):
     the same code, the frame click listener of `useCanvasClicks` in
     `use_canvas_clicks.ts`, and `useWorkspacePicks` in `workspace_picks.ts`,

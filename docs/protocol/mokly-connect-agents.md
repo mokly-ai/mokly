@@ -1,7 +1,5 @@
 # Mokly Connect Agents
 
-Status: The Mokly MCP server, the `mokly mcp` command, is not built yet. [Milestone 33 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-33-the-mokly-mcp-server) builds it.
-
 [`mokly connect`](./mokly-connect.md) links a checkout to a host, so that the
 host can run agent sessions in the checkout. This page gives the requirements
 and the decisions for the agent runner of the command.
@@ -68,6 +66,8 @@ command registers the server, because it reads the entries, the pictures and
 the build errors from serve, and only the command knows the port. A host then
 names no MCP server in its turns.
 
+[Mokly MCP Server](./mokly-mcp.md) gives the rules of the server itself.
+
 ## Local Serve Origin
 
 The server gets `MOKLY_SERVE_ORIGIN`, such as `http://127.0.0.1:43127`. It
@@ -92,3 +92,26 @@ The runner starts helper processes of `mokly` for each agent process. These
 helpers are hidden arguments under `connect`. `mokly` has no top-level
 command for them. One helper gives Git the GitHub token of a turn
 whose credential names a Git credential route.
+
+When the command finds `gh` by the
+[program lookup rule](./mokly-program-lookup.md) at its start, each agent
+process finds a `gh` wrapper of the command first on its `PATH`. In a turn
+whose credential names a Git credential route, each `gh` call acts with the
+GitHub token of that turn, which the wrapper gets for that one call. Outside
+such a turn, `gh` gets a value that is not a credential in place of each
+GitHub token. So no saved login is the credential of a call, each call that
+needs GitHub fails, and `gh` saves no login. In a turn, `gh` gets that value
+in place of the token of each GitHub Enterprise Server host. `gh` never gets
+the `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` or
+`GITHUB_ENTERPRISE_TOKEN` of the agent process. `gh` gets the arguments of the
+call unchanged. Its exit status, its standard streams and its signals reach
+the caller. The command writes the token to no file and prints it nowhere.
+When the real `gh` cannot start, the call prints one error line and fails.
+Decision: a wrapper that asks for the token at each call, rather than a fixed
+`GH_TOKEN` at the start of a turn, because the host makes the token of a turn
+at its first Git request and can replace it during the turn. Decision: a value
+that is not a credential, rather than no token, because `gh` with no token
+reads a saved login, and rather than a refusal of the call, because a refusal
+also blocks the calls that need no GitHub, such as help.
+
+When the command cannot prepare the wrapper, the runner starts without it.

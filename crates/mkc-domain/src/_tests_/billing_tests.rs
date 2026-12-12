@@ -124,6 +124,41 @@ fn identity_validation_rejects_an_empty_price_nickname() {
 }
 
 #[test]
+fn identity_validation_checks_the_overage_price_key() {
+    let mut catalogue = CATALOGUE;
+    catalogue.overage.lookup_key = "mokly_";
+    assert_eq!(
+        catalogue.identity_violations(),
+        vec![IdentityViolation::InvalidLookupKey { key: "mokly_" }]
+    );
+    catalogue.overage.lookup_key = catalogue.seats[0].lookup_key;
+    assert_eq!(
+        catalogue.identity_violations(),
+        vec![IdentityViolation::DuplicateLookupKey {
+            key: "mokly_team_editor_usd_month"
+        }]
+    );
+}
+
+#[test]
+fn identity_validation_checks_the_overage_meter_and_names() {
+    let mut catalogue = CATALOGUE;
+    catalogue.overage.nickname = "";
+    catalogue.overage.meter_event_name = "agent-overage";
+    catalogue.overage.meter_display_name = "";
+    assert_eq!(
+        catalogue.identity_violations(),
+        vec![
+            IdentityViolation::EmptyOverageNickname,
+            IdentityViolation::InvalidMeterEventName {
+                name: "agent-overage"
+            },
+            IdentityViolation::EmptyMeterDisplayName,
+        ]
+    );
+}
+
+#[test]
 fn roles_derive_the_documented_seat_kind() {
     for role in [Role::Owner, Role::Admin, Role::Member] {
         assert_eq!(SeatKind::of_role(role), SeatKind::Editor);

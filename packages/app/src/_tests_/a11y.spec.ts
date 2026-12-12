@@ -9,9 +9,11 @@ import { makeToken, rowMenu } from "./settings/tokens";
 
 const panes = [
   "account",
+  "agents",
   "workspace",
   "github",
   "members",
+  "workspace-agents",
   "billing",
   "project",
   "tokens",

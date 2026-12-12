@@ -1,0 +1,37 @@
+# Image builds miss the workspace Cargo setting
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, a problem outside the scope that the check of review finding 4155 of round 2 found.
+- **Location:**
+  - The setting: `.cargo/config.toml:4-5`, `AWS_LC_SYS_USE_SYSTEM = { value = "0", force = true }` under `[env]`.
+  - The image builds: `infra/docker/mkc-api.Dockerfile:7-9` and `infra/docker/mkc-catalogue-server.Dockerfile:21-23`, which copy `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `crates` and `xtask` and no `.cargo/` directory, before `cargo build --locked --release -p mkc-api -p mkc-catalogue-server` at `:11` and `:25`.
+  - The build scripts that run them: `infra/scripts/build-api.sh:8-14` and `infra/scripts/build-catalogue.sh`, with the repository root as the build context. Neither `.dockerignore` nor `infra/docker/mkc-catalogue-server.Dockerfile.dockerignore` leaves out `.cargo/`.
+  - The rule: "Native TLS Build Tools" at `docs/protocol/developer-test-commands.md:238-241`.
+  - The probe of the native library: `aws-lc-sys` 0.46.0, `builder/main.rs:732-755`, in the Cargo registry.
+- **Reason:** The Dockerfiles, the setting and the doc are the same on `origin/main`, outside the scope of the branch that found the gap, and the images compile the bundled AWS-LC today.
+
+- **Terms:**
+  - **AWS-LC:** the native cryptography library behind `rustls`, which `aws-lc-sys` compiles from its bundled copy or links from the build machine.
+  - **Image build:** the build stage of a Dockerfile under `infra/docker/` that compiles the cloud binaries for their container images.
+- **Background:**
+  - `docs/protocol/developer-test-commands.md` says: "The workspace forces `AWS_LC_SYS_USE_SYSTEM=0` in `.cargo/config.toml`, so a build never uses a host AWS-LC library."
+  - Cargo reads `.cargo/config.toml` from the directory of the build and its parents. The image builds run in `/build` of the image `rust:{version}-bookworm`, which holds no `.cargo/config.toml`.
+  - Without the setting, the build script of `aws-lc-sys` 0.46.0 looks for an AWS-LC library on the build machine. It links one that it finds, and compiles its bundled copy only when it finds none. With `AWS_LC_SYS_USE_SYSTEM=0`, it never looks.
+  - The build stage installs only `libpq-dev` beside the Rust image, so the probe finds no AWS-LC, and the images compile the bundled copy. The runtime stage, `debian:bookworm-slim` with `ca-certificates` and `libpq5`, holds no AWS-LC library either.
+  - The API image builds `aws-lc-sys` on `origin/main` already, through `jsonwebtoken` of `mkc-github` and the `reqwest` of four cloud crates.
+- **Problem:** The image builds copy no `.cargo/config.toml`, so the forced `AWS_LC_SYS_USE_SYSTEM=0` does not reach them, against the doc that says that it reaches every build. They compile the bundled AWS-LC only because the build machine holds no AWS-LC.
+- **Impact if no action:** A later base image or build package that brings an AWS-LC library makes the images link it, against the doc. The runtime image lacks that library, so the binaries would fail at start, and only the smoke checks of the deploy would find it.
+- **Root question:** How does every build of the cloud binaries, the image builds included, compile the bundled AWS-LC that the workspace setting asks for?
+- **Options:**
+  - **A.** Copy `.cargo/` into the build stage of both Dockerfiles, beside the other `COPY` lines, so that the image builds read the one workspace setting. Check that both images still build and that `cargo build` prints no system AWS-LC detection. Effort: Small.
+  - **B.** Set `ENV AWS_LC_SYS_USE_SYSTEM=0` in the build stage of each Dockerfile. Cost: a second and a third copy of the setting, which can drift from `.cargo/config.toml`. Effort: Small.
+  - **C.** Narrow the doc: the setting reaches each build that reads `.cargo/config.toml`, and the image builds compile the bundled copy because their build machine holds no AWS-LC. Cost: the images stay open to a library that a later base image brings. Effort: Small.
+- **Left out:**
+  - A check of the shared libraries of each image binary in the deploy: it finds the link only after the build, and a new check needs the user, while A removes the cause.
+- **Wider fix:** A. The two Dockerfiles are the only builds of the workspace outside a checkout, so with the copy every build reads the one setting.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/shared-target-folder-stale-paths.md`: a weak link, the same file. Its option D sets `build.build-dir` in `.cargo/config.toml`, which A here also brings into the image builds. The final binaries stay under `target/release`, so neither item waits for the other.
+- **Recommendation:** A. One copy line in each Dockerfile makes the doc true for the image builds, with no second copy of the setting.
+- **Action:** fix after merge, apply A, because the files are the same on `origin/main`, outside the scope of the branch that found the gap, and the images compile the bundled copy today.

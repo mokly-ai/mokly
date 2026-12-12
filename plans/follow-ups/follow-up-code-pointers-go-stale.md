@@ -1,0 +1,42 @@
+# Item line pointers into code go stale
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the review of the branch `calummoore/agents-panel-m33-mcp-fallback-serve-only`: the blocked wider fix of review finding 2284, option C of its check.
+- **Location:** In the `Firna-AI/skills` repository at commit `dcd1662`: `skills/plans/references/follow-up-items.md:160-174`, the section "Keeping an item current", and `skills/plans/templates/follow-up.md:6`, the **Location** slot.
+- **Reason:** The rule lives in the `Firna-AI/skills` repository, and no work of the branch that found it needs the rule.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Follow-up item:** one Markdown file under `plans/follow-ups/` that records work for after a merge. Its **Location** slot gives "each file path and line", as the template asks.
+  - **Line pointer:** a file path and a line number in an item, such as `crates/mokly-mcp/src/browser/switches.rs:10-32`, that names the place of its work in the code.
+- **Background:**
+  - A change that adds or removes lines of a file moves the lines below its edit. Each line pointer of an item into those lines then names the wrong lines.
+  - The `documentation` skill and the `git-commit` skill search `plans/` for a name that a change removes or renames. The section "Keeping an item current" of the `plans` skill updates an item when a change replaces a decision or edits a protocol section. No rule covers a pointer into code whose target only moved by lines.
+  - `plans/follow-ups/follow-up-protocol-pointers-by-section.md` asks the same question for pointers into protocol pages. Its option D, which waits for the user, finds such pointers again by reading the target, and it leaves pointers into code as they are.
+- **Problem:** On 2026-12-09, commit `ba9401f98` added lines to `crates/mokly-mcp/src/browser/picture.rs`. The pointers of `plans/follow-ups/mcp-pictures-copy-viewer-frame-rules.md` to `take` and `component_frame` still named lines 66-105 and 211-221, while the functions had moved to lines 65-108 and 214-224. No rule reached them, and only the review of that branch found them. Earlier changes left more such pointers, which `plans/follow-ups/folder-evidence-line-pointers.md` and `plans/follow-ups/follow-up-line-references-drift.md` record.
+- **Impact if no action:** A reader who follows such a pointer opens the wrong lines and must search for the target. Each change that moves code adds more such pointers.
+- **Root question:** How does each line pointer of a follow-up item into code keep leading its reader to its target after a change moves the lines?
+- **Options:**
+  - **A.** Add no rule, and let each review find the stale pointers of the items that its change edits. Cost: each change that moves code can break pointers in other items, and nobody looks for them there. Effort: Small.
+  - **B.** Add a rule to "Keeping an item current": a change that adds or removes lines of a code file searches `plans/follow-ups/` for the path and for the name of that file, reads each pointer below its edit, and re-anchors it. Items write the full path in each pointer. Cost: the shared instructions of every repository change, almost every code change gets one more search, and nothing enforces the search. Effort: Small.
+  - **C.** B, and each pointer into code also names its symbol, as commit `2e0dec995` (#410) did, so that a reader finds a moved target by its name. Cost: the **Location** slot of the template changes, and the lines can still drift between two changes. Effort: Small.
+  - **D.** C, and a script of the `plans` skill lists the items whose pointers name a file of the diff, so that the search of B needs no manual step. Option D of `plans/follow-ups/follow-up-checks-miss-claim-conditions.md` proposes such a script. Cost: a script to keep in the skills repository. Effort: Medium.
+- **Left out:**
+  - A test that resolves each line pointer: the `testing` skill gives plans no test apart from the link check, and a stale pointer names a line that still exists, so such a test passes it.
+  - Pointers by symbol only, without a line number: it breaks the "each file path and line" rule of the template. C keeps the line and adds the symbol.
+  - Pointers that hold at a fixed commit, such as a permanent link: the reader then opens old code and must still find the code now, so it fails the goal.
+- **Wider fix:** C. Each change re-finds its pointers, and the symbol leads a reader to a target that moved between two changes.
+- **Previous examples:**
+  - Commit `2e0dec995` (#410) of 2026-11-20 deleted [`plans/follow-ups/follow-up-line-pointer-drift.md`](https://github.com/mokly-ai/mokly/blob/be42d49389035be592175cef37933a48ecab0291/plans/follow-ups/follow-up-line-pointer-drift.md), which asked the same question. Its option C widened the search to shifted pointers, as B here does. Its option D anchored each pointer by file and symbol, close to C here. The commit only re-anchored two pointers, and no rule followed.
+  - Commit `6e02b32dd` re-anchored moved pointers.
+  - The case of 2026-12-09 in the **Problem**.
+- **Related:**
+  - `plans/follow-ups/follow-up-protocol-pointers-by-section.md`: the same rule for pointers into protocol pages. Its option D sets it for docs, and B here sets it for code. One pull request to the skills repository can carry both.
+  - `plans/follow-ups/folder-evidence-line-pointers.md` and `plans/follow-ups/follow-up-line-references-drift.md`: the inventories of stale pointers into code. B here keeps new pointers true, and those items re-anchor the old ones.
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: a shared fix. Its option D is the script of D here.
+  - `plans/follow-ups/follow-up-copies-of-changed-protocol-sections.md` and `plans/follow-ups/items-quote-moved-crate-versions.md`: the same section. Each adds a search to "Keeping an item current", for changed protocol sections and for moved crate releases. One pull request can carry the three rules.
+  - `plans/follow-ups/follow-up-code-lists-go-stale.md`, `plans/follow-ups/item-fields-after-added-facts.md` and `plans/follow-ups/replaced-choices-stay-in-live-plan-text.md`: weak links. Each also changes "Keeping an item current".
+- **Recommendation:** C. It has the same effort as B, and the symbol also leads a reader to a target that moved after the last search, so it best protects the items.
+- **Action:** decide after merge, because C changes the shared skills of every repository that uses them, and no recorded user decision covers that change.

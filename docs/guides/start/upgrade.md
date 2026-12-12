@@ -267,6 +267,23 @@ one field.
   `panBy(dx, dy, "host")`, of a view that Fit or the host placed.
 - Keep `placedBy` when you keep a view and give it back.
 
+## Update host slot maps and viewer handles
+
+`HostSlotName` of `@mokly/ui/embedded-layout` names two new host slots, and
+`MoklyViewerHandle` of `@mokly/viewer` has a new method. Code that covers
+every slot name, or that implements the viewer handle itself, needs a change
+before it compiles.
+
+- Handle the new values `"hostTab"` and `"statusEnd"` of `HostSlotName` in
+  each `switch` or `Record` that covers every slot. `hostTab` holds the
+  content of each host tab in the right panel. `statusEnd` holds your content
+  after the change status of the shown entry.
+- Add `showPanel()` to each object that you write as a `MoklyViewerHandle`,
+  such as a test double or a proxy. The handle that `MoklyViewer` gives
+  through `ref` has it already. The method shows the right panel on its
+  current tab. A proxy calls the method of the viewer's handle, and a test
+  double can do nothing.
+
 ## Upgrade to frame wire version 6
 
 Frame wire version 6 lets Mokly inspect individual HTML elements in previews

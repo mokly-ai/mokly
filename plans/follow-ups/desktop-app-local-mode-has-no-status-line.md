@@ -35,5 +35,6 @@
   - `plans/follow-ups/windows-desktop-build-has-no-plan.md`: a weak link, the same lines `:3-16`.
   - `plans/follow-ups/docs-added-after-audit-keep-code-names.md`: a weak link. Its fix moves text off this page, which is at its cap, and so makes room for the status line.
   - `plans/follow-ups/dated-decisions-in-protocol-pages.md`: a weak link. It changes `desktop-app.md:70` on the same page.
+  - `plans/follow-ups/status-lines-link-primary-branch-urls.md`: a weak link. A status line here that links a plan not yet on `main` meets the cost of its option B.
 - **Recommendation:** A. It meets the rule in the smallest change, and it leaves the rewrite to the plan that owns the decisions.
 - **Action:** fix after merge, apply A, because the page is outside the reviewed diff and the fix stays Small.

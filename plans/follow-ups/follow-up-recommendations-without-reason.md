@@ -1,9 +1,9 @@
-# Fourteen items recommend a letter without reason
+# Thirteen items recommend a letter without reason
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from the branch `calummoore/smaller-json-milestones-12-and-4-removed-0l99`, review round 2 of pull request #767, outside the scope.
-- **Location:** the **Recommendation** line of each of these 14 items under `plans/follow-ups/`, and the **Action** line of the two items that the list marks:
+- **Location:** the **Recommendation** line of each of these 13 items under `plans/follow-ups/`, and the **Action** line of the marked item:
   - `billing-wait-limit-ignores-pending-read.md`, also its **Action**
   - `build-request-opens-after-leaving.md`
   - `desktop-billing-focus-untested.md`
@@ -13,7 +13,6 @@
   - `history-row-href-cast.md`
   - `pause-warm-head-example-claim.md`
   - `preview-password-capacity-test-gaps.md`
-  - `resource-set-loses-to-older-read.md`, also its **Action**
   - `settings-layer-href-unused.md`
   - `settings-layer-retries-without-limit.md`
   - `settings-layer-retry-skips-session.md`
@@ -29,16 +28,17 @@
   - The shared skills live in the repository `Firna-AI/skills`, as `AGENTS.md` says. The follow-up template of the shared `plans` skill, `templates/follow-up.md`, gives the slot as `- **Recommendation:** <Letter>. <One sentence of reasoning.>`. The item layout of the `decisions-and-findings` skill gives the same slot.
   - The template gives the **Action** an outcome "with one sentence of reason".
   - Since commit `140204b` of the shared skills, on 2026-11-26, the item check reports each slot "that has a letter or a claim with no reason".
-  - The 14 items have **Added** dates from 2026-11-06 to 2026-11-27. One of them, `frame-ready-validator-per-version.md`, came on 2026-11-27, the day after that skills commit.
-- **Problem:** On 2026-12-08 `grep -rln '^- \*\*Recommendation:\*\* [A-Z]\.$' plans/follow-ups/` found 14 items whose **Recommendation** is only a letter, such as `- **Recommendation:** B.`. Two of them also give the **Action** `Fix after merge, apply B.` with no reason.
+  - The original 14 items have **Added** dates from 2026-11-06 to 2026-11-27. One of them, `frame-ready-validator-per-version.md`, came on 2026-11-27, the day after that skills commit.
+  - Commit `0812ffc5fc` fixed the older-read problem and closed its item. It had both a bare recommendation and an action without a reason.
+- **Problem:** On 2026-12-08 `grep -rln '^- \*\*Recommendation:\*\* [A-Z]\.$' plans/follow-ups/` found 14 items whose **Recommendation** was only a letter, such as `- **Recommendation:** B.`. The 13 items above still need a reason. The marked item also gives the **Action** `Fix after merge, apply B.` with no reason.
 - **Impact if no action:** A reader of these items sees the recommended option but not why it beats the others, so the reader must weigh the options again before acting.
 - **Root question:** How does each open item give the reason for its recommended option?
 - **Options:**
-  - **A.** Read each of the 14 items and add one sentence of reasoning after its letter, from its options, its **Left out** and its **Wider fix**. Add one sentence of reason to the two **Action** lines. Run the `grep` of **Problem** again, which then finds no item. Effort: Small.
-  - **B.** Change nothing. Each item gets its reason when a branch rewrites it, because the item check reports a letter with no reason. Cost: the 14 items keep a bare letter until then. Effort: Small.
+  - **A.** Read each of the 13 items and add one sentence of reasoning after its letter, from its options, its **Left out** and its **Wider fix**. Add one sentence of reason to the marked **Action** line. Run the `grep` of **Problem** again to check the list. Effort: Small.
+  - **B.** Change nothing. Each item gets its reason when a branch rewrites it, because the item check reports a letter with no reason. Cost: the 13 items keep a bare letter until then. Effort: Small.
   - **C.** Do A, and let `scripts/follow-ups.sh` of the shared `plans` skill mark an item whose **Recommendation** is only a letter, as it marks a missing grade with "?". Cost: it changes a script that every repository shares, so the user decides. Effort: Medium.
 - **Left out:** A check that fails the gate on a bare letter. It is a new gate, which needs the user, and the report of C gives the same signal without a failure.
-- **Wider fix:** None. The template, the item layout and the item check already require the reason for each new or rewritten item. These 14 items are older cases. C is a detection fix for the class, but it changes `follow-ups.sh`, which every repository shares, so it waits for the user. The items that **Related** names already ask the user for marks of the same kind in that script.
+- **Wider fix:** None. The template, the item layout and the item check already require the reason for each new or rewritten item. These 13 items are older cases. C is a detection fix for the class, but it changes `follow-ups.sh`, which every repository shares, so it waits for the user. The items that **Related** names already ask the user for marks of the same kind in that script.
 - **Previous examples:** Skills commit `140204b` of 2026-11-26 records the commit `3a1665b2df` of the repository `futex-ai/accounting`. That commit added 11 follow-up items, with 9 recommendations that gave no reason. The commit `140204b` then added the item check that reports a letter with no reason.
 - **Related:**
   - [follow-up-items-cite-conditions-by-number.md](./follow-up-items-cite-conditions-by-number.md): the same class, older items whose **Action** lines break the item layout of today. Its option A also rewrites the **Action** lines of older items in one sweep. One branch can fix both.
@@ -50,5 +50,5 @@
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): a weak link, the same script. Its option D adds two marks beside the `?` of `follow-ups.sh`, as C here adds one. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [one-way-related-links-recur.md](./one-way-related-links-recur.md) and [added-waits-keep-stale-outcomes.md](./added-waits-keep-stale-outcomes.md): a weak link, the same script. Options E and F of the first and option C of the second change `scripts/follow-ups.sh`, which option C here changes too. One pull request to the skills repository can carry them. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, text problems in other items. That item cites the **Related** slot here as evidence in its entry on `follow-up-text-errors-2026-12-08.md`. Neither item waits for the other.
-- **Recommendation:** A. It gives each of the 14 items its missing reason in one small change, with no change to the shared skills.
+- **Recommendation:** A. It gives each of the 13 items its missing reason in one small change, with no change to the shared skills.
 - **Action:** fix after merge, apply A, because the items came from earlier branches and the fix needs no user decision.

@@ -1,0 +1,42 @@
+# Released declarations state no TypeScript floor
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes, because each release that ships a declaration with a newer compiler feature raises the unstated floor for hosts that already installed it.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 2, item 4164 of its final calls: the wider fix D of review finding 4050, with E as its detection variant, both from the check of 4050, and the new problem of that check in `@mokly/mokly`. The same branch applied option A of 4050 before the merge.
+- **Location:**
+  - The authoring declarations of `@mokly/mokly`: `NoInfer` at `packages/mokly/src/authoring/definitions.ts:29`, `:33` and `:43`, and at `packages/mokly/src/authoring/types.ts:104`, `:106` and `:114`. The built files keep the name at `packages/mokly/dist/authoring/definitions.d.ts:6-11` and `types.d.ts:89-96`.
+  - The type test of the authoring API: `tests/authoring_types.test.ts`. The type test of the tab strip: `tests/panel_tabs.type-test.tsx`. The repository checks them with Bun's native checker, which matches TypeScript 7.0.2, in the required check, and with TypeScript 6 in the standard check (`docs/protocol/developer-type-checks.md:18-21` and `:121`), both with `"skipLibCheck": true` at `tsconfig.json:17`.
+  - The pages that would state a floor: "Node Support" at `docs/protocol/mokly-package.md:39`, "What you need" at `docs/guides/start/install.md:59`, and `docs/guides/start/upgrade.md`. The rule that the upgrade guide records each break: `docs/protocol/npm-release.md:3-5`. The release set: "Package Set" at `:7-20`. The declaration rule: `docs/protocol/mokly-authoring.md:221-223`.
+- **Reason:** D adds a requirement to `docs/protocol/mokly-package.md`, a protocol page on `origin/main`, and E adds a gate, so each needs the user.
+
+- **Terms:**
+  - **`NoInfer`:** a built-in TypeScript type, added in TypeScript 5.4 of March 2024, that stops a parameter from adding to type inference.
+  - **Declarations:** the `.d.ts` files that a package ships, which a host's compiler reads.
+  - **Shared release:** the five JavaScript packages that one release publishes with one version: `@mokly/mokly`, `@mokly/ui`, `@mokly/model`, `@mokly/frame` and `@mokly/viewer`.
+  - **TypeScript floor:** the oldest TypeScript compiler that the published declarations support.
+- **Background:**
+  - The public authoring declarations of `@mokly/mokly`, `defineScreen` and `defineComponent`, have named `NoInfer` since v0.16.0 of 2026-10-26. So a host needs TypeScript 5.4 to check them.
+  - No guide, protocol page or changelog names a TypeScript version that a host needs. `developer-type-checks.md` names only the compilers of the repository's own checks. "What you need" names Node and Git. `mokly-authoring.md` asks only for declarations "usable by NodeNext and bundler TypeScript resolution".
+  - In review round 2 of 2026-12-11, the tab strip `@mokly/ui/panel-tabs` of the branch also named `NoInfer`. An in-memory check compiled host code against its built declarations. With TypeScript 4.9.5, the only compiler before 5.4 in the checkout, in `node_modules/release-please`, the check gave TS2304 "Cannot find name 'NoInfer'" with `skipLibCheck: false`. With `skipLibCheck: true`, a released map lookup `panelId={(id) => BODIES[id]}` failed at the host's own line with TS7053. TypeScript 6.0.3 gave no diagnostics.
+  - The fix of that day replaced `NoInfer` in `@mokly/ui/panel-tabs` with a private type, `[T][T extends unknown ? 0 : never]`, which compiled every case of the type test with TypeScript 4.9.5 and 6.0.3. The public declarations of `@mokly/viewer` do not reach `NoInfer`: `packages/viewer/src/shell/retry_focus.ts:158` is internal.
+  - `@types/react` 19.3.0, which the React declarations import, declares `"typeScriptVersion": "5.6"`, and DefinitelyTyped supports the TypeScript releases of the last two years.
+  - `npm-release.md:3-5` makes the upgrade guide the home of each break and its upgrade step.
+- **Problem:** The authoring declarations of `@mokly/mokly` need TypeScript 5.4 since v0.16.0, and no doc states that floor. No check can see a declaration that needs a newer compiler, because the repository checks run TypeScript 6 or the native checker of TypeScript 7.0.2, with `skipLibCheck: true`.
+- **Impact if no action:** A host on TypeScript 5.3 or older meets "Cannot find name 'NoInfer'", or an error at its own line, after an install or an upgrade, and no doc told it the floor. The next declaration that needs a newer compiler raises the floor again without notice.
+- **Root question:** Which TypeScript versions must the published declarations accept, and how does a host on an older compiler learn that before it upgrades?
+- **Options:** Option A, the private type in `@mokly/ui/panel-tabs`, is done. B, which derives the tab IDs from the tab definitions, and C, a floor for the tab strip alone, are under **Left out**.
+  - **D.** State one TypeScript floor for the declarations of the shared release. Take TypeScript 5.4, which `@mokly/mokly` already needs, or a rolling window such as the two years that DefinitelyTyped supports. Write it in a new section beside "Node Support" in `mokly-package.md` and in "What you need" of `install.md`, and add an upgrade guide line when a release raises it. Keep `NoInfer`. Prove the floor once: compile every public entry of the five packages with the floor compiler and `skipLibCheck: false`, and keep the output under `.context/`. Cost: a new requirement in a protocol doc, and hosts below the floor must upgrade their compiler. Effort: Medium.
+  - **E.** D, and a check in the repository suite. It compiles one host file that imports every public entry of the five packages from the built `dist`, with the floor compiler, `strict` and `skipLibCheck: false`. It catches the next declaration that needs a newer compiler, in any package. Cost: a new gate, and a second TypeScript as a dev dependency for the `dependencies` skill to review. Effort: Medium.
+  - **F.** Replace `NoInfer` in the authoring declarations of `@mokly/mokly` with the private type of the tab strip, and state no floor. Keep the cases of `tests/authoring_types.test.ts`, and check a host file once with TypeScript 4.9.5. Cost: no doc states a floor, so the next declaration with a newer compiler feature passes unseen, and the React types still ask for their own floor. It has the smallest effort, and it takes the next free letter. Effort: Small.
+- **Left out:**
+  - B: it changes how the shipped custom tab overload infers its IDs, which is a new break, and A already removed the need.
+  - C: a floor for one export only, while `@mokly/mokly` has the same unstated floor. D is better on every point.
+  - Telling hosts to skip declaration checks: it fails the goal, because the released map lookup fails at the host's own line with `skipLibCheck: true` too.
+  - A second declaration set for older compilers through `typesVersions`: F gives one declaration that every compiler reads, with no second build output, so F is better on every point.
+- **Wider fix:** D, with E as its detection variant. D states the floor for every package of the release, and E catches the next declaration that passes it.
+- **Previous examples:** The `NoInfer` of `@mokly/ui/panel-tabs`, which the fix of 2026-12-11 replaced, and the `NoInfer` of `@mokly/mokly` since v0.16.0.
+- **Related:**
+  - `plans/follow-ups/breaking-changes-recorded-only-at-branch-end.md`: the same release record. That item makes each break reach the release notes and the upgrade guide, and its examples include the widened tab strip types. Under D, a release that raises the floor is such a break. Neither item waits for the other.
+  - `plans/follow-ups/callback-props-accept-narrower-host-callbacks.md`: the same published declarations of `@mokly/ui`. Its lint changes released callback props, and each changed declaration must still compile with the floor of D. Neither item waits for the other.
+- **Recommendation:** D. One stated floor tells every host of the release what it needs, with the floor that `@mokly/mokly` already has. E best protects the codebase, because it also catches the next declaration that needs a newer compiler.
+- **Action:** decide after merge, because D adds a requirement to `docs/protocol/mokly-package.md` on `origin/main`, and E adds a gate.

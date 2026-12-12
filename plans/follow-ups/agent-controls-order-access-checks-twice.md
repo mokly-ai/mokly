@@ -1,0 +1,42 @@
+# Agent controls order access checks in two places
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes, because each new access fact or agent control adds one more place that must order the known refusals before the waits.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 2, finding 4056 and its check: the split-off wider fix B. The same branch applied option C of the check before the merge, which includes option A of the finding.
+- **Location:**
+  - The Agent tab's rule: `agentAccess` at `packages/app/src/viewer/agent-access.ts:54-104`, with the configuration, GitHub and repository check at `:62-70`, the member probe at `:74-77`, the workspace wait at `:79`, the workspace error at `:80-82`, the private Free limit at `:84-92` and the role check `canStartAgents` at `:94-96`.
+  - The +'s rule in `packages/app/src/viewer/agent/new-branch-access.ts`: `newBranchShows` at `:49-64`, which reads the result of `agentAccess` and, since the fix of the **Added** line, checks the role and the private Free limit with `projectRefusesStart` at `:32-37` before its own waits. `routeWaitShowsNewBranch` at `:74-82` stays as it is.
+  - The tests: `packages/app/src/_tests_/viewer/agent-access.test.ts:136` ("the project read decides start rights and the workspace read decides the private Free limit") and `packages/app/src/_tests_/viewer/agent/new-branch-access.test.ts`.
+  - The README line of the two rules: `packages/app/README.md:278`, the sentence on `agent/new-branch-access.ts`.
+  - The rules: "The + And The Dialog" in `docs/protocol/cloud/viewer-chrome-new-branch.md`, the Wait rule of the Compositions of `docs/protocol/cloud/folio-chrome.md:94-106`, and "Roles" and "Limits" in `docs/protocol/cloud/agent-sessions.md:93-97` and `:138-141`.
+- **Reason:** B moves the access order into shared viewer logic that the Agent tab also uses, beyond the local fix of the + that the branch made, and the agent controls stay off in both stable environments until the agents launch.
+
+- **Terms:**
+  - **The +:** the New branch control beside the branch selector, whose waiting form is a placeholder over its own frame.
+  - **`canStartAgents`:** the field of the project answer that says whether the reader's project role can start an agent branch.
+  - **Private Free limit:** the rule that a private project of a Free workspace, whose project answer has `publishingAllowed: false`, starts no agent branch.
+  - **Known refusal:** an access fact that the reader's answers already give and that no pending read can change, such as a reviewer's role.
+- **Background:**
+  - The Agent tab and the + follow one access rule, as the README line on `agent/new-branch-access.ts` says. `agentAccess` decides what the Agent tab offers. `newBranchShows` decides from that result whether the bar draws the +, its waiting form, or nothing.
+  - `canStartAgents` is a role fact, independent of the deployment, the plan and the repository (`crates/mkc-api/src/views/projects.rs:40-42`). The plan fact of the private Free limit comes from `crates/mkc-api/src/platform/projection.rs:83`.
+  - By the Wait rule, a control whose presence an answer decides draws a placeholder while that answer is read. `viewer-chrome-new-branch.md` keeps the waiting form of the + only for a reader who can still turn out to start a branch.
+  - `agentAccess` returns `loading` while the workspace read runs (`:79`), before it checks the private Free limit (`:84-92`) and the role (`:94-96`). The workspace read gives the owner fact, which the Team card needs: an owner gets **Open billing**, and every other reader reads "Ask an owner to upgrade to Team." (`packages/app/src/viewer/agent/states.tsx:80-95`).
+  - A review of 2026-12-11 on the branch of the **Added** line found that a known reviewer, and a member of a private project of a Free workspace, got the + placeholder while the configuration read or the workspace read ran, although the project answer already refused them. The fix of that day checks both refusals from the project answer inside `newBranchShows`, before its waits.
+- **Problem:** The two controls order the same access facts in two places. `agentAccess` puts the workspace wait before the plan and role refusals, and `newBranchShows` now puts those refusals before its waits in its own code. A new access fact, or a new order in one of the two, can bring the wait back for a reader whom the answers already refuse, or make the + and the Agent tab disagree.
+- **Impact if no action:** The next change of the access rule must change both places in the right order, and a miss draws a placeholder for a control that the reader cannot get.
+- **Root question:** How do the Agent tab and the + take their access answer from one order of the known refusals and the pending reads?
+- **Options:** Options A and C are done: the branch of the **Added** line applied C, the local check of the role and the private Free limit in `newBranchShows`, which includes A, the check of the role alone. The letters here keep B and add D.
+  - **B.** Derive one eligibility result for both the Agent tab and the + in shared viewer logic, with separate states for a known refusal and an unanswered condition. Put every known refusal before the pending reads: the role from `canStartAgents`, and the private Free limit from the project answer, as the fix of the **Added** line does. Keep the Team card of an owner waiting for the workspace read, which gives the owner fact. `newBranchShows` and the Agent tab then read that one result, and the local checks of the fix go. Change the test at `agent-access.test.ts:136`, whose title gives the private Free limit to the workspace read, and the README line. Cost: the Agent tab of a known reviewer leaves its wait sooner, at the same time as the +. Effort: Medium.
+  - **D.** Change nothing more. Keep the local checks of the fix in `newBranchShows`. Cost: two places keep the order, so a new access fact must go into both. Effort: Small.
+- **Left out:**
+  - A capability in the project answer that combines the role, the plan, the repository, the reader's GitHub account and the switches: B is better on every point within the goal. The project and session answers already carry each fact, so B needs no API change and no second source for the configuration answer.
+  - Hiding the placeholder on every pending read: it fails the goal, because a reader who can still start loses the placeholder that the Wait rule asks for.
+  - A test that runs both controls over each combination of known refusals and pending reads: B is better on every point, because it removes the second order, and a test for the class needs the user.
+  - Fewer than three distinct approaches remain, because the order lives either in one shared rule or in each control.
+- **Wider fix:** B. One rule that puts every known refusal before the pending reads serves both controls, so a new check or a new order cannot bring the wait back.
+- **Previous examples:** The placeholder for a known reviewer and for a private Free member, described in **Background**. `plans/follow-ups/new-branch-name-wait-names-the-branches.md` records another New branch wait that does not match what its pending read decides.
+- **Related:**
+  - `plans/follow-ups/configuration-retry-can-replace-agent-links.md`: the same configuration answer, a weak link. Its D and E make the pending time of the answer longer during a failed read, and B here keeps refused readers out of the + placeholder during that time. Neither item waits for the other.
+  - `plans/follow-ups/project-read-hides-role-from-grant-readers.md`: the same rule. Its option B returns the reader's effective role in the project read and uses it in the start rule of `agent-access.ts`, so the branch that takes either item changes the same rule. Neither item waits for the other.
+- **Recommendation:** B. One order of the access facts serves both controls, so the + and the Agent tab cannot drift apart again.
+- **Action:** fix after merge, apply B, because B moves the access order into shared viewer logic that the Agent tab also uses, and the agent controls stay off in both stable environments, so no reader meets the drift before a later branch.

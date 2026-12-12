@@ -21,9 +21,11 @@ fn config(values: Vec<(&'static str, String)>) -> BuildEnvironmentConfig {
     }
 }
 
+/// The E2B key that the settings load passes to both groups.
+const KEY: Option<&str> = Some("secret-api-key");
+
 fn complete() -> Vec<(&'static str, String)> {
     vec![
-        ("MKC_E2B_API_KEY", "secret-api-key".into()),
         ("MKC_E2B_BUILD_TEMPLATE", "template-v1".into()),
         ("MKC_E2B_DEPLOYMENT_ID", "main-preview".into()),
     ]
@@ -31,32 +33,48 @@ fn complete() -> Vec<(&'static str, String)> {
 
 #[test]
 fn missing_group_disables_builds_and_every_partial_group_fails() {
-    assert!(config(vec![]).load(false).unwrap().is_none());
-    for bits in 1..7 {
+    assert!(config(vec![]).load(false, None).unwrap().is_none());
+    for (key, bits, expected) in [
+        (None, 0b01, "MKC_E2B_API_KEY"),
+        (None, 0b10, "MKC_E2B_API_KEY"),
+        (None, 0b11, "MKC_E2B_API_KEY"),
+        (KEY, 0b01, "MKC_E2B_DEPLOYMENT_ID"),
+        (KEY, 0b10, "MKC_E2B_BUILD_TEMPLATE"),
+    ] {
         let values = complete()
             .into_iter()
             .enumerate()
             .filter(|(index, _)| bits & (1 << index) != 0)
             .map(|(_, item)| item)
             .collect();
-        assert!(matches!(config(values).load(true), Err(Error::Invalid(_))));
+        assert!(
+            matches!(config(values).load(true, key), Err(Error::Invalid(found)) if found == expected),
+            "key {key:?}, group {bits:02b}"
+        );
     }
     assert!(matches!(
-        config(complete()).load(false),
+        config(complete()).load(false, KEY),
         Err(Error::Invalid("MKC_GITHUB_APP_ID"))
     ));
 }
 
 #[test]
 fn complete_group_uses_documented_defaults_and_validates_each_required_key() {
-    let settings = config(complete()).load(true).unwrap().unwrap();
+    let settings = config(complete()).load(true, KEY).unwrap().unwrap();
     assert_eq!(settings.per_process, 4);
     assert_eq!(settings.deployment_id, "main-preview");
     assert!(settings.denied_destinations.is_empty());
-    for index in 0..3 {
+    assert!(matches!(
+        config(complete()).load(true, Some("")),
+        Err(Error::Invalid("MKC_E2B_API_KEY"))
+    ));
+    for index in 0..2 {
         let mut values = complete();
         values[index].1 = "".into();
-        assert!(matches!(config(values).load(true), Err(Error::Invalid(_))));
+        assert!(matches!(
+            config(values).load(true, KEY),
+            Err(Error::Invalid(_))
+        ));
     }
     for value in [
         "UPPERCASE",
@@ -66,9 +84,9 @@ fn complete_group_uses_documented_defaults_and_validates_each_required_key() {
         &"a".repeat(64),
     ] {
         let mut values = complete();
-        values[2].1 = value.to_owned();
+        values[1].1 = value.to_owned();
         assert!(matches!(
-            config(values).load(true),
+            config(values).load(true, KEY),
             Err(Error::Invalid("MKC_E2B_DEPLOYMENT_ID"))
         ));
     }
@@ -80,14 +98,14 @@ fn process_limits_are_bounded_integers_and_errors_hide_values() {
         let mut values = complete();
         values.push(("MKC_BUILDS_PER_PROCESS", value.into()));
         assert_eq!(
-            config(values).load(true).unwrap().unwrap().per_process,
+            config(values).load(true, KEY).unwrap().unwrap().per_process,
             value.parse::<usize>().unwrap()
         );
     }
     for value in ["0", "17", "-1", "1.5", "", "secret-value"] {
         let mut values = complete();
         values.push(("MKC_BUILDS_PER_PROCESS", value.into()));
-        let Err(error) = config(values).load(true) else {
+        let Err(error) = config(values).load(true, KEY) else {
             panic!("must reject ceiling");
         };
         assert!(matches!(error, Error::Invalid("MKC_BUILDS_PER_PROCESS")));
@@ -104,7 +122,7 @@ fn deny_entries_are_ips_or_cidrs_and_at_most_thirty_two() {
     ));
     assert_eq!(
         config(values)
-            .load(true)
+            .load(true, KEY)
             .unwrap()
             .unwrap()
             .denied_destinations,
@@ -121,13 +139,12 @@ fn deny_entries_are_ips_or_cidrs_and_at_most_thirty_two() {
         let mut values = complete();
         values.push(("MKC_E2B_DENIED_DESTINATIONS", value.into()));
         assert!(matches!(
-            config(values).load(true),
+            config(values).load(true, KEY),
             Err(Error::Invalid("MKC_E2B_DENIED_DESTINATIONS"))
         ));
     }
-    assert!(
-        config(vec![("MKC_BUILDS_PER_PROCESS", "4".into())])
-            .load(true)
-            .is_err()
-    );
+    assert!(matches!(
+        config(vec![("MKC_BUILDS_PER_PROCESS", "4".into())]).load(true, KEY),
+        Err(Error::Invalid("MKC_E2B_BUILD_TEMPLATE"))
+    ));
 }

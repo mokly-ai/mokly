@@ -128,8 +128,9 @@ fn workspace_cli_meets_the_floor_without_a_fallback_pin() {
 #[test]
 fn build_template_node_must_match_nvmrc_exactly() {
     let definition = "FROM e2bdev/base\nARG NODE_VERSION=24.21.0\n";
-    assert!(e2b_node(definition, "24.21.0\n").is_empty());
-    let violations = e2b_node(&definition.replace("24.21.0", "24.18.0"), "24.21.0");
+    let path = "infra/e2b/build/e2b.Dockerfile";
+    assert!(e2b_node(path, definition, "24.21.0\n").is_empty());
+    let violations = e2b_node(path, &definition.replace("24.21.0", "24.18.0"), "24.21.0");
     assert_eq!(violations.len(), 1);
     for source in [
         definition.replace("NODE_VERSION", "WRONG"),
@@ -137,6 +138,6 @@ fn build_template_node_must_match_nvmrc_exactly() {
         definition.replace("24.21.0", "24"),
         definition.replace("24.21.0", ""),
     ] {
-        assert!(!e2b_node(&source, "24.21.0").is_empty());
+        assert!(!e2b_node(path, &source, "24.21.0").is_empty());
     }
 }

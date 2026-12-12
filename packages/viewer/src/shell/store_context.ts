@@ -4,7 +4,7 @@ import { createContext, useContext, useLayoutEffect, useRef } from "react";
 
 import type { FrameNavigation } from "@mokly/frame";
 import type { FramesToggleName } from "@mokly/ui/frames-filter";
-import type { PanelTab } from "@mokly/ui/panel-tabs";
+import type { PanelStripTab } from "@mokly/ui/panel-tabs";
 
 import type { ViewerSelection } from "../host/types.js";
 
@@ -62,10 +62,18 @@ export interface ShellStore {
    * on, as one selection change, so a controlled host hears a proposal.
    */
   toggleFrame(name: FramesToggleName, checked: boolean): void;
-  /** Select a tab of the right panel. */
-  setPanelTab(tab: PanelTab): void;
+  /**
+   * The reader chooses a tab of the right panel. A host that names the tab
+   * hears the choice, and otherwise the shell selects the tab.
+   */
+  choosePanelTab(tab: PanelStripTab): void;
+  /**
+   * Select a tab of the right panel by a shell rule, such as Browse for an
+   * entry without the selected tab. A host that names the tab keeps it.
+   */
+  setPanelTab(tab: PanelStripTab): void;
   /** Record the tab that the right panel shows, or none once it unmounts. */
-  showPanelTab(tab: PanelTab | undefined): void;
+  showPanelTab(tab: PanelStripTab | undefined): void;
   /** Open a sheet of the compact layout, which closes the other, or close it. */
   setSheet(sheet: ShellSheet | undefined): void;
   setSheetExpanded(expanded: boolean): void;

@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from `calummoore/external-link-interaction-6rxr`, review finding 8 and one problem outside the scope.
-- **Location:** `packages/frame/src/navigation/external.ts:41`, `packages/frame/src/probe/links.ts:10`, `packages/frame/src/adapters/same_origin_navigation.ts:52`, `packages/viewer/src/previews/read_only.ts:41`, `docs/protocol/mokly-frame-link-navigation.md` (External Links), `tests/browser/frame_adapter_navigation.spec.ts`, `tests/browser/browse_navigation_security.spec.ts`
+- **Location:** `packages/frame/src/navigation/external.ts:41`, `packages/frame/src/probe/links.ts:10`, `packages/frame/src/adapters/same_origin_navigation.ts:52`, `packages/viewer/src/previews/read_only.ts:43`, `docs/protocol/mokly-frame-link-navigation.md` (External Links), `tests/browser/frame_adapter_navigation.spec.ts`, `tests/browser/browse_navigation_security.spec.ts`
 - **Reason:** Only links inside a mockup's open shadow roots meet the problem, and the fix also changes catalogue-link handling that is on `main`.
 
 - **Terms:**

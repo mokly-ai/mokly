@@ -6,6 +6,7 @@
 - **Location:** `docs/ops/github-app-smoke.md:53-58` and the GitHub App registrations of `main-preview` and production.
 - **Reason:** The registrations live on GitHub, outside the repository, so only an operator can change and confirm them.
 - **Checked:** 2026-10-31, at commit `f568853e`. The audit could not verify the live settings. The repository documents only the target settings, and nobody read either registration.
+- **Checked:** 2026-12-11, by Cal, for the `mokly-main-preview` App (ID `4991055`) only. "Expire user authorization tokens" is on, "Repository permissions → Contents" is Read and write, and the `mokly-ai` installation (ID `162978555`, all repositories) has read and write access to checks, code and pull requests, with no pending permission request. `docs/ops/deploy.md` records the check. It did not cover the callback, setup and webhook URLs or Redirect on update of `main-preview`, and the production registration is still unverified.
 
 - **Terms:**
   - **Redirect on update:** A GitHub App setting that sends the user back to the setup URL after they change an installation's repositories.

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { DefaultTreeAdapterMap } from "parse5";
 
-import { groups, plans, team, threads } from "./design-site-pricing-copy";
+import { free, groups, plans, team, threads } from "./design-site-pricing-copy";
 import {
   attribute,
   byClass,
@@ -150,6 +150,10 @@ for (const viewport of ["mobile", "desktop"] as const) {
       ]),
     );
     const rows = tags(table, "tr").filter((row) => tags(row, "td").length > 0);
+    assert.deepEqual(
+      rows.map((row) => spoken(childElements(row)[2]!)),
+      free,
+    );
     assert.deepEqual(
       rows.map((row) => spoken(childElements(row)[3]!)),
       team,

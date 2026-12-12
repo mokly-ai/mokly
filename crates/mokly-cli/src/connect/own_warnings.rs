@@ -17,6 +17,7 @@ use crate::fixed;
 use crate::output::{Style, warning_line};
 use crate::redaction::{Fixed, Message, Redactor, SafeText};
 
+use super::runner::gh_wrapper::GhWrapperError;
 use super::runner::mcp::McpFileError;
 
 /// One warning that `mokly connect` writes itself, with its reason.
@@ -59,6 +60,10 @@ pub enum ConnectWarning<'a> {
     /// The Mokly MCP server could not be registered. The reason is a fixed
     /// cause or the error of the operating system.
     McpRegisterFailed(&'a McpFileError),
+    /// The `gh` wrapper of the agent processes could not be prepared, so the
+    /// runner starts without it. The reason is a fixed cause or the error of
+    /// the operating system.
+    GhHelperPrepareFailed(&'a GhWrapperError),
     /// The private files of the agent runner could not be prepared.
     RunnerFilesPrepareFailed(&'a io::Error),
     /// The output filter of the agent runner could not be prepared. The
@@ -126,6 +131,10 @@ impl ConnectWarning<'_> {
             ),
             Self::McpRegisterFailed(error) => because(
                 fixed!("Connect could not register the Mokly MCP server: "),
+                error.reason(),
+            ),
+            Self::GhHelperPrepareFailed(error) => because(
+                fixed!("Connect could not prepare the gh helper: "),
                 error.reason(),
             ),
             Self::RunnerFilesPrepareFailed(error) => because(

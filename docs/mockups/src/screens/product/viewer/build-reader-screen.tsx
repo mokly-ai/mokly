@@ -2,6 +2,8 @@
  * Build cards whose body depends on who reads them: a reader the project does
  * not let request or cancel builds, and the plan refusal for everyone who is
  * not an owner, before and after the workspace read decides which they are.
+ * None of these readers can start a branch: Sam is a reviewer, and the plan
+ * refusal is a private project on Free. So no bar here draws New branch's +.
  */
 
 import type { Viewport } from "@mokly/mokly";
@@ -36,6 +38,7 @@ export function ViewerBuildReaderScreen({ viewport }: { viewport: Viewport }) {
       build={builds.failed}
       reader={reviewer}
       account={namedReader(members[2])}
+      access="read"
     />
   );
 }
@@ -56,6 +59,7 @@ export function ViewerBuildReaderPlanScreen({
       build={builds.plan}
       reader={{ canRequestBuilds: true, canCancel: true, role: "not-owner" }}
       account={namedReader(members[1])}
+      access="read"
     />
   );
 }
@@ -75,6 +79,7 @@ export function ViewerBuildReaderPlanLoadingScreen({
       screen="product/viewer/standalone/build/reader/plan-loading"
       build={builds.plan}
       reader={{ canRequestBuilds: true, canCancel: true, role: "pending" }}
+      access="read"
     />
   );
 }
@@ -96,6 +101,7 @@ export function ViewerBuildReaderQueuedScreen({
       build={builds.queued}
       reader={reviewer}
       account={namedReader(members[2])}
+      access="read"
     />
   );
 }
@@ -117,6 +123,7 @@ export function ViewerBuildReaderRunningScreen({
       build={builds.running}
       reader={reviewer}
       account={namedReader(members[2])}
+      access="read"
     />
   );
 }

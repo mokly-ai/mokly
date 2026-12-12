@@ -200,12 +200,15 @@ fn resolved_price(seat: usize, id: &str, unit_amount: i64) -> Price {
         recurring: Some(Recurring {
             interval: CATALOGUE.interval.into(),
             usage_type: CATALOGUE.usage_type.into(),
+            interval_count: 1,
+            meter: None,
             extra: BTreeMap::new(),
         }),
         active: true,
         lookup_key: Some(expected.lookup_key.into()),
         nickname: Some(expected.nickname.into()),
         tax_behavior: Some(TaxBehavior::Exclusive),
+        transform_quantity: None,
         metadata: BTreeMap::from([(
             PRICE_SEAT_KIND_METADATA.to_owned(),
             expected.kind.as_str().to_owned(),

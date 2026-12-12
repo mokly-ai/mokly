@@ -186,7 +186,7 @@ export function ShellLayout({
   navigationWidth?: number | undefined;
   /**
    * The width that the reader chose for the right panel, in pixels, as
-   * `--mbk-panel-width` on the root. The right panel and the canvas's end
+   * `--mbk-resized-panel-width` on the root. The right panel and the canvas's end
    * inset follow it. Without it, the panel takes its starting width.
    */
   panelWidth?: number | undefined;
@@ -207,8 +207,8 @@ export function ShellLayout({
     <div
       className={rootClassName("mbk", { resizing })}
       {...canvasLayoutMarks(catalogueSheet !== undefined, {
-        navigation: navigationWidth,
-        panel: panelWidth,
+        navigationWidth,
+        resizedPanelWidth: panelWidth,
       })}
       data-drawer={drawerOpen ? "open" : "closed"}
       data-mokly-color-scheme={colorScheme}

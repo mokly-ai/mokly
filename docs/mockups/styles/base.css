@@ -38,7 +38,7 @@
 :where(a:not([data-mokly-link-control])):hover {
   color: var(--mk-color-accent-hover);
 }
-:where(a:not([data-mokly-link-control])):focus-visible {
+:where(a:not([data-mokly-link-control], .mbk-reset)):focus-visible {
   outline: 2px solid var(--mk-color-focus);
   outline-offset: 3px;
   border-radius: var(--mk-radius-tight);
@@ -46,15 +46,18 @@
 /* Every element that takes focus through `tabindex` — the build card's title
    after Cancel, its output box — draws the token outline from the keyboard.
    Registered controls keep their theme mapping, and the published viewer keeps
-   its own interface; the slots the cloud fills stay ours. Zero specificity,
-   so a component's own radius stays, as the output box's does. */
+   its own interface; the slots the cloud fills stay ours, except a `@mokly/ui`
+   part that the cloud places there, which its reset class `mbk-reset` marks
+   and which keeps the package's glow. Zero specificity, so a component's own
+   radius stays, as the output box's does. */
 :where(
   [tabindex]:not(
     .firna-view,
     .firna-text,
     .firna-textinput,
     .mokly-viewer,
-    .mokly-viewer :not([data-mokly-slot], [data-mokly-slot] *)
+    .mokly-viewer :not([data-mokly-slot], [data-mokly-slot] *),
+    .mbk-reset
   )
 ):focus-visible {
   outline: 2px solid var(--mk-color-focus);
@@ -265,14 +268,15 @@ pre {
   }
 }
 @media (forced-colors: active) {
-  :where(a:not([data-mokly-link-control])):focus-visible,
+  :where(a:not([data-mokly-link-control], .mbk-reset)):focus-visible,
   :where(
     [tabindex]:not(
       .firna-view,
       .firna-text,
       .firna-textinput,
       .mokly-viewer,
-      .mokly-viewer :not([data-mokly-slot], [data-mokly-slot] *)
+      .mokly-viewer :not([data-mokly-slot], [data-mokly-slot] *),
+      .mbk-reset
     )
   ):focus-visible {
     outline-color: Highlight;

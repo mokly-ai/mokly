@@ -56,7 +56,7 @@
   - Earlier viewers stay in use: a React host can pin a released
     `@mokly/viewer`, and a desktop app bundles the viewer of its own
     release. The Mokly Cloud app mounts the workspace `@mokly/viewer`, under
-    `packages/app/README.md:19-20`, so it is a later viewer that reads
+    `packages/app/README.md:21-22`, so it is a later viewer that reads
     earlier layouts.
   - A build in which nothing compares and no entry is removed writes no
     generation file, under

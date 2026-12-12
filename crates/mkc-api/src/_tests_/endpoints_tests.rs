@@ -40,7 +40,7 @@ fn every_document_operation_dispatches_exactly_when_implemented() {
             "{operation:?}"
         );
         if !route.uses_endpoint_action() {
-            assert!(route.implemented, "separate handler for {operation:?}");
+            assert!(route.implemented, "{operation:?} must be active");
             continue;
         }
         let body = if operation == Operation::CancelBuild {

@@ -1,0 +1,40 @@
+# Unopenable GitHub grant reads as usable
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the check of finding 1262 of the review of the branch `calummoore/agents-panel-m32-github-access-in-57bn`, a new problem inside its scope.
+- **Location:** `crates/mkc-store-pg/src/github_token.rs:59-67`, `usable_github_token`. `crates/mkc-api/src/model_gateway/github_logins.rs:83-88`, the read that fails. Callers of the usable read: `crates/mkc-api/src/platform/service.rs:123`, `crates/mkc-api/src/platform/workspaces.rs:52`, `crates/mkc-api/src/model_gateway/issuer.rs:121` and `crates/mkc-api/src/agent_sessions/pull_request/service.rs:110-113`, the read of Open pull request.
+- **Reason:** Only an operator error meets the case, and the fix changes no requirement at a boundary.
+
+- **Terms:**
+  - **Grant:** a member's kept GitHub App user token with its refresh token and expiry. Mokly seals it with the key list `MKC_SECRET_KEYS` in the table `github_user_tokens`.
+  - **`githubTokenUsable`:** the field of the `user` of `GET /v1/session` that tells the app whether the API can use the member's GitHub token. When it is false, the Agent tab asks the member to sign in with GitHub again.
+- **Background:**
+  - `usable_github_token` returns the member's grant when the grant has no refusal mark. It does not open the sealed tokens.
+  - The session read sets `githubTokenUsable` from that read. The turn issuer names that grant in the turn's row.
+  - At each Git request, the API's Git credential route takes the user token from the gateway, which opens the sealed tokens. When no listed key opens them, the gateway logs an error, and the route answers `login_unavailable`.
+  - `docs/ops/secrets.md` says: "Keep every key that still opens a stored value."
+  - `docs/protocol/cloud/agent-sessions.md:93-99`, in "Roles", says that `githubTokenUsable` "tells the app whether the API can use the reader's token".
+  - The field doc at `crates/mkc-api/src/views/account.rs:19` says: "True while the API holds a GitHub grant of the user that GitHub has not refused."
+- **Problem:** When an operator drops a key that still seals a grant, the grant reads as usable. `githubTokenUsable` stays true, each Git request of the member's turns fails, and each press of Open pull request answers 503 `unavailable`.
+- **Impact if no action:** The member sees no sign-in notice. `git` and `gh` fail in each turn with no cause that the member can act on. A new sign-in would fix it, but nothing asks for one.
+- **Root question:** How does the usable read report a grant that no listed key opens?
+- **Options:**
+  - **A.** When the gateway cannot open a grant, it marks the grant as refused, as for a refused refresh. The usable read then returns none. A key that the operator restores does not undo the mark. Effort: Small.
+  - **B.** The usable read opens the sealed tokens with the key list and returns none when they do not open. The session read and the turn issuer then agree with the gateway. A restored key heals the grant. `usable_github_token` returns only the grant's ID today, and neither `PlatformService` at `crates/mkc-api/src/platform/service.rs:31-40` nor the turn issuer holds the key ring. `AgentPullRequestService` at `crates/mkc-api/src/agent_sessions/pull_request/service.rs:62-72`, the service of Open pull request, holds no key ring either. B must give all three the key ring and read the sealed columns. It also changes the field doc and regenerates the OpenAPI document and the app schema. Effort: Medium.
+  - **C.** Document the case in `docs/ops/secrets.md` only. The behaviour does not change. Effort: Small.
+- **Left out:** A startup check that opens every stored grant, because it slows each start and adds a new failure.
+- **Wider fix:** None for now. The agent logins have the same class. `agent_login` and `turn_login_candidates` at `crates/mkc-store-pg/src/agent_logins.rs:56-76` and `:131-165` read the state from the refusal mark only. The gateway then answers `Unavailable` when a login does not open, at `crates/mkc-api/src/model_gateway/model_logins.rs:41-46`. A shared rule for every sealed value at its read would cover both, but it is a separate decision.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md`: the same file, `crates/mkc-store-pg/src/github_token.rs`. Option A here writes the refusal mark that the take condition at `github_token.rs:92` reads.
+  - `plans/follow-ups/github-lease-has-no-model-test.md`: the same file and the same mark. A model of the lease must include a mark that option A writes.
+  - `plans/follow-ups/route-tests-replace-the-production-token-source.md`: option B here gives `AgentPullRequestService` the key ring in the composition arm that its option C changes, and the route tests then need sealed grants, as its option C does.
+  - `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`: the same reads of the grant. Open pull request reads a grant again after a token failure, and a grant that no key opens reads as usable there too, so the route answers `unavailable` at every press. Option A here writes the mark that its second read looks for.
+  - `plans/follow-ups/store-rows-lack-round-trip-tests.md`, a weak link: the same file, `crates/mkc-store-pg/src/github_token.rs`, where the save of the kept grant writes its columns. Neither item waits for the other.
+  - `plans/follow-ups/secret-key-loss-effects-not-in-runbook.md`: a shared fix for the doc side. Its option A gives each use of `MKC_SECRET_KEYS` in `docs/ops/secrets.md` its effect when no listed key opens its value, which covers option C here. B here changes the effect for grants, so the item that lands second updates the grant entry of that list.
+  - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: a shared cause. A dropped key of the key list leaves grants that read as usable, so its leak rule for the key list names this effect.
+  - `plans/follow-ups/turn-without-grant-keeps-saved-git-helpers.md`: the same read, `usable_github_token`, which decides whether a turn gets the Git credential route. A turn without a usable grant gets no route and keeps the Git helpers saved in the sandbox. Neither item waits for the other.
+  - `plans/follow-ups/refused-grant-git-requests-get-403.md`: the same usable rule. Its options B and E give turn issuance and the Git route one typed usable-grant read, and B here lets that read open the seal, which is the extra gain of B and E there.
+- **Recommendation:** B. It keeps `githubTokenUsable` true only for a grant that works. It does not mark a grant for an operator error that the operator can undo.
+- **Action:** fix after merge, apply B, because the likelihood is Rare and only an operator error meets the case.

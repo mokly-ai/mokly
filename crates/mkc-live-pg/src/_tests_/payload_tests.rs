@@ -1,4 +1,4 @@
-//! Relay message packing and JSON notification decoding.
+//! Relay message packing and notification decoding.
 
 #![allow(clippy::unwrap_used)]
 
@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mkc_domain::ids::ProjectId;
 use mkc_live_interface::messages::{ClientEvent, Notice};
 use mkc_live_interface::relay::{InboundEvent, ProjectNotice, RelayMessage, ReplicaId, TickBatch};
+use serde_json::error::Category;
 use serde_json::json;
 use uuid::Uuid;
 
@@ -96,6 +97,18 @@ fn channel_payloads_decode_into_the_relay_contract() {
             events: vec![event("hello".into())],
             gap: false,
         }))
+    );
+    assert_eq!(
+        decode("mkc_runner_command", "00000000-0000-0000-0000-000000000005").unwrap(),
+        Some(InboundEvent::RunnerCommand {
+            sandbox: Uuid::from_u128(5),
+        })
+    );
+    assert_eq!(
+        decode("mkc_runner_command", "sandbox-5")
+            .map_err(|error| error.classify())
+            .err(),
+        Some(Category::Data)
     );
 }
 

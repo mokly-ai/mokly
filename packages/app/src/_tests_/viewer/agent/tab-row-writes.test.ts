@@ -1,0 +1,261 @@
+import "../../dom";
+
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { test } from "node:test";
+import type { TestContext } from "node:test";
+import { setImmediate } from "node:timers/promises";
+
+import { SharedUiThemeProvider } from "@firna/ui/theme";
+import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { Middleware } from "openapi-fetch";
+import { createElement } from "react";
+
+import { api, setCsrfToken } from "../../../api/client";
+import type { AgentFollowState } from "../../../data/agent-follow-state";
+import type { AgentSession } from "../../../data/agent-sessions";
+import { defaultModelChoice } from "../../../viewer/agent/model";
+import { agentView } from "../../../viewer/agent/state";
+import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
+import type { AgentPanelProps } from "../../../viewer/agent-panel";
+import { agentBranch, agentSession } from "../../data/agent-fixtures";
+import { project } from "../stage-view-fixtures";
+
+/*
+ * The tab row of the Agent tab in a DOM: the × of the shown tab and the
+ * session history share one write, which the reader sees working and whose
+ * refusal stands above the row by the Write failure rule. Expo Router
+ * resolves to the press doubles, and `@mokly/ui`, which exports only its
+ * ES modules, to them; the API answers through a held middleware.
+ */
+const pressDoubles = new URL("../../press-doubles.ts", import.meta.url).href;
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === "expo-router")
+      return { url: pressDoubles, shortCircuit: true };
+    if (specifier.startsWith("@mokly/ui/"))
+      return next(specifier, {
+        ...context,
+        conditions: [...context.conditions, "import"],
+      });
+    return next(specifier, context);
+  },
+});
+
+const reader = { id: "reader", name: "Jo" };
+const shown = agentSession({ id: "shown", title: "Hero", starter: reader });
+const hidden = agentSession({
+  id: "hidden",
+  title: "Footer",
+  starter: reader,
+  hidden: true,
+});
+
+/** Hold every request until the test answers it, and count them. */
+function heldApi(t: TestContext) {
+  const requests: Request[] = [];
+  const answers: ((response: Response) => void)[] = [];
+  const mock: Middleware = {
+    onRequest({ request }) {
+      requests.push(request);
+      return new Promise<Response>((resolve) => answers.push(resolve));
+    },
+  };
+  api.use(mock);
+  setCsrfToken("test-token");
+  t.after(() => {
+    api.eject(mock);
+    setCsrfToken("");
+  });
+  const busy = () =>
+    Response.json(
+      {
+        error: {
+          code: "unavailable",
+          reason: "unavailable",
+          message: "Busy",
+          request_id: "req_tab_refused",
+        },
+      },
+      { status: 503 },
+    );
+  return {
+    requests,
+    async refuse() {
+      await act(async () => {
+        answers.shift()?.(busy());
+        await setImmediate();
+        await setImmediate();
+      });
+    },
+  };
+}
+
+function tabState(): AgentTabState {
+  const nothing = () => undefined;
+  return {
+    choice: { selected: undefined, draft: false },
+    select: nothing,
+    openDraft: nothing,
+    closeDraft: nothing,
+    text: () => "",
+    setText: nothing,
+    model: defaultModelChoice,
+    setModel: nothing,
+    send: {
+      pending: false,
+      error: undefined,
+      sendable: true,
+      working: false,
+      run: async () => undefined,
+      leave: nothing,
+      clearError: nothing,
+      label: (resting) => resting,
+      around: (control) => control,
+    },
+    sendFrom: nothing,
+    sendAgain: nothing,
+    again: undefined,
+    refusal: undefined,
+    sentKey: undefined,
+  };
+}
+
+async function drawPanel(sessions = [hidden, shown]): Promise<void> {
+  const { AgentPanel } = await import("../../../viewer/agent-panel");
+  const follow: AgentFollowState = {
+    branchId: "made-branch",
+    branch: { status: "ready", value: agentBranch() },
+    sessions: { status: "ready", value: sessions },
+    events: { sessionId: shown.id, state: { status: "ready", value: [] } },
+  };
+  const access = { kind: "read-only" } as const;
+  const tab = tabState();
+  const props: AgentPanelProps = {
+    project,
+    readerId: reader.id,
+    access,
+    view: agentView({
+      access,
+      follow,
+      start: { status: "loading" },
+      readerId: reader.id,
+      choice: tab.choice,
+      refusal: undefined,
+    }),
+    follow,
+    apply: () => undefined,
+    refresh: () => undefined,
+    onRetryWorkspace: () => undefined,
+    onRetryStart: () => undefined,
+    tab,
+    field: { current: null },
+    exits: {
+      openBilling: () => undefined,
+      openAgents: () => undefined,
+      recheckSpent: () => undefined,
+    },
+  };
+  render(
+    createElement(SharedUiThemeProvider, {
+      theme: paletteUiTheme("light"),
+      children: createElement(AgentPanel, props),
+    }),
+  );
+}
+
+/** The parts of the refusal around the tab row, in document order. */
+function refusalAroundRow(): string[] {
+  const row = screen.getByRole("navigation", { name: "Sessions" });
+  const frame = row.closest(".fo-write-failure");
+  if (frame === null) return ["no fo-write-failure frame"];
+  return [...frame.children].map((part) => {
+    if (part.matches('p.fo-copy[role="alert"]'))
+      return "cause: " + part.textContent;
+    if (part.contains(row)) return "row";
+    if (part.matches("details.fo-error-details"))
+      return "Details: " + part.querySelector("code")?.textContent;
+    return "other";
+  });
+}
+
+test("the shown tab's × works busy, refuses a second press, holds the session history, and a refused hide stands above the row", async (t) => {
+  const held = heldApi(t);
+  await drawPanel();
+  const close = screen.getByRole("button", { name: "Close Hero" });
+  // Testing Library wraps each event in `act`; the hide stays held.
+  fireEvent.click(close);
+  fireEvent.click(close);
+  assert.equal(held.requests.length, 1);
+  assert.equal(close.getAttribute("aria-busy"), "true");
+  const history = screen.getByRole("button", { name: "Session history" });
+  assert.equal(history.getAttribute("aria-disabled"), "true");
+
+  await held.refuse();
+  assert.deepEqual(refusalAroundRow(), [
+    "cause: Mokly is busy. Try again in a moment.",
+    "row",
+    "Details: req_tab_refused",
+  ]);
+});
+
+/** One session of the history's list. */
+function historyEntry(session: AgentSession) {
+  return screen.getByRole("menuitem", {
+    name: new RegExp(session.title ?? ""),
+  });
+}
+
+test("a refused show from the session history stands above the row", async (t) => {
+  const held = heldApi(t);
+  await drawPanel();
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Session history" }));
+    await setImmediate();
+  });
+  fireEvent.click(historyEntry(hidden));
+  assert.equal(held.requests.length, 1);
+  await held.refuse();
+  assert.deepEqual(refusalAroundRow(), [
+    "cause: Mokly is busy. Try again in a moment.",
+    "row",
+    "Details: req_tab_refused",
+  ]);
+});
+
+test("while a show from the session history runs, the × waits disabled and a screen reader hears only the show", async (t) => {
+  const held = heldApi(t);
+  await drawPanel();
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Session history" }));
+    await setImmediate();
+  });
+  fireEvent.click(historyEntry(hidden));
+  assert.equal(held.requests.length, 1);
+  const close = screen.getByRole("button", { name: "Close Hero" });
+  assert.deepEqual(
+    [close.getAttribute("aria-disabled"), close.getAttribute("aria-busy")],
+    ["true", null],
+  );
+  assert.equal(
+    screen
+      .getByRole("button", { name: "Session history" })
+      .getAttribute("aria-busy"),
+    "true",
+  );
+  assert.deepEqual(
+    screen.queryAllByRole("status").map((status) => status.textContent),
+    ["Showing the tab…"],
+  );
+});
+
+test("a reader who cannot start and has hidden every tab sees an empty body under the tab row", async () => {
+  await drawPanel([hidden]);
+  // The text, not the element, so a failure prints what the body says.
+  assert.equal(screen.queryByText("New session")?.textContent, undefined);
+  assert.equal(
+    screen.getByRole("button", { name: "Session history" }).textContent,
+    "",
+  );
+});

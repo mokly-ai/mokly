@@ -9,25 +9,30 @@ use axum::response::Response;
 use futures_util::future::BoxFuture;
 use mkc_auth::runtime::Runtime;
 use mkc_domain::ids::ProjectId;
+use mkc_session_host::error::ScreenError;
+use mkc_session_host::replica_client::ReplicaScreenClient;
+use mkc_session_host::screen_request::ScreenRequest;
+use mkc_store_interface::connect_replica::REPLICA_STALE_AFTER;
 use mokly_link::channel::{LinkBody, RunnerChannel};
 use mokly_link::host::Host;
+use runner_protocol::files::reads::FileDiffOutcome;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use uuid::Uuid;
 
 mod channels;
 mod check;
+mod diff;
+mod diff_client;
 mod error;
 mod handshake;
 mod internal;
+mod internal_diff;
 mod maintenance;
 mod records;
 mod registry;
-mod replica_client;
 mod route;
 mod screen;
-mod screen_failure;
-mod screen_request;
 mod status;
 mod status_queue;
 mod status_unusable;
@@ -38,13 +43,13 @@ mod task;
 #[path = "_tests_/support.rs"]
 mod test_support;
 
-pub use error::{ScreenError, UpgradeError};
+pub use diff::{RunnerDiffError, RunnerDiffRequest};
+pub use error::UpgradeError;
 pub use handshake::ConnectLinkListener;
 pub use internal::{InternalScreenBindError, InternalScreenServer};
-pub use replica_client::{HyperReplicaScreenClient, ReplicaScreenClient};
 pub use route::open;
-pub use screen_request::{ScreenField, ScreenRequest, ScreenRequestError};
 
+use diff_client::ReplicaDiffClient;
 use records::LinkRecords;
 use registry::Registry;
 
@@ -69,6 +74,13 @@ pub trait LinkListener: Send + Sync {
         request: ScreenRequest,
     ) -> BoxFuture<'_, Result<Response<LinkBody>, ScreenError>>;
 
+    /// Read a file diff from the runner on the replica that holds the link.
+    fn diff(
+        &self,
+        link_id: Uuid,
+        request: RunnerDiffRequest,
+    ) -> BoxFuture<'_, Result<FileDiffOutcome, RunnerDiffError>>;
+
     /// After binding, write the heartbeat and sweep links each heartbeat interval.
     fn maintain(&self) -> BoxFuture<'_, ()>;
 
@@ -82,6 +94,13 @@ pub trait RunnerHandler: Send + Sync {
     /// Use the channel until it ends. The listener drops this future if the
     /// socket ends, or opens a new channel if the future ends first.
     fn serve(&self, link: HeldLink, channel: RunnerChannel) -> BoxFuture<'static, ()>;
+
+    /// Ask the open runner channel of this link for a file diff.
+    fn diff(
+        &self,
+        link_id: Uuid,
+        request: RunnerDiffRequest,
+    ) -> BoxFuture<'static, Result<FileDiffOutcome, RunnerDiffError>>;
 }
 
 /// The identity bound to a socket by its link token.
@@ -128,7 +147,7 @@ impl Default for LinkTimings {
         Self {
             check: Duration::from_secs(30),
             heartbeat: Duration::from_secs(30),
-            stale_after: Duration::from_secs(90),
+            stale_after: REPLICA_STALE_AFTER,
             retry: Duration::from_secs(1),
             retry_max: Duration::from_secs(30),
             shutdown: Duration::from_secs(10),
@@ -143,6 +162,7 @@ struct State {
     address: OnceLock<SocketAddr>,
     host: Arc<dyn Host>,
     replica_client: Arc<dyn ReplicaScreenClient>,
+    replica_diff_client: Arc<dyn ReplicaDiffClient>,
     timings: LinkTimings,
     runner: Option<Arc<dyn RunnerHandler>>,
     registry: Arc<Registry>,

@@ -11,6 +11,7 @@ import { ViewerFrameWait } from "../viewer/frame-wait";
 import { ViewerScreen } from "../viewer/viewer-screen";
 
 import { ProjectRoute } from "./project-route";
+import type { ProjectRead } from "./project-route";
 
 /** What the address named, before the viewer resolves it to a publication. */
 export interface ViewerEntryAddress {
@@ -46,10 +47,12 @@ function refFor(address: ViewerEntryAddress): PublicationRef | undefined {
 function Viewer({
   session,
   project,
+  projectRead,
   address,
 }: {
   session: Session;
   project: Project;
+  projectRead: ProjectRead;
   address: ViewerEntryAddress;
 }) {
   const workspace = useResource(
@@ -73,6 +76,7 @@ function Viewer({
     <ViewerScreen
       session={session}
       project={project}
+      projectRead={projectRead}
       workspace={workspace.state}
       onRetryWorkspace={workspace.reload}
       publicationId={address.publicationId}
@@ -99,8 +103,13 @@ export function ProjectViewerRoute(address: ViewerEntryAddress) {
         <ViewerFrameWait wait="Opening your project" identity={identity} />
       )}
     >
-      {({ session, project }) => (
-        <Viewer session={session} project={project} address={address} />
+      {({ session, project, projectRead }) => (
+        <Viewer
+          session={session}
+          project={project}
+          projectRead={projectRead}
+          address={address}
+        />
       )}
     </ProjectRoute>
   );

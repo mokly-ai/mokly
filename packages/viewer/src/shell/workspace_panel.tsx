@@ -36,8 +36,7 @@ import {
   type VariantMarks,
 } from "./inspect_variants.js";
 import type { RetryFocus } from "./retry_focus.js";
-import { EntryRightPanel, shownPanelTab } from "./right_panel.js";
-import { useShellStore } from "./store_context.js";
+import { EntryRightPanel, useShownPanelTab } from "./right_panel.js";
 import type { ChangedView } from "./view_marks.js";
 import type { EntryStatus } from "./view_status.js";
 import { WorkspaceBrowse } from "./workspace_browse.js";
@@ -129,8 +128,7 @@ function usageCount(input: WorkspacePanelInput): number | undefined {
 
 export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
   const { data } = input;
-  const store = useShellStore();
-  const tab = shownPanelTab(store.state.panelTab, {
+  const tab = useShownPanelTab({
     changes: input.changes,
     inspect: workspaceInspectable(data),
   });

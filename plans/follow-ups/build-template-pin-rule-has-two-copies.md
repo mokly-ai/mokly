@@ -24,12 +24,13 @@
   - **A.** Keep both copies, as today. Effort: Small, already applied.
   - **B.** Give `e2b_base` a pin-only command that both checks call. The infrastructure contracts then need a Rust build. Effort: Medium.
   - **D.** Keep one copy, in the gate. Delete `pinned_base_images`, `test_checked_in_base_uses_a_tag_and_immutable_digest`, and the `re` import if nothing else uses it, in `infra/tests/test_build_template.py`. Change `infra/README.md:60` to line 63 so it names only the toolchain check. Prove the cover once: put an `e2bdev/base` pin in the Dockerfile, see `cargo xtask toolchain-pins` report the `FROM` violation, and restore the file. A local run without Terraform and Helm then gets no base-pin result. Effort: Small.
-  - **E.** Keep one copy, in the infrastructure contracts. Move the regex into an infra script with fixture tests, and delete `e2b_base`, its call at `xtask/src/policy/toolchain.rs:39`, its tests, and its `FROM` case in `toolchain_stage_rejects_disagreeing_pin_files`. Change `xtask/README.md`, `infra/README.md`, and the pointer in `docs/protocol/cloud/repository-layout.md`. The Dockerfile's pins then split across two suites. Effort: Medium.
+  - **E.** Keep one copy, in the infrastructure contracts. Move the regex into an infra script with fixture tests, and delete `e2b_base`, its call at `xtask/src/policy/toolchain.rs:45`, its tests, and its `FROM` case in `toolchain_stage_rejects_disagreeing_pin_files`. Change `xtask/README.md`, `infra/README.md`, and the pointer in `docs/protocol/cloud/repository-layout.md`. The Dockerfile's pins then split across two suites. Effort: Medium.
 - **Left out:** A shared case table or a shared image pattern: the differences are in how each parser finds the `FROM` lines, so neither removes them.
 - **Wider fix:** D. One copy cannot disagree with itself.
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/template-probe-proves-no-template-env.md` changes the same file: its options B and F add the regression of a new check. The edits do not overlap.
+  - `plans/follow-ups/branch-install-ladder-copies-build-ladder.md`: the same class, a rule of the cloud builds with a second copy, here the lockfile order of the installs.
   - The deleted item `crates-copy-private-rules-of-dependencies.md`: a wider class, one home for each rule that two Rust crates need. Cal answered A on 2026-12-08: no rule for the class, so each copy is fixed where it is found. Its options did not reach this Python and `xtask` pair.
 - **Recommendation:** D. The toolchain pins check already owns the Dockerfile's other pin, so one copy there removes the drift at the lowest cost. B is the option that deletes no check.
 - **Action:** ask the user, because D deletes a live check of the checked-in Dockerfile.

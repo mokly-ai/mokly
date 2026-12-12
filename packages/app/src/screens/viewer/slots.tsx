@@ -16,14 +16,15 @@ import {
 } from "../../viewer/chrome";
 import { ReferenceTriggerWait } from "../../viewer/chrome-wait";
 import type { ViewerSlots, ViewerView } from "../../viewer/host";
+import { JoinedPill } from "../../viewer/new-branch-trigger";
+import type { NewBranchPlace } from "../../viewer/new-branch-trigger";
 import {
   PillMarkSlot,
   PublicationMeta,
   PublicationPill,
   PublicationTrigger,
 } from "../../viewer/pill";
-import type { ReferenceKind } from "../../viewer/pill";
-import type { PublicationState } from "../../viewer/resolution";
+import type { PillShows, ReferenceKind } from "../../viewer/pill";
 import { shortSha } from "../../viewer/resolution";
 import type { PanelId } from "../../viewer/selection";
 import { publicationStatus, stateWords } from "../../viewer/state-words";
@@ -50,15 +51,18 @@ export function accountLabel(user: User): AccountReader {
 /**
  * What the state beside the publication trigger says, in the reader's terms.
  * While a read runs, no state is known yet, so the pill draws its mark's
- * placeholder beside Loading.
+ * placeholder beside Loading. Then the subject's own status comes first: on
+ * an agent branch, what the decision that chose the stage says of it, also
+ * beside a build card, and for a build, the build's status. Otherwise the
+ * publication's state.
  */
-function meta(subject: ChromeSubject): {
-  state?: PublicationState;
+export function pillMeta(subject: ChromeSubject): {
+  state?: PillShows;
   detail: string;
   sha?: string;
 } {
-  if (subject.status) return subject.status;
   if (subject.resolving) return { detail: "Loading" };
+  if (subject.status) return subject.status;
   if (subject.missing) {
     return { state: "failed", detail: "Publication unavailable" };
   }
@@ -76,11 +80,18 @@ export interface SlotInput {
   project: Project;
   workspace?: string;
   subject: ChromeSubject;
+  /** What the bar draws of New branch's +, joined to the pill. */
+  newBranch: NewBranchPlace;
   /** Which of the package's two views the address selected. */
   view: ViewerView;
   panel?: PanelId;
-  /** Whether the settings dialog is open, on any pane. */
-  settingsOpen: boolean;
+  /**
+   * Whether an overlay is open over the viewer: a panel, the settings
+   * dialog or the New branch dialog.
+   */
+  overlayOpen: boolean;
+  /** Whether the Agent tab is the right panel's current tab. */
+  agentCurrent: boolean;
   /** Where the bar's composition puts each action, which More's rows follow. */
   placement: BarPlacement;
   /** The menus are controlled above either slot implementation. */
@@ -109,35 +120,49 @@ function referenceKind(subject: ChromeSubject): ReferenceKind | undefined {
 }
 
 /**
+ * While nothing names the reference, the pill waits, and so does the +: the
+ * read that names the reference also names the branch that the dialog starts
+ * from.
+ */
+function waitingPlace(place: NewBranchPlace): NewBranchPlace {
+  return place.kind === "hidden" ? place : { kind: "waiting" };
+}
+
+/**
  * The publication pill: one control that draws the compact bar's state mark,
  * the reference's glyph, the reference and the state that the full bar
  * shows, and opens the switcher. Until the address or a read names the
  * reference, the pill holds no control: the reference's placeholder in its
- * own frame, beside the state. Beside the pill, the full bar draws the
+ * own frame, beside the state. New branch's + is joined to the pill's end
+ * for a reader who can start a branch. Beside them, the full bar draws the
  * Changes badge, the pull request on GitHub and View latest, when each
  * applies.
  */
 function publicationSlot(input: SlotInput): ReactNode {
   // A pull request's publication is also somebody's, so its author leads.
-  const current = { ...meta(input.subject), author: input.subject.author };
+  const current = { ...pillMeta(input.subject), author: input.subject.author };
   const label = input.subject.label;
   const compact = input.placement.compact;
   return (
     <Slot name="switcher" slotRef={input.refs.switcher}>
       {label === undefined ? (
-        <PublicationPill waiting>
-          {compact && <PillMarkSlot state={current.state} />}
-          <ReferenceTriggerWait />
-          <PublicationMeta status={current} />
-        </PublicationPill>
+        <JoinedPill newBranch={waitingPlace(input.newBranch)}>
+          <PublicationPill waiting>
+            {compact && <PillMarkSlot state={current.state} />}
+            <ReferenceTriggerWait />
+            <PublicationMeta status={current} />
+          </PublicationPill>
+        </JoinedPill>
       ) : (
-        <PublicationTrigger
-          label={label}
-          kind={referenceKind(input.subject)}
-          status={current}
-          open={input.panel === "switcher"}
-          onOpen={() => input.onPanel("switcher")}
-        />
+        <JoinedPill newBranch={input.newBranch}>
+          <PublicationTrigger
+            label={label}
+            kind={referenceKind(input.subject)}
+            status={current}
+            open={input.panel === "switcher"}
+            onOpen={() => input.onPanel("switcher")}
+          />
+        </JoinedPill>
       )}
       {!compact && input.view === "changes" && (
         <span className="fo-top-badge">
@@ -191,7 +216,7 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
         label="Share"
         testID="viewer-share"
         tone="secondary"
-        filled={input.panel === undefined && !input.settingsOpen}
+        filled={!input.overlayOpen && !input.agentCurrent}
         open={input.panel === "share"}
         disabled={!input.shareable}
         onPress={() => input.onPanel("share")}

@@ -19,7 +19,8 @@ This is the testing guide for the [App package](./README.md).
   refused. The desktop connect screen is also mounted in a DOM, where a press
   refuses only the request of the control that sent it.
 - The browser suite is `src/_tests_/**/*.spec.ts`: Playwright in real Chromium
-  against the exported build, the real API with `MKC_MAILER=log`, the real
+  against the exported build, the real API with `MKC_MAILER=log` and a fixed
+  test key that seals agent logins, the real
   catalogue server, one fresh blob directory and one isolated Postgres schema
   per run, a loopback Stripe double and the recorded GitHub. The API and the catalogue server it
   starts admit the desktop origin (`MKC_DESKTOP_CLIENT=true`), as the desktop

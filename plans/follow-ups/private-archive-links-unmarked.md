@@ -38,5 +38,6 @@
 - **Related:**
   - `plans/follow-ups/runbooks-state-manual-settings-as-live.md`: the same question about the home of a new writing rule. One change of the shared skills can hold both rules.
   - `plans/follow-ups/repository-cutover-after-merge.md`: its task 3 deletes or moves `docs/ops/repository-cutover.md`, whose line 3 is evidence here, and `docs/ops/repository-retirement.md`, one of the 7 runbooks above.
+  - `plans/follow-ups/status-lines-link-primary-branch-urls.md`: the same link test. Option E here adds a check of absolute GitHub URLs to `tests/markdown_links.test.ts`, where option B there refuses a GitHub URL of this repository at a branch, so the two rules must agree.
 - **Recommendation:** D. B fixes the lines of today for every reader, and the rule is not specific to this repository, so its home is the shared `documentation` skill.
 - **Action:** decide after merge, because the rule has two homes with real trade-offs: C applies at once but only to this repository, and D reaches every repository but waits for a change of the shared skills.

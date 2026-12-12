@@ -102,6 +102,7 @@
     `skills/plans/templates/follow-up.md`, and B here changes the body
     placeholder. One pull request to the skills repository can carry both.
     Neither item waits for the other.
+  - `plans/follow-ups/plan-todos-rely-on-ignored-context-files.md`: a weak link, the same class for plans. An open plan TODO relied on a `.context/` file, which goes with its workspace.
 - **Recommendation:** B. One phrase makes the template match the rule.
 - **Action:** decide after merge, because B changes the template of the shared
   `plans` skill, the user's rules for every repository.

@@ -9,6 +9,8 @@ import { StateMark, stateMarkSize } from "../components/controls";
 import { Icon } from "../components/icons";
 import type { IconName } from "../components/icons";
 
+import { sandboxMarks, sandboxTones } from "./agent/pill-state";
+import type { SandboxState } from "./agent/pill-state";
 import { useCompactBar } from "./bar-width";
 import type { PublicationState } from "./resolution";
 import { publicationTones } from "./resolution";
@@ -16,30 +18,39 @@ import { publicationTones } from "./resolution";
 /** The kind of reference a pill names, which its leading glyph shows. */
 export type ReferenceKind = "branch" | "pullRequest";
 
+/** What a pill says the stage shows: a publication, or a branch's sandbox. */
+export type PillShows = PublicationState | SandboxState;
+
+/** The status tone of each state that a pill names, in its mark. */
+const pillTones = { ...publicationTones, ...sandboxTones } as const;
+
 /** The size of the pill's glyphs, in px: its leading glyph and its chevron. */
 const glyphSize = 14;
 
 /**
  * The mark each state takes in the pill: a check for ready, a clock for
- * publishing, an alert for failed and a dash for none. Each state has its
- * own shape, so the pill never says a state by its colour alone.
+ * publishing, an alert for failed and a dash for none, and the same shapes
+ * for a sandbox's states. Each state's mark differs from the marks of the
+ * other states of its kind, so the pill never says a state by its colour
+ * alone.
  */
 const stateMarks = {
   ready: "ready",
   publishing: "pending",
   failed: "problem",
   none: "absent",
-} as const satisfies Record<PublicationState, IconName>;
+  ...sandboxMarks,
+} as const satisfies Record<PillShows, IconName>;
 
 /**
  * The state's mark, in the state's tone, or the mark's placeholder at its own
  * size while a read decides the state.
  */
-function PillMark({ state }: { state?: PublicationState }) {
+function PillMark({ state }: { state?: PillShows }) {
   return state === undefined ? (
     <WaitingMark />
   ) : (
-    <StateMark tone={publicationTones[state]} icon={stateMarks[state]} />
+    <StateMark tone={pillTones[state]} icon={stateMarks[state]} />
   );
 }
 
@@ -55,7 +66,7 @@ export function WaitingMark() {
 /** What the pill says about the publication or build the stage shows. */
 export interface PillStatus {
   /** The state, once a read gives it; none while the read runs. */
-  state?: PublicationState;
+  state?: PillShows;
   /** The state in words, such as Ready or Publishing now. */
   detail: string;
   /** A pull request's author, who leads the state's words. */
@@ -178,7 +189,7 @@ export function PillReference({
  * The compact pill's state mark, which stands for the state that the compact
  * pill leaves out, or its placeholder while a read decides that state.
  */
-export function PillMarkSlot({ state }: { state?: PublicationState }) {
+export function PillMarkSlot({ state }: { state?: PillShows }) {
   return (
     <span className="fo-canvas-pill-mark">
       <PillMark state={state} />

@@ -1,0 +1,47 @@
+# The strip clips a tab's focus outline in forced colors
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review finding 2990 of round 8, part 5 of the agents panel work (Milestone 66), with two problems outside the scope that its check found.
+- **Location:**
+  - `packages/ui/src/panel-tabs/panel-tabs.css:12-13`: the strip's `overflow-x: auto` and `overflow-y: hidden`, since commit `8a1dc681f`, which clip what stands outside a tab; `:89-91`: the tab's focus rule, which sets only the inset glow that forced colors drop; `:76-85`: the selected tab's 2px rule, which forced colors paint in `Canvas`.
+  - `packages/ui/src/reset/reset.css:71-85`: the forced-colors rule, `outline: 2px solid Highlight` with no offset, so the outline stands outside the control.
+  - `packages/ui/src/floating-panel/floating-panel.css:69-76`: the panel head, which does not stretch the strip, so a lone tab fills the strip.
+  - `packages/ui/README.md:757-758`, the focus paragraph: "A focus rule sets only the shadow, so the baseline keeps the forced-colours outline".
+  - `docs/protocol/mokly-shell-design-focus.md:19-20`: the 2px `Highlight` outline in forced colors.
+  - `tests/browser/browse_layout.spec.ts:255-257`: the forced-colors check, which reads only a catalogue row's outline.
+  - `packages/viewer/src/shell/target_panel.tsx:1-12`: a page, a Markdown document and a use case have no Inspect tab.
+  - Models: `packages/ui/src/layers-tree/layers-tree.css:175-180` and `packages/ui/src/comparison-evidence/comparison-evidence.css:118-122` inset their outline; `packages/ui/src/compare-modes/compare-modes.css:154-160` gives its current tile a system colour.
+- **Reason:** It needs forced colors, a platform setting, and the fix is one block of the strip's stylesheet with a browser case.
+
+- **Terms:**
+  - **Forced colors:** a browser mode, such as Windows contrast themes, that draws with system colours and drops box shadows.
+  - **Strip:** the row of tab controls at the head of the right panel, drawn by `PanelTabs` in `packages/ui/src/panel-tabs/`.
+  - **Inset glow:** `--mbk-focus-glow-inset`, the focus shadow that the shell draws inside a control's edge, for a control that its container clips.
+  - **Selected tab's rule:** the 2px line under the selected tab's label that marks the selected tab.
+- **Background:** The strip lists the right panel's tabs: Browse, Inspect, Changes and the host's tabs. Since commit `8a1dc681f` of 2026-12-11, it scrolls sideways when its tabs pass its width, so it clips what stands outside a tab, and its tabs show focus with the inset glow. In forced colors, the reset gives every focused control a 2px `Highlight` outline outside its edge, as the focus page states. A page, a Markdown document or a use case has no Inspect tab, so such an entry with no Changes shows Browse alone in the strip.
+- **Problem:**
+  - In forced colors, the strip clips the outline that stands outside a tab. A Chromium probe with forced colors moved keyboard focus to a lone Browse tab and found no changed pixel, because the lone tab fills the strip and its whole outline falls outside. With two tabs, only a 2px bar showed. With the clip removed, the whole outline showed.
+  - In forced colors, the selected tab's rule takes `Canvas`, so the strip shows the selected tab by its font weight only, and the rule would also cover the lower side of an inset outline. This half is the same on `origin/main`, where the rule takes `--cv-signal`.
+- **Screenshot:** None, because the probe measured changed pixels and kept no picture.
+- **Impact if no action:** A keyboard reader in forced colors can reach a tab without seeing where the focus went, and sees the selected tab only by its weight.
+- **Root question:** How does the strip show both of its marks in forced colors, a tab's focus outline and the selected tab's rule, whole inside the strip?
+- **Options:**
+  - **A.** Inset the tab's forced-colors outline by 2px in the strip's stylesheet. The selected tab's rule still covers the outline's lower side, and the selected tab still shows by weight only. Effort: Small.
+  - **B.** Give the reset one setting for an inset focus that replaces `--mbk-focus-glow-inset`, for the glow and the outline, and change the README's focus sentence. Five of the seven stylesheets that use the token keep the outside outline today. `plans/follow-ups/focus-glow-inset-keeps-outer-outline.md` holds it. Effort: Medium.
+  - **C.** Do A, and in the same forced-colors block give the selected tab's rule `Highlight`, as the compare modes do. Say in the README's focus paragraph that a control in a clipping container insets its outline. Extend the focus test of `browse_layout.spec.ts` with forced colors on a Markdown document or a page with no Changes, whose strip holds Browse alone: the outline lies inside the strip's box, and the rule's colour differs from the panel's surface. It changes the strip's stylesheet, the README and the spec, and each other clipped control keeps its own rule until B. Effort: Small.
+  - **D.** Add `outline-offset: -2px` to the reset's forced-colors rule for every control. An inline link's outline then covers its glyphs, and the focus page must state the new place. Effort: Medium.
+- **Left out:**
+  - Removing the clip, because the strip must scroll: the design call of 2026-12-11 says that tabs past the strip's width scroll sideways under a 24px fade.
+  - `overflow-clip-margin`, because it does not act on a scroll container; a 4px margin still clipped the outline in the probe.
+  - Keeping the glow with `forced-color-adjust: none`, because the tab then sets every colour itself.
+- **Wider fix:** B. One setting draws the inset glow and the inset outline together, so no rule can draw the inset glow without the inset outline. Its own item holds it.
+- **Previous examples:** The Layers tree got its inset outline in commit `f3dadbacb` of 2026-12-09, and the comparison evidence card in commit `a1c740caa` of 2026-12-04. Forced colors also erased the only mark of a selected state in the cloud app's History pills, which commit `d5f95f9ff` of 2026-12-08 fixed.
+- **Related:**
+  - `plans/follow-ups/focus-glow-inset-keeps-outer-outline.md`, the wider fix B, split off: it gives every clipped control the inset outline. Neither waits for the other; the change that lands second moves the strip's rule onto the shared setting.
+  - `plans/follow-ups/panel-strip-reveal-misses-cases.md`, same code: the strip's mask also fades an inset outline under a fade, and a selected tab wider than the room between the fades passes the strip's edge by about 9px, so the strip clips its focus mark too.
+  - `plans/follow-ups/history-shown-build-row-unmarked.md`, weak link: the same cause as the second Problem bullet, forced colors that erase the only mark of a selected state, in the cloud app's History row.
+  - `plans/follow-ups/panel-strip-hidden-tab-takes-focus.md`, weak link. The strip's fade also fades the focus mark of a tab under it, and its option B reveals each focused tab.
+- **Recommendation:** C. It shows both marks whole at Small cost, in the strip's own stylesheet. B best protects the codebase, and its own item holds it.
+- **Action:** fix after merge, apply C, because it needs forced colors, and B waits in its own item, because it reaches seven stylesheets and the palette test outside the strip.
+- **Done when:** a keyboard focus on a lone tab shows the whole `Highlight` outline in forced colors, and `docs/protocol/mokly-shell-design-focus.md` loses its status line that links this item.

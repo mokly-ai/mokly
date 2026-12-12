@@ -5,8 +5,10 @@ use std::path::Path;
 
 use chrono::{DateTime, Utc};
 use mkc_auth::session_policy::new_session;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
+use mkc_config::title_key::TitleKey;
 use mkc_domain::ids::{MemberId, OrganizationId, ProjectId, UserId};
 use mkc_domain::values::{Plan, Role, Visibility};
 use mkc_store_interface::error::Result;
@@ -105,6 +107,11 @@ pub(super) fn settings(database_url: &str, bind: SocketAddr, files: &Path) -> Se
         github: None,
         billing: None,
         builds: None,
+        branch_sandboxes: None,
+        secret_keys: Vec::new(),
+        mokly_claude_key: MoklyKey::Off,
+        http_loopback: false,
+        title_key: TitleKey::Off,
         publications: PublicationSettings {
             upload_memory_bytes: 536_870_912,
             upload_blob_gzip: false,

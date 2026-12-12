@@ -17,6 +17,7 @@ export const reviewerProject: Partial<Project> = {
   buildsAvailable: true,
   canRequestBuilds: false,
   canAdmin: false,
+  canStartAgents: false,
 };
 
 /** Answer the workspace read with the reader's role as a reviewer. */

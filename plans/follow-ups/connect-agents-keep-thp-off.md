@@ -1,0 +1,36 @@
+# Agents under connect keep THP off
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`, review round 1 of Milestone 33: a problem outside the scope that the check of review finding 2246 found.
+- **Location:** `crates/mokly-cli/src/main.rs:113`, `ProcessHugePages.turn_off_by_default()`. `crates/mokly-platform/src/huge_pages.rs`, `turn_off_for_process`, `keep_host_setting` and `reset_in_child`. `crates/mokly-platform/src/unix.rs:65-84`, `configure`, the process-tree hook. In the `Firna-AI/agent-runner` repository at revision `ee58a2d`, which the workspace `Cargo.toml` pins: `crates/runner-agents/src/process.rs:36-53`, `Process::spawn`. `docs/architecture/rust-core.md`, the THP paragraph, and `crates/mokly-cli/README.md:59-68`, the two THP paragraphs under "What This Crate Does", which link the rule of the architecture page.
+- **Reason:** The agent runner and the THP rule are older than the branch that found the gap, and no plan or decision chooses the THP setting of an agent.
+
+- **Terms:**
+  - **THP:** transparent huge pages, a Linux memory setting. The `mokly` binary turns it off for its own process with the process flag `PR_SET_THP_DISABLE`, which child processes inherit.
+  - **Host setting:** the THP mode of the machine, such as `madvise` or `always`, which a process gets when the flag is clear.
+  - **Agent runner:** the crates of the `Firna-AI/agent-runner` repository that `mokly connect` embeds. The runner starts each agent program, such as Claude Code, for a session.
+- **Background:**
+  - On Linux, `main` turns THP off for every command, at `crates/mokly-cli/src/main.rs:113`. `turn_off_for_process` records whether this call set the flag. When the flag was already set by a parent, it records no change.
+  - When the binary itself set the flag, each child that a Mokly crate starts through the process groups of `mokly-platform` clears it before `execve`, in `reset_in_child`. `keep_host_setting` is the same reset as a public hook for one `Command`.
+  - The THP design keeps the host setting for these children, so that the flag changes only the Mokly core: the sidecars, the package managers, full-tree Git, the browser that serve opens, the serve and the CLI probe that `connect` starts, and the browser of the MCP server. `plans/follow-ups/core-huge-pages-cost-on-always-hosts.md` gives that design.
+  - The runner starts each agent in `Process::spawn` with `process_group(0)` and no reset. The runner offers no hook for the command of an agent.
+  - So under `mokly connect`, each agent inherits THP off. Each process that the agent starts inherits it too: `mokly mcp`, which then records no change of its own, and the browser of `mokly mcp`, which then keeps THP off.
+  - The review fix of the branch that added this item states this in `docs/architecture/rust-core.md`: "Each process of the embedded agent runner keeps the binary's setting."
+  - Nobody measured an agent or its browser under either setting.
+- **Problem:** Each agent that `mokly connect` starts, and each process of that agent, runs with THP off. The THP design gives the host setting to the other third-party children, and no plan or decision chooses a different setting for agents.
+- **Impact if no action:** Claude Code, its tools, `mokly mcp` and its browser run with another memory setting than the same programs outside `connect`. Any effect on their speed or memory is unmeasured.
+- **Root question:** Which THP setting do an agent and its processes get when `mokly connect` starts them?
+- **Options:**
+  - **A.** Change nothing. Agents keep THP off, as the architecture page now states. Cost: agents run with another memory setting than the other third-party children, for no recorded reason, and nobody measures what that costs. Effort: Small.
+  - **B.** `mokly connect` does not turn THP off for its own process, as a valid `MIMALLOC_ALLOW_THP` value does for every command. The runner and each agent then start with the host setting. The serve that `connect` starts is a `mokly` process, so it still turns THP off at its own start, and so does `mokly mcp`. `main` turns THP off at `main.rs:113`, before `entry::main()` reads the arguments, so B reads the first argument before that line. The hidden helpers `connect --runner-helper mcp` and `connect --runner-helper git-credential`, in `crates/mokly-cli/src/connect/runner/helpers.rs:21-22`, also start with `connect`. B gives them the host setting too, because they are short processes that each agent starts, like its other third-party children. Cost: the `connect` process itself, the link and the embedded runner, keeps the host setting, which changes the rule "for every command" of `docs/architecture/rust-core.md`. Effort: Small.
+  - **C.** The runner clears the flag in each agent before `execve`. Add a hook for the command of an agent to `runner-agents`, and `connect` passes `mokly_platform::huge_pages::keep_host_setting`. Cost: a change and a new revision of the agent runner repository, and a new pin in `Cargo.toml`. Effort: Medium.
+  - **D.** `connect` registers a small `mokly` helper as each agent program. The helper clears the flag and then executes the real agent. The runner already starts `mokly` helpers for each agent process, under hidden `connect` arguments. Cost: one more `execve` at each agent start, and the helper must keep the process group and the signals of the agent. Effort: Medium.
+- **Left out:** A measurement of the agent and its browser under both settings, with no change: it chooses no setting, so it fails the goal. Each option can still measure before its review.
+- **Wider fix:** None. The THP rule by owner in `docs/architecture/rust-core.md` already names the runner as the exception, so a later child of a Mokly crate gets the host setting through the hook of `mokly-platform`.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/core-huge-pages-cost-on-always-hosts.md`: the THP design and its cost on hosts in the mode `always`. Its answer can change which processes turn THP off, and so this choice.
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a shared pin move. Option C here needs a new agent-runner revision and a new pin, and option C there moves the seven agent-runner pins of `Cargo.toml`, every agent-runner link of the docs and the agent-runner section of the four native notices in one command.
+- **Recommendation:** B. It gives each agent the host setting, as the design gives the other third-party children, with a change in Mokly only, and serve keeps THP off.
+- **Action:** decide after merge, because B changes the rule on `origin/main` that the binary turns THP off for every command, and no measurement shows which option is best.

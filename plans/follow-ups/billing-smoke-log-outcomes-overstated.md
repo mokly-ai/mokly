@@ -1,0 +1,31 @@
+# Billing smoke log outcomes are overstated
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-12, from the branch `calummoore/agents-panel-after-the-first-merge-oion`, review round 2, finding 4306, which its check removed as outside the scope.
+- **Location:** `docs/ops/billing-smoke.md:181-187` (section "Catalogue Sync"), `crates/mkc-billing/src/overage_price.rs:133-160` (`check_overage`) and `:245-255` (`classify_provider`), `crates/mkc-billing/src/overage_verification.rs:52-57` (the retry-exhausted line), `crates/mkc-api/src/billing_runtime.rs:45-69` (`OverageVerificationLoop`), `crates/mkc-api/src/billing_services.rs:62-64` and `:140-149`.
+- **Reason:** `origin/main` at `51f6b6d9b` already makes both log claims, and the branch of the **Added** line kept them when it rewrote the rest of that paragraph.
+
+- **Terms:**
+  - **Overage check:** the check of the agent overage price and its meter in Stripe. The API runs it at startup, and again in the background after an unanswered read until Stripe answers. `check_overage` logs its result.
+  - **`api.billingOverageWrites`:** the Helm value that turns on the metered overage item of new Checkout requests and the seat worker's add of that item.
+- **Background:**
+  - The smoke guide tells the operator which API log lines prove the overage check. It says: "While the overage price or its meter fails its check, the log reports `billing overage verification failed` with the field." It then says: "While `api.billingOverageWrites` is off, the log still reports `billing overage verified`."
+  - `check_overage` logs `billing overage verified` only when the price and the meter pass. A mismatch logs `billing overage verification failed` with `outcome=field_mismatch` and a `field`. `classify_provider` counts a Stripe 400, 401, 403 or 404 as a mismatch with `field=provider`.
+  - A 429, a 5xx or a transport failure is an unanswered read. It logs the failure line with `outcome=unanswered` and no `field` (`overage_price.rs:142-148`). `OverageVerificationLoop` then retries, with a pause that starts at 1 second and doubles to 300 seconds. After eight unanswered tries, it logs the same line with `retry_exhausted=true` and `attempts` (`overage_verification.rs:52-57`). So `billing overage verified` can follow a failure line with no restart.
+  - `BillingServices::create` runs the overage check (`billing_services.rs:62`) before `metered_writes` reads the value (`:64` and `:140-149`). So the check runs, and can fail, while the writes are off.
+  - `docs/protocol/cloud/billing-catalogue.md:207-211`, `docs/ops/check-recovery.md:121-123` and the alert filter at `infra/terraform/environment/alerts.tf:96` also describe these lines.
+- **Problem:** The guide promises a `field` on every failure, but an unanswered read logs none. It also promises the success line while the writes are off, but a failed check logs the failure line in that state too.
+- **Impact if no action:** An operator can look for a field name or a success line that the API never wrote, and read a normal failure as a missing log.
+- **Root question:** Which log lines tell the operator whether the overage check passed, and why it failed?
+- **Options:**
+  - **A.** Tie `billing overage verified` to a passed check in both states of `api.billingOverageWrites`, and remove the sentence that promises it while the writes are off. Name the three failure forms: a mismatch with `outcome=field_mismatch` and its `field`, an unanswered read with `outcome=unanswered` and no field, which the API retries, and the same line with `retry_exhausted=true` after eight tries. Check that the three other texts in **Background** agree. Cost: the guide copies log fields, so a later log change must update it. Effort: Small.
+  - **B.** Remove the sentence that promises the success line while the writes are off, and tell the operator to read the `outcome` of a failure line and to wait for the background retry. Link `docs/protocol/cloud/billing-catalogue.md` for the outcomes. Cost: the operator reads a second page to tell the failure forms apart. Effort: Small.
+- **Left out:** A change of the API logs, because the logs already tell the cases apart. Only two doc approaches are real, because the code settles the outcomes, and they differ only in where the outcomes are written.
+- **Wider fix:** None. The `documentation` skill already asks a runbook to match the code.
+- **Previous examples:** `905fc2656` and `eca1418c3` on the branch of the **Added** line: the same paragraph said that Checkout adds no metered item in either state, and that turning the writes off stops what a failed check stops.
+- **Related:**
+  - `plans/follow-ups/helm-readme-names-two-catalogue-prices.md`, a weak link: the same "Catalogue Sync" section of `docs/ops/billing-smoke.md` and the same startup check. Neither item waits for the other.
+  - `plans/follow-ups/billing-smoke-not-run-on-main-preview.md`, a weak link: its task runs this guide on `main-preview`, this log read included, and A here changes what that read proves. Neither item waits for the other.
+- **Recommendation:** A. The operator reads every failure form at the step that asks for the log, and B keeps that detail on another page.
+- **Action:** fix after merge, apply A, because the problem is on `origin/main` and outside the review scope of the branch that found it.

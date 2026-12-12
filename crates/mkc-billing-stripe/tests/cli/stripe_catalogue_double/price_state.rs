@@ -18,15 +18,23 @@ impl State {
         &mut self,
         id: &str,
         nickname: &str,
-        seat_kind: &str,
+        seat_kind: Option<&str>,
     ) -> Result<Value, String> {
         let Some(index) = self.prices.iter().position(|price| price.id == id) else {
             return Err(format!("unknown price update target {id}"));
         };
         self.prices[index].nickname = nickname.to_owned();
-        self.prices[index]
-            .metadata
-            .insert(PRICE_SEAT_KIND_METADATA.to_owned(), seat_kind.to_owned());
+        match seat_kind {
+            Some("") => {
+                self.prices[index].metadata.remove(PRICE_SEAT_KIND_METADATA);
+            }
+            Some(kind) => {
+                self.prices[index]
+                    .metadata
+                    .insert(PRICE_SEAT_KIND_METADATA.to_owned(), kind.to_owned());
+            }
+            None => {}
+        }
         self.price_json(&self.prices[index], false)
     }
 }

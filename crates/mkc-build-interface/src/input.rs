@@ -53,7 +53,7 @@ input!(
     Branch,
     Branch,
     "A Git branch name safe for direct checkout and refspecs.",
-    valid_branch
+    validation::branch
 );
 input!(
     ConfigPath,
@@ -61,24 +61,6 @@ input!(
     "A safe repository-relative JSON config path.",
     |value: &str| { validation::config_path(value) && !value.starts_with('-') }
 );
-
-fn valid_branch(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 255
-        && !value.starts_with('-')
-        && value != "@"
-        && !value.contains("..")
-        && !value.contains("@{")
-        && !value
-            .bytes()
-            .any(|byte| byte <= b' ' || byte == 127 || b"~^:?*[\\".contains(&byte))
-        && value.split('/').all(|part| {
-            !part.is_empty()
-                && !part.starts_with('.')
-                && !part.ends_with('.')
-                && !part.ends_with(".lock")
-        })
-}
 
 /// Validated project upload URL with no userinfo, query or fragment.
 #[derive(Clone, Debug, Eq, PartialEq)]

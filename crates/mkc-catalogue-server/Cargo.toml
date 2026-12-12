@@ -19,12 +19,15 @@ mkc-file-store-interface = { workspace = true }
 mkc-file-store-local = { workspace = true }
 mkc-file-store-gcs = { workspace = true }
 mkc-publications = { workspace = true }
+mkc-session-host = { workspace = true }
 mkc-auth = { workspace = true }
 mkc-config = { workspace = true }
 mkc-db = { workspace = true }
 internal-error = { workspace = true }
 rpc-error = { workspace = true }
 axum = "0.8.9"
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }
 percent-encoding = "2.3.2"
 thiserror = "2.0.20"
 unimock = "0.6.8"
@@ -49,15 +52,14 @@ async-compression = { version = "0.4.48", features = ["tokio", "gzip", "brotli"]
 workspace = true
 
 [dev-dependencies]
+http-body = "1.1.0"
 mkc-github-interface = { workspace = true }
 mkc-api = { workspace = true }
 mkc-mokly-contract = { workspace = true }
 mkc-upload-memory = { workspace = true }
 mkc-test-support = { workspace = true }
 diesel = { version = "2.3.13", features = ["postgres"] }
-tower = { version = "0.5.3", features = ["util"] }
 tokio = { version = "1.53.1", features = ["test-util"] }
 tokio-stream = "0.1.19"
 brotli = "9.0.0"
 flate2 = "1.1.10"
-http-body-util = "0.1.5"

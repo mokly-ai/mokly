@@ -3,8 +3,10 @@
 use std::sync::Arc;
 
 use mkc_api::error::{ApiErrorResultExt, Result};
-use mkc_auth::runtime;
+use mkc_auth::runtime::{self, Runtime};
+use mkc_billing::overage_worker::requeue_overage_reports;
 use mkc_billing::recovery::{BillingRecovery, StoreBillingRecovery};
+use mkc_config::billing::finalization_grace_seconds;
 use mkc_config::settings::{self, Environment};
 use mkc_domain::ids::BuildId;
 use mkc_publications::build_maintenance::{BuildMaintenance, DatabaseBuildMaintenance};
@@ -30,6 +32,8 @@ pub(crate) trait RecoveryRunner {
     fn checks(&self, command: CheckCommand) -> Result<()>;
     /// Requeue one billing event, or count dead letters when no event is given.
     fn billing(&self, event: Option<&str>) -> Result<()>;
+    /// Make safe stopped agent overage reports due again.
+    fn overage(&self) -> Result<()>;
 }
 
 /// Native store composition for trusted recovery commands.
@@ -112,6 +116,27 @@ impl RecoveryRunner for SystemRecoveryRunner {
                 .context("inspect billing deliveries")?;
             tracing::info!(dead_letter_count, "billing delivery status");
         }
+        Ok(())
+    }
+
+    fn overage(&self) -> Result<()> {
+        let database_url = self
+            .environment
+            .get("MKC_DATABASE_URL")
+            .filter(|url| !url.is_empty())
+            .ok_or(settings::Error::Invalid("MKC_DATABASE_URL"))
+            .context("load overage recovery database")?;
+        let grace = finalization_grace_seconds(self.environment.as_ref())
+            .context("load invoice grace for overage recovery")?;
+        let factory: &dyn StoreFactory = &PgStoreFactory {
+            runtime: Arc::new(SystemRuntime),
+        };
+        let store = factory
+            .connect(&database_url)
+            .context("connect overage recovery store")?;
+        let requeued = requeue_overage_reports(store.as_ref(), runtime::SystemRuntime.now(), grace)
+            .context("requeue overage reports")?;
+        tracing::info!(requeued, "agent overage report recovery");
         Ok(())
     }
 }

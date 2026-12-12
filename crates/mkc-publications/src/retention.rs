@@ -103,6 +103,9 @@ impl RetentionWorker for PublicationRetention {
             queries
                 .prune_catalogue_grants(now)
                 .context("prune expired catalogue grants")?;
+            queries
+                .prune_screen_grants(now)
+                .context("prune expired screen grants")?;
             Ok(())
         })?;
         Ok(report)

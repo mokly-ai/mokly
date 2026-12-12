@@ -119,7 +119,7 @@
     `docs/design/design-canvas-inspect.css` hide in every state. The value
     of the Appearance control of the design library hides under the compact
     flag.
-  - `packages/ui/README.md:641` says that the reset class is last in the class
+  - `packages/ui/README.md:722` says that the reset class is last in the class
     list of each element.
   - On 2026-11-29 the branch extended `tests/browser/storybook_links.spec.ts`.
     It takes a screenshot of Details, removes the new-tab label in the page,
@@ -185,7 +185,7 @@
       it takes the class directly.
     - Cost: one more component, its export, its test, and its README entry.
     - Gain: the component sets the class order that
-      `packages/ui/README.md:641` requires, and authors find it among the
+      `packages/ui/README.md:722` requires, and authors find it among the
       package components.
 - **Left out:**
   - A, which the branch applied on 2026-11-29: the browser check of the
@@ -209,7 +209,7 @@
   `span` labels of the design mockups included. F draws only a `span`, so it
   still needs the class for those, and it adds a second way to apply one
   rule. Its one gain, the class order, is already a rule at
-  `packages/ui/README.md:641`.
+  `packages/ui/README.md:722`.
 - **Previous examples:**
   - `design-views-draw-unregistered-links.md` recorded the same visible
     label in a design view that missed the link stylesheet. Its proposed
@@ -280,6 +280,7 @@
     Its option C lets a frame label and its tags run past the edge of a narrow
     frame, in `packages/ui/src/canvas-frame/canvas-frame.css` and
     `frame-label.tsx`, where C here changes the clipping of hidden labels.
+  - `plans/follow-ups/focus-glow-inset-keeps-outer-outline.md`: a weak link. Its option B also replaces copies in component stylesheets with one shared rule in `packages/ui/src/reset/reset.css`, and it edits `catalogue-tree.css` and `comparison-evidence.css`. Neither item waits for the other.
 - **Recommendation:** C. Every view loads the one rule before its component
   stylesheets. So each hidden label stays out of sight, also in a view that
   misses a component stylesheet.

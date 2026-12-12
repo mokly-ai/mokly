@@ -1,40 +1,56 @@
 /**
  * The marks of a viewer root's state, which the stylesheets select on the
  * root: a separator that the reader drags, and the Canvas layout with the
- * widths of the catalogue and the right panel. The standalone and the embedded root share them.
+ * widths of its floating panels. The standalone and the embedded root share
+ * them.
  */
 
 import type { CSSProperties } from "react";
 
-/** The widths of the floating panels that a root states, in pixels. */
-export interface PanelWidths {
-  /** The catalogue's width, or none for the stylesheet's starting width. */
-  navigation: number | undefined;
-  /** The right panel's width, or none for the stylesheet's starting width. */
-  panel: number | undefined;
+/** The widths that a root in the Canvas layout gives its floating panels. */
+interface CanvasWidths {
+  /**
+   * The catalogue's chosen width, in pixels. The root rounds it to whole
+   * pixels as `--mbk-nav-width`, which the floating catalogue and the
+   * canvas's start inset read.
+   */
+  navigationWidth?: number | undefined;
+  /**
+   * The right panel's width at and above the panel step, in pixels. The root
+   * gives it unchanged as `--mbk-panel-width`, which the floating right panel
+   * and the canvas's end inset read.
+   */
+  panelWidth?: number | undefined;
+  /** The right panel's width from the resize control, in pixels. */
+  resizedPanelWidth?: number | undefined;
 }
 
+/** The root's style that holds the widths of its floating panels. */
+type CanvasWidthStyle = CSSProperties & {
+  "--mbk-nav-width"?: string;
+  "--mbk-panel-width"?: string;
+  "--mbk-resized-panel-width"?: string;
+};
+
 /**
- * The attributes of a root in the Canvas layout: `data-canvas-layout`, the
- * catalogue's chosen width as `--mbk-nav-width`, which the floating
- * catalogue and the canvas's start inset read, and the right panel's as
- * `--mbk-panel-width`, which the right panel and the canvas's end inset read.
+ * The attributes of a root in the Canvas layout: `data-canvas-layout`, and
+ * each width that it gives its floating panels. A panel without one takes
+ * its own width.
  */
 export function canvasLayoutMarks(
   canvas: boolean,
-  { navigation, panel }: PanelWidths,
+  { navigationWidth, panelWidth, resizedPanelWidth }: CanvasWidths,
 ): { "data-canvas-layout"?: string; style?: CSSProperties } {
   if (!canvas) return {};
-  const style: Record<string, string> = {};
-  if (navigation !== undefined)
-    style["--mbk-nav-width"] = `${Math.round(navigation)}px`;
-  if (panel !== undefined)
-    style["--mbk-panel-width"] = `${Math.round(panel)}px`;
+  const style: CanvasWidthStyle = {};
+  if (navigationWidth !== undefined)
+    style["--mbk-nav-width"] = `${Math.round(navigationWidth)}px`;
+  if (panelWidth !== undefined) style["--mbk-panel-width"] = `${panelWidth}px`;
+  else if (resizedPanelWidth !== undefined)
+    style["--mbk-resized-panel-width"] = `${Math.round(resizedPanelWidth)}px`;
   return {
     "data-canvas-layout": "",
-    ...(Object.keys(style).length === 0
-      ? {}
-      : { style: style as CSSProperties }),
+    ...(Object.keys(style).length === 0 ? {} : { style }),
   };
 }
 

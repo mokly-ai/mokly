@@ -1,6 +1,6 @@
 # CLI Terminal Compatibility And Errors
 
-Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The [Serve base diagnostics item](../../plans/follow-ups/serve-hides-base-diagnostics.md) shows each issue. Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until [the location item](../../plans/follow-ups/catalogue-diagnostics-print-location-twice.md) prints it once.
+Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The [Serve base diagnostics item](../../plans/follow-ups/serve-hides-base-diagnostics.md) shows each issue. Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until [the location item](../../plans/follow-ups/catalogue-diagnostics-print-location-twice.md) prints it once. The error line of the `gh` helper of `connect` still lets a short secret change its fixed words, until [the `gh` helper error item](../../plans/follow-ups/gh-helper-error-redacts-its-own-words.md) keeps them fixed.
 
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit

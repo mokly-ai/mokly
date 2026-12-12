@@ -19,6 +19,8 @@
 - **Left out:** A cloud rule that moves the package's link styles a package part, which the package's theming guide rules out. Only two distinct places exist for the link: in the bar after the inset, or below the bar.
 - **Wider fix:** None. The insets are already the one public way to clear window controls, and option A makes the link follow them.
 - **Previous examples:** Commit `618153c06` moved another Mac pointer target clear of a window region.
-- **Related:** `plans/follow-ups/cloud-skip-link-over-package-bar.md`, where option D makes the viewer link the first stop and needs this fix first.
+- **Related:**
+  - `plans/follow-ups/cloud-skip-link-over-package-bar.md`, where option D makes the viewer link the first stop and needs this fix first.
+  - `plans/follow-ups/layers-tree-assumes-left-to-right.md`: its option B gives the Browse shell a left-to-right root, which would change or remove the right-to-left mirror of A here. Neither item waits for the other.
 - **Recommendation:** A. It uses the public insets that already exist and keeps the link where readers expect it.
 - **Action:** fix after merge, apply A, because the diff of the branch that found it does not touch the skip link.

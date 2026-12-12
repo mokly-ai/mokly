@@ -8,7 +8,14 @@ import {
 } from "../../data/resource-invalidation";
 import { useResource } from "../../data/use-resource";
 
-const pending: { resolve: () => void; reject: () => void }[] = [];
+/** One read in flight, and the promise its reader awaits. */
+interface PendingRead {
+  resolve: () => void;
+  reject: () => void;
+  read: Promise<string>;
+}
+
+const pending: PendingRead[] = [];
 const requests: string[] = [];
 const frames: string[] = [];
 
@@ -19,27 +26,42 @@ function report(id: string, value: string): void {
 function read(key: string): Promise<string> {
   requests.push(key);
   report("requests", requests.join(","));
-  return new Promise((resolve, reject) => {
-    pending.push({
-      resolve: () => resolve(key),
-      reject: () =>
-        reject(
-          new ApiError({
-            code: "unavailable",
-            reason: "operation-unavailable",
-            message: "The probe read failed.",
-            requestId: "probe-request",
-            status: 503,
-          }),
-        ),
-    });
+  const settle: Omit<PendingRead, "read"> = {
+    resolve: () => undefined,
+    reject: () => undefined,
+  };
+  const read = new Promise<string>((resolve, reject) => {
+    settle.resolve = () => resolve(key);
+    settle.reject = () =>
+      reject(
+        new ApiError({
+          code: "unavailable",
+          reason: "operation-unavailable",
+          message: "The probe read failed.",
+          requestId: "probe-request",
+          status: 503,
+        }),
+      );
   });
+  pending.push({ ...settle, read });
+  return read;
 }
 
 function Probe() {
   const [key, setKey] = useState("one");
   const [enabled, setEnabled] = useState(true);
   const [reuse, setReuse] = useState(false);
+  // How many reads the hook has handled. The hook's own handler was attached
+  // to the read first, so it runs before this count's update, and React
+  // draws both updates in one commit.
+  const [settled, setSettled] = useState(0);
+  const finish = (outcome: "resolve" | "reject") => {
+    const read = pending.shift();
+    if (!read) return;
+    read[outcome]();
+    const count = () => setSettled((value) => value + 1);
+    void read.read.then(count, count);
+  };
   const invalidate = useInvalidateResources();
   const resource = useResource(
     () => read(key),
@@ -80,8 +102,9 @@ function Probe() {
       <output id="requests" aria-label="Requests" />
       <output id="frames" aria-label="Committed frames" />
       <output id="committed" aria-label="Effects committed" />
-      <button onClick={() => pending.shift()?.resolve()}>Resolve read</button>
-      <button onClick={() => pending.shift()?.reject()}>Fail read</button>
+      <output aria-label="Reads settled">{settled}</output>
+      <button onClick={() => finish("resolve")}>Resolve read</button>
+      <button onClick={() => finish("reject")}>Fail read</button>
       <button onClick={() => setKey("two")}>Switch key</button>
       <button onClick={() => setKey("one")}>Return to first key</button>
       <button onClick={() => setEnabled((value) => !value)}>

@@ -43,6 +43,8 @@
 - **Related:**
   - `plans/follow-ups/r2d2-connect-races-openssl-exit.md`: the owned-connection form of option E also removes the maintenance commands' part of that exit race.
   - `plans/follow-ups/live-relay-ignores-tls-and-libpq-url-settings.md`: a shared wider fix. Its option C gives the store and the relay one owner of the connection settings. That owner and the budget file of A here can be one file.
+  - `plans/follow-ups/live-notice-load-unwatched-in-production.md`: the same flag in `main.tf` and the same limit of 178. That task measures the peak connections and the notify rate in production, and records them in this item.
+  - `plans/follow-ups/api-pod-stop-cuts-model-answers.md`: its option A, a longer grace period of the API pod, breaks the rule that `minReadySeconds` stays longer than the grace period.
   - `plans/follow-ups/connect-link-capacity-does-not-grow.md`: work that waits. Its options B and C cannot pass 6 API pods, 84 links, until this item lets the pod ceiling grow.
 - **Previous examples:** Main-preview has used this tier with the same ceilings and pools since PR #350, with no recorded incident.
 - **Recommendation:** A with E. They keep the decided tier and the ceilings, and they remove the class. D waits for the user, because it changes the promotion sequence.

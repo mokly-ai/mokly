@@ -18,17 +18,31 @@
   `c11dea03e`: the options for links with no reverse side, F, G, H, I, K and
   L, moved to `one-way-related-links-recur.md`, and the option for a wait, J,
   moved to `added-waits-keep-stale-outcomes.md`. Updated on 2026-12-10 from pull request #820: a case for option B.
+  Widened on 2026-12-09 from the branch
+  `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`, review round 2 of
+  Milestone 33: option D of the check of finding 2277, which widens the class
+  from follow-up items to each item in the layout of the
+  `decisions-and-findings` skill, a plan decision and a review finding
+  included.
 - **Location:** In the `Firna-AI/skills` repository at commit `dcd1662`:
   - `skills/documentation/SKILL.md`, the section "Status lines".
   - `skills/plans/references/follow-up-items.md`: the section "Keeping an
     item current" at lines 160-175, for option B.
-- **Reason:** No branch waits for these rules, and each option except A changes the shared `documentation` skill, the shared `plans` skill, or both, which every repository that uses the skills follows, so the user decides.
+  - `skills/decisions-and-findings/SKILL.md`: the section "Options", for
+    option B on a plan decision or a review finding.
+- **Reason:** No branch waits for these rules, and each option except A changes the shared `documentation` skill, the shared `plans` skill, the shared `decisions-and-findings` skill, or several of them, which every repository that uses the skills follows, so the user decides.
 
 - **Source:** Review.
 - **Category:** Process.
 - **Terms:**
+  - **Item:** a finding or a question in the layout of the
+    `decisions-and-findings` skill, with fields such as **Background**,
+    **Location**, **Options** and **Recommendation**. A follow-up item, a plan
+    decision and a review finding each use that layout.
   - **Follow-up item:** one Markdown file under `plans/follow-ups/` that holds
     every fact of work that waits until after a merge.
+  - **Plan decision:** an item in a plan under `plans/` that asks the user to
+    choose before the plan's work goes on.
   - **Status line:** one line directly below the title of a protocol page that
     names its unbuilt behaviour and links the item that owns it.
 - **Background:**
@@ -62,10 +76,20 @@
   - The question about the status lines that link an item stayed open.
   - The options B and D below hold the declined item-field rule. They came
     back with the later facts of the review of pull request #798.
+  - The widening of 2026-12-09 asks for the item-field rule again, for plan
+    decisions and review findings too. That part reopens the choice of
+    2026-12-03, so only Cal can take it up.
+  - The `plans` skill tells a writer to read "Keeping an item current" for a
+    follow-up item, or when a change replaces a decision or edits a protocol
+    section. A writer who adds an option to an open plan decision does
+    neither, so a rule in that section alone does not reach a plan decision.
+    Every writer of options follows the section "Options" of the
+    `decisions-and-findings` skill.
 - **Problem:** A status line can drift from the cases of the item that it
   links, because no rule makes the writer take the line from the item or
-  check it again. A change that adds facts to an item can also leave the
-  **Problem** that a line copies out of date.
+  check it again. A change that adds facts or options to an item, a plan
+  decision and a review finding included, can also leave its other fields,
+  its causes, its links, and the **Problem** that a line copies out of date.
 - **Impact if no action:** A reader of a protocol page can miss a gap that an
   item records, or think that a working case fails. Each review of an item
   change finds these gaps again.
@@ -75,7 +99,8 @@
   2026-12-03, and D holds it too.
   - **A.** Change nothing. Each review finds the gaps when it reads the item.
     Cost: the gaps come back in each change, as the status line cases in
-    **Previous examples** show. Effort: Small.
+    **Previous examples** show, and a gap in a plan decision can reach the
+    user before a review. Effort: Small.
   - **B.** Earlier item-field proposal, declined on 2026-12-03. Add a rule
     to "Keeping an item current": a change that adds a fact
     to an item re-checks every field of the item against it, searches for the
@@ -85,7 +110,11 @@
     until a test, a run, or a read of the code shows it. The fresh check of
     "Checking new items" already finds part of this in a rewrite. B adds the
     change that adds one fact, the items that name or wait for the changed
-    item, and the suspected causes. This reopens Cal's choice of 2026-12-03.
+    item, and the suspected causes. B puts the same rule for each field and
+    each option in the section "Options" of the shared
+    `decisions-and-findings` skill, which every writer of options follows, so
+    it also reaches a plan decision and a review finding. This reopens Cal's
+    choice of 2026-12-03.
     Cost: it covers the item only, not the status lines that link it. It
     relies on each writer. Effort: Small.
   - **C.** Add a rule to the section "Status lines" of the shared
@@ -97,16 +126,24 @@
     `docs/protocol/mokly-build-warnings.md` in **Previous examples** shows.
     Effort: Small.
   - **D.** Do B and C in one pull request to the skills repository. This
-    reopens Cal's choice of 2026-12-03. Cost: two shared skills change.
+    reopens Cal's choice of 2026-12-03. Cost: three shared skills change,
+    `plans`, `documentation` and `decisions-and-findings`.
     Effort: Small.
   - **E.** Add a rule to the section "Status lines" of the shared
     `documentation` skill: a status line names each gap at the level of the
     page rule that it breaks, and it leaves the exact cases to the item.
     Cost: a reader must open the item to learn the cases. An edit of the
     cases then leaves the line true. Effort: Small.
-- **Left out:** A test of item text or of status lines, because the
-  `testing` skill says plans never get a test apart from the link check, and
-  no test asserts the words of a protocol page.
+- **Left out:**
+  - A test of item text or of status lines, because the `testing` skill says
+    plans never get a test apart from the link check, and no test asserts the
+    words of a protocol page.
+  - A separate follow-up item for plan decisions beside this one: D is better
+    on every point, because one item then holds the class, and one pull
+    request to the skills repository carries its rules.
+  - A fresh options check of each plan decision after each added option: the
+    second-pass prompt checks the options and the recommendation, not the
+    **Location** or the facts of the **Background**, so it fails the goal.
 - **Wider fix:** D. B gives every writer who adds a fact one rule to keep
   the item current, and after that re-check C keeps each status line that
   links the item true. E needs the item for each reader of the page.
@@ -165,7 +202,7 @@
       could close it.
   - On 2026-12-02 round 2 of the review of the branch
     `calummoore/comparison-copies-by-reference-nvrk` found a case in
-    `viewer-credential-rule.md`:
+    `viewer-credential-rule.md`, an item deleted on 2026-12-10 after its fix:
     - A change of that branch added to the item the user decision of
       2026-11-12, which keeps same-origin credentials for the standalone
       shell.
@@ -246,6 +283,30 @@
       option E here asks: one sorted list that reports and counts every
       warning of an attempt waits for the item.
     - That line stays true when the cases of the item change.
+  - On 2026-12-09 round 2 of the review of the branch
+    `calummoore/agents-panel-m33-mokly-mcp-server-kiaa` found a case in a
+    plan decision. The open decision of `plans/agents-panel.md` that asks the
+    user how the Mokly MCP server reads the build errors of serve has options
+    A to J.
+    - Commit `b1ba5a8c7` added option J, "F, with an end-of-turn hook", in the
+      fix of a review finding. The same commit wrote a **Background** line
+      that gives a release cost to "the serve part of A, B, F or G" and says
+      that "only F" then answers that serve cannot report build errors. It
+      wrote a **Location** row "a row for the new route of A, F and G". It
+      took both from an options check that was written before J existed, and
+      that also left out I, which makes serve itself the server. The older
+      **Location** row "for A, F, G and I" did not get J either.
+    - A shared assumption cited "the words "three tools"" of the user's
+      answer of 2026-12-04, with no page, and the **Background** said
+      "Decision 176 A gives the server three tools." The user's recorded
+      answer names three abilities. The words come from the decision line of
+      "The Mokly MCP Server" in `docs/protocol/cloud/agent-sessions-sandbox.md`,
+      which commit `8906201c2` wrote on 2026-12-04.
+    - The **Location** also left out the sections that option I reverses and
+      the opening paragraph of `docs/protocol/mokly-mcp.md`, which options C,
+      D, E and H change.
+    - The next review found these gaps, and its fix round corrected each
+      field of the decision against every option.
   - On 2026-12-10 a review of pull request #820, branch
     `calummoore/smaller-json-milestone-14-index-types-hk0o`, found a case in
     `guides-cannot-link-protocol-rules.md`:
@@ -308,10 +369,12 @@
     option step that the fact made built.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): the same page. Its option C adds a rule to "Keeping an item current" that re-anchors the code pointers that a change moves. One pull request to the skills repository can carry both.
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
-    the same page. It changes the prompt of "Checking new items" in
-    `skills/plans/references/follow-up-items.md`. One pull request to the
-    skills repository can change that page for both items. Neither item waits
-    for the other.
+    the same page and the same class. Its problem starts when a writer adds a
+    fact to a **Reason** or an **Action**. It changes the prompt of "Checking
+    new items" in `skills/plans/references/follow-up-items.md`, the follow-up
+    template and `skills/decisions-and-findings/SKILL.md`, as B here changes
+    that skill. One pull request to the skills repository can change those
+    pages for both items. Neither item waits for the other.
   - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class. Its option B adds the rule that a **Done when** names each part of a status line by its link, which the status line rule here also needs. One pull request to the skills repository can carry both.
   - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md):
     the same class. It records items with no **Done when** slot for the status
@@ -326,8 +389,8 @@
     pointers that later changes left in other items, which option B here
     prevents in part. Neither side waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
-    the same cause, and that item edits `viewer-credential-rule.md` and
-    `mokly-production-expect-rule.md`, which this item cites.
+    the same cause, and that item edits `mokly-production-expect-rule.md`,
+    which this item cites.
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
     a weak link, the same page `skills/plans/references/follow-up-items.md`.
     Its option B adds five points to "Checking new items", and B here adds a
@@ -343,6 +406,21 @@
     `implementation-review` skill, and options C and E here add a rule to the
     section "Status lines" of the `documentation` skill. One pull request to
     the skills repository can carry both.
+  - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): a rule for the same search. Its option A extends "Keeping an item current" in the shared `plans` skill to the live content of the plan, and its recommended option C puts the search by subject and old choice in "Removals and renames" of the shared `git-commit` skill instead. One pull request to the skills repository can carry both.
+  - [partial-milestone-status-lines-unsearched.md](./partial-milestone-status-lines-unsearched.md): another rule for status lines in the shared skills. Its option C changes the section "Status lines" of the `documentation` skill, as C here does, so one pull request can carry both.
+  - [options-check-judgments-miss-plan-decisions.md](./options-check-judgments-miss-plan-decisions.md):
+    the same plan decision of 2026-12-09. That item covers approaches that an
+    options check drops, not fields that an added option leaves stale, so it
+    is no home for this class. Both change shared skills, so one pull request
+    to the skills repository can carry both.
+  - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md),
+    [follow-up-list-approval-state.md](./follow-up-list-approval-state.md) and
+    [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
+    weak links, the same page, `skills/plans/references/follow-up-items.md`.
+    Each also changes that page, so one pull request can change it for all.
+  - [follow-up-code-pointers-go-stale.md](./follow-up-code-pointers-go-stale.md):
+    a weak link, the same section "Keeping an item current", for item pointers
+    into code that a change moves.
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. It asks which step of the shared skills catches an item that breaks a rule of the item layout, and this item asks how an item keeps a rule of its fields. Neither answer depends on the other.
 - **Recommendation:** E. A line at the level of the page rule stays true when
   the cases of its item change, and E does not reopen Cal's choice of

@@ -1,0 +1,33 @@
+# The address page promises a missing way on
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m62-selector-agent-branches-vh4v`, a problem outside the scope that the check of review finding 3215 found.
+- **Location:**
+  - `docs/protocol/cloud/viewer-address-state.md:49-51`: "A capped list says how many rows it read and offers both ways on."
+  - `packages/app/src/viewer/panels/switcher.tsx:20-57`: `capped` and `MoreReferences`, the capped-list notice, which offers no action. Its comment says why: the search filters only the rows that were read, and no control opens a reference by name.
+  - `docs/protocol/cloud/viewer.md:84-85`: the cap of 20 pages of 50 rows for each list.
+- **Reason:** The sentence and the notice are both on `origin/main`, and the change that found them only named the agent branches beside the cap rule.
+
+- **Terms:**
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+  - **Capped-list notice:** the card above the switcher's rows, "More branches and pull requests" with "This list shows the first {n} branches and pull requests.", which shows when a list stopped at its cap.
+- **Background:**
+  - The switcher reads each list to its last page or to the cap of 20 pages of 50 rows.
+  - When a list stopped at the cap, the notice says how many rows the switcher read. It offers no action, because no action can reach a reference past the cap yet.
+  - The address page says that a capped list "offers both ways on", which reads as two actions.
+- **Problem:** The page states an action that the notice does not have, and it does not say which two ways it means.
+- **Impact if no action:** A reader of the contract expects two actions on the notice, and a change that adds or removes one has no clear rule to check against.
+- **Root question:** What does the contract say that the capped-list notice offers?
+- **Options:**
+  - **A.** Drop "and offers both ways on" from the address page, so the page says what the notice does: it says how many rows it read. Effort: Small.
+  - **B.** Name the ways on that the notice should offer, such as the search of the API by name of option B of `plans/follow-ups/reference-search-stops-at-the-cap.md`, and build them in the app with a drawing first. Effort: Large.
+- **Left out:** Keeping the sentence as it is, because it contradicts the code. So only two approaches are real.
+- **Wider fix:** None. The `documentation` skill already gives each requirement one home.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/reference-search-stops-at-the-cap.md`, same code and cause: its **Impact** says that the capped notice offers no way to the references past the cap, and its option B removes the notice. If that item's B lands first, the sentence here goes with the notice.
+  - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md`, same code: it draws the same notice with no action, which A here makes the contract.
+  - `plans/follow-ups/switcher-pull-request-pages-untested.md`, weak link: the same cap.
+- **Recommendation:** A. It aligns the page with the notice, whose own comment says why no action is offered.
+- **Action:** decide after merge, because the page and the code disagree on `origin/main`, and the user decides which side is right.

@@ -91,6 +91,11 @@
     paragraphs of `crates/mokly-cli/tests/README.md`, and the last point of
     **Done when** here edits the cache paragraph of that file. A fix of
     either item edits the same file.
+  - [test-exit-checks-count-reaped-process-as-live.md](./test-exit-checks-count-reaped-process-as-live.md):
+    the same file and the same kind of change. Its option B can move the
+    exit check of `changes_parent_death_tests.rs` to a shared helper, and
+    both items edit `crates/mokly-cli/tests/README.md`. Neither item waits
+    for the other.
   - [xtask-fixture-runtime-host-cache.md](./xtask-fixture-runtime-host-cache.md):
     the same cause and the same fix in the Node fixture runtime of
     `cargo xtask mokly-fixtures`. Its child also keeps the host `HOME`.

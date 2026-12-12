@@ -14,7 +14,7 @@ use mkc_store_interface::error::Error;
 use unimock::{MockFn, Unimock, matching};
 
 use super::super::records::LinkRecordsMock;
-use super::super::test_support::{LINK, PROJECT, REPLICA, SANDBOX};
+use super::super::test_support::{LINK, PROJECT, REPLICA, SANDBOX, replica_clients};
 use super::{ConnectLinkListener, LinkListener, LinkListenerOptions, UpgradeError, accept_key};
 
 const KEY: &str = "dGhlIHNhbXBsZSBub25jZQ==";
@@ -37,7 +37,7 @@ fn listener(records: Unimock) -> ConnectLinkListener {
         Arc::new(Unimock::new(())),
         REPLICA,
         Arc::new(Unimock::new(())),
-        Arc::new(Unimock::new(())),
+        replica_clients(),
         LinkListenerOptions {
             timings: Default::default(),
             links_per_process: 2,

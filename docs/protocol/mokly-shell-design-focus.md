@@ -1,5 +1,7 @@
 # Shell Focus Design
 
+Status: In forced colors, the right panel's tab strip clips the focus outline of a tab, which [the follow-up item for the strip's forced-colors focus](../../plans/follow-ups/panel-strip-clips-forced-colors-focus.md) fixes. Other controls that draw their focus glow inside a clipping container, such as the agent session tabs, can clip that outline too, which [the follow-up item for inset focus outlines](../../plans/follow-ups/focus-glow-inset-keeps-outer-outline.md) fixes.
+
 This continues the [shell design contract](./mokly-shell-design.md). It fixes
 how the shell shows keyboard focus.
 

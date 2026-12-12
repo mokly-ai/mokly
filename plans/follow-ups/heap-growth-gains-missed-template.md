@@ -123,7 +123,7 @@
     - Every pair is shorter.
     - The output digest is equal.
     - The peak use is at most 2 % higher. The peak use is 7,956 MiB minus
-      the lowest MemAvailable. `docs/ops/build-template.md:599` records
+      the lowest MemAvailable. `docs/ops/build-template.md:601` records
       7,956 MiB as the memory of the template.
     - The lowest MemAvailable is at most 200 MiB lower.
   - Neither variant passed, so the factor 1.5 stays. Cal wrote that adaptive

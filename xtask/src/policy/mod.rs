@@ -1,6 +1,7 @@
 //! Whole-repository policies and cloud artifact verification.
 
 mod boundary;
+mod branch_pins;
 mod build_pins;
 pub(crate) mod command;
 pub(crate) mod diagnostic;

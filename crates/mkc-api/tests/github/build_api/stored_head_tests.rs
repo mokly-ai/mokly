@@ -69,6 +69,14 @@ fn two_api_replicas_keep_the_newer_build_when_a_provider_read_is_delayed() {
                     .and_then(|row| row.head_sha)
             };
             assert_eq!(stored, Some(head.clone()));
+            if !pull {
+                let committed = q
+                    .github_branches(project.repository)?
+                    .into_iter()
+                    .find(|row| row.name == "replica-race")
+                    .and_then(|row| row.committed_at);
+                assert_eq!(committed, Some("2026-09-16T12:00:00Z".parse().unwrap()));
+            }
             let build = q.active_build(project.id, &head)?.unwrap();
             assert_eq!(build.id.to_string(), winner["id"]);
             assert!(matches!(
@@ -108,6 +116,7 @@ fn delayed_requests_schedule_and_report_duplicates_on_the_stored_head() {
                             name: stored_branch.clone(),
                             head_sha: Some(stored_head.clone()),
                             updated_at: Utc::now(),
+                            committed_at: None,
                         })?;
                         match case {
                             1 => q.schedule_build(&NewBuild {
@@ -191,6 +200,7 @@ fn setup_uses_the_stored_head_and_keeps_a_newer_active_build() {
                             name: repository.default_branch.clone(),
                             head_sha: Some("f".repeat(40)),
                             updated_at: Utc::now(),
+                            committed_at: None,
                         })?;
                         if already_active {
                             q.schedule_build(&NewBuild {

@@ -192,7 +192,7 @@ export const seatAmounts = { editor: 2000, collaborator: 500 } as const;
 export const trialDays = 7;
 
 /** One amount as a pane shows it, from the cents Mokly answers with. */
-function money(cents: number): string {
+export function money(cents: number): string {
   return "$" + (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2);
 }
 
@@ -207,7 +207,7 @@ function seatKind(role: string): "editor" | "collaborator" {
  * which the access pane lists: a grant occupies a seat exactly as a membership
  * does. The pending invitation occupies none.
  */
-const editorsInUse = membership.active.filter(
+export const editorsInUse = membership.active.filter(
   (person) => seatKind(person.role) === "editor",
 ).length;
 const collaboratorsInUse = 1;
@@ -231,6 +231,10 @@ export const billing = {
     /** The refused private-visibility modal says this above its confirmation. */
     privateVisibility: causes.planRequired,
     privateUpload: "Publishing to private projects is on Team.",
+    /** The agents panel's card where a private project on Free starts no session. */
+    privateSession: "Agent sessions on private projects are on Team",
+    /** What screen readers hear while the agent pool's Save limit runs. */
+    savingLimit: "Saving the overage limit",
     /** Everyone who cannot start Checkout gets the one action they can take. */
     askOwner: "Ask an owner to upgrade to Team.",
     /** An admin may read billing facts but cannot open Stripe's surfaces. */

@@ -6,7 +6,7 @@
 - **Location:**
   - The helpers: `packages/app/src/_tests_/api-responses.ts:12-28` and `packages/app/src/_tests_/failures.ts:38-44`.
   - The tests: `packages/app/src/_tests_/viewer/panels/share.test.ts:65-69`, `packages/app/src/_tests_/billing-confirmation.spec.ts:151`, `packages/app/src/_tests_/account-entry-refusals.spec.ts:133`, `packages/app/src/_tests_/viewer/github.spec.ts:11-20`, `packages/app/src/_tests_/viewer-installation-mobile.spec.ts:21-30`, `packages/app/src/_tests_/github-callback.spec.ts:136` and `packages/app/src/_tests_/github-install-landing.spec.ts:101`.
-  - The branches: `packages/app/src/viewer/panels/share.tsx:102-107`, `packages/app/src/settings/panes/billing-pane.tsx:225`, `packages/app/src/screens/account/entry-screen.tsx:202`, `packages/app/src/screens/account/install-refusal.tsx:13`, `packages/app/src/screens/account/github-install-screen.tsx:26` and `packages/app/src/screens/account/github-callback-screen.tsx:99`.
+  - The branches: `packages/app/src/viewer/panels/share.tsx:102-107`, `packages/app/src/settings/panes/billing-pane.tsx:236`, `packages/app/src/screens/account/entry-screen.tsx:224`, `packages/app/src/screens/account/install-refusal.tsx:13`, `packages/app/src/screens/account/github-install-screen.tsx:26` and `packages/app/src/screens/account/github-callback-screen.tsx:99`.
 - **Reason:** The fix changes tests of the billing pane, the entry screen and the install step, which the branch that found the problem did not touch.
 
 - **Terms:**
@@ -15,15 +15,15 @@
 - **Background:**
   - Six places branch on `operation-unavailable` alone:
     - The Share panel: `screensUnavailable` at `packages/app/src/viewer/panels/share.tsx:102-107`, used at line 230, hides the Screen group.
-    - The Billing pane: `billing-pane.tsx:225` shows the notice "Billing opens soon." in place of the failed state.
-    - The entry screen: `entry-screen.tsx:202` shows the GitHub "opens soon" notice in place of a refused write.
+    - The Billing pane: `billing-pane.tsx:236` shows the notice "Billing opens soon." in place of the failed state.
+    - The entry screen: `entry-screen.tsx:224` shows the GitHub "opens soon" notice in place of a refused write.
     - The install refusal: `install-refusal.tsx:13` titles the refusal "App installation opens soon", and every other refusal "Installation was cancelled". The install step and the connect situation share it, through `install-screen.tsx` and `connect-screen.tsx`.
     - The setup landing after GitHub: `github-install-screen.tsx:26` titles itself "GitHub installation opens soon".
     - The GitHub sign-in landing: `github-callback-screen.tsx:99` titles itself "GitHub sign-in opens soon".
   - Three of these places have tests with a contrast of another code and status. The Share test sends `unavailable`, `migrations-pending` and `internal-error`, at `packages/app/src/_tests_/viewer/panels/share.test.ts:65-69`. The GitHub landing specs add `internal-error`: `github-callback.spec.ts:136` and `github-install-landing.spec.ts:101`.
   - The Billing and entry tests check the other side of the branch only with another 503 reason of the same code, `unavailable`: `billing-confirmation.spec.ts:151` and `account-entry-refusals.spec.ts:133`.
   - The install refusal tests send only `operation-unavailable`: `viewer/github.spec.ts:11-20` and `viewer-installation-mobile.spec.ts:21-30`. No test shows "Installation was cancelled".
-  - On 2026-12-01 the review of the Milestone 5 branch found that a change that also treated a 500 `internal-error` like `operation-unavailable` passed the Share test, whose failures were all 503. The API sends `internal-error` for a missing or corrupt stored index (`crates/mkc-api/src/viewer/_tests_/service_tests.rs:188`). The fix of that branch added the `internal-error` case to the Share test.
+  - On 2026-12-01 the review of the Share panel branch of the plan for smaller catalogue JSON found that a change that also treated a 500 `internal-error` like `operation-unavailable` passed the Share test, whose failures were all 503. The API sends `internal-error` for a missing or corrupt stored index (`crates/mkc-api/src/viewer/_tests_/service_tests.rs:188`). The fix of that branch added the `internal-error` case to the Share test.
   - `apiFailure` in `api-responses.ts:12-28` builds the HTTP answer of a reason with the code and status that `failureFor` (`failures.ts:38-44`) reads from the table of `docs/protocol/cloud/rest-api.md`.
 - **Problem:** A test of a one-reason branch that sends only one other failure, with the same code and status, passes a change that also treats a different failure, such as a 500, like the one reason. The Billing and entry tests still have this gap. The install refusal tests send no other failure at all, so they pass a change that titles every refusal "App installation opens soon".
 - **Impact if no action:** A change can hide a real failure and its Try again on the Billing pane or the entry screen, or the cancelled state of the install step, while every test passes.
@@ -34,15 +34,16 @@
   - **C.** Add a rule to "What earns a test" in the `testing` skill of the shared skills: when code branches on one error reason, test that reason, a failure with the same code and status, and a failure with a different code and status. Effort: Small, but a prose rule protects only an author who reads it.
 - **Left out:**
   - A mutation-testing gate. Standard mutants flip or delete the condition, which the current tests already catch, and no mutant adds a reason. A new gate also needs the user's approval.
-  - Testing every reason at the screen level: about 50 mounts for one rule.
+  - Testing every reason at the screen level: 64 mounts for one rule, one for each reason. The reason catalogue of `docs/protocol/cloud/rest-api.md` and the `Error` schema of `docs/api/openapi.json` each list 64 reasons, and 5 of them are deferred.
 - **Wider fix:** B. Each test that calls the helper gets both contrast failures, so a new one-reason branch inherits the cases.
 - **Previous examples:** The Share test of 2026-12-01, and the two GitHub landing specs above, which already add `internal-error` by hand.
 - **Related:**
   - `plans/follow-ups/operation-unavailable-test-errors-mislabelled.md`: the same file and the same source of truth, `failureFor`. Its helper builds an `ApiError` for logic tests, and the helper of B here picks the contrast failures. Build them side by side.
   - `plans/follow-ups/app-tests-replace-the-request-hook.md`: a shared setup. Its shared mounted setup can host the helper of B for the logic tests.
-  - `plans/follow-ups/configuration-answer-for-github-and-billing.md`: the same branches, at `billing-pane.tsx:224-230`, `entry-screen.tsx:202`, `install-refusal.tsx:12-16` and `github-install-screen.tsx:26-27`. That item lets these screens learn from the configuration answer that a feature is off, before a request. Its fix changes how they reach "opens soon", so the contrast tests here must follow it.
+  - `plans/follow-ups/configuration-answer-for-github-and-billing.md`: the same branches, at `billing-pane.tsx:236`, `entry-screen.tsx:224`, `install-refusal.tsx:12-16` and `github-install-screen.tsx:26-27`. That item lets these screens learn from the configuration answer that a feature is off, before a request. Its fix changes how they reach "opens soon", so the contrast tests here must follow it.
   - `plans/follow-ups/api-failure-helper-omits-error-data.md`: the same file, `api-responses.ts:12-28`. That item changes `apiFailure`, and B here adds a helper beside it.
   - `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`: the same code. `screensUnavailable` separates the hidden Screen group from the failure state that that item draws, and the Share test here checks that only `operation-unavailable` hides the group.
   - `plans/follow-ups/older-index-screen-list-logs-error.md`: a weaker link. Its option D changes the reason that the Share branch treats apart, so the Share test here must follow it.
+  - `plans/follow-ups/github-return-states-lack-mockups.md`: a weak link, the same states. Its option B draws "GitHub sign-in opens soon" and "GitHub installation opens soon", the states of the branches at `github-callback-screen.tsx:99` and `github-install-screen.tsx:26` whose contrast tests B here moves to the helper. No option conflicts.
 - **Recommendation:** B. One helper gives every one-reason branch test both contrasts from the protocol table.
 - **Action:** fix after merge, apply B, because it changes tests outside the branch that found the problem.

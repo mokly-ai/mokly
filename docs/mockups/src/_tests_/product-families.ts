@@ -29,9 +29,11 @@ export const productFamilies = {
   settings: [
     "sections",
     "account",
+    "agents",
     "workspace",
     "github",
     "members",
+    "workspace-agents",
     "billing",
     "project",
     "tokens",

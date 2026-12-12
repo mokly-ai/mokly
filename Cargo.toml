@@ -21,6 +21,7 @@ mokly-git = { path = "crates/mokly-git" }
 mokly-compare = { path = "crates/mokly-compare" }
 mokly-publish = { path = "crates/mokly-publish" }
 mokly-link = { path = "crates/mokly-link" }
+mokly-mcp = { path = "crates/mokly-mcp" }
 mokly-source-interface = { path = "crates/mokly-source-interface" }
 mokly-catalogue = { path = "crates/mokly-catalogue" }
 mokly-html = { path = "crates/mokly-html" }
@@ -33,12 +34,15 @@ mokly-server = { path = "crates/mokly-server" }
 mokly-static = { path = "crates/mokly-static" }
 mokly-watch = { path = "crates/mokly-watch" }
 
-# Agent runner embedded by the Unix connect command.
-runner-cli = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "c853e2ff31a5f3b3f6eef832f907520a4fa49809" }
-runner-core = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "c853e2ff31a5f3b3f6eef832f907520a4fa49809" }
-runner-agents = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "c853e2ff31a5f3b3f6eef832f907520a4fa49809" }
-runner-transport = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "c853e2ff31a5f3b3f6eef832f907520a4fa49809" }
-runner-receiver = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "c853e2ff31a5f3b3f6eef832f907520a4fa49809" }
+# Agent runner, at one revision: the Unix connect command embeds the runner,
+# and the cloud uses the receiver, the sidecar, and the protocol.
+runner-cli = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-core = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-agents = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-transport = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-receiver = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-sidecar = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-protocol = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
 
 # Mokly Cloud crates and their shared dependencies.
 utoipa = { version = "6.0.0", features = ["uuid", "chrono", "preserve_order", "preserve_path_order"] }
@@ -47,11 +51,13 @@ internal-error = { git = "https://github.com/futex-ai/internal-error.git", rev =
 sandbox-interface = { git = "https://github.com/futex-ai/sandbox.git", rev = "5d856dbc03956a622a04d43e83198e519b390c84" }
 sandbox-e2b = { git = "https://github.com/futex-ai/sandbox.git", rev = "5d856dbc03956a622a04d43e83198e519b390c84" }
 
+mkc-agent-sandboxes = { path = "crates/mkc-agent-sandboxes" }
 mkc-api = { path = "crates/mkc-api" }
 mkc-auth = { path = "crates/mkc-auth" }
 mkc-billing = { path = "crates/mkc-billing" }
 mkc-billing-interface = { path = "crates/mkc-billing-interface" }
 mkc-billing-stripe = { path = "crates/mkc-billing-stripe" }
+mkc-branch-sandbox = { path = "crates/mkc-branch-sandbox" }
 mkc-build-interface = { path = "crates/mkc-build-interface" }
 mkc-build-sandbox = { path = "crates/mkc-build-sandbox" }
 mkc-config = { path = "crates/mkc-config" }
@@ -71,10 +77,12 @@ mkc-live-interface = { path = "crates/mkc-live-interface" }
 mkc-live-pg = { path = "crates/mkc-live-pg" }
 mkc-mokly-contract = { path = "crates/mkc-mokly-contract" }
 mkc-publications = { path = "crates/mkc-publications" }
+mkc-session-host = { path = "crates/mkc-session-host" }
 mkc-store-interface = { path = "crates/mkc-store-interface" }
 mkc-store-pg = { path = "crates/mkc-store-pg" }
 mkc-test-pg = { path = "crates/mkc-test-pg" }
 mkc-test-support = { path = "crates/mkc-test-support" }
+mkc-title-model = { path = "crates/mkc-title-model" }
 mkc-upload-memory = { path = "crates/mkc-upload-memory" }
 mkc-upload-memory-interface = { path = "crates/mkc-upload-memory-interface" }
 
