@@ -45,5 +45,6 @@
 - **Related:**
   - `plans/follow-ups/connect-port-change-cuts-old-replicas.md`: the same class of problem for the connect port, where a rule with only the new number cuts off old pods. Both fixes follow the port of each pod. The named-port support of `allows`, which its option D needs, is in place.
   - `plans/follow-ups/helm-check-script-passes-300-lines.md`: the same file. Its split moves `infra/helm/tests/check.py:211-227`, which this item cites, and updates the pointer in the same change.
+  - `plans/follow-ups/rollback-keeps-the-newer-api-secret-list.md`, a weak link: the same script. Its option A changes `restore_release` and removes `--rollback-on-failure` in `infra/scripts/rollout.sh`, which this item cites. The change that lands second cites the script as it then is. Neither item waits for the other.
 - **Recommendation:** A. It keeps old and new pods in the load balancer through a port change and a rollback, with no new release step and no new listener. If the main preview shows a health check without a port that does not use the serving port, apply D.
 - **Action:** fix after merge, apply A, because the problem is outside the scope of the branch that found it, and only the main preview can prove the health checks after the merge.

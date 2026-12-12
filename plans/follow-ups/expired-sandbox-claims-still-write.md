@@ -8,7 +8,7 @@
   - `crates/mkc-agent-sandboxes/src/records.rs:36` (`Guard::Job`, which compares the record's job ID).
   - `crates/mkc-agent-sandboxes/src/jobs/lease.rs:15-24` (the renewal, `extend_agent_sandbox_job` at `:23-24`), `crates/mkc-agent-sandboxes/src/store.rs:46` (the blocking store call), and `crates/mkc-agent-sandboxes/README.md:27-34` (the job rules).
   - Tests that use one job ID across a claim: `crates/mkc-store-pg/tests/agent_sandboxes/jobs_tests.rs:55` and `:90`, `crates/mkc-agent-sandboxes/tests/sandboxes/claim_tests.rs:105`, and `crates/mkc-api/src/agent_sessions/_tests_/sandbox_worker_tests.rs:204`.
-- **Reason:** An old claim must still act after a second replica took the job, which is rare, and no sandbox starts while `branchSandboxes`, one of the agent switches, is off.
+- **Reason:** An old claim must still act after a second replica took the job, which is rare, and production starts no sandbox, because `branchSandboxes`, one of the agent switches, is off there. `main-preview` turns it on for the live proof.
 
 - **Terms:**
   - **Agent switches:** the chart values `agentLogins`, `moklyCredits` and `branchSandboxes`, off in the two stable environments, `main-preview` and production, at the first merge of the agents work into `main`. PR previews turn `agentLogins` on by design, in `infra/helm/mokly-cloud/environments/preview-pr.yaml`.
@@ -17,7 +17,7 @@
   - **Setup step:** the saved progress of a sandbox start, which a worker uses to continue a job after a restart.
 - **Background:**
   - Only `branchSandboxes` gates this work. A sandbox job starts only from the three routes that need it: create an agent branch, create a session and send a message (`crates/mkc-api/src/operation_policy.rs:70-72`). Without the branch sandbox settings, the API composes no sandbox worker, so no replica claims a job (`crates/mkc-api/src/sandbox_runtime.rs:43-47`).
-  - `branchSandboxes` stays at its chart default, off, in every environment. Neither stable app config variable gives a `branchSandboxes` member to `infra/scripts/render-values.py:151`, and the script rejects it in PR previews (`:153`).
+  - Production keeps branch sandboxes off: `agentLogins.enabled` is `false` in `infra/helm/mokly-cloud/environments/production.yaml`, `MKC_PRODUCTION_APP_CONFIG` gives no `branchSandboxes` member to `infra/scripts/render-values.py:151`, and the API answers `branchSandboxes: true` only with the key list of agent logins (`crates/mkc-api/src/application_composition.rs:244`). `main-preview` runs branch sandboxes for the live proof, with the template release `mokly-branch-v2`, because `MKC_MAIN_PREVIEW_APP_CONFIG` sets its `branchSandboxes` member. The script rejects the member in PR previews (`infra/scripts/render-values.py:153`).
   - Each API replica can claim due sandbox jobs. A replica can take a job whose claim expired, without the old holder, so that a stopped or crashed replica keeps no job.
   - The claim statement keeps the job ID. Every guarded write and the shared end guard use that ID to decide whether the worker may still act.
   - Only `of_job` and `Guard::Job` read the job ID. The provider finds a sandbox by the record's `operation_id` (`crates/mkc-agent-sandboxes/src/jobs/run.rs:64`). The API routes only write new job IDs (`crates/mkc-api/src/agent_sessions/sandboxes.rs:114` and `:150`). The passes use `Guard::Running`, and no log line carries the job ID.
@@ -44,4 +44,4 @@
   - [branch-clone-provider-failure-ends-start.md](./branch-clone-provider-failure-ends-start.md), a weak link: the same `clone-failed` start step. A repeated start of this item can end there. Neither item waits for the other.
   - [agent-workers-run-with-partial-configuration.md](./agent-workers-run-with-partial-configuration.md): the same code. Its options D and E change the `turns` parameter of `end` and `end_locked` in `records.rs`, and its option C changes the claim statement. The edits combine.
 - **Recommendation:** D. It gives the protection of B through the job ID that every guarded write and the end guard already check, with no migration, no new parameter and no interface change.
-- **Action:** fix after merge, apply D, because the case is rare and no sandbox starts while `branchSandboxes` is off.
+- **Action:** fix after merge, apply D, because the case is rare, and production starts no sandbox while `branchSandboxes` is off there. Only `main-preview` runs branch sandboxes, for the live proof.

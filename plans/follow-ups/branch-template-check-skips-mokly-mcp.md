@@ -15,7 +15,7 @@
   - `infra/tests/test_branch_template.py:67-68`, the exact PASS line, and `:112-121`, `test_mokly_must_have_the_connect_command`, the failure cases of `connect --help`.
   - `infra/tests/test_branch_template_check.py:25`: the PASS line that the stub assertion of the check prints.
   - `xtask/src/policy/branch_pins.rs`: the `cargo xtask toolchain-pins` rule for the branch Dockerfile, for options C and D.
-- **Reason:** The template check runs only when an operator checks, rechecks, promotes or rolls back a template release, and no environment runs branch sandboxes yet.
+- **Reason:** The template check runs only when an operator checks, rechecks, promotes or rolls back a template release. Production runs no branch sandbox: `agentLogins.enabled` is `false` in `infra/helm/mokly-cloud/environments/production.yaml`, and the API runs branch sandboxes only with the key list of agent logins. `main-preview` runs them for the live proof, with Stripe in test mode.
 
 - **Terms:**
   - **Branch template:** the E2B template under `infra/e2b/branch` in which Mokly Cloud runs the agent sessions of one agent branch. Each release, such as `mokly-branch-v1`, pins one exact `@mokly/mokly` npm release.

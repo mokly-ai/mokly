@@ -35,5 +35,6 @@
   - `plans/follow-ups/billing-shows-limit-reached-too-early.md`: its option B adds a fact to the same `agentPool` reply, which E here makes optional for its first release. A shared wider fix.
   - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: its options A and B add a field to `AgentPool`, which meets the same rule.
   - `plans/follow-ups/diff-read-of-an-older-holder-gives-internal-error.md`: a weak link, the same rollout window between two revisions.
+  - `plans/follow-ups/rollback-keeps-the-newer-api-secret-list.md`, a weak link: the same script. Its option A changes `restore_release` and the upgrade of `infra/scripts/rollout.sh`, which this item cites. The change that lands second cites the script as it then is. Neither item waits for the other.
 - **Recommendation:** E. One check covers every later field of every existing reply, at the cost of one release of an optional field.
 - **Action:** decide after merge, because E adds a check to the gate, which only the user approves, and the direct fix covers the one field that fails today.

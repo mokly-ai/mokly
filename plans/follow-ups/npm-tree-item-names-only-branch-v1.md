@@ -1,0 +1,33 @@
+# The npm tree item names only branch v1
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-12, from the branch `calummoore/agents-panel-m17-switches-pull-request-7sma`, review round 1, a problem outside the scope that the check of finding 4461 found.
+- **Location:** `plans/follow-ups/branch-template-record-omits-npm-tree.md:37`, its **Action**.
+- **Reason:** The passage stays true until a pull request records `mokly-branch-v2`, and on 2026-12-12 `main` at `2aa112e9e` held no such record, so a correction now would state a false fact.
+
+- **Terms:**
+  - **Branch template release:** a built and checked E2B template under `infra/e2b/branch`, such as `mokly-branch-v1`, in which Mokly Cloud runs the agent sessions of one agent branch.
+  - **Release record:** the entry of a branch template release under "Template Releases" in `docs/ops/branch-template-evidence.md`, with its build reference and its check.
+- **Background:**
+  - `docs/ops/branch-template-evidence.md`, "Template Releases", records one release, `mokly-branch-v1`, and says of it: "No environment uses it yet."
+  - `infra/e2b/branch/e2b.toml:1` gives `template_name = "mokly-branch-v1"`.
+  - The live proof of the agents work in `main-preview` uses the next release, `mokly-branch-v2`. An operator builds, checks and records it, and pins it in `infra/e2b/branch/e2b.Dockerfile` and `infra/e2b/branch/e2b.toml`, in a pull request into `main`. Then `MKC_MAIN_PREVIEW_APP_CONFIG` names its reference as `branchSandboxes.template`.
+  - The record of `mokly-branch-v2` has merged when `docs/ops/branch-template-evidence.md` has a `mokly-branch-v2` entry under "Template Releases", and `infra/e2b/branch/e2b.toml` gives `template_name = "mokly-branch-v2"`.
+- **Problem:** After that record merges, the **Action** of `branch-template-record-omits-npm-tree.md:37` states a false fact: "the only recorded release, `mokly-branch-v1` in `docs/ops/branch-template-evidence.md`, runs in no environment yet, so no deployed release lacks its tree today." `mokly-branch-v2` then runs in `main-preview`, and its record lacks the npm tree unless the fix of that item landed first.
+- **Impact if no action:** A reader can wait on the npm tree item because no deployed release lacks its tree, while `main-preview` runs such a release.
+- **Root question:** How does the npm tree item keep a true reason to wait after `mokly-branch-v2` runs in `main-preview`?
+- **Options:**
+  - **A.** After the record merges, correct the **Action** of `branch-template-record-omits-npm-tree.md`. Say that `mokly-branch-v2` runs in `main-preview` for the live proof, and that production runs no branch sandbox. Say whether the record of `mokly-branch-v2` holds the npm tree. Keep the grades, the **Kind** and the Action letter. When no true wording keeps the reason to wait, report it to the user. Effort: Small.
+  - **B.** Make the pull request that records `mokly-branch-v2` correct the passage in the same change. Cost: that pull request must know of this item, and it belongs to another branch. Effort: Small.
+- **Left out:**
+  - A correction now: it fails the goal, because the passage is true until the record merges.
+  - A test that scans items for release names: the `testing` skill gives plans no test apart from the link check, and a new check needs the user.
+  - Fewer than three distinct approaches remain, because the passage changes either with the record or after it.
+- **Wider fix:** None. "Keeping an item current" in the `plans` skill covers a change that replaces a decision or edits a protocol section, not a new template release record. No skill rule asks the change that adds a release record to update the items that name the only release. A new rule in the shared skills is out of proportion for one passage.
+- **Previous examples:** The switches pull request of `main-preview`, on 2026-12-12, corrected "not yet" sentences in other items, for example `plans/follow-ups/turn-without-grant-keeps-saved-git-helpers.md:16` and `plans/follow-ups/branch-template-check-skips-mokly-mcp.md:18`.
+- **Related:**
+  - `plans/follow-ups/branch-template-record-omits-npm-tree.md`: the item whose **Action** this item corrects. When that item lands first, it deletes its file, and this item has nothing left to correct. Neither item waits for the other.
+  - `plans/follow-ups/api-readme-says-no-turn-starts.md`: the same cause, a "not yet" statement that the switch-on of `main-preview` makes false. Neither item waits for the other.
+- **Recommendation:** A. It corrects the passage once the fact changes, with no work for the branch that records the release.
+- **Action:** fix after merge, apply A, because the passage goes false only when another pull request records `mokly-branch-v2`.
