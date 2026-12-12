@@ -19,8 +19,9 @@ billing disabled. The release renderer reads this switch from the environment's
 ```
 
 The chart value `api.billingOverageWrites` renders `MKC_BILLING_OVERAGE_WRITES`
-for a billing-enabled API. It is `false` in `values.yaml`, and neither stable
-overlay sets it, so Checkout and the seat worker write no Agent overage item
+for a billing-enabled API. It is `false` in `values.yaml`, and the
+`main-preview` overlay sets it to `true`. The production overlay does not set
+it, so in production Checkout and the seat worker write no Agent overage item
 until a reviewed values change turns it on, as
 [Deployment](./deploy.md#images-migration-and-rollout) says.
 
@@ -180,9 +181,12 @@ Checkout stays unavailable while either seat price is missing or differs from
 the catalogue. Confirm also that the log reports `billing overage verified`.
 While the overage price or its meter fails its check, the log reports
 `billing overage verification failed` with the field, Team overage stops at the
-pool, and Checkout and the seat worker add no metered item. While
-`api.billingOverageWrites` is off, they add none either, and the log still
-reports `billing overage verified`. Once the overage price verifies and the
+pool, no new Checkout request gets a metered item, and the seat worker adds
+none. While `api.billingOverageWrites` is off, the same holds, and the log
+still reports `billing overage verified`. In both cases a Checkout request
+saved with the item keeps it until it expires, as
+[Billing subscriptions](../protocol/cloud/billing-subscriptions.md#configuration)
+says. Once the overage price verifies and the
 value is on, the seat worker adds the Agent overage item, with no quantity, to
 each live subscription that lacks it.
 

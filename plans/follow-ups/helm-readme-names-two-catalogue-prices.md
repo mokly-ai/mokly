@@ -6,7 +6,7 @@
 - **Location:**
   - `infra/helm/mokly-cloud/README.md:47-49`: "Stable releases with billing enabled mount the Stripe credentials and set `MKC_BILLING=stripe`; the API resolves both catalogue prices by lookup key."
   - The rules: "Runtime Resolution" at `docs/protocol/cloud/billing-catalogue.md:190-217` and "Agent Overage" at `:219-243`.
-  - The other operator texts of the same fact: `infra/README.md:27-28` and `docs/ops/deploy.md:274-275`, which name no count, and `docs/ops/billing-smoke.md:167-176`, which names the three price lookup keys and the meter.
+  - The other operator texts of the same fact: `infra/README.md:27-28` and `docs/ops/deploy.md:274-275`, which name no count, and `docs/ops/billing-smoke.md:168-177`, which names the three price lookup keys and the meter.
 - **Reason:** The review that found the line read only the fix commit, which did not change the line, and the stale count misleads an operator only while a billing check fails.
 
 - **Terms:**

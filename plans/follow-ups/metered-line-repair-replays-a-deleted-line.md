@@ -8,7 +8,7 @@
   - `crates/mkc-api/tests/billing/overage_subscription_tests.rs`, the test `seat_worker_backfills_a_live_subscription_and_adopts_after_a_lost_response` at `:153`: `:189-207` (the adoption of a line after a lost reply, with the assertion of the key at `:204-207`) and `:209-222`, where the test deletes the line and asserts that the retry keeps the first key and that the stored line stays absent.
   - `crates/mkc-api/tests/billing/stripe_routes.rs:257-263`, where the Stripe double gives each overage create the same ID `OVERAGE_ITEM`.
   - `crates/mkc-billing-stripe/src/response.rs:95`, which reads only `retry-after` from a Stripe answer.
-  - `docs/protocol/cloud/billing-workers.md:104-118`, the add and move rules and the key rule at `:109`, and `docs/ops/billing-smoke.md:236-238`, the repair walkthrough.
+  - `docs/protocol/cloud/billing-workers.md:104-118`, the add and move rules and the key rule at `:109`, and `docs/ops/billing-smoke.md:240-242`, the repair walkthrough.
   - The seat command pattern to copy: `crates/mkc-billing/src/seats/worker.rs:155-176` and `crates/mkc-billing/src/worker/reconcile_commands.rs:9-42`.
 - **Reason:** It needs a Stripe-side deletion of a line that the worker made within a day, and no agent bills overage while the agent switches are off.
 
@@ -19,7 +19,7 @@
   - **Agent switches:** the chart values `agentLogins`, `moklyCredits` and `branchSandboxes`, off in the two stable environments, `main-preview` and production, at the first merge of the agents work into `main`. PR previews turn `agentLogins` on by design, in `infra/helm/mokly-cloud/environments/preview-pr.yaml`.
 - **Background:**
   - The seat pass adds the metered line when a complete item list lacks it, and reads the subscription again to confirm it. A missing line keeps the workspace at its pool until a read confirms a new line, by the agent's design call of 2026-12-05.
-  - Mokly re-adds a line that someone deleted in Stripe (`billing-workers.md:104-111`, `billing-smoke.md:236-238`). No product path deletes the line, and an owner stops overage with the limit.
+  - Mokly re-adds a line that someone deleted in Stripe (`billing-workers.md:104-111`, `billing-smoke.md:240-242`). No product path deletes the line, and an owner stops overage with the limit.
   - The worker calls a line absent only on a complete item list (`overage_item.rs:123`), because a partial list cannot prove absence.
   - One absence gets one key on every replica, so lost replies and concurrent passes create one line.
   - Stripe marks a replayed answer with the header `Idempotent-Replayed: true` (<https://docs.stripe.com/error-low-level>).

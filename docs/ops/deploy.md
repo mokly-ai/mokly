@@ -654,19 +654,41 @@ Stable CI rollout jobs allow 40 minutes for tool setup, Helm and smoke. A Helm
 or smoke failure fails the workflow and rolls back to the preceding Helm
 revision when one exists. Database migrations are never rolled back
 automatically; use backward-compatible forward migrations for live upgrades.
-Stripe keeps each metered Agent overage item after a rollback, and an API
-without the metered reader cannot read one. So turn `api.billingOverageWrites`
-on only in a values change after a deploy of a release with that reader has
-passed in both stable environments; the rollback target of the values change
-then reads metered items. After the value is on, a revert of the commit that
-added the metered writes must keep the metered reader, because the API before
-that commit cannot read a metered item. A reset that fails
+A reset that fails
 after database recreation leaves serving and maintenance workloads stopped;
 correct the failure and dispatch the same reset again, or explicitly restore a
 Cloud SQL backup. Helm cannot recover the deleted rows. First-install failure
 leaves diagnostic resources and needs an operator to repair or uninstall. Logs
 and report files contain no tokens. See
 [Smoke contract](../protocol/cloud/deployment-smoke-checks.md).
+
+Stripe keeps each metered Agent overage item after a rollback, and an API
+without the metered reader cannot read one. So a values change turns
+`api.billingOverageWrites` on for an environment only while a release with
+that reader serves there. The rollback target of the values change is then
+such a release too. Check each stable environment on its own, because
+production can stay on an older release than `main-preview`. Run the check
+just before the values change merges, not when it opens:
+
+1. Read `revision` from the health reply of the environment:
+   `curl -s https://br-main.preview.api.mokly.ai/v1/health` for
+   `main-preview`, or `curl -s https://api.mokly.ai/v1/health` for
+   production.
+2. Find the commit that added the metered reader. It is the first commit on
+   the first-parent line of `main` that adds `billingOverageWrites` to
+   `values.yaml`:
+   `git fetch origin main && git log --first-parent --reverse --format=%H -S billingOverageWrites origin/main -- infra/helm/mokly-cloud/values.yaml | head -n 1`.
+3. Run `git merge-base --is-ancestor {commit} {revision}`. Exit status 0
+   means that the API that serves has the metered reader.
+
+When the check fails, do not merge the values change. Dispatch the Deploy
+workflow from `main` with `reset` off, which deploys the head of `main` with
+the writes still off in that overlay, and check again. A dispatch reaches
+production only while `MKC_PRODUCTION_ENABLED` is `true`. Until then, keep the
+values change of production open. After the value is on in an environment, do
+not bring back an API without the metered reader there: no revert that
+removes the reader, no `helm rollback` to a revision from before it, no
+operator release of an older checkout, and no re-run of an older Deploy run.
 
 ## First Main-Preview Rollout
 

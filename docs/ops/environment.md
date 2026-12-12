@@ -500,9 +500,12 @@ secret mounts. Terraform owns billing delivery alerts. See
 `api.billingOverageWrites` renders `MKC_BILLING_OVERAGE_WRITES` for a
 billing-enabled API. The API accepts only `true` or `false`, reads an absent
 value as `false`, and fails startup on any other value. While it is `false`,
-Checkout sends and saves no metered overage item and the seat worker adds none;
-the startup overage check, report delivery and deletion work as usual.
-`values.yaml` sets it to `false`, and neither stable overlay sets it.
+no new Checkout request gets a metered overage item and the seat worker adds
+none; the startup overage check, report delivery and deletion work as usual.
+A Checkout request saved with the item keeps it until it expires, as
+[Billing subscriptions](../protocol/cloud/billing-subscriptions.md#configuration)
+says. `values.yaml` sets it to `false`. The `main-preview` overlay sets it to
+`true`, and the production overlay does not set it.
 [Deployment](./deploy.md#images-migration-and-rollout) says when a values
 change turns it on.
 

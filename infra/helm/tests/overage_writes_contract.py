@@ -4,7 +4,7 @@ from chart_support import environment, parse_yaml, resource
 
 # The value that each stable environment renders by default. The values change
 # that turns the metered writes on for an environment changes its entry.
-DEFAULTS = {"production": "false", "main-preview": "false"}
+DEFAULTS = {"production": "false", "main-preview": "true"}
 
 
 def api_environment(options, run, *changes):
