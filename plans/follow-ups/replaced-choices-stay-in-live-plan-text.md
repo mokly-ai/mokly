@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8`, review round 1 of Milestone 45, the blocked wider fix E of finding 1755. Widened on 2026-12-09 by review round 2 of the same branch: the shared wider fix of findings 1755, 1779, 1781 and 1782, raised for Cal as numbered item 1783.
 - **Location:** In the shared skills repository `Firna-AI/skills`, at its commit `31c74da`: the section "Removals and renames" of `skills/git-commit/SKILL.md`, which starts at line 94, and the section "Keeping an item current" of `skills/plans/references/follow-up-items.md`, which starts at line 160. The section "Live and history" of `skills/git-commit/SKILL.md`, at line 101, defines the live content of `docs/`, the READMEs and a plan.
-- **Reason:** The fix is a new rule in the shared skills, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer.
+- **Reason:** The fix is a new rule in the shared skills, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 
 - **Terms:**
   - **Cal:** the maintainer of Mokly, who answers the decisions of the project.
@@ -60,4 +60,4 @@
   - `plans/follow-ups/plan-todos-rely-on-ignored-context-files.md`: the same cause of stale steps. A git-ignored `.context/` runbook that an open TODO relied on stated replaced choices, outside the search of this item. Its option B and C here can go in one pull request to the skills repository. Neither item waits for the other.
   - `plans/follow-ups/deleted-path-references-have-no-report.md`: the same section of the shared skills. Option B there extends `scripts/audit-deletions.sh` of the `git-commit` skill and adds no step to "Removals and renames", which option C here extends, so one pull request to the skills repository can carry both.
 - **Recommendation:** C. Five of the thirteen passages were in `docs/` or a README and two in follow-up items that "Keeping an item current" already covered but did not reach, so only a search that runs at each commit over `docs/`, `plans/` and every `README.md` finds the class, and the `git-commit` section already searches those places at that moment.
-- **Action:** ask the user, because C changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.
+- **Action:** decide after merge, because C changes the shared skills, which Cal's standing rule of 2026-12-08 gives to him, and Cal chose this outcome on 2026-12-11.

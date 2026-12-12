@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-05, from the mockup work of the Agents panes' writes on branch `calummoore/agents-panel-m39-and-m7-login-panes-fp8m`.
 - **Location:** `docs/mockups/src/screens/product/settings/tokens-create.tsx:33-38` (the Cancel of `CreateModal`, which passes no `disabled`), `:42-52` (the name field and its refused name) and `:53-61` (Create token, with no write-failure fragment around it); `docs/mockups/src/entries/product/settings/tokens/create.mockup.tsx:48` and `:56` (the descriptions of the `loading` and `error` variants); `packages/app/src/settings/panes/tokens-create.tsx:126` (`dismissible={!creation.working}`), `:132` (Cancel's `disabled={creation.working}`), `:149` (`failure.on("name")`) and `:151` (`failure.around`).
-- **Reason:** The difference is older than the branch that found it, which changed neither file, and its fix decides which side of a mockup and product mismatch is right.
+- **Reason:** The difference is older than the branch that found it, which changed neither file, and its fix decides which side of a mockup and product mismatch is right. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 
 - **Terms:**
   - **Token create modal:** the modal "Create a token" over the Publishing tokens pane of the project settings. It names a new publishing token, then reveals the token's secret once.
@@ -28,4 +28,4 @@
 - **Previous examples:** `plans/follow-ups/magic-link-mockups-miss-write-states.md`, drawings that lacked write states.
 - **Related:** `plans/follow-ups/parity-skips-pane-facts-and-links.md`: option D widens the same parity suite, so a choice of D for one item settles the scope of the check for both.
 - **Recommendation:** A. The app follows the documented rule for the reference and every other modal's decline control, and the token create drawing is the only modal drawing that differs. C best protects the codebase, but it rewrites seven drawings for one outlier.
-- **Action:** ask the user, because the fix decides which side of a mockup and product mismatch is right, and for the Cancel no protocol page says what the token create modal does while its write runs.
+- **Action:** decide after merge, because the fix decides which side of a mockup and product mismatch on `origin/main` is right, and no requirement says what Cancel does during the write.

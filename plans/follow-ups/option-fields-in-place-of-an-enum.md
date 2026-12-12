@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8`, review round 1 of Milestone 45, the blocked wider fix D of finding 1706.
 - **Location:** `skills/rust/references/architecture.md`, its section "Typing", and the bullet "Prefer enums and structs over raw strings and `serde_json::Value`" in its section "Architecture" of `skills/rust/SKILL.md`, in the shared skills repository `Firna-AI/skills`. At commit `31c74da` of that repository, "Typing" starts at line 67 of the reference, and the bullet is at line 48 of the skill.
-- **Reason:** The fix is a new rule in the shared `rust` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer.
+- **Reason:** The fix is a new rule in the shared `rust` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 
 - **Terms:**
   - **Cal:** the maintainer of Mokly, who answers the decisions of the project.
@@ -30,4 +30,4 @@
   - `plans/follow-ups/unimock-default-delegation-rule.md`: the same files.
   - `plans/follow-ups/fake-store-rule-only-in-review.md`: the same files.
 - **Recommendation:** A. It matches the rule that the `typescript` skill already has, and it names the pattern that the review found.
-- **Action:** ask the user, because A changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.
+- **Action:** decide after merge, because A adds a rule to the shared `rust` skill, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.

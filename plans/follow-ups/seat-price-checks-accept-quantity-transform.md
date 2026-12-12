@@ -1,10 +1,10 @@
 # Seat price checks accept a quantity transform
 
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Kind:** Needs decision.
 - **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, a problem outside the scope that the check of round 1 review finding 552 found.
 - **Location:** `crates/mkc-billing/src/prices.rs:144-178` (`mismatch`), `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/decision.rs:180-206` (`immutable_price_matches`, with the seat branch at `:197-205`), `crates/mkc-billing-interface/src/terms.rs:28-29` (`CATALOGUE_INTERVAL_COUNT`) and `:59-115` (`PriceTerms` and `price_terms_mismatch`), `crates/mkc-billing-interface/src/objects.rs:151-183` (`Price`), `crates/mkc-billing-interface/src/catalogue.rs:23-39` (`Recurring`), `crates/mkc-billing-stripe/tests/cli/stripe_catalogue/sync_tests.rs:203-224`, `.github/workflows/deploy.yml:537` and `:874`, `docs/protocol/cloud/billing-catalogue.md` ("Identity", "Sync" and "Runtime Resolution").
-- **Reason:** The seat checks are unchanged from the base branch, and each fix adds a startup refusal and a deploy replacement, which need the user.
+- **Reason:** The seat checks are unchanged from the base branch, and each fix adds a startup refusal and a deploy replacement, which need the user. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -38,4 +38,4 @@
   - `plans/follow-ups/overage-price-check-defaults-interval-count.md`: the same field. It decides what the shared price check does when a Stripe price has no `recurring.interval_count`. Under options A and B here, that rule then applies to seat prices too.
   - `plans/follow-ups/catalogue-archive-ignores-rollout-time.md`: a weak link. A replacement under A to D leaves the old seat price active, and the archive command of that item archives it later. Neither item waits for the other.
 - **Recommendation:** B. One definition serves the seat prices and the overage price, so their checks cannot drift apart, and it needs no new definition. D best protects the codebase, but on 2026-12-06 the user did not choose it for the overage price.
-- **Action:** ask the user, because each option adds a startup refusal and a deploy replacement for seat prices that the checks accept today.
+- **Action:** decide after merge, because the recommended option B adds a stricter check, so startup and sync refuse a seat price that `origin/main` accepts today, and the user decides each new rejection.

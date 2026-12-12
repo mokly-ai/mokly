@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from the review of branch `calummoore/agents-panel-m37-clip-popover-and-branch-5o20`, finding 302 (its wider fix, blocked).
 - **Location:** `docs/mockups/src/_tests_/product.test.ts:116-137`, `docs/mockups/src/_tests_/product-situations.ts:47-76`, `docs/mockups/src/_tests_/catalogue-variants.ts:23-27`.
-- **Reason:** Both options add a test that catches a whole class of defect, and the shared `testing` skill ("a test for the class needs the user's approval") and the "Blocked options" of the shared `decisions-and-findings` skill leave each such test to the user.
+- **Reason:** Both options add a test that catches a whole class of defect, and the shared `testing` skill ("a test for the class needs the user's approval") and the "Blocked options" of the shared `decisions-and-findings` skill leave each such test to the user. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 - **Category:** Test.
 
 - **Terms:**
@@ -25,4 +25,4 @@
 - **Wider fix:** A. It catches each child drawing that becomes equal to its parent, on any screen, for one test.
 - **Previous examples:** None found.
 - **Recommendation:** A. It costs one test over a build that the suite already reads, while B needs a declaration for each of 182 children.
-- **Action:** ask the user, because both options add a test for a whole class of defect, which the shared `testing` skill leaves to the user.
+- **Action:** decide after merge, because both options add a test for the class, which the shared `testing` skill leaves to the user.

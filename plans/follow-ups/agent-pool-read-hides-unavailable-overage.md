@@ -1,10 +1,10 @@
 # The pool read hides that overage is unavailable
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, a new problem that the check of round 1 review finding 504 found.
 - **Location:** `crates/mkc-billing/src/agent_usage/pool.rs:133-137` (`accepts_overage` in `PoolSnapshot::load`) and `:192-228` (`PoolSnapshot::view`), `crates/mkc-billing/src/overage_price.rs:102-116` (`can_bill` and `matches_item`), `crates/mkc-billing/src/database_entitlements.rs:28-34` (`current_overage`), `crates/mkc-billing/src/agent_usage/held.rs:136-186` (`PoolSnapshot::held`, the second constructor of the snapshot, which builds the overage room of a held answer), `crates/mkc-billing/src/agent_usage/period.rs:16-28` (`PeriodSource`), `crates/mkc-billing/src/lifecycle.rs:50-52`, `crates/mkc-store-pg/src/agent_usage/mod.rs:33` and `:50`, `crates/mkc-api/src/billing/agent_pool.rs:18-74` (the `AgentPool` response), `docs/api/openapi.json`, `packages/app/src/api/generated/schema.ts`, `packages/app/src/_tests_/agent-pool-fixture.ts`, `docs/protocol/cloud/agent-usage.md` ("Spent Pools"), `docs/protocol/cloud/billing-subscriptions.md` ("Checkout And Portal" and "Agent Overage Limit"), `docs/protocol/cloud/billing.md` ("Copy"), `packages/app/src/settings/panes/billing-pool.tsx`, `billing-pool-facts.ts` and `billing-limit.tsx`, `packages/app/src/_tests_/settings/panes/billing-pool.test.ts`, the drawings `docs/mockups/src/screens/product/settings/billing-pool.tsx`, `billing-overage.tsx` and `billing-limit.tsx`, and `poolCopy` in `docs/mockups/src/fixtures/agent-usage.ts`.
-- **Reason:** The recommended option adds pane copy that no requirement holds, and the user reviews each new requirement.
+- **Reason:** The recommended option adds pane copy that no requirement holds, and the user reviews each new requirement. Re-triaged on 2026-12-12: its options change only work that is not on `origin/main` yet, or need no user choice, so under Cal's standing rule of 2026-12-08 on unshipped work it is a fix that needs no answer.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -72,4 +72,4 @@
   - `plans/follow-ups/saved-checkout-replays-ignore-the-writes-value.md`: the same text. Its fix corrects the sentence here that says that no Checkout sends a metered line while the release value is off. Neither item waits for the other.
   - `plans/follow-ups/overage-writes-state-shares-the-verification-type.md`, a weak link: the same reader. Overage room reads the state of the entitlements, which that item keeps on the shared verification. Neither item waits for the other.
 - **Recommendation:** B. An owner can act only on a named cause, such as a trial, and B names it from the checks that the hold uses.
-- **Action:** ask the user, because B adds pane copy that the "Copy" table of `billing.md` does not have, and the user reviews each new requirement.
+- **Action:** fix after merge, apply B, because rule 185 makes it a design call on work that only this branch holds, and its harm needs agent use, which every switch keeps off. Record the call in the plan before the merge, and keep the new field optional for its first release, as `new-reply-fields-break-the-previous-app.md` asks.

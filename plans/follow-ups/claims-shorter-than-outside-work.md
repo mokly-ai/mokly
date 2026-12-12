@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8`, review round 1 of Milestone 45, the blocked wider fix H of finding 1703.
 - **Location:** `skills/databases/SKILL.md` in the shared skills repository `Firna-AI/skills`, a new bullet beside its rules for queries, or a new section. At commit `31c74da` of that repository, the skill has the sections "Query separation", "Migrations" and "Postgres store crates", and none of them names claims or leases.
-- **Reason:** The fix is a new rule in the shared `databases` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer.
+- **Reason:** The fix is a new rule in the shared `databases` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 
 - **Terms:**
   - **Cal:** the maintainer of Mokly, who answers the decisions of the project.
@@ -35,4 +35,4 @@
   - `plans/follow-ups/pending-work-rows-cascade-with-parent.md`: another rule for the shared `databases` skill from the same review, for rows whose outside work must outlive their parent. One pull request to the skills repository can carry both rules.
   - `plans/follow-ups/expired-sandbox-claims-still-write.md`: the same claims. Its option D, which fences the writes of an expired sandbox claim, fits either answer here. Neither item waits for the other.
 - **Recommendation:** A. One bullet states the rule that the other claim workers already follow, and it can go in the same skill change as the cascade rule.
-- **Action:** ask the user, because A changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.
+- **Action:** decide after merge, because A adds a rule to the shared `databases` skill, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.

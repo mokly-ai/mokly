@@ -1,10 +1,10 @@
 # API pod stop cuts open model answers
 
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Kind:** Needs decision.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-model-gateway-hf2i`, a problem outside the scope of review round 1.
 - **Location:** `infra/helm/mokly-cloud/templates/workloads.yaml:15-18` (`minReadySeconds: 35`) and `:37` (`terminationGracePeriodSeconds: 30`), `infra/helm/mokly-cloud/templates/services.yaml:37` (`timeoutSec: 3600` of the `api-gateway` BackendConfig) and `:38` (`drainingTimeoutSec: 30`), `infra/docker/mkc-api.Dockerfile:20` (`STOPSIGNAL SIGINT`), `crates/mkc-api/src/application_server.rs:73-151` (`serve_router`) and `crates/mkc-api/src/cli.rs:139`.
-- **Reason:** No model request reaches the gateway until production code starts turns, so no deploy cuts an answer today.
+- **Reason:** No model request reaches the gateway until production code starts turns, so no deploy cuts an answer today. Re-triaged on 2026-12-12: its harm runs only while an agent switch is on, so it holds the switches pull request of production, not the first merge of the agents work into `main`.
 
 - **Terms:**
   - **Model gateway:** the `runner-sidecar` gateway of `Firna-AI/agent-runner` that the API serves under `/gateway`, which streams each model answer from the provider to Claude in a sandbox.
@@ -32,4 +32,4 @@
 - **Previous examples:** `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md`, which asks for a stop budget of about 25 seconds for the build stop work.
 - **Related:** `plans/follow-ups/gateway-buffers-parallel-large-bodies.md`, whose option D, a Deployment of its own for the gateway, is option C here. `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md`, the same 30 seconds: the answer budget of B and its stop-work tracker share them. `plans/follow-ups/api-worker-loops-have-no-stop-step.md`, the same stop sequence. `plans/follow-ups/database-connection-budget.md`, which A breaks through `minReadySeconds`. `plans/follow-ups/gateway-streams-unchecked-through-cloudflare.md`, the same BackendConfig and the same long answers. Decision 1 G of the agents panel plan, of 2026-11-26, answered the deleted item `agent-session-runtime.md`, which asked which process owns a running agent session: the runner in the branch sandbox runs each turn and dials out to the API. `plans/follow-ups/build-worker-shares-api-process.md`, whose option B has the shape of C: a Deployment of its own with its own grace period. `plans/follow-ups/dev-cloud-stop-signal-skips-drain.md`, which says that SIGTERM skips the drain, while the code handles it as SIGINT. `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`, a weak link: a lost refusal report leaves a grant with no mark, so Open pull request can answer `unavailable` where only a new sign-in helps.
 - **Recommendation:** B. It keeps each deploy within the existing 30 seconds and runs the drain, and only the answers that stream at a deploy end early.
-- **Action:** ask the user, because no option is clearly best: B cuts open answers, A slows every deploy or exceeds the connection budget, and C adds a workload.
+- **Action:** decide after merge, because the options have real trade-offs and none is clearly best: B cuts the answers that stream at each deploy, A slows every rollout or passes the connection budget, and C adds a workload. It holds the switches pull request of production.

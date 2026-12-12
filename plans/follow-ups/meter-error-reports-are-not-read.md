@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, a new problem that the checks of round 1 review findings 553 and 554 and the options check of decision 502 found.
 - **Location:** `crates/mkc-billing/src/overage_worker.rs:141-148` (the send of `deliver`, at `:128-154`) and `:114-120` (the `finish_agent_overage` write of the outcome), `crates/mkc-billing-stripe/src/client/meter.rs:22-52` (`send_meter_event`), `crates/mkc-store-interface/src/agent_overage_delivery.rs:41-59` (`OverageDeliveryFailure`), `crates/mkc-billing/src/overage_worker.rs:219-237` (`requeue_overage_reports`), `crates/mkc-store-pg/src/agent_overage_requeue.sql:11`, `docs/ops/billing-smoke.md:69` (the permissions of the API key), `docs/ops/production.md:144` (the webhook endpoint row), `docs/ops/check-recovery.md` ("Overage Report Recovery"), `docs/protocol/cloud/billing-workers.md` ("Webhooks" and "Overage Reports").
-- **Reason:** The recommended option needs a new permission on the API's Stripe key, and the user decides each credential change.
+- **Reason:** The recommended option needs a new permission on the API's Stripe key, and the user decides each credential change. Re-triaged on 2026-12-12: its harm runs only while an agent switch is on, so it holds the switches pull request of production, not the first merge of the agents work into `main`.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -41,4 +41,4 @@
   - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: the same class and the same kind of fix, a new permission on the API's restricted Stripe key. Its option G needs Invoices Write. Neither item waits for the other.
   - `plans/follow-ups/queued-overage-reports-miss-a-replaced-meter.md`: the same class and the same code. Stripe sends no error for an event on the new meter after a meter switch, because such an event is valid. So this fix does not cover that item. Its option A also adds an `OverageDeliveryFailure` value, and the requeue command leaves that value stopped too.
 - **Recommendation:** B. It marks each report that Stripe refused, from events that Stripe keeps for 30 days, with no new public route. C best protects the codebase.
-- **Action:** ask the user, because B needs the Events Read permission on the API's restricted Stripe key, and a credential change needs the user.
+- **Action:** decide after merge, because the recommended option B needs the Events Read permission on the API's restricted Stripe key, and the user decides each change of credentials. It holds the switches pull request of production.

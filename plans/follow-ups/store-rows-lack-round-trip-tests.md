@@ -1,10 +1,10 @@
 # Store rows lack round-trip tests
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from finding 1231 of the review of the branch `calummoore/agents-panel-m32-github-access-in-57bn`. It is the blocked wider fix E of its check.
 - **Location:** `crates/mkc-store-pg/src`, each private `Row` type with its `record` and `dto` functions, for example `crates/mkc-store-pg/src/github_rows/identity.rs`. The kept grant has a `dto` only, in `crates/mkc-store-pg/src/github_rows/token.rs:10-34`, and its save writes a tuple of columns in `crates/mkc-store-pg/src/github_token.rs:17-36`.
-- **Reason:** Each option that closes the class adds a test for a class or a compile-time guard, and both need the user's approval.
+- **Reason:** Each option that closes the class adds a test for a class or a compile-time guard, and both need the user's approval. Re-triaged on 2026-12-12: its options change only work that is not on `origin/main` yet, or need no user choice, so under Cal's standing rule of 2026-12-08 on unshipped work it is a fix that needs no answer.
 
 - **Terms:**
   - **Row mapping:** a private `Row` type in `mkc-store-pg`. Its `record` function turns a domain value into a row, and its `dto` function turns the row back.
@@ -33,4 +33,4 @@
   - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: the same compile-time guard for another hand-written field list. One answer of the user can serve both.
   - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`, a weak link: the same file, `crates/mkc-store-pg/src/github_token.rs`, whose usable read that item changes. Neither item waits for the other.
 - **Recommendation:** D. It catches a dropped field in every mapping at the lowest cost to run, and the gate already runs clippy with `-D warnings`.
-- **Action:** ask the user, because B and C are tests for a class, and D is a compile-time guard, and each needs the user's approval.
+- **Action:** fix after merge, apply D, because a full destructure of internal code needs no approval under the call of 2026-12-04 that `rust-full-field-pattern-rule.md` records, and D reaches files outside this branch.

@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8`, review round 1 of Milestone 45, the blocked wider fix E of finding 1702, which also covers finding 1501 of the Milestone 34 review and the serving seat worker.
 - **Location:** `skills/testing/SKILL.md` in the shared skills repository `Firna-AI/skills`, its section "The level of a test". At commit `31c74da` of that repository, that section says to call the entry point that real callers use, and it says nothing about workers or services that a composition root builds.
-- **Reason:** The fix is a new rule in the shared `testing` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer.
+- **Reason:** The fix is a new rule in the shared `testing` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 
 - **Terms:**
   - **Cal:** the maintainer of Mokly, who answers the decisions of the project.
@@ -44,4 +44,4 @@
   - `plans/follow-ups/test-dispatchers-list-every-service.md`: the same cause. Seven unit tests build `ApiDispatcher` by hand, in place of the dispatcher that the composition builds. Its option B builds them through `ConfiguredApplicationFactory`, which follows the rule of A. Neither item waits for the other.
   - `plans/follow-ups/overage-writes-state-shares-the-verification-type.md`: a close class. The webhook tests run the composed delivery worker, so the rule here does not catch a dropped overage state of that worker; that item makes the state required. Neither item waits for the other.
 - **Recommendation:** A. It covers each case whatever the language and the visibility of the type. C cannot hide the seat reconciler that another crate builds.
-- **Action:** ask the user, because A changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.
+- **Action:** decide after merge, because option A changes the shared `testing` skill, and Cal answers each change of the shared skills. Cal chose on 2026-12-11 to decide it after the merge.

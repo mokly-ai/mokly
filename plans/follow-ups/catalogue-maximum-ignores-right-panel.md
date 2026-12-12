@@ -14,7 +14,7 @@
   - `docs/protocol/mokly-shell-design-navigation.md:13-14`, which states the
     bounds: "from 192px to 480px without exceeding half the viewport". The
     code takes half the viewer root's width, not half the viewport.
-- **Reason:** The fix changes a bound that a protocol page states and needs
+- **Reason:** The fix changes a bound that a protocol page states and needs Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
   a minimum stage width that no page gives, so it waits for the owner.
 
 - **Terms:**
@@ -69,6 +69,6 @@
     fit, so it meets that item's width question.
 - **Recommendation:** A. It fixes the loss on Inspect at Medium effort and
   leaves the larger layout choice to the host tab item.
-- **Action:** ask the user, because option A changes the catalogue bound
+- **Action:** decide after merge, because option A changes the catalogue bound that `mokly-shell-design-navigation.md` states on `origin/main`, and it needs a minimum stage width that no requirement gives.
   that `mokly-shell-design-navigation.md` states, and no user decision
   covers that change.

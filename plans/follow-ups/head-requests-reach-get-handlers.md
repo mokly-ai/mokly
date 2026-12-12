@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from the branch `calummoore/agents-panel-m6-agent-logins-muqf`, review finding 409.
 - **Location:** `crates/mkc-api/src/router.rs:60-61` (the `on(route.filter, …)` call), `:62-171` (its handler closure), and `:159` (`mutating: parts.method != Method::GET`), `crates/mkc-api/src/route_contract.rs:19` (`Route` keeps only `filter: MethodFilter`) and `:95`, `crates/mkc-api/src/_tests_/router_inventory_tests.rs:67`, and `docs/protocol/cloud/rest-api.md:18` and `:96`.
-- **Reason:** Every option changes the answer of `HEAD` on paths that answer it today, and the recommended one adds a rejection, which the always-on rules reserve for the user.
+- **Reason:** Every option changes the answer of `HEAD` on paths that answer it today, and the recommended one adds a rejection, which the always-on rules reserve for the user. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 
 - **Terms:**
   - **OpenAPI document:** `docs/api/openapi.json`, which Rust generates. `docs/protocol/cloud/rest-api.md:18` says that the running router serves exactly the document's methods, paths and operation IDs.
@@ -29,4 +29,4 @@
 - **Previous examples:** None found.
 - **Related:** `plans/follow-ups/billing-routing-split-across-three-places.md`, `plans/follow-ups/api-operations-share-one-blocking-pool.md` and `plans/follow-ups/auth-admission-keys-full-ipv6-address.md` change the same handler closure of `router.rs`. They share only the file, so do them in any order.
 - **Recommendation:** D. It costs about as much as A and fixes all 36 paths. Choose E instead when `HEAD` support is needed, for example for uptime monitors.
-- **Action:** ask the user, because D adds a rejection on paths that answer `HEAD` today, and E changes a protocol rule.
+- **Action:** decide after merge, because D adds a rejection on paths that answer `HEAD` on `origin/main` today, and E changes a requirement of `rest-api.md` on `origin/main`.

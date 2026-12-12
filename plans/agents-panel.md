@@ -8845,6 +8845,45 @@ rule 185. Cal can reverse each one.
   renderer refuses extra keys in the billing group of the app configuration,
   and only a reviewed pull request changes the `api` values.
 
+- The triage of 2026-12-12, at Cal's request, of the 25 follow-up items of
+  the earlier milestone reviews of this work that said `ask the user`, by
+  the outcome rules and rule 185. No item needs Cal before the first merge
+  into `main`, because none is a High problem in behaviour that the merge
+  makes live whose options need his choice. The seat price items run on
+  `origin/main` since billing went live on 2026-10-30, and the merge keeps
+  their behaviour.
+  - Hold the switches pull requests, `decide after merge`:
+    `gateway-buffers-parallel-large-bodies.md` (both),
+    `api-pod-stop-cuts-model-answers.md`,
+    `late-overage-reports-miss-the-invoice.md`,
+    `meter-error-reports-are-not-read.md` and
+    `queued-overage-reports-miss-a-replaced-meter.md` (production only,
+    because `main-preview` bills in Stripe test mode or switches on first).
+  - Shared skill, gate, test policy or shipped behaviour, with the outcome
+    `decide after merge`: `seat-price-check-runs-once-per-replica.md`,
+    `seat-price-checks-accept-quantity-transform.md`,
+    `catalogue-maximum-ignores-right-panel.md`,
+    `composed-workers-tested-through-copies.md`,
+    `pending-work-rows-cascade-with-parent.md`,
+    `claims-shorter-than-outside-work.md`,
+    `github-lease-has-no-model-test.md`,
+    `head-requests-reach-get-handlers.md`,
+    `joined-lines-pass-the-protocol-length-cap.md`,
+    `mockup-child-drawings-can-match-their-parent.md`,
+    `notice-trigger-column-coverage.md`,
+    `option-fields-in-place-of-an-enum.md`,
+    `replaced-choices-stay-in-live-plan-text.md` and
+    `token-create-drawing-misses-write-states.md`.
+  - No user choice under rule 185, `fix after merge`:
+    `agent-pool-read-hides-unavailable-overage.md` (B),
+    `host-tab-width-can-hide-the-stage.md` (B),
+    `overage-price-check-defaults-interval-count.md` (A),
+    `own-endpoint-destination-rule.md` (D and E) and
+    `store-rows-lack-round-trip-tests.md` (D). The own endpoint and the pool
+    read fixes land before the switches pull requests.
+  - Closed: `messages-skip-the-private-project-gate.md`, because the send
+    route already admits each turn through the plan check of its option A.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -9951,6 +9990,12 @@ the proof.
         then apply the fix rule: fix the `fix now` findings, record
         follow-up items under `plans/follow-ups/` for the rest, re-review
         once, and report.
+- [ ] Before the switches pull request merges, check that Cal answered
+      `plans/follow-ups/gateway-buffers-parallel-large-bodies.md`, the item
+      that holds the switches pull request of `main-preview`, and that the
+      fix of the answer is on `main`, or that Cal accepted it open. Land the
+      fix of `plans/follow-ups/own-endpoint-destination-rule.md` first,
+      because its harm needs the switch (the triage of 2026-12-12).
 - [ ] Merge the switches pull request after the secrets and the variable
       above, because a CSI mount of a secret with no version stops the API
       pods, and after the live check of the legal pull request above. Its
@@ -11301,7 +11346,18 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         version stops the API pods. Merge it only after the live check of
         the legal pull request above, as the switches pull request of
         `main-preview` in Milestone 17 says. It keeps the ahead mark of the
-        pricing comparison.
+        pricing comparison. Merge it also only after Cal answered each
+        item that holds the switches pull request of production, with the
+        fix of the answer on `main`, or accepted it open:
+        `gateway-buffers-parallel-large-bodies.md`,
+        `api-pod-stop-cuts-model-answers.md`,
+        `late-overage-reports-miss-the-invoice.md`,
+        `meter-error-reports-are-not-read.md` and
+        `queued-overage-reports-miss-a-replaced-meter.md`, all under
+        `plans/follow-ups/`. Land the fixes of
+        `own-endpoint-destination-rule.md` and
+        `agent-pool-read-hides-unavailable-overage.md` first, because their
+        harm needs the switches (the triage of 2026-12-12).
   - [ ] After both Deploy jobs of the merge of Milestone 22 pass, open a
         values pull request that turns the release value of decision 3750 D,
         `api.billingOverageWrites`, on for production. Owner: the

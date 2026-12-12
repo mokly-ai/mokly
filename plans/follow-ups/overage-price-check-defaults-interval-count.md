@@ -1,10 +1,10 @@
 # A missing interval count passes the price check
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, a problem that the check of round 4 review finding 652 found.
 - **Location:** `crates/mkc-billing-interface/src/catalogue.rs:30-32` (`Recurring::interval_count`) and `:41-43` (`default_interval_count`), `crates/mkc-billing-interface/src/terms.rs:101-103` (the `recurring.interval_count` condition of `price_terms_mismatch`), `crates/mkc-billing-interface/src/meter.rs:55-59` (`Meter::event_time_window`), and the test JSON that omits the key: `crates/mkc-billing-stripe/tests/cli/stripe_catalogue_double/state.rs:277`, `crates/mkc-billing-interface/src/_tests_/catalogue_tests.rs:18`, and `crates/mkc-billing/src/metered_item.rs:133-139`. The test code that writes the field: `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/_tests_/fixtures.rs:50`, `crates/mkc-billing/src/_tests_/prices_tests.rs:203`, and `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/_tests_/terms_tests.rs:26`.
-- **Reason:** Option A makes a check reject a response that it accepts today, and the repository rules send each stricter validation to the user.
+- **Reason:** Option A makes a check reject a response that it accepts today, and the repository rules send each stricter validation to the user. Re-triaged on 2026-12-12: its options change only work that is not on `origin/main` yet, or need no user choice, so under Cal's standing rule of 2026-12-08 on unshipped work it is a fix that needs no answer.
 
 - **Terms:**
   - **Shared price check:** `price_terms_mismatch` in `crates/mkc-billing-interface/src/terms.rs`. Catalogue sync and the API startup check call it for the agent overage price. It returns the first field that differs from the intended terms.
@@ -29,4 +29,4 @@
   - `plans/follow-ups/shared-stripe-terms-force-no-test-case.md`: the same function. Under its option B, option A here edits one term variant and its test case.
   - `plans/follow-ups/seat-price-checks-accept-quantity-transform.md`: the same field. Its options A and B make the seat checks read `interval_count`. The rule for a missing key that this item chooses then applies to seat prices too.
 - **Recommendation:** A. Both shared checks then treat a missing key the same way, and the change stays within the overage price.
-- **Action:** ask the user, because A adds a rejection of a Stripe response that the check accepts today, and the repository rules send a stricter validation to the user.
+- **Action:** fix after merge, apply A, because Cal's standing rule of 2026-12-08 makes a stricter check of unshipped code a normal fix, and live Stripe always sends the key.

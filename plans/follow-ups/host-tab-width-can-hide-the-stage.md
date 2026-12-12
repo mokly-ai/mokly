@@ -1,7 +1,7 @@
 # A wide host tab can hide the stage
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from the branch
   `calummoore/agents-panel-m36-wider-right-panel-4vfa`, review round 1,
   finding 600.
@@ -29,7 +29,7 @@
   - `docs/protocol/mokly-shell-design-navigation.md:13-14`, the catalogue's
     bounds, and `docs/protocol/mokly-shell-device-chrome.md`, the compact
     layout's sheets.
-- **Reason:** The recommended option makes the Agent tab narrower than
+- **Reason:** The recommended option makes the Agent tab narrower than Re-triaged on 2026-12-12: its options change only work that is not on `origin/main` yet, or need no user choice, so under Cal's standing rule of 2026-12-08 on unshipped work it is a fix that needs no answer.
   412px in some desktop windows, and the cloud protocol requires 440px, or
   412px below 73.75rem, at every width.
 
@@ -160,6 +160,6 @@
 - **Recommendation:** B. It changes only the panel whose tab the reader
   opened, it works for every host down to Inspect's width, and it keeps the
   host's width wherever the room allows.
-- **Action:** ask the user, because option B makes the Agent tab narrower
+- **Action:** fix after merge, apply B, because rule 185 makes the choice a design call on work that only this branch holds, and the harm needs the Agent tab, which shows only while `agentLogins` and `branchSandboxes` are on.
   than the cloud protocol's 412px in some windows, and no user decision
   covers that change.

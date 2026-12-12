@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, the wider fix of round 4 review finding 654.
 - **Location:** `scripts/verification/ratchets/length-policy.mjs:105-109` (`lengthFinding`, which counts with `countPhysicalLines` from `scripts/verification/ratchets/lines.mjs`), `scripts/verification/source-file-length.mjs:22` (the protocol page pattern), `tests/source_file_length.test.ts:183-235` (the protocol cap tests), the "Length Audits" section of `docs/protocol/ci-verification-repository.md`, and the protocol cap rule under "Repository rules" in `AGENTS.md`.
-- **Reason:** The fix changes how a gate check counts, and a gate change needs the user's approval.
+- **Reason:** The fix changes how a gate check counts, and a gate change needs the user's approval. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 
 - **Terms:**
   - **Changed-file length audit:** the Repository suite check that `cargo xtask source-file-length-lint` also runs alone. It fails a changed page under `docs/protocol/` of more than 250 lines unless `xtask/protocol-document-caps.json` names it.
@@ -29,7 +29,7 @@
   - `plans/follow-ups/prettier-does-not-wrap-prose.md`: options that conflict. Its option B is option C here. If the user chooses it, this item needs only the splits.
   - `plans/follow-ups/changed-files-have-no-length-check.md`: the same audit script. Its option B extends the changed-file length audit to other Markdown. If both items land, the other Markdown should use the same count as protocol pages.
 - **Recommendation:** B. It makes the cap measure text with one change to the audit, and each long page splits when someone next edits it. C best protects the codebase, but it rewrites every Markdown file and splits about 46 pages in one change.
-- **Action:** ask the user, because B changes a gate check and C changes the formatter rules, and the repository rules send each gate change to the user.
+- **Action:** decide after merge, because B makes a gate check on `origin/main` stricter, C changes the formatter rules, and the always-on rules leave each stricter gate to the user.
 
 The counts come from this script, run from the repository root as `python3 -I {script} ebccb151c`. A line in a fenced code block, a table row, and a line of 80 columns or fewer count as one line each. Each other line counts as a greedy wrap at spaces at 80 columns, with its indent kept.
 

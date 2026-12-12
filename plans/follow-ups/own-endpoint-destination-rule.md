@@ -1,10 +1,10 @@
 # Own endpoint addresses can name local hosts
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from the branch `calummoore/agents-panel-m6-agent-logins-muqf`, review finding 405.
 - **Location:** `crates/mkc-api/src/agent_logins/input.rs:182-217` (`valid_endpoint` and `dns_name`, the host match at line 197), `crates/mkc-api/src/agent_logins/credential.rs:20-25` (`EndpointCredential`), `crates/mkc-api/src/model_gateway/model_logins.rs:84-122` (`open`), `docs/protocol/cloud/agent-logins.md:102-106`, `crates/mkc-api/src/agent_logins/_tests_/validation_tests.rs:67-93`, and `infra/helm/mokly-cloud/templates/_network.tpl:10-26` (the egress of `mkc.stableNetworkSpec`, which `network-policy.yaml:14` and `:21` include).
-- **Reason:** The recommended option refuses addresses that the save route accepts today, and the always-on rules reserve a new rejection for the user.
+- **Reason:** The recommended option refuses addresses that the save route accepts today, and the always-on rules reserve a new rejection for the user. Re-triaged on 2026-12-12: its options change only work that is not on `origin/main` yet, or need no user choice, so under Cal's standing rule of 2026-12-08 on unshipped work it is a fix that needs no answer.
 
 - **Terms:**
   - **Own endpoint:** an agent login with the address and the key of a service that serves the Anthropic Messages API, stored with `PUT /v1/account/agent-logins/claude` or `PUT /v1/workspaces/{workspaceId}/agent-logins/claude` and the body `{"kind": "endpoint", "url", "apiKey"}`.
@@ -40,4 +40,4 @@
   - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: option E here moves the agent-runner pin, and that item's option C moves the pins and every doc link in one step.
   - `plans/follow-ups/gateway-buffers-parallel-large-bodies.md`: the same `GatewaySettings` and the same pins. Its option C adds a body limit to `GatewaySettings` in an agent-runner pull request and moves the seven pins, as option E here does, so one agent-runner change and one pin move can serve both. Neither item waits for the other.
 - **Recommendation:** D. It refuses at save time every name that is never a public endpoint, and E stays the wider fix, because only E stops a public name that resolves to a local address.
-- **Action:** ask the user, because the recommended option adds a rejection that the save route does not make today.
+- **Action:** fix after merge, apply D and E, because Cal's standing rule of 2026-12-08 makes a new refusal in unshipped code a normal fix, and the likelihood is Rare.

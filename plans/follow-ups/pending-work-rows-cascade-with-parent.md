@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8`, review round 1 of Milestone 45, the blocked wider fix A of finding 1701, which also covers finding 551. Corrected on 2026-12-11 from review round 2 of the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, finding 4162: a link to the deletion rule of the protocol in place of its copy.
 - **Location:** `skills/databases/SKILL.md` in the shared skills repository `Firna-AI/skills`, a new bullet in its section "Migrations" or a new section beside it. At commit `31c74da` of that repository, the skill has the sections "Query separation", "Migrations" and "Postgres store crates", and none of them names foreign keys or cascades.
-- **Reason:** The fix is a new rule in the shared `databases` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer.
+- **Reason:** The fix is a new rule in the shared `databases` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 
 - **Terms:**
   - **Cal:** the maintainer of Mokly, who answers the decisions of the project.
@@ -40,4 +40,4 @@
   - `plans/follow-ups/claims-shorter-than-outside-work.md`: another rule for the shared `databases` skill from the same review, for claims that end during outside work. One pull request to the skills repository can carry both rules.
   - `plans/follow-ups/scoped-token-results-leave-no-log.md`: a weak link. Its option C keeps settled token rows, which changes the delete of each settled row that this item relies on.
 - **Recommendation:** A. One bullet stops the next table from repeating a High-severity loss that two reviews had to find by hand.
-- **Action:** ask the user, because A changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.
+- **Action:** decide after merge, because option A changes the shared `databases` skill, and Cal answers each change of the shared skills. Cal chose on 2026-12-11 to decide it after the merge.

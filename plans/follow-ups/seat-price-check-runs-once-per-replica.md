@@ -1,10 +1,10 @@
 # Seat price checks can disagree across replicas
 
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Outside the scope.
+- **Kind:** Needs decision.
 - **Added:** 2026-12-05, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, round 2 review, a problem outside the scope that the check of finding 600 found.
 - **Location:** `crates/mkc-api/src/billing_services.rs:55-60` (the seat price check of `BillingServices::create`) and `:105-115` (the seat worker), `crates/mkc-api/src/application_composition.rs:81`, `crates/mkc-billing/src/prices.rs:69-116` (`ProviderPriceVerifier::verify`) and `:24-26` (`VerifiedPrices::checkout_available`), `crates/mkc-api/src/billing/read.rs:27`, `crates/mkc-api/src/billing/checkout.rs:54-57`, `crates/mkc-billing/src/overage_price.rs:42-93` (`OverageVerification`), `crates/mkc-billing/src/overage_verification.rs:21-73` (`DatabaseOverageVerifier`), `crates/mkc-api/src/billing_runtime.rs:45-69` (`OverageVerificationLoop`), `infra/terraform/environment/alerts.tf:89-96`, `docs/protocol/cloud/billing-workers.md` ("Price Integrity"), `docs/protocol/cloud/billing-catalogue.md` ("Runtime Resolution").
-- **Reason:** The one-shot seat price check comes from the base branch, and a fix changes the protocol rule that keeps an unverified seat price until restart.
+- **Reason:** The one-shot seat price check comes from the base branch, and a fix changes the protocol rule that keeps an unverified seat price until restart. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -38,4 +38,4 @@
   - `plans/follow-ups/serving-seat-worker-overage-untested.md`: the same code. Under A, `BillingServices::create` builds the seat worker in every replica, and the worker waits for the seat result. The serving test of that item then covers that wait too. Neither item waits for the other.
   - `plans/follow-ups/overage-writes-state-shares-the-verification-type.md`: the same code. Its option E gives the writes state of `BillingServices::create` a type of its own, beside the shared state that option A here adds for seat prices. The change that lands second keeps both. Neither item waits for the other.
 - **Recommendation:** A. It brings back Checkout and the seat worker without a restart, with the retry that the overage check already has. C best protects the codebase, because all replicas then read one result for both checks.
-- **Action:** ask the user, because A changes the protocol rule that a failed seat price read stays until restart, and no recorded decision covers that change.
+- **Action:** decide after merge, because the recommended option A changes a requirement that `origin/main` ships, that a seat price whose startup read fails stays unverified until restart, and no later answer of the user covers that change.

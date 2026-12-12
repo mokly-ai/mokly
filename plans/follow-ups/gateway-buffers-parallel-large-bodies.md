@@ -1,10 +1,10 @@
 # Gateway buffers parallel large bodies past pod memory
 
 - **Severity:** High. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Kind:** Needs decision.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`, a new problem that the finding check of review item 1600 found in round 1.
 - **Location:** `crates/mkc-api/src/model_gateway/composition.rs:68-77` (`ModelGateway::router`, which serves the gateway routes with no limit of their own); `crates/mkc-api/src/application_server.rs:73-76` (the API merges that router into the REST router); agent-runner `crates/runner-sidecar/src/upload.rs:13` (`MAX_BODY`, 100,000,000 bytes) and `:37` (`to_bytes(body, MAX_BODY)`), at `ee58a2d042b150a5a563afc177205a4cb9d68d62`, which `Cargo.toml:39-45` pins, and the same at `30e0f6b`, the pin when this item was written; `infra/helm/mokly-cloud/values.yaml:89` (`limits: { memory: 2048Mi }` of the `api` workload).
-- **Reason:** No environment starts a turn while the chart value `branchSandboxes` stays off, as it does in every environment, so no turn token exists outside the tests, and nobody can send a model request to the gateway today.
+- **Reason:** No environment starts a turn while the chart value `branchSandboxes` stays off, as it does in every environment, so no turn token exists outside the tests, and nobody can send a model request to the gateway today. Re-triaged on 2026-12-12: its harm runs only while an agent switch is on, so it holds the switches pull requests of `main-preview` and production, not the first merge of the agents work into `main`.
 
 - **Terms:**
   - **Model gateway:** the `runner-sidecar` gateway of `Firna-AI/agent-runner`. The API merges its routes under `/gateway` into the router of the REST API, so both serve from one listener in each API pod. Only the Kubernetes Service `api-gateway` and its ingress path are separate.
@@ -38,4 +38,4 @@
   - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: option C here moves the three pins, and that item's option C moves the pins and every doc link in one step.
   - `plans/follow-ups/api-operations-share-one-blocking-pool.md`: it also limits admission in the same process, and it records that a typed overload refusal needs the user.
 - **Recommendation:** B. It bounds the memory itself, reuses the shape of the upload budget, and a request past the budget is retried. A is the quick partial step when B must wait.
-- **Action:** ask the user, because options A and B add a new refusal of model requests, and by the time a branch takes this item after the plan's merge, the gateway is shipped behaviour on `origin/main`. Rule 185 of the plan (Cal, 2026-12-08) leaves a new rejection of shipped behaviour to Cal.
+- **Action:** decide after merge, because the recommended option B, and option A too, adds a new refusal of model requests with HTTP 429 or 503, and the user decides each new rejection. It holds the switches pull requests of `main-preview` and production.

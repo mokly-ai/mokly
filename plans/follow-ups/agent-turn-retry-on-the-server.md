@@ -38,7 +38,7 @@
   - **A.** Change nothing. The app keeps its replay, and each retry message carries the composer's choice. A second press of the log's Try again can repeat a message. Effort: Small.
   - **B.** A server operation retries a turn by its ID. Effort: Large.
     - In one transaction, it stores new messages from the failed turn's stored messages, each with its stored model and effort. It starts or queues them by the same rule as a send (`service.rs:141-167`).
-    - It takes the checks of the message route, and the plan gate that `plans/follow-ups/messages-skip-the-private-project-gate.md` proposes for that route.
+    - It takes the checks of the message route, the plan gate of a private project included: the send route admits each turn through `TurnAdmission::check` (`crates/mkc-api/src/agent_sessions/admission.rs:40-51`), which answers `plan-required` for a private project on Free.
     - State the route in `agent-sessions-routes.md` and the OpenAPI document. Change the rules of Try again, and the rule of `agent-sessions-turns.md:74` for a retry. Let Try again call the route.
     - No partial retry remains.
   - **C.** The log's Try again gives way while the composer holds the rest of a partial retry. It shows no Try again until that rest went or the reader sent another message. The retry keeps the composer's choice, as `agent-sessions-turns.md:74` says. Add the condition to the offer rule at `:175-178`. Effort: Small.
@@ -50,7 +50,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/runner-hides-the-cause-of-a-failed-claude-run.md`, same flow: it gives the failed turn a useful cause, which tells the reader whether a retry can help. They do not conflict.
-  - `plans/follow-ups/messages-skip-the-private-project-gate.md`, shared fix: B adds a route that starts agent work. That route needs the checks of the message route, and the plan gate that that item adds to it. Decide that item first, or give B the same gate.
   - `plans/follow-ups/stop-misses-turn-after-token-expiry.md`, same code: it changes the running-turn lookup of `send_target` (`service.rs:141-167`), whose start and steer rule B reuses. One branch rebases on the other.
   - `plans/follow-ups/phone-drafts-lost-in-settings.md`, weak link, same state: its option B moves the rest of a partial retry into a store outside the viewer screen. B here removes that rest.
   - `plans/follow-ups/retry-rest-hidden-after-a-notice.md`, shared wider fix: B here is its wider fix, and C here hides the log's Try again while a rest waits, which needs that item's B.

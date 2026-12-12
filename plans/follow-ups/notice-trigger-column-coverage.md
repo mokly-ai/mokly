@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-06, from the branch `calummoore/agents-panel-m5-session-live-notices-oeei` (pull request #740), review finding 900, as its blocked wider fix.
 - **Location:** `crates/mkc-db/migrations/202612031201_build_live_notices/up.sql:15-30`, `crates/mkc-live-pg/tests/postgres/build_notices.rs:14-102`, `crates/mkc-db/migrations/202612051130_agent_live_notices/up.sql:15-25` and `:41-51`, `crates/mkc-store-pg/tests/agent_sessions/notices.rs`, `crates/mkc-store-pg/tests/agent_sessions/notice_cases.rs`.
-- **Reason:** The fix is a test for the class, which the user must approve, and it reaches the `builds` test, which the branch that found it did not change.
+- **Reason:** The fix is a test for the class, which the user must approve, and it reaches the `builds` test, which the branch that found it did not change. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 
 - **Terms:**
   - **Notice:** a `pg_notify` on the Postgres channel `mkc_live_notice` that a database trigger sends when a row commits. The API sends it to the live sockets of the project, and the app then reads the record again. `docs/protocol/cloud/live-channel.md` states the rules.
@@ -43,4 +43,4 @@
 - **Previous examples:** the build notice test, which proves 2 of its 18 listed columns. The agent notice test at commit `a74a30c5f`, which proved 2 of its 15 listed columns, until commit `060d8e679` added a named case for each reachable column.
 - **Related:** `plans/follow-ups/live-notice-load-unwatched-in-production.md` names the same two notice migrations. Its rate of agent notices, one notice for each session event, holds only while `agent_sessions` keeps `last_sequence` silent, which this item's check would guard.
 - **Recommendation:** C. One helper proves every notice trigger, also each later column, and keeps the typed reads.
-- **Action:** ask the user, because C adds a test for the class, which the testing rules reserve for the user.
+- **Action:** decide after merge, because C adds a test for the class, which the shared `testing` skill leaves to the user, and D gives up the typed reads, so no option is clearly best.

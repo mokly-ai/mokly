@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from finding 1201 of the review of the branch `calummoore/agents-panel-m32-github-access-in-57bn`. It is the blocked wider fix D of its check.
 - **Location:** `crates/mkc-api/src/model_gateway/token_lease.rs`, `crates/mkc-store-pg/src/github_token.rs:82-121`, `crates/mkc-api/src/model_gateway/_tests_/lease_tests.rs`, `crates/mkc-api/src/model_gateway/_tests_/save_tests.rs`.
-- **Reason:** A test for a class of behaviour, here every order of takes, saves and releases, needs the user's approval.
+- **Reason:** A test for a class of behaviour, here every order of takes, saves and releases, needs the user's approval. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
 
 - **Terms:**
   - **Grant:** a member's kept GitHub App user token with its refresh token and expiry. Mokly keeps it sealed in the table `github_user_tokens`.
@@ -37,4 +37,4 @@
   - `plans/follow-ups/store-rows-lack-round-trip-tests.md`: the same class of question, a test for a class that needs the user's approval.
   - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: the same file, `github_token.rs`. Its option A writes the refusal mark that the take condition reads.
 - **Recommendation:** B. The lease is the one guard against a spent refresh token, and the model test is small next to the cost of a lost grant.
-- **Action:** ask the user, because B is a test for a class of behaviour, and such a test needs the user's approval.
+- **Action:** decide after merge, because B is a test for the class, every order of takes, saves and releases, and the shared `testing` skill leaves such a test to the user.
