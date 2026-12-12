@@ -48,7 +48,20 @@ needed and how to write it.
 - `tar` 7.5.24 is the exact development pin that packs the contract fixtures.
   `app-builder-lib` and `node-gyp` share it and accept only `tar` 7, so
   private-app exceptions through `packages/desktop` cover the advisories that
-  only `tar` 8 fixes. Move to `tar` 8 when both parents accept it.
+  only `tar` 8 fixes. `node-gyp` 13.2.0 accepts `tar` 8, but
+  `@electron/rebuild` 4.2.1 holds `node-gyp` on 12, and only the
+  `app-builder-lib` 27 prerelease accepts `tar` 8. Move to `tar` 8 when both
+  parents accept it in a stable release.
+
+- `expo` 56.0.21 and its SDK 56 packages stay on SDK 56. SDK 58 drops the
+  `query-string`, `glob` 13, and Zod 3 copies that the Expo private-app
+  exceptions cover, but it needs React Native 0.88, and every `@firna/ui`
+  release, including 5.3.0, accepts only React Native below 0.86. SDK 57 needs
+  React Native 0.86. Move to SDK 58 after `@firna/ui` accepts its React Native
+  line, in a reviewed change that also respects the `react-native-reanimated`
+  and `react-native-svg` holds below. `@expo/fingerprint` 0.22.0 in SDK 58
+  still uses `minimatch` 10, so the hoisted `minimatch` records stay until it
+  accepts a fixed release.
 
 - `css-what` 6.2.2 serves `css-select` 5 under `react-native-svg` in the cloud
   app, and `css-what` 7.0.0 serves `css-select` 6 under `svgo` in the site.
