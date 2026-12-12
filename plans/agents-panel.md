@@ -10027,6 +10027,17 @@ the proof.
       finding 4200, with findings 4300 and 4304).
       Verify, commit and review it, then open and merge it. Branch:
       `calummoore/agents-panel-after-the-first-merge-oion`.
+  - [x] Just before the merge, run the check of `docs/ops/deploy.md` for
+        `main-preview`.
+    - Skipped in part by Cal on 2026-12-12, not passed: Cal skipped step 4,
+      the `helm get values` read of the deployed Helm revision in
+      `mkc-main-preview`. The evidence then was: Deploy run 48908142123 of
+      `51f6b6d9b` passed every job, no later Deploy run existed, and
+      `GET /v1/health` on both stable APIs gave `51f6b6d9b`, the commit that
+      added the metered reader.
+  - [x] Open and merge the pull request.
+    - Result of 2026-12-12: [PR #857](https://github.com/mokly-ai/mokly/pull/857)
+      merged as `a8474de77`.
   - [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
     - Result of 2026-12-12: Cal's message of 2026-12-12 named the checks
       that the change touches. The Helm check, the infrastructure contract
@@ -11033,11 +11044,10 @@ Depends on: every other milestone except 17 and 67. On 2026-12-11, after
 #853 merged Milestones 13 and 66, every milestone except 17 and 67 is
 complete. Milestone 17 runs on the merged code, and Milestone 67 follows it.
 
-Done on 2026-12-12, except three TODOs under "After the merge": the two
-`billing overage verified` reads and the Stripe check of the metered line.
-#855 merged as `51f6b6d9b`, and its Foundation run 48908142083 and Deploy run
-48908142123 passed every job. The three open TODOs need a read of the API log
-or of Stripe, which the session that recorded the results could not make.
+Done on 2026-12-12. #855 merged as `51f6b6d9b`, and its Foundation run
+48908142083 and Deploy run 48908142123 passed every job. Cal skipped the
+Stripe check of the metered line on 2026-12-12, so that TODO is closed as
+skipped, not as passed.
 
 Decision 3400 A: this pull request merges the code into `main` as a dark
 release, and the plan stays in `main`. The dark release means that the three
@@ -11156,7 +11166,7 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
   [PR #855](https://github.com/mokly-ai/mokly/pull/855) opened on 2026-12-11,
   ready for review, at `0f2d4e042`.
 
-- [ ] After the merge, watch the Foundation run and the Deploy run of `main`:
+- [x] After the merge, watch the Foundation run and the Deploy run of `main`:
   - [x] The Foundation run creates `mkc-{environment}-secret-keys`,
         `mkc-{environment}-title-key` and
         `mkc-{environment}-anthropic-api-key` for both stable environments,
@@ -11178,22 +11188,30 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
   - [x] "Deploy main-preview workloads" passes, with `PASS connect-exchange`
         and `PASS connect-link-upgrade`.
     - Result of 2026-12-12: both lines are in its log.
-  - [ ] The API log of `main-preview` has `billing overage verified`.
-    - Open on 2026-12-12: the line is in the API pod log, not in the Deploy
-      log, and the session that recorded these results had no log access.
-  - [ ] The API log of production has `billing overage verified` too, after
+  - [x] The API log of `main-preview` has `billing overage verified`.
+    - Result of 2026-12-12, read in Cloud Logging with Cal's read-only grant:
+      API pods `api-77ccc45856-k7249` (01:07:45Z) and `api-77ccc45856-cn9lc`
+      (01:08:41Z) of `mkc-main-preview` logged it with
+      `price_1UlelDPOK3tj6dqEtnk43FAV` and the lookup key
+      `mokly_team_agent_overage_usd_month`, the test price that the Deploy
+      run created.
+  - [x] The API log of production has `billing overage verified` too, after
         "Deploy production workloads" in the same Deploy run.
-    - Open on 2026-12-12, for the same reason.
-  - [ ] No Team subscription of `main-preview` or production gains the
+    - Result of 2026-12-12, read the same way: API pods
+      `api-687d4d5f88-bdpnz` (01:13:45Z) and `api-687d4d5f88-hjnrz`
+      (01:14:35Z) of `mkc-production` logged it with
+      `price_1UlerDPOK3tj6dqEIksHhs6W`, the live price that the Deploy run
+      created.
+  - [x] No Team subscription of `main-preview` or production gains the
         metered line in this deploy, because the release value of decision
         3750 D is off. More than one seat pass of 60 seconds after each
         Deploy job, Stripe shows no Agent overage item on a live Team
         subscription of `main-preview` in test mode, or of production in
         live mode.
-    - Open on 2026-12-12: no Stripe read was made. The values pull request
-      of `main-preview` adds the item there, so read `main-preview` in
-      Stripe before that pull request merges, or read the creation time of
-      each item after it.
+    - Skipped by Cal on 2026-12-12, not passed: no Stripe read was made.
+      Cal closed the TODO before #857 merged. The evidence then was Deploy
+      run 48908142123, which passed every job with the release value off in
+      both stable renders.
   - [x] `GET /v1/configuration` answers `agentLogins: false` and
         `branchSandboxes: false` on `https://br-main.preview.api.mokly.ai`
         and on `https://api.mokly.ai`.

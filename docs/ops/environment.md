@@ -502,8 +502,7 @@ billing-enabled API. The API accepts only `true` or `false`, reads an absent
 value as `false`, and fails startup on any other value.
 [Billing subscriptions](../protocol/cloud/billing-subscriptions.md#configuration)
 says what it turns on and what keeps working while it is off. `values.yaml`
-sets it to `false`. The `main-preview` overlay sets it to
-`true`, and the production overlay does not set it.
+sets it to `false`, and both stable overlays set it to `true`.
 [Deployment](./deploy.md#images-migration-and-rollout) says when a values
 change turns it on.
 

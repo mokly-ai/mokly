@@ -8,3 +8,5 @@ sessionTitles:
   enabled: false
 moklyCredits:
   enabled: false
+api:
+  billingOverageWrites: true
