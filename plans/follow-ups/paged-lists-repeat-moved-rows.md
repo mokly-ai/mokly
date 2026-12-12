@@ -4,11 +4,11 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), review finding 21 of its fifth review round.
 - **Location:**
-  - `followPages` at `packages/app/src/data/publications.ts:86-96`, `everyBranch` at `:111-114` and `everyPullRequest` at `:129-134`.
-  - The other callers of `followPages`: `listScreens` at `publications.ts:176-189`, `listInstallations` and `listRepositories` at `packages/app/src/data/installations.ts:18-45`, and `listEveryWorkspace` at `packages/app/src/data/workspaces.ts:30-40`.
+  - `followPages` at `packages/app/src/data/publications.ts:87-97`, `everyBranch` at `:112-115` and `everyPullRequest` at `:130-135`.
+  - The other callers of `followPages`: `listScreens` at `publications.ts:199-212`, `listInstallations` and `listRepositories` at `packages/app/src/data/installations.ts:18-45`, and `listEveryWorkspace` at `packages/app/src/data/workspaces.ts:30-40`.
   - The cursors and the orders: `crates/mkc-store-pg/src/viewer/pull_requests.sql:26-29` and `crates/mkc-store-pg/src/viewer/branches.sql:49-51`. The default branch: `branches.sql:5-11`.
   - The key, the id and the selection of each option: `packages/app/src/viewer/panels/ref-group.tsx:131-137`.
-  - The live-list rule at `docs/protocol/cloud/viewer-read-model.md:41-44`, and the paging rule at `docs/protocol/cloud/viewer.md:82-83`.
+  - The live-list rule at `docs/protocol/cloud/viewer-read-model.md:41-44`, and the paging rule at `docs/protocol/cloud/viewer.md:83-84`.
   - The fake-page harness `paged`: `packages/app/src/_tests_/data/publications.test.ts:15-40`.
 - **Reason:** A review found it after the branch had used both of its fix rounds, and the review rule sends a finding that is not critical after the merge.
 
@@ -16,7 +16,7 @@
   - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
   - **Cursor:** the position that the API returns with a page, so that the app can ask for the next page.
   - **Live list:** a paged list whose rows can change between two page reads, as `viewer-read-model.md:41-44` allows.
-  - **`followPages`:** the helper at `publications.ts:86-96` that joins the pages of one list, up to 20 pages.
+  - **`followPages`:** the helper at `publications.ts:87-97` that joins the pages of one list, up to 20 pages.
 - **Background:**
   - `followPages` reads the pages of one list in API order and joins their rows. `everyBranch` and `everyPullRequest` read the switcher's two lists through it. `listScreens`, `listInstallations`, `listRepositories` and `listEveryWorkspace` read their lists through it too.
   - A row repeats only when a change moves it from a page that the app has read to a place after the cursor.
@@ -35,7 +35,7 @@
   - **A.** Remove the repeated rows in the switcher, before it renders the options or handles their keys. Every other paged list keeps the repeat. Effort: Small.
   - **B.** Merge the pull request pages by number at the data boundary, and keep the later observation when a number repeats. The branch list keeps its repeat. Effort: Small.
   - **C.** Give the server one consistent snapshot for the whole paged read. It also stops rows from being skipped, and it changes the paging contract of `viewer-read-model.md:41-44`. Effort: Large.
-  - **D.** `followPages` takes each list's row key and keeps one row for each key: the later row, at its later place. `everyBranch` keys on the name, `everyPullRequest` on the number, and each other caller names its own key. Add one test to the harness `paged` that moves a row from page 1 to page 2, and one sentence beside the paging rule at `viewer.md:82-83`. D removes only the repeat: a row that moves from a page that the app has not read to a place before the cursor is still missing until the next read, as `viewer-read-model.md:41-44` allows. Each caller must also name a key that no two of its rows share, or the helper drops a row. Effort: Small.
+  - **D.** `followPages` takes each list's row key and keeps one row for each key: the later row, at its later place. `everyBranch` keys on the name, `everyPullRequest` on the number, and each other caller names its own key. Add one test to the harness `paged` that moves a row from page 1 to page 2, and one sentence beside the paging rule at `viewer.md:83-84`. D removes only the repeat: a row that moves from a page that the app has not read to a place before the cursor is still missing until the next read, as `viewer-read-model.md:41-44` allows. Each caller must also name a key that no two of its rows share, or the helper drops a row. Effort: Small.
   - **E.** Page the pull request list by its number, which no change moves. It changes the order that `listPullRequests` returns, open requests first and newest first, and the contract that gives that order. Effort: Large.
 - **Left out:** Giving the copies different HTML ids: the same row still shows twice.
 - **Wider fix:** D. One rule in the helper that every paged list reads through removes the repeat from each of them.
@@ -44,5 +44,7 @@
   - `plans/follow-ups/app-list-reads-drop-later-pages.md`: its option A moves four more reads onto `followPages`, so each of them names its row key once D lands.
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`: its option B changes the same two reads with a search term. A search through the API still pages, so D's one row for each key still applies.
   - `plans/follow-ups/screens-api-reparses-index.md`: a weak link. It names the same `listScreens` at `publications.ts:177-189`, which D gives a row key. It touches the same code, and its fix does not depend on this item.
+  - `plans/follow-ups/branch-list-marks-no-default.md`, weak link, same code: its option D gives the branch rows that D here keys a `default` flag from the same query, `branches.sql:5-11` and `:49-51`.
+  - `plans/follow-ups/switcher-pull-request-pages-untested.md`, same code: its option A serves the switcher's pull request pages in a logic test, which D here can share.
 - **Recommendation:** D. It removes the repeat once, at the helper that every paged list shares, before any list renders it.
 - **Action:** fix after merge, apply D, because a review found it after the branch had used both of its fix rounds, and a Medium product bug with the likelihood Rare is not critical.

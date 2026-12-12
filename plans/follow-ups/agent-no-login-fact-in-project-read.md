@@ -1,0 +1,58 @@
+# The no-login notice can outlive its cause
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix F of review finding 2780, and a new problem that the check of 2780 found.
+- **Location:**
+  - `packages/app/src/viewer/agent/use-agent-tab.ts:237-241`: the notice comes only from the stored refusal of the last send, `agent-login-required`.
+  - `packages/app/src/viewer/agent/refusals.ts:15-23`: `sendRefusal`, which turns a refusal into the notice. `:30-41`: `noteSpent`, which writes the fact of a spent refusal into the project read.
+  - `packages/app/src/viewer/agent/spent-recheck.ts:24-42`: `watchSpentRecheck`, the schedule of the spent recheck. `:51-60`: its visibility and focus adapters.
+  - `packages/app/src/viewer/agent/no-login-return.ts`: since 2026-12-10, the tab clears that refusal when Settings closes.
+  - `packages/app/src/viewer/agent/no-login.ts:13-28`: the notice names the day on which a Team period renews.
+  - `crates/mkc-api/src/agent_turns/login.rs:45-66` and `:69-75`: `admit` and `login_required`, the server's check of whether a login can run the next turn.
+  - `crates/mkc-billing/src/entitlements.rs:184-199`: `mokly_credits_available`. On the Mokly credits path, `admit` also reads the pool snapshot and, on Free, the trial credit.
+  - `crates/mkc-api/src/platform/projects.rs:166-169`: the project read already reads the agent pool and gives `agentMinutesSpent` to a reader who can start.
+  - `packages/app/src/screens/app/project-route.tsx:70-78`: the viewer's project read, which the project scope invalidates.
+  - `docs/protocol/cloud/agent-logins.md:226-235` ("Login Order"), `agent-usage.md:144`, which states the spent fact of the project read, and `docs/api/openapi.json`.
+- **Reason:** The direct defect is fixed, and the wider fix adds a project-read fact and replaces a decision of 2026-12-10, which needs the user.
+
+- **Terms:**
+  - **No-login notice:** the notice in the composer's place, in the Agent tab and in the New branch dialog, when no Claude login can run the next message.
+  - **Refusal:** the API's answer `agent-login-required` to a send or a start, with the facts `plan`, `creditsSpent` and `resetsAt`.
+  - **Spent notice:** the notice that takes the composer's place while the workspace's session minutes are spent or it gets no new sandbox time.
+  - **Project read:** the API's read of one project, which also gives a reader who can start the spent fact `agentMinutesSpent`.
+- **Background:**
+  - The no-login notice offers Connect Claude, and an owner on Team also gets Open billing.
+  - The app learns that no login can run only from a refused send or start. The notice then stands until a new send or a clear of the refusal.
+  - `docs/protocol/cloud/agent-logins.md:226-230` says that the notice comes from the refusal of a send or a start. When the settings dialog closes over the notice, the composer comes back, and the next send asks Mokly again.
+  - Commit `5bd8b4e55` of 2026-12-10 added that rule and a decision at `agent-logins.md:231-235`. The decision: "the composer comes back when the settings dialog closes, rather than when a read says that a login can run the next turn".
+  - The reason of that decision: "no read says so, and the refusal at the send stays the check". The accepted cost: after the dialog closes with no change, the composer shows until the next send.
+  - An agent made that decision as the fix of a review finding, and no user answer chose it. Once it is on `origin/main`, it counts as the user's choice, because the user merged it.
+  - The spent notice of the same tab takes its fact from the project read. Since commit `9a167ad1b` of 2026-12-10, a spent refusal writes its fact into that read through `noteSpent`.
+  - While the spent notice shows, the app reads the project again on focus, when the tab shows again and once a minute (`spent-recheck.ts`).
+- **Problem:** The refusal also stays after an event elsewhere ends its cause. Such events are an admin's new workspace login, an owner's higher limit in another window, and the renewal of the Team period. The notice itself names the day of that renewal. After a cancelled repair, the composer shows until the next send meets the refusal again.
+- **Impact if no action:** A reader keeps the notice after a colleague's repair or after the renewal, until they open and close Settings. A reader who closes Settings with no change meets one refused send.
+- **Root question:** How does the no-login notice follow the server's own check of whether a login can run the next turn?
+- **Options:**
+  - **A.** Change nothing. The Settings close and the next send stay the only checks. Effort: Small.
+  - **B.** While the notice shows, read both login lists on the schedule of the spent recheck. Clear the refusal when either Claude login is ready, and clear a Team refusal at its `resetsAt`. State the rule in `agent-logins.md`. A limit that an owner raises in another window stays unseen. Effort: Medium.
+  - **C.** The project read gives each reader who can start an `agentLoginRequired` fact from the same `admit` check, next to `agentMinutesSpent`. Effort: Large.
+    - The fact holds `plan`, `creditsSpent` and `resetsAt`.
+    - A refusal writes its facts into the read, as `noteSpent` does for the spent fact. The spent rechecks and the project scope's invalidation then apply.
+    - The notice then also shows before a send. C replaces the rule that the notice comes from the refusal (`agent-logins.md:226`) and the decision of 2026-12-10 at `:231-235`.
+    - C also changes `agent-usage.md` and the OpenAPI document.
+    - C also replaces the decision of 2026-12-10 in `docs/protocol/cloud/agent-usage-notices.md` ("The Credit Line"): a Team pool whose Mokly credits and overage room are used up draws the credit line "Mokly credits are used up until {date}" over the composer, rather than the notice in its place, because the session read cannot tell whether a login can run the next turn. With C, the notice can stand in the composer's place before a send, and the drawings `product/viewer/standalone/agent/credits/used-up` and `product/viewer/standalone/agent/stopped/credits`, which draw that line, change with it.
+    - Cost: each project read for a reader who can start also runs the login-candidates query. On the Mokly credits path, it also reads the pool snapshot again and, on Free, the trial credit.
+- **Left out:**
+  - A control in the notice, such as "Back to message", because the reader must still know that the cause ended. It also adds a control and words.
+  - A push of each login or pool change over the live channel. It fails the goal alone, because the renewal makes no write. The app also still needs a read like C to learn whether a login can run. `docs/protocol/cloud/live-channel.md` ("Notices") has no login or pool kind, and it rejected a notice from a write that changes the reads of many records.
+- **Wider fix:** C. The server's own check then reaches the notice for every repair path, for repairs made elsewhere and for the renewal.
+- **Previous examples:** Commit `9a167ad1b` of 2026-12-10: a spent notice blocked work after recovery until the project read became its one source. `noteSpent` in `packages/app/src/viewer/agent/refusals.ts:30-41` writes the spent fact into the read. `packages/app/src/viewer/agent/spent-recheck.ts` reads the project again while the notice shows.
+- **Related:**
+  - `plans/follow-ups/project-read-hides-role-from-grant-readers.md`, same read: its options add the reader's role or a member-access capability to the project read, beside which C adds the login fact. Both change `ProjectView` and the OpenAPI document, so one branch rebases on the other.
+  - `plans/follow-ups/phone-drafts-lost-in-settings.md`, same flow: it keeps the drafts through the phone's settings route. They do not conflict.
+  - `plans/follow-ups/visibility-callbacks-drop-the-event-type.md`, weak link, same code: its option D wraps the visibility and focus adapters of the spent recheck (`spent-recheck.ts:51-60`), whose schedule B here reuses. Neither item waits for the other.
+  - `plans/follow-ups/agent-no-login-line-names-overage-limit.md`, same code: the same notice. Its option A changes the notice's Team line, which C here would show before a send, so either change keeps the other's words.
+  - `plans/follow-ups/retry-rest-hidden-after-a-notice.md`, same code: C here replaces the Settings close rule, under which that item's option A stops working.
+- **Recommendation:** C. One server fact keeps the notice true in every case, as the project read does for the spent notice.
+- **Action:** decide after merge, because C adds a project-read fact that no requirement covers, and it replaces the settings-close decision of 2026-12-10.

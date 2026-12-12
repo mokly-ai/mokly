@@ -110,5 +110,38 @@ MKC_DATABASE_URL=postgres://USER@HOST/DATABASE mkc-api billing-delivery-status
 ```
 
 That command logs `dead_letter_count` with message `billing delivery status`.
+
 After requeueing, verify the same event reaches `done` or `ignored`; a repeated
 failure requires another diagnosis rather than blind requeueing.
+
+## Overage Report Recovery
+
+The API logs `agent overage report delivery ended` with the report ID and
+typed failure. The alert's matching log entries show each stopped report.
+The billing overage verification alert identifies a stable catalogue mismatch
+or an unanswered Stripe read that exceeded its retry budget. Check the
+catalogue and Stripe access before restarting the API.
+Inspect the queue with a trusted database connection:
+
+```sh
+psql "$MKC_DATABASE_URL" -c "SELECT id, organization_id, occurred_at, first_unknown_at, failed_at, last_failure FROM agent_overage_reports WHERE failed_at IS NOT NULL ORDER BY failed_at, id"
+```
+
+Resolve the cause of a provider refusal or other recoverable failure. Use the
+same invoice grace as the API deployment. Then make eligible reports due:
+
+```sh
+MKC_DATABASE_URL=postgres://USER@HOST/DATABASE mkc-api requeue-overage-reports
+```
+
+If the API overrides the default one-hour grace, set the same
+`MKC_STRIPE_FINALIZATION_GRACE_SECONDS` on the command. The command uses
+Postgres and logs the count it requeued. It preserves the event identifier,
+attempt count, and time of the first unknown outcome. Reports that missed
+their invoice, exceeded 35 days, or exhausted their 24-hour identifier
+window stay stopped.
+
+After the worker runs, verify that the same report has a `sent_at` timestamp
+and that Stripe shows its meter event. See
+[Overage reports](../protocol/cloud/billing-workers.md#overage-reports) for the
+cutoffs.

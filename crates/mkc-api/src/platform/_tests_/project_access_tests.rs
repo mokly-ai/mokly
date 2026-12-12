@@ -1,6 +1,7 @@
 //! Effective project access combines inherited and direct grants without escalation.
 
 use mkc_domain::values::{Role, Visibility};
+use mkc_store_interface::github_repository::GitHubRepositoriesMock;
 use mkc_store_interface::grant::{Grant, GrantsMock};
 use mkc_store_interface::member::MembersMock;
 use mkc_store_interface::organization::OrganizationsMock;
@@ -149,6 +150,9 @@ fn grant_only_admin_reaches_project_administration_but_not_workspace_reads() {
                 OrganizationsMock::organization
                     .next_call(matching!(_))
                     .returns(Ok(Some(super::support::workspace()))),
+                GitHubRepositoriesMock::github_project_repository
+                    .next_call(matching!(_))
+                    .returns(Ok(None)),
             )),
             Action::DeleteProject(..) => Unimock::new((
                 base,

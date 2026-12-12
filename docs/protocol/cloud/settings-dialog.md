@@ -101,21 +101,25 @@ preserves byte for byte.
 
 ## Sections And Panes
 
-| Section   | Pane        | Contents                                                                     |
-| --------- | ----------- | ---------------------------------------------------------------------------- |
-| You       | `account`   | Name, email, GitHub connection, sign out                                     |
-| Workspace | `workspace` | Name, plan, slug/address, GitHub accounts fact, projects overview            |
-| Workspace | `github`    | GitHub accounts, account actions and connection states                       |
-| Workspace | `members`   | Members and roles, pending invitations, invite form, member details          |
-| Workspace | `billing`   | Plan, seats in use, renewal and trial facts, Upgrade to Team, Manage billing |
-| Project   | `project`   | Name, slug/address, repository and config path, visibility, Automatic builds |
-| Project   | `tokens`    | Publishing tokens, a three-dot row menu, modal create/reveal/revoke          |
-| Project   | `access`    | Inherited workspace access and project grants                                |
-| Project   | `danger`    | Delete project with name confirmation                                        |
+| Section   | Pane               | Contents                                                                                     |
+| --------- | ------------------ | -------------------------------------------------------------------------------------------- |
+| You       | `account`          | Name, email, GitHub connection, sign out                                                     |
+| You       | `agents`           | The member's own Claude login                                                                |
+| Workspace | `workspace`        | Name, plan, slug/address, GitHub accounts fact, projects overview                            |
+| Workspace | `github`           | GitHub accounts, account actions and connection states                                       |
+| Workspace | `members`          | Members and roles, pending invitations, invite form, member details                          |
+| Workspace | `workspace-agents` | The workspace's Claude login                                                                 |
+| Workspace | `billing`          | Plan, seats in use, renewal and trial facts, the agent pool, Upgrade to Team, Manage billing |
+| Project   | `project`          | Name, slug/address, repository and config path, visibility, Automatic builds                 |
+| Project   | `tokens`           | Publishing tokens, a three-dot row menu, modal create/reveal/revoke                          |
+| Project   | `access`           | Inherited workspace access and project grants                                                |
+| Project   | `danger`           | Delete project with name confirmation                                                        |
 
 Repository and config path are read-only. The `project` pane's Automatic
 builds switch is defined in
 [Viewer build navigation](./viewer-build-navigation.md#project-setting-and-onboarding).
+The rail is one group for each section, named by the section, so that
+assistive technology tells the two Agents panes apart.
 
 The Workspace pane's **GitHub accounts** fact row and its administrator-only
 **Manage** action follow the rules in [GitHub accounts](./settings-dialog-github.md).
@@ -135,6 +139,11 @@ canonical slug routes, but sees no Workspace or Members pane: the
 workspace slug carried by a project is navigation data, not workspace
 access.
 
+### Agents Panes
+
+[Agents settings panes](./settings-dialog-agents.md) defines the rows, the
+writes and the states of the two Agents panes.
+
 ## URL Grammar
 
 Desktop addresses the dialog with a `settings` query parameter on any product
@@ -147,20 +156,31 @@ An empty `settings` value shows the index; an unknown value opens the first
 available pane. `returnTo` handling and authorization follow the navigation
 protocol; the parameter never carries credentials and its query is never
 decoded or serialized as part of a settings handoff.
+
+The settings address of Billing takes the optional key `settingsSection=pool`,
+in the `?settings=billing` form and in the route form. With it, the Billing
+pane scrolls the agent pool into view and moves the focus to the pool's
+heading. Other panes ignore the key, and every address without it keeps its
+meaning. Each **Open billing** of the agents panel opens this address, as
+[Agent usage: notices](./agent-usage-notices.md#the-spent-notice) says.
+Reason: an optional key changes no address that already ships.
+
 Mobile and the durable deep-link form use routes:
 
-| Route                                  | Pane           |
-| -------------------------------------- | -------------- |
-| `/settings`                            | Settings index |
-| `/settings/account`                    | `account`      |
-| `/:workspace/-/settings`               | `workspace`    |
-| `/:workspace/-/settings/github`        | `github`       |
-| `/:workspace/-/settings/members`       | `members`      |
-| `/:workspace/-/settings/billing`       | `billing`      |
-| `/:workspace/:project/settings`        | `project`      |
-| `/:workspace/:project/settings/tokens` | `tokens`       |
-| `/:workspace/:project/settings/access` | `access`       |
-| `/:workspace/:project/settings/danger` | `danger`       |
+| Route                                     | Pane               |
+| ----------------------------------------- | ------------------ |
+| `/settings`                               | Settings index     |
+| `/settings/account`                       | `account`          |
+| `/settings/agents`                        | `agents`           |
+| `/:workspace/-/settings`                  | `workspace`        |
+| `/:workspace/-/settings/github`           | `github`           |
+| `/:workspace/-/settings/members`          | `members`          |
+| `/:workspace/-/settings/workspace-agents` | `workspace-agents` |
+| `/:workspace/-/settings/billing`          | `billing`          |
+| `/:workspace/:project/settings`           | `project`          |
+| `/:workspace/:project/settings/tokens`    | `tokens`           |
+| `/:workspace/:project/settings/access`    | `access`           |
+| `/:workspace/:project/settings/danger`    | `danger`           |
 
 On desktop these routes redirect to the project's viewer (the workspace's
 last opened project for workspace routes) with `?settings=` set,

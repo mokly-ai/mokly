@@ -41,6 +41,9 @@ gives their requirements.
   — `postMessageAdapter`, the opt-in adapter for documents on a separate
   origin. It runs the handshake and the session of a mount, and it joins the
   inspection methods, the element methods, `inspect`, and the state channel.
+- [`temporary_post_message_adapter.ts`](./temporary_post_message_adapter.ts)
+  — `temporaryPostMessageAdapter` mounts a control preview on a separate
+  origin.
 - [`message_inspection.ts`](./message_inspection.ts)
   — `messageInspection`, the instance methods of a cross-origin mount: the
   boundary list, the highlight, the scroll, the box model, and the content
@@ -63,8 +66,8 @@ gives their requirements.
   `validLayers`, the check of a joined layer list against the usage, and
   `layerObjects`, the object form that both adapters return
 - [`probe_events.ts`](./probe_events.ts) —
-  `probeFrameEvent`, which turns a validated probe event message into its
-  frame event
+  `deliveredFrameEvent` checks whether a ready mount can give an event to
+  its listeners. `probeFrameEvent` turns the message into a frame event.
 - [`message_transport.ts`](./message_transport.ts)
   — `messageTransport`, the bounded request and reply state of one
   cross-origin session. A list request stays pending until its last part. It

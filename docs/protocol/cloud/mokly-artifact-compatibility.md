@@ -172,12 +172,13 @@ has no comparison. See [Mockups](./mockups.md) and
 
 ## Private Artifact Limit
 
-The root React API accepts index and detail objects, so the app fetches the
-index and every detail file itself, for public and private catalogues, with the
-catalogue cookie for a private one. For a private catalogue the app also
-passes the viewer's [host transport](../mokly-shell-fences.md#host-transport),
-which reads the comparison documents and the previous versions with the
-cookie. The documents of a comparison generation load their
+The [live host transport](../mokly-viewer-live.md#host-transport) carries the
+viewer reads of the session host with its screen cookie. For a publication the
+app reads the index and every detail file, with the catalogue cookie for a
+private one. For a private catalogue it also passes the viewer's
+[host transport](../mokly-shell-fences.md#host-transport),
+which reads the comparison documents and the previous
+versions with the cookie. The documents of a comparison generation load their
 web fonts without the cookie, so a private catalogue refuses those reads. The
 standalone shell sends `credentials: "same-origin"` on its own reads, so it
 needs a catalogue cookie in its own browser cookie store.

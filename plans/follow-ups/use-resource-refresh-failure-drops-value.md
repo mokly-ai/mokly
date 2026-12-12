@@ -1,0 +1,38 @@
+# A failed refresh drops a screen's ready value
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes, because each screen that needs a background refresh before the fix writes its own retry, as the agent stage did.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: finding 2665 of its review round 1, the wider fix that its check named and that the round 1 call of that day left for a decision after the merge.
+- **Location:** `useResource` in `packages/app/src/data/use-resource.ts:68-171`, its doc comment at `:60-67`, `startRead` at `:46-53`, the invalidation of the read effect at `:107-110` and `:152`, and the failure branch at `:140-150`. Its callers: 28 calls in 25 files under `packages/app/src`, outside the tests. The rule of the hook in `packages/app/README.md:244`. The agent stage's own retry in `useAgentStage`, `packages/app/src/viewer/use-agent-stage.ts:38-144`, with its delay at `:59-100`. The rule of the agent stage: `docs/protocol/cloud/viewer-chrome-agent.md:223-226`.
+- **Reason:** The one screen whose stage the failure broke has its own retry since 2026-12-10, and the shared fix changes a hook that 25 files of `origin/main` use, with a trade-off between one shared timer and a timer for each screen.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Resource:** the state that `useResource` gives a screen for one read: `loading`, `ready` with a value and an optional `refreshing` mark, or `error`.
+  - **Background refresh:** a read of the same key while the screen already shows its value, after an invalidation or a `reload`.
+  - **Agent stage:** the stage of the app's viewer on the address of an agent branch. It shows the branch's live screens or its newest publication, and it reads the branch again after each notice that the API sends about it.
+  - **Build card:** the card that the viewer's stage shows while a build of a branch runs. It polls the build until the build ends.
+- **Background:**
+  - `useResource(load, key, enabled, scopes, options)` returns the key, the state, `reload`, and `set`. A read of the same key starts from the ready value and marks it `refreshing` (`startRead`, `:46-53`). Such a read starts after a `reload` or after an invalidation of one of its scopes (`:107-110`, `:152`), as a settings write does.
+  - A read that fails sets the state to `error` and drops the value (`:140-150`). The doc comment says so: "a refresh that fails is an error, as a failed first read is".
+  - Review round 1 of the agents panel branch found this on the agent stage. One failed refresh after a notice replaced the stage with the error card. It also dropped the branch whose notices the stage followed, so later notices could not restore the stage.
+  - The fix, commit `eb04422a2` of 2026-12-09, gave the agent stage its own retry in `useAgentStage`. A failed background read keeps the last good stage and its notices. While the tab is visible, the stage reads again after one second, and doubles the delay after each failure up to 60 seconds. Only a failed first read shows **Try again**. `viewer-chrome-agent.md:223-226` states that rule.
+  - The build card follows the same idea: a poll that fails changes nothing on screen (`packages/app/src/viewer/build-follow.ts:57-60` and `:135-140`).
+- **Problem:** On every other screen that uses `useResource`, one failed background refresh replaces the ready value with the error state. Only a later read that succeeds brings the value back: a `reload`, an invalidation, or **Try again**.
+- **Impact if no action:** A short API failure blanks a screen that a reader is using. Each screen that needs to keep its value writes its own retry timer.
+- **Root question:** How does a screen that uses `useResource` keep its ready value through a failed background refresh, and read again later?
+- **Options:**
+  - **A.** Change nothing. A screen that needs it writes its own retry, as the agent stage does. Effort: Small.
+  - **B.** Add a background `refresh` to `useResource`, beside `reload`. A failed `refresh` keeps the ready value, records the error beside it, and reads again on a capped backoff while the tab is visible. A failed first read and a failed `reload` keep the error state. Move the agent stage onto it, and state the rule in `packages/app/README.md`. Effort: Medium.
+  - **C.** Keep the ready value on every failed read of the same key, `reload` and invalidation included, with the error beside it. It changes what each of the 25 files shows after a failed **Try again** or settings write on `origin/main`. Effort: Medium.
+- **Left out:** A shared subscription layer for app screens that owns the address and the retry apart from the shown result, the first wider fix of the review. It replaces the read model of every screen and goes past the goal.
+- **Wider fix:** B, because one hook then gives every screen the rule that the agent stage built by hand.
+- **Previous examples:** The retry of `useAgentStage` in commit `eb04422a2`, and the poll of the build card in `build-follow.ts`.
+- **Related:**
+  - `plans/follow-ups/billing-wait-limit-ignores-pending-read.md`: a weak link, the same hook. Its option C adds a bounded wait to `useResource`. One change can carry both. Neither item waits for the other.
+  - `plans/follow-ups/read-cleanup-guard-has-no-probe-case.md`: a weak link, the same read effect. Its probe of `useResource` can drive the failed refresh of B. Neither item waits for the other.
+  - `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`: a weak link. B adds automatic reads while a tab is visible, and that item says that such reads extend an idle session. Its answer limits the backoff of B. Neither item waits for the other.
+  - `plans/follow-ups/notice-readers-lack-socket-down-reads.md`: the same `useAgentStage` schedule. Its option B moves the stage's socket-down read into the live client. Neither answer depends on the other.
+- **Recommendation:** B. It keeps the shipped behaviour of `reload`, invalidations and first reads, and gives each screen a background refresh that survives a failure.
+- **Action:** decide after merge, because two options have real trade-offs: B gives every screen one shared retry but adds a timer to a hook that 25 files use, while A keeps each retry beside the one screen whose rule names it.

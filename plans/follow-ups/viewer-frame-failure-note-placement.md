@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-27, from the review of branch `calummoore/preview-loading-issue-lcbo` (outside the scope).
-- **Location:** `docs/protocol/mokly-viewer.md:94-95` and `packages/ui/src/canvas-frame/canvas-frame.css:295`.
+- **Location:** `docs/protocol/mokly-viewer.md:97-98` and `packages/ui/src/canvas-frame/canvas-frame.css:295`.
 - **Reason:** The protocol and the product differ only in where one failure line stands, and no gate or other work depends on that place.
 - **Category:** Docs or spec.
 

@@ -16,9 +16,14 @@ import { staticNoop } from "./static-controls";
 interface MenuEntry {
   id: string;
   label: string;
+  /** A muted line under the label, such as who started a session. */
+  detail?: string;
   danger?: boolean;
   disabled?: boolean;
 }
+
+/** The trigger's glyph: a row's three dots, or the clock of a history. */
+const triggerIcons = { more: icons.more, history: icons.history } as const;
 
 /**
  * What one row's menu offers, in one home for its trigger and its sheet: the
@@ -69,6 +74,7 @@ function MenuRows({
       entries={entries.map((entry): DropdownListEntry => ({
         id: entry.id,
         label: entry.label,
+        secondary: entry.detail,
         type: "item",
         disabled: entry.disabled,
         tone: entry.danger ? "danger" : "default",
@@ -142,7 +148,7 @@ export function MenuSheet({
 export const responsiveMenuInput = componentInput({
   ...componentMetadata(
     "Responsive menu",
-    "A row's actions behind a three-dot trigger: an anchored popover on desktop and a bottom sheet on mobile.",
+    "A row's actions behind a three-dot trigger, or a history behind its clock: an anchored popover on desktop and a bottom sheet on mobile.",
   ),
   propSchema: {
     type: "object",
@@ -153,6 +159,8 @@ export const responsiveMenuInput = componentInput({
       title: { type: "string" },
       open: { type: "boolean" },
       hostedSheet: { type: "boolean" },
+      /** The trigger's glyph: `more` by default, or a history's clock. */
+      icon: { enum: ["more", "history"] },
       entries: {
         type: "array",
         items: {
@@ -162,6 +170,7 @@ export const responsiveMenuInput = componentInput({
           properties: {
             id: { type: "string" },
             label: { type: "string" },
+            detail: { type: "string" },
             danger: { type: "boolean" },
             disabled: { type: "boolean" },
           },
@@ -179,9 +188,16 @@ export const responsiveMenuInput = componentInput({
     title: { kind: "text", label: "Sheet title" },
     open: { kind: "boolean" },
     hostedSheet: { kind: "boolean", label: "Host draws the sheet" },
+    icon: {
+      kind: "select",
+      options: [
+        { label: "More", value: "more" },
+        { label: "History", value: "history" },
+      ],
+    },
   },
   render: (
-    { accessibilityLabel, title, open, hostedSheet, entries },
+    { accessibilityLabel, title, open, hostedSheet, icon = "more", entries },
     { viewport },
   ) => (
     <div className="fo-row-menu">
@@ -190,7 +206,7 @@ export const responsiveMenuInput = componentInput({
         tone="plain"
         shape="square"
         size="sm"
-        icon={icons.more}
+        icon={triggerIcons[icon]}
         hasPopup="menu"
         expanded={Boolean(open)}
         minTouchTarget={viewport === "mobile" ? 44 : undefined}

@@ -7,7 +7,7 @@
   - The line and its status: the `unavailable` line of `ELEMENT_DETAILS_LINES` at `packages/ui/src/element-details/element-details.ts:16`, and the type `ElementDetailsStatus` at line 11.
   - The viewer: `elementDetailsLine` at `packages/viewer/src/shell/frame_element_details.ts:91-100`, and `FrameElementState` and `initialState` at `packages/viewer/src/shell/frame_element_session.ts:21-61`, with the `usage` reason at lines 187-193 and in the `catch` at lines 212-214.
   - The UI that shows the line: `packages/ui/src/layers-tree/layers-head.tsx`, `packages/ui/src/layers-tree/layers-records.ts`, and `packages/ui/src/inspect-selection/inspect-selection.tsx`.
-  - The words: `docs/protocol/mokly-viewer-layers.md:53-54`, the list of frames at `docs/protocol/mokly-viewer-layers.md:205-217`, `docs/protocol/mokly-component-inspector-design.md:182-183`, and the guide `docs/guides/catalogue/details.md:89`.
+  - The words: `docs/protocol/mokly-viewer-layers.md:53-54`, the list of frames at `docs/protocol/mokly-viewer-layers.md:205-217`, `docs/protocol/mokly-component-inspector-design.md:200-201`, and the guide `docs/guides/catalogue/details.md:89`.
   - The design mockups that draw the line: `docs/design/specs/canvas/parts/element_details.tsx`, `docs/design/specs/canvas/parts/inspect_selection.tsx`, and `docs/design/specs/canvas/parts/inspect_screen.tsx`.
 - **Reason:** Each option except A changes words that two protocol pages, a guide, the design mockups, and the UI package state, and no work waits for the answer.
 

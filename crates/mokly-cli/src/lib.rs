@@ -32,6 +32,7 @@ pub mod serve_errors;
 pub mod serve_output;
 pub mod serve_settings;
 pub mod version;
+pub mod warnings;
 
 mod changes_diagnostics;
 

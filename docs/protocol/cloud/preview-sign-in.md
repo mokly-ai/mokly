@@ -98,12 +98,12 @@ stored value differs. The API mounts that Secret as optional and read-only at
 the file name, so the API starts and accepts no password. The release job
 never passes the verifier to the seed or to the comment.
 
-The API reads its settings at startup. A deploy that changes or removes the
-verifier saves a fresh, nonsecret rollout marker in the same Secret update.
+The API reads its settings at startup. A deploy that changes data in Secret
+`preview-sign-in` saves a fresh, nonsecret rollout marker in the same update.
 Helm puts the marker in the API pod template, so an upgrade with a new marker
-replaces the pod and waits for the replacement. An unchanged verifier keeps
-its marker. Helm omits the annotation when the Secret has no marker. A rerun
-after a Helm rollback uses the marker from the Secret.
+replaces the pod and waits for the replacement. Unchanged Secret data keeps
+the stored marker. Helm omits the annotation when the Secret has no marker.
+A rerun after a Helm rollback uses the marker from the Secret.
 
 When the store answers that the ID has no version, or the value is malformed
 or outside the bounds of the API, the deploy writes a warning annotation on
@@ -113,8 +113,8 @@ that the store no longer holds. The preview then accepts no password, and the
 shared account signs in with an email link. A failed deploy was rejected,
 because it would hold every labelled PR until an operator adds a value. A
 read that fails for another cause, such as a permission or transport error,
-also warns and leaves Secret `preview-sign-in` unchanged, because a failed
-read is not evidence of absence.
+also warns and keeps the stored verifier until a later deploy can read the
+store.
 
 ## Password Exchange
 

@@ -5,7 +5,8 @@
  * grouped as a props table groups its sections, and the Team column tinted.
  * Each group is its own row group under its header. The explicit table roles
  * keep the table's semantics when the mobile composition stacks each row as
- * a property line over three cells.
+ * a property line over three cells. A group with an ahead mark stays out of
+ * the table until the mark goes.
  */
 import FrameLabel from "../FrameLabel.astro";
 
@@ -13,6 +14,7 @@ import CompareValue from "./CompareValue.astro";
 import {
   PRICING_COLUMNS,
   PRICING_GROUPS,
+  publishedGroups,
   type PricingPlanKey,
 } from "./compare-rows.js";
 
@@ -50,7 +52,7 @@ function columnClass(key: PricingPlanKey): string | undefined {
           ))}
         </tr>
       </thead>
-      {PRICING_GROUPS.map((group) => (
+      {publishedGroups(PRICING_GROUPS).map((group) => (
         <tbody role="rowgroup">
           <tr class="site-pricing-props-group" role="row">
             <th colspan="4" role="rowheader" scope="rowgroup">

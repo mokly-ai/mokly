@@ -1,0 +1,37 @@
+# Visibility callbacks drop the browser's event
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix of review finding 2733, which that branch fixed directly.
+- **Location:**
+  - The schedule types: `packages/app/src/data/agent-reader.ts:6` (`AgentWatchSchedule.onVisibilityChange`), `packages/app/src/viewer/build-poll.ts:10` (the build poll's schedule type), `packages/app/src/data/live-client.ts:36` (`onVisibilityChange` of the live client's options), and `packages/app/src/viewer/agent/spent-recheck.ts:6-9` (`SpentRecheckSchedule`, which extends `AgentWatchSchedule` with `onFocus`).
+  - The browser adapters that pass a callback straight to `addEventListener`: `packages/app/src/data/use-agent-branch-watch.ts:31-35`, `packages/app/src/viewer/build-watch.ts:75-78`, `packages/app/src/data/live-client.ts:268-272`, and `packages/app/src/viewer/agent/spent-recheck.ts:51-55` with its `onFocus` at `:56-60`.
+  - `packages/app/src/navigation/shell-focus.ts:11-15`, a helper of the same kind for the window's `focus`.
+- **Reason:** The direct defect is fixed, and the shared registration reaches the build poll and the live client, which are outside the branch that found it.
+
+- **Terms:**
+  - **Visibility callback:** a function that runs when the browser tab hides or shows, registered on `document` for `visibilitychange`.
+  - **Browser adapter:** the object that gives a schedule the browser's clock and signals, while a test passes a double in its place.
+- **Background:**
+  - Four schedules of the app type their visibility callback as `() => void`. Each browser adapter passes the callback straight to `addEventListener`, which calls it with an `Event`. The spent recheck's adapter does the same with its `onFocus` callback, typed `() => void` at `spent-recheck.ts:8`.
+  - In the agents panel, the watch's `wake` took an optional read scope as its first parameter. The browser's event filled that parameter, so the return to the tab read the branch only, not the conversation (review finding 2733). The fix gave the watch separate zero-argument callbacks and made its test double pass a real `Event`.
+  - TypeScript lets a callback with an optional parameter stand in for `() => void`. So the same mistake can come back in any of these schedules.
+  - `packages/app/src/viewer/latest.ts:73-78` already registers a dedicated zero-argument callback, `const wake = () => ask()`.
+- **Problem:** Each adapter registers its callback itself, for example `document.addEventListener("visibilitychange", change)` at `use-agent-branch-watch.ts:33`. No shared code and no type stop a callback from reading the browser's event as its own argument.
+- **Impact if no action:** A later callback with an optional parameter can repeat the defect of finding 2733 in the build poll, the live client, the spent recheck or the agents panel. Only a test double that passes an event catches it.
+- **Root question:** How does the code keep the browser's event out of a visibility callback's own arguments?
+- **Options:**
+  - **C.** Type each schedule's visibility callback with the argument that the browser passes, for example `(event: unknown) => void`, in one shared type for the four schedules. A callback with its own parameter then fails to compile, and each caller registers `() => wake()`. The check needs `strictFunctionTypes`, which the app has through `"strict": true` in `apps/tsconfig.json`, which `packages/app/tsconfig.json` extends. It is a new compile error for code that compiles today, so it needs the user. Effort: Small.
+  - **D.** Move the browser registration into one app helper that calls each listener with no argument, for example `onDocumentVisibility(listener)` beside `shell-focus.ts` in `packages/app/src/navigation/`. It registers `() => listener()` and answers how to stop. Use it in the four adapters, and give `onFocus` of the spent recheck the same wrapper. An adapter that does not use the helper can repeat the defect. Effort: Small.
+- **Left out:** A lint against function references in event registrations, because it is a new gate, and D removes the same mistake with no gate. A fail-safe that does a full read for every scope, because it keeps the event in a typed parameter.
+- **Wider fix:** D, because one helper removes the event from every registered callback, and it adds no check. C also catches an adapter that skips the helper, but its compile error needs the user, who may add it after D.
+- **Previous examples:** Review finding 2733 of the agents panel branch. `packages/app/src/viewer/latest.ts:73-78` already registers a dedicated zero-argument callback.
+- **Related:**
+  - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: both items change `use-agent-branch-watch.ts`. Its option A reads again through the watch's `readNow`, a zero-argument callback. They do not conflict.
+  - `plans/follow-ups/settled-build-card-keeps-live-socket.md`, same files: it changes the poll schedule of `build-watch.ts:67-79` and `build-poll.ts`, whose adapter is at `build-watch.ts:75-78`. One branch rebases on the other.
+  - `plans/follow-ups/build-poll-three-second-boundary-untested.md`, weak link: it names the same `build-watch.ts` and `build-poll.ts` only.
+  - `plans/follow-ups/agent-no-login-fact-in-project-read.md`, weak link, same code: its option B reads the login lists on the schedule of the spent recheck. D here wraps the visibility and focus adapters of that schedule at `spent-recheck.ts:51-60`. Neither item waits for the other.
+  - `plans/follow-ups/build-state-return-waits-for-a-running-read.md`, weak link: the build state's watch takes the schedule type `AgentWatchSchedule`, and its option E moves the build card's poll of `build-poll.ts`, both of which this item changes. They do not conflict.
+  - `plans/follow-ups/app-reads-have-no-time-limit.md`, weak link: its option A gives the read slots of `agent-watch.ts` and `build-poll.ts` a time limit, beside the schedule types that this item changes. They do not conflict.
+- **Recommendation:** D. One helper keeps the event out of every registered callback, and it is not blocked. C best protects the codebase, but its new compile error needs the user.
+- **Action:** fix after merge, apply D, because the direct defect is fixed and D reaches the build poll and the live client, outside the branch that found it.

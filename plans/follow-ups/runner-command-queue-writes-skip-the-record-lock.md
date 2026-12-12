@@ -1,0 +1,53 @@
+# Runner command queue writes skip the record lock
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes, because the turns milestone of the agents panel plan adds callers of the append before this item merges, and B or D changes the result type that each caller reads.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m10-sessions-on-the-link-ld14` (Milestone 10 of the agents panel plan): review finding 2412, merged with implementation item 2402, because one fix closes both.
+- **Location:** `queue_agent_runner_command`, `delete_turn` and `delete_sandbox` in `crates/mkc-store-pg/src/agent_runner_commands.rs`; the turn-end delete in `write` of `crates/mkc-store-pg/src/runner/state.rs`; `end_agent_branch_sandbox` in `crates/mkc-store-pg/src/agent_sandboxes/jobs.rs`; the trait `AgentRunnerCommands` in `crates/mkc-store-interface/src/agent_runner_commands.rs`; `RunnerCommands::queue` and `SealedRunnerCommands` in `crates/mkc-api/src/agent_runners/commands.rs`, the only caller outside tests; the command pump in `crates/mkc-api/src/agent_runners/`; the lock order in the module doc of `crates/mkc-store-interface/src/agent_sandboxes.rs`; the store tests in `crates/mkc-store-pg/tests/agent_sandboxes/commands_tests.rs`.
+- **Reason:** The planned callers append after the record lock in SERIALIZABLE transactions, which keeps both races away, so a defect needs a caller that breaks that rule or a rare deadlock that recovers on its own.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Runner command queue:** the table `agent_runner_commands`, which keeps each sealed command of an agent turn (`turn`, `message`, `interrupt`, `stop` or `notice`) until the API stores the end of the turn or the sandbox record ends. Its insert notifies the Postgres channel `mkc_runner_command`, and the replica that holds the sandbox's link then sends the waiting commands to the runner.
+  - **Sandbox record:** one row of `agent_branch_sandboxes`, the record of one E2B sandbox of an agent branch, `starting`, `running`, `paused` or `ended`.
+  - **Runner store:** the store of `runner-receiver` in `crates/mkc-store-pg/src/runner/`, which writes each runner event in a READ COMMITTED transaction that locks the runner's state row.
+  - **Lock order:** the rule in the module doc of `crates/mkc-store-interface/src/agent_sandboxes.rs`: the sandbox transactions lock the workspace row, sandbox records, interval rows, waiting runner commands and session rows in that order, and a queue insert locks its record through its foreign key.
+  - **Turns milestone:** the part of the agents panel work that sends, steers and stops the turns of agent sessions, and so adds the callers of the queue.
+- **Background:**
+  - The store's append `queue_agent_runner_command` inserts a row in the caller's transaction and returns `true`, or `false` for a command ID that already waits. Postgres gives the row its `id` from an identity column at the insert, and the command pump reads the waiting rows of a sandbox in `id` order.
+  - The append checks only that the sandbox row exists, through the foreign key. It does not check that the record has not ended.
+  - Mokly's API write transactions run SERIALIZABLE (`docs/protocol/cloud/persistence-transactions.md`), and the planned callers append in the transaction of their session event, after the record lock, as the lock order says.
+  - "Atomic Work" of that page names one exception, by decision 3700 A of 2026-12-11: the runner store writes each checkpoint, receipt and command delete, the turn-end delete included, in one READ COMMITTED transaction under a lock on the runner's state row. The row locks of D hold at that level too.
+  - The transaction that stores the first end of a turn deletes the turn's rows (`delete_turn`, in the runner store). The transaction that ends a record deletes every row of the record (`delete_sandbox`, inside `end_agent_branch_sandbox`).
+  - Every end of a record holds the record `FOR UPDATE`: each end path calls `records::lock`, which calls `lock_agent_branch_sandbox` (`crates/mkc-store-pg/src/agent_sandboxes/records.rs`). The end paths are in `crates/mkc-agent-sandboxes/src/`: `jobs/clone.rs`, `end` in `jobs/run.rs`, `passes/lost.rs` and `passes/renewal.rs`.
+- **Problem:**
+  - Order: two transactions can append to one sandbox at the same time. The later `id` can commit first and reach the runner while the earlier row is still invisible, so a later channel replays the same rows in another order.
+  - Closure: an append that commits after the record ended leaves a sealed row. A held link of the ended record keeps its runner channel, and the pump can still send the row, until the link's own check closes the link within 30 seconds. After that the row stays in the table, because no later link of an ended record exists.
+  - Deadlock: `delete_turn` and `delete_sandbox` lock the rows that they delete in the order of their scans, through different indexes, so a turn end and a record end of the same sandbox at the same moment can wait on each other. Postgres then aborts one of them with SQLSTATE 40P01, which Diesel 2.3.13 maps to `Unknown`, so the store's retry in `crates/mkc-store-pg/src/retry.rs` does not retry it. Both sides recover: the runner sends the event again on its next channel, and the create or resume job that ended the record runs again at its next claim, or the lost or renewal pass runs again a minute later.
+  - No test covers these races. They follow from the statements.
+- **Impact if no action:** A caller that appends outside the planned rule can deliver two commands of one thread in another order on a later channel, or leave a sealed command of an ended sandbox in the table. A rare deadlock logs one error and runs again.
+- **Root question:** How does every write of a sandbox record's command queue take its locks, so that the queue takes a command only while its record is open, in one order that every channel delivers, and its deletes never wait on each other in a cycle?
+- **Options:**
+  - **A.** Require each caller to lock the record and check that it is open before it appends. Each new caller must follow the rule. The deletes stay as they are. Effort: Small.
+  - **B.** Put a `FOR NO KEY UPDATE` lock of the record and the open check in the store's append, before the insert assigns the `id`, and return a "closed" result that differs from the result of a repeated command ID. A caller treats "closed" as an internal error, because under the lock order it holds the current record, which cannot have ended. The result changes no answer of a route on `origin/main`, because the queue is not there yet. Test two overlapping appends and an append after the end. The deletes stay as they are. Effort: Medium.
+  - **C.** Give each sandbox a queue record that allocates positions and records the closure. It adds a table and a write for the queue's lifetime. Effort: Large.
+  - **D.** Apply B, and also lock the record before the turn-end delete (`FOR KEY SHARE` is enough, because every end path holds the record `FOR UPDATE`). State in the lock order that each multi-row write of a record's queue locks the record first. The turn delete and the record delete then cannot wait on each other. The rule also covers each later table with the same pair of deletes. Effort: Medium.
+  - **E.** Read the record in the append with no new lock, return "closed" for an ended record, and state in the trait doc that each append runs SERIALIZABLE with its thread's session event. A READ COMMITTED writer stays exposed to both races, and the deletes stay as they are. Effort: Small.
+- **Left out:**
+  - Sort each read of the waiting rows by time or `id`: it cannot include a row that the reader cannot see yet.
+  - A reader horizon that sends a row only when no older transaction can still commit a lower `id`: it does not close the queue, and one long transaction stalls every command.
+  - A session-row lock before the append: the lock order puts session rows after the sandbox records.
+  - A pump that skips ended records, with a sweep of leftover rows: B prevents the row with the lock that the order needs anyway.
+  - A retry of the deadlock error in the runner store alone: the runner's resend already gives one, and it hides the cause. A deadlock retry for every write is the subject of the related build items.
+- **Wider fix:** D. One lock rule for every write of the queue removes the out-of-order commit, the late row and the deadlock cycle together.
+- **Previous examples:** `plans/follow-ups/build-supersession-deadlocks-with-log-append.md`, the same class: a write out of the documented lock order meets a 40P01 deadlock that the store does not retry; its option C locks the parent first, as D does. Commit `783d7919b` fixed a queue where a later render could pass an earlier one at a handoff.
+- **Related:**
+  - `plans/follow-ups/build-supersession-deadlocks-with-log-append.md`: the same class. Its option A adds a deadlock retry to `crates/mkc-store-pg/src/retry.rs`, which the runner store's `Backoff` also uses; with that retry, the deadlock here would run again at once instead of at the next channel or claim.
+  - `plans/follow-ups/superseding-build-request-can-answer-500.md`: its option C retries every write after a deadlock, which would make "the store does not retry it" false here. Decide that retry before D's statement of the rule.
+  - `plans/follow-ups/store-retry-reads-only-the-returned-error.md`: a weak link, the same `retry.rs` seam, which the runner store uses through `Backoff`.
+  - `plans/follow-ups/secret-denial-lost-at-channel-end.md`: its option B would add a READ COMMITTED writer of this queue, which B and D here protect. Its recommended option G adds a new table with the same pair of deletes at the turn end and the record end, so D's lock rule must cover that table too.
+  - `plans/follow-ups/receiver-stop-waits-for-a-slot-after-its-turn-ended.md`: a weak link. Its option C relies on the turn-end delete of this queue, which option D here changes.
+  - `plans/follow-ups/store-autocommit-runs-callbacks-outside-a-transaction.md`: the same runner command delete. Its option A makes that delete a narrow store method, which keeps the lock order that D here sets.
+- **Recommendation:** D. It puts the open check and the order in the one write that every caller uses, at any isolation level, and the same lock rule removes the deadlock of the two deletes.
+- **Action:** fix after merge, apply D, because it is a Rare product bug: the planned callers of the turns milestone already keep the races away, and the deadlock recovers on its own.

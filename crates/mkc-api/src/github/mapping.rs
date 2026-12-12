@@ -21,3 +21,7 @@ impl From<Error> for ApiError {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/mapping_tests.rs"]
+mod mapping_tests;

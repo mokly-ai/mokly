@@ -90,6 +90,7 @@ impl Catalogue for PublishedCatalogue {
         let path = routes::path(&request.path)?;
         let publication = match routes::host(&request.host, &self.locations)? {
             Host::Publication(id) => id,
+            Host::Session(_) => return Err(Error::NotFound),
             Host::Branch(alias) => {
                 let publication = match self.access.alias(&alias) {
                     Ok(value) => value,

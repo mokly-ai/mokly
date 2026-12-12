@@ -36,6 +36,14 @@ function regionHtml(file: string, screen: ScreenId): string {
 }
 
 /**
+ * The title a state announces itself with: the catalogue's own State card, or
+ * the state part of the Agent tab, which `@mokly/ui` draws for the drawings
+ * and the application alike.
+ */
+const stateTitle =
+  /class="(?:fo-state-title|[^"]*\bmbk-agent-state-title\b[^"]*)"[^>]*>([^<]*)</g;
+
+/**
  * What the catalogue says on that page's own controls and state bodies: every
  * action's label, every option of a segmented control the reader operates,
  * every pending operation and the title a state announces itself with. Both
@@ -46,8 +54,7 @@ export function drawnLabels(file: string, screen: ScreenId): string[] {
   const found = controlLabels(html);
   for (const pending of drawnPendingLabels(file, screen))
     found.push(pending.label);
-  for (const title of html.matchAll(/class="fo-state-title"[^>]*>([^<]*)</g))
-    found.push(title[1]);
+  for (const title of html.matchAll(stateTitle)) found.push(title[1]);
   return [...new Set(found)];
 }
 
@@ -112,6 +119,8 @@ const interpolated = [
   "Alex",
   "jordan.mccallister@example.com",
   "calummoore/sydney-v1",
+  // The model that the composer's model menu names, which the reader picks.
+  "Opus",
   "sydney-v1",
   "GitHub Actions",
   denseViewerChrome.workspace,
@@ -191,11 +200,9 @@ export function dataLabel(label: string): boolean {
 
 /** Only the titles a page's states announce themselves with. */
 export function drawnStateTitles(file: string, screen: ScreenId): string[] {
-  return [
-    ...regionHtml(file, screen).matchAll(
-      /class="fo-state-title"[^>]*>([^<]*)</g,
-    ),
-  ].map((match) => match[1]);
+  return [...regionHtml(file, screen).matchAll(stateTitle)].map(
+    (match) => match[1],
+  );
 }
 
 /**

@@ -1,12 +1,12 @@
 /** Authenticated frame events routed through current public inspection ownership. */
 
 import { useCallback, useState } from "react";
-import type { MutableRefObject } from "react";
+import type { MutableRefObject, RefObject } from "react";
 
 import type { Box, FrameEvent } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
-import type { ElementRef, MoklyViewerProps, PickEnd } from "../host/types.js";
+import type { ElementRef, PickEnd, ViewerEvents } from "../host/types.js";
 import { describeFrameElement } from "../shell/frame_element_descriptions.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
 import {
@@ -28,7 +28,7 @@ import type { Picking } from "./picking.js";
 
 interface HostBridgeEventInput {
   active: MutableRefObject<boolean>;
-  callbacks: MutableRefObject<MoklyViewerProps>;
+  callbacks: RefObject<ViewerEvents>;
   clearInspection(reason?: PickEnd): void;
   elementPick: ViewerElementPick;
   geometry: ViewerInspectionGeometryOwnership;

@@ -6,9 +6,9 @@
 - **Location:**
   - Twenty-nine decisions in force on 14 protocol pages give a date, as on the branch head:
     - `docs/protocol/mokly-sidecar-folder-reuse.md:23`, `:54`, `:61`, `:79`, `:82`, `:106`, and `:121`
-    - `docs/protocol/mokly-viewer.md:120`
+    - `docs/protocol/mokly-viewer.md:123`
     - `docs/protocol/mokly-build-pass.md:25`, `docs/protocol/mokly-terminal-progress.md:54`, `docs/protocol/mokly-review-timings.md:69`, and `docs/protocol/mokly-runtime.md:72`, which the branch above added
-    - `docs/protocol/cloud/catalogue-hosting.md:136` and `:139` (section "Frame Probe"), `docs/protocol/cloud/desktop-app.md:70`, and `docs/protocol/cloud/mokly-fixture-regeneration.md:61`, "Decision (2026-12-03, user): ...". The section "Live Smoke" of the same page gives two decisions without a date or a decider, at `:37-39`.
+    - `docs/protocol/cloud/catalogue-hosting.md:138` and `:140` (section "Frame Probe"), `docs/protocol/cloud/desktop-app.md:70`, and `docs/protocol/cloud/mokly-fixture-regeneration.md:61`, "Decision (2026-12-03, user): ...". The section "Live Smoke" of the same page gives two decisions without a date or a decider, at `:37-39`.
     - `docs/protocol/cloud/cloud-build-lifecycle.md:110`, `:236`, `:244`, and `:246`, `docs/protocol/cloud/cloud-build-sandbox.md:24`, `docs/protocol/cloud/cloud-build-takeover.md:48`, and `docs/protocol/cloud/publication-ingest-lifecycle.md:122`
     - `docs/protocol/cloud/cloud-build-template.md:15`, `:42`, `:106`, `:114`, `:131`, and `:152`
   - The element inspection branch `calummoore/json-data-views-mm0d`, which merged this item on 2026-12-07, adds protocol pages with more dated decisions that the list above does not name, such as "Decision by Cal on 2026-12-03" at `docs/protocol/mokly-viewer-layers.md:14`.
@@ -41,7 +41,7 @@
   - A date and no decider: the date adds history, and only the decider tells an agent that a person made the choice. B or C is better on every point.
   - A separate history page for the dates: it gives the dated record a second home, which the rule forbids.
   - A link from the page to the plan or the follow-up item in place of the date: a plan is deleted when its work merges, and the branch that applies an item deletes the item, so the link breaks.
-  - A repository check of the chosen shape: a new check is a gate change, which needs the user, and no test asserts the words of a protocol page.
+  - A repository check of the chosen shape. A new gate check needs the user's approval. The `testing` skill's "What never gets a test" excludes protocol prose.
 - **Wider fix:** Each option. Each makes the `documentation` skill exact, which stops the class on every page.
 - **Previous examples:** `plans/follow-ups/cloud-build-pages-name-code.md`, added on 2026-12-01, found the same class in `docs/protocol/cloud/cloud-build-sandbox.md:24`. On 2026-12-04 a change of the element inspection work made that item keep the date.
 - **Related:**

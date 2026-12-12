@@ -26,6 +26,7 @@ export const signedIn: Session = {
     name: "Person",
     email: "person@example.com",
     githubConnected: true,
+    githubTokenUsable: true,
   },
   csrfToken: "csrf",
   workspaceIds: ["01994f10-0000-7000-8000-000000000044"],

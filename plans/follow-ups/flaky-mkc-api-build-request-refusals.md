@@ -29,7 +29,7 @@
   - The retry budget is in `crates/mkc-store-pg/src/retry.rs:19-55`. The base delays between attempts are 5, 10, 20, 40, 80, 160, and 250 ms, each plus a jitter of up to the same delay. So eight failed attempts wait 565 to 1,130 ms in total. Each other error returns at once.
   - The harness sets the GitHub delivery, check delivery, and build claim pauses to 20 ms, at `crates/mkc-api/tests/github/harness.rs:134-139`. The production pauses are 1 s, 5 s, and 2 s, in `crates/mkc-api/src/worker_intervals.rs:27-30`.
   - So during the test, these three loops run every 20 ms. The build claim loop pauses only after a claim that finds no build.
-  - The other loops keep longer pauses: 1 s for billing delivery, 60 s for seats, and 300 s for build reconciliation, in `crates/mkc-api/src/billing_runtime.rs:57` and `crates/mkc-api/src/build_runtime.rs:122`.
+  - The other loops keep longer pauses: 1 s for billing delivery, 60 s for seats, and 300 s for build reconciliation. They are in `crates/mkc-api/src/worker_intervals.rs:28`, `crates/mkc-api/src/billing_runtime.rs:84` and `crates/mkc-api/src/build_runtime.rs:122`.
   - The writes of the loops use serializable transactions, and their reads use READ COMMITTED, in `crates/mkc-store-pg/src/transaction.rs:11` and `:25-29`.
   - The build claim loop claims the queued `topic` build, starts it, and bumps its `build_checks` row, in `crates/mkc-publications/src/build_worker/claim.rs:51-168`. The started build then writes its step and its log chunk to the same build row.
   - Each log chunk is one transaction that locks and updates the build row, in `crates/mkc-publications/src/build_worker/sink.rs:151-197` and `crates/mkc-store-pg/src/build_log/append.rs:40-47`, `:60-70` and `:92-99`. A real build writes many chunks, at the rate of its output.
@@ -43,6 +43,7 @@
   - The router logs each error response through `rpc_error::axum::log_errors`, at `crates/mkc-api/src/router.rs:202`. The log line holds the request ID and a report of the source chain of the error.
   - No file of the `github_tests` binary installs a `tracing` subscriber, so a failed test does not print that log line. `crates/mkc-api/tests/browser_build/server.rs:31-34` shows a test server that installs one.
   - The failures:
+    - On 2026-12-08, a local `cargo xtask check --suite cloud-rust` run on the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8` at commit `651e55269`, on a machine with 4 CPUs, failed the test after 10.6 seconds with the same four responses, `requestBuild 400`, `201`, `409` and `500`, and the same assertion, now at `crates/mkc-api/tests/github/harness.rs:253:5`. Nextest had passed 1,597 of 1,598 tests, then cancelled the rest. The test passed alone right after, in 3.9 seconds. That branch changes the GitHub HTTP request of `mkc-github` and the model gateway, but not the build request or the supersede.
     - On 2026-12-01, CI run https://github.com/mokly-ai/mokly/actions/runs/46544477251 of pull request #626 failed the test. It ran the branch `calummoore/storybook-track-h-storybook-setup-on-mc34` at commit `be1ed535f`.
     - The failed job was attempt 1 of "Workspace checks (Rust)", step "Verify the partition". The test panicked at `crates/mkc-api/tests/github/harness.rs:227:5`:
 
@@ -97,5 +98,7 @@
   - [superseding-build-request-can-answer-500.md](./superseding-build-request-can-answer-500.md): two more CI failures of the same assertion, also without the database error.
   - [build-shutdown-loses-stop-work-at-exit.md](./build-shutdown-loses-stop-work-at-exit.md): its option D changes the lifetime of the same build claim loop. A change under D here must keep its stop behaviour.
   - `plans/follow-ups/build-warning-lost-when-attempt-task-stops.md`: the same build claim loop in `crates/mkc-api/src/build_runtime.rs`, with a different cause and fix. Neither item waits for the other.
+  - `plans/follow-ups/api-worker-loops-keep-their-own-cycle.md`: the same worker pauses. Its option A moves the GitHub delivery, billing delivery, seat and check loops onto the shared polling loop `PollingLoop`, and it must keep each production pause and the 20 ms test pauses. Neither item waits for the other.
+  - `plans/follow-ups/serving-seat-worker-overage-untested.md`: its option A makes the fixed 60-second seat pause of `crates/mkc-api/src/billing_runtime.rs:84` a setting, and one billing test shortens it. Short worker pauses are the race that this item suspects, so only that test may set the short pause. Neither item waits for the other.
 - **Recommendation:** C. The flaky-test rule asks for a reproduction by repetition and for pass counts before and after a fix, and C builds that loop now.
 - **Action:** ask the user, because the choice between B, D, and E depends on the error behind these CI failures. The separate deadlock gives one candidate.

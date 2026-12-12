@@ -1,13 +1,11 @@
 //! An isolated, verified Postgres schema scoped to a connection URL.
 
-use std::env;
-
 use diesel::sql_types::Text;
 use diesel::{Connection, PgConnection, RunQueryDsl};
 use url::Url;
 use uuid::Uuid;
 
-const DEFAULT_DATABASE_URL: &str = "postgres://postgres:postgres@localhost/mkc_test";
+use crate::connection::{connect, quoted_identifier};
 
 #[derive(Debug, diesel::QueryableByName)]
 struct CurrentSchema {
@@ -27,19 +25,7 @@ impl ScratchSchema {
     ///
     /// An explicitly configured database or CI fails if Postgres is unreachable.
     pub fn create(prefix: &str) -> Option<Self> {
-        let database_url =
-            env::var("MKC_TEST_DATABASE_URL").unwrap_or_else(|_| DEFAULT_DATABASE_URL.to_owned());
-        let mut connection = match PgConnection::establish(&database_url) {
-            Ok(connection) => connection,
-            Err(error) => {
-                assert!(
-                    env::var_os("MKC_TEST_DATABASE_URL").is_none() && env::var_os("CI").is_none(),
-                    "Required Postgres integration database is unreachable: {error}"
-                );
-                eprintln!("SKIP {prefix}: Postgres is unreachable: {error}");
-                return None;
-            }
-        };
+        let (database_url, mut connection) = connect(prefix)?;
         let name = format!("{prefix}_{}", Uuid::now_v7().simple());
         let scoped_url = scope_url(&database_url, &name);
         assert!(
@@ -107,10 +93,6 @@ impl Drop for ScratchSchema {
             ),
         }
     }
-}
-
-fn quoted_identifier(value: &str) -> String {
-    format!("\"{}\"", value.replace('"', "\"\""))
 }
 
 fn scope_url(database_url: &str, name: &str) -> Result<String, url::ParseError> {

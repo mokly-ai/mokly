@@ -42,5 +42,6 @@
   - `plans/follow-ups/template-probe-proves-no-template-env.md`: the same cause. Its new check would also leave each enabled release without a current pass. Its option F records the assertion commit, as A here asks.
   - `plans/follow-ups/build-template-config-accepts-bare-id.md`: the same cause. A bare template ID names no single build. Its option B checks `builds.template` at deploy, where B here also checks.
   - `plans/follow-ups/template-image-change-keeps-release-name.md`: a shared fix. Its option D is a deploy-time receipt of the Dockerfile, like the receipt of B here, so one receipt can carry both.
+  - `plans/follow-ups/branch-template-pass-not-tied-to-deploy.md`: the same problem for the branch sandbox template under `infra/e2b/branch`, whose `check-template.mjs` runs the same kind of pass. Nothing ties a deployed `branchSandboxes.template` to a pass of the current branch assertion. Its option C uses one record format for both templates, so B here and that item can share the receipt.
 - **Recommendation:** B. It is the only option that does not depend on each operator following a rule. A is the cheap rule if the user declines a new check.
 - **Action:** ask the user, because B and C add a check that can stop a deploy or a build, and A adds a release rule.

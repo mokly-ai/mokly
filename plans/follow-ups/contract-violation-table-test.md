@@ -454,11 +454,6 @@
   on 2026-12-11, the shared corpus test of the element map reader held one
   rejected map for each variant of that reader.
 - **Related:**
-  - [gate-test-release-order-proof.md](./gate-test-release-order-proof.md):
-    the same option and a shared tool. Its option C proposes the same
-    mutation-testing gate, a `cargo-mutants` suite, for a test of a gate that
-    opens too early. One decision and one suite can serve both: an answer to
-    E here also answers C there.
   - [static-sequence-tests-untyped-errors.md](./static-sequence-tests-untyped-errors.md):
     a shared wider fix, a weak link. That item records the same class in the
     static build tests of `crates/mokly-cli`: a failure loop that accepts any
@@ -491,6 +486,11 @@
     `crates/mokly-model/src/detail_records.rs`, which the **Location** here
     names, so that every host gives `UsageReference` for a position outside
     its table. No option of either item depends on the other.
+  - The deleted item `gate-test-release-order-proof.md`: a shared tool. Its
+    option C would have added a `cargo-mutants` gate, as E here does. Cal
+    chose its option A on 2026-12-04, a rule of the shared `testing` skill,
+    which `Firna-AI/skills` pull request #116 added, so no approval of that
+    item covers E here.
   - `plans/follow-ups/sidecar-method-test-inventory.md`: the same shape of
     fix as D here. Its option B builds an exhaustive `match` over an enum,
     so that each variant needs a test row. Neither item waits for the other.

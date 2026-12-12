@@ -82,7 +82,8 @@ export function useViewFrame(input: ViewFrameInput) {
     ? generatedFrameSource(preview, fragment, stepIndex)
     : frameSource(entry, view, fragment, stepIndex);
   const temporary = temporaryView(preview);
-  const previewAdapter = useMemo(temporaryPreviewAdapter, []);
+  const localPreviewAdapter = useMemo(temporaryPreviewAdapter, []);
+  const previewAdapter = registry?.previewAdapter ?? localPreviewAdapter;
   const identity = useMemo<ShellFrameIdentity>(
     () => ({
       entryPath: entry.path,

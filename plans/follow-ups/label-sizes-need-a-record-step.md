@@ -7,7 +7,7 @@
   - `packages/viewer/src/shell/use_label_measures.ts:172-203`, `useLabelMeasures`: the map `drawn` of each recorded label id to its text, the read of the drawn boxes at lines 176-189, and `record` at lines 199-201.
   - The three calls `measures.record(labels)`: `packages/viewer/src/viewer/inspection_element_highlight.tsx:162`, `packages/viewer/src/viewer/inspection_layer.tsx:184`, and `packages/viewer/src/shell/workspace_highlight_overlay.tsx:121`.
   - `packages/ui/src/highlight-label/highlight-label.tsx:90-105`, `labelLayerBoxes`, and `:81-82`, the field `labelKey` of `LabelBox`.
-  - `packages/ui/tests/highlight-label.test.tsx:157`, `packages/ui/README.md:498-500`, and `packages/viewer/tests/label_measures.test.tsx:88`.
+  - `packages/ui/tests/highlight-label.test.tsx:157`, `packages/ui/README.md:504-506`, and `packages/viewer/tests/label_measures.test.tsx:88`.
 - **Reason:** The fix round added the missing tests of the two host layers, and the removal of the record step adds a field to a reader of `@mokly/ui` and changes three label layers, whose suites must all run.
 
 - **Source:** Review.
@@ -34,7 +34,7 @@
     - `useLabelMeasures` keeps each size by that text. `record`, the map `drawn`, and the three `measures.record(labels)` calls go.
     - No layer can then skip the step. No label loses its size because it draws without its `labelKey` or under another id. Each layer that draws its labels in its measured layer gets their drawn sizes, the shell's overlay included.
     - See the two host cases of `viewer_label_places.test.tsx` pass after the change, and fail when a layer passes the guess in place of the measured size.
-    - Cost: a field in a reader of `@mokly/ui` that first ships with the element inspection release, its package test at `packages/ui/tests/highlight-label.test.tsx:157`, and the sentence at `packages/ui/README.md:498-500`. `packages/viewer/tests/label_measures.test.tsx:88` drops its record call. The Node suites of both packages and the label browser specs must run.
+    - Cost: a field in a reader of `@mokly/ui` that first ships with the element inspection release, its package test at `packages/ui/tests/highlight-label.test.tsx:157`, and the sentence at `packages/ui/README.md:504-506`. `packages/viewer/tests/label_measures.test.tsx:88` drops its record call. The Node suites of both packages and the label browser specs must run.
     - After C, no code of the viewer reads `LabelBox.labelKey`. The sheet pan reads only `box` (`packages/viewer/src/shell/canvas_sheet_pan.ts:117-119`). The field can stay.
     - A lighter form keys each size by the label key that `labelLayerBoxes` already returns, and it changes no package. A label drawn without its key then still keeps the guess.
   - **D.** The report-only mutation run of `plans/follow-ups/viewer-mutation-check.md`. It is a test for the class, so the user decides it in that item. As far as a read of StrykerJS shows, no standard mutator deletes one call, so the run may not report a deleted record call. Effort: Medium.

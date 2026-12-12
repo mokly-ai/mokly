@@ -1,5 +1,7 @@
 //! User-token identity proofs used only during OAuth callbacks.
 
+use std::time::Duration;
+
 use serde::Deserialize;
 
 use crate::credentials::Secret;
@@ -12,6 +14,22 @@ pub struct OAuthCode {
     pub code: String,
     /// Browser-held PKCE verifier.
     pub verifier: String,
+}
+
+/// The user grant of one code exchange. Its debug output redacts each token.
+///
+/// GitHub gives the refresh token and both lifetimes only when the App
+/// issues expiring user tokens.
+#[derive(Clone, Debug)]
+pub struct UserGrant {
+    /// The user access token.
+    pub access_token: Secret,
+    /// The token that renews the access token.
+    pub refresh_token: Option<Secret>,
+    /// The lifetime of the access token from the exchange.
+    pub expires_in: Option<Duration>,
+    /// The lifetime of the refresh token from the exchange.
+    pub refresh_token_expires_in: Option<Duration>,
 }
 
 /// Email verification evidence from the authenticated email-list API.
@@ -58,7 +76,7 @@ pub struct Membership {
 #[unimock::unimock(api = IdentitiesMock)]
 pub trait Identities: Send + Sync {
     /// Exchange a code using the configured client secret and redirect URI.
-    fn exchange(&self, code: &OAuthCode) -> Result<Secret>;
+    fn exchange(&self, code: &OAuthCode) -> Result<UserGrant>;
     /// Fetch the authenticated account's stable numeric identity.
     fn user(&self, token: &Secret) -> Result<Account>;
     /// Fetch all email verification evidence, including private email.

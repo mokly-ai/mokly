@@ -1,0 +1,37 @@
+# A diff read of an older holder gives internal-error
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`, review finding 3113 of its round 1.
+- **Location:** The diff client of the replica that takes a read, `HyperReplicaDiffClient::exchange` in `crates/mkc-api/src/connect/link/diff_client.rs`, which maps a status other than 200, an answer over its size limit and an answer that does not parse to `RunnerDiffError::Failed`, with one warning for each; its test `replica_diff_warns_once_for_each_invalid_response` in `crates/mkc-api/src/connect/link/_tests_/diff_client_tests.rs`, which expects `Failed` for a 400 and which option B changes; `AgentFileDiffService::read` in `crates/mkc-api/src/agent_sessions/file_diff/service.rs`, which turns `Failed` into `internal-error`; `RunnerDiffRequest` in `crates/mkc-api/src/connect/link/diff.rs`, which refuses unknown fields; the internal diff route in `crates/mkc-api/src/connect/link/internal_diff.rs`; and the refusals of `docs/protocol/cloud/agent-sessions-diffs.md`.
+- **Reason:** It shows only while replicas of two versions hold links at once, in a stable rollout or a rollback, and the reader can retry in the same way.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Link:** the connection that an API replica holds to the `mokly connect` of one branch sandbox. A link is held by one replica at a time.
+  - **Holder:** the API replica that holds the link of the turn's sandbox. Only the holder can send `files.diff`, because the runner sends each reply on the connection of its command only.
+  - **Internal diff route:** `POST /links/{linkId}/diff` on the internal port of each replica, which the replica that takes a diff read calls on the holder. It answers 200 with a JSON answer tagged by `answer`: `runner`, `offline`, `not-held` or `timeout`.
+- **Background:**
+  - When the replica that takes a diff read does not hold the link, it posts the file's root and path to the holder's internal diff route and waits at most 15 seconds.
+  - A replica of a version before the diff read has no such route. Its internal server reads `/links/{linkId}/diff` as a bad screen target and answers 400 with the field `mokly-screen-error: invalid`. That version is on `origin/main` today and cannot change.
+  - A read reaches an older holder only when a new replica stored the turn's end and the link later moved to an older replica, as in a rollback. The stable rollout keeps an old pod and its links until the new pod is ready (`maxUnavailable: 0, maxSurge: 1` in `infra/helm/mokly-cloud/templates/workloads.yaml`), and the automatic `helm rollback` after a failed smoke check (`infra/scripts/rollout.sh`) mixes the versions in the same way. A PR preview uses `Recreate`, so it never mixes versions.
+  - With today's code, only the rollout that first ships the diff read, and a rollback across it, give the 400. A later change of the route's request or answer meets the same mapping: an older holder that has the route answers its own 400 to a request with a new field, because the request refuses unknown fields.
+- **Problem:** The diff client maps the older holder's 400 to `RunnerDiffError::Failed`, which the read answers as 500 `internal-error`, with the API message "Please try again shortly.". The diffs page gives 503 `agent-runner-unavailable`, with the message "The sandbox didn't answer. Try again.", when "the replica that holds the link has no open runner channel of the link", which is the case of an older holder.
+- **Impact if no action:** During a rollout or a rollback, a diff read gets a generic error in place of the documented retryable refusal, and the logs count a version mismatch as a fault.
+- **Root question:** How does a diff read give the documented retryable refusal when its holder cannot serve the request?
+- **Options:**
+  - **A.** Read the older listener's 400 with `mokly-screen-error: invalid` as `agent-runner-unavailable`. It covers only that one older version. Effort: Small.
+  - **B.** Mark each answer of the internal diff route, also its own failure, for example with a response field that names the route and its version. The client reads an answer without the mark, an answer that it does not know, and a marked refusal of the request as "unavailable", and keeps a marked failure of the holder as `internal-error`. Test each, with a 400 that carries the screen marker, a marked refusal of the request, and a marked 500. Effort: Medium.
+  - **C.** Record with each replica row whether it serves diff reads, and refuse before the request when the holder does not. It adds a capability to register and keep through each rollout. Effort: Medium.
+  - **D.** Read every failed exchange with another replica, a status other than 200, an answer that does not parse and an unknown answer, as "unavailable". A holder's own fault then gives 503 through another replica but 500 on the holder itself, which breaks the `internal-error` row of `docs/protocol/cloud/rest-api.md`. Effort: Small.
+- **Left out:** A retry against the same older holder, which gets the same answer. Asking the holder first what it serves, because B gives the same fact with no second request. The Postgres command queue, because the older holder has no runner channel. A new public reason, because the reader acts in the same way.
+- **Wider fix:** B. Each later shape of the internal request or answer then also reads as "unavailable" on a holder that does not know it.
+- **Previous examples:** `plans/follow-ups/connect-port-change-cuts-old-replicas.md`, where old replicas could not serve an internal request during a rollout, for another cause.
+- **Related:**
+  - `plans/follow-ups/diff-read-cancel-can-close-the-runner-channel.md`: the same feature, the diff read between replicas. Neither answer depends on the other.
+  - `plans/follow-ups/runner-size-bytes-names-no-measure.md`: a weak link. Its option A changes the same page, `docs/protocol/cloud/agent-sessions-diffs.md`, and moves the agent-runner pin, which edits the runner links of that page. Neither answer depends on the other.
+  - `plans/follow-ups/new-reply-fields-break-the-previous-app.md`: a weak link, the same rollout window between two API revisions, in which one revision meets the answers of the other. Neither item waits for the other.
+- **Recommendation:** B. It handles any holder that does not know the route or the request, and keeps a holder's own fault visible as `internal-error`.
+- **Action:** fix after merge, apply B, because it is a Rare product bug of low harm that shows only with two versions at once.
+- **Done when:** a diff read whose holder runs a version without the internal diff route answers `agent-runner-unavailable`, and the status line of `docs/protocol/cloud/agent-sessions-diffs.md` that links this item is gone.

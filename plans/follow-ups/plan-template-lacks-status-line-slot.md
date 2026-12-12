@@ -39,5 +39,6 @@
   - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: `references/follow-up-items.md` and `templates/follow-up.md`.
   - `plans/follow-ups/follow-up-reason-action-sentence-rule.md`: `templates/follow-up.md` and `references/follow-up-items.md`.
   - `plans/follow-ups/follow-up-list-hides-item-choices.md`: `scripts/follow-ups.sh` and `references/follow-up-items.md`.
+  - `plans/follow-ups/plan-template-assumes-one-pull-request.md`: the same template file. One skills pull request can carry both.
 - **Recommendation:** C. It reaches every new plan with one change to the shared template.
 - **Action:** fix after merge, apply C, because the change belongs to the shared skills repository, not to this branch.

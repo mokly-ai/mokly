@@ -1,7 +1,7 @@
 /**
  * The catalogue focus policy of `mockup-verification.md`. Every element that
  * takes focus only through its `tabindex`, outside a registered control and
- * the `@mokly/ui` parts of a viewer drawing outside its host slots, draws the
+ * the `@mokly/ui` parts of a viewer drawing, draws the
  * token focus outline that `design-tokens.md` defines when the keyboard
  * focuses it. One shared rule in `styles/base.css` draws that outline, so this
  * reads what the browser computes rather than what a stylesheet says.
@@ -42,7 +42,9 @@ interface DrawnFocus {
  * Mark and list every target in tree order. An element a browser focuses
  * without `tabindex` is not one, nor is a registered control — Firna marks
  * every element it renders with its own classes — nor any `@mokly/ui` part of
- * a viewer drawing outside the host slots the cloud fills. An element that is
+ * a viewer drawing outside the host slots the cloud fills, nor a `@mokly/ui`
+ * part that the cloud places in a slot, which the package's documented reset
+ * class `mbk-reset` marks. An element that is
  * inert or not rendered takes no focus. Runs in the page, so it carries its
  * own selectors.
  */
@@ -52,7 +54,8 @@ export function markFocusTargets(attribute: string): FocusTarget[] {
     " audio[controls], video[controls], [contenteditable]:not([contenteditable='false'])";
   const registered = ".firna-view, .firna-text, .firna-textinput";
   const packaged =
-    ".mokly-viewer, .mokly-viewer :not([data-mokly-slot], [data-mokly-slot] *)";
+    ".mokly-viewer, .mokly-viewer :not([data-mokly-slot], [data-mokly-slot] *)," +
+    " .mbk-reset";
   return [...document.querySelectorAll<HTMLElement>("[tabindex]")]
     .filter(
       (node) =>

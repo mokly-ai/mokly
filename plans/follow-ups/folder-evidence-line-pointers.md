@@ -448,8 +448,10 @@
 - **Left out:**
   - A proposal to the shared skills repository, such as anchors on a file
     and a symbol: `follow-up-code-pointer-symbols.md` asks the user for that
-    rule, and `follow-up-protocol-pointers-by-section.md` asks for the class
-    rule, its option G, so this item does not ask it a second time.
+    rule, `follow-up-protocol-pointers-by-section.md` asks for the class
+    rule, its option G, and `plans/follow-ups/follow-up-code-pointers-go-stale.md`
+    asks for that rule for pointers into code, so this item does not ask it
+    a second time.
   - A repository check that resolves each line pointer under `plans/`: it is
     a new gate, so it needs the user. It also cannot tell a moved target from
     a line that still exists.
@@ -457,7 +459,11 @@
   of `follow-up-code-pointer-symbols.md`, a rule of the shared skills that
   needs the user's answer. A report of moved pointers waits for the user in
   `moved-code-pointers-have-no-report.md`. `follow-up-protocol-pointers-by-section.md`
-  also asks the user for the class rule, its option G.
+  also asks the user for the class rule, its option G, and the open decision of
+  `plans/follow-ups/follow-up-code-pointers-go-stale.md` holds the rule for
+  pointers into code, because the `documentation` skill covers only a name
+  that a change removes or renames, not a pointer whose target only moved by
+  lines.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
     [`plans/follow-ups/nested-own-preview-matches.md`](https://github.com/mokly-ai/mokly/blob/6e02b32ddb88f3db6bf0ae1b9da44cba2a11e038/plans/follow-ups/nested-own-preview-matches.md)
@@ -471,7 +477,7 @@
     each.
 - **Related:**
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same kind of
-    fix: it re-anchors the line pointers that later changes moved in eight
+    fix: it re-anchors the line pointers that later changes moved in five
     open items. Its **Left out** and **Previous examples** rely on this item.
   - `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`, same kind
     of fix: it re-anchors moved line pointers in other open items. The cost of
@@ -504,6 +510,7 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
+  - `plans/follow-ups/follow-up-code-pointers-go-stale.md`: the rule for this class. Its options B and C make each change that moves lines of code re-anchor the item pointers into them, so new pointers stay true, and this item re-anchors the old ones.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
     the same class. It asks the user how a change finds the code pointers
     that it moves. Its option B names this item as the inventory of moved

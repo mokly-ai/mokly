@@ -12,8 +12,8 @@ catalogue imports the public adapters and frame types from `@mokly/viewer`.
 - Both ends of the frame probe wire protocol: the host transport and the
   probe inside a published page.
 - The shared event runtime and the geometry rules that both adapters use.
-- The frame session state, the mount ownership, and the temporary preview
-  adapter, which only the viewer uses, through the internal entry.
+- Frame sessions, mount ownership, and the temporary preview adapters used by
+  the viewer through the internal entry.
 
 ## What This Package Does
 
@@ -63,7 +63,10 @@ defines which document a mount adopts, waits for, or replaces.
 ### Cross-origin frames
 
 Serve and the static build use the same-origin adapter. Only an embedding host
-selects `postMessageAdapter`. The
+selects `postMessageAdapter` for current documents. For a temporary preview
+on another origin, the viewer uses `temporaryPostMessageAdapter` from
+`@mokly/frame/internal`. It confines the URL to one render bundle and waits
+for the same probe handshake. The
 [frame probe handshake and wire protocol](../../docs/protocol/mokly-frame-probe-wire.md)
 define the cross-origin session, and the
 [frame link navigation contract](../../docs/protocol/mokly-frame-link-navigation.md)
@@ -180,7 +183,7 @@ of spelling them in source.
 - [`src/internal.ts`](./src/internal.ts) — the entry for the frame operations
   that only the viewer uses: the frame session registry, `FrameError`,
   `frameUsage`, `cancelFrameMount`, `watchSameOriginRemount`, `localFramePath`,
-  `temporaryPreviewAdapter`, `clipNode`, the rectangle helpers, and the
+  `temporaryPreviewAdapter`, `temporaryPostMessageAdapter`, `clipNode`, the rectangle helpers, and the
   `LinkActivation` type. `measureContentBox` measures a document without a
   frame adapter.
 - `canvasKey` in [`src/internal.ts`](./src/internal.ts) maps a keydown in a

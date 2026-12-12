@@ -44,6 +44,7 @@
   - `plans/follow-ups/branchless-project-search-gives-false-hint.md`: a weak link. It changes the same no-row branch of `switcher.tsx` and names the capped no-match card as its previous example. It touches the same code, and its fix does not depend on this item.
   - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: the new drawings with listed rows take the active reference of `SwitcherPage`, so they need the focus marks that that item chooses.
   - `plans/follow-ups/phone-switcher-tests-skip-search-ring.md`: its option B runs the search's ring step in every enabled switcher drawing in both viewports. The capped drawings of B here are enabled states, so they need that step too.
+  - `plans/follow-ups/capped-switcher-notice-offers-no-way-on.md`, same code: its option A makes the notice with no action, which this item draws, the contract.
 - **Recommendation:** B. The state exists in the product, so the catalogue must draw it.
 - **Action:** ask the user, because condition 3 holds: the recommended option is Large, and no recorded user decision approves the drawing.
 

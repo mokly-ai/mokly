@@ -47,7 +47,7 @@ fn read(length: usize) -> Result<Response> {
     let result = http.send(&Request {
         method: Method::Get,
         endpoint: Endpoint::Api("/repos/octocat/Hello-World/git/trees/main".to_owned()),
-        bearer: None,
+        credential: None,
         body: None,
     });
     server.join().unwrap();

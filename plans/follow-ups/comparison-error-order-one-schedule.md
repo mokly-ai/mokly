@@ -51,6 +51,7 @@
 - **Related:**
   - `plans/follow-ups/rust-test-assertions-in-branches.md`: it removes assertions inside branches on a case, so option A must not add one.
   - `plans/follow-ups/capture-batch-test-ignores-workers.md`: the same class, `mokly-compare` test cases that name more schedules than they run.
+  - `plans/follow-ups/break-checks-miss-constant-pass-through.md`: the same kind of weak test. Its option B, a class test, meets this item's decision of 2026-12-01 against one.
 - **Recommendation:** A. Two failing views have two orders, and A runs both.
 - **Action:** fix after merge, apply A, because the test is outside the files
   of the branch that found it.

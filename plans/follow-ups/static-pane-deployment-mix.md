@@ -14,7 +14,7 @@
   `packages/viewer/src/shell/comparison_documents.ts:130`,
   `packages/viewer/src/shell/use_comparison_documents.ts:115`,
   `packages/viewer/src/shell/comparison_deployment_check.ts:22`,
-  `docs/protocol/mokly-comparison-panes.md:40-43`,
+  `docs/protocol/mokly-comparison-panes.md:37-40`,
   `docs/protocol/mokly-export-delivery.md:19-21`,
   `docs/protocol/mokly-shell-fences.md:17-26`,
   `docs/protocol/mokly-comparison-serving.md:153-156`, and
@@ -80,8 +80,8 @@
   - That section holds both comparison triggers: the check before it opens
     a comparison, and the check on a change of the shown views or the mode
     of an open comparison. The viewer makes the first in `requestComparison`,
-    at `packages/viewer/src/shell/comparison_request.ts:44`, and the second
-    in `renewComparison`, at `:81`.
+    at `packages/viewer/src/shell/comparison_request.ts:45`, and the second
+    in `renewComparison`, at `:88`.
     `docs/protocol/mokly-comparison-serving.md:153-156` and
     `docs/protocol/mokly-selected-comparisons.md:46-49` restate both
     triggers, so a new comparison trigger edits those two pages too.
@@ -90,7 +90,7 @@
     to that section.
   - After the viewer accepts a document, the pane frame loads the document's
     resources. In the Current pane they resolve to the replaceable files
-    under `static/`, under `docs/protocol/mokly-comparison-panes.md:40-43`.
+    under `static/`, under `docs/protocol/mokly-comparison-panes.md:37-40`.
   - Some pane requests start long after the pane loads: lazy images and
     frames, and images and fonts that a hover or focus rule starts. Pane
     frames take pointer hover, because
@@ -111,7 +111,7 @@
     [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md).
   - Mokly Cloud gives each publication its own host,
     `p-{publication UUID}.{catalogue domain}`, under
-    `docs/protocol/cloud/catalogue-hosting.md:15`, and its stored files never
+    `docs/protocol/cloud/catalogue-hosting.md:16`, and its stored files never
     change. So the race needs a host that replaces files in place, such as a
     generic static server.
   - Commit `f93afceaa` (PR #224, 2026-10-29) added the deployment file, the
@@ -236,14 +236,6 @@
   - [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md):
     the same race for the Current stage frames. C here is option C there, so
     one change closes both gaps. Neither item waits for the other.
-  - [viewer-credential-rule.md](./viewer-credential-rule.md): the same
-    request file, `packages/viewer/src/shell/comparison_request.ts`, whose
-    Serve selection and renewal ask for `same-origin` at `:58` and `:101`. The
-    reads that options A, D, F, and G here add follow the recorded shell fetch
-    rule of `docs/protocol/mokly-shell-fences.md:63-69`: the standalone shell
-    sends `same-origin` credentials, and an embedded viewer sends none. That
-    item corrects the READMEs that misstate the rule. Neither item waits for
-    the other.
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): the
     same loader, `packages/viewer/src/shell/comparison_documents.ts:129-133`,
     where one missing pane document fails the whole row. That item decides
@@ -253,6 +245,10 @@
     moves files. The deployment-folder form of C moves the documents and
     their resources, and the plan of C asks the user the version rule above.
     Neither item waits for the other.
+  - [private-comparison-fonts-load-without-cookie.md](./private-comparison-fonts-load-without-cookie.md):
+    a weak link, the same mechanism. Its option D fetches the protected
+    resources of a pane through the host transport, as option F here fetches
+    every resource. Neither answer depends on the other.
   - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its skip
     list and its rewritten snapshots make before panes read current files
     under `static/`, the reads that can mix two deployments here. Neither
@@ -285,6 +281,13 @@
     `docs/protocol/mokly-shell-fences.md`, which states them. After it, a new
     comparison trigger of A, D or G here edits only that section. Neither
     item waits for the other.
+  - [mcp-pictures-can-mix-two-serve-states.md](./mcp-pictures-can-mix-two-serve-states.md):
+    the third case of this class, added on 2026-12-11: a `render_entry`
+    picture of the Mokly MCP server can load a later Serve state than its
+    caption names. Its option C binds a capture to one Serve revision. One
+    design of state-bound addresses can serve that item and the comparison panes here, so
+    decide the form of C with that item in mind. Neither item waits for the
+    other.
 - **Recommendation:** C. The user chose C on 2026-12-02: each deployment
   keeps its own fixed addresses, so an open tab reads only the files of its
   own deployment, also in a request that starts after any check. The agent

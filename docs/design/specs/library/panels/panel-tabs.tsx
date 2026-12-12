@@ -11,7 +11,12 @@ import {
 
 import { PanelTabsView } from "./panel-tabs.view.js";
 
-const tab = { enum: ["browse", "inspect", "changes"] } as const;
+/**
+ * The right panel's size steps, which set the size of the tabs: the floating
+ * panel, the panel below the 73.75rem panel step, and the phone's panel
+ * sheet.
+ */
+const step = { enum: ["wide", "narrow", "sheet"] } as const;
 const propSchema = {
   type: "object",
   additionalProperties: false,
@@ -20,15 +25,17 @@ const propSchema = {
     tabs: {
       type: "array",
       minItems: 1,
-      maxItems: 3,
+      maxItems: 8,
       items: {
         type: "object",
         additionalProperties: false,
         required: ["id", "label"],
-        properties: { id: tab, label: text, destination },
+        properties: { id: text, label: text, destination },
       },
     },
-    selected: tab,
+    /** The `id` of the selected tab. */
+    selected: text,
+    step,
   },
 } as const;
 export type PanelTabsProps = LibraryProps<typeof propSchema>;
@@ -46,12 +53,22 @@ const all = {
   selected: "browse",
 } as const;
 
+/**
+ * Two tabs of a host after the shell's own, in the host's order. A host tab
+ * opens no Canvas artboard, so it is a picture of itself.
+ */
+const hostTabs = [
+  ...all.tabs,
+  { id: "agent", label: "Agent" },
+  { id: "review", label: "Review" },
+] as const;
+
 export const panelTabs = defineComponent({
   ...libraryMetadata(
     "panels",
     "panel-tabs",
     "Panel tabs",
-    "The right panel's text tabs: Browse, Inspect on an entry that a reader can inspect, and Changes on a changed entry.",
+    "The right panel's text tabs: Browse, Inspect on an entry that a reader can inspect, Changes on a changed entry, and then the tabs that a host adds. Tabs that pass the strip's width scroll sideways.",
   ),
   propSchema,
   props: all,
@@ -59,7 +76,12 @@ export const panelTabs = defineComponent({
     selected: {
       kind: "select",
       label: "Selected tab",
-      options: enumOptions(tab),
+      options: hostTabs.map(({ id, label }) => ({ label, value: id })),
+    },
+    step: {
+      kind: "select",
+      label: "Panel size",
+      options: enumOptions(step),
     },
   },
   render: PanelTabsView,
@@ -90,6 +112,26 @@ export const panelTabs = defineComponent({
         ],
         selected: "browse",
       },
+    },
+    {
+      slug: "host-tabs",
+      title: "Host tabs",
+      props: { tabs: hostTabs, selected: "review", step: "wide" },
+    },
+    {
+      slug: "host-tabs-narrow",
+      title: "Host tabs below the panel step",
+      props: { tabs: hostTabs, selected: "review", step: "narrow" },
+    },
+    {
+      slug: "host-tabs-sheet",
+      title: "Host tabs in the panel sheet",
+      props: { tabs: hostTabs, selected: "review", step: "sheet" },
+    },
+    {
+      slug: "host-tabs-overflow",
+      title: "Host tabs past the width",
+      props: { tabs: hostTabs, selected: "browse", step: "wide" },
     },
   ],
 });

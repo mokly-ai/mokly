@@ -93,6 +93,7 @@ export class ShellFrameRegistry {
   constructor(
     readonly adapter: FrameAdapter,
     readonly baseUrl?: string | URL,
+    readonly previewAdapter?: FrameAdapter,
   ) {
     this.geometry = new ShellFrameGeometryController(this);
     this.elementGeometry = new ShellFrameElementGeometry(this);
@@ -184,19 +185,21 @@ const FrameRegistryContext = createContext<ShellFrameRegistry | undefined>(
 export function ShellFrameRegistryProvider({
   adapter,
   baseUrl,
+  previewAdapter,
   children,
   hostListens = false,
 }: {
   adapter?: FrameAdapter;
   baseUrl?: string | URL;
+  previewAdapter?: FrameAdapter;
   children: ReactNode;
   hostListens?: boolean;
 }) {
   const [localAdapter] = useState(sameOriginAdapter);
   const selected = adapter ?? localAdapter;
   const registry = useMemo(
-    () => new ShellFrameRegistry(selected, baseUrl),
-    [baseUrl, selected],
+    () => new ShellFrameRegistry(selected, baseUrl, previewAdapter),
+    [baseUrl, previewAdapter, selected],
   );
   useLayoutEffect(() => () => registry.elements.reset(), [registry]);
   useLayoutEffect(() => {

@@ -52,5 +52,6 @@
     `delayed_contention_records_keep_complete_idle_state_at_the_highest_sequence`
     drives. That item must keep every assertion of `render_writer_state_tests.rs`,
     and a wrong order there deadlocks the observer waits of the same test.
+  - [cargo-test-commands-have-no-hang-limit.md](./cargo-test-commands-have-no-hang-limit.md): the same gap. Its answer decides whether a plain `cargo test` run of these tests has a limit.
 - **Recommendation:** D. It gives seven waits an end signal from the thread itself with no time limit, and it bounds the one wait that no thread end can break.
 - **Action:** fix after merge, apply D, because all eight waits predate the branch that found them.

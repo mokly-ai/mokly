@@ -9,12 +9,15 @@ use futures_util::future::BoxFuture;
 use futures_util::{StreamExt, stream};
 use http_body::Frame;
 use http_body_util::{BodyExt, Empty, StreamBody};
-use mkc_api::connect::link::{HeldLink, RunnerHandler, ScreenError, ScreenRequest};
+use mkc_api::connect::link::{HeldLink, RunnerDiffError, RunnerDiffRequest, RunnerHandler};
+use mkc_session_host::error::ScreenError;
+use mkc_session_host::screen_request::ScreenRequest;
 use mkc_store_interface::connect_link::{ServeSource, ServeState};
 use mokly_link::channel::RunnerChannel;
 use mokly_link::machine::StatusBoard;
 use mokly_link::socket::{Close, CloseCode, LinkEnd};
 use mokly_link::wire::{Branch, CliVersion, status};
+use runner_protocol::files::reads::FileDiffOutcome;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::mpsc;
 use tokio_util::io::StreamReader;
@@ -22,6 +25,7 @@ use uuid::Uuid;
 
 use crate::fixture::{Harness, PROJECT, SANDBOX, time};
 use crate::machine_fixture::{board, guarded, wait_link};
+use crate::record_fixture::branch_of;
 
 use super::fixture::{OTHER_REPLICA, REPLICA, Server};
 
@@ -211,6 +215,14 @@ impl RunnerHandler for RunnerProbe {
             }
         })
     }
+
+    fn diff(
+        &self,
+        _: Uuid,
+        _: RunnerDiffRequest,
+    ) -> BoxFuture<'static, Result<FileDiffOutcome, RunnerDiffError>> {
+        Box::pin(async { Err(RunnerDiffError::Offline) })
+    }
 }
 
 async fn check_runner(database: &Harness) {
@@ -228,7 +240,7 @@ async fn check_runner(database: &Harness) {
         link_id: RUNNER_LINK,
         sandbox_id: RUNNER_SANDBOX,
         project_id: PROJECT,
-        branch: "topic/work".into(),
+        branch: branch_of(RUNNER_SANDBOX),
     };
     assert_eq!(guarded(openings.recv()).await, Some(expected.clone()));
     let mut first = guarded(peer.runners.recv()).await.unwrap();

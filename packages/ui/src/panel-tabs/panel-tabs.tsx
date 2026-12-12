@@ -8,85 +8,45 @@
  * can hold a ref of the selected tab's button, such as to move focus there.
  * In a static depiction that runs no script, the strip is a group named
  * `Panel` whose tabs are pictures of themselves, and the selected one is
- * current.
+ * current. Besides Browse, Inspect and Changes, the strip can list a host's
+ * own tabs, each of whose bodies holds the host's content in a host slot.
+ * Tabs that pass the strip's width scroll sideways with no scroll bar, under
+ * a fade at each edge past which tabs stand, and never shrink or wrap.
  */
 
-import type { KeyboardEvent, ReactNode, Ref } from "react";
+import type { JSX, ReactNode, Ref } from "react";
 
-/** A tab of the right panel. */
+import { HostSlot } from "../embedded-layout/host-slot.js";
+
+import { InteractiveTabs, StaticTabs } from "./strip-tabs.js";
+
+/** A tab of the right panel that the shell fills: Browse, Inspect or Changes. */
 export type PanelTab = "browse" | "changes" | "inspect";
 
-/** One tab of the strip: its name and its label. */
-export interface PanelTabItem {
-  id: PanelTab;
+/**
+ * A tab that the strip can list: Browse, Inspect, Changes, or the id of a
+ * tab that a host adds, whose body holds the host's content. A host's id is
+ * free text, and the host gives each tab an id of its own.
+ */
+export type PanelStripTab = string;
+
+/**
+ * One tab of the strip: its name and its label. `Id` is the type of the
+ * strip's names: Browse, Inspect and Changes by default, or a host's union
+ * that adds the ids of its own tabs, such as `PanelTab | "notes"`.
+ */
+export interface PanelTabItem<Id extends PanelStripTab = PanelTab> {
+  id: Id;
   label: string;
-}
-
-/** The keys that move between the tabs. */
-const KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
-
-/** The index of the tab that a key names, from the index of the focused one. */
-function keyedIndex(key: string, index: number, count: number): number {
-  if (key === "Home") return 0;
-  if (key === "End") return count - 1;
-  return (index + (key === "ArrowRight" ? 1 : count - 1)) % count;
-}
-
-/** A tab's label, which keeps the width of its bold form. */
-function TabLabel({ label }: { label: string }) {
-  return (
-    <span className="mbk-panel-tab-label mbk-reset" data-text={label}>
-      {label}
-    </span>
-  );
 }
 
 /**
- * The strip of a static depiction: each tab is a picture of itself, named
- * by the tab, with no tab stop and no pointer. The picture keeps the tab's
- * id, so the body that the selected tab shows keeps its name.
+ * The props of a strip whose tabs `Id` names, in the shape of the released
+ * strip of Browse, Inspect and Changes. Each callback is a method, as in the
+ * released strip, so a released host's callback that takes only some of the
+ * tabs still fits, such as an `onSelect` for only Browse and Changes.
  */
-function StaticTabs({
-  label,
-  selected,
-  tabId,
-  tabs,
-}: {
-  label: string;
-  selected: PanelTab;
-  tabId(tab: PanelTab): string;
-  tabs: readonly PanelTabItem[];
-}) {
-  return (
-    <div aria-label={label} className="mbk-panel-tabs mbk-reset" role="group">
-      {tabs.map((tab) => (
-        <span
-          aria-current={tab.id === selected ? "true" : undefined}
-          aria-label={tab.label}
-          className="mbk-panel-tab mbk-reset"
-          data-panel-tab={tab.id}
-          id={tabId(tab.id)}
-          key={tab.id}
-          role="img"
-          title={tab.label}
-        >
-          <TabLabel label={tab.label} />
-        </span>
-      ))}
-    </div>
-  );
-}
-
-export function PanelTabs({
-  interactive = true,
-  label = "Panel",
-  onSelect,
-  panelId,
-  selected,
-  selectedRef,
-  tabId,
-  tabs,
-}: {
+interface PanelTabsProps<Id extends PanelStripTab = PanelTab> {
   /**
    * Whether the tabs are tab buttons, as they are by default. A static
    * depiction that runs no script sets `false`, which draws each tab as a
@@ -96,60 +56,78 @@ export function PanelTabs({
   /** The tab list's accessible name. */
   label?: string;
   /** Receives each tab that the reader chooses. */
-  onSelect(tab: PanelTab): void;
+  onSelect(tab: Id): void;
   /** The id of the panel that each tab controls. */
-  panelId(tab: PanelTab): string;
-  selected: PanelTab;
+  panelId(tab: Id): string;
+  selected: Id;
   /** Receives the button of the selected tab. */
   selectedRef?: Ref<HTMLButtonElement> | undefined;
   /** The id of each tab, which names the panel through `aria-labelledby`. */
-  tabId(tab: PanelTab): string;
-  tabs: readonly PanelTabItem[];
-}) {
-  if (!interactive)
-    return (
-      <StaticTabs label={label} selected={selected} tabId={tabId} tabs={tabs} />
-    );
-  const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!KEYS.has(event.key)) return;
-    const index = tabs.findIndex(({ id }) => id === selected);
-    const next = tabs[keyedIndex(event.key, Math.max(index, 0), tabs.length)];
-    if (!next) return;
-    event.preventDefault();
-    onSelect(next.id);
-    // The next tab's button stands in the tab list that heard the key.
-    event.currentTarget
-      .querySelector<HTMLButtonElement>(`[data-panel-tab="${next.id}"]`)
-      ?.focus();
-  };
-  return (
-    <div
-      aria-label={label}
-      className="mbk-panel-tabs mbk-reset"
-      onKeyDown={keyDown}
-      role="tablist"
-    >
-      {tabs.map((tab) => {
-        const chosen = tab.id === selected;
-        return (
-          <button
-            aria-controls={panelId(tab.id)}
-            aria-selected={chosen}
-            className="mbk-panel-tab mbk-reset"
-            data-panel-tab={tab.id}
-            id={tabId(tab.id)}
-            key={tab.id}
-            onClick={() => onSelect(tab.id)}
-            ref={chosen ? selectedRef : undefined}
-            role="tab"
-            tabIndex={chosen ? 0 : -1}
-            type="button"
-          >
-            <TabLabel label={tab.label} />
-          </button>
-        );
-      })}
-    </div>
+  tabId(tab: Id): string;
+  /** The tabs in the strip's order, such as Browse, Inspect, Changes and the host's. */
+  tabs: readonly PanelTabItem<Id>[];
+}
+
+// Not the built-in `NoInfer`, which needs TypeScript 5.4: a compiler before
+// it cannot read a published declaration that names it.
+/** `T`, in a form from which TypeScript infers no type argument. */
+type Uninferred<T> = [T][T extends unknown ? 0 : never];
+
+/**
+ * The props of a strip whose tabs `Id` names: Browse, Inspect and Changes,
+ * or a host's union with its own tabs. `selected` and `tabs` set `Id`, and
+ * the callbacks take no part in that choice, so a host's setter of its own
+ * tab state fits `onSelect` as it is. Each callback is a function property,
+ * so it must take every tab that `Id` names, as the strip gives each one to
+ * it.
+ */
+type PanelStripProps<Id extends PanelStripTab> = Omit<
+  PanelTabsProps<Id>,
+  "onSelect" | "panelId" | "tabId"
+> & {
+  /** Receives each tab that the reader chooses. */
+  onSelect: (tab: Uninferred<Id>) => void;
+  /** The id of the panel that each tab controls. */
+  panelId: (tab: Uninferred<Id>) => string;
+  /** The id of each tab, which names the panel through `aria-labelledby`. */
+  tabId: (tab: Uninferred<Id>) => string;
+};
+
+/**
+ * The strip of the tabs that `Id` names: Browse, Inspect and Changes, or a
+ * host's union with its own tabs, which `selected` and `tabs` set.
+ */
+export function PanelTabs<Id extends PanelStripTab = PanelTab>(
+  props: PanelStripProps<Id>,
+): JSX.Element;
+/**
+ * The strip of Browse, Inspect and Changes, with the callbacks of the
+ * released strip. As the last signature, it gives the props that
+ * `ComponentProps<typeof PanelTabs>` reads.
+ */
+export function PanelTabs(props: PanelTabsProps): JSX.Element;
+export function PanelTabs({
+  interactive = true,
+  label = "Panel",
+  onSelect,
+  panelId,
+  selected,
+  selectedRef,
+  tabId,
+  tabs,
+}: PanelTabsProps<PanelStripTab>) {
+  return interactive ? (
+    <InteractiveTabs
+      label={label}
+      onSelect={onSelect}
+      panelId={panelId}
+      selected={selected}
+      selectedRef={selectedRef}
+      tabId={tabId}
+      tabs={tabs}
+    />
+  ) : (
+    <StaticTabs label={label} selected={selected} tabId={tabId} tabs={tabs} />
   );
 }
 
@@ -180,6 +158,48 @@ export function PanelTabBody({
       role="tabpanel"
     >
       {children}
+    </div>
+  );
+}
+
+/**
+ * The body of one of a host's tabs: the tab panel that the tab names, and in
+ * it a `hostTab` container of `HostSlot`, which holds the host's content.
+ * Each host tab has its own body and container, which its tab panel's name
+ * tells apart. The container carries no reset class, because the content stays
+ * the host's. The body and the container fill the panel's body, so the
+ * host's content can fill the panel and scroll its own parts, and content
+ * taller than the panel scrolls the container. A host keeps the body
+ * mounted and hidden while another tab is selected, as for every tab.
+ */
+export function PanelHostTabBody({
+  children,
+  hidden = false,
+  id,
+  labelledBy,
+  slotRef,
+}: {
+  /** The host's content. */
+  children?: ReactNode;
+  /** Whether the tab is not selected, which hides its body. */
+  hidden?: boolean | undefined;
+  id: string;
+  /** The id of the body's tab. */
+  labelledBy: string;
+  /** Receives the slot's container, so the host can tell its content apart. */
+  slotRef?: Ref<HTMLDivElement> | undefined;
+}) {
+  return (
+    <div
+      aria-labelledby={labelledBy}
+      className="mbk-panel-tab-body mbk-panel-host-body mbk-reset"
+      hidden={hidden}
+      id={id}
+      role="tabpanel"
+    >
+      <HostSlot name="hostTab" ref={slotRef}>
+        {children}
+      </HostSlot>
     </div>
   );
 }

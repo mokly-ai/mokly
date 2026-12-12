@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-10, from the branch `calummoore/branch-status-indicator-c8mj`, the check of review finding 22, outside its scope.
-- **Location:** `packages/app/src/viewer/state-words.ts:11-16`, `packages/app/src/screens/viewer/slots.tsx:66`, `packages/app/src/viewer/panels/ref-rows.ts:66-73`, `packages/app/src/viewer/build-copy.ts:209` and `:214`, `packages/app/src/viewer/stage.tsx:127`.
+- **Location:** `packages/app/src/viewer/state-words.ts:11-16`, `packages/app/src/screens/viewer/slots.tsx:70`, `packages/app/src/viewer/panels/ref-rows.ts:84-91`, `packages/app/src/viewer/build-copy.ts:209` and `:214`, `packages/app/src/viewer/stage.tsx:127`.
 - **Reason:** The words are product copy, and each of them is on `origin/main`.
 
 - **Terms:**

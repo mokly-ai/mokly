@@ -1,0 +1,33 @@
+# An upload build test hand-writes its log capture
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No, because one test uses the capture.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (Milestone 35 of the agents panel plan), review round 2, outside the scope, with the unguarded subscriber that the check of review finding 5 of that branch found.
+- **Location:** `crates/mkc-api/src/_tests_/upload/build/support.rs:41-59` (`Logs` and its `Write` and `MakeWriter` impls), and `crates/mkc-api/src/_tests_/upload/build/authorization_tests.rs:15`, `:17-25`, `:51` and `:68-70`, in `every_build_authorization_refusal_precedes_body_reads_and_keeps_tokens_private`.
+- **Reason:** The branch of the Added line does not change the upload tests, and the direct fix of its review finding 5 covered only the session title tests.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **`Trace`:** the shared capture of `tracing` spans and events in the `mokly-test-support` crate.
+  - **Interest guard:** a disabled global subscriber that `mokly-test-support` installs first, so that a capture sees every callsite.
+- **Background:**
+  - `crates/mokly-test-support/README.md:238-246` gives the capture rules. Install a test subscriber only through `Trace` or `subscriber::with_default`, because both install the guard first. Install no global subscriber in a test binary that uses the crate. Install `Trace::dispatcher` on each thread that the test starts, with `tracing::dispatcher::with_default` for one closure, or `tracing::dispatcher::set_default` in the thread-start hook of a test runtime (`:243-246`).
+  - The unit tests of `mkc-api` run in one test binary. Six of its files use `mokly-test-support`: `model_gateway/_tests_/capture.rs`, `failure_tests.rs`, `login_store_tests.rs` and `github_login_tests.rs`, `github/_tests_/grant_capture_tests.rs`, and `session_titles/_tests_/logs.rs`.
+  - The crate captures logs in three ways: `Trace`; the `Lines` buffer of `session_titles/_tests_/logs.rs:11-31`, which writes JSON through `subscriber::with_default`; and `Logs` of `support.rs:41-59`.
+  - `authorization_tests.rs:17-25` is a `#[tokio::test]`. It builds a `tracing_subscriber::fmt()` subscriber that writes into `Logs`, and installs it with `tracing::subscriber::set_default`. Nothing installs the interest guard first.
+  - The test logs its own warning at line 51 for each case. Its assertions at lines 68-70 check that the output is not empty and does not contain the bearer token. So the first check passes even when the handler logs nothing.
+  - The crate already runs async code under a `Trace` in a plain `#[test]`: `model_gateway/_tests_/failure_tests.rs:51-73` and `login_store_tests.rs:126-145` build a current-thread runtime and call `runtime.block_on` inside `trace.in_scope`. Each makes its capture with `Trace::default()`, which `crates/mokly-test-support/src/capture.rs:19-23` defines. `model_gateway/_tests_/capture.rs:25-30` has a `pub(super)` helper, `logged`, that checks whether any field of any event holds a text.
+  - History: `Logs` and its `set_default` came in commit `5cba4dc4b` of 2026-11-20. `mkc-api` first used `mokly-test-support` in commit `e51f2a984` of 2026-12-08.
+- **Problem:** The test keeps a third, hand-written log capture, and it installs its subscriber without the interest guard, against the rule of `crates/mokly-test-support/README.md:240-241`.
+- **Impact if no action:** The crate keeps three ways to capture logs. Without the guard, a callsite that another test registered first can miss the capture, so the check that no log holds the bearer token can pass on output that lacks the handler's events.
+- **Root question:** How does the upload build test capture its logs with the shared tool of the workspace?
+- **Options:**
+  - **A.** Make the test a plain `#[test]` that builds a current-thread runtime and runs its requests with `trace.in_scope(|| runtime.block_on(...))`, as `failure_tests.rs:51-73` does, with `let trace = Trace::default();`. Assert that no field of any event or span holds the bearer token, for example with a helper like `logged`. Keep the check that the capture is not empty. Delete `Logs` and its two impls. Effort: Small.
+  - **B.** Keep the `#[tokio::test]`, and install `trace.dispatcher()` with `tracing::dispatcher::set_default` on the test thread. The rule of `:243-246` names `set_default` only for the thread-start hook of a test runtime, so this form stretches the rule. Effort: Small.
+  - **C.** Keep the `fmt` subscriber and `Logs`, and create a `Trace` first only to install the guard. The crate keeps three captures. Effort: Small.
+- **Left out:** Move `Logs` into `mokly-test-support` as a byte capture. `Trace` already captures every field, so a second shared capture adds public API for no case that `Trace` misses.
+- **Wider fix:** None. The rule of `crates/mokly-test-support/README.md:238-246` is in force, and the `implementation-review` skill proposes no other wider fix in that case.
+- **Previous examples:** The session title tests of `crates/mkc-api/src/session_titles/_tests_/logs.rs`, which the direct fix of review finding 5 moved to `mokly_test_support::subscriber::with_default`.
+- **Recommendation:** A. It uses the form that the crate already uses for async code under a capture, installs the guard as the rule asks, removes the third capture, and keeps both log assertions in field form.
+- **Action:** fix after merge, apply A, because the fix is in test files that the branch of the Added line does not change and serves no part of the session title work.

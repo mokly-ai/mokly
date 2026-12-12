@@ -1,6 +1,7 @@
 /**
  * The canvas selection of a screen's or a component's workspace. In
- * Inspect, a click on a frame selects under the element clicks of
+ * Inspect and in the host's tab, which follows Inspect's rules and stays
+ * shown, a click on a frame selects under the element clicks of
  * `use_canvas_clicks.ts`, unless the click follows a link, and a host pick
  * takes the click in every tab. A click on the empty canvas and Escape follow
  * the rules of each tab in `canvas_modes.ts`: they act only on the selection

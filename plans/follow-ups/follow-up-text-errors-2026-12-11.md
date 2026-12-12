@@ -1,31 +1,33 @@
-# Two items cite lines that no longer match
+# Items cite a moved line or repeat Related
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-11, from the finding checks of the review of the branch `calummoore/agents-fh6g`, which listed both problems outside its scope. Updated on 2026-12-11 on the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: that branch rewrote `map-read-credentials-have-two-owners.md` as `standalone-read-credentials-untested.md`, removed its **Related** entry from `private-comparison-overlay-leftovers.md`, and moved the README pointers of `viewer-credential-rule.md` to the current lines.
-- **Location:** `plans/follow-ups/follow-up-text-errors-2026-12-08.md:11` and `:127`. `plans/follow-ups/private-comparison-overlay-leftovers.md:6`, `:21`, `:29-30`, `:33-35`, `:39`, `:41`, and `:44`.
-- **Reason:** Both problems were already on `origin/main` before that branch, and its review scope was its own diff.
+- **Added:** 2026-12-11, from the finding checks of the review of the branch `calummoore/agents-fh6g`, which listed both problems outside its scope. Narrowed on 2026-12-11 by the merge of `main` into the agents panel branch: PR #829 had already fixed the viewer credential pointers of the private comparison overlay item and closed the credential item, so one problem remains. Widened on 2026-12-11 from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 2, which listed outside its scope the second **Related** slot of `configuration-answer-for-github-and-billing.md`. The fix round of that review found four more items whose slot the same merge repeated, and one item on `origin/main` with an empty repeated slot. The same fix round then joined the five pairs of that branch, so this item keeps only the slot on `origin/main`.
+- **Location:**
+  - The **Location** and the **Background** of `plans/follow-ups/follow-up-text-errors-2026-12-08.md`. Both cite `design-copies-of-package-parts.md:71`.
+  - The empty first **Related** slot of `plans/follow-ups/ui-design-package-import.md`.
+- **Reason:** The pointer and the empty slot were already on `origin/main`, and each finder kept to its own scope.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Terms:**
   - **Line pointer:** a `path:line` reference in a follow-up item.
 - **Background:**
-  - `follow-up-text-errors-2026-12-08.md:11` and `:127` cite `design-copies-of-package-parts.md:71` for the **Done when** of that item. On 2026-12-11 that item has 69 lines, and its **Done when** is line 69.
-  - `private-comparison-overlay-leftovers.md` lists eight items that still describe a removed overlay or cite moved lines. Its **Location**, at line 6, and its **Problem**, at line 29, include `viewer-credential-rule.md`, because that item once cited `packages/viewer/README.md:203-204`.
-  - On 2026-12-11, `viewer-credential-rule.md:6`, `:52`, `:65`, and `:74` cite `packages/viewer/README.md:217-218`, where the sentence "reads no cookie, and uses no ambient credential" is. So that entry is already fixed.
-  - The count "eight" of `private-comparison-overlay-leftovers.md` is at its lines 21, 30, 33, 35, 39, and 44. "Seven items" is at line 34. The list of items is at line 41.
-- **Problem:** Both items give line pointers that the files at the head contradict. The second one also lists work that is already done.
-- **Impact if no action:** A branch that fixes these items edits the wrong line, or fixes a pointer that is already right.
-- **Root question:** How do these two items point at the text that they mean, and list only the work that remains?
+  - The 2026-12-08 follow-up cites `design-copies-of-package-parts.md:71` twice for the **Done when** field. The field was at line 69 when #848, the change that pointed `AGENTS.md` at the shared skills, merged into `main` as `03b35577c`. It is at line 70 after the agents panel branch's **Related** entry.
+  - On `origin/main`, `ui-design-package-import.md` has an empty **Related** slot directly above the slot that holds its entries.
+  - On 2026-12-11 the agents panel branch found the same repeated slot in five of its own items: `configuration-answer-for-github-and-billing.md`, `dev-cloud-stop-signal-skips-drain.md`, `flaky-postcss-static-input-recheck.md`, `shell-breakpoint-source-claims.md` and `write-failure-places-seed-their-refusals.md`. Its merge of `main` on 2026-12-10, commit `ccbead28f`, met a conflict in each item, because each side had added its own slot at the same place. The resolution kept the entries of both sides under two **Related** labels, and `git show --remerge-diff ccbead28f` shows each resolution. The round 2 fix of that branch joined each pair, so none of the five reaches `main` with two slots.
+- **Problem:** Both pointers of the 2026-12-08 follow-up name a line past the end of the item. `ui-design-package-import.md` repeats its **Related** slot, and the first slot is empty.
+- **Impact if no action:** A reader cannot find the completion condition that the follow-up asks them to update. A reader who stops at the empty **Related** slot of `ui-design-package-import.md` can miss the links below it.
+- **Root question:** How do these items point at the text that they mean, with one **Related** slot each?
 - **Options:**
-  - **A.** Change `design-copies-of-package-parts.md:71` to `:69` in both places of `follow-up-text-errors-2026-12-08.md`. In `private-comparison-overlay-leftovers.md`, remove the `viewer-credential-rule.md` entry from the **Location** and the **Problem**, change each "eight" to "seven" and "seven items" to "six items", and remove the item from the list at line 41. Effort: Small.
-- **Left out:** Only one direct fix is real. The shared pointer form is the open question of `follow-up-protocol-pointers-by-section.md`.
-- **Wider fix:** None in this item. Option J of `follow-up-protocol-pointers-by-section.md` names the slot or quotes the words beside each pointer into another item, and it waits for the user.
-- **Previous examples:** `follow-up-line-references-drift.md` records 125 pointers that #789 moved.
+  - **A.** Change `design-copies-of-package-parts.md:71` to `:70` in both places of `follow-up-text-errors-2026-12-08.md`. In `ui-design-package-import.md`, delete the empty slot. Effort: Small.
+- **Left out:** Only one direct fix is real for each problem. The shared pointer form is the open question of `follow-up-protocol-pointers-by-section.md`.
+- **Wider fix:** None in this item. For the pointers, option J of `follow-up-protocol-pointers-by-section.md` names the slot or quotes the words beside each pointer into another item, and it waits for the user. For the repeated slots, the rule in force already covers the class: the after-merge audit of the `git-merge` skill reviews the remerge diff of each merge commit, and that diff shows each such resolution.
+- **Previous examples:** `follow-up-line-references-drift.md` records 125 pointers that #789, the change that added parts to `mokly.config.json`, moved. `follow-up-text-errors-2026-12-08.md` records that the second **Related** slot of `static-evidence-callback-boundary.md` repeats the only entry of its first. The five repeated slots of the agents panel branch that **Background** gives are a case of the same class.
 - **Related:**
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): the shared wider fix, its option J. Neither item waits for the other.
-  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md) and [private-comparison-overlay-leftovers.md](./private-comparison-overlay-leftovers.md): option A here edits their text. One branch can apply both items.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): option A corrects its two pointers. It also records the same repeated slot in another item.
   - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md): a weak link, the same class of moved pointers. Neither item waits for the other.
-- **Recommendation:** A. It makes both items true.
-- **Action:** fix after merge, apply A, because both problems are outside the scope of the branch that found them.
+  - [ui-design-package-import.md](./ui-design-package-import.md): option A deletes its empty first **Related** slot. Neither item waits for the other.
+- **Recommendation:** A. It points both entries to the completion condition they describe, and it leaves `ui-design-package-import.md` with one **Related** slot.
+- **Action:** fix after merge, apply A, because each problem is outside the scope of the work that found it, and the fix costs the same later.

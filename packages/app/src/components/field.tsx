@@ -46,10 +46,12 @@ type FieldContent =
 type FieldProps = FieldContent & {
   name: string;
   /**
-   * What the field holds: an address, a slug or another identifier, prose, or
-   * the password of an account that exists, which the field masks.
+   * What the field holds: an address, a slug or another identifier, prose,
+   * the password of an account that exists, which the field masks, or a
+   * secret pasted from somewhere else, such as an API key, which the field
+   * masks and no password manager fills.
    */
-  type?: "email" | "identifier" | "text" | "password";
+  type?: "email" | "identifier" | "text" | "password" | "secret";
   onFocus?: (value: string) => void;
   onBlur?: () => void;
   helper?: string;
@@ -172,9 +174,12 @@ export function Field(props: FieldProps) {
   const compact = useCompact();
   const size = compact ? "lg" : "md";
   const identifier = type === "identifier";
-  // A password is masked and filled by a password manager, and like an
-  // identifier it is never rewritten by the keyboard.
+  // A password is the reader's own, so it is masked and a password manager
+  // fills it. A secret is pasted from somewhere else, such as an API key, so
+  // it is masked and asks for no saved password. Like an identifier, neither
+  // is ever rewritten by the keyboard.
   const password = type === "password";
+  const masked = password || type === "secret";
   const waits = props.waiting === true;
   const value = props.waiting ? "" : props.value;
   const describedBy = name + "-waiting";
@@ -200,8 +205,8 @@ export function Field(props: FieldProps) {
       autoComplete={
         type === "email" ? "email" : password ? "current-password" : "off"
       }
-      {...(password ? { secureTextEntry: true } : {})}
-      {...(identifier || password
+      {...(masked ? { secureTextEntry: true } : {})}
+      {...(identifier || masked
         ? {
             autoCapitalize: "none" as const,
             autoCorrect: false,

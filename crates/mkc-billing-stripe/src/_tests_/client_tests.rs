@@ -60,11 +60,11 @@ fn customer_checkout_and_portal_writes_encode_exact_forms_and_keys() {
         line_items: vec![
             LineItem {
                 price: "price_editor_fixture".to_owned(),
-                quantity: 3,
+                quantity: Some(3),
             },
             LineItem {
                 price: "price_collaborator_fixture".to_owned(),
-                quantity: 2,
+                quantity: Some(2),
             },
         ],
         trial_period_days: Some(7),

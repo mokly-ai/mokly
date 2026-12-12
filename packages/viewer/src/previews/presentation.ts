@@ -8,12 +8,17 @@ import {
   readCatalogueResponse,
   sameResponseUrl,
   type CatalogueReadEnvironment,
+  type LiveReadEnvironment,
 } from "../catalogue/catalogue_response.js";
 import type { ViewerRead } from "../host/types.js";
 import { snapshotSidePath } from "../navigation/routes.js";
 import type { ComparisonDelivery } from "../shell/comparison_context.js";
 
-import { presentSnapshotDocument } from "./presentation_document.js";
+import {
+  presentSnapshotDocument,
+  snapshotDocumentBase,
+} from "./presentation_document.js";
+import { loadSnapshotFonts, type SnapshotFont } from "./presentation_fonts.js";
 import { confinedDocument, snapshotGeneration } from "./snapshot_address.js";
 
 /** Maximum snapshot HTML body accepted by the viewer. */
@@ -27,10 +32,13 @@ export interface SnapshotPresentation {
   sourceAddress: string;
   /** Inert HTML serialization presented by the viewer-owned frame. */
   srcdoc: string;
+  /** Loaded faces to register in the sandboxed document for an embedded live source. */
+  fonts?: readonly SnapshotFont[];
 }
 
 /** Browser boundaries injected into the presentation pipeline. */
 export interface SnapshotPresentationEnvironment extends CatalogueReadEnvironment {
+  embeddedLive?: LiveReadEnvironment;
   /** Parse HTML into an inert document. */
   parse(source: string): Document;
 }
@@ -156,12 +164,19 @@ async function loadPresentation(
   try {
     const html = await body;
     signal.throwIfAborted();
-    return presentSnapshotDocument(
+    const doc = environment.parse(html);
+    const fonts = environment.embeddedLive
+      ? await loadSnapshotFonts(
+          doc,
+          snapshotDocumentBase(doc, address),
+          environment.embeddedLive,
+          signal,
+        )
+      : [];
+    const presentation = presentSnapshotDocument(doc, address, source, (html) =>
       environment.parse(html),
-      address,
-      source,
-      (html) => environment.parse(html),
     );
+    return fonts.length ? { ...presentation, fonts } : presentation;
   } catch {
     signal.throwIfAborted();
     return unavailable(failureCopy);

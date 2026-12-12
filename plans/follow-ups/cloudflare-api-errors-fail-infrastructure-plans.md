@@ -50,5 +50,7 @@
   - A re-run of the Foundation run that the deploy wait starts by itself, because `docs/ops/foundation.md` asks a person to correct the cause first, and the Foundation run applies infrastructure.
 - **Wider fix:** B. One function runs each plan of CI and of the deploy, so one retry there covers each provider of each root, whatever text a fault gives.
 - **Previous examples:** None found. The 99 earlier CI runs of pushes to `main`, back to 2026-11-27, had no failure of the job "Credential-gated infrastructure plan". The only other failed Foundation run of `main`, 46872296483 on 2026-12-02, failed with a Google Cloud 403 error.
+- **Related:**
+  - `plans/follow-ups/foundation-gate-misses-runs-during-api-lag.md`: a weak link, the same Deploy wait. A lag of the GitHub run lists fails the wait there, and a short fault of the Cloudflare API fails the Foundation plan here. Each fault stops the deploy of `main` until a person re-runs it. Neither item waits for the other.
 - **Recommendation:** B. A plan reads only, so one more plan after a failure is safe, needs no match on the provider's text, and a second failure still stops the deploy.
 - **Action:** decide after merge, because B adds a retry to a check of CI and of the deploy, and a retry can hide a failure, so the user chooses.

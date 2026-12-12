@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 11,
+  "identity": {
+    "id": "689f6a627384c7dcb2dcc1487e540223e77bdf9dcd0d8be8a326eda65b0ce9a4",
+    "title": "Mokly"
+  },
+  "deploymentId": "aee50b18a03c89e4883a5acadf5c8614dd7fd2f111c3b616e1a8d6427edc3e3f",
+  "revision": 7,
+  "baseCommit": "cae662172fd450bb0cd710a769079c05bfc5d8e3",
+  "changesStatus": "ready",
+  "comparisonUrl": null,
+  "tree": [
+    {
+      "kind": "folder",
+      "path": "flow",
+      "title": "Flow",
+      "children": [
+        {
+          "kind": "entry",
+          "path": "flow/buy"
+        }
+      ]
+    },
+    {
+      "kind": "folder",
+      "path": "guide",
+      "title": "Guide",
+      "children": [
+        {
+          "kind": "entry",
+          "path": "guide/notes"
+        },
+        {
+          "kind": "entry",
+          "path": "guide/plain"
+        },
+        {
+          "kind": "entry",
+          "path": "guide/start"
+        }
+      ]
+    },
+    {
+      "kind": "folder",
+      "path": "kit",
+      "title": "Kit",
+      "children": [
+        {
+          "kind": "entry",
+          "path": "kit/button",
+          "children": [
+            {
+              "kind": "entry",
+              "path": "kit/button/primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "folder",
+      "path": "shop",
+      "title": "Shop",
+      "children": [
+        {
+          "kind": "entry",
+          "path": "shop/cart",
+          "children": [
+            {
+              "kind": "entry",
+              "path": "shop/cart/empty"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "kind": "screen",
+      "path": "shop/cart",
+      "detailId": "c7013d0fc4c40502aa135706d03884bc9cb00f3bf918a086dbeb4ebfb7bee984",
+      "title": "Cart",
+      "tags": [],
+      "details": {
+        "sourcePath": "specs/cart.tsx"
+      },
+      "changes": {
+        "status": "ready",
+        "kind": "changed",
+        "included": true
+      },
+      "colorSchemes": ["light", "dark"],
+      "views": [
+        {
+          "viewport": "mobile",
+          "colorScheme": "light",
+          "comparison": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "viewport": "mobile",
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "comparison": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "unavailable"
+          }
+        }
+      ],
+      "useCasePaths": ["flow/buy"]
+    },
+    {
+      "kind": "screen",
+      "path": "shop/cart/empty",
+      "title": "Empty cart",
+      "tags": [],
+      "details": {
+        "sourcePath": "specs/cart.tsx"
+      },
+      "changes": {
+        "status": "ready",
+        "kind": "added",
+        "included": true
+      },
+      "colorSchemes": ["light"],
+      "views": [
+        {
+          "viewport": "mobile",
+          "colorScheme": "light",
+          "comparison": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "comparison": {
+            "status": "unavailable"
+          }
+        }
+      ],
+      "variantOf": "shop/cart",
+      "useCasePaths": ["flow/buy"]
+    }
+  ],
+  "pages": [
+    {
+      "kind": "page",
+      "path": "guide/start",
+      "detailId": "b03a876f9610f934e4ab54387e04bfe5a850f66d3da248eb4e73c637c11a5ff3",
+      "title": "Start here",
+      "tags": [],
+      "details": {
+        "sourcePath": "specs/start.page.html"
+      },
+      "changes": {
+        "status": "ready",
+        "kind": "unmodified",
+        "included": false
+      }
+    }
+  ],
+  "documents": [
+    {
+      "kind": "document",
+      "path": "guide/notes",
+      "detailId": "bbe4fefcdf8c32cd56e5ffe1fef8810f69fabc76a6ca251054512e778c7a3e44",
+      "title": "Notes",
+      "tags": [],
+      "details": {
+        "sourcePath": "specs/notes.md"
+      },
+      "changes": {
+        "status": "ready",
+        "kind": "changed",
+        "included": true
+      },
+      "colorSchemes": ["light", "dark"]
+    },
+    {
+      "kind": "document",
+      "path": "guide/plain",
+      "detailId": "f779367fa6dfc4575c9c249b5f0c55fbb5f76397e7548db5b74b2ea9c786b41e",
+      "title": "Plain",
+      "tags": [],
+      "details": {
+        "sourcePath": "specs/plain.md"
+      },
+      "changes": {
+        "status": "unavailable"
+      },
+      "colorSchemes": ["light"]
+    }
+  ],
+  "useCases": [
+    {
+      "kind": "use-case",
+      "path": "flow/buy",
+      "detailId": "cf688a5042092e97a208832813edef9d39a0e36e3242b47181091b33cbc83d79",
+      "title": "Buy",
+      "tags": [],
+      "details": {
+        "sourcePath": "specs/buy.use-case.yaml"
+      },
+      "changes": {
+        "status": "ready",
+        "kind": "unmodified",
+        "included": false
+      },
+      "steps": [
+        {
+          "screenPath": "shop/cart"
+        },
+        {
+          "screenPath": "shop/cart/empty"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "kind": "component",
+      "path": "kit/button",
+      "detailId": "72f15ffe516e88ca5bc8427034b6a4f86e3dcb4dada09aec73416e7e98501625",
+      "title": "Button",
+      "tags": [],
+      "details": {
+        "sourcePath": "src/button.tsx"
+      },
+      "changes": {
+        "status": "unavailable"
+      },
+      "colorSchemes": ["light", "dark"],
+      "views": [
+        {
+          "viewport": "mobile",
+          "colorScheme": "light",
+          "comparison": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "viewport": "mobile",
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "comparison": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "unavailable"
+          }
+        }
+      ],
+      "slots": [],
+      "suppliedSlots": [],
+      "comparison": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "kind": "component",
+      "path": "kit/button/primary",
+      "title": "Primary",
+      "tags": [],
+      "details": {
+        "sourcePath": "src/button.tsx"
+      },
+      "changes": {
+        "status": "ready",
+        "kind": "added",
+        "included": true
+      },
+      "colorSchemes": ["light"],
+      "views": [
+        {
+          "viewport": "mobile",
+          "colorScheme": "light",
+          "comparison": {
+            "status": "unavailable"
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "comparison": {
+            "status": "unavailable"
+          }
+        }
+      ],
+      "variantOf": "kit/button",
+      "slots": [],
+      "suppliedSlots": [],
+      "comparison": {
+        "status": "unavailable"
+      }
+    }
+  ],
+  "removedEntries": [
+    {
+      "entry": {
+        "kind": "page",
+        "path": "shop/old",
+        "detailId": "146760f06c44b8c3195a0841b34ba145ffc07326f5e6a0f6e0dc20c55d3b12a7",
+        "title": "Old",
+        "tags": [],
+        "details": {
+          "sourcePath": "specs/old.page.html"
+        },
+        "changes": {
+          "status": "ready",
+          "kind": "removed",
+          "included": true
+        }
+      },
+      "folderTitles": ["Shop"]
+    }
+  ]
+}

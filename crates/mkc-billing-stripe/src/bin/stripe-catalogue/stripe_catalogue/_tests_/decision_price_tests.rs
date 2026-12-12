@@ -3,7 +3,8 @@
 use mkc_billing_interface::catalogue::{ExpandableProduct, TaxBehavior};
 
 use super::fixtures::{catalogue, price, run};
-use crate::stripe_catalogue::decision::{PriceDecision, REPLACED_PRICE_METADATA, decide_price};
+use crate::stripe_catalogue::decision::{PriceDecision, decide_price};
+use crate::stripe_catalogue::price_fields::REPLACED_PRICE_METADATA;
 
 #[test]
 fn missing_price_is_created_with_complete_fields() {

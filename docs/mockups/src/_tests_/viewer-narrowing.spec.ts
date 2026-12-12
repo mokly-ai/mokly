@@ -24,7 +24,7 @@ for (const scheme of ["light", "dark"] as const) {
   const label = `desktop ${scheme}` as const;
 
   test(
-    "the full bar keeps History's label and the SHA at 1180px, then drops them and the divider: " +
+    "the full bar with New branch's + keeps History's label and the SHA at 1210px, then drops them and the divider: " +
       label,
     async ({ page }) => {
       await page.goto(url("standalone"));
@@ -39,12 +39,13 @@ for (const scheme of ["light", "dark"] as const) {
         name: "More",
         exact: true,
       });
-      // Each width sits between two of the bar's rules, widest first.
+      // Each width sits between two of the bar's rules, widest first. The
+      // drawing's reader can start a branch, so each rule counts the +.
       for (const [width, shown] of [
-        [1180, { label: "History", sha: true, rule: true }],
-        [1174, { label: "History", sha: false, rule: true }],
+        [1210, { label: "History", sha: true, rule: true }],
+        [1204, { label: "History", sha: false, rule: true }],
         [1100, { label: "", sha: false, rule: true }],
-        [1040, { label: "", sha: false, rule: false }],
+        [1070, { label: "", sha: false, rule: false }],
       ] as const) {
         await page.setViewportSize({ width, height: size.height });
         const at = ` at ${width}px`;
@@ -73,7 +74,7 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(words).toHaveText("Unable to publish");
       for (const [width, visible] of [
         [1100, true],
-        [1040, false],
+        [1070, false],
       ] as const) {
         await page.setViewportSize({ width, height: size.height });
         await expect(words, `the words at ${width}px`).toBeVisible({
@@ -81,7 +82,7 @@ for (const scheme of ["light", "dark"] as const) {
         });
       }
       await page.goto(url("standalone"));
-      await page.setViewportSize({ width: 1000, height: size.height });
+      await page.setViewportSize({ width: 1052, height: size.height });
       await expect(more).toBeVisible();
       await expect(history).toHaveCount(0);
     },

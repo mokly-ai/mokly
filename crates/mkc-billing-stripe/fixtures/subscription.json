@@ -25,7 +25,8 @@
             }
           },
           "quantity": 3,
-          "current_period_end": 1790596800
+          "current_period_end": 1790596800,
+          "current_period_start": 1789992000
         },
         {
           "id": "si_collaborator_fixture",
@@ -40,7 +41,8 @@
             }
           },
           "quantity": 2,
-          "current_period_end": 1790596800
+          "current_period_end": 1790596800,
+          "current_period_start": 1789992000
         }
       ],
       "has_more": false,

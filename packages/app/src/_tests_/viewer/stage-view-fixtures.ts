@@ -13,16 +13,27 @@ export const project: Project = {
   canAdmin: true,
   publishingAllowed: false,
   automaticBuilds: false,
+  repositoryConnected: false,
   buildsAvailable: false,
   canRequestBuilds: false,
+  canStartAgents: true,
+  agentMinutesSpent: null,
   version: 1,
 };
 
 export const building: Project = {
   ...project,
   publishingAllowed: true,
+  repositoryConnected: true,
   buildsAvailable: true,
   canRequestBuilds: true,
+};
+
+export const reviewer: Project = {
+  ...building,
+  canAdmin: false,
+  canRequestBuilds: false,
+  canStartAgents: false,
 };
 
 export const owner = {

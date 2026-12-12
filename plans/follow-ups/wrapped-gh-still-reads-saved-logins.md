@@ -1,0 +1,54 @@
+# Wrapped `gh` still reads saved logins
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m17-live-proof-preparation-9apm`, item 3411, found while that branch fixed review finding 3404.
+- **Location:**
+  - `crates/mokly-cli/src/connect/runner/gh_helper.rs`: `command`, which builds the start of the real `gh` for each wrapped call, and the constant `NO_GITHUB_TOKEN`, `mokly-no-github-token`.
+  - `crates/mokly-cli/src/connect/runner/gh_wrapper.rs`: the `gh` wrapper, a shell script in the `bin` folder of the run folder of `mokly connect` (`wrapper_folder`). `script` at `:124-142` passes the helper only the real `gh` and the caller's arguments, after the hidden arguments `GH_ARGS` of `crates/mokly-cli/src/connect/runner/helpers.rs:12`.
+  - `docs/protocol/mokly-connect-agents.md`, "Runner Helpers": it says that no saved login is the credential of a call.
+  - The requirements: `docs/protocol/cloud/github-app-requests.md`, "Agent Branches", and `docs/protocol/cloud/agent-sessions-sandbox-tools.md`, "Git And GitHub". The status lines of both pages name this item.
+  - `infra/e2b/tests/assert_branch_template.py:34-39` and `:94-103`: the template check requires that a fresh branch sandbox holds no `.config/gh/hosts.yml`.
+- **Reason:** A saved `gh` login reaches a branch sandbox only through a deliberate act, and option B also changes what `gh` reads beyond the stated rule: agent `gh` calls then ignore the agent user's own settings and aliases, which the user decides.
+
+- **Terms:**
+  - **`gh` wrapper:** the script that `mokly connect` puts first on the `PATH` of each agent process. For each `gh` call it runs the hidden helper `mokly connect --runner-helper gh`, which asks the runner for the turn's GitHub token and then replaces itself with the real `gh`.
+  - **Saved login:** a GitHub account and its token that `gh` keeps in `hosts.yml` of its config folder, or in the system keyring under the users that `hosts.yml` names.
+  - **Branch sandbox:** the E2B sandbox of one agent branch. All sessions and turns of the branch share it.
+- **Background:**
+  - On 2026-12-04 the maintainer chose that Claude commits, pushes and opens pull requests with `git` and `gh`. In a turn, `git` and `gh` act with the GitHub token of that turn. Outside a turn, they get no GitHub access.
+  - On 2026-12-11 a design call made the `gh` wrapper part of `mokly connect`. The same day, the fix of review finding 3404 made `command` set `GH_TOKEN` to the turn's token, or to `mokly-no-github-token` when the runner gives none. It always sets `GH_ENTERPRISE_TOKEN` to `mokly-no-github-token`, and it removes `GITHUB_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`.
+  - `gh` takes the credential of a call from `GH_TOKEN` for github.com, each `*.ghe.com` host and `github.localhost`, and from `GH_ENTERPRISE_TOKEN` for each other host, before any saved login.
+  - A one-time proof on 2026-12-11 used `gh` 2.105.0, synthetic saved logins in a temporary `GH_CONFIG_DIR`, no runner variables, so no turn token, and no keyring. The temporary `hosts.yml` held a fake token for github.com and for an enterprise host. Through the helper:
+    - `gh auth token` printed `mokly-no-github-token` for both hosts.
+    - `gh api user` failed with `Bad credentials (HTTP 401)`.
+    - `gh auth git-credential get` gave Git `password=mokly-no-github-token`.
+    - `gh auth login --with-token`, `gh auth switch`, `gh auth logout` and `gh auth refresh` refused while `GH_TOKEN` was set, and `hosts.yml` stayed unchanged.
+    - `gh --version` and `gh help` worked.
+    - `gh auth status` listed each saved account of `hosts.yml` as inactive, `Active account: false`, and sent its token to GitHub to check it.
+    - `gh auth token --user {saved user}` printed the saved token.
+  - The template pins `gh` 2.106.1, not the 2.105.0 of the proof. The proof shows only calls with no turn token and no keyring login. That the same commands read a saved login in a turn, and that an empty config hides a keyring login, are inferred from the order of credentials that `gh` documents.
+  - Not verified, from a reading of the `gh` source and not from a run: `gh auth token --user {name}` may look up the keyring by the name in its argument, so an empty `GH_CONFIG_DIR` may not hide a keyring login from it.
+  - A fresh branch sandbox has no saved `gh` login, as the template check requires. `gh auth login` through the wrapper saves nothing. So a saved login comes only from a deliberate act, such as a direct write of `hosts.yml` or a call of the real `gh` by its path, or from the machine of a member that runs `mokly connect`.
+  - The agent user can read `hosts.yml` itself, so the wrapper adds no exposure that the agent user lacks.
+- **Problem:** Two `gh auth` commands still read a saved login through the wrapper. `gh auth status` sends each saved token to GitHub, and `gh auth token --user` prints a saved token.
+- **Impact if no action:** With a saved login, `gh auth status`, in a turn or outside one, makes an authenticated GitHub request with that login. Outside a turn, that breaks the rule that `gh` gets no GitHub access. `gh auth token --user` hands the saved token to the agent. The severity is Medium, not High, because a saved login needs a deliberate act, a fresh sandbox has none, and the wrapper adds no exposure that the agent user lacks.
+- **Root question:** How does each wrapped `gh` call use only the GitHub access that Mokly gives the turn, also for the `gh auth` commands that read saved logins?
+- **Options:**
+  - **A.** Change nothing. The protocol page already says only that no saved login is the credential of a call. Effort: Small.
+  - **B.** Also give each wrapped call an empty private `GH_CONFIG_DIR` in the run folder. The helper gets no run folder today, so B also adds it to the wrapper script or to the hidden arguments. `gh` then sees no saved account, and by the order that `gh` documents it looks up no keyring entry, because it looks up keyring entries by the users of its config. The proof of B must check `gh auth token --user {name}` with a keyring login. Agent `gh` calls then ignore the agent user's own `gh` settings and aliases. `gh config set` writes into the run folder, which goes when the run ends. It needs its own proof and a line on the protocol page. Effort: Medium.
+  - **C.** As B, but copy the agent user's `config.yml`, with its settings and aliases and never `hosts.yml`, into the private folder at each call. It also needs the run folder in the helper. It keeps the settings, but `gh config set` still writes to the copy. The helper must find the config folder as `gh` does: `GH_CONFIG_DIR`, then `$XDG_CONFIG_HOME/gh`, then `~/.config/gh`. Effort: Medium.
+  - **D.** Refuse `gh auth status` and `gh auth token` in the wrapper. It is a list of commands that must follow `gh` releases, and it adds a refusal. The fix of review finding 3404 rejected a command list for the same reason. Effort: Small.
+  - **E.** Start the agent's tools as an operating system user, or in an isolation, that cannot read saved logins or the host keyring. It also covers Git and every other tool of a turn. Effort: Large.
+- **Left out:**
+  - A move or a deletion of `hosts.yml` at each call, because it changes the agent user's own files, and two parallel calls would race on them.
+  - Another `HOME` or `XDG_CONFIG_HOME` for `gh`, because B reaches the same result with the one variable that `gh` reads first, and the others also change the paths of the programs that `gh` starts, such as Git.
+- **Wider fix:** E. It prevents every tool of a turn from reading a saved credential.
+- **Previous examples:** Review finding 3404 of the branch that added this item: the helper ran `gh` with no token, so `gh` used a saved login. That branch fixed it on 2026-12-11 with `mokly-no-github-token`. `plans/follow-ups/turn-without-grant-keeps-saved-git-helpers.md`: a Git credential helper saved in the sandbox reaches a turn without a grant.
+- **Related:**
+  - `plans/follow-ups/turn-without-grant-keeps-saved-git-helpers.md`: the same class. A saved credential of the sandbox reaches a turn. Option E here also closes that item. Neither item waits for the other.
+  - `plans/follow-ups/gh-helper-error-redacts-its-own-words.md`: the same file, `crates/mokly-cli/src/connect/runner/gh_helper.rs`. Options B and C here change `command`. That item changes `GhHelperError` and `run`. One branch can do both. Neither item waits for the other.
+  - `plans/follow-ups/connect-setup-recovery-has-no-shared-path.md`: the same class. After a failed wrapper preparation, `gh` runs without the wrapper and reads saved logins in every call. Options B and C here do not reach that path. Neither item waits for the other.
+- **Recommendation:** B. It hides every saved login from each wrapped call with one variable, and a branch sandbox has no `gh` settings of its own. E best protects the codebase.
+- **Action:** decide after merge, because B also changes what `gh` reads beyond the stated rule: agent `gh` calls then ignore the agent user's own settings and aliases, which the user decides.
+- **Done when:** No wrapped `gh` call reads a saved login, also `gh auth status` and `gh auth token --user`. The status lines of `docs/protocol/cloud/github-app-requests.md` and `docs/protocol/cloud/agent-sessions-sandbox-tools.md` no longer name this item.

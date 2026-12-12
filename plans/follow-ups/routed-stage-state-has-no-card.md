@@ -7,7 +7,7 @@
   - The product: `packages/viewer/src/shell/stage_delivery.tsx:33-37` (`StageDelivery`), `packages/ui/src/preview-state/preview-state.tsx:13-43` (`StageLoading` and `StageFailure`), and `packages/ui/src/shell-layout/shell-layout.css:108-113` (the rule that places a bare `.mbk-empty` state on the canvas).
   - The product's card: `packages/viewer/src/shell/canvas_removed_section.tsx:67-69` (`RemovedHolding`), `packages/ui/src/canvas-state/canvas-state.tsx:12-32` (`CanvasState`), `packages/ui/src/empty-state/empty-state.tsx:190-208` (`OnCanvas`, the card of `HomeState` and `MissingRouteState`) and `packages/ui/src/empty-state/empty-state.css:53-80`.
   - The mockups: `docs/design/specs/canvas/loading/parts/stage_state.tsx:59-84` (`StageState`, which puts the state in the `cv-home` card), `docs/design/design-canvas-inspect.css:257-266` (the `cv-home` card) and `docs/design/design-canvas-loading.css:6-21`.
-  - The protocol pages: `docs/protocol/mokly-shell-canvas-inventory-states.md:49-58`, `docs/protocol/mokly-shell-canvas-stage.md:36-49` and `:82-83`, and `docs/protocol/mokly-removed-previews.md:66-67`.
+  - The protocol pages: `docs/protocol/mokly-shell-canvas-inventory-states.md:49-58`, `docs/protocol/mokly-shell-canvas-stage.md:38-51` and `:82-83`, and `docs/protocol/mokly-removed-previews.md:66-67`.
 - **Reason:** The mismatch between the mockups and the product is on `main` too, and no work of the smaller catalogue JSON change waits for the card.
 
 - **Source:** Implementation.

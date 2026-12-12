@@ -20,9 +20,12 @@
 - **Left out:** Move the writes without the evaluation. The depth tests then decide by failure.
 - **Wider fix:** B, if the router can carry the contract. One writer removes the class.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/agent-start-moves-a-reader-who-left.md`, same code: its guard of a late agent start tells that the reader left by the viewer screen's mount, which relies on the query-only writes and their Back staying outside the router. B here moves them into the router, so the branch that applies B checks that guard again.
+  - `plans/follow-ups/phone-drafts-lost-in-settings.md`, weak link: on a wide screen, the drafts that a notice exit keeps stay only while the viewer stays mounted under the `settings` write. B here moves that write into the router, so the branch that applies B checks the kept drafts again.
 - **Recommendation:** B, if the evaluation shows that the depth assertions pass unchanged. Otherwise A.
 - **Action:** decide after merge, because the recommendation picks between options that an earlier branch left to the user, so the user makes that choice.
 
-The same milestone asked to settle why `screen` is a key the app drops. `docs/protocol/cloud/viewer-address-state.md:119-121` now states it: React Navigation reserves `screen`. That part is done.
+The same milestone asked to settle why `screen` is a key the app drops. `docs/protocol/cloud/viewer-address-state.md:125-127` now states it: React Navigation reserves `screen`. That part is done.
 
 Source: [Milestone 13G](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-follow-ups.md?plain=1#L461-L496) of the deleted plan.

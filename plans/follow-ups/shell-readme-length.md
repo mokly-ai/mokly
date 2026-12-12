@@ -108,7 +108,7 @@
     item splits its own README, so neither waits for the other.
   - [shell-breakpoint-source-claims.md](./shell-breakpoint-source-claims.md):
     the same file. Its option A rewords the breakpoint paragraph of
-    `packages/viewer/src/shell/README.md`, at lines 476-483, and each
+    `packages/viewer/src/shell/README.md`, at lines 492-499, and each
     option here can move it. The change that lands second moves or rewords
     that paragraph.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.

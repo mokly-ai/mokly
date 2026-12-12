@@ -2,16 +2,15 @@
 
 use std::collections::BTreeMap;
 
-use mkc_billing_interface::catalogue::{Product, TaxBehavior as ProviderTaxBehavior};
-use mkc_billing_interface::catalogue_provider::{
-    CreatePrice, CreateProduct, RunId, UpdatePrice, UpdateProduct,
-};
+use mkc_billing_interface::catalogue::Product;
+use mkc_billing_interface::catalogue_provider::{CreateProduct, RunId, UpdatePrice, UpdateProduct};
 use mkc_billing_interface::objects::Price;
+use mkc_billing_interface::terms::{CATALOGUE_INTERVAL_COUNT, PriceTerms, price_terms_mismatch};
 use mkc_domain::billing::{
-    Catalogue, PRICE_SEAT_KIND_METADATA, PRODUCT_LOOKUP_KEY_METADATA, SeatPrice, TaxBehavior,
+    Catalogue, PRICE_SEAT_KIND_METADATA, PRODUCT_LOOKUP_KEY_METADATA, SeatPrice,
 };
 
-pub(super) const REPLACED_PRICE_METADATA: &str = "mokly_replaces";
+use super::price_fields::{PriceFields, seat_fields};
 
 /// Reconciliation decision for the catalogue product.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,47 +27,6 @@ pub(crate) enum ProductDecision {
         lookup_key: String,
         products: Vec<String>,
     },
-}
-
-/// Catalogue-owned price fields independent of the resolved product ID.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct PriceFields {
-    pub(crate) currency: String,
-    pub(crate) unit_amount: i64,
-    pub(crate) interval: String,
-    pub(crate) usage_type: String,
-    pub(crate) tax_behavior: ProviderTaxBehavior,
-    pub(crate) lookup_key: String,
-    pub(crate) nickname: String,
-    pub(crate) metadata: BTreeMap<String, String>,
-}
-
-impl PriceFields {
-    /// Resolve provider write input after the intended product has an ID.
-    pub(crate) fn create_input(
-        &self,
-        run: RunId,
-        product: &str,
-        replaces: Option<&str>,
-    ) -> CreatePrice {
-        let mut metadata = self.metadata.clone();
-        if let Some(replaced) = replaces {
-            metadata.insert(REPLACED_PRICE_METADATA.to_owned(), replaced.to_owned());
-        }
-        CreatePrice {
-            run,
-            product: product.to_owned(),
-            currency: self.currency.clone(),
-            unit_amount: self.unit_amount,
-            interval: self.interval.clone(),
-            usage_type: self.usage_type.clone(),
-            tax_behavior: self.tax_behavior,
-            lookup_key: self.lookup_key.clone(),
-            nickname: self.nickname.clone(),
-            metadata,
-            replaces: replaces.map(str::to_owned),
-        }
-    }
 }
 
 /// Reconciliation decision for one catalogue price.
@@ -151,11 +109,19 @@ pub(crate) fn decide_price(
     price: Option<&Price>,
     run: RunId,
 ) -> PriceDecision {
-    let fields = price_fields(catalogue, seat);
+    decide_fields(seat_fields(catalogue, seat), product_id, price, run)
+}
+
+pub(super) fn decide_fields(
+    fields: PriceFields,
+    product_id: Option<&str>,
+    price: Option<&Price>,
+    run: RunId,
+) -> PriceDecision {
     let Some(price) = price else {
         return PriceDecision::Create(fields);
     };
-    let repair = mutable_price_update(price, seat, run.clone());
+    let repair = mutable_price_update(price, &fields, run.clone());
     if !immutable_price_matches(price, product_id, &fields) {
         return PriceDecision::Replace {
             predecessor: price.id.clone(),
@@ -174,17 +140,22 @@ pub(crate) fn decide_price(
     }
 }
 
-fn mutable_price_update(price: &Price, seat: &SeatPrice, run: RunId) -> Option<UpdatePrice> {
-    let differs = price.nickname.as_deref() != Some(seat.nickname)
-        || price
-            .metadata
-            .get(PRICE_SEAT_KIND_METADATA)
-            .is_none_or(|kind| kind != seat.kind.as_str());
-    differs.then(|| UpdatePrice {
-        run,
-        nickname: Some(seat.nickname.to_owned()),
-        metadata: price_metadata(seat),
-        active: None,
+fn mutable_price_update(price: &Price, fields: &PriceFields, run: RunId) -> Option<UpdatePrice> {
+    let current_kind = price.metadata.get(PRICE_SEAT_KIND_METADATA);
+    let intended_kind = fields.metadata.get(PRICE_SEAT_KIND_METADATA);
+    let differs = price.nickname.as_deref() != Some(fields.nickname.as_str())
+        || current_kind != intended_kind;
+    differs.then(|| {
+        let mut metadata = fields.metadata.clone();
+        if intended_kind.is_none() && current_kind.is_some() {
+            metadata.insert(PRICE_SEAT_KIND_METADATA.to_owned(), String::new());
+        }
+        UpdatePrice {
+            run,
+            nickname: Some(fields.nickname.clone()),
+            metadata,
+            active: None,
+        }
     })
 }
 
@@ -207,11 +178,29 @@ fn adopted_product(catalogue: &Catalogue, product: &Product, run: RunId) -> Prod
 }
 
 fn immutable_price_matches(price: &Price, product_id: Option<&str>, fields: &PriceFields) -> bool {
+    if fields.usage_type == "metered" {
+        return price_terms_mismatch(
+            price,
+            product_id,
+            PriceTerms {
+                unit_amount: fields.unit_amount,
+                currency: &fields.currency,
+                interval: &fields.interval,
+                interval_count: CATALOGUE_INTERVAL_COUNT,
+                usage_type: &fields.usage_type,
+                meter: fields.meter.as_deref(),
+                tax_behavior: fields.tax_behavior,
+            },
+        )
+        .is_none();
+    }
     product_id.is_some_and(|product| price.product.id() == product)
         && price.currency == fields.currency
         && price.unit_amount == Some(fields.unit_amount)
         && price.recurring.as_ref().is_some_and(|recurring| {
-            recurring.interval == fields.interval && recurring.usage_type == fields.usage_type
+            recurring.interval == fields.interval
+                && recurring.usage_type == fields.usage_type
+                && recurring.meter == fields.meter
         })
         && price.tax_behavior == Some(fields.tax_behavior)
 }
@@ -239,32 +228,4 @@ fn product_metadata(catalogue: &Catalogue) -> BTreeMap<String, String> {
         PRODUCT_LOOKUP_KEY_METADATA.to_owned(),
         catalogue.product.lookup_key.to_owned(),
     )])
-}
-
-fn price_fields(catalogue: &Catalogue, seat: &SeatPrice) -> PriceFields {
-    PriceFields {
-        currency: catalogue.currency.to_owned(),
-        unit_amount: i64::from(seat.unit_amount_cents),
-        interval: catalogue.interval.to_owned(),
-        usage_type: catalogue.usage_type.to_owned(),
-        tax_behavior: provider_tax_behavior(seat.tax_behavior),
-        lookup_key: seat.lookup_key.to_owned(),
-        nickname: seat.nickname.to_owned(),
-        metadata: price_metadata(seat),
-    }
-}
-
-fn price_metadata(seat: &SeatPrice) -> BTreeMap<String, String> {
-    BTreeMap::from([(
-        PRICE_SEAT_KIND_METADATA.to_owned(),
-        seat.kind.as_str().to_owned(),
-    )])
-}
-
-fn provider_tax_behavior(value: TaxBehavior) -> ProviderTaxBehavior {
-    match value {
-        TaxBehavior::Exclusive => ProviderTaxBehavior::Exclusive,
-        TaxBehavior::Inclusive => ProviderTaxBehavior::Inclusive,
-        TaxBehavior::Unspecified => ProviderTaxBehavior::Unspecified,
-    }
 }

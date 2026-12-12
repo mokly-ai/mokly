@@ -134,6 +134,10 @@
     a weak link, the same script. Its option B changes the score of
     `follow-ups.sh`, and option B here changes its list. Neither item waits
     for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
+    a weak link, the same page. Its option B adds a rule to "Keeping an item
+    current" of `references/follow-up-items.md`. Neither item waits for the
+    other.
   - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): a weak link, the
     same page `references/follow-up-items.md` at other sections. Its option B
     adds four upkeep rules there. One pull request to the skills repository can

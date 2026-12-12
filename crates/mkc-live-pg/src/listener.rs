@@ -1,4 +1,5 @@
-//! Subscribe to both live channels and report a gap after reconnecting.
+//! Subscribe to both live channels and the runner command channel on one session, and report a
+//! gap after reconnecting.
 
 use std::future::poll_fn;
 
@@ -12,7 +13,7 @@ use crate::backoff::Backoff;
 use crate::payload::decode;
 use crate::relay::{Failure, PgConnection};
 
-const SUBSCRIBE: &str = "LISTEN mkc_live_notice; LISTEN mkc_live_relay";
+const SUBSCRIBE: &str = "LISTEN mkc_live_notice; LISTEN mkc_live_relay; LISTEN mkc_runner_command";
 
 pub(super) struct Listener {
     /// Keep the client alive while polling the driver for notifications.
@@ -33,7 +34,7 @@ impl Listener {
                 tokio::select! {
                     biased;
                     result = &mut subscription => {
-                        result.context("subscribe to live channels")?;
+                        result.context("subscribe to live and runner command channels")?;
                         break;
                     }
                     message = receive(&mut connection) => forward(inbound, message?),

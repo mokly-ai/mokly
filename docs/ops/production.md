@@ -129,6 +129,12 @@ failure rolls back to the prior Helm revision. The stable deployment jobs allow
 
 ## Billing
 
+Set the Stripe Dashboard invoice finalization grace for subscription invoices
+to **1 hour** in live mode. Keep it equal to the API setting
+`MKC_STRIPE_FINALIZATION_GRACE_SECONDS`. The release value
+`billing.finalizationGraceSeconds` defaults to `3600`. If the Dashboard
+value changes, update the release value and the recovery command to match.
+
 On 2026-10-30 the operator enabled billing in production, in the Stripe live
 mode of `acct_1UI7K0POK3tj6dqE`, before the main-preview
 [walkthrough](./billing-smoke.md#walkthrough) ran:
@@ -150,3 +156,9 @@ billing webhook checks. A separate request with a forged signature returned 401
 `validation-failed`. Stripe Tax is active with a GB head office and no
 registration, so Checkout adds no tax until the operator adds one. No live
 Checkout has run yet.
+
+On 2026-12-11 the operator added the meter rights of the agent overage to the
+two restricted keys of live mode, in place: Billing Meters write on the key in
+`mkc-production-stripe-catalogue-key`, and Billing Meters read and Billing
+Meter Events write on the key in `mkc-production-stripe-secret-key`. An edit
+keeps each key value, so the secret versions did not change.

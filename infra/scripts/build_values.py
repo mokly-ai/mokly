@@ -1,7 +1,11 @@
-"""Validate the nonsecret cloud build group before publishing release inputs."""
+"""Validate the nonsecret E2B groups, builds and branch sandboxes, before publishing release inputs."""
 
 import ipaddress
 import re
+
+
+# One template build: a bare template ID or a tag can name another build later.
+BUILD_REFERENCE = re.compile(r"[A-Za-z0-9]+:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
 def valid_destination(value):
@@ -27,29 +31,49 @@ def valid_destination(value):
             raise ValueError("CIDR requires a bounded decimal prefix length")
 
 
+def enabled_group(config, name, item, optional, build_reference=False):
+    """Validate one all-or-none E2B group of a released template and return whether it is on.
+
+    With `build_reference`, the template must name one build as TEMPLATE_ID:BUILD_ID.
+    """
+    fields = ["enabled", "template", "deploymentId", *optional]
+    if (not isinstance(config, dict) or set(config) - set(fields)
+            or type(config.get("enabled")) is not bool):
+        raise ValueError(f"{name.capitalize()} config accepts {', '.join(fields[:-1])} and {fields[-1]}")
+    if not config["enabled"]:
+        if set(config) != {"enabled"}:
+            raise ValueError(f"Disabled {name} config contains no {item} settings")
+        return False
+    if not {"template", "deploymentId"} <= set(config):
+        raise ValueError(f"Enabled {name} config requires template and deploymentId")
+    label = item.capitalize()
+    template = config["template"]
+    if not isinstance(template, str) or not template or template.strip() != template:
+        raise ValueError(f"{label} template requires a nonempty value without surrounding whitespace")
+    if build_reference and not BUILD_REFERENCE.fullmatch(template):
+        raise ValueError(f"{label} template requires one build as TEMPLATE_ID:BUILD_ID, "
+                         "where BUILD_ID is a lowercase UUID")
+    deployment = config["deploymentId"]
+    if not isinstance(deployment, str) or not re.fullmatch(r"[a-z0-9-]{1,63}", deployment):
+        raise ValueError(f"{label} deploymentId requires 1–63 lowercase letters, digits or hyphens")
+    ceiling = config.get("perProcess", 4)
+    if type(ceiling) is not int or not 1 <= ceiling <= 16:
+        raise ValueError(f"{label} perProcess requires an integer from 1 through 16")
+    return True
+
+
+def branch_sandboxes_config(config):
+    if config is None:
+        return {"enabled": False}
+    enabled_group(config, "branch sandboxes", "branch sandbox", ("perProcess",), build_reference=True)
+    return config
+
+
 def builds_config(config):
     if config is None:
         return {"enabled": False}
-    required = {"enabled", "template", "deploymentId"}
-    allowed = required | {"deniedDestinations", "perProcess"}
-    if (not isinstance(config, dict) or set(config) - allowed
-            or type(config.get("enabled")) is not bool):
-        raise ValueError("Builds config accepts enabled, template, deploymentId, deniedDestinations and perProcess")
-    if not config["enabled"]:
-        if set(config) != {"enabled"}:
-            raise ValueError("Disabled builds config contains no build settings")
+    if not enabled_group(config, "builds", "build", ("deniedDestinations", "perProcess")):
         return config
-    if not required <= set(config):
-        raise ValueError("Enabled builds config requires template and deploymentId")
-    template = config["template"]
-    if not isinstance(template, str) or not template or template.strip() != template:
-        raise ValueError("Build template requires a nonempty value without surrounding whitespace")
-    deployment = config["deploymentId"]
-    if not isinstance(deployment, str) or not re.fullmatch(r"[a-z0-9-]{1,63}", deployment):
-        raise ValueError("Build deploymentId requires 1–63 lowercase letters, digits or hyphens")
-    ceiling = config.get("perProcess", 4)
-    if type(ceiling) is not int or not 1 <= ceiling <= 16:
-        raise ValueError("Build perProcess requires an integer from 1 through 16")
     if "deniedDestinations" in config:
         destinations = config["deniedDestinations"]
         if not isinstance(destinations, list) or len(destinations) > 32:

@@ -5,7 +5,7 @@
 - **Added:** 2026-10-30, from the review of the branch `calummoore/reland-follow-ups`, finding 7. The closed PR #39 approved the rule as part of its finding D2.
 - **Location:** `docs/protocol/cloud/README.md:1-16` and the section `## Review focus` of `AGENTS.md`, which hold no such rule.
 - **Reason:** The rule changes only how a review checks a move of text between documents, so it costs the same after a later merge as now.
-- **Checked:** 2026-11-17, in this repository after the cloud moved in. The decision is still open. Neither `docs/protocol/README.md`, `docs/protocol/cloud/README.md`, `docs/implementation-review-prompt.md` nor the review focus of the merged `AGENTS.md` holds a split audit.
+- **Checked:** 2026-12-11, in the merged tree. The decision is still open. The protocol indexes at `docs/protocol/README.md` and `docs/protocol/cloud/README.md` have no split audit. The review focus of `AGENTS.md` and the `implementation-review` skill also have no split audit.
 - **Source:** Review.
 - **Category:** Process.
 
@@ -43,6 +43,8 @@
   - `plans/follow-ups/docs-added-after-audit-keep-code-names.md`. Its option B audits and aligns protocol docs, and a split in that work would use this audit rule.
   - The deleted item [`build-spec-comments-name-old-doc.md`](https://github.com/mokly-ai/mokly-cloud/blob/10834d30c83cb54b5bdfdb719b99b98febf56fd0/plans/follow-ups/build-spec-comments-name-old-doc.md), same class. Its stale comments named a document that a split moved, which this audit would find. The comment issue is resolved: the branch `conductor/follow-ups-app-test-fixes` fixed both comments on 2026-11-03.
   - `plans/follow-ups/active-plans-pass-300-lines.md`: its option B moves the longest section of two plans into linked pages, which is such a move.
+  - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: a README split that must account for each rule that it moves.
+  - `plans/follow-ups/store-interface-readme-passes-300-lines.md`: a split of the store interface README that must keep every fact it moves.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same kind of change. Its options split `crates/mokly-model/README.md` by moving text word for word into sibling pages, a move between documents that must keep every rule. Neither item waits for the other.
   - [merge-audit-misses-lost-main-text.md](./merge-audit-misses-lost-main-text.md): the same class in merges of `main`. Its recommended option makes the merge audit script of the shared `git-merge` skill print the prose and doc comment lines of `main` that a merge removed or undid. It is a report that a person judges, so it keeps the reason of the Left out here. One answer can cover both, if the user wants one audit for merges and document moves. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.

@@ -167,7 +167,7 @@ test("a refusal the reader must answer keeps the control's label", async ({
       ? [{ ...write, resting: write.resting, says: write.owns }]
       : [],
   );
-  expect(answerable.length, "every form that owns a field is listed").toBe(7);
+  expect(answerable.length, "every form that owns a field is listed").toBe(9);
 
   for (const write of answerable) {
     const where = write.where;

@@ -1,5 +1,5 @@
 import { WebModalFrame } from "@firna/ui/modal";
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { ViewStyle } from "react-native";
 
@@ -47,6 +47,29 @@ const bodyStyle: ViewStyle = {
 };
 
 /**
+ * One section of the rail: a group named by the section's label, so that two
+ * panes with one title, such as Agents under You and under Workspace, keep
+ * their section in what assistive technology says of them.
+ */
+function RailGroup({
+  section,
+  children,
+}: {
+  section: string;
+  children: ReactNode;
+}) {
+  const labelId = useId();
+  return (
+    <div className="fo-nav-group" role="group" aria-labelledby={labelId}>
+      <span className="fo-group-label" id={labelId}>
+        {section}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/**
  * The section rail. A pane whose address the surface does not know yet draws
  * its entry itself, disabled and with no link, as a control with a known
  * label does while a read runs, so no entry leads anywhere but its pane.
@@ -69,8 +92,7 @@ function Rail({
       {sections
         .filter((section) => available.some((pane) => pane.section === section))
         .map((section) => (
-          <div className="fo-nav-group" key={section}>
-            <span className="fo-group-label">{section}</span>
+          <RailGroup section={section} key={section}>
             <div className="fo-nav">
               {available
                 .filter((pane) => pane.section === section)
@@ -107,7 +129,7 @@ function Rail({
                   );
                 })}
             </div>
-          </div>
+          </RailGroup>
         ))}
     </nav>
   );

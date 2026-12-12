@@ -1,0 +1,34 @@
+# Quoted browser error lines get two periods
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the review of the branch `calummoore/agents-panel-m33-mcp-fallback-serve-only`, a problem outside the scope of that review.
+- **Location:**
+  - `Launcher::turn_off` in `crates/mokly-mcp/src/browser/sandbox.rs:104-108`, the warning "The picture browser runs without Chromium's sandbox: {cause}.".
+  - `CaptureError::message` in `crates/mokly-mcp/src/browser/capture.rs:153-157`, the text "The browser {program} stopped before it answered: {error line}.". Its test `each_browser_error_gives_its_tool_error_text` at `crates/mokly-mcp/src/browser/_tests_/capture_tests.rs:14-68` is the place for the regression case of the fix. Its error lines end with no mark today.
+  - `docs/protocol/mokly-mcp-pictures.md`, section "Browser", which states both texts and defines the error line.
+  - The tests whose expected texts hold an error line that ends with a period: the helpers `warning` and `stopped` at `crates/mokly-mcp/tests/boundaries/sandbox_tests.rs:24-37`, which use the fake lines of `crates/mokly-mcp/tests/boundaries/endings.rs:5-17`, and `crates/mokly-mcp/tests/boundaries/browser_tests.rs:21`.
+  - The tests whose expected warnings hold a line that ends with "!": `crates/mokly-cli/tests/command_tests.rs:211`, with the line `NO_SANDBOX` at `crates/mokly-cli/tests/mcp_command/mod.rs:29-30`, and the test "render_entry without Chromium's sandbox loads only serve and says so" at `tests/browser/mokly_mcp.spec.ts:227-229`, with the line `NO_SANDBOX_LINE` at `tests/browser/mokly_mcp_unsandboxed.ts:6`. As root, both expect the cause "the server runs as root" and use neither line.
+- **Reason:** The branch that found it changed neither text. Commit `c7dfe634d` added the stop text, and commit `1c47a0045` added the warning, both on the primary branch `calummoore/adding-agents-panel-plan-brrd`.
+
+- **Terms:**
+  - **Picture browser:** the headless Chromium that the `render_entry` tool of the Mokly MCP server (`mokly mcp`) starts for each picture.
+  - **Error line:** the last line of the error output of a picture browser that holds `:FATAL:`, or else its last line with text that does not end a stack trace. `error_line` in `crates/mokly-mcp/src/browser/error_output.rs` finds it.
+- **Background:**
+  - The warning of a browser without the sandbox and the tool error of a browser that stops early each put the error line after a colon, and then add a period.
+  - Chromium's FATAL line for a host without user namespaces ends with a period: "… you can try using --no-sandbox.".
+  - The CLI has the same rule for another text. `with_scripts_hint` in `crates/mokly-cli/src/changes_diagnostics.rs:211-220` adds ". " after a failure detail only when the detail does not end with ".", "!" or "?", and `docs/protocol/mokly-terminal-errors.md:165-167` states that the message ends "without a doubled period". Commit `7d0682af4` added that rule. It covers the scripts hint of `serve`, `build` and `publish`, not the texts of `mokly mcp`.
+- **Problem:** On a host without user namespaces, the warning ends with "--no-sandbox..". A tool error whose error line ends with a period also ends with two periods. The four fake lines of `endings.rs` end with a period, so `sandbox_tests.rs:53` expects "--no-sandbox..". As root, the cause is "the server runs as root", and the warning has one period.
+- **Impact if no action:** The agent and the person who reads standard error see a doubled period after Chromium's own text. The meaning stays clear.
+- **Root question:** How does a text that ends with a line of the browser end with exactly one final mark?
+- **Options:**
+  - **A.** Drop one period at the end of the error line before the text adds its own period, in one helper that both texts use. State on the pictures page that the error line loses a final period. Change the expected texts of the tests whose error lines end with a period. Cost: the line in the text then differs from the browser's output by one character, and a line that ends with "!" still gets "!.". Effort: Small.
+  - **B.** Add the period only when the error line does not already end with ".", "!" or "?", in one helper that both texts use, as `with_scripts_hint` does. State the rule on the pictures page. Change the expected texts of the tests whose error lines end with a period, and the expected warnings of the two tests whose lines end with "!". Cost: the end of each text then depends on the end of a line that Chromium writes. Effort: Small.
+  - **C.** Quote the error line, as in `: "{error line}".`. Cost: it changes two stated texts and adds quotes that the other texts of the page do not use. Effort: Small.
+- **Left out:** Change nothing: it fails the goal, because the text keeps its doubled period.
+- **Wider fix:** B. One helper gives each text that ends with a line of the browser the rule that the CLI already uses for its scripts hint, so a later text cannot double the mark again.
+- **Previous examples:** Commit `7d0682af4` removed a doubled period where the scripts hint ends a failure detail of the CLI.
+- **Related:**
+  - `plans/follow-ups/mcp-browser-stop-during-picture-text.md`: the same text. Its option B splits the error "stopped before it answered" into two texts, and each of them ends with the error line, so one branch can give both the helper here.
+- **Recommendation:** B. It follows the rule that the CLI already uses for the same case, and it also handles a line that ends with "!" or "?", which A does not.
+- **Action:** fix after merge, apply B, because the doubled period is a defect that no requirement chose, and the pictures page that states both texts is not on `origin/main` yet.

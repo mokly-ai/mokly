@@ -118,6 +118,15 @@ test("the pricing page publishes the plan and billing link targets", () => {
   ]);
 });
 
+test("the pricing comparison publishes no group that its source marks ahead", () => {
+  // The Agents group stays out of the built page until production offers
+  // agent sessions and its ahead mark goes.
+  const groups = byTag(builtPage(SITE_PATHS.pricing), "th")
+    .filter((cell) => attribute(cell, "scope") === "rowgroup")
+    .map(markupLabel);
+  assert.deepEqual(groups, ["Open source", "Mokly Cloud", "People", "Billing"]);
+});
+
 test("the changelog links the built Atom feed with the latest release", () => {
   const [newest] = readReleases();
   assert.ok(newest, "the changelog has at least one release");

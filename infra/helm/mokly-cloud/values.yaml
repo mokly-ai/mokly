@@ -29,7 +29,18 @@ github:
   appSlug: ""
 billing:
   enabled: false
+  finalizationGraceSeconds: 3600
+agentLogins:
+  enabled: false
+sessionTitles:
+  enabled: false
+moklyCredits:
+  enabled: false
 builds:
+  enabled: false
+  template: ""
+  deploymentId: ""
+branchSandboxes:
   enabled: false
   template: ""
   deploymentId: ""
@@ -65,6 +76,7 @@ api:
   ingestWorkers: 8
   uploadMemoryBytes: 536870912
   uploadBlobGzip: true
+  billingOverageWrites: false
   # The helper appends Cloudflare ranges and the stable ingress IPv4 /32.
   trustedProxyCidrs:
     - 130.211.0.0/22

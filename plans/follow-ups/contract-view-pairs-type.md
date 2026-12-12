@@ -5,7 +5,7 @@
 - **Added:** 2026-11-28, from the branch `calummoore/build-capacity-raise-upload-limits-aern`, round 1 review, the wider fix of finding 2, "Repeated views exhaust memory during completion".
 - **Location:**
   - The contract: `crates/mkc-mokly-contract/src/index_document.rs:48`, `crates/mkc-mokly-contract/src/index_records.rs:17-26`, `crates/mkc-mokly-contract/src/index_projection.rs:33-37` and `crates/mkc-mokly-contract/src/index.rs:78-81`.
-  - The readers: `crates/mkc-publications/src/screens.rs:23-49`, `crates/mkc-publications/src/screen_observation.rs:10-30`, `crates/mkc-publications/src/reservation/finish.rs:48` and `crates/mkc-api/src/viewer/projection.rs:111-127`.
+  - The readers: `crates/mkc-publications/src/screens.rs:23-49`, `crates/mkc-publications/src/screen_observation.rs:10-30`, `crates/mkc-publications/src/reservation/finish.rs:48` and `crates/mkc-api/src/viewer/projection.rs:116-132`.
   - The test sites: `crates/mkc-publications/src/_tests_/screens_tests.rs:15-22` and `:47`, `crates/mkc-mokly-contract/src/_tests_/index/projection_tests.rs:39`, `crates/mkc-mokly-contract/src/_tests_/index/fields_tests.rs:133` and `crates/mkc-mokly-contract/tests/compatibility/moves_tests.rs:96-99`.
 - **Reason:** The fix changes a public type of `crates/mkc-mokly-contract` and its callers, and commit `4c94c4d61` already stops the memory growth that repeated pairs caused.
 
@@ -22,7 +22,7 @@
   - The list can repeat a pair any number of times, and it can be empty: `crates/mkc-mokly-contract/src/_tests_/index/fields_tests.rs:129-133` accepts `views: []`.
   - Two production readers use `current_screens()`, both through `screens::current` at `crates/mkc-publications/src/screens.rs:23-49`:
     - Completion, through `screen_observation::views` at `crates/mkc-publications/src/screen_observation.rs:10-30`, which `crates/mkc-publications/src/reservation/finish.rs:48` calls.
-    - The screens API, through `projection::screens` at `crates/mkc-api/src/viewer/projection.rs:111-127`.
+    - The screens API, through `projection::screens` at `crates/mkc-api/src/viewer/projection.rs:116-132`.
   - Of the readers of `current_screens()`, only `screens::current` removes repeated pairs, at lines 29-34 of `crates/mkc-publications/src/screens.rs`, and it drops a screen without views at lines 35-37. Later, the store type `ScreenViews::new` at `crates/mkc-store-interface/src/publication_screens.rs:56-74` also drops repeats into its fixed slots, and it keeps a screen without views.
   - Before commit `4c94c4d61`, completion copied each screen path once for each listed view. One crafted index with one screen, a 1,024-byte path and 838,853 repeated pairs made one completion hold about 858 MiB, and two completions passed the 1.5 GiB API limit. That commit added the removal in `screens::current` and a store type with one path and a fixed set of pairs, `ScreenViews` in `crates/mkc-store-interface/src/publication_screens.rs:46-81`.
   - The core reader requires the views of each entry to equal mobile, then desktop, for each colour scheme of the entry, in `visual` at `crates/mokly-model/src/public_validation.rs:244-265`. So it refuses a repeated pair. No receiver runs it on uploads yet.

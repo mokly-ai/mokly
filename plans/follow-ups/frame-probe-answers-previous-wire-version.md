@@ -33,5 +33,8 @@
   - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: both items change how the probe accepts `hello` in `packages/frame/src/probe/index.ts`, and both spend the same probe budget.
   - `plans/follow-ups/breaking-changes-recorded-only-at-branch-end.md`: the same break. The move of the element messages to frame wire version 6 is one of the breaks that the footer list of the element inspection branch left out. That item records each break where its commit makes it. Neither answer depends on the other.
   - `plans/follow-ups/frame-wire-release-rule-conflicts-with-presence-order.md`: the same frame wire rule of `docs/protocol/mokly-format-versions.md`. That item decides whether a later change of the frame messages may keep the number that `main` took in the same release window. Neither answer depends on the other.
+  - `plans/follow-ups/mcp-content-box-walk-copies-frame-probe.md`: a weak link. Its option D moves the content box walk of the probe into a plain JavaScript file under the same probe budget.
+  - `plans/follow-ups/desktop-local-mode-needs-serve-contract.md`: a weak link, the same desktop shell. Local mode loads the probe from the checkout's CLI, while the shell bundles its frame adapter. Neither answer depends on the other.
+  - `plans/follow-ups/desktop-live-screens-refuse-prop-edits.md`: a weak link, the same desktop shell. Its live screens load the probe of the sandbox's CLI, which can be newer or older than the shell's bundled adapter. Neither answer depends on the other.
 - **Recommendation:** C. The user chose it on 2026-12-02 for the time before the product goes live.
 - **Action:** fix after merge, apply C, because the user chose it for later and accepted the outage until then.

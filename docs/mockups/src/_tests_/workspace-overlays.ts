@@ -46,8 +46,9 @@ export function workspaceOverlayTests({
         await expect(
           list.getByText(account.name, { exact: true }),
         ).toBeVisible();
+      // The search is the list's combobox, which names its active row.
       await expect(
-        list.getByRole("textbox", { name: "Search options" }),
+        list.getByRole("combobox", { name: "Search options" }),
       ).toBeVisible();
       // The package's surface chrome around the list is what the live portal
       // places, so its box is the one lined up with the field.

@@ -9,19 +9,34 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 import { useMergedRef } from "../merged-ref/merged-ref.js";
 
 /**
- * The slots of an embedded root that hold host content: the layout's, and
- * the Changes tab's `changesStart`, which the right panel places.
+ * The slots of an embedded root that hold host content: the layout's, the
+ * Changes tab's `changesStart`, `hostTab`, the container of each host tab,
+ * which the right panel places in that tab's body, and `statusEnd`, which
+ * the section's head and the entry bar place after the entry's change
+ * status.
  */
 export type HostSlotName =
   | "changesStart"
   | "emptyState"
+  | "hostTab"
   | "railEnd"
   | "railStart"
   | "sidePanel"
   | "stageOverlay"
+  | "statusEnd"
   | "topBarCenter"
   | "topBarEnd"
   | "topBarStart";
+
+/** Whether a part draws something: React renders nothing for the others. */
+export function present(part: ReactNode): boolean {
+  return (
+    part !== undefined &&
+    part !== null &&
+    typeof part !== "boolean" &&
+    part !== ""
+  );
+}
 
 /** A slot container, named by `data-mokly-slot`. */
 export function HostSlot({
@@ -42,6 +57,25 @@ export function HostSlot({
       {children}
     </div>
   );
+}
+
+/**
+ * The host's content after an entry's change status: the `statusEnd`
+ * container, or nothing for an absent slot.
+ */
+export function StatusEnd({
+  content,
+  slotRef,
+}: {
+  content?: ReactNode;
+  /** Receives the slot's container, so the shell can tell host content apart. */
+  slotRef?: Ref<HTMLDivElement> | undefined;
+}) {
+  return present(content) ? (
+    <HostSlot name="statusEnd" ref={slotRef}>
+      {content}
+    </HostSlot>
+  ) : null;
 }
 
 /** The host's content over the shown preview. */

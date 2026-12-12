@@ -142,6 +142,7 @@
   - `plans/follow-ups/layers-open-row-draws-every-child.md`: the same
     benchmark, and the same scroll of the marked row, whose forced layout can
     grow with the drawn rows.
+  - `plans/follow-ups/layers-tree-assumes-left-to-right.md`: a weak link. Its option A changes `scrollRowIntoView` in `layers-scroll.ts` to read no direction.
 - **Recommendation:** A. It keeps every box exact and helps every consumer of
   the measurement.
 - **Action:** fix after merge, apply A, because the cost lies in the frame's

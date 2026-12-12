@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from round 2 of the review of the branch `calummoore/element-inspection-host-transport-m10-cin5`, finding 9, which its check moved outside the scope.
-- **Location:** `infra/docker/app-server.mjs:33-46`, the web app's policy and its comment. `packages/desktop/src/config.ts:41-54` and `:68-76`, the desktop shell's catalogue source and policy. `docs/protocol/cloud/viewer.md:120-141`, section "Catalogue Isolation", the policy text and the exact header. `infra/tests/test_app_server.py:95-107`, `infra/scripts/smoke-images.py:108-111`, and `packages/desktop/src/_tests_/config.test.ts:77-79`, which pin the exact policy.
+- **Location:** `infra/docker/app-server.mjs:33-46`, the web app's policy and its comment. `packages/desktop/src/config.ts:41-54` and `:68-76`, the desktop shell's catalogue source and policy. `docs/protocol/cloud/viewer.md:123-144`, section "Catalogue Isolation", the policy text and the exact header. `infra/tests/test_app_server.py:95-107`, `infra/scripts/smoke-images.py:108-111`, and `packages/desktop/src/_tests_/config.test.ts:77-79`, which pin the exact policy.
 - **Reason:** The branch that found it changes neither policy, and public comparisons met the same block before that branch.
 - **Category:** Product bug.
 

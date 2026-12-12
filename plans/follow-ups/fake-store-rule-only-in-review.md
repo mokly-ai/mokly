@@ -187,6 +187,9 @@
   - `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule
     to `skills/rust/references/architecture.md` and `skills/rust/SKILL.md` in
     `Firna-AI/skills`, so one skills branch can carry both rules.
+  - `plans/follow-ups/break-checks-miss-constant-pass-through.md` edits
+    `skills/testing/SKILL.md` of the same repository, so that branch can carry
+    it too.
   - `plans/follow-ups/app-tests-replace-the-request-hook.md`: the same class
     of test double, in the cloud app. That item removes the map-backed
     stand-in for the resource hook of the app. This item adds the rule to
@@ -195,6 +198,10 @@
     option B adds a break for an order of steps to the section "Prove that
     each test can fail" of `skills/testing/SKILL.md`, so one skills branch
     can carry both rules.
+  - `plans/follow-ups/composed-workers-tested-through-copies.md` also edits
+    `skills/testing/SKILL.md`, so the same branch can carry it.
+  - `plans/follow-ups/option-fields-in-place-of-an-enum.md` also adds a rule
+    to the rust skill files, so the same branch can carry it.
   - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): a weak link, the same shared `rust` skill. Its option B adds a rule for full-field patterns to the section "Architecture" of `rust/SKILL.md`, with an example under "Typing" of `rust/references/architecture.md`, and options B and C here change the same two files. One skills pull request can carry both. Neither item waits for the other.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): a weak link, the same file at other lines. Its option H adds a step to the section "Scope" of `skills/implementation-review/references/review-prompt.md`, and C here changes the loading instruction at lines 10 to 13 and the weak-test sentence at lines 29 to 33 of the same file. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** C. As the structural wider fix, it gives authors and

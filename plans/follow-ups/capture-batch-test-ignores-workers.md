@@ -39,6 +39,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/comparison-error-order-one-schedule.md`: the same class of problem in the `mokly-compare` tests.
+  - `plans/follow-ups/break-checks-miss-constant-pass-through.md`: the same class. It adds the constant break to the `testing` skill's list, which would have caught this test.
 - **Recommendation:** A. It keeps the cases and makes them test what they name.
 - **Action:** fix after merge, apply A, because the test is outside the files
   of the branch that found it.

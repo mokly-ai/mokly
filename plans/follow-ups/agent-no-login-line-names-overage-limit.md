@@ -1,0 +1,36 @@
+# The no-login notice can name the wrong limit
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m62-selector-agent-branches-vh4v`, a problem outside the scope that the check of review finding 3213 found.
+- **Location:**
+  - `packages/app/src/viewer/agent/no-login.ts:28`: `noLoginWords` gives the Team line whenever the refusal's `creditsSpent` is true and `resetsAt` is set.
+  - `packages/app/src/viewer/agent/copy.ts:145-146`: `noticeCopy.noLogin.limit`, "This workspace is at its overage limit until {date}.".
+  - `crates/mkc-api/src/agent_turns/login.rs:53-61`: the refusal sets `creditsSpent` when the payer's Mokly credits are spent, also in a trial and while Stripe cannot bill overage.
+  - `docs/protocol/cloud/agent-logins.md:216-217`: the rule of the line.
+  - `docs/mockups/src/fixtures/agent-usage.ts:152`: `creditCopy.limit`, which the drawings `product/viewer/standalone/agent/credits/limit` and its `reader` variant draw.
+- **Reason:** The line is the base branch's, the review of the credit line did not change it, and its words come from a user answer of 2026-12-04 that only the user can change.
+
+- **Terms:**
+  - **No-login notice:** the notice in the composer's place of the Agent tab, and in the New branch dialog, when no Claude login can run the next message. Its title is "Keep going with your own Claude login", with Connect Claude.
+  - **Overage room:** the part of a Team owner's monthly overage limit that the period can still charge. A trial, an overage price that Stripe cannot bill, an overage stop of the period, a period that does not come from Stripe and a reached limit all leave none (`crates/mkc-billing/src/agent_usage/pool.rs:133-137`).
+  - **Credit line:** the line over the composer that says what is left of the Mokly credits while a turn runs on them.
+- **Background:**
+  - On Team, when the Mokly credits and the overage room are used up and no login can run the next message, the send gets the refusal `agent-login-required` with `{plan, creditsSpent, resetsAt}`.
+  - The notice's line then says "This workspace is at its overage limit until {date}.", with the day on which the billing period renews. An owner also gets Open billing.
+  - The user's answer of 2026-12-04 gave this line its renewal day.
+  - Since 2026-12-10, the credit line of the same state says "Mokly credits are used up until {date}" and names no cause, for the reason below (`docs/protocol/cloud/agent-usage-notices.md`, "The Credit Line").
+- **Problem:** A trial, an overage price that Stripe cannot bill, an overage stop or a period that does not come from Stripe also sets `creditsSpent` while the owner's limit still has room. The notice then says that the workspace is at its overage limit, which is false, and an owner may raise a limit that brings back nothing.
+- **Impact if no action:** In those rare cases the notice gives the wrong reason, and an owner looks for the cause in the wrong place.
+- **Root question:** How does the no-login notice say why no Mokly credits can run the next message, whatever left no overage room?
+- **Options:**
+  - **A.** Say what the credit line says: "Mokly credits are used up until {date}.", and keep Open billing for an owner. Change the words in `noticeCopy.noLogin.limit`, `creditCopy.limit`, `agent-logins.md:216-217`, the assertions of `packages/app/src/_tests_/viewer/agent/notices.test.ts:116` and `:124`, the comments of `no-login.ts:12` and `packages/app/src/viewer/agent/notices.tsx:102`, the titles of `docs/mockups/src/entries/product/viewer/standalone/agent/credits/limit.mockup.tsx:21` and `:40`, the description of `credits/used-up` in `credits/index.mockup.tsx:66`, which names "the notice of the overage limit", and the row of `credits/limit` in `docs/protocol/cloud/product-mockups-viewer-agent.md:124`. An owner at a real limit loses the words that name the limit, but Billing's Overage fact still reads "{spent} of your {limit} limit". Effort: Small.
+  - **B.** Carry the cause of zero overage room on the refusal's data, as option B of `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md` gives the pool read, and name the limit only when it is the cause, with a line for each other cause. It adds a field to the refusal, the OpenAPI document and the generated types, and copy and drawings for each cause. Effort: Large.
+- **Left out:** Comparing amounts, because the refusal's data holds no amounts. No line, because the reader then gets no reason at all. So only two approaches are real.
+- **Wider fix:** A. One line that names no cause stays true for every present and later cause of zero overage room.
+- **Previous examples:** The credit line of the same state named the limit in the same rare cases until 2026-12-10, and now names no cause: `packages/app/src/viewer/agent/credit-line.ts:44-47` and `copy.ts:172`.
+- **Related:**
+  - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`, same cause: the pool read hides why overage is unavailable. Its option B is the fact that B here needs.
+  - `plans/follow-ups/agent-no-login-fact-in-project-read.md`, same code: the same notice, `no-login.ts` and `login.rs`. Its option C shows this line before a send, so either change keeps the other's words.
+- **Recommendation:** A. It makes the notice true for every cause at the cost of a few words.
+- **Action:** decide after merge, because A changes the words of a line whose renewal day the user chose on 2026-12-04, and only the user can change a line that the user answered.

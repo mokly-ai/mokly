@@ -21,7 +21,13 @@ const pressDoubles = new URL("./press-doubles.ts", import.meta.url).href;
 const resourceDoubles = new URL("./resource-doubles.ts", import.meta.url).href;
 registerHooks({
   resolve(specifier, context, next) {
-    if (specifier === "@firna/ui/button" || specifier === "expo-router")
+    // The doubles take the package's own button sizes, which only a page's
+    // Button needs no stand-in for.
+    const fromDoubles = context.parentURL === pressDoubles;
+    if (
+      (specifier === "@firna/ui/button" && !fromDoubles) ||
+      specifier === "expo-router"
+    )
       return { url: pressDoubles, shortCircuit: true };
     const resolved = next(specifier, context);
     return resolved.url.endsWith("/src/data/use-resource.ts")

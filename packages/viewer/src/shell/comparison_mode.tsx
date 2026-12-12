@@ -3,8 +3,8 @@
  * the canvas shows, which host markers and the host's pick follow.
  */
 
-import { createContext, useContext, useState } from "react";
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { createContext, useContext, useLayoutEffect, useState } from "react";
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 
 import type { ComparisonMode } from "./comparison_presentation.js";
 import { useShellStore } from "./store_context.js";
@@ -28,7 +28,13 @@ const ModeContext = createContext<SharedMode | undefined>(undefined);
  * canvas shows the chosen mode only while Changes is the selected tab, and
  * the current frames while another tab is.
  */
-export function ComparisonModeProvider({ children }: { children: ReactNode }) {
+export function ComparisonModeProvider({
+  children,
+  modeRef,
+}: {
+  children: ReactNode;
+  modeRef?: RefObject<ComparisonMode>;
+}) {
   const store = useShellStore();
   const view = store.state.route.view;
   const owner =
@@ -40,12 +46,16 @@ export function ComparisonModeProvider({ children }: { children: ReactNode }) {
   // Discard a departed workspace's mode before another route can reuse it.
   if (state.ownerKey !== ownerKey) setState({ mode: "current", ownerKey });
   const chosen = state.ownerKey === ownerKey ? state.mode : "current";
+  const mode = store.state.panelTab === "changes" ? chosen : "current";
+  useLayoutEffect(() => {
+    if (modeRef) modeRef.current = mode;
+  }, [mode, modeRef]);
   return (
     <ModeContext
       value={{
         state,
         setState,
-        mode: store.state.panelTab === "changes" ? chosen : "current",
+        mode,
       }}
     >
       {children}

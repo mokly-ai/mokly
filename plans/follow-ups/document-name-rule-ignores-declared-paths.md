@@ -32,5 +32,6 @@
   - `plans/follow-ups/docs-text-errors-2026-12-01.md` records another protocol statement that fell behind the code.
 - **Related:**
   - `plans/follow-ups/catalogue-diagnostics-print-location-twice.md`: a weak link, the same code. Option B here adds `invalid-segment` issues through the `segment` builder at `crates/mokly-catalogue/src/identity.rs:107-122`, whose text options C and E there change. The `invalid-segment` line that the Problem here quotes prints its location twice, the defect of that item. No option of either item depends on the other.
+  - `plans/follow-ups/entry-path-has-no-length-limit.md`: a weak link, the same section and the same check of a declared path at `crates/mokly-catalogue/src/identity.rs:70-75`. Its option B adds length limits to that check. No option conflicts.
 - **Recommendation:** A. The code and the paths page follow it, and the documents page itself lists the `path` field, so only two sentences lag.
 - **Action:** fix after merge, apply A, because the paths page settles the conflict between the two pages: `docs/protocol/mokly-paths.md` owns path derivation, its section "Derivation" names document front matter in the exception, the documents page links that page for the grammar, and the code follows the exception, so the exception is the requirement in force, and A changes no requirement.

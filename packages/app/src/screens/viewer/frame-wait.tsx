@@ -2,8 +2,10 @@ import { useRef } from "react";
 
 import { Pending } from "../../components/page-parts";
 import { StatePlaceholder } from "../../components/placeholders";
+import { useConfiguration } from "../../data/configuration-provider";
 import { useDocumentTitle } from "../../layout/document-title";
 import { AccountMenuWait } from "../../viewer/account-menu";
+import { routeWaitShowsNewBranch } from "../../viewer/agent/new-branch-access";
 import { SlotBar } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
 import { BarAction } from "../../viewer/chrome";
@@ -26,12 +28,16 @@ import { accountLabel } from "./slots";
  * form: the triggers the project names wait as placeholders in their own
  * frames, History, Share and More keep their labels and draw themselves
  * disabled, and the account names the reader once the session read has said
- * who that is.
+ * who that is. `newBranch` says whether the reads still to come decide New
+ * branch's +.
  */
-function waitingSlots(identity: WaitingIdentity): ViewerSlots {
+function waitingSlots(
+  identity: WaitingIdentity,
+  newBranch: boolean,
+): ViewerSlots {
   return {
     project: <ProjectTriggerWait />,
-    publication: <PublicationSlotWait />,
+    publication: <PublicationSlotWait newBranch={newBranch} />,
     history: (
       <BarAction label="History" icon="history" slot="history" waiting />
     ),
@@ -66,6 +72,7 @@ export function ViewerFrameWait({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const bar = useViewerBarWidth(root);
+  const newBranch = routeWaitShowsNewBranch(useConfiguration(), identity);
   useDocumentTitle(wait);
   return (
     <div
@@ -80,7 +87,9 @@ export function ViewerFrameWait({
             {(name) => (
               <>
                 <h1 className="fo-sr-only">{name}</h1>
-                <ViewerStage bar={<SlotBar slots={waitingSlots(identity)} />}>
+                <ViewerStage
+                  bar={<SlotBar slots={waitingSlots(identity, newBranch)} />}
+                >
                   <StageCard>
                     <StatePlaceholder size="md" />
                   </StageCard>

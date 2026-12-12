@@ -66,6 +66,18 @@ def fill_git_credential():
     return {"settings": settings, "status": result.returncode, "output": result.stdout}
 
 
+def run_gh():
+    """Run gh by name with two arguments, as an agent does."""
+    result = subprocess.run(
+        ["gh", "first argument", "it's \"second\""],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    return {"status": result.returncode, "output": result.stdout, "stderr": result.stderr}
+
+
 if sys.argv[1:] == ["--version"]:
     print("@CLAUDE_VERSION@ (Claude Code)")
     sys.exit(0)
@@ -95,6 +107,7 @@ record = {
 if @EXERCISE_HELPERS@:
     record["tools"] = fetch_tools(helper)
     record["git"] = fill_git_credential()
+    record["gh"] = run_gh()
 Path(".claude-launch.json").write_text(json.dumps(record))
 
 if not @HOLD_TURN@:

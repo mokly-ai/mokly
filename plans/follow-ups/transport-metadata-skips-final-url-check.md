@@ -6,10 +6,10 @@
 - **Location:**
   - `packages/viewer/src/previews/request.ts:140-156`, `pageRequest`, whose consumer at line 151 passes the transport's response to `fetchJson`.
   - `packages/viewer/src/catalogue/sources.ts:77`, where `fetchJson` takes the requested URL when `response.url` is empty.
-  - `packages/viewer/src/catalogue/catalogue_response.ts:13`, `readCatalogueResponse`, the one helper of every transport read, and `:49`, `sameResponseUrl`, which rejects an empty final URL for the documents, through `fetchDocument` at `packages/viewer/src/previews/presentation.ts:192`.
-  - `packages/viewer/src/previews/README.md:44-49`, which describes the helper.
-  - `packages/viewer/docs/api/README.md:53-72`, the section `ViewerTransport` of the API guide.
-  - `docs/protocol/mokly-shell-fences.md:94-98`, the rule of the section "Host Transport".
+  - `readCatalogueResponse` and `readLiveResponse` in `packages/viewer/src/catalogue/catalogue_response.ts`, and `sameResponseUrl`, which rejects an empty final URL for documents.
+  - `packages/viewer/src/previews/README.md:42-50`, which describes the helper.
+  - The `ViewerTransport` section of `packages/viewer/docs/api/README.md`.
+  - The "Host Transport" section of `docs/protocol/mokly-shell-fences.md`.
 - **Reason:** Only a host transport that builds its own `Response` meets the gap, no host in the repository does, and B changes the shared read helper that two other open items also change.
 
 - **Source:** Review.
@@ -24,9 +24,9 @@
   - The comparison and previous-version documents reject an empty final URL in `sameResponseUrl` (`catalogue_response.ts:49-68`), which `fetchDocument` calls at `presentation.ts:192`. Until 2026-12-11 the element map reader rejected it too, with the exact requested URL. Then the frame's element layers replaced the element maps.
   - The viewer sends the preview metadata through the transport with the kind `previous-version`. Its consumer then calls `fetchJson`, which reads `new URL(response.url || url.href)`.
   - The fetch rule of the shell fences accepts a redirect of the metadata inside the catalogue origin. A document accepts only the paths that `snapshotResponsePaths` gives for its request.
-  - The section `ViewerTransport` of the API guide says that the viewer applies the same response checks to transport reads and to its own requests. It gives no final URL rule, and it does not tell a host that a `Response` which the transport builds has an empty `url`, which the document reads reject.
+  - The section `ViewerTransport` of the API guide says that a host must supply the final `url` when it builds a `Response`. Live JSON reads accept a final URL on the source origin.
 - **Problem:** For preview metadata, a transport response with an empty `url` counts as the requested URL, so its origin check always passes. The viewer's own fetch always gives a final URL, so only a transport can skip this check, against the transport decision. The documents and the preview metadata then check the final URL in two ways.
-- **Impact if no action:** A host transport that builds its own `Response` gets preview metadata accepted with no final URL check, while documents of the same transport fail. A host developer finds no final URL rule in the API guide.
+- **Impact if no action:** A host transport that builds its own `Response` gets preview metadata accepted with no final URL check, while documents of the same transport fail.
 - **Root question:** How does every read through the host transport get the final URL check of its kind, with no way to skip it?
 - **Options:**
   - **A.** In the metadata consumer of `pageRequest`, reject a response with an empty `url` before `fetchJson` reads it, as the document reads do. Add the case to the transport test "removed preview metadata rejects an invalid response" in `packages/viewer/tests/document_previews.test.ts:74`. Effort: Small.
@@ -39,7 +39,6 @@
 - **Previous examples:** `plans/follow-ups/direct-fetch-readers-leave-bodies-open.md` records another difference between `fetchJson` and the shared response helper.
 - **Related:**
   - `plans/follow-ups/catalogue-read-waits-for-body-cancel.md`: the same helper and the same page. Its fix changes `readCatalogueResponse` too, and the status line of `docs/protocol/mokly-shell-fences.md` names both items. B and D keep their check inside the `try` of the helper, and the later change rebases on the earlier one. Neither answer depends on the other.
-  - `plans/follow-ups/viewer-credential-rule.md`: the same lines of `packages/viewer/src/catalogue/sources.ts`. The later change rebases on the earlier one. Neither answer depends on the other.
   - `plans/follow-ups/direct-fetch-readers-leave-bodies-open.md`: the same helper and `fetchJson`. The later change rebases on the earlier one. Neither answer depends on the other.
 - **Recommendation:** B. It is the structural wider fix: the one dispatcher of every transport read applies a final URL rule that no reader can skip. D is the Small structural alternative when the fixing branch wants only the case of a missing URL.
 - **Action:** fix after merge, apply B, because the bug is Low and Rare, and B changes the shared read helper of every transport read. B needs no user decision, because it applies the decision of the section "Host Transport" that a transport cannot weaken the checks.

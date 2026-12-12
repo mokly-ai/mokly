@@ -245,6 +245,10 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records text problems of this item that a later branch fixes. Neither
     item waits for the other.
+  - [cli-commands-drop-tracing-warnings.md](./cli-commands-drop-tracing-warnings.md):
+    a weak link, the same function. Its option C changes the global
+    subscriber that `serve_trace::install` builds, and a test of that option
+    that captures a warning with a scoped subscriber meets the hops here.
 - **Recommendation:** D. One shared helper keeps the span and the subscriber
   together at every thread hop. It changes no product behaviour.
 - **Action:** fix after merge, apply D, because the hops are outside the

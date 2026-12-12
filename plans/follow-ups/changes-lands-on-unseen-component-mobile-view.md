@@ -1,0 +1,37 @@
+# Changes lands on unseen component mobile views
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`, review round 1 of Milestone 33: a problem outside the scope that the check of review finding 2241 found.
+- **Location:** `packages/viewer/src/shell/changes_activation.ts:15-48`, `changesActivation`. `packages/viewer/src/shell/public_workspace_views.ts:16-39`, the changed views of a published catalogue. `packages/viewer/src/shell/frames_filter.ts`, `canvasShownAxes` and `workspaceShownAxes`. `packages/viewer/src/shell/canvas_frames.ts:177`. `docs/protocol/mokly-changes.md:55-56`, `docs/protocol/mokly-changes-controls.md:87-90`, and `docs/protocol/mokly-component-explorer.md:29`.
+- **Reason:** The rules and the code are on `origin/main`, older than the branch that found the gap, and each fix changes a requirement there.
+
+- **Terms:**
+  - **View:** one document of an entry for one viewport, mobile or desktop, and one colour scheme. The build writes a mobile and a desktop view of each screen and each component.
+  - **Changes:** the filter of the viewer that lists the entries whose views changed against the comparison base. Its landing is the first view that the viewer opens when a member activates a changed row.
+  - **Variant set:** the frames of a component on the canvas, one row for its own example and each saved variant, with a Light and a Dark frame in each row.
+  - **Inspect:** the right panel of the viewer, which describes the selected entry and lists its `Changed views`.
+  - **Frames filter:** the control in Inspect that turns the frames of each viewport and each scheme on and off.
+- **Background:**
+  - `docs/protocol/mokly-changes.md:55-56` says that mobile and desktop classify separately from their own documents, and that every view of every current and base entry participates. So a component is changed when only its mobile document changed.
+  - `docs/protocol/mokly-changes-controls.md:87-90` says that activating a changed row under Changes opens that destination's first changed view, unless the URL names a viewport or a scheme.
+  - `changesActivation` applies that rule to screens and components. It copies the viewport and the scheme of the first changed view into the route, so a component can land on `viewport=mobile`. `publishedChangedViews` lists a changed mobile view of a component as it lists a desktop one.
+  - `docs/protocol/mokly-component-explorer.md:29` says that a component's frame shows its desktop view. The canvas follows it: `canvas_frames.ts:177` takes `viewOf(entry, "desktop", scheme)`, and `frames_filter.ts` shows only the desktop viewport for a variant set. `packages/viewer/src/shell/workspace_canvas.ts:88` makes each component a variant set: `const set = data.entry.kind === "component"`.
+  - No other screen renders the mobile document of a component. The viewer only names and counts the mobile views, for example in the `Changed views` row of Inspect.
+  - A component's mobile document differs from its desktop document only when the markup reads the viewport. In `examples/basic/src/components/workspace-nav.component.html`, `mokly-viewport="desktop"` keeps a side navigation and `mokly-viewport="mobile"` a top bar.
+- **Problem:** A component can be marked changed by its mobile view alone, and the Changes landing can route to that view, but no frame renders the mobile document of a component. The member then sees a changed component whose change no frame shows.
+- **Impact if no action:** A reviewer can approve a component change that no frame let them see, or search for a difference that the canvas cannot show. It happens only for a component whose markup reads the viewport.
+- **Root question:** How does a member see each change that marks a component as changed?
+- **Options:**
+  - **A.** Changes ignores the mobile views of a component. A component is changed only by its desktop views, in the comparison and in the viewer. Cost: a change of mobile-only markup is no longer marked, and it changes the rule of `mokly-changes.md:55-56`. Effort: Medium.
+  - **B.** The viewer shows a component's mobile document. Under the Mobile choice of the Frames filter, or on a Changes landing on a mobile view, a component's frames show its mobile view, sized to its content. Cost: it changes `mokly-component-explorer.md:29`, the canvas code of the viewer, the design mockups of the canvas under `examples/basic/specs/design/canvas/`, and the browser specs. Effort: Large.
+  - **C.** The build stops writing the mobile view of a component, so a component has one desktop view for each scheme. Changes then cannot mark a component by a view that no frame renders, and the MCP server needs no rule to skip that view. Cost: it changes the index contract, the Changes rule, the view rule `visual` at `crates/mokly-model/src/public_validation.rs:196`, which requires a mobile and a desktop view of each screen and component in the core readers, and the renders on `origin/main`, and authored mobile markup of a component is never rendered. Effort: Large.
+- **Left out:**
+  - A Changes landing that skips a component's mobile views and opens its desktop view: the component stays marked changed with no visible change, so it fails the goal.
+  - A note in Inspect that a mobile-only change has no frame: the member still cannot see the change, so it fails the goal.
+- **Wider fix:** None. Each option removes the mismatch for every component, so no separate wider fix exists.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/mcp-pictures-copy-viewer-frame-rules.md`: a weak link. The MCP server copies the viewer's rule that a component shows its desktop view. B or C changes that rule, and the server's copy must follow.
+- **Recommendation:** B. Authors write viewport markup in components, as the example's `workspace-nav` shows, and only a frame of the mobile document lets a member see and review it. A is the smallest change that makes the marks match the frames.
+- **Action:** decide after merge, because each option changes a requirement on `origin/main`: the Changes rule, the component frame rule, or the index contract.

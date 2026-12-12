@@ -8,7 +8,7 @@
 - **Category:** Test.
 
 - **Terms:**
-  - **Wait:** what a region draws while a read that it needs runs. **Wait** in `docs/protocol/cloud/folio-chrome.md:90-115` defines it. A list draws one placeholder row in the row's own frame.
+  - **Wait:** what a region draws while a read that it needs runs. **Wait** in `docs/protocol/cloud/folio-chrome.md:92-117` defines it. A list draws one placeholder row in the row's own frame.
   - **Waiting row:** that placeholder row. It keeps the row's frame, with bars where the answer supplies text, and it is no link.
   - **Viewer panel:** one of the four overlays that the viewer's slots open: the branch switcher, Projects, History and Share.
   - **Drawing:** one page of the cloud mockup catalogue under `docs/mockups`. The app follows the drawings as its design.

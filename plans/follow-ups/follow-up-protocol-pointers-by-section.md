@@ -495,6 +495,14 @@
     of the re-anchored protocol pointers it added a section link and the
     opening words of the rule, and 14 more already had a section link. It
     kept every line pointer, because this item asks the user about the form.
+  - Review finding 2203 of round 2 of the branch
+    `calummoore/agents-panel-m9-session-sandbox-gjcn`, 2026-12-09: a fix
+    round, a merge and a page split left about 46 stale ranges in 13 items,
+    17 of them into code and 2 into the plan. Its check proposed to extend
+    the rule of E to code pointers, by file and symbol, with the line
+    beside the name, and as the alternative a report script that compares
+    each cited range with the head. That branch re-anchored, by such a
+    comparison, the 98 ranges in 43 items that its own commits had moved.
   - On 2026-12-08 round 3 of the review of #703 found that
     `comparison-generation-name-rule.md` cited lines of
     `docs/protocol/mokly-comparison-serving.md` that the change had moved.
@@ -524,6 +532,30 @@
     commit re-anchored. The fix of that finding ran a scan of each item
     line that the round did not change, mapped each pointer by its exact
     text, and re-anchored all of them in one last commit of the round.
+  - The branch `calummoore/agents-panel-after-the-first-merge-oion`, which
+    turned the metered overage writes on for `main-preview` on 2026-12-12,
+    found the same class in its review finding 4302. Its first commit
+    `905fc2656` added the size of its own runbook edit to each pointer into
+    `docs/ops/deploy.md` and `docs/ops/billing-smoke.md`, with no read of
+    the target. That kept each earlier error: about 15 pointers in 10 items
+    and in `plans/agents-panel.md` then led to other text. The shift also
+    skipped the short forms, such as `:220-222` and `:256-263`. Its first
+    fix round re-anchored the `path:line` and `:N` forms by their target
+    text. The re-review (finding 4307) then found the forms "line N" and
+    "lines N-M", two plan pointers whose target text the fix round had
+    moved to another page, and the pointers that a second runbook edit of
+    the same round moved again. Its second fix round re-anchored those
+    after the last doc edit of the round. The finding check of 4307 also
+    listed 34 pointers in 20 items that were already wrong on `origin/main`
+    at `51f6b6d9b`, among them `browser-integrity-check-unmanaged.md:6`,
+    `:17` and `:31`, `deploy-render-proof-counts-an-older-chart.md:7-8`,
+    `stable-publish-proof-incomplete.md:6`,
+    `operator-docs-pass-300-lines.md:23`,
+    `connect-link-capacity-does-not-grow.md:9`,
+    `e2b-groups-infer-presence-from-values.md:14` and `:35`,
+    `hot-cache-may-not-pay-for-memory.md:6` and
+    `portal-ending-date-ignores-cancel-at.md:6` and `:30`. Each needs the
+    same read of its target text.
 - **Related:**
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): its option C extends `follow-ups.sh`, beside which H here adds a script. Neither answer depends on the other.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
@@ -538,7 +570,7 @@
     `docs/protocol/cloud/product-accounts-and-roles.md`, two into
     `packages/desktop/README.md`, and 22 into READMEs since 2026-12-09, take
     the form of D here. Its fix stays separate. Its comparison of 2026-12-09
-    listed the pointer `crates/mokly-cli/README.md:705` of the sentence on
+    listed the pointer `crates/mokly-cli/README.md:733` of the sentence on
     `configured-sidecar-storybook-term-unused.md` in option A here. Later on
     2026-12-09 that sentence became history with the current line beside it,
     so that item leaves the pointer here. Its options B and D name the symbol
@@ -593,6 +625,7 @@
     to the protocol section on `main` and does not copy its rule. That answer
     bears on the open decision here and on the rule of D. Neither item waits
     for the other.
+  - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): a rule for the same search. Its option A extends "Keeping an item current" to the live content of the plan, and its recommended option C puts the search by subject and old choice in "Removals and renames" of the shared `git-commit` skill instead. One pull request can carry both.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
     the same class for code pointers. It asks the user how a change finds the
     code pointers that it moves. Its option C would also list a moved line
@@ -649,6 +682,7 @@
   - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md):
     the same class for lock facts. Items name crate releases that later lock
     updates moved. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-code-pointers-go-stale.md`: the same rule for pointers into code. Option D here sets it for protocol pages, and its option B sets it for code. One pull request to the skills repository can carry both.
   - [severity-scale-unclear-on-workarounds-and-style.md](./severity-scale-unclear-on-workarounds-and-style.md):
     a weak link, the same pages at other sections. Each of its options except
     A changes the section "Scales" of `skills/decisions-and-findings/SKILL.md`
@@ -674,6 +708,7 @@
     changes the section "Scope" of the same file. One pull request to the
     skills repository can carry both. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same cause. That item lists moved pointers into protocol pages and other files. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-11.md](./follow-up-text-errors-2026-12-11.md): the shared wider fix. That item corrects two moved line pointers into another follow-up item, and option J here names the slot or quotes the words beside such a pointer, so that the next move cannot break it. Neither item waits for the other.
 - **Recommendation:** I. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. G gives each code pointer a path and a symbol that

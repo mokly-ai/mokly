@@ -59,6 +59,40 @@ pub struct SeatPrice {
     pub tax_behavior: TaxBehavior,
 }
 
+/// Included agent use and the sandbox overage rate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AgentPools {
+    /// Workspace sandbox minutes per Free calendar month.
+    pub free_minutes: u32,
+    /// One-time model credit for each user, in US cents.
+    pub trial_credit_cents: u32,
+    /// Team sandbox minutes per Editor per billing period.
+    pub team_minutes_per_editor: u32,
+    /// Team model credit per Editor per billing period, in US cents.
+    pub team_credits_per_editor_cents: u32,
+    /// Price of a sandbox minute past the Team pool, in millicents.
+    pub overage_minute_millicents: u32,
+}
+
+/// Stripe identities and pricing for the Team agent overage.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OveragePrice {
+    /// Stable Stripe price lookup key.
+    pub lookup_key: &'static str,
+    /// Operator-facing price nickname.
+    pub nickname: &'static str,
+    /// Price of one unit sent to the meter, in US cents.
+    pub unit_amount_cents: u32,
+    /// Stripe recurring-price usage type.
+    pub usage_type: &'static str,
+    /// Stable event name for the Stripe meter.
+    pub meter_event_name: &'static str,
+    /// Operator-facing meter name.
+    pub meter_display_name: &'static str,
+    /// Tax treatment applied by Stripe.
+    pub tax_behavior: TaxBehavior,
+}
+
 /// Product catalogue values shared by plan enforcement and billing providers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Catalogue {
@@ -76,9 +110,13 @@ pub struct Catalogue {
     pub stripe_version: &'static str,
     /// Monthly licensed seat prices.
     pub seats: [SeatPrice; 2],
+    /// Included agent use on both plans and the sandbox overage rate.
+    pub agent_pools: AgentPools,
+    /// Metered Team overage price.
+    pub overage: OveragePrice,
 }
 
-/// The verified Mokly Cloud plan and seat catalogue.
+/// The verified Mokly Cloud plan, seats, and agent usage catalogue.
 pub const CATALOGUE: Catalogue = Catalogue {
     product: ProductIdentity {
         plan: Plan::Team,
@@ -106,6 +144,22 @@ pub const CATALOGUE: Catalogue = Catalogue {
             tax_behavior: TaxBehavior::Exclusive,
         },
     ],
+    agent_pools: AgentPools {
+        free_minutes: 300,
+        trial_credit_cents: 500,
+        team_minutes_per_editor: 1_200,
+        team_credits_per_editor_cents: 800,
+        overage_minute_millicents: 300,
+    },
+    overage: OveragePrice {
+        lookup_key: "mokly_team_agent_overage_usd_month",
+        nickname: "Agent overage",
+        unit_amount_cents: 1,
+        usage_type: "metered",
+        meter_event_name: "mokly_agent_overage",
+        meter_display_name: "Agent overage",
+        tax_behavior: TaxBehavior::Exclusive,
+    },
 };
 
 /// One violation of the repository-owned Stripe catalogue identity.
@@ -133,6 +187,15 @@ pub enum IdentityViolation {
         /// Seat whose price has no nickname.
         kind: SeatKind,
     },
+    /// The metered overage price has no nickname.
+    EmptyOverageNickname,
+    /// The meter event name does not match the catalogue identity grammar.
+    InvalidMeterEventName {
+        /// Invalid Stripe meter event name.
+        name: &'static str,
+    },
+    /// The meter has no display name.
+    EmptyMeterDisplayName,
 }
 
 impl Catalogue {
@@ -149,8 +212,9 @@ impl Catalogue {
         }
 
         let mut keys = BTreeSet::new();
-        for key in
-            once(self.product.lookup_key).chain(self.seats.iter().map(|seat| seat.lookup_key))
+        for key in once(self.product.lookup_key)
+            .chain(self.seats.iter().map(|seat| seat.lookup_key))
+            .chain(once(self.overage.lookup_key))
         {
             if !valid_lookup_key(key) {
                 violations.push(IdentityViolation::InvalidLookupKey { key });
@@ -163,6 +227,17 @@ impl Catalogue {
             if seat.nickname.is_empty() {
                 violations.push(IdentityViolation::EmptyPriceNickname { kind: seat.kind });
             }
+        }
+        if self.overage.nickname.is_empty() {
+            violations.push(IdentityViolation::EmptyOverageNickname);
+        }
+        if !valid_lookup_key(self.overage.meter_event_name) {
+            violations.push(IdentityViolation::InvalidMeterEventName {
+                name: self.overage.meter_event_name,
+            });
+        }
+        if self.overage.meter_display_name.is_empty() {
+            violations.push(IdentityViolation::EmptyMeterDisplayName);
         }
         violations
     }

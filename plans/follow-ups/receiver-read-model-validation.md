@@ -115,7 +115,7 @@
   - The readers of 0.18.0 still checked every field.
   - At the head of the element inspection branch on 2026-12-04, the same readers still checked only the version, then index version 10 and entry detail version 4.
   - After the merge of that branch, they require index version 11 and entry detail version 5 (`index_reader.ts:25-28` and `detail_reader.ts:51-54`).
-  - The app embeds the workspace `@mokly/viewer` of this repository, 0.27.0 at `packages/app/package.json:23` on 2026-12-10, at the head of the smaller catalogue JSON branch, with these readers.
+  - The app embeds the workspace `@mokly/viewer` of this repository, 0.27.0 at `packages/app/package.json:24` on 2026-12-10, at the head of the smaller catalogue JSON branch, with these readers.
   - Facts about Mokly Cloud, checked on 2026-11-18 at its `main` commit `767be7b2`, except where a line gives another date. The paths and lines are those of this repository.
     - On 2026-11-03, Cloud commit `908484d2` moved the `@mokly/viewer` pin from 0.5.0 to 0.18.0.
     - On 2026-11-17, Cloud commit `6d5163d6` moved the pin to 0.19.0.
@@ -409,4 +409,7 @@
   - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): it records older text problems of this item, in lines that the branch of its **Added** line did not change. Neither item waits for the other.
   - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-model/src/detail_validation.rs` out of the product code. Neither item waits for the other.
   - [readers-refuse-decimal-integer-spellings.md](./readers-refuse-decimal-integer-spellings.md): the receiver result for `11.0`. Its option C makes `index_lenient` accept an index with `schemaVersion` written as `11.0`, so that index passes Complete, and the answer of HTTP 400 in the version gate lines of **Background** here changes. Neither item waits for the other.
+  - [mcp-index-read-refuses-prop-schema-keyword.md](./mcp-index-read-refuses-prop-schema-keyword.md): the same type. Its option E keeps the refusal of an unknown prop schema keyword in the lenient readers with an explicit check, so the receiver check of this task keeps it too.
+  - [lenient-readers-refuse-prop-schema-keywords.md](./lenient-readers-refuse-prop-schema-keywords.md): its answer decides whether the lenient readers that this task runs accept an unknown prop schema keyword, as `docs/protocol/mokly-catalogue-serialization.md`, section "Versions", says.
+  - [entry-path-has-no-length-limit.md](./entry-path-has-no-length-limit.md): a weak link. Its option B adds length limits to `is_entry_path`, which the lenient readers of this task call, so it changes which uploads this check refuses.
 - **Action:** decide after merge, because the work depends on the open items `historical-file-unchecked-against-index.md` and `upload-misses-family-files.md`, whose options the user must choose.

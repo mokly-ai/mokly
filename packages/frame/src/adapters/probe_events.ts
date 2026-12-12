@@ -1,5 +1,10 @@
 import type { FrameEvent } from "../frame_adapter.js";
+import { externalUrl } from "../navigation/external.js";
+import type { ProbeMetadata } from "../probe/metadata.js";
 import type { Message } from "../probe/schema.js";
+import type { ProbeEventType } from "../probe/values.js";
+
+import { knownKey } from "./frame_usage.js";
 
 /**
  * Copy only the event's fields from a validated probe message. The adapter
@@ -59,4 +64,39 @@ export function probeFrameEvent(message: Message): FrameEvent | undefined {
     default:
       return undefined;
   }
+}
+
+/**
+ * What a ready cross-origin session gives its listeners for one validated
+ * message: nothing unless a listener asked for that event, the
+ * `invalid-message` error for a pointer key that the usage does not hold or
+ * for a link to the frame's own origin, which is no external link, and
+ * otherwise the message's frame event.
+ */
+export function deliveredFrameEvent(
+  message: Message,
+  session: {
+    listening: boolean;
+    allowed: readonly ProbeEventType[];
+    usage: ProbeMetadata;
+    frameOrigin: string;
+  },
+): FrameEvent | undefined {
+  if (
+    !session.listening ||
+    !session.allowed.some((type) => type === message.type)
+  )
+    return undefined;
+  if (
+    (message.type === "hover" || message.type === "click") &&
+    message.key !== null &&
+    !knownKey(session.usage, message.key)
+  )
+    return { type: "error", code: "invalid-message" };
+  if (
+    message.type === "external-link" &&
+    !externalUrl(message.url, session.frameOrigin)
+  )
+    return { type: "error", code: "invalid-message" };
+  return probeFrameEvent(message);
 }

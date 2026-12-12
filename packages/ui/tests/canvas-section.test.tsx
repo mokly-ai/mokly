@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { createRef } from "react";
 
 import { CanvasSection } from "../src/canvas-section/canvas-section.js";
 import { ChangeStatus } from "../src/change-status/change-status.js";
@@ -209,4 +210,38 @@ test("a removed entry's head ends with the quiet label after its status", () => 
     "Timelineexample/screens/timelineRemovedShowing previous version",
   );
   assert.equal(head?.lastElementChild?.textContent, "Showing previous version");
+});
+
+test("the host's statusEnd content follows the status in the head, and the compact form, which has no head, draws none", () => {
+  const slotRef = createRef<HTMLDivElement>();
+  const section = (compact: boolean) => (
+    <CanvasSection
+      compact={compact}
+      frames={[]}
+      kind="screen"
+      path="example/screens/timeline"
+      quietLabel="Showing previous version"
+      slot={<span>Live</span>}
+      slotRef={slotRef}
+      status={<ChangeStatus status="Changed" />}
+      title="Timeline"
+    />
+  );
+  const { container, rerender } = render(section(false));
+  const head = container.querySelector(".mbk-canvas-section-head");
+  assert.deepEqual(
+    [...(head?.children ?? [])].map(
+      (part) => part.getAttribute("data-mokly-slot") ?? part.textContent,
+    ),
+    [
+      "Timeline",
+      "example/screens/timeline",
+      "Changed",
+      "statusEnd",
+      "Showing previous version",
+    ],
+  );
+  assert.equal(slotRef.current?.textContent, "Live");
+  rerender(section(true));
+  assert.equal(container.querySelector("[data-mokly-slot]"), null);
 });

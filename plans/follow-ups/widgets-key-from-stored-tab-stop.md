@@ -8,12 +8,13 @@
 - **Location:** `packages/ui/src/layers-tree/layers-rows.tsx` (`LayersRowsTree`,
   its tab stop `active` and the key handler, and `tabIndex` at line 190),
   `packages/ui/src/layers-tree/layers-keys.ts` (`layersKeyAction`),
-  `packages/ui/src/panel-tabs/panel-tabs.tsx:113-124` (the panel tabs' key
+  `packages/ui/src/panel-tabs/panel-tabs.tsx:121-134` (the panel tabs' key
   handler, which keys from the selected tab), and
   `packages/ui/src/tag-picker/tag-picker.tsx:139-150` and `:200-202` (the tag
   picker's chips, which key from `focusedIndex`).
 - **Reason:** The helper changes the panel tabs and the tag picker outside the
-  branch that found the class, and neither widget meets the defect today.
+  branch that found the class, and the one case of the defect that remains, the
+  panel tabs under a held tab, is rare and has its own item.
 
 - **Terms:**
   - **Widget with one tab stop:** a group of items that Tab reaches once, on
@@ -34,7 +35,11 @@
     row. So the focus, the tab stop, and the keys act on one row. The section
     "Pointer And Keys" of `docs/protocol/mokly-viewer-layers.md` states it.
   - The panel tabs key from the selected tab. Their selection follows their
-    focus, so the two do not part. The tag picker's host holds the focused
+    focus while the viewer owns the tab. Since 2026-12-11, a host can hold the
+    tab through the viewer's `panelTab` prop: the viewer then only asks the
+    host, so the focus moves and the selected tab stays, and a second arrow
+    press starts again from the held tab. `plans/follow-ups/panel-strip-arrow-keys.md`
+    records that case. The tag picker's host holds the focused
     chip as `focusedIndex` with `onFocusChange`, and an effect focuses
     `chips[focusedIndex]` at each change (`tag-picker.tsx:125-130`), so its
     focus follows its stored item; a chip that `renderChip` draws takes no
@@ -51,7 +56,8 @@
   - Each widget keeps its own rule. A new widget with one tab stop can key
     from a stored item again.
 - **Problem:** No shared helper owns the roving tab stop, so each widget can
-  part its focus from its key's item, as the Layers tree did.
+  part its focus from its key's item, as the Layers tree did and as the panel
+  tabs do under a held tab.
 - **Impact if no action:** The next widget with one tab stop can repeat the
   defect, and only a review finds it.
 - **Root question:** How does each widget with one tab stop of `@mokly/ui`
@@ -79,8 +85,16 @@
   widget, and the roving pattern already works.
 - **Wider fix:** A. No widget with one tab stop can then key from a stale item.
 - **Previous examples:** The Layers tree's keys before the fix of review round
-  2 of pull request #797.
+  2 of pull request #797, and the panel tabs' keys under a held tab, which
+  `plans/follow-ups/panel-strip-arrow-keys.md` records.
 - **Related:**
+  - `plans/follow-ups/panel-strip-arrow-keys.md`, same cause and same code, a
+    shared wider fix: it fixes the panel tabs' key handler alone, and A here
+    can take in its read of the focused button and its direction mapping.
+    Whichever lands first, the other keeps both.
+  - `plans/follow-ups/panel-strip-reveal-misses-cases.md`, same code: its
+    option B makes the key handler focus with `preventScroll: true` and then
+    reveal the tab, so the helper must keep that call.
   - `plans/follow-ups/layers-row-outline-outlives-row.md`: the same
     `LayersRowsTree`; its option D adds an effect on a change of `rows` beside
     the focus effects that A replaces. Neither item waits for the other.
@@ -90,7 +104,9 @@
     the page.
   - `plans/follow-ups/tag-picker-ignores-frame-input.md`: a weak link. It
     names the picker's key handler, which A moves into the helper.
+  - `plans/follow-ups/panel-strip-hidden-tab-takes-focus.md`, same code. Under its option B, every scripted focus of a panel tab passes `preventScroll: true`, so the helper of A here must keep that call.
 - **Recommendation:** A. One helper removes the class from every widget with
   one tab stop.
 - **Action:** fix after merge, apply A, because it changes two package widgets
-  outside the branch that found the class, and they do not meet the defect.
+  outside the branch that found the class, and the panel tabs' one case is rare
+  and has its own item.

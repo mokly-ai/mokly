@@ -178,3 +178,19 @@ export function WaitingListRow({
     </div>
   );
 }
+
+/**
+ * A row of Firna's dropdown list while the list's read runs: the item's own
+ * frame, which `controls.css` states once, with a bar in place of the label
+ * and one in place of the secondary line. Firna's rows take their words as
+ * strings, so the list draws this row outside its own rows, inside the
+ * waiting region that holds it alone.
+ */
+export function DropdownRowPlaceholder() {
+  return (
+    <div className="fo-wait-dropdown-row" aria-hidden="true">
+      <TextBar className="fo-wait-dropdown-label" width="11em" />
+      <TextBar className="fo-wait-dropdown-secondary" width="5em" />
+    </div>
+  );
+}

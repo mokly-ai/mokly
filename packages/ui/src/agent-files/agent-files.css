@@ -1,0 +1,177 @@
+/* The foot of a finished turn: its time, then the chips, which wrap under
+   it in a narrow panel. */
+.mbk-agent-turn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mbk-agent-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A file's chip, in the look of a small secondary button: the file glyph in
+   muted ink, the file's name, and its counts in mono, the added lines in the
+   signal ink and the removed lines in the danger ink. A pressed chip, whose
+   diff shows, sits pressed in on the muted surface. Below the layout
+   breakpoint a chip takes the 44px touch target. */
+.mbk-agent-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--cv-border-strong);
+  border-radius: 8px;
+  background: var(--cv-surface);
+  color: var(--cv-text);
+  font: 400 12px/18px var(--cv-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mbk-agent-file:hover {
+  background: var(--cv-surface-muted);
+}
+
+.mbk-agent-file[aria-pressed="true"] {
+  background: var(--cv-surface-muted);
+  box-shadow: var(--chrome-shadow-press);
+}
+
+.mbk-agent-file[aria-pressed="true"]:focus-visible {
+  box-shadow: var(--mbk-focus-glow), var(--chrome-shadow-press);
+}
+
+.mbk-agent-file > .mbk-agent-glyph {
+  color: var(--cv-text-muted);
+}
+
+.mbk-agent-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mbk-agent-added,
+.mbk-agent-removed {
+  font-family: var(--cv-mono);
+  font-size: 11px;
+}
+
+.mbk-agent-added {
+  color: var(--cv-signal-deep);
+}
+
+.mbk-agent-removed {
+  color: var(--mbk-danger-ink);
+}
+
+/* The diff under the turn: its path and its counts on the muted surface
+   over its lines, each on one line that ends in an ellipsis. */
+.mbk-agent-diff {
+  overflow: hidden;
+  border: 1px solid var(--cv-border);
+  border-radius: 10px;
+}
+
+.mbk-agent-diff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--cv-border);
+  background: var(--cv-surface-muted);
+  font-family: var(--cv-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* The path and each line read at the diff's own size, which the base size
+   of code would raise. */
+.mbk-agent-diff-path {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cv-text-secondary);
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mbk-agent-diff-counts {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  color: var(--cv-text-muted);
+}
+
+.mbk-agent-diff-counts > :is(.mbk-agent-added, .mbk-agent-removed) {
+  font-size: inherit;
+}
+
+.mbk-agent-diff-lines {
+  margin: 0;
+  padding: 4px 0;
+  font-family: var(--cv-mono);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.mbk-agent-diff-line {
+  display: block;
+  overflow: hidden;
+  padding: 0 10px;
+  color: var(--cv-text-secondary);
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.mbk-agent-diff-line[data-line="add"] {
+  background: var(--cv-signal-soft);
+  color: var(--cv-signal-deep);
+}
+
+.mbk-agent-diff-line[data-line="del"] {
+  background: var(--mbk-danger-bg);
+  color: var(--mbk-danger-ink);
+}
+
+/* The head of a hunk after the first: a quiet line in muted ink on the
+   muted surface of the diff's head, so it parts two distant edits. */
+.mbk-agent-diff-line[data-line="hunk"] {
+  background: var(--cv-surface-muted);
+  color: var(--cv-text-muted);
+}
+
+/* A quiet line in place of the lines, such as why the file shows none. */
+.mbk-agent-diff-note {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--cv-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* A failed read fills the body on the danger tint, with no frame of its own
+   inside the diff's. */
+.mbk-agent-diff > .mbk-agent-failure {
+  border: 0;
+  border-radius: 0;
+}
+
+@media (width < 56.25rem) {
+  .mbk-agent-file {
+    height: auto;
+    min-height: 44px;
+  }
+}

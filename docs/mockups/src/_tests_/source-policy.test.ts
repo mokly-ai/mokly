@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 
@@ -106,24 +106,11 @@ test("screen entries own imported components and flows only reference screens", 
     "settings-dialog",
     "settings-layer",
     "switch",
+    "textarea",
   ]) {
     assert.ok(
       consumers.includes("/entries/design/" + name + ".mockup"),
       name + " needs a real consumer",
-    );
-  }
-  // Registered, kept and covered by the Design pages while no screen draws it
-  // statically: the comment composer's textarea returns with the review phase.
-  // The options list's owning screen is the repository step with its select
-  // open, and the switch's is the project pane's Automatic builds setting.
-  for (const name of ["textarea"]) {
-    assert.ok(
-      !consumers.includes("/entries/design/" + name + ".mockup"),
-      name + " has no owning screen that draws it",
-    );
-    assert.ok(
-      existsSync(resolve(root, "entries/design/" + name + ".mockup.tsx")),
-      name + " stays registered",
     );
   }
 });

@@ -16,6 +16,7 @@ pub(crate) struct Row {
     user_id: Uuid,
     login: String,
     created_at: DateTime<Utc>,
+    name: Option<String>,
 }
 
 impl Row {
@@ -24,6 +25,7 @@ impl Row {
             github_user_id: self.github_user_id,
             user_id: self.user_id.into(),
             login: self.login,
+            name: self.name,
             created_at: self.created_at,
         })
     }
@@ -34,6 +36,7 @@ impl Row {
             user_id: value.user_id.0,
             login: value.login.clone(),
             created_at: value.created_at,
+            name: value.name.clone(),
         }
     }
 }

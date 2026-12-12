@@ -1,0 +1,31 @@
+# The unpublished card hides the Agent tab after Create
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a problem outside the scope that the check of review finding 2790 found.
+- **Location:**
+  - `packages/app/src/viewer/placeholder.tsx:57-72`: the cloud's placeholder of a card stage, which draws no right panel.
+  - `packages/app/src/viewer/stage-view.tsx:268` and `packages/app/src/viewer/published.web.tsx:102`: the paths to that placeholder.
+  - `docs/protocol/cloud/viewer-chrome-new-branch.md:81-88`: after Create, the Agent tab shows the first session.
+  - `docs/protocol/cloud/viewer-chrome-live-stage.md`: a branch with no ready publication shows its build card or the card of a branch with nothing published.
+- **Reason:** The branch that found it did not change the card stage's placeholder.
+
+- **Terms:**
+  - **Card stage:** the stage of a branch that shows a status card in place of screens, such as the card of a branch with nothing published, drawn by the cloud and not by the package viewer.
+  - **Agent tab:** the cloud's tab of the viewer's right panel, which shows the agent sessions of the shown branch.
+- **Background:**
+  - After Create, the app opens the new branch and names the Agent tab, so that the reader sees the first session start.
+  - When the start branch has no ready publication, and no live screens show yet, the stage shows a card. The cloud draws that card in its own placeholder, which has no package viewer and so no right panel.
+- **Problem:** By the code, after Create from a start branch with no ready publication, the Agent tab and the first session stay hidden until serve is ready, because no right panel shows beside the card. Nobody ran this.
+- **Impact if no action:** A reader who starts from an unpublished branch cannot follow the session's start until the live screens show.
+- **Root question:** How does the reader see the first session after Create while the stage shows a card?
+- **Options:**
+  - **A.** Draw the right panel with the Agent tab beside the card stage, in the cloud's placeholder. It needs a drawing and a rule in `viewer-chrome-live-stage.md`. Effort: Medium.
+  - **B.** Mount the package viewer with an empty catalogue for the card stage, so its right panel can show the host tab, together with option C of `plans/follow-ups/create-opens-a-missing-screen.md`. Effort: Large.
+- **Left out:** A separate overlay for the session, because the agent's sessions live in the right panel's Agent tab by decision 30 C. Fewer than three approaches are real, because the session shows either beside the card or in the package's panel.
+- **Wider fix:** B. One right panel shows the Agent tab in every stage state.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/create-opens-a-missing-screen.md`, same flow: a missing screen after Create also hides the session, and its option C shows the right panel without an entry.
+- **Recommendation:** B, after the answer to `create-opens-a-missing-screen.md`, so one rule covers both. A is the step without a package change.
+- **Action:** decide after merge, because A and B each add a rule for the stage that no requirement covers, and B depends on an open item.

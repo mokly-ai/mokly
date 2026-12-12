@@ -132,6 +132,7 @@
     `follow-ups.sh` and its test `tests/follow_ups_test.sh`, and option B here
     adds a report to them. One pull request to the skills repository can carry
     both. Neither item waits for the other.
+  - [related-links-lack-return-entries.md](./related-links-lack-return-entries.md): the same fix. Option A here adds the return entry of one one-way link, the link of the basic stylesheet chain item that **Location** names, and that item pairs every one-way link by hand. Neither item waits for the other.
 - **Recommendation:** A. It fixes each named gap without the user, and the
   **Wider fix** gives the item where each blocked report waits for the user.
 - **Action:** fix after merge, apply A, because A edits only older item

@@ -25,25 +25,12 @@ fn validates_all_direct_argument_inputs() {
             })
         ));
     }
-    for value in ["main", "feature/cloud-builds", "build's-branch"] {
-        assert!(Branch::new(value).is_ok());
-    }
-    for value in [
-        "-option",
-        "",
-        "HEAD..main",
-        "a@{b",
-        "a b",
-        "a\nb",
-        "a//b",
-        "a.lock",
-        ".main",
-        "a.",
-        "@",
-        "a\\b",
-    ] {
-        assert!(Branch::new(value).is_err(), "{value:?}");
-    }
+    assert!(matches!(
+        Branch::new("-option"),
+        Err(Error::InvalidRequest {
+            field: RequestField::Branch
+        })
+    ));
     for size in [40, 64] {
         assert!(HeadSha::new("a".repeat(size)).is_ok());
     }

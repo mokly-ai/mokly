@@ -14,6 +14,12 @@ use crate::policy::environment::{OutputMock, ReadMock};
 use super::ToolchainCheck;
 
 const DOCKERFILE: &str = "FROM debian:trixie-slim@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nARG NODE_VERSION=24.21.0\n";
+const BRANCH: &str = "infra/e2b/branch/e2b.Dockerfile";
+const BRANCH_DOCKERFILE: &str = "FROM debian:trixie-slim@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nARG NODE_VERSION=24.21.0\nARG CLAUDE_CODE_VERSION=2.1.318\n";
+const DRIVER: &str = "/cargo/git/checkouts/agent-runner/30e0f6b/crates/runner-agents/src/driver.rs";
+const DRIVER_SOURCE: &str =
+    "pub const CLAUDE_VERSION: &str = \"2.1.318\";\npub const CODEX_VERSION: &str = \"0.170.0\";\n";
+const METADATA: &str = r#"{"packages":[{"name":"mokly-cli","manifest_path":"/workspace/crates/mokly-cli/Cargo.toml"},{"name":"runner-agents","manifest_path":"/cargo/git/checkouts/agent-runner/30e0f6b/crates/runner-agents/Cargo.toml"}]}"#;
 const NEXTEST: &str = "nextest-version = { required = \"0.9.152\" }\n";
 const WORKFLOW: &str = "jobs:\n  test:\n    steps:\n      - uses: taiki-e/install-action@fixture # v2\n        with:\n          tool: cargo-nextest@0.9.152 # pinned\n";
 const VERSIONS: &str = "pub const MIN_MOKLY_VERSION: &str = \"0.18.0\";\n";
@@ -26,6 +32,8 @@ fn check(replacement: Option<(&str, &str)>) -> Result<(), Error> {
         ("rust-toolchain.toml", "[toolchain]\nchannel = '1.98.0'\ncomponents = ['rustfmt', 'clippy']\n"),
         (".nvmrc", "24.21.0\n"),
         ("infra/e2b/build/e2b.Dockerfile", DOCKERFILE),
+        (BRANCH, BRANCH_DOCKERFILE),
+        (DRIVER, DRIVER_SOURCE),
         ("package.json", r#"{"packageManager":"npm@11.21.0","devDependencies":{"tar":"7.5.22"}}"#),
         ("packages/mokly/package.json", r#"{"version":"0.19.0"}"#),
         ("crates/mkc-build-sandbox/src/versions.rs", VERSIONS),
@@ -44,7 +52,12 @@ fn check(replacement: Option<(&str, &str)>) -> Result<(), Error> {
         ReadMock
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, path: &Path| {
-                Ok(files.get(path.to_str().unwrap()).unwrap().clone())
+                // Compare paths, not strings: on Windows a joined path uses `\`.
+                let (_, text) = files
+                    .iter()
+                    .find(|(key, _)| Path::new(key) == path)
+                    .unwrap();
+                Ok(text.clone())
             })),
         OutputMock
             .each_call(matching!(_))
@@ -56,6 +69,7 @@ fn check(replacement: Option<(&str, &str)>) -> Result<(), Error> {
                     "rustc --version" => "rustc 1.98.0 (fixture)",
                     "node --version" => "v24.21.0",
                     "npm --version" => "11.21.0",
+                    "cargo metadata --format-version 1 --locked" => METADATA,
                     "cargo nextest --version" => {
                         "cargo-nextest 0.9.152 (fixture)\nrelease: 0.9.152"
                     }
@@ -144,5 +158,55 @@ fn toolchain_stage_rejects_disagreeing_pin_files() {
             panic!("expected a pin violation for {path}");
         };
         assert!(violations.iter().any(|violation| matches!(violation, Violation::PinMismatch {field, expected, ..} if field == expected_field && expected == expected_value)), "{path}: {violations:?}");
+    }
+}
+
+#[test]
+fn toolchain_stage_holds_the_branch_template_to_the_build_and_runner_pins() {
+    let digest = format!("@sha256:{}", "a".repeat(64));
+    let changes = [
+        (
+            BRANCH,
+            BRANCH_DOCKERFILE.replace("NODE_VERSION=24.21.0", "NODE_VERSION=24.18.0"),
+            "NODE_VERSION",
+            "24.21.0",
+            "24.18.0",
+        ),
+        (
+            BRANCH,
+            BRANCH_DOCKERFILE.replace(&digest, ""),
+            "FROM",
+            "debian:<tag>@sha256:<64 lowercase hex>",
+            "debian:trixie-slim",
+        ),
+        (
+            BRANCH,
+            BRANCH_DOCKERFILE.replace("2.1.318", "2.1.300"),
+            "CLAUDE_CODE_VERSION",
+            "2.1.318",
+            "2.1.300",
+        ),
+        (
+            DRIVER,
+            DRIVER_SOURCE.replace("2.1.318", "2.1.400"),
+            "CLAUDE_CODE_VERSION",
+            "2.1.400",
+            "2.1.318",
+        ),
+    ];
+    for (path, text, field, expected, actual) in changes {
+        let Err(Error::Violations(violations)) = check(Some((path, &text))) else {
+            panic!("expected a pin violation for {path}: {text}");
+        };
+        assert_eq!(
+            violations,
+            [Violation::PinMismatch {
+                path: BRANCH.into(),
+                field: field.into(),
+                expected: expected.into(),
+                actual: actual.into(),
+            }],
+            "{text}"
+        );
     }
 }

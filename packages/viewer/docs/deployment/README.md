@@ -46,8 +46,9 @@ and the [viewer namespace](../../../../docs/protocol/mokly-viewer-namespace.md#p
 - For **authenticated reads**, use a host transport to choose the credentials
   for comparison documents and previous-version reads. For a
   credentialed cross-origin request, send `Access-Control-Allow-Credentials: true`
-  with the exact allowed origin. Read a private index or detail in the host and
-  supply its object to the viewer. The standalone shell uses
+  with the exact allowed origin. For a private publication, read its index or
+  detail in the host and supply its object to the viewer. A live source uses
+  the transport for its index, details, and other viewer-owned reads. The standalone shell uses
   `credentials: "same-origin"`. See the [transport API](../api/README.md#viewertransport).
 - **Caching:** the deployment file, index, and details of one deployment never change. Serve
   them with revalidation, `Cache-Control: no-cache` or an equivalent validator
@@ -62,7 +63,12 @@ and the [viewer namespace](../../../../docs/protocol/mokly-viewer-namespace.md#p
   viewer-owned, script-disabled `srcdoc` frames. A restrictive policy must
   allow the catalogue origin for the documented resource types and the inline
   styles of those documents; this grants no script execution.
-- **Serve:** `mokly serve` binds `127.0.0.1`, sends no
-  `Access-Control-Allow-Origin` header on any route, and answers the live
-  descriptor, the event stream, and the control routes to its same-origin shell
-  only. The static output contains none of them.
+- **Credentialed reads:** For a cross-origin request with
+  Fetch credentials set to `"include"`, the server must send the exact origin of the page in
+  `Access-Control-Allow-Origin`. It must also send
+  `Access-Control-Allow-Credentials: true`.
+- **Serve:** `mokly serve` binds `127.0.0.1`. Use `--host-origin` to grant
+  one embedding page access to the live routes. Serve grants access without
+  credentials, so an embedded viewer that reads it directly uses
+  `credentials: "omit"` in Fetch.
+  [Serve host origin](../../../../docs/protocol/mokly-serve-host.md)

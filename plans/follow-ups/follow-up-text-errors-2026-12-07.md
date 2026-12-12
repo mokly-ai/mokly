@@ -255,11 +255,10 @@
       defaults `prefetch_tasks` and `capture_parallelism` call other default
       methods, and a default that is called this way never reaches the clause
       of the mock.
-    - `threaded-test-waits-without-exit.md` and
-      `gate-test-release-order-proof.md`, which does not link back, though the
-      threaded item says to change the skill once for both answers. A weak
-      link: `fake-store-rule-only-in-review.md` also changes the shared
-      `testing` skill.
+    - A weak link between `threaded-test-waits-without-exit.md` and
+      `fake-store-rule-only-in-review.md`. Both change the shared `testing`
+      skill. The release-order rule already entered that skill in
+      Firna-AI/skills#116.
     - `cancelled-capture-advances-render-count.md` and
       `terminal-interrupt-names-no-restores.md`, which asks which work an
       interrupt cancels, and names the same collection job, at

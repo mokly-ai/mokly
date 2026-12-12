@@ -8,7 +8,7 @@ use mkc_store_interface::build_state::BuildTrigger;
 use mkc_store_interface::github_refs::{Branch, PullRequest};
 use mkc_store_interface::store::Queries;
 
-use crate::build_eligibility::{BuildAccess, BuildEligibility};
+use crate::build_eligibility::{BuildEligibility, RepositoryAccess};
 use crate::error::{ErrorResultExt, Result};
 
 /// Last reconciled reference; pull requests retain the repository fork identity.
@@ -100,7 +100,7 @@ impl BuildScheduler for DatabaseBuildScheduler {
     }
 }
 
-fn scheduled_value(input: &BuildSchedule, access: &BuildAccess) -> Option<NewBuild> {
+fn scheduled_value(input: &BuildSchedule, access: &RepositoryAccess) -> Option<NewBuild> {
     let (branch, head, pull, base) = match &input.reference {
         BuildReference::Branch(reference) => {
             if reference.repository_id != access.repository.id

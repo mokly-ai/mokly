@@ -1,0 +1,37 @@
+# Right panel tab test leaves before the shell knows
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the CI of pull request #779, branch `calummoore/agents-panel-m34-open-pull-request-nler`, an unrelated flaky test.
+- **Location:**
+  - `tests/browser/right_panel_tabs.spec.ts:40`, the test "the selected tab survives in-shell navigation to an entry that has it, and Inspect returns where an entry has none". Its check at `:59` and the navigation at `:60`, with the helpers `expectTabs` at `:24-32` and `openRow` at `:35-38`. The failed check is at `:61`.
+  - `packages/viewer/src/shell/right_panel.tsx:34-41` (`shownPanelTab`) and `:78-80` (the effect that forgets a tab once `settled` is true).
+  - `packages/viewer/src/shell/stage_delivery.tsx:33-34`, the stage's loading state, which ends on the same detail delivery.
+- **Reason:** The branch that met it changes no viewer, UI or browser test file, and a rerun passed, so one fix in a separate branch reaches every open branch.
+
+- **Terms:**
+  - **Right panel:** the viewer's panel with the tabs Inspect, Changes and, in a host, the host tab. The shell store keeps the selected tab as `panelTab`.
+  - **Settled:** the panel knows whether the routed entry has Changes. It stays false while the entry's details load, as `comparisonEligibilityKnown` in `packages/viewer/src/shell/workspace.tsx:267-270` and `comparison_intent.ts:16-26` say.
+- **Background:**
+  - The rule, in `docs/protocol/mokly-viewer-selection.md:177-179`: the panel's selected tab survives in-shell navigation when the destination has that tab. Otherwise, and on a full page load, Inspect is selected.
+  - `shownPanelTab` shows the stored tab where the entry has it, and Inspect elsewhere. The effect at `right_panel.tsx:78-80` writes the shown tab back to the store only once the panel is settled. So the store keeps Changes while an entry without Changes still loads its details, in case Changes appears when they arrive.
+  - The test opens a changed screen, selects Changes, opens an unchanged screen, checks that only Inspect shows, and opens the changed screen again. It then expects Inspect.
+  - On the unchanged screen, the strip shows Inspect alone before the details arrive. So the check at `:59` passes, and `openRow` at `:60` waits only for the URL, so the test can leave before the store forgets Changes. The workspace is keyed by entry (`packages/viewer/src/shell/views.tsx:144`), so the old one unmounts and its effect never runs.
+  - CI run 48091153661, job 147564940231, "Browser (Node 22.15.0, shard 5/9)", failed the test on commit `a37b368c8` on 2026-12-08. The failure: `expect(locator).toHaveText(expected) failed`, locator `getByRole('tablist', { name: 'Panel' }).getByRole('tab', { selected: true })`, expected "Inspect", received "Changes", after 10 seconds. All 23 polls saw Changes. The rerun, job 147573329094, passed. In the 400 latest CI runs, from 2026-12-02 to 2026-12-08, it is the only failure of this test.
+- **Problem:** The test does not wait until the unchanged screen is settled before it navigates on, so it fails when the screen's details arrive after the next navigation.
+- **Impact if no action:** The Browser suite fails now and then on branches that do not touch the viewer, and each failure costs a rerun.
+- **Root question:** How does the test check the tab memory without depending on how fast an entry's details load?
+- **Options:**
+  - **A.** After the test opens the unchanged screen, wait until the stage leaves its loading state, the same detail delivery that settles the panel, before the next navigation. The test then checks the rule once the shell knows. It no longer covers a reader who leaves an entry before its details arrive. Effort: Small.
+  - **B.** A, and also add a test that holds the unchanged screen's detail request with `page.route`, as `holdDetail` does in `tests/browser/shell_props_delivery.spec.ts:28-37`, and checks which tab a reader who leaves early sees. The rule does not say which tab that reader sees, so this test needs the answer of `plans/follow-ups/late-comparison-intent-overrides-reader-tab.md` first. Effort: Medium.
+- **Left out:**
+  - A longer timeout or a retry in the test, because each hides the race, and the `testing` skill forbids both without the user.
+  - A forget at the navigation in the shell, because the shell does not know yet whether the destination has Changes. A destination whose only change is in a component that it uses gets Changes only when its details arrive, and the rule keeps the tab there.
+- **Wider fix:** None. The deterministic-wait rules of the `testing` skill already hold the class.
+- **Previous examples:** `plans/follow-ups/late-comparison-intent-overrides-reader-tab.md`, where the panel's tab also depends on whether the route's details arrived.
+- **Related:**
+  - `plans/follow-ups/late-comparison-intent-overrides-reader-tab.md`: the same store value `panelTab` and the same wait for the route's details. The rule does not say which tab wins while the details load, and that item's answer decides what option B here checks. `plans/follow-ups/changes-click-on-gated-set-untested.md`: another test of the same spec file.
+  - `plans/follow-ups/panel-tab-changes-request-shows-browse.md`: the same code. Its option C changes `shownPanelTab` in `right_panel.tsx`, which the test here checks.
+  - `plans/follow-ups/right-panel-comment-opens-twice.md`: a weak link, the same file, `right_panel.tsx`.
+- **Recommendation:** A. It removes the race from the test with one wait on a signal that the product already gives.
+- **Action:** fix after merge, apply A, because the test is outside this branch's diff.

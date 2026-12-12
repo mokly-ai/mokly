@@ -130,7 +130,8 @@ export function ViewerPullRequestForkScreen({
  * Alex's open pull request in a private project on the free plan, with
  * nothing published, read by Cal, an owner. The plan takes no new
  * publication, so the alias shows the Team card a branch shows: Open billing,
- * with the switcher beside it.
+ * with the switcher beside it. Such a project starts no branch, so the bar
+ * draws no New branch's +.
  */
 export function ViewerPullRequestPlanScreen({
   viewport,
@@ -143,6 +144,7 @@ export function ViewerPullRequestPlanScreen({
       state="empty"
       screen="product/viewer/pull-request/plan"
       stage={<StagePlanRequired />}
+      access="read"
     />
   );
 }
@@ -163,6 +165,7 @@ export function ViewerPullRequestPlanReaderScreen({
       screen="product/viewer/pull-request/plan/reader"
       account={namedReader(members[2])}
       stage={<StagePlanRequiredReader />}
+      access="read"
     />
   );
 }

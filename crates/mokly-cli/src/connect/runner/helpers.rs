@@ -1,12 +1,17 @@
 //! Share the argument lists used to start and dispatch the runner helpers.
 
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 #[cfg(target_os = "linux")]
 use std::process;
 
 use runner_core::HelperCommands;
 
-/// Find one executable path for the MCP file and both runner helpers.
+/// The hidden arguments of the `gh` helper. The real `gh` and the caller's
+/// arguments follow them.
+pub(super) const GH_ARGS: [&str; 3] = ["connect", "--runner-helper", "gh"];
+
+/// Find one executable path for the MCP file and the runner helpers.
 pub(super) fn launch_path(executable: &Path) -> PathBuf {
     #[cfg(target_os = "linux")]
     if executable.to_str().is_none() {
@@ -28,22 +33,45 @@ pub enum Helper<'a> {
     /// Handle the runner's MCP protocol on standard input and output.
     Mcp,
     /// Run the Git credential helper with the operation supplied by Git.
-    GitCredential(&'a str),
+    GitCredential(&'a OsStr),
+    /// Run the real `gh` with the caller's arguments and the turn's GitHub token.
+    Gh {
+        /// The real `gh` that the wrapper found when the run started.
+        program: &'a OsStr,
+        /// The caller's arguments, unchanged.
+        arguments: &'a [OsString],
+    },
 }
 
 impl<'a> Helper<'a> {
-    /// Accept exactly the argument lists registered with the runner.
-    pub fn parse(arguments: &'a [String]) -> Option<Self> {
+    /// Accept exactly the argument lists registered with the runner, and the
+    /// `gh` helper with the real `gh` and any arguments after it.
+    pub fn parse(arguments: &'a [OsString]) -> Option<Self> {
         let (program, arguments) = arguments.split_first()?;
         let commands = helper_commands(program.into());
-        if arguments == commands.mcp_args() {
+        if after(arguments, commands.mcp_args()).is_some_and(<[OsString]>::is_empty) {
             return Some(Self::Mcp);
         }
-        match arguments.strip_prefix(commands.git_credential_args()) {
-            Some([operation]) => Some(Self::GitCredential(operation)),
+        if let Some([operation]) = after(arguments, commands.git_credential_args()) {
+            return Some(Self::GitCredential(operation));
+        }
+        match after(arguments, &GH_ARGS) {
+            Some([program, arguments @ ..]) => Some(Self::Gh { program, arguments }),
             _ => None,
         }
     }
+}
+
+/// Return the arguments after `prefix`, or `None` when they do not start with it.
+fn after<'a>(arguments: &'a [OsString], prefix: &[impl AsRef<OsStr>]) -> Option<&'a [OsString]> {
+    let (head, tail) = (
+        arguments.get(..prefix.len())?,
+        arguments.get(prefix.len()..)?,
+    );
+    head.iter()
+        .zip(prefix)
+        .all(|(argument, word)| argument.as_os_str() == word.as_ref())
+        .then_some(tail)
 }
 
 #[cfg(test)]

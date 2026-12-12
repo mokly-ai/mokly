@@ -1,0 +1,33 @@
+# No protocol page states connect is hidden
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`, review round 1 of Milestone 33: a problem outside the scope that the check of review finding 2247 found.
+- **Location:** `docs/protocol/mokly-connect.md`, the opening section before "Usage". `crates/mokly-cli/src/grammar.rs:181`, `#[command(hide = true, about = "Link this checkout to a host")]`. `docs/protocol/mokly-terminal-help.md`, section "mokly". `crates/mokly-cli/README.md:384-386`.
+- **Reason:** The hidden command shipped in PR #750, before the branch that found the gap, and that branch does not change `connect`.
+
+- **Terms:**
+  - **Hidden command:** a subcommand of the `mokly` CLI with `hide = true` in its `clap` grammar. The top-level help does not list it, but it runs, and its own `--help` works.
+  - **`mokly connect`:** the command of the MIT `mokly` CLI that links a checkout to a host, starts `mokly serve`, and runs the agent runner.
+- **Background:**
+  - `crates/mokly-cli/src/grammar.rs:181` hides `connect`. Commit `50a48cbc5`, PR #750, added it as "the hidden mokly connect command".
+  - `docs/protocol/mokly-terminal-help.md`, section "mokly", requires the exact bytes of the top-level help. Its command list holds only `serve`, `build` and `publish`. So the help requirement already leaves `connect` out, without the word "hidden".
+  - `crates/mokly-cli/README.md:384-386` says: "The hidden `connect` command links a checkout to a host. The top-level help and the CLI guides do not list it. `mokly connect --help` prints its own help, and a snapshot test checks it."
+  - `docs/protocol/mokly-connect.md` describes the command, its options and its output, but it does not say that the command is hidden.
+  - `docs/protocol/mokly-mcp.md`, section "Command", says that `mcp` is a hidden command, with its decision and reason. A design call of 2026-12-09 for the MCP server hides `mcp` "as `connect` is". The review fix of the MCP page left those words out of its reason, because no protocol page stated that `connect` is hidden.
+  - No plan, commit message or doc records why `connect` is hidden. `plans/follow-ups/connect-members-guide.md` asks whether to list `connect` in the top-level help when members can run it.
+- **Problem:** The CLI hides `connect`, and the README says so, but the protocol page of `connect` does not state it. A reader of the protocol pages learns it only from the absence of `connect` in the exact help of `mokly-terminal-help.md`.
+- **Impact if no action:** A reader of `mokly-connect.md` expects `connect` in `mokly --help`. Other pages cannot link a stated rule, as the MCP page could not.
+- **Root question:** Where do the protocol pages state that `connect` is a hidden command?
+- **Options:**
+  - **A.** Add one paragraph to `docs/protocol/mokly-connect.md`: "`connect` is a hidden command of the MIT CLI. The top-level help and the CLI guides do not list it, and `mokly connect --help` prints its own help." Link the section "mokly" of `mokly-terminal-help.md`. Give no decision reason, because none is recorded. Cost: the page states a hidden command with no reason, unlike the page of `mcp`, until a later answer gives one. Effort: Small.
+  - **B.** State the hidden commands in one place, the section "mokly" of `docs/protocol/mokly-terminal-help.md`: the help lists no hidden command, and `connect` and `mcp` are hidden. `mokly-connect.md` and `mokly-mcp.md` link it. Cost: a closed list that each new hidden command must join. Effort: Small.
+  - **C.** Change nothing until `plans/follow-ups/connect-members-guide.md` is answered. Cost: if that answer keeps `connect` hidden, the gap stays. Effort: Small.
+  - **D.** As A, with a decision line and its reason, as the page of `mcp` has. No reason is recorded, so the user must give it. Cost: the fix waits for the user, and the answer of `plans/follow-ups/connect-members-guide.md` can make the line wrong. Effort: Small.
+- **Left out:** None. A, B, C and D are each a real approach.
+- **Wider fix:** None. The `documentation` skill already asks each protocol page to state its requirements, and the MCP page shows the shape.
+- **Previous examples:** None found. `mcp` is the only other hidden command, and its page states it.
+- **Related:**
+  - `plans/follow-ups/connect-members-guide.md`: work that depends on its answer. Its option C lists `connect` in the top-level help, which removes the sentence that A adds. Its options A and B keep `connect` hidden and add rules for hidden commands to `docs/protocol/mokly-guides.md`, which can name the paragraph of A.
+- **Recommendation:** A. The page of `connect` then states what the CLI and its README already do, as the page of `mcp` does, with no new rule.
+- **Action:** fix after merge, apply A, because the help requirement on `origin/main` already settles the behaviour, and the page is outside the branch that found the gap.

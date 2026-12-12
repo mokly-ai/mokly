@@ -1,6 +1,6 @@
 # Shell Canvas Frames, Preview Scheme And Compact Layout
 
-Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which [the follow-up item for caused selections](../../plans/follow-ups/sheet-pan-for-caused-selections.md) adds. After a route between the variants of a set in the compact layout, the shown frame still keeps the desktop size 1280 × 800, until [the phone variant route item](../../plans/follow-ups/phone-variant-route-keeps-desktop-size.md) measures it. After a page scroll, the pan can still measure the labels at their places from before the scroll, until [the sheet pan labels item](../../plans/follow-ups/sheet-pan-labels-before-page-scroll.md) waits for them.
+Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which [the follow-up item for caused selections](../../plans/follow-ups/sheet-pan-for-caused-selections.md) adds. After a route between the variants of a set in the compact layout, the shown frame still keeps the desktop size 1280 × 800, until [the phone variant route item](../../plans/follow-ups/phone-variant-route-keeps-desktop-size.md) measures it. After a page scroll, the pan can still measure the labels at their places from before the scroll, until [the sheet pan labels item](../../plans/follow-ups/sheet-pan-labels-before-page-scroll.md) waits for them. With a long host tab label, the dock's controls spill past its end, so Fit can leave a narrow phone's screen, until [the long dock label item](../../plans/follow-ups/canvas-dock-long-host-label-overflows.md) lets the label shrink.
 
 ## Canvas Frames
 
@@ -118,8 +118,9 @@ frame at a time:
 - The floating panels close. The catalogue and the right panel each open as a
   bottom sheet over the canvas, one at a time, with a grabber and a close
   control named `Close catalogue` or `Close panel`. A sheet spans the shell's
-  width and opens at its compact height. Its grabber expands it, and a strip of
-  the canvas stays visible above the expanded sheet.
+  width and opens at its compact height, or at a host tab's `sheetHeight`, and
+  a host can open the panel's sheet with `showPanel`. Its grabber expands it,
+  and a strip of the canvas stays visible above the expanded sheet.
 - An entry bar over the top of the canvas names the entry: its title tag, its
   `Component` kind tag, and its change status. A frame picker, a native select
   named `Frame`, stands at the bar's end and lists the entry's shown frames:
@@ -149,29 +150,29 @@ frame at a time:
   [clicks by tab](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 - The dock floats at the bottom centre of the canvas: a group named
   `Canvas controls` with 44px targets. It holds Catalogue, which opens the
-  catalogue sheet; the right panel's selected tab, Browse, Inspect, or
-  Changes, which names what a tap on the frame does and opens the panel sheet;
-  and Fit. The dock's Browse control draws an open eye. Fit shows only while
-  the canvas holds a section, as the
+  catalogue sheet; the right panel's selected tab, Browse, Inspect, Changes,
+  or a [host tab](./mokly-viewer-api.md#host-tab), which names what a tap on
+  the frame does and opens the panel sheet; and Fit. The dock's Browse control
+  draws an open eye. Fit shows only while the canvas holds a section, as the
   [zoom pill](./mokly-shell-canvas-stage.md#canvas) does. So while the
   selected entry's preview loads or failed, the dock holds Catalogue and the
   selected tab. With nothing selected, the dock holds Catalogue alone. The
-  dock hides while a sheet is open.
-- A tap in the Browse tab acts on the page, and a tap in Inspect selects,
-  under the
-  [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
+  dock hides while a sheet is open. Decision: the dock names the selected tab
+  alone, not each host tab, so it fits a narrow phone; the sheet lists all.
+- A tap in the Browse tab acts on the page, and a tap in Inspect selects, under
+  the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
   A phone draws no hover in any tab.
-- The panel sheet holds the
-  [right panel](./mokly-component-inspector-design.md#right-panel), and its
-  tab strip switches the tab. The Inspect sheet holds the Layers tree at its
-  top and the details below it. The sheet has no separator. Its tree takes up
-  to two fifths of the sheet's body at each sheet height, and less while its
-  open rows need less, under the
-  [Layers tree](./mokly-viewer-layers-layout.md#place-and-size) rules. The catalogue
-  sheet holds the catalogue alone.
+- The panel sheet holds the [right panel](./mokly-component-inspector-design.md#right-panel),
+  and its tab strip switches the tab and scrolls sideways when its tabs pass
+  the sheet's width. The Inspect sheet holds the Layers tree at its top and
+  the details below it. The sheet has no separator. Its tree takes up to two
+  fifths of the sheet's body at each sheet height, and less while its open
+  rows need less, under the [Layers tree](./mokly-viewer-layers-layout.md#place-and-size)
+  rules. The catalogue sheet holds the catalogue alone.
 - While an instance or an element is selected, a pill above the dock names
   the selection and opens the panel sheet. The pill shows in Inspect only, and
-  it hides while a sheet is open.
+  in each [host tab](./mokly-viewer-api.md#host-tab) that follows Inspect's
+  rules, and it hides while a sheet is open.
 - In the Browse tab and in Inspect, when the reader selects in the open panel
   sheet, or opens the panel sheet over a selection, the canvas pans so that
   the selection's box, its tags, and the

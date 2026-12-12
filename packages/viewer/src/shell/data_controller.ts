@@ -247,16 +247,16 @@ export class ShellDataController {
 
   /**
    * Another deployment answered. Stop every load, end the live connection as
-   * a disconnect does, and tell the source once; a full page load or the
-   * host's new index brings the new data, and a route that still waits for a
-   * detail shows the catalogue replaced until then.
+   * a disconnect does, and notify the source or the live remount callback.
+   * A route that still waits for a detail keeps loading until new data comes.
    */
   #replace(): void {
     if (this.#replaced) return;
     this.#replaced = true;
     this.abortLoads();
     this.#disconnect();
-    this.#source?.deploymentChanged();
+    if (this.#host.liveDeploymentChanged) this.#host.liveDeploymentChanged();
+    else this.#source?.deploymentChanged();
     this.#changed();
   }
 

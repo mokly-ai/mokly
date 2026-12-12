@@ -1,0 +1,43 @@
+# Branch renewal pass records a stale time
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), review finding 2184 of round 2.
+- **Location:**
+  - `crates/mkc-agent-sandboxes/src/passes/renewal.rs`: `renew_due` reads the time once at line 23 and passes it to `renew` at line 33, and `renew` records the renewal at that time at line 62, after the `resume` call at line 54. Its doc comment at lines 40-42 states the stale time.
+  - The job steps that read the time right before their call: `crates/mkc-agent-sandboxes/src/jobs/create.rs:110`, `:142` and `:167`, `crates/mkc-agent-sandboxes/src/jobs/clone.rs:67` and `crates/mkc-agent-sandboxes/src/jobs/resume.rs:34`.
+  - The store contract `record_agent_sandbox_renewal` at `crates/mkc-store-interface/src/agent_sandbox_jobs.rs:104-114`, and its Postgres write, `reopen_after_timeout` in `crates/mkc-store-pg/src/agent_sandboxes/intervals.rs`.
+  - The worker README rule at `crates/mkc-agent-sandboxes/README.md:49-51`, which names the jobs only.
+  - The pass test `crates/mkc-agent-sandboxes/tests/sandboxes/renewal_tests.rs`, whose provider mocks take no time.
+- **Reason:** The overcharge needs an E2B slowdown or an outage of the API, and one pass bounds it, so the fix can wait for its own branch.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Renewal pass:** the minute pass of the sandbox worker that resumes each `running` sandbox whose last recorded renewal is 5 minutes old, which restarts E2B's 15-minute timeout.
+  - **Interval:** one row of `agent_sandbox_intervals`, an unpaused period of a sandbox, which the meter charges to the workspace's session minutes.
+  - **Timeout end:** the later of the interval's start and the record's newest recorded renewal, plus 900 seconds: the time when E2B pauses the sandbox on its own.
+- **Background:**
+  - The meter charges each interval up to the earlier of the current time and its timeout end, so it never charges time after E2B paused the sandbox.
+  - A renewal recorded after the timeout end closes the open interval at that end and opens a new interval at the renewal time, because E2B paused the sandbox in between.
+  - The jobs read the time right before each provider call. The renewal pass reads it once, when the pass starts, and then resumes each due record in turn. Each resume can take up to 120 seconds (`CALL_LIMIT` in `crates/mkc-branch-sandbox/src/lifecycle.rs`).
+- **Problem:** The renewal pass records each renewal at the start time of the pass, not at the time right before its own call. When E2B paused a sandbox between those two times, the store misses the pause or opens the new interval too early, and the meter charges time in which E2B had paused the sandbox.
+- **Impact if no action:** In an E2B slowdown or after a short API outage, a workspace pays session minutes for paused time, at most the time that the pass took to reach the sandbox. `docs/protocol/cloud/agent-usage.md` ("The Meter") and `docs/protocol/cloud/agent-sessions-sandbox.md` ("Pause And Resume") say that paused time uses no session minutes.
+- **Root question:** How do the recorded periods of a sandbox stay inside the time that the provider ran it, however long the renewal pass or a provider call takes?
+- **Options:**
+  - **A.** In `renew`, read the time right before `provider.resume`, record the renewal at that time, and correct the doc comment. Add a regression test to `renewal_tests.rs`: the first resume mock moves the test clock past the timeout end of the second record, and the test checks that the second record's interval closes at its timeout end and that the new interval starts at the second call. It fixes only this pass. Effort: Small.
+  - **B.** Add one helper to the worker that reads the time right before it awaits a renewing provider call and records the renewal when the call succeeds. Use it in the five job steps and in the renewal pass, add the test of A, and change the store contract and the README rule to "the time right before the call", the pass included. No call site can then record a time of its own. Effort: Small.
+  - **C.** Make each renewing provider call return the timeout end that E2B reports, and record that end. It removes the estimate, but it needs a change of the shared `sandbox-interface` crate of `futex-ai/sandbox`, a release of it, and changes in `mkc-branch-sandbox` and the store. Effort: Large.
+  - **D.** B, and the helper also reads the time when the call returns. The time before the call moves the recorded renewal, so no timeout end is later than E2B's pause, and the time after the call decides the reopen and starts the new interval, so no period starts before E2B resumed the sandbox. It changes the store write and its ten test calls. Effort: Medium.
+- **Left out:**
+  - Change nothing, because the pages say that paused time uses no session minutes.
+  - Read the time after the call for both bounds, because a recorded timeout end could then be later than E2B's own pause.
+  - Renew the records in parallel, because it makes the gap shorter but does not remove it.
+  - A pause step before the renewal pass, because a timeout that ends while the pass waits still gets the stale time.
+- **Wider fix:** B. Every renewing call goes through one helper, so no call site can record a stale or misplaced time.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/branch-clone-provider-failure-ends-start.md`: the same code. Its option C makes a provider failure in the check out an error, so the helper of B must record a renewal only for a call that succeeded, as the code does now.
+  - `plans/follow-ups/branch-sandbox-interval-opens-at-request-time.md`: the same goal, the bounds of a charged period, for the period that a start or a resume opens.
+- **Recommendation:** B. It removes the class of stale renewal times at the same effort as A; take D only if each period must be exact to the second.
+- **Action:** fix after merge, apply B, because this is a Rare product bug that can wait, and one renewal pass bounds the overcharge.

@@ -42,9 +42,14 @@ bottom sheets with a grabber and a close control; `panels/panel-tabs`, the
 right panel's text tabs, which also set what a click on a frame does:
 Browse, Inspect on an entry that a reader can inspect, a screen or a
 component, and, on an entry that the branch changed or that a changed
-component affects, Changes; `panels/phone-dock`, the phone's dock with
-Catalogue, the current tab, Browse with its eye, Inspect, or Changes, and
-Fit while the canvas holds a section; `panels/change-stepper`, the entry's
+component affects, Changes, and after them the tabs that a host adds, in
+the host's order, drawn in the floating panel, below the panel step, or in
+a phone's panel sheet, where tabs that pass the strip's width scroll
+sideways under a fade at the edge that hides them, and the strip opens
+scrolled to show the selected tab whole; `panels/phone-dock`, the phone's
+dock with Catalogue, the current tab, Browse with its eye, Inspect, Changes,
+or a host's tab with the host's icon and label, and Fit while the canvas
+holds a section; `panels/change-stepper`, the entry's
 place among the branch's changes with Previous change and Next change;
 `panels/compare-modes`, the compare modes as tiles with their keys, the
 compared frame's chips in Side by side, which name a screen's four frames or

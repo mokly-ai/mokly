@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-02, from Decision 10 of the Mokly 0.18.0 upgrade on the branch `calummoore/mokly-cli-upgrade`. The Milestone 1 docs agent raised it on 2026-11-01, and an options check added options D and E. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: a new **Related** link names the item that lists the overlay's leftovers.
-- **Location:** `docs/protocol/cloud/viewer-host.md`, section "Sources", `packages/app/src/viewer/access.ts:94`, and `crates/mkc-catalogue-server/src/response.rs:183`.
+- **Location:** `docs/protocol/cloud/viewer-host.md`, section "Sources", `packages/app/src/viewer/access.ts:94`, and `crates/mkc-catalogue-server/src/response.rs:182`.
 - **Reason:** On 2026-11-02 the user deferred the choice. `origin/main` had the same limit before the upgrade.
 - **Category:** Product bug.
 
@@ -33,7 +33,7 @@
 - **Wider fix:** E, because no read meets an expired cookie while the session lives.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same cookie. Option A there and option B here change the same cookie string at `response.rs:183` and the same "Private Access" rule of `docs/protocol/cloud/catalogue-hosting.md`.
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same cookie. Option A there and option B here change the same cookie string at `response.rs:182` and the same "Private Access" rule of `docs/protocol/cloud/catalogue-hosting.md`.
   - [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same code. Its option B sends the frame errors that the viewer drops today to `onError`, which would make the first **Left out** line here false.
   - `plans/follow-ups/desktop-smoke-frame-error-flaky.md`, same mechanism: its test makes the project private, and a frame page that answers 401 has no probe, so it is one candidate source of that flake.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same field: it lists the missing **Related** link of this item to `private-reads-renew-twice-after-a-late-401.md`, which a later branch adds.

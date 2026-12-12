@@ -9,7 +9,8 @@ use mkc_store_interface::connect_socket::LinkCheck;
 use uuid::Uuid;
 
 use crate::fixture::{
-    FIRST_LINK, REPLICA, SANDBOX, SECOND_LINK, address, database, end, link, now, read, time, write,
+    FIRST_LINK, REPLICA, SANDBOX, SECOND_LINK, address, database, end, end_sandbox, link, now,
+    read, sandbox, time, write,
 };
 
 #[test]
@@ -25,6 +26,7 @@ fn replica_sweeps_at_the_heartbeat_boundary_and_ends_only_ended_sandboxes() {
     let dead_replica = Uuid::from_u128(10);
     let mut stale = link(Uuid::from_u128(9), now());
     stale.sandbox_id = other_sandbox;
+    sandbox(store, other_sandbox, "topic/other");
 
     write(store, |q| q.insert_connect_link(&link(FIRST_LINK, now())));
     write(store, |q| q.insert_connect_link(&stale));
@@ -49,6 +51,7 @@ fn replica_sweeps_at_the_heartbeat_boundary_and_ends_only_ended_sandboxes() {
     assert!(write(store, |q| q.replace_connect_link(SANDBOX, fresh)));
     write(store, |q| q.insert_connect_link(&link(SECOND_LINK, fresh)));
     end(&mut connection, SECOND_LINK, fresh);
+    end_sandbox(store, SANDBOX, fresh);
 
     write(store, |q| {
         q.heartbeat_connect_replica(other_replica, address(), fresh)

@@ -1,0 +1,33 @@
+# A shortened message of the work cannot be read in full
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix D of review finding 2863 of round 5 of part 4 of Milestone 13.
+- **Location:**
+  - `packages/ui/src/agent-work/agent-steps.tsx:42-55`: the private `Step`, which `AgentSteps` (from line 68) draws for each step, draws a message step as one line, and `packages/ui/src/agent-work/agent-work.css` (`.mbk-agent-message-text`, about line 56) cuts it with an ellipsis.
+  - The places where a message shows in full: `packages/app/src/viewer/agent/turn-steps.ts` (`threadView`, about line 134) and `packages/app/src/viewer/agent/log-model.ts:128-135`, the reply of an ended thread and of an ended turn; and `log-model.ts:137-149`, drawn at `packages/app/src/viewer/agent/log.tsx:138-146`, the lead of a running turn, what Claude said before its first step, and its last message, the reply that streams.
+  - The rule: the design call of 2026-12-04, from the first drawings of the agents panel, at `plans/agents-panel.md:3738-3742` ("A message line has Conductive's message glyph and the message's words in the secondary ink, cut with an ellipsis"), and `docs/protocol/cloud/viewer-chrome-agent.md:165` ("The thread is read-only, so it holds no control").
+- **Reason:** It adds a control to each shortened step of every turn and thread, and after the merge it changes the work fold's rule on `main`.
+
+- **Terms:**
+  - **Work fold:** the group of a turn's steps in the Agent tab, "{n} tool calls, {m} messages", which lists one line for each tool call and each message.
+  - **Thread:** the fold of a subagent's steps inside its turn's work.
+- **Background:**
+  - Each message between the tool calls of a turn or a thread shows as one line, cut with an ellipsis, as Conductive's work fold does.
+  - Only the reply, the last message of an ended turn or thread, shows in full, and, while a turn runs, its lead and its last message, which streams. Call 2871 of 2026-12-11 makes an ended thread's last message its reply, also when tool calls came after it.
+- **Problem:** The reader cannot read any other message in full. Each message between the steps of a turn or a thread stays cut: a long message that a later step or message follows, also in a running turn or thread.
+- **Screenshot:** In the Agent tab, an open work fold with a long message line cut by its ellipsis, the box on the ellipsis.
+- **Impact if no action:** The reader loses the full text of each message that Claude or a subagent wrote between tool calls, except the last one.
+- **Root question:** How does the reader read in full each message of a turn's or a thread's work?
+- **Options:**
+  - **A.** Change nothing. Only the reply shows in full. Effort: Small.
+  - **B.** A press on a shortened message line shows its full text in place, and a second press folds it. Build it in `AgentSteps` of `@mokly/ui` for turns and threads, and draw it first. The thread then holds a control. Effort: Medium.
+  - **C.** Show each message in full in the work, with no cut. The fold gets longer, and the one-line rule of 2026-12-04 goes. Effort: Small.
+- **Left out:** A tooltip with the full text, because a phone shows no tooltip.
+- **Wider fix:** B. Each message of every turn and thread can then be read, whichever message a view picks as its reply.
+- **Previous examples:** On 2026-12-11, a subagent's last message stayed a cut line when a tool call came after it, and call 2871 of 2026-12-11 made it the thread's reply.
+- **Related:**
+  - `plans/follow-ups/stopped-turn-folds-the-first-message.md`, same code: after a Stop, Claude's first message moves into the work as a cut line. B here lets the reader read it there.
+  - `plans/follow-ups/agent-turn-hides-unread-and-left-out-files.md`, weak link: it changes the same `log-model.ts`. Neither waits for the other.
+- **Recommendation:** B. The work keeps its short lines, and each message can still be read in full.
+- **Action:** decide after merge, because B adds a control to each shortened step and changes the work fold's one-line rule of 2026-12-04, which will be on `main` after the merge, and A keeps the rule.

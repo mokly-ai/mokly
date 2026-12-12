@@ -1,4 +1,7 @@
+import type { ReactNode } from "react";
+
 import { CanvasDock } from "@mokly/ui/canvas-dock";
+import type { CanvasDockHostTab } from "@mokly/ui/canvas-dock";
 import { CatalogueNavigation } from "@mokly/ui/catalogue-navigation";
 import { EmbeddedLayout, MarkerLayer } from "@mokly/ui/embedded-layout";
 import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
@@ -8,9 +11,11 @@ import "@mokly/ui/styles.css";
 
 import "../../../../styles/product/viewer-depiction.css";
 import { staticNoop } from "../../../components/static-controls";
+import { agentCopy } from "../../../fixtures/agent-copy";
 import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
 import { useMockupRenderContext } from "../../../render-context";
+import { AgentGlyph } from "../agent-icons";
 
 import { defaultReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
@@ -21,6 +26,7 @@ import {
   catalogueStatus,
 } from "./published-navigation";
 import type { CatalogueView } from "./published-navigation";
+import { agentTabWidth } from "./published-panel";
 import {
   PublishedSlotCenter,
   PublishedSlotEnd,
@@ -41,10 +47,41 @@ const closedCatalogue: FloatingPanelSheet = {
   open: false,
 };
 
+/**
+ * What the reader's bar and right panel offer of the agents panel: New
+ * branch's + and the Agent tab for a reader who can start a branch, the
+ * Agent tab alone for a reviewer or on a private project on Free, and
+ * neither for a reader with no connected GitHub account or on a project that
+ * Mokly cannot push to.
+ */
+export type AgentAccess = "start" | "read" | "none";
+
+/**
+ * The agents panel that a drawing opens: the right panel on the cloud's
+ * Agent tab, and what the stage shows under it: `edited` frames, `tag` in
+ * the stage's tag row, such as Live, and `cover` over the preview pane, such
+ * as the note over the start branch's screens while a sandbox starts.
+ */
+export interface AgentTab {
+  panel: ReactNode;
+  edited?: boolean;
+  tag?: ReactNode;
+  cover?: ReactNode;
+}
+
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
   meta: { state: "ready", detail: "Ready", sha: publication.sha },
   kind: "branch",
+};
+
+/**
+ * The Agent tab as the compact layout's dock names it while the tab is the
+ * right panel's current tab: the panel's host tab, with the agent glyph.
+ */
+const agentDockTab: CanvasDockHostTab = {
+  icon: <AgentGlyph name="agent" size={19} />,
+  label: agentCopy.tab,
 };
 
 /** The ids of the one embedded viewer a drawing holds, unique in its document. */
@@ -75,6 +112,14 @@ const ids = {
  * `changesStart` slot, as the app fills it, and its dock names Changes. A
  * phone keeps the catalogue's and the panel's sheets closed, as every drawing
  * does.
+ *
+ * `access` says what the reader has of the agents panel: New branch's +
+ * joined to the pill, and the cloud's Agent tab after Browse, Inspect and
+ * Changes in the right panel, the panel's host tab. `agent` opens the panel
+ * on that tab: the right panel over the canvas's edge on desktop, which the
+ * layout gives the tab's width of `agentTabWidth`, so the canvas keeps its
+ * room, and its sheet on a phone, whose dock then names the Agent tab with
+ * its glyph. The stage then shows what the tab's branch gives it.
  */
 export function PublishedViewer({
   viewport,
@@ -84,6 +129,8 @@ export function PublishedViewer({
   project = sample.project,
   view = "all",
   layered = false,
+  access = "start",
+  agent,
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
@@ -93,6 +140,9 @@ export function PublishedViewer({
   view?: CatalogueView;
   /** Whether a panel or a sheet is open over the viewer. */
   layered?: boolean;
+  access?: AgentAccess;
+  /** The open agents panel on its tab, and the stage under it. */
+  agent?: AgentTab;
 }) {
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "browse";
@@ -108,7 +158,7 @@ export function PublishedViewer({
             onCatalogue={staticNoop}
             onFit={staticNoop}
             onTab={staticNoop}
-            tab={shownTab(tab)}
+            tab={agent === undefined ? shownTab(tab) : agentDockTab}
           />
         }
         drawerOpen={false}
@@ -119,15 +169,25 @@ export function PublishedViewer({
             <PublishedWorkspace
               viewport={viewport}
               colorScheme={colorScheme}
+              overlay={agent?.cover}
               tab={tab}
               {...(subject.check
                 ? { changesStart: <ChangesCheck pull={subject.check} /> }
                 : {})}
+              agentTab={access !== "none"}
+              {...(agent === undefined
+                ? {}
+                : {
+                    agentPanel: agent.panel,
+                    edited: agent.edited ?? false,
+                    tag: agent.tag,
+                  })}
             />
           </MainRegion>
         }
         mainHref={"#" + ids.main}
         markerLayer={<MarkerLayer markers={[]} />}
+        {...(agent === undefined ? {} : { panelWidth: agentTabWidth })}
         navigation={
           <CatalogueNavigation
             busy={false}
@@ -151,13 +211,17 @@ export function PublishedViewer({
             />
           ),
           topBarCenter: (
-            <PublishedSlotCenter viewport={viewport} subject={subject} />
+            <PublishedSlotCenter
+              viewport={viewport}
+              subject={subject}
+              newBranch={access === "start"}
+            />
           ),
           topBarEnd: (
             <PublishedSlotEnd
               viewport={viewport}
               account={account}
-              layered={layered}
+              layered={layered || agent !== undefined}
             />
           ),
         }}

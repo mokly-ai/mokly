@@ -5,7 +5,7 @@ import { closedState, fromFork } from "../../viewer/resolution";
 import { unpublishedStage } from "../../viewer/stage-view-decision";
 
 import { branchRow, pullRow } from "./build-fixtures";
-import { building, owner, pull, branch } from "./stage-view-fixtures";
+import { building, owner, pull, branch, reviewer } from "./stage-view-fixtures";
 
 test("a pull request row says how it closed, and a branch row never does", () => {
   assert.equal(closedState(pullRow({ state: "closed" })), "closed");
@@ -20,7 +20,6 @@ test("a closed or merged pull request names how it closed, for every project and
   // that cannot build no longer says publishing starts when its check runs, and
   // a plan that refuses publishing does not stand in for it, even before the
   // workspace read has answered.
-  const reviewer = { ...building, canRequestBuilds: false, canAdmin: false };
   const unable = {
     ...building,
     buildsAvailable: false,
@@ -48,7 +47,6 @@ test("a closed or merged pull request names how it closed, for every project and
 test("an open pull request from a fork says so, for every project and plan", () => {
   // No build runs for it: nobody is offered to publish it or told to wait
   // for a member, and the plan's cards do not stand in for it.
-  const reviewer = { ...building, canRequestBuilds: false, canAdmin: false };
   const unable = {
     ...building,
     buildsAvailable: false,

@@ -181,7 +181,8 @@ test("the project read draws the cloud frame with its bar's controls waiting", (
     assert.equal(attribute(region, "aria-busy"), "true", where);
     const bar = only(region, "fo-top-bar");
     // A control whose label is known draws itself, disabled; the triggers the
-    // project names wait as placeholders over their own boxes.
+    // project names, and New branch's +, whose presence the project decides,
+    // wait as placeholders over their own boxes.
     assert.deepEqual(
       controlStates(bar),
       known.map((shown) => [shown, true]),
@@ -189,7 +190,12 @@ test("the project read draws the cloud frame with its bar's controls waiting", (
     );
     assert.equal(
       byClass(bar, "fo-wait-control").length,
-      viewport === "desktop" ? 2 : 1,
+      viewport === "desktop" ? 3 : 2,
+      where,
+    );
+    assert.equal(
+      byClass(only(bar, "fo-new-branch-frame"), "fo-wait-control").length,
+      1,
       where,
     );
     assert.deepEqual(linksIn(bar), [], where);

@@ -22,6 +22,7 @@ fn stored_checkout_becomes_the_exact_provider_request() {
         editor_quantity: 3,
         collaborator_price_id: "price_collaborator".into(),
         collaborator_quantity: 2,
+        overage_price_id: Some("price_agent_overage".into()),
         trial_period_days: Some(7),
         success_url: "https://app.test/success".into(),
         cancel_url: "https://app.test/cancel".into(),
@@ -34,8 +35,10 @@ fn stored_checkout_becomes_the_exact_provider_request() {
     };
     let request = provider_request(&stored).unwrap();
     assert_eq!(request.customer, stored.provider_customer_id);
-    assert_eq!(request.line_items[0].quantity, 3);
-    assert_eq!(request.line_items[1].quantity, 2);
+    assert_eq!(request.line_items[0].quantity, Some(3));
+    assert_eq!(request.line_items[1].quantity, Some(2));
+    assert_eq!(request.line_items[2].price, "price_agent_overage");
+    assert_eq!(request.line_items[2].quantity, None);
     assert_eq!(request.trial_period_days, Some(7));
     assert_eq!(request.expires_at, Some(stored.expires_at.timestamp()));
     assert_eq!(request.idempotency_key, stored.idempotency_key);

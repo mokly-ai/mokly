@@ -1,0 +1,42 @@
+# The legal drawings copy each effective date by hand
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No, because the fix reads the same four files however many date changes come first.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (Milestone 35 of the agents panel plan): the wider fix that the final call split off review finding 4 of that branch.
+- **Location:** `docs/mockups/src/screens/design/site/parts/legal-documents.tsx:18` (the `effective` field) and `:28`, `:69`, `:108` and `:145` (the dates of `TERMS`, `PRIVACY`, `COMPLAINTS` and `SECURITY`); `docs/mockups/src/screens/design/site/policy_screens.tsx:13` and `:46-51`; `docs/mockups/src/_tests_/design-site-legal.test.ts:16-49` and `:75-76`; `apps/mockups/src/_tests_/register-web.mjs:55`; `apps/mockups/src/styles.d.ts:2`; `docs/mockups/README.md:247`.
+- **Reason:** The fix reaches the mockup tooling outside the diff, a Node load hook, a module declaration and the mockups README, and it serves each later legal edit, not the session titles.
+
+- **Source:** Review.
+- **Category:** Mockup.
+- **Terms:**
+  - **Legal document:** one of the four site pages Terms, Privacy, Complaints and Security, each a Markdown file in `apps/site/src/content/legal/`.
+  - **Effective date:** the `effective` value in the front matter of a legal document, which the page shows under its title.
+  - **Load hook:** a Node module hook that tells Node how to load a file type.
+- **Background:**
+  - The design mockups draw the four legal documents. `legal-documents.tsx` holds a hand copy of each title, effective date, introduction and three abridged sections. `PolicyScreen` in `policy_screens.tsx` draws the page.
+  - Review finding 4 of the branch of the Added line found that the Privacy drawing showed 22 November 2026 after the branch moved the `effective` date of `apps/site/src/content/legal/privacy.md` to 2026-12-08. Its direct fix, in the same branch, gives each document in `legal-documents.tsx` its own hand-copied date. `PolicyScreen` draws it with `readableDate` at `policy_screens.tsx:49`. The test table at `design-site-legal.test.ts:16-49` copies each date twice, as the machine date and as the visible label.
+  - `docs/protocol/cloud/site-legal.md:11` says that the front matter declares a nonempty `title` and an approved `effective` date.
+  - Mokly gives the text of a file to an import `with { type: "text" }` (`docs/protocol/mokly-imported-assets.md`, "Imported Types"). No mockup source reads `apps/site` today. Only tests do.
+  - The policy tests import each entry module under Node (`docs/mockups/src/_tests_/load-catalogue.ts`), and `apps/mockups/src/_tests_/register-web.mjs` is the hook that they preload. On Node 24.21.0, the version of this checkout, a plain import of a `.md` file fails with `ERR_UNKNOWN_FILE_EXTENSION`. The flag `--experimental-import-text` makes it work but prints an `ExperimentalWarning`. A `registerHooks` load hook alone makes it work. The item check of 2026-12-08 ran these three cases.
+  - `apps/mockups/src/styles.d.ts:2` declares `*.css` modules for the type check. No declaration covers `*.md`.
+  - The site reads the front matter with `apps/site/src/legal.ts:6` and `:11-14`, which import `astro/zod`.
+  - `docs/protocol/cloud/mockup-source-policy.md:30-31` says that a date string in a drawing is a compile-time constant for a `Date`. `readableDate` (`docs/mockups/src/screens/design/site/parts/changelog-facts.ts:68-71` and `:95-98`) splits the `YYYY-MM-DD` string and builds no `Date`.
+- **Problem:** Each drawn legal document holds its own copy of its title and its effective date. A change of a legal source leaves the drawing stale unless the same change edits the copy, and the branch of the Added line missed the copy once.
+- **Impact if no action:** Each later date or title change of a legal document can make its drawing disagree with the site again. The mockups are part of the spec.
+- **Root question:** How does each drawn legal document show the title and the effective date of its source document, with no copy to keep in step?
+- **Options:**
+  - **A.** Keep the hand copies of the direct fix, and rely on the `mockups` skill rule that mockups stay aligned with the implementation. Effort: Small.
+  - **B.** Keep the hand copies, and make `design-site-legal.test.ts` read each expected date from the Markdown source with `legalSchema` and `effectiveDate` of `apps/site/src/legal.ts`, as `docs/mockups/src/_tests_/design-site-docs-parity.test.ts` does for the docs pages. A later date change then fails the test until the drawing follows. It adds a test for the class, so it is blocked and needs the user's approval. Effort: Small.
+  - **C.** The drawing reads each value from its source. `legal-documents.tsx` imports each legal Markdown file `with { type: "text" }` and takes `title` and `effective` from the lines of its front matter with a small reader of its own, not with `apps/site/src/legal.ts`, so that `astro/zod` stays out of the mockup bundle. The date stays a `YYYY-MM-DD` string, which `readableDate` draws. Add a load hook for `.md` to `register-web.mjs`, and a module declaration for `*.md` beside `styles.d.ts`. Update the key files of `docs/mockups/README.md`. The test table keeps its two copies of each date, so a later date change still edits the test, which then fails until it does. Effort: Medium.
+  - **D.** One module with no dependencies holds the four dates, for example `apps/site/src/legal-dates.ts`. `Policy.astro`, `apps/site/tests/legal.test.ts` and `legal-documents.tsx` import it, and `legalSchema` drops `effective`. It changes the rule of `site-legal.md:11` that the front matter declares the approved date, so it waits for the user. Each later policy edit then changes two files. Effort: Medium.
+- **Left out:**
+  - Keep one fixed depicted date. It fails the goal, because mockups stay aligned with the product.
+  - Draw each whole legal document from its source, with all its sections. For the date and the title it gives the same result as C at a higher cost. Its extra reach, the drawn sections, is `plans/follow-ups/legal-drawings-differ-from-sources.md`.
+  - A gate that fails when a legal Markdown file changes and its drawing does not. B checks the drawn value itself, so B is better on every point.
+- **Wider fix:** C. It removes the drawing's copy of each front-matter value, so a later date or title change cannot leave the drawing stale. B only detects a later drift, and it is blocked as a test for the class.
+- **Previous examples:** `docs/mockups/src/_tests_/design-site-docs-parity.test.ts` keeps the docs mockup in line with the site. `plans/follow-ups/panel-wait-parity-test.md` records the same class for the app panels, and it waits for the user.
+- **Related:**
+  - `plans/follow-ups/legal-drawings-differ-from-sources.md`: the same objects of `legal-documents.tsx`. Its recommended option builds on the import of C. Apply this item first.
+  - `plans/follow-ups/legal-pages-omit-two-providers.md`, `plans/follow-ups/cleanup-grace-wording-conflates-orphan-age.md` (its options B and D edit `privacy.md:186-187`) and `plans/follow-ups/closed-pr87-records-need-reconciliation.md` (option D of its Cloudflare beacon record): each changes the Privacy Policy. If such a change moves the `effective` date, the drawing follows on its own with C, and by hand without it.
+- **Recommendation:** C. It is the best-ranked option that nothing blocks, a structural wider fix. It changes no requirement: `docs/protocol/cloud/site-mockups.md:12-13` makes the mockups the visual source of truth for design refinements, but the date and the title are legal content that `site-legal.md:11` puts in the front matter, so the drawing follows the source. It adds no new build error: a removed or renamed legal file then stops the mockup build as any missing import of a mockup source already does, with no new check.
+- **Action:** fix after merge, apply C, because C reaches the mockup tooling outside the diff and serves each later legal edit, not the session titles.

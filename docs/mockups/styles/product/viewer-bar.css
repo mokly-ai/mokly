@@ -82,13 +82,14 @@
    leaves each of them the end column's room: in the package bar the search
    with its whole placeholder and its `⌘K` hint, 118px, and the end slot's
    History, Share and avatar, and in the cloud's own bar the controls of its
-   last group. The room holds History's glyph alone, and its label where the
-   label rule at the end of this sheet draws it. These are a drawing's rooms;
-   the App, whose search can also hold the tag picker and `Ctrl K`, sets its
-   own (`bar-width.tsx`). The rest is the bar's padding, which clears the
-   window's buttons, and its two column gaps. Inside the cap the state gives
-   way first. The reference then truncates, down to the pill's floor, and the
-   controls beside the pill keep their width, so they never cover it. */
+   last group. The room holds History's glyph alone, and History's label
+   where the label rule at the end of this sheet draws it. These are a
+   drawing's rooms; the App, whose search can also hold the tag picker and
+   `Ctrl K`, sets its own (`bar-width.tsx`). The rest is the bar's padding,
+   which clears the window's buttons, and its two column gaps. Inside the cap
+   the state gives way first. The reference then truncates, down to the
+   pill's floor, and the controls beside the pill keep their width, so they
+   never cover it. */
 .fo-package-slot-center:not(.fo-package-slot-compact) {
   --fo-centre-room: var(--fo-viewer-end-room-glyphs, 16.4375rem);
   max-width: calc(
@@ -123,14 +124,29 @@
    those buttons. The SHA's width holds the pill with its SHA in a drawing's
    room, so the SHA shows at 1180px, as in the prototype. The App's room is
    wider, its search holding the tag picker or `Ctrl K`, so there, up to
-   76.8125rem, the phrase gives way first. */
+   76.8125rem, the phrase gives way first. While the bar draws New branch's +
+   joined to the pill, each width, the switch width and the label rule's
+   width count the +'s 1.9375rem too, so the pill keeps the same room beside
+   it. A bar without the + keeps the widths without it. */
 @container fo-viewer-bar (width < 73.4375rem) {
   .fo-viewer-screen .fo-canvas-pill .mono-value {
     display: none;
   }
 }
+@container fo-viewer-bar (width < 75.375rem) {
+  .fo-viewer-screen:has(.fo-pill-join) .fo-canvas-pill .mono-value {
+    display: none;
+  }
+}
 @container fo-viewer-bar (width < 65.875rem) {
   .fo-viewer-screen
+    .fo-canvas-pill
+    :is(.fo-canvas-pill-rule, .fo-top-state-detail) {
+    display: none;
+  }
+}
+@container fo-viewer-bar (width < 67.8125rem) {
+  .fo-viewer-screen:has(.fo-pill-join)
     .fo-canvas-pill
     :is(.fo-canvas-pill-rule, .fo-top-state-detail) {
     display: none;
@@ -227,19 +243,23 @@
    is in rem, like the bar's type and spacing, so it grows with the reader's
    text size. A narrower bar keeps the compact composition that the rules
    before this one draw. The cloud's own bar has no search, so its last group,
-   History's glyph or label, Share and the avatar, is its room. */
+   History's glyph or label, Share and the avatar, is its room. A bar that
+   draws New branch's + joined to the pill switches 1.9375rem later, at
+   65.8125rem, where the widest centre holds the + too. */
 @container fo-viewer-bar (min-width: 63.875rem) {
-  .fo-viewer-screen .fo-full-bar-only,
-  .fo-viewer-screen .fo-full-bar-state .fo-top-state {
+  .fo-viewer-screen:where(:not(:has(.fo-pill-join))) .fo-full-bar-only,
+  .fo-viewer-screen:where(:not(:has(.fo-pill-join)))
+    .fo-full-bar-state
+    .fo-top-state {
     display: flex;
   }
-  .fo-viewer-screen .fo-compact-bar-only {
+  .fo-viewer-screen:where(:not(:has(.fo-pill-join))) .fo-compact-bar-only {
     display: none;
   }
-  .fo-viewer-screen .fo-top-bar {
+  .fo-viewer-screen:where(:not(:has(.fo-pill-join))) .fo-top-bar {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
-  .fo-viewer-screen .fo-top-grow {
+  .fo-viewer-screen:where(:not(:has(.fo-pill-join))) .fo-top-grow {
     --fo-centre-room: var(--fo-viewer-trail-room-glyphs, 8.5625rem);
     justify-content: center;
     max-width: calc(
@@ -248,13 +268,55 @@
         max(12px, var(--fo-window-inset-end, 0px)) - 24px
     );
   }
-  .fo-viewer-screen .fo-top-grow .fo-top-reference {
+  .fo-viewer-screen:where(:not(:has(.fo-pill-join)))
+    .fo-top-grow
+    .fo-top-reference {
     min-width: 3rem;
   }
-  .fo-viewer-screen .fo-top-grow .fo-canvas-pill {
+  .fo-viewer-screen:where(:not(:has(.fo-pill-join)))
+    .fo-top-grow
+    .fo-canvas-pill {
     min-width: 4.625rem;
   }
-  .fo-viewer-screen .fo-top-grow .fo-canvas-pill .fo-top-state {
+  .fo-viewer-screen:where(:not(:has(.fo-pill-join)))
+    .fo-top-grow
+    .fo-canvas-pill
+    .fo-top-state {
+    flex-shrink: 1000;
+  }
+}
+@container fo-viewer-bar (min-width: 65.8125rem) {
+  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-full-bar-only,
+  .fo-viewer-screen:where(:has(.fo-pill-join))
+    .fo-full-bar-state
+    .fo-top-state {
+    display: flex;
+  }
+  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-compact-bar-only {
+    display: none;
+  }
+  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-top-bar {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-top-grow {
+    --fo-centre-room: var(--fo-viewer-trail-room-glyphs, 8.5625rem);
+    justify-content: center;
+    max-width: calc(
+      100cqw - 2 * var(--fo-centre-room) -
+        max(12px, var(--fo-window-inset, 0px)) -
+        max(12px, var(--fo-window-inset-end, 0px)) - 24px
+    );
+  }
+  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-top-grow .fo-top-reference {
+    min-width: 3rem;
+  }
+  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-top-grow .fo-canvas-pill {
+    min-width: 4.625rem;
+  }
+  .fo-viewer-screen:where(:has(.fo-pill-join))
+    .fo-top-grow
+    .fo-canvas-pill
+    .fo-top-state {
     flex-shrink: 1000;
   }
 }
@@ -263,21 +325,38 @@
    both forms of the control. The App draws one control that changes its
    drawing in place, as its probe of this rule says. The rule comes after the
    switch, so it outweighs the switch's display of the full bar's parts, and
-   the centre's room follows it. */
+   the centre's room follows it. A bar that draws New branch's + draws the
+   label 1.9375rem later. */
 .fo-viewer-screen .fo-bar-label-only {
   display: none;
 }
 @container fo-viewer-bar (min-width: 73.25rem) {
-  .fo-viewer-screen .fo-bar-label-only {
+  .fo-viewer-screen:where(:not(:has(.fo-pill-join))) .fo-bar-label-only {
     display: flex;
   }
-  .fo-viewer-screen .fo-bar-glyph-only {
+  .fo-viewer-screen:where(:not(:has(.fo-pill-join))) .fo-bar-glyph-only {
     display: none;
   }
-  .fo-package-slot-center:not(.fo-package-slot-compact) {
+  :where(.fo-viewer-screen:not(:has(.fo-pill-join)))
+    .fo-package-slot-center:not(.fo-package-slot-compact) {
     --fo-centre-room: var(--fo-viewer-end-room, 20.125rem);
   }
-  .fo-viewer-screen .fo-top-grow {
+  .fo-viewer-screen:where(:not(:has(.fo-pill-join))) .fo-top-grow {
+    --fo-centre-room: var(--fo-viewer-trail-room, 12.25rem);
+  }
+}
+@container fo-viewer-bar (min-width: 75.1875rem) {
+  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-bar-label-only {
+    display: flex;
+  }
+  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-bar-glyph-only {
+    display: none;
+  }
+  :where(.fo-viewer-screen:has(.fo-pill-join))
+    .fo-package-slot-center:not(.fo-package-slot-compact) {
+    --fo-centre-room: var(--fo-viewer-end-room, 20.125rem);
+  }
+  .fo-viewer-screen:where(:has(.fo-pill-join)) .fo-top-grow {
     --fo-centre-room: var(--fo-viewer-trail-room, 12.25rem);
   }
 }

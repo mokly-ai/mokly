@@ -10,12 +10,12 @@ use axum::extract::{Request, State};
 use axum::routing::get;
 use chrono::TimeDelta;
 use mkc_api::connect::link::{
-    ConnectLinkListener, HyperReplicaScreenClient, LinkListener, LinkListenerOptions, LinkTimings,
-    RunnerHandler, open,
+    ConnectLinkListener, LinkListener, LinkListenerOptions, LinkTimings, RunnerHandler, open,
 };
 use mkc_api::connect::service::ConnectApi;
 use mkc_api::connect::views::LinkGrant;
 use mkc_auth::runtime::RuntimeMock;
+use mkc_session_host::replica_client::HyperReplicaScreenClient;
 use mokly_link::host::LinkHost;
 use mokly_link::machine::{DialError, LinkMachine, Machine, StatusBoard};
 use mokly_link::socket::Socket;
@@ -24,8 +24,9 @@ use tokio_util::task::AbortOnDropHandle;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use crate::fixture::{EXCHANGE_PATH, Harness, LINK_PATH, PEER, body, now};
+use crate::fixture::{EXCHANGE_PATH, Harness, LINK_PATH, PEER, now};
 use crate::machine_fixture::{Peer, guarded, serve_machine, target};
+use crate::record_fixture::body_of;
 
 pub(super) const REPLICA: Uuid = Uuid::from_u128(100);
 pub(super) const OTHER_REPLICA: Uuid = Uuid::from_u128(101);
@@ -105,7 +106,10 @@ impl Server {
         let mut service = database.service(sequence, now());
         service.api_origin = format!("http://{}", self.address);
         service
-            .exchange(&serde_json::to_vec(&body(&code.code)).unwrap(), PEER)
+            .exchange(
+                &serde_json::to_vec(&body_of(sandbox, &code.code)).unwrap(),
+                PEER,
+            )
             .unwrap()
     }
 

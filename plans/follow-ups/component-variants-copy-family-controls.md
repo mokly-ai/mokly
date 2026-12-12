@@ -110,5 +110,6 @@
     - [style-memo-for-every-scan.md](./style-memo-for-every-scan.md): `crates/mokly-graph/src/resource_keys.rs`, the file of the resource seeds that D here changes.
     - [evidence-cards-share-state-across-a-variant-set.md](./evidence-cards-share-state-across-a-variant-set.md): `packages/viewer/src/catalogue/shell_model.ts:177-199`, the file whose parent lookup C here removes.
     - [kept-file-rule-misstated.md](./kept-file-rule-misstated.md): `packages/viewer/src/catalogue/detail_members.ts:54-62`, the decoder that C here changes at lines 27-52.
+  - `plans/follow-ups/design-samples-offer-choices-they-lack.md`, same code: its option D lets an authored component variant declare its own `controls`, a new source of a variant's controls that D here must keep. Neither item waits for the other.
 - **Recommendation:** D. It removes the copies that the projection must compare or drop, so no variant value can vanish when a later field or source changes shape, and it keeps the file format that the branch `calummoore/smaller-json-final-review-fixes-3eob` chose on 2026-12-09.
 - **Action:** fix after merge, apply D, because D changes the catalogue model and each core reader of a variant's fields, which reaches beyond the fix of the lost story hints on the branch `calummoore/smaller-json-final-review-fixes-3eob`.

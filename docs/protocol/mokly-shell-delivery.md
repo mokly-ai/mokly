@@ -170,7 +170,7 @@ shows the missing state under the kept URL until an index lists it again; no
 other update reloads the page. When a fetch fails or the files disagree after
 one more index fetch, the shell keeps its state, shows the entry as
 unavailable with retry, and waits for the next message. That state waits until
-each detail file of the route has arrived, failed, or been replaced.
+each detail file of the route has arrived, failed, or been replaced. An embedded viewer with a [live source](./mokly-viewer-live.md#following-serve) adopts each revision in the same way.
 
 ## Identity
 

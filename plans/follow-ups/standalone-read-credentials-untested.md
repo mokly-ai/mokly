@@ -31,7 +31,6 @@
 - **Wider fix:** B. One copy of the standalone rule, with a test, removes the second copy and the gap.
 - **Previous examples:** Until 2026-12-11 the map reads had a second owner of the same mode: `packages/viewer/src/shell/store.tsx` passed `credentials={context.embedded ? "omit" : "same-origin"}` to the frame registry, and only the embedded `omit` took effect. The element layers change removed it.
 - **Related:**
-  - `plans/follow-ups/viewer-credential-rule.md`: the same rule. Its option C gives each host one credential mode in the fetch of the host, which B here starts for the standalone shell. Neither item waits for the other.
   - `plans/follow-ups/transport-test-per-read-kind.md`: the same class of test. Its option B, a table typed by read kind for the cloud transport, is the cloud twin of the left-out table here. One answer can cover both.
 - **Recommendation:** B. One place holds the standalone mode, and the new test pins it, with no change of behaviour.
 - **Action:** fix after merge, apply B, because behaviour does not change and the test costs the same later.

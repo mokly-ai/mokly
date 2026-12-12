@@ -176,6 +176,12 @@
   - [shared-preview-css-per-folder.md](./shared-preview-css-per-folder.md): the
     answer here can change the route text of its options B and C, which give the
     later sheets of a shared preview file a route.
+  - `plans/follow-ups/entry-path-has-no-length-limit.md`: the same failure
+    class. Serve accepts an entry path whose segment or output path the
+    static build cannot write, and the build fails with "File name too long
+    (os error 36)" or "is not portable". A recorded host limit for option D
+    here can serve both items, and its option C, a check of each output path
+    in serve, covers both.
 - **Recommendation:** A, until a user reports a file name that the portable
   rule rejects, or until Mokly Cloud needs immutable asset caching. B is then
   the next step, and C is not worth its new mechanisms while revalidation

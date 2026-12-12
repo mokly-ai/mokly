@@ -11,8 +11,35 @@ impl Operation {
         self.optional_configuration() == Some(OptionalConfiguration::Billing)
     }
 
+    pub(crate) fn agent_logins(self) -> bool {
+        self.optional_configuration() == Some(OptionalConfiguration::AgentLogins)
+    }
+
     pub(crate) fn github(self) -> bool {
         self.optional_configuration() == Some(OptionalConfiguration::GitHub)
+    }
+
+    pub(crate) fn agent_sessions(self) -> bool {
+        matches!(
+            self,
+            Self::CreateAgentBranch
+                | Self::SuggestAgentBranchName
+                | Self::CreateAgentBranchSession
+                | Self::GetAgentBranch
+                | Self::ListAgentBranches
+                | Self::IssueScreenGrant
+                | Self::ListAgentSessions
+                | Self::GetAgentSession
+                | Self::GetAgentTurnFileDiff
+                | Self::ListAgentSessionEvents
+                | Self::SendAgentSessionMessage
+                | Self::StopAgentSessionTurn
+                | Self::OpenAgentBranchPullRequest
+                | Self::ReportAgentBranchReader
+                | Self::HideAgentSessionTab
+                | Self::ShowAgentSessionTab
+                | Self::ListStartBranches
+        )
     }
 
     pub(crate) fn optional_configuration(self) -> Option<OptionalConfiguration> {
@@ -30,9 +57,19 @@ impl Operation {
             | Self::ListRepositories
             | Self::ListConfigPaths => Some(OptionalConfiguration::GitHub),
             Self::GetBilling
+            | Self::SetAgentOverageLimit
             | Self::StartCheckout
             | Self::OpenBillingPortal
             | Self::ReceiveBillingWebhook => Some(OptionalConfiguration::Billing),
+            Self::ListAccountAgentLogins
+            | Self::SetAccountAgentLogin
+            | Self::RemoveAccountAgentLogin
+            | Self::ListWorkspaceAgentLogins
+            | Self::SetWorkspaceAgentLogin
+            | Self::RemoveWorkspaceAgentLogin => Some(OptionalConfiguration::AgentLogins),
+            Self::CreateAgentBranch
+            | Self::CreateAgentBranchSession
+            | Self::SendAgentSessionMessage => Some(OptionalConfiguration::BranchSandboxes),
             _ => None,
         }
     }
@@ -74,7 +111,8 @@ impl Operation {
     }
 
     pub(crate) fn implemented(self) -> bool {
-        self.optional_configuration().is_some()
+        self.agent_sessions()
+            || self.optional_configuration().is_some()
             || matches!(
                 self,
                 Self::GetHealth

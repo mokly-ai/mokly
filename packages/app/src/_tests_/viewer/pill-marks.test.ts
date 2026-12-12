@@ -5,7 +5,7 @@ import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { control, drawn, partOf, theme } from "./pill-render";
+import { control, drawn, partOf, textOf, theme } from "./pill-render";
 import type { Pill } from "./pill-render";
 
 const branch: Pill = {
@@ -80,6 +80,36 @@ test("each state draws its own glyph, the same in the full and the compact pill"
     assert.ok(shape(compactMark(compact.inside)).includes(expected), state);
     // The compact pill draws no state words, so its mark is its only state.
     assert.doesNotMatch(compact.inside, /fo-top-state/, state);
+  }
+});
+
+test("a sandbox's state draws the mark of the publication state that has its meaning, beside its word", async () => {
+  const { StateDot } = await import("../../components/controls");
+  const { sandboxTones } = await import("../../viewer/agent/pill-state");
+  for (const [state, word, name] of [
+    ["live", "Live", "ready"],
+    ["starting", "Starting", "pending"],
+    ["paused", "Paused", "absent"],
+  ] as const) {
+    const status = { state, detail: word };
+    const full = control(await drawn({ ...branch, status }, false));
+    const compact = control(await drawn({ ...branch, status }, true));
+    const expected = await glyph(name);
+    assert.ok(shape(fullMark(full.inside)).includes(expected), state);
+    assert.ok(shape(compactMark(compact.inside)).includes(expected), state);
+    // Only a ready publication's mark stands for its word.
+    assert.equal(textOf(full.inside, "fo-top-state-detail"), word);
+    const fill = /background-color:(#[0-9a-f]{6})/i.exec(
+      renderToStaticMarkup(
+        createElement(SharedUiThemeProvider, {
+          theme,
+          children: createElement(StateDot, { tone: sandboxTones[state] }),
+        }),
+      ),
+    )?.[1];
+    assert.ok(fill, state + " dot");
+    const stroke = /<svg[^>]* stroke="([^"]*)"/.exec(fullMark(full.inside));
+    assert.equal(stroke?.[1], fill, state);
   }
 });
 
