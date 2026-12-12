@@ -19,10 +19,12 @@ billing disabled. The release renderer reads this switch from the environment's
 ```
 
 The chart value `api.billingOverageWrites` renders `MKC_BILLING_OVERAGE_WRITES`
-for a billing-enabled API. It is `false` in `values.yaml`, and neither stable
-overlay sets it, so Checkout and the seat worker write no Agent overage item
-until a reviewed values change turns it on, as
-[Deployment](./deploy.md#images-migration-and-rollout) says.
+for a billing-enabled API. It is `false` in `values.yaml`, and the
+`main-preview` overlay sets it to `true`, and the production overlay does not
+set it. [Billing subscriptions](../protocol/cloud/billing-subscriptions.md#configuration)
+says what the value turns on, and
+[Deployment](./deploy.md#images-migration-and-rollout) says when a reviewed
+values change turns it on.
 
 The API resolves the price identifiers from catalogue lookup keys.
 The API mounts the environment's `mkc-<environment>-stripe-secret-key` and
@@ -179,12 +181,14 @@ Restart the API and confirm it resolves and verifies both seat lookup keys;
 Checkout stays unavailable while either seat price is missing or differs from
 the catalogue. Confirm also that the log reports `billing overage verified`.
 While the overage price or its meter fails its check, the log reports
-`billing overage verification failed` with the field, Team overage stops at the
-pool, and Checkout and the seat worker add no metered item. While
-`api.billingOverageWrites` is off, they add none either, and the log still
-reports `billing overage verified`. Once the overage price verifies and the
-value is on, the seat worker adds the Agent overage item, with no quantity, to
-each live subscription that lacks it.
+`billing overage verification failed` with the field.
+[Spent Pools](../protocol/cloud/agent-usage.md#spent-pools) says what such a
+pool allows. While `api.billingOverageWrites` is off, the log still reports
+`billing overage verified`.
+[Billing subscriptions](../protocol/cloud/billing-subscriptions.md#configuration)
+says which metered writes each state stops, and what keeps billing. Once the
+overage price verifies and the value is on, the seat worker adds the Agent
+overage item, with no quantity, to each live subscription that lacks it.
 
 ## Webhook Endpoint
 

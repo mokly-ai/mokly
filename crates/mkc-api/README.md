@@ -669,10 +669,12 @@ defines the title rules.
 Optional billing verifies both seat prices once at startup. A failed seat
 price check makes Checkout unavailable, omits the unverified amount and
 prevents seat writes. A separate meter and overage price check enables overage
-and the report worker. The metered line on subscriptions, which Checkout
-carries and the seat worker adds, also needs `MKC_BILLING_OVERAGE_WRITES=true`;
-while it is off, both writers get a disabled overage state and every other
-reader keeps the result of the check. An unanswered overage
+and the report worker. `MKC_BILLING_OVERAGE_WRITES` composes the overage
+state of the two metered writers, Checkout and the seat worker: while it is
+off, both get a disabled overage state and every other reader keeps the
+result of the check.
+[Billing subscriptions](../../docs/protocol/cloud/billing-subscriptions.md#configuration)
+says what the writes cover in each state. An unanswered overage
 read leaves overage unavailable while a background verifier retries with
 backoff. A field mismatch stays unavailable until restart. Billing reads are available to
 owners and admins, Checkout and the Customer Portal are owner-only, and the

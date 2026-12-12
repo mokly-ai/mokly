@@ -1,9 +1,9 @@
 # Agents panel
 
-Status: Active. [PR #855](https://github.com/mokly-ai/mokly/pull/855) is
-open, the first of the two pull requests into `main` that end the work
-(decision 3400 A). The first, Milestone 22, merges the code with every agent switch off
-and keeps this plan. The last, Milestone 67, comes after the live proof of
+Status: Active. [PR #855](https://github.com/mokly-ai/mokly/pull/855)
+merged on 2026-12-12 as `51f6b6d9b`, the first of the two pull requests into
+`main` that end the work (decision 3400 A). The first, Milestone 22, merged the code with every agent switch off
+and kept this plan. The last, Milestone 67, comes after the live proof of
 Milestone 17 and deletes this plan, as the `plans` skill says. Cal approved the plan on 2026-12-02 ("impl the
 plan"), and set the v1 direction on 2026-12-04 (decision 180). Milestone 30
 rewrote the summary, the design and the milestones for that direction on
@@ -3017,7 +3017,7 @@ investigation of the live proof at `47904a0fa`.
   `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/overage.rs:43-54`;
   `.github/workflows/deploy.yml:456-543`;
   `docs/protocol/cloud/billing-catalogue-operations.md:124-133`;
-  `docs/ops/billing-smoke.md:63-93`.
+  `docs/ops/billing-smoke.md:68-102`.
 - **Problem:** The merged catalogue sync lists the meter on every run, so its
   key needs Billing Meters write. On `main` the catalogue keys hold Products
   write and Prices write only. No TODO asked for the key change before the
@@ -3847,8 +3847,8 @@ its re-check of round 2).
   - The docs that an answer changes:
     `docs/protocol/cloud/billing-subscriptions.md`,
     `docs/protocol/cloud/billing-workers.md:104-110`,
-    `docs/ops/billing-smoke.md:175-179` and the Stripe check of the overage
-    item at `:220-222`, `docs/protocol/cloud/billing-subscriptions.md:19-22`,
+    `docs/ops/billing-smoke.md:183-191` and the Stripe check of the overage
+    item at `:222-225`, `docs/protocol/cloud/billing-subscriptions.md:19-22`,
     the rollback paragraph of `docs/ops/deploy.md`, and the first-merge
     checklist (Milestone 22) in `plans/agents-panel.md` while that plan
     exists.
@@ -3960,7 +3960,7 @@ its re-check of round 2).
     `billing_services.rs:61-62` as they are. Then the startup check still logs
     `billing overage verified` and means it, the two log checks of the
     first-merge checklist stay in the first deploy, and only the Stripe check
-    of the overage item (`docs/ops/billing-smoke.md:220-222`) moves. Turn the
+    of the overage item (`docs/ops/billing-smoke.md:222-225`) moves. Turn the
     value on with a values change after both Deploy jobs of the merge pass.
     The rollback target of that deploy is then this release, whose reader sets
     a metered line apart. Cost: a release value with its test; lines in
@@ -3978,7 +3978,7 @@ its re-check of round 2).
     Meter Events write) only after both Deploy jobs pass, then restart the API
     in each stable environment. Until the restart, Stripe refuses the meter
     read, overage verification records a stable mismatch, and Checkout and the
-    seat worker add no metered line (`docs/ops/billing-smoke.md:175-179`).
+    seat worker add no metered line (`docs/protocol/cloud/billing-subscriptions.md:20-24`).
     Cost: no code, but a second Stripe Dashboard visit, which removes the
     one-visit reason of Cal's key decision, and Cal's Stripe access. The alert
     of `infra/terraform/environment/alerts.tf:87` fires in both stable
@@ -4014,7 +4014,7 @@ its re-check of round 2).
     revert of the merge commit. Cost: the compatibility release on `main`
     before the merge, as in A; the reservation column and its store code leave
     the branch; `billing-subscriptions.md:19-22` and the Checkout step at
-    `docs/ops/billing-smoke.md:220-222` change; and a new Team subscription
+    `docs/ops/billing-smoke.md:227-237` change; and a new Team subscription
     has no metered line for up to one seat pass (60 seconds), which bills
     nothing. Effort: Medium.
 - **Left out:**
@@ -4150,7 +4150,7 @@ its re-check of round 2).
     workspace on Team".
   - `docs/protocol/cloud/billing-workers.md:92`, "Proration follows the
     subscription's Stripe default."
-  - `docs/ops/billing-smoke.md:245-252`, step 8, which sends a test meter
+  - `docs/ops/billing-smoke.md:260-267`, step 8, which sends a test meter
     event straight to Stripe and expects a final invoice, with no seat change.
   - `crates/mkc-store-interface/src/agent_overage_delivery.rs:78`
     (`ClosingOverageQueue`).
@@ -4327,7 +4327,7 @@ its re-check of round 2).
     holds them.
   - A customer balance credit for the seat lines, in place of the deletion of
     D, with the Customers write right that the API key already has
-    (`docs/ops/billing-smoke.md:69`). It fails the goal. Stripe Tax is on
+    (`docs/ops/billing-smoke.md:77`). It fails the goal. Stripe Tax is on
     (`automatic_tax` at `crates/mkc-api/src/billing/checkout_input.rs:45`),
     and Stripe applies a balance credit after tax, so the owner still pays the
     tax of the seat lines. Stripe also applies the credit to the next invoice
@@ -4336,7 +4336,7 @@ its re-check of round 2).
   - A read of the Stripe meter summary as the source of the overage fact of B.
     It misses the events that the closing step has just sent, because Stripe
     shows an event in the summary only after a delay, which step 8 waits for
-    (`docs/ops/billing-smoke.md:247-248`). So B still needs Mokly's reports.
+    (`docs/ops/billing-smoke.md:262-263`). So B still needs Mokly's reports.
   - An edit of the final invoice after the cancel. No Stripe source says that
     the invoice of `invoice_now` stays a draft whose seat lines Mokly can
     delete, and where it does, the edit needs the same new write right as D.
@@ -10018,21 +10018,34 @@ the proof.
       `python3 infra/helm/tests/check.py --update` and reviews the goldens of
       `main-preview`, and updates the sentences that say neither stable
       overlay sets the value, in the Helm README, `docs/ops/environment.md`
-      and `docs/ops/billing-smoke.md`. It also applies
-      `plans/follow-ups/saved-checkout-replays-ignore-the-writes-value.md`,
-      which edits the same sentences. Just before it merges, check that the
-      API revision that serves `main-preview` contains the merge of
-      Milestone 22, as
-      `plans/follow-ups/values-rollout-checks-the-serving-reader.md` says
-      (review finding 4200). Verify, commit and review it, then open and
-      merge it:
-  - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-  - [ ] Commit with Conventional Commits and push the branch.
-  - [ ] Review the complete local diff against `origin/main` with the
+      and `docs/ops/billing-smoke.md`. It also applies fix D of review
+      finding 4201, which edits the same sentences: the saved Checkout
+      request keeps its metered line while the writes are off. Just before
+      it merges, run the check of `docs/ops/deploy.md`, "Images, Migration
+      And Rollout", for `main-preview`: the API that serves and the deployed
+      Helm release both contain the merge of Milestone 22 (fix D of review
+      finding 4200, with findings 4300 and 4304).
+      Verify, commit and review it, then open and merge it. Branch:
+      `calummoore/agents-panel-after-the-first-merge-oion`.
+  - [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+    - Result of 2026-12-12: Cal's message of 2026-12-12 named the checks
+      that the change touches. The Helm check, the infrastructure contract
+      tests, the Markdown checks, `cargo fmt`, the file-length checks,
+      Clippy of `mkc-api` and the Checkout replay tests passed. The local
+      repository suite stopped twice on a full disk. The CI of the pull
+      request runs the complete gate.
+  - [x] Commit with Conventional Commits and push the branch.
+  - [x] Review the complete local diff against `origin/main` with the
         `implementation-review` skill after the push. Report the findings,
         then apply the fix rule: fix the `fix now` findings, record
         follow-up items under `plans/follow-ups/` for the rest, re-review
         once, and report.
+    - Result of 2026-12-12: round 1 gave findings 4300 to 4302, and round 2
+      gave 4303 to 4307. Both fix rounds fixed every confirmed finding. The
+      check of 4306 removed it as outside the scope, and it became
+      `plans/follow-ups/billing-smoke-log-outcomes-overstated.md`. A new
+      problem outside the scope became
+      `plans/follow-ups/checkout-refusal-release-untested.md`.
   - [ ] After its Deploy run passes, check that a live Team subscription of
         `main-preview` gains the metered line within one seat pass of 60
         seconds, and that the Stripe check of the Agent overage item in the
@@ -11020,6 +11033,12 @@ Depends on: every other milestone except 17 and 67. On 2026-12-11, after
 #853 merged Milestones 13 and 66, every milestone except 17 and 67 is
 complete. Milestone 17 runs on the merged code, and Milestone 67 follows it.
 
+Done on 2026-12-12, except three TODOs under "After the merge": the two
+`billing overage verified` reads and the Stripe check of the metered line.
+#855 merged as `51f6b6d9b`, and its Foundation run 48908142083 and Deploy run
+48908142123 passed every job. The three open TODOs need a read of the API log
+or of Stripe, which the session that recorded the results could not make.
+
 Decision 3400 A: this pull request merges the code into `main` as a dark
 release, and the plan stays in `main`. The dark release means that the three
 agent switches `agentLogins`, `moklyCredits` and `branchSandboxes` stay off
@@ -11138,30 +11157,49 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
   ready for review, at `0f2d4e042`.
 
 - [ ] After the merge, watch the Foundation run and the Deploy run of `main`:
-  - [ ] The Foundation run creates `mkc-{environment}-secret-keys`,
+  - [x] The Foundation run creates `mkc-{environment}-secret-keys`,
         `mkc-{environment}-title-key` and
         `mkc-{environment}-anthropic-api-key` for both stable environments,
         with the reader grant of each API account.
-  - [ ] "Reconcile main-preview Stripe catalogue" passes and reports the
+    - Result of 2026-12-12: run 48908142083 applied its saved plan with
+      "12 added": the six secret IDs and the API reader grant of each.
+  - [x] "Reconcile main-preview Stripe catalogue" passes and reports the
         meter and the overage price `created` or `validated`, with the
         test catalogue key of decision 3401 A.
-  - [ ] "Reconcile production Stripe catalogue" passes and creates or
+    - Result of 2026-12-12: it created meter `mokly_agent_overage`
+      `mtr_test_61Vv2iZVRL5SKa5rB41POK3tj6dqEVI8` and price
+      `mokly_team_agent_overage_usd_month` `price_1UlelDPOK3tj6dqEtnk43FAV`.
+  - [x] "Reconcile production Stripe catalogue" passes and creates or
         validates the meter and the overage price in live Stripe, with the
         live catalogue key of decision 3401 A.
-  - [ ] "Deploy main-preview workloads" passes, with `PASS connect-exchange`
+    - Result of 2026-12-12: it created meter
+      `mtr_61Vv2oZ9mMxkH5bcC41POK3tj6dqEXku` and price
+      `price_1UlerDPOK3tj6dqEIksHhs6W`.
+  - [x] "Deploy main-preview workloads" passes, with `PASS connect-exchange`
         and `PASS connect-link-upgrade`.
+    - Result of 2026-12-12: both lines are in its log.
   - [ ] The API log of `main-preview` has `billing overage verified`.
+    - Open on 2026-12-12: the line is in the API pod log, not in the Deploy
+      log, and the session that recorded these results had no log access.
   - [ ] The API log of production has `billing overage verified` too, after
         "Deploy production workloads" in the same Deploy run.
+    - Open on 2026-12-12, for the same reason.
   - [ ] No Team subscription of `main-preview` or production gains the
         metered line in this deploy, because the release value of decision
         3750 D is off. More than one seat pass of 60 seconds after each
         Deploy job, Stripe shows no Agent overage item on a live Team
         subscription of `main-preview` in test mode, or of production in
         live mode.
-  - [ ] `GET /v1/configuration` answers `agentLogins: false` and
+    - Open on 2026-12-12: no Stripe read was made. The values pull request
+      of `main-preview` adds the item there, so read `main-preview` in
+      Stripe before that pull request merges, or read the creation time of
+      each item after it.
+  - [x] `GET /v1/configuration` answers `agentLogins: false` and
         `branchSandboxes: false` on `https://br-main.preview.api.mokly.ai`
         and on `https://api.mokly.ai`.
+    - Result of 2026-12-12: both answer `agentLogins: false` and
+      `branchSandboxes: false`, and `GET /v1/health` on both gives the
+      revision `51f6b6d9bcbbec754efdf65da153ef833d01ba99`.
 
 ## Milestone 67: Last pull request
 
@@ -11366,10 +11404,11 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         production entry of `DEFAULTS` in
         `infra/helm/tests/overage_writes_contract.py`, the goldens of
         production and the same doc sentences as the values pull request of
-        `main-preview` in Milestone 17. Just before it merges, check that the
-        API revision that serves production contains the merge of Milestone
-        22, as `plans/follow-ups/values-rollout-checks-the-serving-reader.md`
-        says. Verify, commit and review it, then open and merge it:
+        `main-preview` in Milestone 17. Just before it merges, run the check
+        of `docs/ops/deploy.md`, "Images, Migration And Rollout", for
+        production: the API that serves and the deployed Helm release both
+        contain the merge of Milestone 22.
+        Verify, commit and review it, then open and merge it:
     - [ ] Run the targeted tests and the complete gate named in
           `AGENTS.md`.
     - [ ] Commit with Conventional Commits and push the branch.

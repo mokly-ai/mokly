@@ -654,19 +654,56 @@ Stable CI rollout jobs allow 40 minutes for tool setup, Helm and smoke. A Helm
 or smoke failure fails the workflow and rolls back to the preceding Helm
 revision when one exists. Database migrations are never rolled back
 automatically; use backward-compatible forward migrations for live upgrades.
-Stripe keeps each metered Agent overage item after a rollback, and an API
-without the metered reader cannot read one. So turn `api.billingOverageWrites`
-on only in a values change after a deploy of a release with that reader has
-passed in both stable environments; the rollback target of the values change
-then reads metered items. After the value is on, a revert of the commit that
-added the metered writes must keep the metered reader, because the API before
-that commit cannot read a metered item. A reset that fails
+A reset that fails
 after database recreation leaves serving and maintenance workloads stopped;
 correct the failure and dispatch the same reset again, or explicitly restore a
 Cloud SQL backup. Helm cannot recover the deleted rows. First-install failure
 leaves diagnostic resources and needs an operator to repair or uninstall. Logs
 and report files contain no tokens. See
 [Smoke contract](../protocol/cloud/deployment-smoke-checks.md).
+
+Stripe keeps each metered Agent overage item after a rollback, and an API
+without the metered reader cannot read one. So a values change turns
+`api.billingOverageWrites` on only after a Deploy run of a release with that
+reader has passed in both stable environments, its smoke checks included.
+While that run still deploys, its new API already answers, but a failed smoke
+check can still restore the older release. Also check, just before the values
+change merges and not when it opens, that the release that serves in its
+environment and the deployed Helm release both have the reader. The rollout
+of the values change then takes that release as its rollback target. Check
+each environment on its own, because production can stay on an older release
+than `main-preview`:
+
+1. Confirm that the Deploy run of a commit with the reader passed every job,
+   and that no later Deploy run is still running.
+2. Find the commit that added the metered reader. It is the first commit on
+   the first-parent line of `main` that adds `billingOverageWrites` to
+   `values.yaml`:
+   `git fetch origin main && git log --first-parent --reverse --format=%H -S billingOverageWrites origin/main -- infra/helm/mokly-cloud/values.yaml | head -n 1`.
+3. Read `revision` from the health reply of the environment:
+   `curl -s https://br-main.preview.api.mokly.ai/v1/health` for
+   `main-preview`, or `curl -s https://api.mokly.ai/v1/health` for
+   production.
+4. Find the number of the deployed Helm revision, the one that the rollout
+   restores after a failed smoke check:
+   `helm list -n mkc-{environment} --deployed --filter '^mokly-cloud$' -o json`.
+   An empty list fails the check. Read `revision` from the values of that
+   Helm revision:
+   `helm get values mokly-cloud -n mkc-{environment} --revision {number} -o json`.
+5. Run `git merge-base --is-ancestor {commit} {revision}` for the `revision`
+   of the health reply and for the `revision` of the Helm values. Exit status
+   0 means that the release has the metered reader.
+
+When the check fails, do not merge the values change. Dispatch the Deploy
+workflow from `main` with `reset` off, which deploys the head of `main` with
+the writes still off in that overlay. Wait until it passes, and check again.
+A dispatch reaches production only while `MKC_PRODUCTION_ENABLED` is `true`.
+Until then, keep the values change of production open. From the moment that
+the check passes in an environment, never bring back an API without the
+metered reader there, also after the value goes off again, because Stripe
+keeps each metered item that the writes added: no revert that removes the
+reader, no `helm rollback` to a revision from before it, no operator release
+of an older checkout, and no re-run of an older Deploy run.
 
 ## First Main-Preview Rollout
 

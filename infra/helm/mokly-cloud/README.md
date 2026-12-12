@@ -49,10 +49,10 @@ enabled mount the Stripe credentials and set `MKC_BILLING=stripe`; the API
 resolves both catalogue prices by lookup key. PR releases keep billing disabled.
 
 `api.billingOverageWrites`, a boolean with the default `false`, renders
-`MKC_BILLING_OVERAGE_WRITES` for the API of a billing-enabled release. Neither
-stable overlay sets it, so both stable environments start with Checkout's
-metered overage line and the seat worker's add off. A reviewed values change
-turns it on;
+`MKC_BILLING_OVERAGE_WRITES` for the API of a billing-enabled release. The
+`main-preview` overlay sets it to `true`, so Checkout's metered overage line
+and the seat worker's add are on there. The production overlay does not set
+it, so they stay off in production until a reviewed values change turns it on;
 [Deployment](../../../docs/ops/deploy.md#images-migration-and-rollout) says
 when. A value that is not a boolean fails schema validation.
 

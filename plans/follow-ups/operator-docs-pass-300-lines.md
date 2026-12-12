@@ -53,8 +53,6 @@
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
   - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`, which has 1,508 lines. Each item splits its own README, so neither waits for the other.
   - `plans/follow-ups/app-config-reference-is-hand-kept.md`: the split of `docs/ops/deploy.md` here can carry its one-page reference of the app-config JSON, option B there.
-  - `plans/follow-ups/values-rollout-checks-the-serving-reader.md`, a weak link: the same runbook. Its fix edits the rollout paragraph of `docs/ops/deploy.md`, which the split here can move. The change that lands second edits the paragraph where it then is. Neither item waits for the other.
-  - `plans/follow-ups/saved-checkout-replays-ignore-the-writes-value.md`, a weak link: the same runbook. Its fix edits the overage paragraph of `docs/ops/environment.md`, which the split here can move. Neither item waits for the other.
 - **Recommendation:** A. The always-on rules split each file that passes 300 lines, so each of the six docs splits. B leaves five docs past that limit, and C leaves all six. The first recommendation was B, which rested on the claim that no rule caps a runbook.
 - **Action:** fix after merge, apply A, because the always-on rule to split a file that passes 300 lines settles the choice, and the split moves text and inbound anchors outside the branches that found it.
 

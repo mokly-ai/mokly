@@ -125,7 +125,7 @@
     - Before it merged, it changed 150 files under `plans/follow-ups/`.
     - The command above with `b561a50c6` and `d18f307dc` gives 154 spans that differ, on 151 item lines. They are 125 pointers in 70 items, into 48 files. 141 of the spans are code pointers. Both commits are on `main`, so a rerun lists them at any time.
     - The item lines are those of `d18f307dc`. Six of the 70 items changed after that commit, so the fix finds their lines again. 13 of the 70 items also hold pointers of the idle esbuild service branch.
-  - Fix round 2 of the agents panel branch. Some candidates of the scan in **Background** lead to other text. For example, `meter-error-reports-are-not-read.md:17` cites `billing-smoke.md:69` for the restricted key of the API, and that row is now at line 75.
+  - Fix round 2 of the agents panel branch. Some candidates of the scan in **Background** lead to other text. For example, `meter-error-reports-are-not-read.md:17` cites `billing-smoke.md:69` for the restricted key of the API, and that row was then at line 75.
 - **Impact if no action:** The agent that picks up an item reads the wrong code first and must search. A wrong pointer can also mislead the fix of its item.
 - **Root question:** How do these items get true line pointers again after the code moved?
 - **Options:**

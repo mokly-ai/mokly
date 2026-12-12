@@ -139,10 +139,18 @@ and its [Agent Overage](./billing-catalogue.md#agent-overage) section.
 | `MKC_BILLING_OVERAGE_WRITES`            | `true` turns the metered writes on; absent or `false` keeps them off           |
 
 The metered writes are Checkout's metered item and the seat pass's add of
-that item. While they are off, no Checkout request sends or saves a metered
-item and the seat pass adds or moves none, but the startup overage check, the
-report worker, webhook reconciliation and workspace deletion use the shared
-verification as usual. Any other value of the setting fails startup. Decision:
+that item. A new Checkout request carries the metered item only while the
+writes are on and the shared overage verification is verified. A saved
+Checkout request keeps its metered item each time Checkout reuses it, also
+after the writes go off or the verification fails, because Stripe refuses a
+changed request under the same key. The rules at the end of this section say
+when a press reuses a saved request and when that request ends. While the writes are off, the seat pass adds or moves no
+metered item, but the startup overage check, the report worker, webhook
+reconciliation, workspace deletion and the overage room of each pool use the
+shared verification as usual. So a paid Team subscription with a confirmed
+metered item keeps its overage room and keeps billing overage while the writes
+are off.
+Any other value of the setting fails startup. Decision:
 a values change turns the writes on only after a deploy of a release that
 reads metered items has passed in both stable environments, because Stripe
 keeps a metered item after a rollback and an older API cannot read one. A
