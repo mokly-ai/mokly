@@ -9927,8 +9927,9 @@ the proof.
       Each sentence stays true in both, and also while every switch is
       still off. This has one cost: between the two merges, the pages state
       processing that no environment runs yet. Cal approves the wording and
-      the effective date:
-  - [ ] The kept GitHub token: with the switch on, each GitHub sign-in and
+      the effective date. Branch:
+      `calummoore/agents-panel-m17-legal-pull-request-j389`.
+  - [x] The kept GitHub token: with the switch on, each GitHub sign-in and
         connection keeps the member's GitHub user token and refresh token,
         encrypted, and a turn's push and Open pull request use it. A later
         sign-in that keeps a token replaces it. A disconnect of GitHub or a
@@ -9937,7 +9938,7 @@ the proof.
         `apps/site/src/content/legal/privacy.md`, whose section 7 now says
         that Mokly stores no GitHub user token, and sections 3 and 4 of
         `apps/site/src/content/legal/security.md`, which say the same.
-  - [ ] The saved agent logins: with the switch on, a member can save a
+  - [x] The saved agent logins: with the switch on, a member can save a
         Claude subscription token, an Anthropic API key or an own endpoint
         with its key, and an owner or an admin can save a workspace login,
         each sealed with the key list that seals the kept GitHub token. A
@@ -9946,15 +9947,15 @@ the proof.
         `apps/site/src/content/legal/privacy.md`, whose section 2 names no
         stored model credential, and
         `apps/site/src/content/legal/security.md`.
-  - [ ] Anthropic's turns: Anthropic serves each turn of an agent session
+  - [x] Anthropic's turns: Anthropic serves each turn of an agent session
         that runs on a Claude subscription, an Anthropic API key or Mokly
         credits, as `plans/follow-ups/legal-pages-omit-two-providers.md`
         says. Widen Anthropic's purpose to turns. Stripe and E2B stay in
         that item, unless Cal takes them in the same review.
-  - [ ] Session titles, when the title key exists: Anthropic receives at
+  - [x] Session titles, when the title key exists: Anthropic receives at
         most the first 4,000 characters of the first message of a session
         to name it. With no title key, it receives no part of the message.
-  - [ ] Move each copy of the effective date of each changed page: the
+  - [x] Move each copy of the effective date of each changed page: the
         site tests, the legal drawings under
         `docs/mockups/src/screens/design/site/parts/legal-documents.tsx`
         and their tests. Change the Security drawing, which says that
@@ -9965,6 +9966,19 @@ the proof.
   - [ ] Cal decides whether the change is material under section 12 of
         the Privacy Policy. If it is, Cal sends the notice before the
         switches pull request merges.
+  - Result of 2026-12-12: both pages state each fact above with the
+    condition "where Mokly offers agent sessions", or with the act that
+    starts it. Section 9 of the Privacy Policy also names the cookie of an
+    agent branch's live screens, which the TODO did not list, and the
+    signed-in key `mokly.signed-in`, missing since #663. All four legal
+    pages take the effective date 2026-12-14. The pull request waits for
+    Cal's approval of the wording and the date, and for his answer to item
+    4420, the section 12 question.
+  - Design call of the Milestone 17 orchestrator, 2026-12-12 (item 4421
+    C): all four dates move, because `apps/site/README.md` moves them
+    together with a change of section 9. The signed-in key joins the same
+    change, so that the dates move once. Cal can drop its sentence before
+    the merge.
 - [ ] Verify, commit and review the legal pull request, then open and merge
       it:
   - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
