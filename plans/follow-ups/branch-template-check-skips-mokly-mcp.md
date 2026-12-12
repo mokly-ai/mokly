@@ -15,7 +15,7 @@
   - `infra/tests/test_branch_template.py:67-68`, the exact PASS line, and `:112-121`, `test_mokly_must_have_the_connect_command`, the failure cases of `connect --help`.
   - `infra/tests/test_branch_template_check.py:25`: the PASS line that the stub assertion of the check prints.
   - `xtask/src/policy/branch_pins.rs`: the `cargo xtask toolchain-pins` rule for the branch Dockerfile, for options C and D.
-- **Reason:** The template check runs only when an operator checks, rechecks, promotes or rolls back a template release, and no environment runs branch sandboxes yet.
+- **Reason:** The template check runs only when an operator checks, rechecks, promotes or rolls back a template release. Production runs no branch sandbox: `agentLogins.enabled` is `false` in `infra/helm/mokly-cloud/environments/production.yaml`, and the API runs branch sandboxes only with the key list of agent logins. `main-preview` runs them for the live proof, with Stripe in test mode.
 
 - **Terms:**
   - **Branch template:** the E2B template under `infra/e2b/branch` in which Mokly Cloud runs the agent sessions of one agent branch. Each release, such as `mokly-branch-v1`, pins one exact `@mokly/mokly` npm release.
@@ -29,7 +29,7 @@
   - A release without the `gh` helper, such as 0.27.0, passes the assertion. Only a turn shows the helper: `command -v gh` prints the wrapper, and `gh auth status` names the source `GH_TOKEN`. Options A, C and D below also refuse such a release while the first release with `mcp` also has the `gh` wrapper.
   - The base instructions of each turn tell Claude to use the Mokly MCP server before it ends its turn (`crates/mkc-api/src/agent_turns/base_instructions.txt:3`).
   - The first template release, `mokly-branch-v1`, installs `@mokly/mokly` 0.27.0. The connect code of that release already writes the `mcp` entry, but its command grammar has no `mcp` command. The tags `v0.27.0` and `v0.28.0` both lack it.
-  - The second template release, `mokly-branch-v2`, installs `@mokly/mokly` 0.29.0, which npm got on 2026-12-12 from the tag `v0.29.0`. It is the first release with the `mokly mcp` command and the `gh` wrapper of `mokly connect`. No environment uses `mokly-branch-v1` or `mokly-branch-v2` yet.
+  - The second template release, `mokly-branch-v2`, installs `@mokly/mokly` 0.29.0, which npm got on 2026-12-12 from the tag `v0.29.0`. It is the first release with the `mokly mcp` command and the `gh` wrapper of `mokly connect`. Production uses neither release. `main-preview` uses `mokly-branch-v2` for the live proof, and no environment uses `mokly-branch-v1`.
   - `mokly-branch-v1` passed its template check on 2026-12-09, and `mokly-branch-v2` passed it on 2026-12-12. Of the `mokly` commands, the check runs only `mokly --version` and `mokly connect --help`.
   - On 2026-12-12 a separate run by hand, outside the template check, used a fresh sandbox of the `mokly-branch-v2` candidate as `user`. `mokly mcp --help` printed `Usage: mokly mcp [OPTIONS]`. The server answered an MCP `initialize` with protocol `2025-06-18` and listed the tools `list_entries`, `render_entry` and `build_errors`. `docs/ops/branch-template-evidence.md` records this run.
   - On 2026-12-11 the plan orchestrator made a design call, which the maintainer can reverse: the first end-to-end run uses a new release `mokly-branch-v2`, built from the first `@mokly/mokly` release with `mokly mcp`.

@@ -1,0 +1,33 @@
+# The API README says that no turn starts
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-12, from the branch `calummoore/agents-panel-m17-switches-pull-request-7sma`, found while its orchestrator checked review finding 4461, outside the files of that branch.
+- **Location:** `crates/mkc-api/README.md:181-182`, the sentence "No production path starts a turn yet.", which ends the paragraph on the turn issuer that starts at `crates/mkc-api/README.md:166`.
+- **Reason:** The switches pull request of `main-preview` keeps its edits off this README, because its plan TODO asks it to find each line pointer in `plans/` into each page that the pull request edits, and to correct it by its target text. For this README that is 32 full-path line pointers on 31 lines of 19 other items under `plans/follow-ups/`, with short `:N` forms beside some of them, and many of them are already stale.
+
+- **Terms:**
+  - **Turn:** one run of the agent in a branch sandbox, which the API starts with a turn token for the model gateway.
+  - **Key list:** the setting `MKC_SECRET_KEYS`, which seals agent logins and derives the keys of the turn tokens. A stable API gets it only while the Helm value `agentLogins.enabled` is true.
+- **Background:**
+  - The sentence came with the first merge of the agents work into `main`, #855 (`51f6b6d9b`), when every agent switch was off in both stable environments.
+  - Production code starts turns. `crates/mkc-api/src/agent_sessions/starts.rs:138`, `crates/mkc-api/src/agent_sessions/writes.rs:117` and `crates/mkc-api/src/agent_turns/dispatch.rs:97` call `turns.start`.
+  - The API composes the turn service only with the model gateway (`crates/mkc-api/src/agent_sessions/composition.rs:34-38`), and the model gateway only with the key list (`crates/mkc-api/src/application_composition.rs:165`).
+  - A turn needs the key list and the branch sandbox settings. The routes that start a session or send a message need `branchSandboxes` (`crates/mkc-api/src/operation_policy.rs:70-72`), and the API answers it only when it holds the branch sandbox settings and the model gateway (`crates/mkc-api/src/application_composition.rs:244`). A send waits when no sandbox runs (`crates/mkc-api/src/agent_turns/service.rs:147-149`).
+  - The switches pull request of `main-preview` sets `agentLogins.enabled: true` in `infra/helm/mokly-cloud/environments/main-preview.yaml`. Cal sets the branch sandbox settings in the repository variable `MKC_MAIN_PREVIEW_APP_CONFIG` before it merges, so `main-preview` starts turns after its merge. Production keeps `agentLogins.enabled: false` in `infra/helm/mokly-cloud/environments/production.yaml`.
+- **Problem:** The sentence is false. Production code starts turns, and `main-preview` starts them after the switches pull request merges.
+- **Impact if no action:** A reader of the README concludes that no deployment can start a turn, and misjudges where a turn defect can occur.
+- **Root question:** How does the README state when the API starts a turn?
+- **Options:**
+  - **A.** Replace the sentence with a fact that holds in each deployment: "Session starts, session messages and the dispatch of waiting sessions start turns. Without `MKC_SECRET_KEYS` or the branch sandbox settings, the API starts no turn." Then correct each line pointer in `plans/` into the README that the edit moves. `git grep -n -E 'crates/mkc-api/README\.md:[0-9]' -- plans/` lists the full-path pointers. A short `:N` form after that path needs a read of each sentence. Effort: Small.
+  - **B.** Make the change of A in the split of this README that `plans/follow-ups/mkc-api-readme-passes-300-lines.md` asks for, which moves the sentence and the pointers anyway. Cost: the sentence stays false until that split. Effort: Small, inside that work.
+  - **C.** Delete the sentence. Cost: the paragraph then says nothing about when the API starts a turn. Effort: Small.
+- **Left out:** A wording that names the environments, such as "`main-preview` starts turns, and production does not": a README states what the code does, not where it runs, and `infra/README.md` and `docs/ops/` hold the state of each environment.
+- **Wider fix:** None. The rule of the `documentation` skill that a README stays aligned with the code is already in force.
+- **Previous examples:** The switches pull request of `main-preview` corrected the same kind of sentence in follow-up items on 2026-12-12, for example `plans/follow-ups/claude-web-tools-stay-on-in-turns.md:7`.
+- **Related:**
+  - `plans/follow-ups/mkc-api-readme-passes-300-lines.md`, a weak link: the same README. B here does this fix inside its split. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-line-references-drift.md`, a shared fix: it re-anchors stale line pointers into this README, and A here corrects the pointers that the edit moves. One change can do both. Neither item waits for the other.
+  - `plans/follow-ups/config-path-branch-left-stale-pointers.md`, a shared fix: it re-anchors stale line pointers into this README, and A here corrects the pointers that the edit moves. One change can do both. Neither item waits for the other.
+- **Recommendation:** A. It corrects the sentence at once, and the README split can still move the corrected text.
+- **Action:** fix after merge, apply A, because the sentence is outside the files of the switches pull request, and its pointer corrections reach 32 full-path line pointers on 31 lines of 19 other items under `plans/follow-ups/`, with short `:N` forms beside some of them.

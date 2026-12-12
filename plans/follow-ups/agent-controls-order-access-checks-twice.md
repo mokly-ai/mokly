@@ -9,7 +9,7 @@
   - The tests: `packages/app/src/_tests_/viewer/agent-access.test.ts:136` ("the project read decides start rights and the workspace read decides the private Free limit") and `packages/app/src/_tests_/viewer/agent/new-branch-access.test.ts`.
   - The README line of the two rules: `packages/app/README.md:278`, the sentence on `agent/new-branch-access.ts`.
   - The rules: "The + And The Dialog" in `docs/protocol/cloud/viewer-chrome-new-branch.md`, the Wait rule of the Compositions of `docs/protocol/cloud/folio-chrome.md:94-106`, and "Roles" and "Limits" in `docs/protocol/cloud/agent-sessions.md:93-97` and `:138-141`.
-- **Reason:** B moves the access order into shared viewer logic that the Agent tab also uses, beyond the local fix of the + that the branch made, and the agent controls stay off in both stable environments until the agents launch.
+- **Reason:** B moves the access order into shared viewer logic that the Agent tab also uses, beyond the local fix of the + that the branch made, and the drift needs a later change of the access rule, so no reader meets it before that change. Production keeps the agent controls off: `agentLogins.enabled` is `false` in `infra/helm/mokly-cloud/environments/production.yaml`. `main-preview` turns them on for the live proof, with Stripe in test mode.
 
 - **Terms:**
   - **The +:** the New branch control beside the branch selector, whose waiting form is a placeholder over its own frame.
@@ -39,4 +39,4 @@
   - `plans/follow-ups/configuration-retry-can-replace-agent-links.md`: the same configuration answer, a weak link. Its D and E make the pending time of the answer longer during a failed read, and B here keeps refused readers out of the + placeholder during that time. Neither item waits for the other.
   - `plans/follow-ups/project-read-hides-role-from-grant-readers.md`: the same rule. Its option B returns the reader's effective role in the project read and uses it in the start rule of `agent-access.ts`, so the branch that takes either item changes the same rule. Neither item waits for the other.
 - **Recommendation:** B. One order of the access facts serves both controls, so the + and the Agent tab cannot drift apart again.
-- **Action:** fix after merge, apply B, because B moves the access order into shared viewer logic that the Agent tab also uses, and the agent controls stay off in both stable environments, so no reader meets the drift before a later branch.
+- **Action:** fix after merge, apply B, because B moves the access order into shared viewer logic that the Agent tab also uses, and the drift needs a later change of the access rule, so no reader meets it before a later branch. Production keeps the agent controls off, and `main-preview` turns them on for the live proof.

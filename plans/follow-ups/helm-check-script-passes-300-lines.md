@@ -7,7 +7,7 @@
   - `infra/helm/tests/check.py`: 393 lines, with the function `check()` at `:36-389`. It had 367 lines on `origin/main` before the Mokly connect plan.
   - The contract modules beside it: `build_contract.py`, `connect_contract.py`, `maintenance_contract.py`, `namespace_contract.py`, `network_contract.py` and `runtime_settings.py` under `infra/helm/tests/`, and the YAML helper `parse_yaml` at `infra/helm/tests/chart_support.py:12-22`.
   - The suite command: `VerificationSuite::CloudHelm` at `xtask/src/check/cloud_commands.rs:48-50`, which runs `python3 infra/helm/tests/check.py`.
-  - The two READMEs that F changes: `infra/README.md`, with the update command at `:120` and the file entry at `:296`, and `infra/helm/mokly-cloud/README.md`, with the update command at `:290-292` and the file entry at `:320`.
+  - The two READMEs that F changes: `infra/README.md`, with the update command at `:153` and the file entry at `:341`, and `infra/helm/mokly-cloud/README.md`, with the update command at `:361-363` and the file entry at `:392`.
 - **Reason:** The split is Medium effort and adds files, and no end user meets the problem before a later branch can fix it.
 
 - **Terms:**
@@ -44,5 +44,6 @@
   - `plans/follow-ups/smoke-api-script-passes-300-lines.md`: the same class. `scripts/cloud/smoke_api.py` is another Python file past 300 lines that no gate reads, with one long function, and it shares the wider fix E here.
   - `plans/follow-ups/helm-check-assertions-cannot-fail.md`: the same file. A split that moves each check into a topic module makes its search for assertions that cannot fail shorter.
   - `plans/follow-ups/model-readme-passes-300-lines.md`: a weak link, the same class. `crates/mokly-model/README.md` is another file past the 300-line split limit. Each item splits its own file, so neither waits for the other.
+  - `plans/follow-ups/follow-up-line-references-drift.md`, a weak link: its **Location** gives `check.py:92` for the cap of the default render, which a split here moves. The change that lands second cites the line where it then is. Neither item waits for the other.
 - **Recommendation:** D. It brings `check.py` under the rule as B does, and its render context removes the reason that the connect checks touched nine places of `check()`. E best protects the whole class, and it waits for the user in the class item.
 - **Action:** fix after merge, apply D, because D is Medium, it adds files, and no end user meets the problem before a later branch can fix it.

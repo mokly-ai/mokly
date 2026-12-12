@@ -9,7 +9,7 @@
   - The press path of `Action`: `packages/app/src/components/action.tsx:190-196`, which calls `onPress()` with no argument.
   - The tests: the pool address case at `packages/app/src/_tests_/billing.spec.ts:218-228`, the browser spec `packages/app/src/_tests_/viewer/agent-no-login.spec.ts` with its helper `agentsPaneOpens` at `:30-34`, the screen-level DOM test `packages/app/src/_tests_/viewer/agent-view-latest.test.ts:33`, and the dialog test `packages/app/src/_tests_/viewer/panels/new-branch.test.ts`.
   - The rules: `docs/protocol/cloud/settings-dialog.md:160-166` and `docs/protocol/cloud/agent-usage-notices.md:109-116`.
-- **Reason:** The agent notices stay off in both stable environments until the agents launch, so no reader meets a regression before a later branch.
+- **Reason:** Each of the four presses of Open billing passes the pool today, so no reader meets a regression before a later change of a press or of a layer between a press and the address. Production keeps the agent notices off: `agentLogins.enabled` is `false` in `infra/helm/mokly-cloud/environments/production.yaml`. `main-preview` turns them on for the live proof, with Stripe in test mode.
 
 - **Terms:**
   - **Agent pool:** the Billing section that shows the workspace's agent use and the overage limit.
@@ -44,4 +44,4 @@
 - **Related:**
   - `plans/follow-ups/phone-drafts-lost-in-settings.md`: the same code. That item keeps the drafts when a notice exit opens Settings on a phone. C here replaces the dialog's Billing exit at `new-branch-host.tsx:143-146`, which also keeps the draft with `keep(draft)`, so C must keep that call. Neither item waits for the other.
 - **Recommendation:** C. It removes the optional section from the notice handlers and verifies the user path in the browser.
-- **Action:** fix after merge, apply C, because the agent notices stay off in both stable environments, so no reader meets a regression before a later branch.
+- **Action:** fix after merge, apply C, because each of the four presses passes the pool today, so no reader meets a regression before a later branch. Production keeps the agent notices off, and `main-preview` turns them on for the live proof.

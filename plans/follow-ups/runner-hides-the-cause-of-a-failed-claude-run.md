@@ -16,7 +16,7 @@
     - `crates/mkc-api/src/agent_turns/projection/end.rs:49-55`: the server passes the runner's code and message unchanged.
     - `packages/app/src/viewer/agent/log.tsx:87-105`: the failed turn, with its Details at `:103`.
     - `packages/app/src/viewer/agent/turn-retry.ts:14-23`: `offersRetry`, which keeps Try again for every code except `login-required`, `permission-denied` and `plan-required`.
-  - The rules: `docs/protocol/cloud/agent-logins.md:163-174` (a Claude subscription at its usage limit), `agent-sessions-turns.md:175-181` ("Ends Of A Turn"), `model-gateway.md`, and the Claude Code pin check of `infra/README.md:96-99`.
+  - The rules: `docs/protocol/cloud/agent-logins.md:163-174` (a Claude subscription at its usage limit), `agent-sessions-turns.md:175-181` ("Ends Of A Turn"), `model-gateway.md`, and the Claude Code pin check of `infra/README.md:101-102`.
 - **Reason:** The fix changes agent-runner, another repository, and then moves its pin in this repository.
 
 - **Terms:**

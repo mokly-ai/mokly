@@ -10004,25 +10004,48 @@ the proof.
         of the legal pull request passed, and that the live
         `https://mokly.ai/privacy/` and `https://mokly.ai/security/` pages
         show the new effective date.
-- [ ] Open the switches pull request into `main`. It sets
+- [x] Open the switches pull request into `main`. It sets
       `agentLogins.enabled: true` and `moklyCredits.enabled: true`, and
       `sessionTitles.enabled: true` when the title key exists, in
       `infra/helm/mokly-cloud/environments/main-preview.yaml` only.
       Production keeps every switch off, and the pull request carries no
-      legal text. Before it opens:
-  - [ ] Search `docs/`, the live parts of `plans/` and every `README.md`
+      legal text. Branch:
+      `calummoore/agents-panel-m17-switches-pull-request-7sma`. Before it
+      opens:
+  - [x] Search `docs/`, the live parts of `plans/` and every `README.md`
         for each switch that the pull request changes. Update each passage
         that states the old value of an overlay (review finding 4310).
         After the last doc edit, also find each line pointer in `plans/`
         into each page that the pull request edits, and correct it by its
         target text (review finding 4312).
-  - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-  - [ ] Commit with Conventional Commits and push the branch.
-  - [ ] Review the complete local diff against `origin/main` with the
+    - Result of 2026-12-12: the passages of `docs/ops/secrets.md`,
+      `docs/ops/mokly-keys.md`, `infra/README.md`,
+      `infra/helm/mokly-cloud/README.md` and the follow-up items that
+      stated the old values now say that production keeps the switches off
+      and that `main-preview` turns them on. Each line pointer in `plans/`
+      into a page that the pull request edits matches its target text.
+  - [x] Run the targeted tests named in `AGENTS.md`.
+    - Result of 2026-12-12: the Helm check, the infrastructure contract
+      tests and the Markdown checks passed. The local repository suite
+      passed its checks and stopped in the Rust test build on a full disk.
+  - [x] Run the complete gate named in `AGENTS.md`. The CI of the pull
+        request runs it. Tick this TODO when that CI passes.
+    - Result of 2026-12-12: CI run 48996108739 of `35015ae96`, after the
+      merge of `main` with #861, passed the complete gate.
+  - [x] Commit with Conventional Commits and push the branch.
+  - [x] Review the complete local diff against `origin/main` with the
         `implementation-review` skill after the push. Report the findings,
         then apply the fix rule: fix the `fix now` findings, record
         follow-up items under `plans/follow-ups/` for the rest, re-review
         once, and report.
+    - Result of 2026-12-12: one review round with no re-review, as Cal's
+      message of 2026-12-12 set, gave findings 4460 to 4462. The fix round
+      fixed all three, 4460 with the rollback step of the merge TODO below.
+      `plans/follow-ups/rollback-keeps-the-newer-api-secret-list.md` holds
+      its chart fix.
+  - Result of 2026-12-12: [PR #862](https://github.com/mokly-ai/mokly/pull/862)
+    is open as a draft. It stays a draft until Cal says that the secrets
+    and the variable exist.
 - [ ] Before the switches pull request merges, check that Cal answered
       `plans/follow-ups/gateway-buffers-parallel-large-bodies.md`, the item
       that holds the switches pull request of `main-preview`, and that the
@@ -10040,6 +10063,16 @@ the proof.
   - [ ] No start log of a new API pod has
         `Mokly credits are off: MKC_ANTHROPIC_API_KEY is not set` or
         `mokly key refused`.
+  - [ ] When the Deploy run of the merge rolls back, roll forward with a new
+        Deploy run, or with a pull request that reverts the two values. Or
+        reconcile the hook objects as `docs/ops/deploy.md`, "Recovery", says,
+        and then restart the API pods with
+        `kubectl -n mkc-main-preview rollout restart deployment/api`. A
+        rollback keeps the newer `api-secrets` list, so API pods that start
+        after the rollback still mount `secret-keys` and `anthropic-api-key`,
+        and a key with no version stops them (review finding 4460).
+        `plans/follow-ups/rollback-keeps-the-newer-api-secret-list.md` holds
+        the chart fix for each rollback.
 - [ ] After both Deploy jobs of the merge of Milestone 22 pass, open a values
       pull request that turns the release value of decision 3750 D,
       `api.billingOverageWrites`, on for `main-preview`. Owner: the

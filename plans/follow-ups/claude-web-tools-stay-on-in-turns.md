@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`, a new problem that the finding check of review item 1902 found.
 - **Location:** `docs/protocol/cloud/agent-sessions.md:70-71` (the rule "Claude has no web tools, no secret runs, no backend tools and no skills"); agent-runner `crates/runner-agents/src/claude/launch.rs:124-168` (`configure_command`) at `ee58a2d042b150a5a563afc177205a4cb9d68d62`, the commit of the seven agent-runner crates that `Cargo.toml:37-43` pins; `crates/mkc-billing/src/agent_usage/request_body_tools.rs:42-63` (`ToolKind`, which reads a `web_search_*` tool as a tool that the provider runs).
-- **Reason:** No turn runs yet, and the setting of Claude's tools belongs to the start of turns, not to the hold of Mokly credits whose review found it.
+- **Reason:** Production runs no turn: `agentLogins.enabled` is `false` in `infra/helm/mokly-cloud/environments/production.yaml`, and the API starts turns only with the key list of agent logins. `main-preview` runs turns for the live proof, with Stripe in test mode. The setting of Claude's tools belongs to the start of turns, not to the hold of Mokly credits whose review found it.
 
 - **Terms:**
   - **Turn on Mokly credits:** a turn whose model requests Mokly's own Anthropic key pays for, through the model gateway that the API serves.
@@ -35,5 +35,5 @@
   - `plans/follow-ups/branch-sandbox-egress-skips-operator-deny-list.md`: the same boundary. Its option E limits branch sandbox egress to an allow list, and the rule here that Claude has no web tools narrows what that list must allow.
   - `plans/follow-ups/secret-denial-lost-at-channel-end.md`: its option D adds `run_with_secrets` to the disallowed-tools list that option A here adds to the turn command.
 - **Recommendation:** A. It keeps the rule in the turn command, where Mokly already sets the agent's model and effort, and no file in the sandbox can undo it.
-- **Action:** fix after merge, apply A, because no turn runs yet, and the change needs an agent-runner pull request and a pin move.
+- **Action:** fix after merge, apply A, because production runs no turn, only `main-preview` runs turns for the live proof, and the change needs an agent-runner pull request and a pin move.
 - **Done when:** Claude starts in every turn with no web tools, and the status line of `docs/protocol/cloud/agent-sessions.md` no longer names this item.

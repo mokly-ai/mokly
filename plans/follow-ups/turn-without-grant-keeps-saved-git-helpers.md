@@ -13,7 +13,7 @@
   - `crates/mokly-cli/src/connect/runner/settings.rs:47` and `gh_wrapper.rs:79-81`: `mokly connect` writes the agent environment file only when it finds a real `gh`.
   - The status lines of `docs/protocol/cloud/github-app-requests.md` and `docs/protocol/cloud/agent-sessions-sandbox-tools.md` name this item.
   - The requirement: `docs/protocol/cloud/github-app-requests.md`, "The GitHub Token Of A Turn": "A turn whose starter has no user token that Mokly can use gets no GitHub token. So `git` and `gh` get no GitHub access in that turn."
-- **Reason:** The gap came with earlier work, and no environment runs branch sandboxes yet.
+- **Reason:** The gap came with earlier work. Production runs no branch sandbox: `agentLogins.enabled` is `false` in `infra/helm/mokly-cloud/environments/production.yaml`, and the API runs branch sandboxes only with the key list of agent logins. `main-preview` runs them for the live proof, with Stripe in test mode, and a saved helper there needs a deliberate act in an earlier turn.
 
 - **Terms:**
   - **Grant:** a member's kept GitHub App user token with its refresh token, in the table `github_user_tokens`. Mokly makes each turn's GitHub token from it.
@@ -44,5 +44,5 @@
   - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a shared pin move. The blocked option B here needs an agent-runner change and a new pin, and option C there moves the seven agent-runner pins of `Cargo.toml`, every agent-runner link of the docs and the agent-runner section of the four native notices in one command.
   - `plans/follow-ups/refused-grant-git-requests-get-403.md`: the same no-grant state of a turn: the issuer at `crates/mkc-api/src/model_gateway/issuer.rs:137` and `:155`, and the HTTP 204 of the Git credential route, which A here gives every turn. Neither item waits for the other.
 - **Recommendation:** A. It closes the gap for Mokly's sandboxes with one API change and no release, and it uses the `204` answer that the route already gives. The wider fix B is blocked, because it changes the Git behaviour of every host of the runner beyond the contract.
-- **Action:** fix after merge, apply A, because the gap came with earlier work, and no environment runs branch sandboxes yet.
+- **Action:** fix after merge, apply A, because the gap came with earlier work, production runs no branch sandbox, and only `main-preview` runs them, for the live proof.
 - **Done when:** In a turn whose starter has no usable grant, `git` gets no credential from a helper saved in the sandbox. The status lines of `docs/protocol/cloud/github-app-requests.md` and `docs/protocol/cloud/agent-sessions-sandbox-tools.md` no longer name this item.

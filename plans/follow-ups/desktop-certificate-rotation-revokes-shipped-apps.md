@@ -3,7 +3,7 @@
 - **Severity:** High. **Effort:** Small (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from release finding 11, which the open PR #58 (`calummoore/desktop-release-alpha1-plan`) recorded on 2026-10-26 in the deleted `plans/desktop-app-shell.md`.
-- **Location:** `docs/ops/secrets.md:219-220`, the `CSC_LINK` and `CSC_KEY_PASSWORD` rows of the desktop release secrets table.
+- **Location:** `docs/ops/secrets.md:228-229`, the `CSC_LINK` and `CSC_KEY_PASSWORD` rows of the desktop release secrets table.
 - **Reason:** The fix changes the rotation step on `main`, and the source waits for the user's approval.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. The `CSC_LINK` rotation still ends with "then revoke the old certificate", and Apple's current guidance confirms the effect.
 - **Category:** Docs or spec.
@@ -25,7 +25,7 @@
 - **Impact if no action:** An operator who follows the runbook at the next rotation, before 2027-11-25, stops every installed Mokly macOS app. The apps cannot launch, so their updater cannot deliver a fix.
 - **Root question:** How does a certificate rotation keep every shipped macOS app installable and running?
 - **Options:**
-  - **A.** Change the last step of the `CSC_LINK` rotation to "let the old certificate expire". It changes the rotation step in `docs/ops/secrets.md:219`. Effort: Small.
+  - **A.** Change the last step of the `CSC_LINK` rotation to "let the old certificate expire". It changes the rotation step in `docs/ops/secrets.md:228`. Effort: Small.
   - **B.** Do A. Also add a separate step for a compromised key: revoke the old certificate only then, and warn that revocation stops every app it signed. Effort: Small.
 - **Left out:** Keep the revoke step. It stops every shipped app at each rotation, which fails the goal.
 - **Wider fix:** None found. The other rows of the table revoke keys and tokens, not a certificate that signs shipped packages.
@@ -34,6 +34,6 @@
   - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: options that conflict. Its leak rule ends a leaked value at its owner first, and a revocation of the Developer ID certificate stops every shipped macOS app, so that rule must keep this case apart.
   - The plan orchestrator's call of 2026-12-08 on the deleted item `connect-start-loads-work-tree-code.md`, option G, a design call that Cal can reverse, under his rule of 2026-12-08 that a question about work not yet on `origin/main` is a fix or a design call, not a question for him: the program that starts `connect` starts it from a folder outside the work tree with an absolute `--config`, passes only absolute `PATH`, `LD_` and `DYLD_` entries, none inside the work tree, and a branch sandbox starts it right after the clone, before the install; the section "Secrets" of `docs/protocol/mokly-connect.md` states these start rules. The weak link no longer holds: option F of that item, which could sign the `mokly` binaries with the same Developer ID certificate, was not chosen. So a rotation of that certificate reaches only the desktop app.
 - **Recommendation:** A. Apple's page confirms that apps signed with a valid certificate keep running after it expires, and that revocation stops them. B also covers a compromised key. The user has chosen neither.
-- **Action:** ask the user, because the recommended option A changes a decision in force, the rotation step at `docs/ops/secrets.md:219`, and no recorded user decision covers the change: the source waits for the user's approval.
+- **Action:** ask the user, because the recommended option A changes a decision in force, the rotation step at `docs/ops/secrets.md:228`, and no recorded user decision covers the change: the source waits for the user's approval.
 
 Source: [release finding 11](https://github.com/mokly-ai/mokly-cloud/blob/a8997fb22dab7ce22409b966008cd7f9eb075043/plans/desktop-app-shell.md?plain=1#L738-L743) on the branch of PR #58.

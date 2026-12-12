@@ -19,7 +19,7 @@
   finding 202: the pointers in the live records of a plan, and the merge of
   two sides that each re-aimed their own pointers into one page. Updated on
   2026-12-09 from the branch `calummoore/json-data-views-mm0d`, review round
-  6, finding 1204: the case of a fix round in **Previous examples**.
+  6, finding 1204: the case of a fix round in **Previous examples**. Widened on 2026-12-12 from review finding 4462 of the branch `calummoore/agents-panel-m17-switches-pull-request-7sma`.
 - **Location:** The line pointers into docs in the items under
   `plans/follow-ups/`, which
   `grep -oE 'docs/[A-Za-z0-9_./-]+\.md:[0-9]+' plans/follow-ups/*.md` lists,
@@ -265,6 +265,7 @@
     for code, in follow-up items and in the live content of plans. Effort:
     Small.
   - **J.** Do I, and extend its rule to pointers into other follow-up items. Such a pointer names the slot and the option, or quotes the opening words, beside the line or in its place. Cost: it changes the shared item template, so the user decides. Added on 2026-12-11 from the review of the branch `calummoore/agents-fh6g`, where one change moved pointers in five items: `follow-up-text-errors-2026-12-03.md`, `follow-up-text-errors-2026-12-08.md`, `follow-up-text-errors-2026-12-09-index-types.md`, `skills-repository-name.md`, and `follow-up-line-references-drift.md`. [follow-up-text-errors-2026-12-11.md](./follow-up-text-errors-2026-12-11.md) records two more such pointers. Effort: Small.
+  - **K.** Add a rule to the shared `plans` skill: an item cites a completed record of a plan, such as a ticked TODO, a result line or a decided record, by a GitHub permalink at a fixed commit, never by a line of the live plan. The permalink uses a commit that `main` holds and in which the record already has its final words, for example the merge commit of the pull request that wrote the record. A commit cannot hold its own hash, and `main` squash-merges, so a branch commit can be missing from a clone. The permalink puts `?plain=1` before `#L{number}`. It keeps its line when later edits move the record, and when the last pull request of the plan deletes the plan. The link test skips a URL with a scheme, so the rule adds no check risk. Cost: it changes the shared skills. It covers only completed records. A pointer into a live plan passage stays a case for H, as the **Previous examples** say of plan pointers, because the passage can still change, and I gives section links and symbols only to doc rules and code. Added on 2026-12-12 from review finding 4462 of the branch `calummoore/agents-panel-m17-switches-pull-request-7sma`. There, the two **Previous examples** pointers of `plan-template-joins-checks-and-gate.md` into completed records of `plans/agents-panel.md` pointed to other TODOs after later edits moved the records. That branch replaced both with permalinks at `2bf948983`, a commit of `main`, in the form that `connect-secrets-readable-in-proc.md` already uses. Effort: Small.
 - **Left out:**
   - A test that resolves each line pointer: the `testing` skill gives plans
     no test apart from the link check, the `testing` skill forbids a test

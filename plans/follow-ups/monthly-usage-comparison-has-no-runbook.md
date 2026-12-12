@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m49-credits-under-running-holds-q7tc`, three problems outside the scope that the check of review finding 1926 found.
 - **Location:** `docs/protocol/cloud/agent-usage.md:216-217` (the monthly comparison); `docs/ops/` (no page describes it); `docs/protocol/cloud/persistence-boundaries.md:185-186` (a workspace delete removes its ledger); `crates/mkc-billing/src/agent_usage/held.rs:71-81` (the warning of an absorbed answer); `crates/mkc-api/src/model_gateway/usage_sink.rs:73-77` (the error of a failed charge); `infra/terraform/` (no resource sets a Cloud Logging retention).
-- **Reason:** The comparison and the log retention are operator work outside the diff of the branch that found them, and Mokly credits are off: `moklyCredits.enabled` is `false` in `infra/helm/mokly-cloud/environments/main-preview.yaml` and `production.yaml`.
+- **Reason:** The comparison and the log retention are operator work outside the diff of the branch that found them, and Mokly credits are off in production: `moklyCredits.enabled` is `false` in `infra/helm/mokly-cloud/environments/production.yaml`. `main-preview` turns them on with Stripe in test mode.
 
 - **Terms:**
   - **Mokly credits:** model use that Mokly's own Anthropic key pays for: a Team workspace's pool and overage room, or a Free member's trial credit.
@@ -33,4 +33,4 @@
   - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: the same delete removes the ledger; its option D keeps only the minimum customer and report records past the delete, not the ledger.
   - `plans/follow-ups/pending-work-rows-cascade-with-parent.md`, a weak link: option C here, a record that a workspace delete does not remove, follows its rule A.
 - **Recommendation:** A. The operators get the steps and the known gaps now; B needs an infrastructure change that an operator applies, and C changes a rule on `origin/main` that only the user changes, so either can follow when the comparison shows that the gaps matter.
-- **Action:** fix after merge, apply A, because the runbook is operator documentation outside the diff of the branch that found it, and Mokly credits are off.
+- **Action:** fix after merge, apply A, because the runbook is operator documentation outside the diff of the branch that found it, and Mokly credits are off in production.
