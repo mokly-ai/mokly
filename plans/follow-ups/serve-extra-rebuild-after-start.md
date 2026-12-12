@@ -65,6 +65,7 @@
     - once each in local gates on Linux: on 2026-12-01 at `33cd4cec3`, on 2026-12-03 in a merge of `1a86f5182`, and on 2026-12-04 at `edf331ba4`.
     - twice in the macOS native job of CI run 47624431637 on 2026-12-06, at `d2d2b1423`. The second failure was the one rerun of the failed job.
 - **Related:**
+  - `plans/follow-ups/flaky-serve-build-state-rebuild-wait-macos.md`: the same suspected cause in `crates/mokly-cli/tests/serve_build_state_tests.rs`, whose `start` writes its fixture just before Serve starts. A fix of the fixture here can serve both tests. Neither item waits for the other.
   - `plans/follow-ups/installed-module-watch-paths.md`: the same Serve test and the same manifest. Its option E adds watch-only Vite cases that edit right after the first wait. Until B here lands, each such case must wait for the text `After`.
   - `plans/follow-ups/serve-ignored-file-test-rebuild-wait.md`: a weak link, the same helper file `crates/mokly-cli/tests/serve_js/support.rs`. B here changes the fixture of that test too. That test has no package roots, and nobody checked whether it gets this rebuild.
   - `plans/follow-ups/watch-resource-attach-gap.md`: a weak link, the same function `changed` at `crates/mokly-cli/src/serve_watch_files.rs:55`. Its option B reuses the margins of the time window, which option D here replaces with a comparison of the files.
