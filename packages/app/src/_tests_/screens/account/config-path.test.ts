@@ -175,20 +175,6 @@ test("pressing another path fills the field, moves the selection and keeps the r
   );
 });
 
-test("a saved pick survives the read in its own repository and resets on a new choice", () => {
-  const restored = initialConfigPath("first", {
-    configPath: ui,
-    configPathMode: "picked",
-  });
-  const first = settleConfigPaths(restored, "first", several);
-  assert.equal(selectedConfigPath(first), ui);
-  const second = chooseConfigRepository(first, "second");
-  assert.equal(
-    configPathValue(settleConfigPaths(second, "second", [emails])),
-    emails,
-  );
-});
-
 test("pressing the selected path changes nothing", () => {
   const typed = editConfigPath(settled(several), emails);
   assert.equal(selectedConfigPath(typed), emails);

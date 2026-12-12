@@ -14,8 +14,8 @@ import type { Resource } from "../../data/use-resource";
 /** What the field holds when the chosen repository names no configuration. */
 export const defaultConfigPath = "mokly.config.json";
 
-/** The source of a saved path that the reader did not type. */
-export type ConfigPathMode = "automatic" | "picked";
+/** How the config path field got its saved value. */
+export type ConfigPathMode = "automatic" | "picked" | "manual";
 
 /**
  * The Config path field of the repository step and what fills it. A fill is
@@ -42,14 +42,15 @@ export function initialConfigPath(
   repositoryId = "",
   draft?: { configPath: string; configPathMode?: ConfigPathMode },
 ): ConfigPathState {
-  const field = createSuggestedValue(draft?.configPath ?? defaultConfigPath);
+  const value = draft?.configPath ?? defaultConfigPath;
+  // Older drafts saved the default as soon as the form opened.
+  const legacyMode = value === defaultConfigPath ? "automatic" : "manual";
+  const mode = draft?.configPathMode ?? legacyMode;
+  const field = createSuggestedValue(value);
   return {
-    field:
-      draft && draft.configPathMode === undefined
-        ? editSuggestedValue(field, draft.configPath)
-        : field,
+    field: mode === "manual" ? editSuggestedValue(field, value) : field,
     repositoryId,
-    picked: draft?.configPathMode === "picked",
+    picked: mode === "picked",
   };
 }
 
@@ -58,11 +59,9 @@ export function configPathValue(state: ConfigPathState): string {
   return shownSuggestedValue(state.field);
 }
 
-/** A draft with no mode holds a path the reader typed. */
-export function configPathMode(
-  state: ConfigPathState,
-): ConfigPathMode | undefined {
-  if (editedSuggestedValue(state.field)) return undefined;
+/** Keep the source when a draft restores the field. */
+export function configPathMode(state: ConfigPathState): ConfigPathMode {
+  if (editedSuggestedValue(state.field)) return "manual";
   return state.picked ? "picked" : "automatic";
 }
 

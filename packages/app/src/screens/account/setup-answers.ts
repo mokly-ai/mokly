@@ -105,7 +105,7 @@ export function useSetupAnswers({
       {
         repository,
         configPath: path,
-        ...(configPathMode === undefined ? {} : { configPathMode }),
+        configPathMode,
         ...(editedSlug === undefined ? {} : { slug: editedSlug }),
         visibility,
       },

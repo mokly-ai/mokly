@@ -73,7 +73,9 @@ function parseDraft(value: unknown): StoredSetupDraft | undefined {
   return {
     repository,
     configPath,
-    ...(configPathMode === "automatic" || configPathMode === "picked"
+    ...(configPathMode === "automatic" ||
+    configPathMode === "picked" ||
+    configPathMode === "manual"
       ? { configPathMode }
       : {}),
     ...(slug === undefined ? {} : { slug }),
