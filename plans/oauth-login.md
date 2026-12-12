@@ -367,6 +367,18 @@ planUrl}]}`. `--project` takes `{workspace}/{project}`, or a project slug
   `desktop_grants` stays as a table. The follow-up item
   `plans/follow-ups/drop-rollout-compatibility-tables.md` drops both after
   a later release deploys.
+- **Scopes of the agents panel routes.** 2026-12-12, at the merge of
+  `origin/main` with the agents panel. Decision 11 gives each area a read and
+  a write scope, so the agents panel is one new area, Agents, with
+  `agents:read` and `agents:write`. Reads of agent branches, sessions,
+  events, diffs, start branches and agent logins need `agents:read`. Every
+  other agent route, agent logins included, needs `agents:write`. A project
+  key cannot hold either scope. The workspace agent-login writes act on the
+  whole workspace, so a key with a project list cannot use them. The agent
+  overage limit is a billing write. Reason: existing scopes keep their
+  meaning, and agent access needs its own grant. Rejected: folding agent
+  routes into Account, Workspaces and Projects, because a `projects:read`
+  key would then read agent logs and diffs.
 - **The reason catalogue test.** `rest-api.md` names `scope-missing` before
   the code does, so the reason catalogue test of `mkc-api` fails until
   Milestone 3 adds the reason. Milestone 3 follows at once.
