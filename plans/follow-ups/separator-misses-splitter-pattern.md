@@ -2,6 +2,7 @@
 
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
+- **Updated:** 2026-12-11, from the branch `calummoore/resizer-right-panel-ab6b`: the panel separators now have `aria-controls`.
 - **Added:** 2026-12-09, from review round 2 of pull request #797, the branch
   `calummoore/element-inspection-layers-tree-m19-igr2`: two new problems of
   the check of finding 303, one with the same case in the check of finding 404.
@@ -9,8 +10,10 @@
   attributes of the Layers separator (`aria-label="Resize Layers"`,
   `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, and `aria-valuetext`),
   and `packages/ui/src/layers-tree/layers-tree.tsx`, the tree's section that
-  the separator sizes; `packages/ui/src/catalogue-navigation/navigation-resize.tsx:83-140`,
-  the catalogue's separator `ResizeHandle`, with `role="separator"` at line 137.
+  the separator sizes. The catalogue's and the right panel's separators of
+  `packages/ui/src/floating-panel/panel-resize.tsx` name their panel through
+  `aria-controls` since the branch `calummoore/resizer-right-panel-ab6b`
+  (review round 2, finding 12), so only the Layers separator remains.
 - **Reason:** The orchestrator's final call of review round 2 deferred both
   gaps, the catalogue's separator is older than the branch that found them,
   and the value text needs one more observed height.

@@ -17,6 +17,8 @@ export interface ShellInitialState {
   inspectShare?: number;
   navigationMaximum?: number;
   navigationWidth?: number;
+  panelMaximum?: number;
+  panelWidth?: number;
 }
 
 /**
@@ -49,6 +51,13 @@ export interface ShellState {
    * catalogue takes its starting width.
    */
   navigationWidth: number | undefined;
+  /** The widest right panel in the shell's width, in pixels. */
+  panelMaximum: number;
+  /**
+   * The right panel's width that the reader chose, in pixels. Without it the
+   * panel takes its starting width.
+   */
+  panelWidth: number | undefined;
   /**
    * The right panel's selected tab: Browse, Inspect, Changes, or the host's
    * tab. It survives in-shell navigation to an entry that has it. A route

@@ -79,11 +79,15 @@ test("the right panel holds the Browse tab, and the compact layout's panel sheet
   const panel = page.getByRole("region", { name: "Panel", exact: true });
   const browse = panel.getByRole("tabpanel", { name: "Browse" });
   await expect(browse).toBeVisible();
-  await expect(panel.getByRole("separator")).toHaveCount(0);
+  await expect(browse.getByRole("separator")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(panel).toBeHidden();
   await openPanelSheet(page);
   await expect(browse).toBeVisible();
+  // The sheet draws no resize separator of the panel.
+  await expect(
+    panel.getByRole("separator", { name: "Resize panel" }),
+  ).toBeHidden();
   const compact = (await panel.boundingBox())!.height;
   await page.getByRole("button", { name: "Expand panel", exact: true }).click();
   await expect

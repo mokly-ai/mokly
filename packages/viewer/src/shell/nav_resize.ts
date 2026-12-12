@@ -6,6 +6,7 @@ import type { RefObject } from "react";
 import { useStartingNavigationWidth } from "./canvas_layout.js";
 import { useShellRoot } from "./root_context.js";
 import { useShellStore, type ShellStore } from "./store_context.js";
+import { panelMaximumFor } from "./store_panel_width.js";
 
 /**
  * The resize props of the catalogue column: the width that the reader chose,
@@ -88,8 +89,11 @@ export function useNavigationWidth(): number | undefined {
   return store.interactive ? navigationWidth(store, starting) : undefined;
 }
 
-/** Keep navigation constraints relative to this shell rather than the window. */
-export function useNavigationBounds(root: RefObject<HTMLElement | null>): void {
+/**
+ * Keep the widest catalogue and the widest right panel relative to this
+ * shell rather than the window: each takes up to half the shell.
+ */
+export function usePanelBounds(root: RefObject<HTMLElement | null>): void {
   const store = useShellStore();
   const latest = useRef(store);
   latest.current = store;
@@ -102,6 +106,7 @@ export function useNavigationBounds(root: RefObject<HTMLElement | null>): void {
         Math.min(480, Math.floor(element.clientWidth / 2)),
       );
       latest.current.setNavigationMaximum(maximum);
+      latest.current.setPanelMaximum(panelMaximumFor(element.clientWidth));
     };
     const observer = new ResizeObserver(resize);
     observer.observe(element);

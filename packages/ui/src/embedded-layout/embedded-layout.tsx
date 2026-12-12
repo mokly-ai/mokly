@@ -76,6 +76,7 @@ export function EmbeddedLayout({
   onKeyDown,
   panelWidth,
   ref,
+  resizedPanelWidth,
   resizing,
   slotRef,
   slots,
@@ -128,14 +129,16 @@ export function EmbeddedLayout({
    * The right panel's width in the Canvas layout, in pixels, such as a host
    * tab's: the floating right panel takes it at and above the panel step,
    * and 28px less below it, and the canvas's end inset follows the panel.
-   * Without it, the panel takes its own width.
+   * Without it, the panel uses `resizedPanelWidth` or its starting width.
    */
   panelWidth?: number | undefined;
   /** Receives the root. */
   ref?: Ref<HTMLDivElement> | undefined;
+  /** The right panel's width from the resize control, in pixels. */
+  resizedPanelWidth?: number | undefined;
   /**
    * The separator that the reader drags, which marks the root with
-   * `mbk-nav-resizing`: the whole shell keeps the drag's cursor, and no frame
+   * `mbk-nav-resizing` or `mbk-panel-resizing`: the whole shell keeps the drag's cursor, and no frame
    * takes the pointer.
    */
   resizing?: ShellResizing | undefined;
@@ -195,6 +198,7 @@ export function EmbeddedLayout({
       {...canvasLayoutMarks(catalogueSheet !== undefined, {
         navigationWidth,
         panelWidth,
+        resizedPanelWidth,
       })}
       data-drawer={drawerOpen ? "open" : "closed"}
       data-mokly-color-scheme={colorScheme}

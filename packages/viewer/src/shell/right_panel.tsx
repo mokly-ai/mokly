@@ -12,7 +12,8 @@
  * each host tab, where a click selects as in Inspect, and whose highlights
  * only draw while the Browse tab shows. The bodies of the other tabs stay
  * mounted and hidden, so their folded sections, their fields and the host's
- * content keep their state.
+ * content keep their state. The left-edge separator resizes the panel while
+ * the current tab uses the shared width.
  */
 
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
@@ -34,10 +35,12 @@ import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import {
   hostTabOf,
   hostTabSlot,
+  hostTabWidth,
   panelTabKey,
   useHostTabs,
 } from "./host_tab.js";
 import { useShellIdentifierScope } from "./identifier_context.js";
+import { useRightPanelResize } from "./panel_resize.js";
 import { useShellRoot } from "./root_context.js";
 import { usePanelSheet } from "./sheets.js";
 import { useShellStore } from "./store_context.js";
@@ -108,6 +111,9 @@ export function EntryRightPanel({
   // Each host tab follows Inspect's canvas rules, so it reads elements too.
   const selecting = tabCanvasMode(tab, offered.inspect) === "inspect";
   const registry = useOptionalShellFrameRegistry();
+  const panelResize = useRightPanelResize();
+  const resize =
+    hostTabWidth(tab, hostTabs) === undefined ? panelResize : undefined;
   useLayoutEffect(() => {
     if (!registry) return;
     registry.elements.setDemand({ inspect: selecting });
@@ -153,9 +159,11 @@ export function EntryRightPanel({
           tabs={tabs}
         />
       }
+      id={resize && identifier("mb-panel")}
       label="Panel"
       noun="panel"
       ref={elements?.panel}
+      resize={resize}
       scroll
       sheet={usePanelSheet(tab)}
       side="right"

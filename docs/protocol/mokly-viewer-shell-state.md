@@ -12,7 +12,7 @@ markup injected into the tree, and no second implementation of any shell
 interaction. Route content renders from the validated index and the route's
 details; navigation never fetches shell HTML. Controlled props and
 handle methods update shell state. The bundle reads the stored appearance,
-disclosure and navigation-width preferences before its first render, so no
+disclosure, navigation-width, and panel-width preferences before its first render, so no
 pre-render script and no ownership handoff exists. Frames are static
 documents in sandboxed iframes; the shell reaches inside only viewer-owned
 removed-preview and [comparison-pane](./mokly-comparison-panes.md) `srcdoc`
@@ -59,12 +59,15 @@ A mounted viewer keeps this shell state:
   query sets the first tab, so the tab stays out of the address. A host pick
   needs no tab, because it takes the click in every tab.
 - **Disclosure** covers navigation groups, navigation split width, the
+  right panel's width, the
   [split of Inspect](./mokly-viewer-layers-layout.md#place-and-size) between the
   Layers tree and the details, and the compact sheets. Group storage and
   reconciliation follow the
   [disclosure persistence contract](./mokly-disclosure-persistence.md).
-  Both split choices persist per origin; the sheets and the tag picker panel
-  reset on a full page load.
+  A standalone shell stores each chosen width and split for its origin. An
+  embedded viewer never accesses browser storage and keeps each choice until
+  a source or adapter change remounts its shell tree. The sheets and the tag
+  picker panel reset on a full page load.
 - **Scroll** of comparison-document regions and the Scroll together choice
   follow their [scrolling contracts](./mokly-comparison-scrolling.md).
 - **Workspace** state (props under edit, the unfolded sections of Inspect, the

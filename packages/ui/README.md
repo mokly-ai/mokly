@@ -478,7 +478,16 @@ compact or expanded height, with a grabber, the size toggle that a press or a
 drag switches, and a close control, which `noun` names, such as `Close
 catalogue`. A `label` makes the panel a region, and `scroll` makes its body
 scroll its content. A `head`, such as the right panel's tabs, stands above
-the body and stays while the body scrolls. `compactSheetTop` gives where a sheet's top
+the body and stays while the body scrolls. With `resize`, the right panel
+draws a separator on its left edge with the drag, the keys, and the double
+click of the catalogue's separator, and the host states the width as
+`--mbk-resized-panel-width`. The sheet draws no separator. The separator names the
+panel, whose `id` the host can give, through `aria-controls`, and bounds
+that leave no range draw it as the picture of its grip. A panel at the left edge
+ignores `resize`, because the catalogue draws its own separator. A drag
+keeps a width only when it changed the width, and a separator that unmounts
+or turns static during a drag ends it.
+`compactSheetTop` gives where a sheet's top
 stands at its compact height, also while it is expanded or on its way
 between its heights, so a host can place the canvas above it. `CanvasDock` draws the compact
 layout's dock, a group named `Canvas controls` with Catalogue, the right
@@ -574,10 +583,12 @@ embedded root's rail host with its slots, floats over it in a
 `FloatingPanel`, the `dock` floats at the canvas's bottom, and
 `navigationWidth` sets the catalogue's width that the canvas's start inset
 follows. The main region is the containing block of a view's right panel and
-entry bar, and a right panel in it sets the canvas's end inset. An embedded
-root's `panelWidth`, such as the current host tab's, sets the right panel's width at
-and above the panel step, and 28px less below it, and the end inset follows
-the panel. Without it, the right panel is 312px, or 284px below the step.
+entry bar. The canvas's end inset follows the right panel's width. The
+standalone root's `panelWidth` and the embedded root's `resizedPanelWidth`
+give the panel the width from the resize control. An embedded root's
+`panelWidth`, such as the current host tab's, takes precedence. The panel
+uses that width at and above the panel step and 28px less below it. With
+neither width, the right panel starts at 312px, or 284px below the step.
 Without `catalogueSheet` the navigation stands in a column. `HomeState` and
 `MissingRouteState` with
 `canvas` stand in a card on the canvas. Its `topBar` function receives the
@@ -1046,8 +1057,9 @@ override the desktop layout rules.
 - [`src/floating-panel/floating-panel.tsx`](./src/floating-panel/floating-panel.tsx)
   — `FloatingPanel` and `FloatingPanelSheet`: the panel over the canvas with
   its head, and its bottom sheet, with the grabber of `sheet-grab.tsx` and
-  the close control, or their pictures in a static depiction, and
-  `compactSheetTop`, from the sheet heights of `sheet-heights.ts`
+  the close control, or their pictures in a static depiction, the resize
+  separator of `panel-resize.tsx`, which the catalogue's separator also
+  draws, and `compactSheetTop`, from the sheet heights of `sheet-heights.ts`
 - [`src/icons/canvas-icons.tsx`](./src/icons/canvas-icons.tsx) — `CanvasIcon`,
   the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, the
   frame picker, the external link, an element and the entry that a
@@ -1077,7 +1089,8 @@ override the desktop layout rules.
 - [`src/shell-layout/shell-layout.tsx`](./src/shell-layout/shell-layout.tsx)
   — `ShellLayout`, the standalone root; `SkipLink`, `ShellBody`,
   `MainRegion`, `RouteStatus`, and `FloatingCatalogue`, which both roots
-  draw; and `RootState`, the state of a root without a shell
+  draw; and `RootState` of `root-state.tsx`, the state of a root without a
+  shell
 - [`src/shell-layout/root-marks.ts`](./src/shell-layout/root-marks.ts) — the
   class of a root's drag, and the Canvas layout's mark and the widths of its
   floating panels, which both roots share

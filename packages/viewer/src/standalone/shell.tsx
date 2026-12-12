@@ -11,7 +11,7 @@ import { CatalogueBoundary } from "../shell/catalogue_boundary.js";
 import type { ComparisonEnvironment } from "../shell/comparison_context.js";
 import { storedScrollTogether } from "../shell/comparison_scroll_preference.js";
 import { CatalogueNav } from "../shell/nav.js";
-import { useNavigationBounds } from "../shell/nav_resize.js";
+import { usePanelBounds } from "../shell/nav_resize.js";
 import { RetryContent, useRetryFocus } from "../shell/retry_focus.js";
 import { useShellRoot } from "../shell/root_context.js";
 import { routeFromUrl } from "../shell/routes.js";
@@ -195,7 +195,7 @@ export function StandaloneShellContents({
   const shellRoot = useShellRoot();
   const localShell = useRef<HTMLDivElement>(null);
   const shell = shellRoot?.elements.root ?? localShell;
-  useNavigationBounds(shell);
+  usePanelBounds(shell);
   useShellBindings(shell, store);
   useLayoutEffect(() => {
     store.selectColorScheme(appearance.scheme);

@@ -18,7 +18,7 @@ import { ShellFrameMarkerLayer } from "./frame_marker_layer.js";
 import { HostTabsProvider, hostTabWidth } from "./host_tab.js";
 import { useShellFragment, useShellIdentifier } from "./identifier_context.js";
 import { CatalogueNav } from "./nav.js";
-import { useNavigationBounds } from "./nav_resize.js";
+import { usePanelBounds } from "./nav_resize.js";
 import { useShellRoot } from "./root_context.js";
 import { useCanvasLayoutParts } from "./sheets.js";
 import { StatusEndProvider } from "./status_end.js";
@@ -66,9 +66,9 @@ export function EmbeddedViewerShell({
   );
   const mainFragment = useShellFragment("mb-main");
   const statusId = useShellIdentifier("mb-status");
-  useNavigationBounds(root);
+  usePanelBounds(root);
   useShellBindings(root, store);
-  const canvas = useCanvasLayoutParts();
+  const { panelWidth: resizedPanelWidth, ...canvas } = useCanvasLayoutParts();
   // The host's tabs reach the right panel in the main region and the dock.
   // While the store's tab is a host tab that the host gives, the right panel
   // shows it, and the root gives the panel that tab's width.
@@ -80,6 +80,7 @@ export function EmbeddedViewerShell({
         {...canvas}
         colorScheme={store.state.selection.colorScheme}
         panelWidth={hostTabWidth(store.state.panelTab, hostTabs)}
+        resizedPanelWidth={resizedPanelWidth}
         resizing={shellRoot?.resizing}
         slotRef={shellRoot?.elements.slots.ref}
         emptyStateShown={

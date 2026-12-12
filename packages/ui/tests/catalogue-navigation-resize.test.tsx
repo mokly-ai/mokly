@@ -55,6 +55,7 @@ test("the separator names its range and the column's width", () => {
   assert.deepEqual(
     Object.fromEntries(
       [
+        "aria-controls",
         "aria-orientation",
         "aria-valuemax",
         "aria-valuemin",
@@ -67,6 +68,8 @@ test("the separator names its range and the column's width", () => {
       ].map((name) => [name, handle.getAttribute(name)]),
     ),
     {
+      // The separator names the column that it resizes.
+      "aria-controls": "root-mb-nav",
       "aria-orientation": "vertical",
       "aria-valuemax": "400",
       "aria-valuemin": "192",
@@ -182,7 +185,7 @@ test("a drag keeps the width that the host shows when the host bounds it", () =>
   assert.deepEqual(calls.at(-1), ["commit", 320]);
 });
 
-test("a drag starts only with the primary button and ends once, for its own pointer", () => {
+test("a drag starts only with the primary button, ends once for its own pointer, and keeps no width that it did not change", () => {
   const calls: unknown[][] = [];
   render(<CatalogueNavigation {...resizable(calls)} />);
   const capture = recordCapture(separator());
@@ -199,7 +202,6 @@ test("a drag starts only with the primary button and ends once, for its own poin
   assert.deepEqual(calls, [
     ["resizing", true],
     ["resizing", false],
-    ["commit", 248],
   ]);
   assert.deepEqual(capture, [
     ["set", 7],

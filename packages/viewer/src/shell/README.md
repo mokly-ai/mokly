@@ -506,7 +506,11 @@ catalogue's sheet and keeps the right panel's sheet while an entry shows,
 and a sheet's close control returns focus to the dock's control that opens
 it. The catalogue's width is the reader's choice or the starting width of
 `canvas_layout.ts`, 252px or 224px below the panel step, and a double click
-on the separator forgets the choice. The store also holds Inspect's split,
+on the separator forgets the choice. The right panel's width of
+`panel_resize.ts` works in the same way, from 312px or 284px, and
+`store_panel_width.ts` keeps it as `store_inspect_split.ts` keeps the split
+below. `usePanelBounds` of `nav_resize.ts` bounds both reader-chosen widths to half the
+shell. The store also holds Inspect's split,
 the share of the panel's body that the Layers tree may take, which
 `store_inspect_split.ts` keeps in the same way: a standalone shell stores it
 for its origin, `standalone/preferences.ts` reads it before the first render,
@@ -537,7 +541,9 @@ the tab's `id`, and the dock names the current host tab by its icon and
 label. While a host tab is current, `hostTabWidth` of `host_tab.tsx` gives
 the layout that tab's `width`, where it is a positive finite number. The
 right panel takes it, 28px less below the panel step, and the canvas's end
-inset follows the panel. Each host tab follows Inspect's canvas rules where
+inset follows the panel. The resize separator is absent while that width
+applies. A tab without a valid host width uses the reader's width. Each host
+tab follows Inspect's canvas rules where
 the entry has Inspect, through `tabCanvasMode` of `canvas_modes.ts`, so the
 panel asks the frames for their elements and their Inspect state while it
 shows. While the panel's sheet shows a host tab, `usePanelSheet` of

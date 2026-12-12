@@ -21,12 +21,15 @@ interface CanvasWidths {
    * and the canvas's end inset read.
    */
   panelWidth?: number | undefined;
+  /** The right panel's width from the resize control, in pixels. */
+  resizedPanelWidth?: number | undefined;
 }
 
 /** The root's style that holds the widths of its floating panels. */
 type CanvasWidthStyle = CSSProperties & {
   "--mbk-nav-width"?: string;
   "--mbk-panel-width"?: string;
+  "--mbk-resized-panel-width"?: string;
 };
 
 /**
@@ -36,21 +39,23 @@ type CanvasWidthStyle = CSSProperties & {
  */
 export function canvasLayoutMarks(
   canvas: boolean,
-  { navigationWidth, panelWidth }: CanvasWidths,
+  { navigationWidth, panelWidth, resizedPanelWidth }: CanvasWidths,
 ): { "data-canvas-layout"?: string; style?: CSSProperties } {
   if (!canvas) return {};
   const style: CanvasWidthStyle = {};
   if (navigationWidth !== undefined)
     style["--mbk-nav-width"] = `${Math.round(navigationWidth)}px`;
   if (panelWidth !== undefined) style["--mbk-panel-width"] = `${panelWidth}px`;
+  else if (resizedPanelWidth !== undefined)
+    style["--mbk-resized-panel-width"] = `${Math.round(resizedPanelWidth)}px`;
   return {
     "data-canvas-layout": "",
     ...(Object.keys(style).length === 0 ? {} : { style }),
   };
 }
 
-/** The separator that the reader drags: the navigation's. */
-export type ShellResizing = "navigation";
+/** The separator that the reader drags: the navigation's or the panel's. */
+export type ShellResizing = "navigation" | "panel";
 
 /** The state of a viewer root that its class list marks. */
 export interface RootMarks {
@@ -61,6 +66,7 @@ export interface RootMarks {
 /** The class of each drag, which the stylesheet of its separator selects. */
 const RESIZING_CLASS = {
   navigation: "mbk-nav-resizing",
+  panel: "mbk-panel-resizing",
 } as const satisfies Record<ShellResizing, string>;
 
 /**

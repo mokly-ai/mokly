@@ -94,7 +94,7 @@ The artboard fills its viewport. The
 the [inspector design](./mokly-component-inspector-design.md#right-panel) fixes
 how the right panel scrolls.
 
-The catalogue's divider keeps the grip of the
+The catalogue's divider and the right panel's keep the grip of the
 [navigation design](./mokly-shell-design-navigation.md#catalogue-panel). The
 grip's center sits on the divider border, with no gap, and there is no
 diagonal corner grip or thick colored border. The grip fades between its

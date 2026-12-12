@@ -173,6 +173,27 @@ for (const {
       .toEqual({ gap: 8, width: inspect });
   });
 
+test("a host tab's width applies while it is selected and the reader's width returns on other tabs", async ({
+  page,
+}) => {
+  await start(page, 1100, [agent({ width: 440 }), review()]);
+  const root = page.locator("#one");
+  const tab = (name: string) => root.getByRole("tab", { name, exact: true });
+  const separator = root.getByRole("separator", { name: "Resize panel" });
+  await separator.press("ArrowLeft");
+  await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: 300 });
+
+  await tab("Agent").click();
+  await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: 412 });
+  await expect(separator).toHaveCount(0);
+
+  await tab("Review").click();
+  await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: 300 });
+  await expect(separator).toHaveAttribute("aria-valuenow", "300");
+  await tab("Inspect").click();
+  await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: 300 });
+});
+
 /**
  * The panel's sheet's place in the viewer: whether it spans the viewer's
  * width, and its height as a share of the area that holds it, in hundredths.

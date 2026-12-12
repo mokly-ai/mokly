@@ -35,7 +35,9 @@ from the tree, so a new selection scrolls them to the Selection section.
   of the split in percent. Its range is its bounds, measured at each change
   of the split's height or the head's height, in whole percent rounded
   inward, and its value stays inside that range.
-- The shell keeps the reader's split for each origin, as it keeps the
+- The shell keeps the reader's split as the
+  [shell state](./mokly-viewer-shell-state.md#shell-tree-and-state) keeps
+  each width and split, as it keeps the
   [catalogue's width](./mokly-shell-design-navigation.md#catalogue-panel).
   It keeps the split as a share of the panel's body, so the split follows
   the window's height.
