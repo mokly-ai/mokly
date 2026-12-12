@@ -5,6 +5,7 @@
 - **Added:** 2026-11-18, from the branch `calummoore/ci-provider`, design item 5.
 - **Location:** the `runner` matrix of the `native` job in `.github/workflows/ci.yml`, and the runner rule in the section "Job Execution" of `docs/protocol/ci-workflow.md`.
 - **Reason:** The choice trades the monthly Blacksmith bill against the CI wait, and only the user sets that balance.
+- **Checked:** 2026-12-03, after PR #529 split native verification into 5 macOS shards and 8 Windows shards on 2026-11-25. In six `main` runs on 2026-12-02 and 2026-12-03, cache-hit shard medians were 394 s on macOS and 398 s on Windows. The median for three cold macOS shards was 751 s. These medians were under one third of the 60-minute guard. The premise of this item may no longer hold.
 
 - **Source:** Design.
 - **Category:** Process.

@@ -1,0 +1,31 @@
+# Stripe workflow test reads steps by position
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-03, from the branch `calummoore/ci-speed-cache-budget-cbic`, review finding 1, the blocked wider fix of its check.
+- **Location:** `xtask/tests/cli/deployment_catalogue_workflow_tests.rs:76-97`, the ordered action list and `steps[1]`, `steps[3]`, and `steps[6]`. The `catalogue-main-preview` and `catalogue-production` jobs in `.github/workflows/deploy.yml`.
+- **Reason:** The task that found the problem forbade test edits, and this fix removes assertions from a test of live code.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Stripe catalogue jobs:** The deploy jobs that validate the catalogue and sync it to Stripe for main-preview and production.
+  - **Reviewed release inputs:** The environment values that each `plan-` job publishes as an artifact.
+  - **Stripe catalogue key:** The credential that the `sync` step uses to update the catalogue.
+- **Background:**
+  - Each Stripe catalogue job downloads its plan's artifact and reads the file at `MKC_RELEASE_VALUES` to check whether billing is enabled.
+  - Both jobs use the same Rust build cache. Each job supplies its Stripe catalogue key in the `sync` step.
+  - The Repository suite runs `catalogue_jobs_use_reviewed_values_and_keep_the_key_step_scoped` to check those workflow requirements.
+- **Problem:** The test reads steps by index and copies the ordered action list and the toolchain version. On 2026-12-03, a new `Keep only the pinned Rust toolchain` step before the download failed the test with `left: Null`, `right: "stripe-catalogue"`. The catalogue behaviour stayed the same, and the branch moved the cleanup into `Set up Rust`.
+- **Impact if no action:** Adding a preparation step can fail the Repository suite. The workflow must use existing steps, or maintainers must update the test indices.
+- **Root question:** How should the test check the Stripe workflow requirements when a job gains a step?
+- **Options:**
+  - **A.** Keep the test and put new Stripe commands inside existing steps. Each affected step then does more work. Effort: Small.
+  - **B.** Find each tested step by action identity. Keep every existing value, order, and credential assertion. Adding an action can still require a change to the copied action list. Effort: Small.
+  - **C.** Find each tested step by its action or `id`. Check that the download path is the directory of `MKC_RELEASE_VALUES`. Check that the artifact name matches the job's `plan-` dependency. Check that both jobs share one cache key and the Stripe key stays in the `sync` step. Remove the copied action list and toolchain version. Drop checks that `workflows_pin_actions_scope_identity_and_name_secrets` in `xtask/tests/cli/deployment_workflow_tests.rs` already makes. Break each retained requirement in a copy of the workflow and show that its check fails. Effort: Medium.
+- **Left out:** Updating the indices repeats the cause. Another inserted step could shift them again.
+- **Wider fix:** C. Each check follows a workflow requirement and can find the step that enforces it.
+- **Previous examples:** Commit `1ca3cd28d` replaced workflow-literal tests with gates. `plans/follow-ups/required-ci-guard-tests-copy-needs-list.md` records another case of copied workflow literals.
+- **Related:** [Required CI guard tests copy the needs list](./required-ci-guard-tests-copy-needs-list.md), the same class of test dependency on workflow literals.
+- **Recommendation:** C. The `testing` skill lists workflow YAML literals and step order under "What never gets a test".
+- **Action:** ask the user, because C removes assertions from a test of live code and needs the user's approval.
