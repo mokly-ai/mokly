@@ -1,0 +1,51 @@
+# Connect setup recovery has no shared path
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m17-live-proof-preparation-9apm`, review round 1, the split wider fix B of finding 3407, with the problem outside the scope that the check of that finding found.
+- **Location:**
+  - `crates/mokly-cli/src/connect/runner/supervisor.rs:121-129`, in `RunnerSupervisor::run`: the MCP registration. A failed write prints `ConnectWarning::McpRegisterFailed`, and the runner starts without the Mokly MCP server.
+  - `crates/mokly-cli/src/connect/lines.rs:98-117`, `LinkOutput::new`, which `crates/mokly-cli/src/connect/run.rs:165` calls after the exchange: the output filter of the runner. A failed token registration prints `ConnectWarning::RunnerFilterPrepareFailed` and keeps no filter.
+  - `crates/mokly-cli/src/entry_connect.rs`, `prepare`: the machine ID, where a failed load prints `ConnectWarning::MachineIdUnusable` and uses a random ID, and the runner files, where a failed `RunnerInputs::new` prints `ConnectWarning::RunnerFilesPrepareFailed` and keeps no runner. In the same branch, a failed `RunnerInputs::wrap_gh` prints `ConnectWarning::GhHelperPrepareFailed`, and the runner starts without the `gh` wrapper.
+  - `crates/mokly-cli/src/connect/runner/settings.rs:53`: `RunnerInputs::new`, which makes the run folder.
+  - `crates/mokly-cli/src/connect/_tests_/own_warnings_tests.rs`: the test of the words of each warning.
+  - `crates/mokly-cli/tests/connect/`: the Connect integration suite, which starts the real binary. `process_gh_warning_tests.rs` there checks the warning and a finished turn after a failed `gh` wrapper preparation.
+  - The requirements: `docs/protocol/mokly-connect-agents.md`, "Runner", the sentence "When the command cannot prepare the files or the output filter of the runner, it starts no runner. The link and serve keep working.", "Mokly MCP Server", the sentence "When the registration fails, the runner starts without the server.", and "Runner Helpers", the sentence "When the command cannot prepare the wrapper, the runner starts without it."; `docs/protocol/mokly-connect.md`, "Checkout", the paragraph on a machine ID that the command cannot read or write.
+- **Reason:** The change reaches four setup steps that came with earlier work, outside the `gh` wrapper of the branch that found it.
+
+- **Terms:**
+  - **Connect:** `mokly connect`, the hidden command that links a checkout to Mokly Cloud, starts `mokly serve`, and runs the agent runner inside the `mokly` binary.
+  - **Optional setup step:** a step of Connect whose failure the requirements turn into a warning: the MCP registration, the output filter of the runner, the machine ID, the runner files and the `gh` wrapper.
+- **Background:**
+  - Each optional setup step handles its own failure in its own place: three in `prepare` of the binary, one in the supervisor of the runner, and one where the output lines of Connect are built. Each prints its own warning and then continues in its own way.
+  - The steps run at three moments, with different inputs:
+    - `prepare` runs before the exchange with the host. It makes the machine ID, the runner files and the `gh` wrapper.
+    - The output filter needs the link token, so `LinkOutput::new` builds it after the exchange.
+    - The MCP file needs the local origin of serve, so `RunnerSupervisor::run` writes it before each runner start.
+  - Of these steps, only the machine ID (`MachineIds`), the MCP file (`McpFile`) and the `gh` wrapper (`GhWrapper`) have a trait today. `RunnerInputs::new` and agent-runner's `OutputFilter::register_token` have none.
+  - The machine ID falls back to a random ID for one run. A failed MCP registration or `gh` wrapper lets the runner start without that tool. Failed runner files or a failed output filter start no runner, while the link and serve keep working.
+  - `own_warnings_tests.rs` checks the words of each warning. No test of the Connect integration suite starts Connect after a failed MCP registration, output filter, machine ID or runner files, and checks what still runs.
+  - The review of finding 3407, on 2026-12-11, found the same gap for the `gh` wrapper. Its direct fix added a process test in the Connect integration suite that starts Connect with a `PATH` that the environment file cannot hold, and checks the warning and a finished turn.
+  - After a failed `gh` wrapper preparation, each `gh` call of an agent runs the real `gh` without the wrapper, so `gh` can read a saved login.
+- **Problem:** A change of one recovery branch, such as one that drops the runner inputs after it writes the warning, passes every test, because only the warning words have a test. Each new optional step adds one more recovery branch in its own place, so the fix grows with each step.
+- **Impact if no action:** A later change can stop the runner, or the link, after a recoverable setup failure, and the test suite still passes.
+- **Root question:** How does Connect make sure that each recoverable setup failure leaves the rest of the run as its requirement says?
+- **Options:**
+  - **A.** Change nothing. Each recovery branch keeps only its warning test. Effort: Small.
+  - **B.** Build the required runner inputs first. Each optional step then returns a warning-only result to one place for its moment, which prints the warning and continues as the requirement of that step says. The three moments stay: before the exchange for the machine ID, the runner files and the `gh` wrapper, after the exchange for the output filter, and before each runner start for the MCP file. One test covers that shared place, with a failing double of each step. The doubles need new seams: a trait for the making of the run folder in `RunnerInputs::new` and one for `OutputFilter::register_token`. Effort: Medium.
+  - **C.** Keep each branch where it is, and add one process test for each recovery branch to the Connect integration suite, as the direct fix of finding 3407 did for the `gh` wrapper. Each test needs its own trigger:
+    - The machine ID: an absolute `XDG_STATE_HOME` that names a file, so the state folder cannot be made.
+    - The runner files: a `TMPDIR` that names a missing folder, so the run folder cannot be made.
+    - The `gh` wrapper: a `PATH` entry that the environment file cannot hold, as the existing test does.
+    - The MCP file and the output filter: no outside trigger exists, because the run folder is private and the filter fails only on an internal error. These two tests need a seam in the binary.
+
+    Effort: Medium.
+- **Left out:** Another warning format test, because it cannot prove what still runs. Starting no runner or no link at a failed optional step, because it breaks the requirements and the graceful handling rule.
+- **Wider fix:** B. One place then owns every optional step, so a new step cannot skip the recovery.
+- **Previous examples:** Finding 3407 of the review of the branch that added this item: the recovery of the `gh` wrapper had only a warning test.
+- **Related:**
+  - `plans/follow-ups/wrapped-gh-still-reads-saved-logins.md`: the same class. After a failed `gh` wrapper preparation, `gh` runs without the wrapper and can read a saved login, which that item hides from wrapped calls. Neither item waits for the other.
+  - `plans/follow-ups/connect-unreadable-folder-gets-work-tree-error.md`: a weak link. It changes the start of `prepare` in `entry_connect.rs`, which option B restructures.
+  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: a weak link. It changes `RunnerSupervisor::run`, which option B restructures.
+- **Recommendation:** B. It makes the recovery of each optional step one shared path with one test, so a new step gets it by construction.
+- **Action:** fix after merge, apply B, because the change reaches four setup steps that came with earlier work, outside the `gh` wrapper of the branch that found it.

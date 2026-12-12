@@ -1,30 +1,34 @@
 # Request bodies accept JSON arrays
 
-- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-25, from the check of finding 7 of the round 1 review of the branch `calummoore/preview-password-sign-in-jofl`, as a new problem outside its scope.
-- **Location:** `crates/mkc-api/src/endpoints.rs:38-43` (`body`), `crates/mkc-api/src/github_dispatch.rs:145-150` (its twin), `crates/mkc-api/src/desktop_grant_dispatch.rs:26` and `:39`, `crates/mkc-api/src/endpoints.rs:65-70` (the leading `{` check of the preview exchange), `crates/mkc-api/src/project_input.rs:10-16`, `crates/mkc-api/src/builds/input.rs:14-20`, `crates/mkc-api/src/_tests_/endpoints_tests.rs:64`, and `docs/protocol/cloud/rest-transport.md:5`.
-- **Reason:** Both `body` helpers are unchanged from `origin/main`, so the fix belongs to a separate branch.
-- **Category:** Docs or spec.
+- **Location:** `crates/mkc-api/src/endpoints.rs:39-52` (`body` and `object`) and `:75-220` (the callers of `body`), `crates/mkc-api/src/github_dispatch.rs:145-150` (the other `body` helper) and `:41-108` (its callers), `crates/mkc-api/src/desktop_grant_dispatch.rs:26` and `:39`, `crates/mkc-api/src/billing_dispatch.rs:89-94` (`empty_body`), `crates/mkc-api/src/error_mapping.rs:27`, `crates/mkc-api/src/project_input.rs:10-16`, `crates/mkc-api/src/builds/input.rs:14-20`, `crates/mkc-api/src/_tests_/endpoints_tests.rs:64`, `crates/mkc-api/tests/github/`, and `docs/protocol/cloud/rest-transport.md:5`, and `crates/mkc-catalogue-server/src/http.rs:141-146` (the publication `/_access` decoder), and `docs/protocol/cloud/catalogue-hosting.md:178` (its object body).
+- **Reason:** The API and publication-host decoders already ship. A separate change can decide whether to refuse those inputs.
+- **Category:** Product bug.
 
 - **Terms:**
-  - **`body` helper:** the function that decodes a JSON request body into its request type with `serde_json::from_slice`. `crates/mkc-api/src/endpoints.rs:38` and `crates/mkc-api/src/github_dispatch.rs:145` hold one each.
+  - **`body` helper:** the function that decodes a JSON request body into its request type with `serde_json::from_slice`. `crates/mkc-api/src/endpoints.rs:39` and `crates/mkc-api/src/github_dispatch.rs:145` hold one each.
 - **Background:**
-  - OpenAPI declares every JSON request body as an object. `docs/protocol/cloud/rest-transport.md:5` says "JSON objects reject unknown fields", and each request struct carries `#[serde(deny_unknown_fields)]`.
-  - The locked serde_json 1.0.154 decodes a struct from a JSON array as well as from an object. Its `deserialize_struct` calls `visit_seq` when the value starts with `[`.
+  - OpenAPI declares every JSON request body as an object, so an accepted array is a product bug, not a gap in the contract. `docs/protocol/cloud/rest-transport.md:5` says "JSON objects reject unknown fields", and each request struct carries `#[serde(deny_unknown_fields)]`.
+  - The locked serde_json 1.0.157 decodes a struct from a JSON array as well as from an object. Its `deserialize_struct` calls `visit_seq` when the value starts with `[`.
   - The locked serde_derive 1.0.229 gives every struct without `#[serde(flatten)]` a `visit_seq`, which reads the fields in their declaration order. `deny_unknown_fields` does not apply to that form. A missing trailing element fails, unless its field has `#[serde(default)]`.
   - So `["reader@example.com", null]` decodes into the email-link request, and `POST /v1/auth/magic-links` sends a link for it.
-  - The untagged request enums `CreateProject`, in `crates/mkc-api/src/project_input.rs:10-16`, and `RequestBuild`, in `crates/mkc-api/src/builds/input.rs:14-20`, decode their inner structs in the same way.
-  - Both `body` helpers pass the bytes to serde unchanged. The desktop grant dispatcher uses `endpoints::body` too, in `crates/mkc-api/src/desktop_grant_dispatch.rs:26` and `:39`.
-  - Only the preview exchange checks that the first byte that is not white space is `{`, in `endpoints.rs:65-70`. So it refuses an array with `validation-failed` before admission. The branch `calummoore/preview-password-sign-in-jofl` added that check.
-  - The catalogue grant body decodes into a map, which refuses an array. `catalogue_grants_reject_unknown_fields_and_nonobjects` in `crates/mkc-api/src/_tests_/endpoints_tests.rs:64` checks that `[]` and `null` fail.
-- **Problem:** Every other JSON request accepts a JSON array in place of the object that OpenAPI declares. The order of the struct's fields then becomes part of the wire format, and the unknown-field rule does not apply.
-- **Impact if no action:** The API accepts request shapes that the published contract refuses. A change of field order in a request struct silently changes the meaning of an array body.
-- **Root question:** How can every JSON request body that the API accepts have the object shape that OpenAPI declares?
+  - The untagged request enums `CreateProject`, in `crates/mkc-api/src/project_input.rs:10-16`, and `Reference`, in `crates/mkc-api/src/builds/input.rs:14-20`, decode their inner structs in the same way. OpenAPI names `Reference` as `RequestBuild`.
+  - Both `body` helpers pass the bytes to serde unchanged. `endpoints::body` returns `Error::InvalidInput`, which `crates/mkc-api/src/error_mapping.rs:27` maps to `validation-failed`. The GitHub helper returns `ApiError::ValidationFailed` itself.
+  - `endpoints::body` has 18 callers in `endpoints.rs:75-220`. One of them, at line 104, decodes the catalogue grant body into a map. The desktop grant dispatcher calls it twice, in `crates/mkc-api/src/desktop_grant_dispatch.rs:26` and `:39`. The GitHub helper has five callers, in `github_dispatch.rs:41-108`.
+  - `empty_body`, in `crates/mkc-api/src/billing_dispatch.rs:89-94`, is a third decoder. It decodes the body into a map and requires the map to be empty, so it already refuses an array with `validation-failed`. Two billing routes call it, at `:64` and `:70`.
+  - The decoder tests are in `crates/mkc-api/src/_tests_/endpoints_tests.rs`, and the GitHub route tests are under `crates/mkc-api/tests/github/`.
+  - The preview exchange, agent session routes and agent overage limit route use the shared `object` helper in `endpoints.rs`. It checks that the first byte after white space is `{` and refuses arrays with `validation-failed`.
+  - The API request that issues a catalogue grant decodes into a map, which refuses an array. `catalogue_grants_reject_unknown_fields_and_nonobjects` in `crates/mkc-api/src/_tests_/endpoints_tests.rs:64` checks that `[]` and `null` fail.
+  - The publication exchange at `/_access` decodes a grant struct and accepts a one-element array such as `["grant"]`. The session exchange checks for a leading object brace at `crates/mkc-catalogue-server/src/session_http.rs:73-79`.
+- **Problem:** The API dispatchers and the publication exchange can decode an array in place of the required object. The order of the struct's fields then becomes part of the wire format, and the unknown-field rule does not apply.
+- **Impact if no action:** The API and catalogue server accept request shapes their contracts exclude. A change of field order in a request struct silently changes the meaning of an array body.
+- **Root question:** How can the API and publication host require the object bodies that their contracts specify?
 - **Options:**
-  - **A.** Check for a leading `{` in both `body` helpers, as the preview exchange does, and drop the preview-only check. An array then fails with `validation-failed`. Add an array case to the tests of one endpoint for each helper. Effort: Small.
-  - **B.** Merge the two helpers into one decoder that refuses anything but a JSON object before it decodes the request type. It can decode into `serde_json::Map` first. The JSON dispatcher, the GitHub dispatcher and the desktop grant dispatcher all use it, and the preview-only check goes. Effort: Small.
-  - **C.** Validate each request body against its OpenAPI schema at runtime, before decoding. It also refuses an explicit null where the schema declares a non-null field. Effort: Large.
+  - **A.** Apply the leading `{` check in both API `body` helpers and in the publication `/_access` handler. An array then fails with `validation-failed`. Test one API endpoint per helper and the publication grant exchange. Effort: Small.
+  - **B.** Use one JSON-object decoder in both servers. The JSON, GitHub and desktop grant dispatchers and the publication exchange call it. Each caller keeps its error mapping for `validation-failed`. Test publication grant exchange with an array. B also moves `empty_body` onto the decoder, and `empty_body` keeps its check for an empty map. Effort: Small.
+  - **C.** Validate each API request body against OpenAPI before decoding. Check for an object at the publication exchange under the catalogue-hosting contract. It also refuses an explicit null where the schema declares a non-null field. Effort: Large.
 - **Left out:**
   - Change nothing. The runtime and the contract stay apart, so it fails the goal.
   - Write a `Deserialize` that accepts only a map for each request struct. It repeats one rule in every struct, so B is better on every point.
@@ -32,6 +36,10 @@
 - **Previous examples:** The leading `{` check of the preview exchange, added on 2026-11-25, and the catalogue grant's map body with its test.
 - **Related:**
   - `plans/follow-ups/optional-request-fields-accept-null.md`, a shared wider fix: option C here, runtime validation against the schema, also refuses an explicit null in an optional field.
-  - `plans/follow-ups/items-quote-moved-crate-versions.md`: the same lock update. Line 14 names `serde_json` 1.0.154, and commit `45632e917` of #751 moved the workspace lock to 1.0.157. That item rewrites lines 14 and 15 as facts about named releases. A check of 2026-12-08 found `deserialize_struct` the same in both releases.
-- **Recommendation:** B. It refuses arrays for every JSON body in one place and replaces the preview exchange's own check.
-- **Action:** ask the user, because option B refuses request bodies that the API accepts today, a new rejection that the always-on rules leave to the user.
+  - `plans/follow-ups/agent-branch-name-copies-the-present-decoder.md`, a shared wider fix: its option E puts the null rule in the same `body` helpers that option B here merges.
+  - `plans/follow-ups/query-parsers-bypass-contract-types.md`, a weak link: the same file `endpoints.rs` and a similar class, in which a hand-written decoder can differ from the OpenAPI document. That item covers query strings, and this item covers request bodies. Neither item waits for the other.
+  - `plans/follow-ups/api-byte-limits-read-as-characters.md`, the same file and the same class in reverse: both items change `crates/mkc-api/src/builds/input.rs`, where the published contract and the server check of a request field disagree.
+  - The closed item [`plans/follow-ups/dot-branch-name-reads-another-github-path.md`](https://github.com/mokly-ai/mokly/blob/223060d78d06772714082fbed4003a23f75ca816/plans/follow-ups/dot-branch-name-reads-another-github-path.md). Cal chose its option A on 2026-12-09: `Repositories::branch` in `crates/mkc-github/src/repositories.rs` answers `Error::NotFound` for the branch names `.` and `..` before any request, so a build request for them answers `not-found`. Its option C, which Cal did not choose, would have changed the check of `branch` in `Reference` (`crates/mkc-api/src/builds/input.rs`). That check stays as it is, so this item waits for nothing there.
+  - `plans/follow-ups/items-quote-moved-crate-versions.md`: the same lock update. Commit `45632e917` of #751 moved the workspace lock from `serde_json` 1.0.154 to 1.0.157. A check of 2026-12-08 found `deserialize_struct` the same in both releases.
+- **Recommendation:** B. It applies one object check to every JSON request body.
+- **Action:** ask the user, because option B refuses request bodies that both servers accept today, a new rejection that the always-on rules leave to the user.

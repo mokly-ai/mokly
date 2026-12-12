@@ -1,0 +1,39 @@
+# No gate test opens live Side by side
+
+- **Severity:** Medium. **Effort:** Medium, the grade of the recommended option C. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: finding 2637 of its review round 1, its option B, which the round 1 call of that day left for a decision after the merge.
+- **Location:** None in the code, because no such test exists. The parts that a test would use: the browser specs of the app under `packages/app/src/_tests_/`, with the API and the catalogue server that `packages/app/src/_tests_/api-server.ts` and `packages/app/src/_tests_/catalogue-server.ts` start. The browser specs of Mokly under `tests/browser/`. The session host in `crates/mkc-catalogue-server`. The rules: `docs/protocol/cloud/catalogue-session-host.md`, `docs/protocol/mokly-viewer-live.md`, `docs/protocol/mokly-comparison-panes.md`, and `docs/protocol/ci-test-timing.md`.
+- **Reason:** Each option adds a new kind of browser fixture, with a trade-off between the parts it covers and its setup, while the live screens work in a browser today and no defect of them is open.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Session host:** the catalogue server on `s-{agent branch ID}.{catalogue domain}`. It serves the live screens of an agent branch from the `mokly serve` in the branch's sandbox. It sets a partitioned screen cookie in its answer to `POST /_access` with a grant, the exchange, and requires that cookie on each later request.
+  - **Sandbox link:** the WebSocket link that `mokly connect` in a sandbox holds to one replica of the API. The session host reaches serve through the internal route of the API on that replica, which forwards each request over the link.
+  - **Side by side:** the comparison mode that shows the before and after documents of a compared frame in two panes.
+- **Background:**
+  - On the live stage, Side by side asks Serve for a selection (a 302 to the generation root), reads the before and after documents through the host transport, reads their stylesheets and fonts, and presents them in script-disabled `srcdoc` frames at the app origin.
+  - Each read crosses the session host, which checks the screen cookie, and the replica and `mokly connect`, which forward it to serve.
+  - The Node tests of the viewer use an in-memory Serve (`packages/viewer/tests/embedded_serve.ts`). The Node tests of the app use a fake session host (`packages/app/src/_tests_/viewer/live-session-fixture.ts`). Neither runs a browser.
+  - The browser fixtures serve every origin on `127.0.0.1` with other ports, so all their origins are one site, as `plans/follow-ups/cross-origin-fixture-serves-one-site.md` says. A partitioned cookie and the rules for third-party cookies apply only across sites.
+  - The branch that built the live screens ran one-time browser checks of the session host against a local API, catalogue server, app, and `mokly connect`. The gate holds no such run.
+- **Problem:** No test in the gate opens Side by side on the live screens in a real browser through a session host, so a defect that only a browser shows can reach `main`.
+- **Impact if no action:** A change to the live reads, the session host, or the panes can break live Side by side, and no check fails.
+- **Root question:** Which gate test opens live Side by side in a real browser, through a session host that needs its cookie?
+- **Options:**
+  - **A.** Change nothing, and keep the Node doubles and the one-time browser checks of each change. Effort: Small.
+  - **B.** Add an app browser spec that runs the real stack: Postgres, the API, and the catalogue server, as the app specs already start them, plus a seeded agent branch with a sandbox link, a local `mokly connect` with a serve of a fixture catalogue, and the internal route of the replica. The spec opens the branch, selects Side by side, and checks both panes and a protected font. Effort: Large.
+  - **C.** Add a browser spec under `tests/browser` with a real `mokly serve --host-origin` behind a small local proxy. Like the session host, the proxy sets a partitioned cookie through an exchange and refuses each read without it. A test page mounts `@mokly/viewer` with a `live` source and a transport. The proxy needs a host name of another site than the test page, which option A of `plans/follow-ups/cross-origin-fixture-serves-one-site.md` gives. It covers the browser rules of cookies, CORS, redirects, and fonts without the cloud services. Effort: Medium.
+- **Left out:** A check against the deployed preview environment after each push, because it runs after the merge and not in the gate.
+- **Wider fix:** B, because it runs every part of the path that a reader uses.
+- **Previous examples:** The review of the branch that built the live screens found that the live panes drew fallback fonts: a browser sends no cookie with the CSS font reads of a `srcdoc` pane, and the session host answered 401. Only a reader of the code found it, and commit `4b5a9b1c9` of 2026-12-10 fixed it with a font loader.
+- **Related:**
+  - `plans/follow-ups/embedded-live-tests-use-in-memory-serve.md`: the same flow in the Node tests. Its options give those tests real fetch, which applies no browser rules. Neither answer depends on the other.
+  - `plans/follow-ups/serve-selection-redirect-cors-untested.md`: the same selection redirect. A test under C reads it from a real Serve. Neither answer depends on the other.
+  - `plans/follow-ups/private-comparison-fonts-load-without-cookie.md`: the same pane reads. A test under B or C would catch a loss of the live pane fonts. Neither answer depends on the other.
+  - `plans/follow-ups/cross-origin-fixture-serves-one-site.md`: work that C needs. C needs a frame and a proxy of another site, which option A there gives.
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`: the same kind of fixture. Its option A needs a browser proof of a partitioned cookie, which the proxy of C here also gives. One fixture can serve both.
+  - `plans/follow-ups/desktop-local-mode-needs-serve-contract.md`: a weak link. Local mode shows a real Serve through the same `live` viewer path that C here tests. Neither item waits for the other.
+- **Recommendation:** C. It runs the browser path that the doubles skip, with a real Serve, at a smaller cost than the full cloud stack. B protects the codebase best.
+- **Action:** decide after merge, because two options have real trade-offs: B covers the whole cloud path but adds the cloud services and a sandbox link to the browser setup, and C is smaller but leaves the session host and the link out.

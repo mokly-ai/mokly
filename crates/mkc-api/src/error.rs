@@ -1,13 +1,13 @@
 //! The sole HTTP error contract; dependency errors are translated at this boundary.
 
-use std::result;
-
 use internal_error::InternalError;
 use thiserror::Error;
 
+pub use crate::agent_session_error::AgentSessionError;
 use crate::build_error::BuildError;
 use crate::connect_error::ConnectError;
 use crate::error_data::{DuplicateProject, PlanRequired, SlugConflict, VersionConflict};
+pub use crate::error_mapping::Result;
 use crate::github_error::GitHubError;
 use crate::sign_in_error::SignInError;
 use crate::upload_error::UploadError;
@@ -15,6 +15,10 @@ use crate::upload_error::UploadError;
 /// Stable HTTP reasons with client-safe messages and optional typed data.
 #[derive(Debug, Error, internal_error::ErrorContract, rpc_error::RpcError)]
 pub enum ApiError {
+    /// Agent session start and message refusals.
+    #[error("[mkc-api/error] agent session: {0}")]
+    #[delegate]
+    AgentSession(AgentSessionError),
     /// Cloud build and Automatic builds refusals.
     #[error("[mkc-api/error] build: {0}")]
     #[delegate]
@@ -267,6 +271,3 @@ pub enum ApiError {
     )]
     ReviewClosed,
 }
-
-/// Result at the HTTP dispatch boundary.
-pub type Result<T> = result::Result<T, ApiError>;

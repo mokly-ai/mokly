@@ -41,6 +41,17 @@ export function day(instant: string): string | undefined {
   return date.getDate() + " " + months[date.getMonth()];
 }
 
+/**
+ * One instant as its day in UTC, for a boundary that Mokly sets in UTC rather
+ * than one the reader's own day decides, such as the first of a calendar
+ * month at midnight UTC.
+ */
+export function utcDay(instant: string): string | undefined {
+  const date = new Date(instant);
+  if (Number.isNaN(date.getTime())) return undefined;
+  return date.getUTCDate() + " " + months[date.getUTCMonth()];
+}
+
 /** What the subscription reports about the plan, which one fact carries. */
 export type PlanSituation = "team" | "trial" | "past-due" | "ending";
 

@@ -1,13 +1,27 @@
 # Host sheets give the evidence its type
 
-- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from the branch
   `calummoore/expandable-file-cards-in-comparison-ngb7`, review round 1,
   finding 4. It is the wider fix C that the branch split off. It also holds
   the gap in the type of the Browse evidence, which the finding check found
-  outside the scope.
+  outside the scope. Updated on 2026-12-10 from the branch
+  `calummoore/agents-panel-m12-session-screens-nx6b`: its round 2 browser
+  smoke showed the gap, so the item gives the screenshot and the browser
+  result.
 - **Location:**
+  - Where the Browse tab renders `ComparisonEvidence`: for a component, through
+    `packages/viewer/src/shell/workspace_panel.tsx:148-150`,
+    `packages/viewer/src/shell/workspace_browse.tsx:41`, and
+    `packages/viewer/src/shell/workspace_evidence.tsx:73`. For a page that the
+    Changes filter does not list, `PageEvidence` at
+    `packages/viewer/src/shell/target_panel.tsx:136-138`. Its "Comparison
+    details" heading is an `h3` with only the class `mbk-reset`, at
+    `packages/ui/src/comparison-evidence/evidence-files.tsx:42`.
+  - The rule of Mokly Cloud that sizes a bare `h3`:
+    `docs/mockups/styles/base.css:111-114`, with the token of
+    `packages/tokens/src/tokens.ts:147-150`.
   - `packages/ui/src/changes-panel/changes-panel.css:52-87`, the type rules of
     the evidence in the Changes tab. They set the heading, the sentences, the
     outcome lines, the code chip of a moved entry's previous path, and the
@@ -34,7 +48,7 @@
       `docs/design/specs/canvas/evidence/ignored.tsx:30`.
   - `tests/browser/comparison_page_evidence.spec.ts:189`, a spec that opens a
     page's evidence in the Browse tab.
-  - `packages/ui/README.md:201-211`, the paragraph of `ComparisonEvidence`, and
+  - `packages/ui/README.md:203-213`, the paragraph of `ComparisonEvidence`, and
     `docs/design/design-library/README.md:101-105`, the paragraph that says
     which sheet sets the type of the evidence.
 - **Reason:** The wider fix changes the type and the inset of the viewer's
@@ -74,14 +88,22 @@
 - **Problem:**
   - By the CSS rules, the viewer's Browse evidence shows a default `h3` and
     13px sentences in `--cv-text`, inset 16px at the sides. The approved
-    Browse mockups draw 12px `--cv-text-secondary` text, inset 14px. Nobody
-    checked it in a browser.
+    Browse mockups draw 12px `--cv-text-secondary` text, inset 14px.
+  - A browser smoke of the live screens on 2026-12-10, on the branch
+    `calummoore/agents-panel-m12-session-screens-nx6b`, showed it on the
+    Browse tab of the component Action. The heading "Comparison details"
+    drew at about 24px, while the section heads beside it, such as
+    "Variants" and "Frames", drew at 12px. In Mokly Cloud, the cloud sheet
+    `docs/mockups/styles/base.css:111-114` gives every bare `h3` the
+    `heading3` token, 1.5rem (`packages/tokens/src/tokens.ts:147-150`). In
+    Serve, the heading takes the browser's default `h3` size. The same CSS
+    is on `origin/main`.
   - The type rules live in two host sheets, which copy each other. A change of
     the type reaches one placement and leaves the others on the old values.
-- **Screenshot:** None, because no browser ran when the branch recorded this
-  item. A picture would box the heading and the sentences of the evidence in
-  the viewer's Browse tab, beside the same evidence in the approved Browse
-  mockup.
+- **Screenshot:** The smoke picture of 2026-12-10, with no box, showed the
+  right panel's Browse tab of a component, with the heading "Comparison
+  details" much larger than the 12px heads "Variants" and "Frames" below
+  it.
 - **Impact if no action:** Every entry that keeps its evidence in the Browse tab shows
   a type that differs from its approved design. Each new placement or host
   copies the type rules once more.
@@ -102,7 +124,7 @@
       one element would lose to such a rule for each property that both set.
     - The package sheet has no host class for the second class. Use the reset
       class `mbk-reset`, which each package element carries, as
-      `packages/ui/README.md:52` says. An example is
+      `packages/ui/README.md:54` says. An example is
       `.mbk-comparison-evidence > h3.mbk-reset`.
     - Delete them from `changes-panel.css`, and delete their copies from
       `design-canvas-changes.css:90-125`.
@@ -183,6 +205,10 @@
     `docs/design/design-canvas-changes.css`. C deletes lines 90-125 of it,
     which moves the wide hide rules that that item cites at lines 136-145.
     Update that pointer with C. They do not conflict.
+  - `plans/follow-ups/cloud-sheets-name-private-package-classes.md`: a weak
+    link, the same class. A cloud sheet that names a private package class is
+    the cloud's form of a host sheet that names `.mbk-comparison-evidence`.
+    That item weighs checks for the class. They do not conflict.
 - **Recommendation:** C. One package sheet then gives every placement the
   same evidence, and the viewer's Browse evidence matches its approved
   design.

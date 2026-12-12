@@ -1,16 +1,24 @@
 # GitHub App
 
+Status: The deployed App registrations may still request only Contents read. An operator changes each registration to Contents write before the first push of an agent branch in its deployment: the [live proof milestone](../../../plans/agents-panel.md#milestone-17-live-proof) for the deployment that it uses, and the [post-merge follow-up](../../../plans/agents-panel.md#post-merge-follow-up-non-blocking) for production.
+
 The GitHub App gives Mokly Cloud sign-in identity, installation linking,
-repository state, webhooks and check runs. The [architecture](../../architecture/cloud.md)
+repository state, webhooks, check runs, and the GitHub access of agent
+branches. The [architecture](../../architecture/cloud.md)
 places the provider and delivery components. [Changes check](./changes-check.md)
 consumes the check-run and repository-state contracts below.
+[GitHub App requests](./github-app-requests.md) owns the provider requests,
+the token cache, and the GitHub access of agent branches.
 
 ## Registration And Permissions
 
 Register one App per deployment. Repository permissions are Checks **write**,
-Contents **read**, Metadata **read**, and Pull requests **write**. Organization
-Members **read** verifies that the connecting user administers the GitHub
-organization. Account Email addresses **read** supplies verified primary email
+Contents **write**, Metadata **read**, and Pull requests **write**. Contents
+write and Pull requests write let the GitHub token of a turn push an
+[agent branch](./agent-sessions.md#agent-branches), and the member's user
+token open its pull request. Each token can write only where both the App
+and the member can write. Organization Members **read** verifies that the
+connecting user administers the GitHub organization. Account Email addresses **read** supplies verified primary email
 for [sign-in](./github-sign-in.md). Subscribe to `installation`,
 `installation_repositories`, `repository`, `pull_request`, `push`, `check_suite`,
 `check_run`. Repository events use the existing Metadata read permission.
@@ -80,8 +88,10 @@ each environment's state.
    "Installation already belongs to another workspace". A workspace may hold
    several installations, but an installation belongs to at most one workspace.
    The organization-kind `integrations` row is no longer written or read. The
-   user-kind row written by GitHub sign-in is unchanged. Provider tokens are
-   discarded after use.
+   user-kind row written by GitHub sign-in is unchanged. The installation flow
+   discards its provider tokens after use.
+   [GitHub sign-in](./github-sign-in.md#web-flow) says which flows keep a user
+   token.
 
 Workspace reads expose the installation summary defined in
 [Platform model](./platform-model.md#entities). Reads require a session and
@@ -106,10 +116,10 @@ installations.
 
 Config path detection reads the head commit of a repository's default branch,
 then the recursive Git tree of that commit, with the installation token. The
-existing Contents read permission covers these reads, so detection needs no
+registered Contents permission covers these reads, so detection needs no
 new permission. One tree read covers the whole repository. Code search was
 rejected, because its index can lag and it skips some repositories.
-[REST API](./rest-api.md#config-paths) defines the result of detection.
+[REST config paths](./rest-api-config-paths.md#config-paths) defines the result of detection.
 
 Project creation with `repositoryId` checks the installation's workspace and
 active access, then stores the provider's canonical name and a repository link.
@@ -130,31 +140,12 @@ in workspaces that previously disconnected from the same installation.
 Repository removal disables new provider-backed operations without deleting
 project history.
 
-## Provider Requests And Token Cache
+## Repository Access
 
-Requests use `Accept: application/vnd.github+json`, a Mokly User-Agent and
-`X-GitHub-Api-Version: 2022-11-28`. REST paths escape individual segments;
-pagination requests 100 rows and follows a bounded page count without following
-untrusted absolute URLs. Responses are bounded to 8 MiB and requests to 30 seconds.
-
-RS256 App JWTs use the configured client ID as issuer, `iat = now - 60 seconds`
-and `exp = now + 9 minutes`. An installation token is reused until 60 seconds
-before the provider's `expires_at`, and concurrent misses never issue duplicate
-tokens. Failed/expired tokens are never cached. Uninstall, suspension and
-disconnect invalidate the cached token. A provider 401 invalidates it and
-retries once with a fresh token. Each build attempt requires a new installation
-token with `repository_ids: [repository ID]` and
-`permissions: {contents: "read"}`. It bypasses the cache and shared refresh lock.
-GitHub adds Metadata read implicitly. No other repository permission is requested.
-
-Primary exhaustion uses `X-RateLimit-Remaining: 0` and `X-RateLimit-Reset`.
-Secondary 403/429 uses `Retry-After`; absent that header, wait at least 60
-seconds. Permission 403 responses are distinguished from rate limits by the
-documented response fields/headers, never string matching arbitrary errors.
-Honor the later of reset and retry deadlines. Retry one explicit rate-limit
-rejection when the delay is at most 60 seconds; otherwise return the typed
-delay. Do not retry uncertain transport failures for create operations.
-Durable handlers schedule their own bounded retries.
+The repository access rule says whether Mokly can use a project's repository.
+The rule holds for a linked repository that an installation still selects.
+That installation is connected, not suspended and bound to the project's
+workspace. The project read's `repositoryConnected` reports the rule.
 
 ## Webhooks
 

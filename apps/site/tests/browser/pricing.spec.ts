@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-import { PRICING_GROUPS } from "../../src/components/pricing/compare-rows.js";
+import {
+  PRICING_GROUPS,
+  publishedGroups,
+} from "../../src/components/pricing/compare-rows.js";
 import { APP_PATHS, SITE_PATHS } from "../../src/navigation.js";
 
 import { NARROW_WIDTH, openLargeText, scrollWidth } from "./large-text.js";
@@ -172,7 +175,7 @@ test(
     // The group heads are mono labels, not cells. No size tag or cursor sits
     // under the Open source frame, so its box needs no room for one.
     const table = page.getByRole("table", { name: TABLE });
-    for (const { title } of PRICING_GROUPS)
+    for (const { title } of publishedGroups(PRICING_GROUPS))
       await expect(
         table.getByRole("rowheader", { exact: true, name: title }),
         title,

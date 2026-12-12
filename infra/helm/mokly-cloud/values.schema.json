@@ -8,6 +8,7 @@
     "project",
     "database",
     "builds",
+    "branchSandboxes",
     "maintenance"
   ],
   "properties": {
@@ -132,6 +133,35 @@
       "properties": {
         "enabled": {
           "type": "boolean"
+        },
+        "finalizationGraceSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "agentLogins": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "sessionTitles": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "moklyCredits": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
         }
       }
     },
@@ -171,6 +201,38 @@
                 { "required": ["deniedDestinations"] }
               ]
             }
+          }
+        }
+      ]
+    },
+    "branchSandboxes": {
+      "type": "object",
+      "required": ["enabled"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "template": { "type": "string" },
+        "deploymentId": { "type": "string" },
+        "perProcess": { "type": "integer", "minimum": 1, "maximum": 16 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "enabled": { "const": true } } },
+          "then": {
+            "required": ["template", "deploymentId"],
+            "properties": {
+              "template": {
+                "pattern": "^[A-Za-z0-9]+:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "deploymentId": { "pattern": "^[a-z0-9-]{1,63}$" }
+            }
+          },
+          "else": {
+            "properties": {
+              "template": { "maxLength": 0 },
+              "deploymentId": { "maxLength": 0 }
+            },
+            "not": { "required": ["perProcess"] }
           }
         }
       ]
@@ -249,7 +311,8 @@
         "connectLinksPerProcess",
         "ingestWorkers",
         "uploadMemoryBytes",
-        "uploadBlobGzip"
+        "uploadBlobGzip",
+        "billingOverageWrites"
       ],
       "properties": {
         "connectPort": {
@@ -273,6 +336,9 @@
           "maximum": 9007199254740991
         },
         "uploadBlobGzip": {
+          "type": "boolean"
+        },
+        "billingOverageWrites": {
           "type": "boolean"
         }
       }

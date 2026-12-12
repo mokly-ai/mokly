@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { screenFile } from "./catalogue-paths";
+import { drawnPage, facts } from "./drawn-page";
 
 function drawing(id: string): string {
   return readFileSync(screenFile(id, "desktop"), "utf8");
@@ -40,4 +41,12 @@ test("read-only access and created-project facts do not repeat consequences", ()
     assert.match(created, /Public/);
     assert.doesNotMatch(created, /Projects are public on the free plan\./);
   }
+});
+
+test("a Team pool resets when its period renews, and a Free pool on the first", () => {
+  const team = new Map(facts(drawnPage("product/settings/billing")));
+  assert.equal(team.get("Renews"), "15 Oct");
+  assert.equal(team.get("Resets"), "15 Oct");
+  const free = new Map(facts(drawnPage("product/settings/billing/empty")));
+  assert.equal(free.get("Resets"), "1 Oct");
 });

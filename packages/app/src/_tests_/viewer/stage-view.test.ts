@@ -4,7 +4,14 @@ import { test } from "node:test";
 import { ApiError } from "../../api/errors";
 import { unpublishedStage } from "../../viewer/stage-view-decision";
 
-import { project, building, owner, branch, pull } from "./stage-view-fixtures";
+import {
+  project,
+  building,
+  owner,
+  branch,
+  pull,
+  reviewer,
+} from "./stage-view-fixtures";
 
 test("a private unpublished project waits for its workspace ownership", () => {
   assert.equal(
@@ -84,7 +91,6 @@ test("a reader who can request a build is offered to publish the reference", () 
 });
 
 test("a reviewer of a project that can build waits for someone who can", () => {
-  const reviewer = { ...building, canRequestBuilds: false, canAdmin: false };
   assert.deepEqual(
     unpublishedStage(reviewer, owner, false, {
       reference: branch,

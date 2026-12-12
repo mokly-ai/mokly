@@ -103,6 +103,7 @@
     components, which adds a view import and a sheet import for each part.
     The answer here decides the form of those imports too.
   - `plans/follow-ups/wrapping-parts-shared-component.md`: the same imports. Its option C adds repository-path imports of a new package sheet to `docs/design/design-canvas-changes.css` and `docs/design/design-library/inspector/metadata-row.css`, in the form that this item settles. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-11.md`: the text of this item. Its option A deletes the empty first **Related** slot here, so the links of this item stay under one slot. Neither item waits for the other.
 - **Recommendation:** D. It removes the deep paths without losing Changes,
   once its prerequisite lands.
 - **Action:** decide after merge, because D changes the repository-path import

@@ -1,10 +1,15 @@
-//! Version, code, repository and branch refusals leave stored credentials intact.
+//! Version, code, sandbox record, repository and branch refusals leave stored credentials
+//! intact.
 
 use mkc_api::connect::error::Error;
+use mkc_api::connect::service::{ConnectApi, SandboxStart};
+use mkc_domain::ids::ProjectId;
+use mkc_domain::values::Visibility;
+use mkc_store_interface::project::Project;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use super::fixture::{Harness, PEER, SANDBOX, body, now, time};
+use super::fixture::{BRANCH, Harness, PEER, PROJECT, SANDBOX, WORKSPACE, body, now, time};
 
 #[test]
 fn version_and_code_refusals_precede_checkout_authorization() {
@@ -72,35 +77,89 @@ fn expiration_is_exclusive_and_a_refusal_does_not_use_the_code() {
 }
 
 #[test]
-fn ended_sandbox_refuses_a_new_code_without_replacing_the_link() {
+fn a_code_whose_sandbox_record_is_missing_ended_or_elsewhere_is_refused() {
     let Some(db) = Harness::new() else {
         return;
     };
-    let first = db.start(SANDBOX, 1);
-    let first_link = Uuid::from_u128(21);
-    db.exchange_at(21, now(), &body(&first.code), PEER).unwrap();
-    let ended = time("2026-12-04T12:02:00Z");
-    db.set_link_end(first_link, Some(ended));
+    let other_project = ProjectId(Uuid::from_u128(11));
+    db.transaction(|queries| {
+        queries.insert_project(&Project {
+            id: other_project,
+            organization_id: WORKSPACE,
+            name: "Gadgets".into(),
+            slug: "gadgets".parse().unwrap(),
+            repository: "Acme/gadgets".into(),
+            config_path: "demo/mokly.config.json".into(),
+            visibility: Visibility::Private,
+            require_approval: false,
+            automatic_builds: false,
+            version: 1,
+        })
+    });
+    let code = |sequence: u128, sandbox_id: Uuid, project_id: ProjectId, branch: &str| {
+        db.service(sequence, now())
+            .create_code(&SandboxStart {
+                sandbox_id,
+                project_id,
+                branch: branch.into(),
+            })
+            .unwrap()
+    };
+    for (index, (name, issued, repository, branch)) in [
+        (
+            "no record",
+            code(1, Uuid::from_u128(30), PROJECT, BRANCH),
+            "widgets",
+            BRANCH,
+        ),
+        (
+            "another branch",
+            code(2, SANDBOX, PROJECT, "topic/other"),
+            "widgets",
+            "topic/other",
+        ),
+        (
+            "another project",
+            code(3, SANDBOX, other_project, BRANCH),
+            "gadgets",
+            BRANCH,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut request = body(&issued.code);
+        request["repository"]["name"] = repository.into();
+        request["branch"] = branch.into();
+        let result = db.exchange_at(21 + index as u128, now(), &request, PEER);
+        assert!(
+            matches!(result, Err(Error::CodeRefused)),
+            "{name}: {:?}",
+            result.err()
+        );
+        assert_eq!(db.used_at(&issued.code), None, "{name}");
+    }
+    assert_eq!(db.stored_links(), []);
 
-    let next = db.start(SANDBOX, 2);
-    let valid = body(&next.code);
-    let result = db.exchange_at(22, ended, &valid, PEER);
+    let first = db.start(SANDBOX, 4);
+    let first_link = Uuid::from_u128(24);
+    db.exchange_at(24, now(), &body(&first.code), PEER).unwrap();
+    let next = db.start(SANDBOX, 5);
+    let ended = time("2026-12-04T12:02:00Z");
+    db.end_record(SANDBOX, ended);
+    let result = db.exchange_at(25, ended, &body(&next.code), PEER);
     assert!(
         matches!(result, Err(Error::CodeRefused)),
-        "{:?}",
+        "ended record: {:?}",
         result.err()
     );
     assert_eq!(db.used_at(&next.code), None);
     let current = db.current_link(SANDBOX).unwrap();
     assert_eq!(
         (current.link_id, current.ended_at),
-        (first_link, Some(ended))
+        (first_link, None),
+        "a refused exchange replaces no link"
     );
-
-    db.set_link_end(first_link, None);
-    let committed_at = time("2026-12-04T12:02:01Z");
-    db.exchange_at(23, committed_at, &valid, PEER).unwrap();
-    assert_eq!(db.used_at(&next.code), Some(committed_at));
 }
 
 #[derive(Debug, PartialEq, Eq)]

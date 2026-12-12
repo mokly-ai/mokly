@@ -7,7 +7,7 @@ use serde_json::json;
 
 use super::harness::Harness;
 use super::review_fixes_support::{create_workspace, live_workspace, parse_workspace};
-use super::stripe_double::PriceScenario;
+use super::stripe_scenarios::PriceScenario;
 
 #[test]
 fn missing_lookup_key_leaves_checkout_unavailable() {

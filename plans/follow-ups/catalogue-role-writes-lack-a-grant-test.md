@@ -1,0 +1,40 @@
+# Catalogue role writes lack a grant test
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** Yes, because each new write of the catalogue server adds a grant that no test checks.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: option G of finding 2613 of its review round 2, which the round 2 call of that day left for a decision after the merge.
+- **Location:**
+  - The grants of the catalogue role: `infra/helm/mokly-cloud/templates/database-reset.yaml:41-42` and `:87-90`, which render only when `resetDatabase` is set and the database mode is `cloudsql` (`:1`).
+  - The writes of the catalogue server: `consume_catalogue_grant` in `crates/mkc-store-pg/src/publication_event.rs:228-245`, which deletes from `catalogue_grants`, and `consume_screen_grant` in `crates/mkc-store-pg/src/screen_grants.rs:45`, which calls the function `public.consume_screen_grant` of `crates/mkc-db/migrations/202612101000_screen_grants/up.sql:9-24`.
+  - The tests that run on the catalogue role today: `infra/tests/test_database_reset.py:83-116` and the image smoke `infra/scripts/smoke-images.py:177-180`, which keeps its own copy of the grants. How the smoke runs: `infra/README.md:187-197`.
+- **Reason:** The defect of 2026-12-10 is fixed through a function that needs no new grant, and the test that would catch the next such gap is a test for a class of defects, which Cal decides.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Catalogue role:** the database role of the catalogue server in stable environments. It reads every table and writes only where the chart grants it.
+  - **Stable environments:** production and `main-preview`, which use Cloud SQL with separate roles for the API and the catalogue server.
+  - **Publication grant:** a one-use credential that the catalogue server exchanges at `/_access` for the cookie of a private publication. The catalogue server deletes its row from `catalogue_grants`.
+  - **Screen grant:** a one-use credential that the catalogue server exchanges for the cookie of an agent branch's live screens. Since 2026-12-10, the function `consume_screen_grant` deletes its row from `screen_grants`.
+- **Background:**
+  - On a normal stable release, only the migrations run. The grant job of `database-reset.yaml` runs only on a reset. Between resets, the catalogue role gets `SELECT` on new tables through default privileges (`database-reset.yaml:89-90`) and no other right.
+  - Review round 2 of the agents panel branch found that the catalogue server's `DELETE` on the new `screen_grants` table failed after a normal release, so every screen grant exchange answered HTTP 500. The fix of 2026-12-10, commit `8a7729922`, moved the delete into the `SECURITY DEFINER` function `consume_screen_grant`, which the API role owns and which `PUBLIC` may execute.
+  - `infra/tests/test_database_reset.py:83-116` checks the catalogue role on the reset path. Before the grant job of the chart runs, at line 96, the function works and a direct delete of `screen_grants` fails with SQLSTATE 42501. After it, the delete of `catalogue_grants` works. It runs in the `cloud-infrastructure` suite and needs Helm and a local Postgres.
+  - The store tests of `mkc-store-pg` run each write on a role with every right, so they cannot see a missing grant.
+  - The image smoke creates its own catalogue role with its own copy of the grants (`smoke-images.py:177-180`: `USAGE` and `CREATE` on the schema, `SELECT` on every table, `DELETE` on `catalogue_grants`). It exchanges a publication grant and never a screen grant. It runs in a scratch schema (`smoke-images.py:152-155`), and it is a local runtime test that needs passwordless sudo, which no CI job runs (`infra/README.md:187-197`).
+- **Problem:** No test runs the writes of the catalogue server on a role with only the grants that a normal stable release gives. A new write that needs a grant passes every test and fails in production.
+- **Impact if no action:** The next table that the catalogue server writes can repeat the HTTP 500 of screen grants after a normal release.
+- **Root question:** Which test fails when a write of the catalogue server needs a right that a normal stable release does not give the catalogue role?
+- **Options:**
+  - **A.** Change nothing. The reset test covers the two writes of today, and a reviewer checks each new write. Effort: Small.
+  - **B.** Add a Postgres test that applies the migrations as the API role, gives a new role exactly the grants of a normal release, rendered from the chart, and runs every store write of the catalogue server on it. The catalogue server uses the shared `PgStoreFactory` (`crates/mkc-catalogue-server/src/application.rs:25` and `:64`), so the test keeps its own list of the store calls that the server makes, and a review adds each new one. Effort: Large.
+  - **C.** Make the image smoke take its catalogue grants from the rendered chart in place of its own copy, and exchange a screen grant beside the publication grant. The function names the `public` schema (`up.sql:18`), so the smoke needs its own database in place of a scratch schema. No CI job runs the smoke, so C gives a local signal only. Effort: Medium.
+- **Left out:** A grant step on every release. The orchestrator of the agents panel branch rejected it on 2026-12-10, as a design call, because a job that can fail would hold each stable release.
+- **Wider fix:** B, because every write of the catalogue server then runs on the rights of a normal release.
+- **Previous examples:** The `screen_grants` delete of 2026-12-10 described above, fixed in commit `8a7729922`.
+- **Related:**
+  - `plans/follow-ups/probe-request-unchecked-against-internal-route.md`: the same smoke. Its option B also extends `smoke-images.py`, and it records that no CI job runs it. One change can carry both. Neither answer depends on the other.
+  - `plans/follow-ups/database-reset-test-initdb-timeout-on-slow-disk.md`: a weak link, the same harness of `test_database_reset.py`, which B here could extend. Neither answer depends on the other.
+  - `plans/follow-ups/publication-and-magic-grants-can-pass-expiry.md`: the same writes. Its option C gives grants consumed by deletion one shared routine, which the test of B here would run on the catalogue role. Neither answer depends on the other.
+- **Recommendation:** B. It is the only option that catches a missing grant before a release, for each later write too.
+- **Action:** decide after merge, because B adds a test for a class of defects, which is a blocked option of the decision test.

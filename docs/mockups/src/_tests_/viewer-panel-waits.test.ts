@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { agentBranches } from "../fixtures/agent-session";
 import { sample } from "../fixtures/product";
 import {
   publicationAddress,
@@ -40,7 +41,9 @@ import {
 const viewports: readonly Viewport[] = ["desktop", "mobile"];
 
 /** The answer's own values that no panel wait may show. */
-const refs = [...branches, ...pullRequests].map((ref) => ref.name);
+const refs = [...branches, ...agentBranches, ...pullRequests].map(
+  (ref) => ref.name,
+);
 const projects = workspaces.flatMap((group) => [
   group.name,
   ...group.projects.map((project) => project.name),

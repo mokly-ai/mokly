@@ -18,4 +18,5 @@
 - **Task:** On `main-preview`, publish a branch, and watch its build card in a browser with the developer tools open. Then block the socket and publish again.
 - **Impact if no action:** A problem that only the stable setup shows, such as the GCE `api-live` backend, Cloudflare in front of the API, or the 3,600-second socket timeout, stays unknown until users meet it.
 - **Needs:** The merged change deployed to `main-preview`, and a member account of a project there with a branch that builds.
+- **Related:** `plans/follow-ups/gateway-streams-unchecked-through-cloudflare.md`, the same path through Cloudflare and the GCE load balancer for the long answers of the model gateway: both checks can run in one session on `main-preview`.
 - **Done when:** The steps and output of a build show without a 3-second wait while the socket is open, the WebSocket upgrade returns 101, and a blocked socket falls back to the 3-second poll.

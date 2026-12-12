@@ -113,13 +113,25 @@ test("the Billing pane waits for settings with its own read's facts and the plan
     );
     assert.deepEqual(
       facts(page).map(([term]) => term),
-      ["Plan", "Editors", "Collaborators", "Monthly total", "Renews"],
+      [
+        "Plan",
+        "Editors",
+        "Collaborators",
+        "Monthly total",
+        "Renews",
+        "Session minutes",
+        "Mokly credits",
+        "Overage",
+        "Resets",
+      ],
       where,
     );
-    assert.equal(byClass(held, "fo-wait-control").length, 1, where);
+    // Manage billing and the agent pool's Save limit each wait as a
+    // placeholder of their box.
+    assert.equal(byClass(held, "fo-wait-control").length, 2, where);
     assert.equal(
       byClass(waitRegion(own, where), "fo-wait-control").length,
-      1,
+      2,
       where,
     );
     assert.deepEqual(buttonsIn(held).map(label), [], where);
@@ -148,7 +160,7 @@ test("the Billing route's wait draws each pane it has no address for disabled, w
     assert.deepEqual(facts(page), facts(scoped), where);
     assert.equal(
       byClass(waitRegion(page, where), "fo-wait-control").length,
-      1,
+      2,
       where,
     );
   }
@@ -164,9 +176,11 @@ test("the Billing route's wait draws each pane it has no address for disabled, w
   );
   assert.deepEqual(entries, [
     ["Account", "", "product/settings/account"],
+    ["Agents", "", "product/settings/agents"],
     ["Workspace", "", "product/settings/workspace"],
     ["GitHub accounts", "", "product/settings/github"],
     ["Members", "", "product/settings/members"],
+    ["Agents", "", "product/settings/workspace-agents"],
     ["Billing", "", "product/settings/billing"],
     ["Project", "true", ""],
     ["Publishing tokens", "true", ""],

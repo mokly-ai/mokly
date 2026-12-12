@@ -1,0 +1,38 @@
+# Design samples offer choices that they lack
+
+- **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix G of review finding 2987 of round 7, part 5 of the agents panel work (Milestone 66), with the new problems that its check found. Commit `129aff198` applied the direct fix: the overflow sample now lists the same tabs as the other host samples.
+- **Location:**
+  - `docs/design/specs/library/panels/panel-tabs.tsx:75-80`: one Selected tab control for every sample of the strip, whose choices are the host samples' tabs: Agent and Review also for the Changed entry, Unchanged entry and Document samples, and Changes and Inspect also for samples without them (the last also on `origin/main`).
+  - `docs/design/specs/library/panels/phone-dock.tsx:80-83`: the Current tab control's Host choice draws an empty dock control in the Browse, Inspect and Nothing selected samples, which have no host label.
+  - `packages/mokly/src/authoring/types.ts:84-91`: `ComponentVariantInput` has no `controls` field.
+  - `crates/mokly-catalogue/src/variants.rs:60-78`: the catalogue's field check, the list of the keys that a variant may hold, which `crates/mokly-catalogue/src/prepare_entry.rs:74` runs through `variants::parse`.
+  - `docs/guides/authoring/components.md:102-105`: the guide's list of the fields of a component variant.
+  - `docs/protocol/mokly-component-controls.md:24-30`: a family declares `controls` once, and the detail file carries a component variant's own controls only when its derived result differs.
+  - `docs/protocol/mokly-design-component-library-canvas.md:88-104`: the strip's controls, selected tab and size step, and the phone dock's control, current tab.
+- **Reason:** Only a local edit in Serve shows it, and the recommended fix adds a field to the public authoring API, which changes a requirement.
+
+- **Terms:**
+  - **Serve:** Mokly's local catalogue server, where a reader can try edits of a sample's controls.
+  - **Sample:** a saved component variant of a design library entry, an entry of `variants` in `defineComponent`, with its own `props`.
+  - **Control:** an editable prop of an entry, such as the strip's Selected tab; an entry declares its controls once, for every sample.
+- **Background:** The design library under `docs/design/specs/library/` draws the shared parts of the Browse shell's design mockups, each as an entry with samples. The strip of the right panel's tabs and the phone dock are two of them. Their samples draw different tab lists: some offer Inspect or Changes, and some add the host tabs Agent and Review. Each entry declares one set of controls, so each control offers the same choices in every sample.
+- **Problem:** A control offers choices that some samples do not draw. A choice of a missing tab draws a strip with no selected tab, or an empty dock control.
+- **Screenshot:** None taken.
+- **Impact if no action:** A reader who tries such a choice sees a broken sample, which no product state draws.
+- **Root question:** How does each editable sample offer only the choices that it draws?
+- **Options:**
+  - **A.** Change nothing. The saved samples draw right; only an edit breaks them. Effort: Small.
+  - **B.** Give each set of samples with its own tab list its own library entry, with choices from its own list. The library gains entries that draw the same part. Effort: Medium.
+  - **C.** Let Mokly derive a select's choices from each saved variant's props, with no authored field. It changes how the catalogue derives controls for every entry. Effort: Large.
+  - **D.** Let an authored component variant declare its own `controls`, and build each sample from one helper that offers only the sample's own tabs. It adds a field to the public authoring API, with the catalogue's field check, the guide, the rule of `mokly-component-controls.md`, and tests in TypeScript and Rust. Effort: Large.
+- **Left out:** A drawing that falls back to Inspect or Browse for a missing tab, because the control still offers it. A selected tab named by position, because a short sample lacks some positions.
+- **Wider fix:** D. Each sample's choices come from the list that it draws, also when a list changes or a sample is added.
+- **Previous examples:** `plans/follow-ups/select-option-builder.md` records select controls that offer unusable choices.
+- **Related:**
+  - `plans/follow-ups/select-option-builder.md`, same class and same page, `mokly-component-controls.md`: its option E builds every select in one place, so under D here that builder may also check a variant's own controls. Neither item waits for the other.
+  - `plans/follow-ups/component-variants-copy-family-controls.md`, same code: under D here, it must keep the variant's own controls as a new source.
+  - `plans/follow-ups/docs-deny-package-canvas-parts.md` and `plans/follow-ups/design-copies-of-package-parts.md`, weak links: they cite the same design library page.
+- **Recommendation:** D. One authoring field makes every offered choice draw in its sample.
+- **Action:** decide after merge, because D changes the public authoring API that the guide and the controls page state, and A keeps it.

@@ -17,7 +17,7 @@
     and the removed `RemovedCatalogueComponent` hold.
   - `crates/mokly-compare/src/projection_removed.rs:34`, where the projection
     of removed records clears `story`.
-  - `packages/viewer/src/shell/selection.ts:172`, where the route reveal reads
+  - `packages/viewer/src/shell/selection.ts:195`, where the route reveal reads
     `story` on any record.
   - `crates/mokly-model/src/_tests_/reader_union_tests.rs:9`, the reader test
     `index_modes_reject_fields_from_other_record_variants`, and

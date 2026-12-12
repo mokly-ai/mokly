@@ -1,8 +1,9 @@
 # mkc-store-interface
 
 The typed transactional persistence contracts of Mokly Cloud. The services
-(`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform, GitHub and
-viewer services in `mkc-api`) run their queries through the `Store` trait and
+(`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform, GitHub,
+viewer, agent session and agent login services and the model gateway in
+`mkc-api`) run their queries through the `Store` trait and
 the query traits defined here, and `mkc-store-pg` implements them for
 Postgres. Depend on it from a service or from a database implementation; a
 service never depends on the Postgres crate.
@@ -20,10 +21,12 @@ read-only at READ COMMITTED; and `autocommit`, one atomic statement without a
 transaction envelope, rollback or retry. The callback receives `dyn Queries`,
 the union of every query trait, and returns `Decision::Commit` or
 `Decision::Rollback`; a rollback lets a service reject work without adding its
-policy errors to the store contract. Because a callback may run again,
-generate identifiers, credentials and ordinary event timestamps before it and
-deliver email after the commit. Build ownership queries are the exception:
-they read the live `BuildClock` guard after their locks, on each attempt.
+policy errors to the store contract. Because a callback may run again, a
+value that it makes, such as an identifier, a credential, a nonce or an event
+time, must not leave the database before the commit: no provider call,
+response or log may name it until then, so a retry may make a new value.
+Deliver email after the commit. Build ownership queries read the live
+`BuildClock` guard after their locks, on each attempt.
 `Callback` adapts a closure that always commits. `run_transaction` runs a
 closure that can refuse: it returns the value of the attempt that commits,
 rolls back and returns a policy refusal, and gives a store failure back to
@@ -37,6 +40,75 @@ owns the authentication outcomes, `mkc-api` the authorization and lifecycle
 outcomes and `mkc-publications` the ingest and retention outcomes.
 Secret-bearing records have no serialization derives, and every query trait
 has a unimock API for service unit tests.
+
+[`ScreenGrants`](./src/screen_grants.rs) stores one-use grants by digest
+and deletes them on exchange or expiry. Consumption returns the reader ID
+only when the deadline is still in the future after the row lock. The
+trait also resolves a session host's branch to its project.
+
+[`AgentLogins`](./src/agent_logins.rs) exposes metadata-only reads and whole
+sealed credential replacements. Each replacement reserves a new ID. The
+first refusal applies only to its login ID. A turn reads candidates for its
+starter and workspace together. `TurnLoginCandidates::select` picks the
+ready personal login, then the ready workspace login, then Mokly credits.
+`agent_login_by_id` is the one read that returns a sealed credential: a
+`StoredAgentLogin` with its owner, agent, kind, key ID and ciphertext, for
+the model gateway to open.
+
+[`AgentTurns`](./src/agent_turns.rs) keeps one record for each turn of the
+model gateway. `insert_agent_turn` writes the turn's session, the login ID of
+its token, the token's digest, its start and its expiry. `agent_turn_permits`
+is true only while the record has the given digest, no revocation and no
+end. `agent_turn_payer` reads the payer of a turn as an `AgentTurnPayer`: the
+workspace of the project in which the turn runs, and the starter of the turn's
+session. It is `None` for an unknown turn. `revoke_agent_turn` sets the
+revocation time once, for a matching digest only, and `end_agent_turn` sets
+the end time once. A `NewAgentTurn` also names the starter's GitHub grant,
+when the starter has one.
+
+[`ScopedTokens`](./src/scoped_tokens.rs) keeps the scoped GitHub tokens of
+each turn, sealed for their rows. A turn runs while its record has no
+revocation, no end and a later expiry. `running_turn` reads the running turn
+of a turn token digest, with its project, its grant and its
+`KeptScopedToken`.
+`keep_scoped_token` locks the turn's row and writes a `ScopedTokenWrite` as
+the kept token or as retired. Its `ScopedTokenKeep` outcome says when another
+request kept a token first, when the turn ended, or when no turn has the ID. `retire_scoped_token` retires one token.
+`claim_scoped_tokens` claims the tokens that are due for a revoke, also a
+token whose turn is gone, skipping locked rows. `delete_scoped_token`
+deletes the row of a token that the revoke loop settled, and
+`delay_scoped_token` sets the next attempt after a failed revoke. A token's
+row outlives its turn until that delete.
+
+[`AgentCreditHolds`](./src/agent_credit_holds.rs) keeps one hold of Mokly
+credits for each running model request, keyed by the gateway's request ID: the
+workspace, the payer, the turn, whether it takes the payer's trial credit, the
+amount, and its expiry. `agent_pool_holds` sums a workspace's pool holds and
+`agent_trial_holds` a payer's trial holds that count at a time, and
+`agent_credit_hold` reads a hold also after its expiry. The caller locks the
+workspace, and on Free the trial credit, before it sums the holds and adds
+one.
+
+[`GitHubTokens`](./src/github_token.rs) keeps each member's GitHub grant:
+the user token, its refresh token and its expiry, sealed for the row. A member
+keeps at most one grant; `save_github_token` replaces the older one under a
+new ID, and deleting the member's GitHub identity deletes the grant.
+`usable_github_token` reads only a grant with no refusal mark, and
+`renewable_github_tokens` lists the unmarked grants whose newest tokens are
+older than a time. The rotation lease is one holder ID and an end time on the
+row: `take_github_token_lease` is one conditional update that succeeds only
+for an unmarked grant with no lease or a lease past its end, and
+`release_github_token_lease` clears only its own holder's lease.
+`lock_github_token` locks the row for a compare-and-write save, and
+`github_token` reads the row without waiting for a lease or a row lock.
+
+[`StartBranches`](./src/start_branch.rs) reads the branches from which an
+agent branch starts: the default branch of the project's linked repository
+first, also when the API never observed it, then the observed branches that
+GitHub did not delete, newest head commit first, then the branches with no
+commit date, then by name, after a complete `StartBranch` key, with an
+optional case-insensitive name search. During a search, the branch whose name
+is exactly the text, case included, comes directly after the default branch.
 
 The platform traits (`Users`, `Organizations`, `Members`, `Projects`,
 `Grants`, `Tokens`) carry typed current slugs and resolve current or
@@ -55,7 +127,9 @@ bound to an opaque sandbox ID, its project and its branch.
 `ConnectCodes::connect_code` locks the code row until the transaction ends,
 and `consume_connect_code` reports whether it used an unused, unexpired code.
 `ConnectLinks` inserts a link offline, marks the current link of a sandbox
-replaced and reads the current link as `LinkState`.
+replaced and reads the current link as `LinkState`. A sandbox ended when no
+sandbox record with its ID has not ended, so the link of a sandbox ID with no
+record counts as ended.
 
 `ConnectSockets` holds the queries of the link listener in `mkc-api`.
 `find_connect_token` looks up a link by the SHA-256 of its token and returns
@@ -80,7 +154,8 @@ heartbeat is at or before a cutoff. It also sets the end time on the links
 whose sandbox ended.
 
 The GitHub traits own installation and repository bindings, one-use OAuth
-flow hashes, stable user identities, current branch and pull request
+flow hashes, stable user identities with their login and optional display
+name, current branch and pull request
 observations, check identities and the durable webhook delivery queue with
 its atomic claims, lease recovery and fenced completion. Check recording
 preserves marked rerequests and rejects identity conflicts. Both Re-run
@@ -125,10 +200,73 @@ a missing, expired or foreign record.
 in the domain's `PullRequestRepositories` value. The API uses its shared fork
 rule. This fact is independent of build visibility, role and plan.
 
+`AgentSessions` owns project-scoped agent branches, session records, branch
+pages and event windows. A branch name is unique in its project, and a name
+conflict returns `false` so the service can choose another name. A start locks
+the workspace and reads its plan. The service creates the branch when needed,
+the session and its first message in one transaction. Session log writes lock
+the session and give each message, stop or `sandbox` event its sequence. A
+`sandbox` event has no actor and carries the `SandboxEndCause` of its branch's
+sandbox. The first message read skips this event. `agent_session` and
+`agent_sessions` give each `AgentSession` its activity and its
+`latest_turn_login_id`, the login of its stored turn with the greatest start
+order, the order that Postgres gives each turn insert, ended turns included,
+or `None` before any turn.
+`agent_branch_name_exists` checks whether a project has a branch name.
+`hide_agent_session_tab`, `show_agent_session_tab` and
+`hidden_agent_session_tabs` hide, show and read the tabs that one reader hid.
+`agent_branches` returns a newest-first page of a project's branches after an
+optional `AgentBranchKey`, each an `AgentBranchRead` with the facts of the
+single read. `agent_branch_read` returns an `AgentBranchRead`: the branch, whether GitHub
+reported a tip for its name in the linked repository, and its
+`BranchPullRequest`. That pull request has the branch as its head and the
+linked repository as its head and base. An open one into the start branch
+comes first, then any open one, then any other, each by the highest number.
+`first_agent_session` returns the `FirstSession` of a branch: the title and
+the first message of its oldest session. The read also gives the
+`BranchSandboxFact` of the branch: the state and setup step of its sandbox
+record that has not ended, or `Lost` when it has none. Its `sandbox_link` is
+the `BranchSandboxLink` of that record's current link, the one that no
+exchange replaced: the link ID and whether it is online, or none when the
+branch has no such record or the record has no link.
+
+The sandbox traits own the branch sandbox records, one for each sandbox of an
+agent branch, whose ID is also the connect `sandbox_id`. A branch has at most
+one record that has not ended. The module doc of
+[`agent_sandboxes`](./src/agent_sandboxes.rs) states the lock order of the
+sandbox transactions.
+`AgentSandboxes` holds the queries of the API's transactions: the insert of a
+`starting` record at setup `cloning` with its `create` job and its first open
+interval, the lock of the current record of a branch, the locked list of the
+`UnpausedSandbox` records of a workspace with their busy flag, idle time and
+session, the pause and the resume with their intervals and jobs, the reader
+report, and the `SandboxBinding` that the connect exchange compares with its
+code. `AgentSandboxJobs` holds the worker's queries: the job claim with a
+lease, the job writes that hold only while the job ID is still the record's,
+the end of a record with its cause and its `destroy` job, which also deletes
+its waiting runner commands, one `sandbox` event
+for each session of a branch, the reads of the idle, lost and renewal passes
+and of the reconciler, and the renewal write, which starts a new interval
+after the provider timeout ended. `AgentSandboxIntervals` holds the meter's
+due intervals, its interval lock and the move of a charge mark. Each interval
+ends no later than its timeout end, `PROVIDER_TIMEOUT_SECONDS` after the later
+of its start and the record's newest renewal.
+
+`AgentRunnerCommands` holds the runner command queue of each sandbox record.
+`queue_agent_runner_command` stores a `NewRunnerCommand`, sealed, in the
+caller's transaction, and its commit notifies the replicas with the record ID.
+A second command with the command ID of a waiting command of the record
+returns `false` and changes nothing. `waiting_agent_runner_commands` reads the
+`QueuedRunnerCommand` rows of a record in queue order. The queue holds only
+sealed bytes and never the text of a command. A command waits until the first
+end of its turn is stored or its record ends.
+`delete_waiting_agent_runner_command` removes one row by sandbox and queue ID
+when the receiver refuses the send because the turn already ended.
+
 The billing traits persist one customer, one current Checkout session and one
-subscription per organization, the confirmed seat items and leased seat
-commands, and the Stripe delivery queue; typed state values reject corrupt
-persisted rows. The maintenance queries take explicit cutoffs and return
+subscription per organization. They retain confirmed seat and metered item
+identities, leased seat commands, webhooks and whole-cent overage deliveries.
+The maintenance queries take explicit cutoffs and return
 counts without owning the retention policy.
 
 Those cutoffs cover magic links, desktop grants, sessions, rate-limit
@@ -140,7 +278,7 @@ The store caps them at 1,000 rows and five seconds and applies the timeout
 only inside the current transaction. A statement that reaches the timeout
 returns `Error::Internal`. `ConnectRetention` holds the code, link and replica
 deletes of the connect step of `mkc-api prune`;
-[connected machines](../../docs/protocol/cloud/connected-machines.md#retention)
+[connected machines](../../docs/protocol/cloud/connected-machines-limits.md#retention)
 says which rows a cutoff makes eligible. Publication
 candidates are unfinished attempts past their deadline and failed attempts
 past the age cutoff; ready and expired
@@ -229,9 +367,25 @@ service.
 
 ### Key Code
 
+- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read `agent_branch_read`, the first session read with its `FirstSession`, the newest-first branch page `agent_branches`, the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title. A session lock returns whether it found the row. A separate read returns the session, its activity and the login of its newest stored turn from committed rows.
+- [agent_branch_list.rs](./src/agent_branch_list.rs) — `AgentBranchKey`, the creation time and ID that place a branch in its project's newest-first list, and the branch read with its GitHub and sandbox facts: `AgentBranchRead`, its `BranchPullRequest` and its `BranchSandboxLink`, with `AgentBranchRead::key`, the key of a row for the next page.
+- [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
+- [agent_turns.rs](./src/agent_turns.rs) binds turns to sandboxes, locates unended turns, and stores their first stop cause and end. `AgentTurnLocation` tells the stop worker which workspace and sandbox record to lock.
+- [agent_session_messages.rs](./src/agent_session_messages.rs) reads dispatch candidates, locks branch sessions in ID order, and assigns or drops waiting messages. [agent_session_events.rs](./src/agent_session_events.rs) defines the stored payloads of the turn events, including display paths for changed files.
+- [agent_receipt_projection.rs](./src/agent_receipt_projection.rs) defines the receipt cursor, child thread ownership and the queries that apply a runner's receipts to its branch and sessions.
+- [agent_sandboxes.rs](./src/agent_sandboxes.rs) — `AgentSandboxes`, the record queries of the API's transactions, with `BranchSandbox`, its state, setup, job and end values, `SandboxEndCause`, `NewBranchSandbox`, `SandboxResume`, `UnpausedSandbox`, `SandboxBinding` and `BranchSandboxFact`.
+- [agent_sandbox_jobs.rs](./src/agent_sandbox_jobs.rs) — `AgentSandboxJobs`, the worker's job claims, job writes, record end, `sandbox` events and pass reads, with `SandboxCandidate` and `SandboxRenewal`.
+- [agent_sandbox_intervals.rs](./src/agent_sandbox_intervals.rs) — `AgentSandboxIntervals` and `SandboxInterval`, the meter's due intervals, interval lock and charge mark.
+- [agent_runner_commands.rs](./src/agent_runner_commands.rs) defines how to queue sealed commands, read them in ID order, and delete one refused command.
+- [agent_turns.rs](./src/agent_turns.rs) defines `AgentTurns`. Its `record_agent_turn_end_receipt` records the receipt when the caller publishes a main turn's runner end. Its `agent_turn_end_receipt` reads that published receipt with the ID and ended state of the sandbox that ran the turn.
+- [scoped_tokens.rs](./src/scoped_tokens.rs) — `ScopedTokens`, the sealed scoped GitHub tokens of the turns: the running turn of a token digest, the keep write, and the retire, claim, `delete_scoped_token` and delay of the revoke loop, with `RunningTurn`, `KeptScopedToken`, `ScopedTokenWrite`, `ScopedTokenKeep` and `ClaimedScopedToken`.
+- [github_token.rs](./src/github_token.rs) — `GitHubTokens`, the members' sealed GitHub grants, their refusal marks and their rotation leases, with `StoredGitHubToken`, `GitHubTokenWrite` and `GitHubTokenRotation`.
+- [start_branch.rs](./src/start_branch.rs) — `StartBranches` and `StartBranch`, the Start from list of a project's linked repository and its ordering key.
+
 - [desktop_grant.rs](./src/desktop_grant.rs) — `DesktopGrant` and `DesktopGrants`, the create, locking read, conditional consumption and pruning boundary for desktop sign-in; the auth service checks the challenge while the row stays locked.
 
 - [store.rs](./src/store.rs) — `Store`, the three execution modes: `transaction` (serializable, retried up to eight attempts), `read` (READ COMMITTED, read-only) and `autocommit` (one statement, no retry); `Queries`, the union of every query trait a callback receives; `Decision::Rollback`, the policy rejection that commits nothing without a store error; `run_transaction` and `TransactionError`, the shared runner that returns a committed value or a policy refusal and lets the store retry a store failure.
+- [Receipt projection queries](./src/agent_receipt_projection.rs) lock runner state rows and claim cursors. `Queries::savepoint` can roll back projection work inside the caller's transaction. [Message queries](./src/agent_session_messages.rs) settle the messages a turn did not consume.
 - [error.rs](./src/error.rs) — `Error::Internal`, which keeps the source chain of a database, pool or decoding failure, and `SlugTaken`, the one handled write conflict.
 - [user.rs](./src/user.rs), [magic_link.rs](./src/magic_link.rs) and [rate_limit.rs](./src/rate_limit.rs) — `Users`, `MagicLinks` and `RateLimits`, the account, one-use link and admission-window records that `mkc-auth` owns.
 - [session.rs](./src/session.rs) — the `Sessions` queries, including `touch`, the conditional activity update that runs through `Store::autocommit`.
@@ -251,10 +405,15 @@ service.
 - [viewer.rs](./src/viewer.rs) — `ViewerReads` and its `ViewerBranch`, `ViewerPullRequest`, `ViewerPublication`, `PublicationSummary` and `PublicationPullRequest` rows, with the `BranchKey`, `PullRequestKey` and `PublicationKey` cursor keys and `HistoryFilter`.
 - [build.rs](./src/build.rs), [build_log.rs](./src/build_log.rs) and [build_check.rs](./src/build_check.rs) — `Builds`, `BuildLogs` and `BuildChecks`: the build scheduling, lease and outcome queries, the bounded log chunks and the versioned build check outbox; [build_history.rs](./src/build_history.rs) and [build_grant.rs](./src/build_grant.rs) hold `BuildReads` and `BuildUploadGrants`.
 - [billing_subscription.rs](./src/billing_subscription.rs) — `BillingSubscriptions`, `BillingSubscription` and `BillingSubscriptionItem`, the subscription and seat-item rows with their separate lifecycle and payment clocks.
+- [agent_usage.rs](./src/agent_usage.rs) — `AgentUsageQueries` locks the workspace, finds Stripe periods and saved sandbox slices, and records usage, trial credit, limits and billable overage.
+- [agent_credit_holds.rs](./src/agent_credit_holds.rs) — `AgentCreditHolds` and `AgentCreditHold`, the holds of Mokly credits that the model gateway takes before each request on Mokly credits, their sums, their reads, their ends and the prune of expired holds.
+- [agent_overage_delivery.rs](./src/agent_overage_delivery.rs) — `AgentOverageDelivery` claims due reports and records outcomes under the same lease.
 - [billing_delivery.rs](./src/billing_delivery.rs) — `BillingDeliveries` and `BillingDelivery`, the Stripe webhook queue with its leases and retry state.
 - [billing_customer.rs](./src/billing_customer.rs), [billing_checkout.rs](./src/billing_checkout.rs), [billing_seat_command.rs](./src/billing_seat_command.rs) and [billing_state.rs](./src/billing_state.rs) — `BillingCustomers`, `BillingCheckoutSessions`, `BillingSeatCommands` and the finite subscription and failure states.
 
 ### Related Docs
+
+- [Agent sessions](../../docs/protocol/cloud/agent-sessions.md)
 
 - [Persistence boundaries](../../docs/protocol/cloud/persistence-boundaries.md)
 - [Cloud builds](../../docs/protocol/cloud/cloud-builds.md)
@@ -262,6 +421,7 @@ service.
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
 - [Connected machines](../../docs/protocol/cloud/connected-machines.md) and the [Mokly connect link](../../docs/protocol/mokly-connect-link.md)
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
+- [GitHub App requests](../../docs/protocol/cloud/github-app-requests.md#the-github-token-of-a-turn)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
 - [Viewer read model](../../docs/protocol/cloud/viewer-read-model.md)

@@ -199,3 +199,4 @@
     retire the section when it is older than the baseline release that the
     user chooses, and the section then stays only at a pinned GitHub link.
     Neither item waits for the other.
+  - `plans/follow-ups/desktop-release-skips-the-production-api-check.md`: its option A can hold "Promote desktop release" until production runs the release commit.

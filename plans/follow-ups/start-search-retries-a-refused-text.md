@@ -1,0 +1,66 @@
+# Start from search retries a refused text
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m60-and-m61-branch-list-and-groo`, a problem outside the scope that the check of review finding 2950 found in round 3, at commit `20c30c897`.
+- **Location:** `packages/app/src/viewer/panels/new-branch-state.ts:55-60` (`readBranches`, which trims the search text and sends it), `:111` (`rows` returns a failed lookup of the bar's branch) and `:154` (`reloadRows`, the read that Try again repeats), `packages/app/src/viewer/panels/use-start-from.ts:38-42` (the lookup of the bar's branch) and `:73-90` (`useDraftStart`), `packages/app/src/viewer/panels/new-branch-top.tsx:53-62` (the failure row and Try again), `crates/mkc-api/src/agent_sessions/start_branches.rs:64-67` (the route's check of `search`), and `crates/mkc-api/src/viewer/input.rs:135-137` (`valid_branch`). For option E only: `packages/app/src/api/form-error.ts:63-73` (`nonRetryable`), `packages/app/src/data/use-slug-suggestion.ts:66-104` (`useSlugSuggestion`), `packages/app/src/screens/account/create-workspace-screen.tsx:122-128` and `:202-217`, `packages/app/src/screens/account/cli-form-screen.tsx:112-121`, `packages/app/src/screens/account/repository-project.ts:30-37`, `packages/app/src/screens/account/project-address.tsx:89-104`, the suggestion-failure rule of `docs/protocol/cloud/product-mockups.md:225-227`, and the mockups `docs/mockups/src/screens/product/account/create-workspace-screen.tsx:132-139` and `docs/mockups/src/screens/product/account/choose-repository-form.tsx:136-143`.
+- **Reason:** It is a product bug that needs a pasted control character or a very long text, and the reader can still clear the text and search again, so the fix can wait.
+
+- **Terms:**
+  - **Start from list:** the branch picker of the viewer's New branch dialog, which picks the branch from which a new agent branch starts.
+  - **Start branches route:** `GET /v1/projects/{projectId}/start-branches`, which lists the branches that an agent branch can start from, with an optional `search`.
+  - **Control character:** a character of the Unicode category Cc, such as a tab, a line feed, or U+0085, which Rust's `char::is_control` tests.
+  - **Slug suggestion:** the read that proposes a free workspace or project address from the typed name, or from the repository and the config path.
+- **Background:**
+  - The search field of the Start from list reads the start branches route.
+  - The dialog sends the search text with only its outer white space removed (`new-branch-state.ts:56`). A tab inside the text stays.
+  - The route refuses a `search` that `valid_branch` rejects with `validation-failed` (`start_branches.rs:65-66`). `valid_branch` rejects an empty text, a text over 2048 bytes, and a text with a control character. The dialog never sends an empty search.
+  - `docs/protocol/cloud/agent-sessions-routes.md` states the same rule for `search`: 1 to 2048 UTF-8 bytes, with no control characters, and another value gets `validation-failed`.
+  - A failed read shows "The branches couldn’t load" and a Try again row (`new-branch-top.tsx:53-62`, copy in `packages/app/src/viewer/panels/new-branch-copy.ts:26-28`). Try again calls `reloadRows`, which repeats the same read with the same text.
+  - No Git name holds an ASCII control character, because the name rule refuses each byte up to `0x20` and DEL (`crates/mkc-domain/src/validation.rs:74-76`). A name can hold a C1 control character, such as U+0085, because its bytes are above `0x7F`. The route still refuses that character in a search.
+  - The dialog has a second read of the route. When the route's first page does not list the bar's branch and has a next page, `useStartFrom` sends that name as `search` (`use-start-from.ts:38-42`).
+  - The Agent tab's draft on a branch that Mokly did not make uses the same lookup through `useDraftStart` (`use-start-from.ts:73-90`).
+  - A bar's branch name with a C1 control character gets `validation-failed` in that lookup. Then `rows` returns that error (`new-branch-state.ts:111`), and `reloadRows` repeats the refused lookup (`:154`).
+  - Two slug suggestion reads also send text that a reader types. The workspace form sends the typed name to `GET /v1/workspaces/slug-suggestion` (`create-workspace-screen.tsx:122-128`, `packages/app/src/data/workspaces.ts:65-72`).
+  - The CLI form sends the typed repository and config path to the project slug suggestion (`cli-form-screen.tsx:112-121`, `packages/app/src/data/projects.ts:45`). The repository step sends its typed config path (`repository-project.ts:32`).
+  - The workspace route refuses a name with a control character, or with more than 80 characters after the trim (`validation.rs:31-38`, `crates/mkc-api/src/platform/slugs.rs:91`).
+  - The project route refuses a bad repository (`slugs.rs:110`) and a bad config path (`validation.rs:41-50`, `slugs.rs:111-113`). Each refusal is `validation-failed` (`crates/mkc-api/src/error_mapping.rs:62`).
+  - `useSlugSuggestion` keeps a refusal as a failed read. Both forms then show "Address couldn’t load" with a Try again that repeats the refused read (`create-workspace-screen.tsx:202-217`, `project-address.tsx:89-104`).
+  - On `origin/main`, `docs/protocol/cloud/product-mockups.md` requires that "Address couldn’t load" offers one Try again on each suggestion-failure screen. The two mockups draw that card.
+  - `nonRetryable` in `packages/app/src/api/form-error.ts:63-73` names the reasons that the same unchanged request cannot make succeed. It does not name `validation-failed`.
+- **Problem:** A search with an inner control character, such as a pasted tab in `release<tab>2`, fails at the route with `validation-failed`. The list says that the branches could not load, and Try again repeats the same failed read each time. A pasted text over 2048 bytes fails in the same way.
+- **Screenshot:** The picture showed Start from after a search for `release`, a tab and `2`, and the box marked "The branches couldn’t load" and its Try again, which repeats the refused read.
+- **Impact if no action:** The reader sees a false cause, a failed load, and a Try again that never works. The reader must find the stray character and remove it.
+- **Root question:** How does the Start from list answer a search text that the start branches route refuses, so that the reader sees a true state and a next step that can work?
+- **Options:**
+  - **A.** Check the text in the dialog with the route's rule before the read. When the text has a control character or passes 2048 UTF-8 bytes, show "No branches match" and send no read. Cost: a second copy of the route's rule in the app, which can drift from it. A name with a C1 control character still cannot be found by a search. Effort: Small.
+  - **B.** Keep the reads, and show a `validation-failed` answer of a search read as the empty state: "No branches match", with no Try again.
+    - A refused lookup of the bar's branch counts as not listed, so the start begins at the default branch, and the list shows.
+    - Each other failure keeps "The branches couldn’t load" and Try again.
+    - Put the rule in a pure helper in `packages/app/src/viewer/panels/start-from.ts`. Add a case for a search with a tab in `packages/app/src/_tests_/viewer/panels/start-from.test.ts`.
+    - Add a case for a refused lookup in `packages/app/src/_tests_/viewer/panels/use-start-from.test.ts`.
+    - Cost: the same C1 limit as A. A bar's branch with a C1 control character past the first page then starts at the default branch. The rule stays in one place, the route. Effort: Small.
+  - **C.** Remove each control character from the search text in the dialog before the read, as it removes outer white space. Cost: the route then searches a text that the reader did not type, such as `release2` for `release<tab>2`, so the list can show names that do not hold the reader's text. A text over 2048 bytes still fails. Effort: Small.
+  - **D.** Change the route: answer a `search` that no branch name can hold with an empty page, not `validation-failed`. Cost: it changes the `search` rule of `docs/protocol/cloud/agent-sessions-routes.md`, which will be on `origin/main` after the merge, and the OpenAPI text of the parameter, so it needs Cal's answer first. Effort: Medium.
+  - **E.** One shared rule for each app read of typed text.
+    - Add a helper beside `nonRetryable` in `form-error.ts` that names a refusal of the typed text, `validation-failed`.
+    - The Start from search, the lookup of the bar's branch, and the two slug suggestion reads use it.
+    - A refused read then shows the screen's no-result state, with no Try again.
+    - For a slug suggestion, that state is the state of an empty name: no "Address couldn’t load" card, and the address preview shows the base address.
+    - Cost: it changes the suggestion-failure rule of `product-mockups.md` and the two mockups on `origin/main`, so it needs Cal's answer first. Effort: Medium.
+- **Left out:** A new failure text that names the refused character, such as "Branch names can’t hold this text". It adds copy and a state for a case that matches no name, and B gives a true state with copy that already exists.
+- **Wider fix:** E. The class is an app read of typed text that shows a refused read as a load failure, with a Try again that repeats it. E answers each such read with one rule. A later branch asks Cal before it applies E, because E changes the suggestion-failure rule of `docs/protocol/cloud/product-mockups.md` and the two mockups on `origin/main`.
+- **Previous examples:**
+  - The workspace form shows "Address couldn’t load" with a Try again that repeats a refused slug suggestion (`create-workspace-screen.tsx:202-217`).
+  - The project address of the CLI form and the repository step does the same (`project-address.tsx:89-104`).
+  - The precedent of the fix: the New branch dialog's Create already hides Try again for a failure that the same unchanged request cannot fix, through `nonRetryable` (`packages/app/src/viewer/panels/new-branch.tsx:68-72`).
+- **Related:**
+  - `plans/follow-ups/start-search-trims-outer-name-spaces.md`: the same code, the reads of the Start from search. B here keeps the search text and changes only the answer to a refused read. Its option C keeps `trim()` and adds a second read of the entered text, and B here must then cover that read too. Neither item waits for the other.
+  - `plans/follow-ups/start-search-reads-after-a-failed-read.md`, same code: its option B also changes `rows` in `new-branch-state.ts`, and starts no search read while the start branch read stays failed. Neither waits for the other.
+  - `plans/follow-ups/new-branch-control-loses-focus-after-wait.md`, weak link: its option C changes `rows` in `new-branch-state.ts`, as B here does. Neither waits for the other.
+  - `plans/follow-ups/api-byte-limits-read-as-characters.md`: the same check. It records that the `search` schema gives `maxLength` 2048 in characters while `valid_branch` counts bytes, so a client that trusts the schema can send a text that gets `validation-failed`. B here handles that answer in the app. Neither item waits for the other.
+  - `plans/follow-ups/suggestion-failure-moves-the-form.md`: the same card. E here hides "Address couldn’t load" for a refused slug suggestion, and B there moves that card into the address line. Both change the suggestion-failure rule of `product-mockups.md`, so a later branch can ask Cal about both at once. Neither item waits for the other.
+  - `plans/follow-ups/query-parsers-bypass-contract-types.md`, a weak link: `StartBranchQuery::parse` calls `query_values` (`crates/mkc-api/src/endpoints.rs:228`) at `start_branches.rs:63`, before the `search` check that D here changes. Its option A parses each query into its contract type, which then holds that check. Neither item waits for the other.
+  - `plans/follow-ups/validation-refusal-names-no-field.md`, a weak link: both items handle a `validation-failed` that the app cannot tie to one input. When its option B names the field in the error data, B and E here can test for the refused field, not only the reason. Neither item waits for the other.
+- **Recommendation:** B. It shows a true state for every refused text of the Start from list, keeps the rule in the route only, and changes no requirement. E best protects the codebase, because one rule then answers every app read of typed text.
+- **Action:** fix after merge, apply B, because it is a product bug with the likelihood Rare that can wait, and the reader can clear the text and search again.

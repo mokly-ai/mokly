@@ -6,6 +6,16 @@ use mkc_email_interface::mail::Message;
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use crate::agent_logins::views::AgentLoginView;
+use crate::agent_sessions::event_views::AgentSessionEvent;
+use crate::agent_sessions::file_diff::view::AgentFileDiffView;
+use crate::agent_sessions::screen_grant::ScreenGrantView;
+use crate::agent_sessions::start_branches::StartBranchView;
+use crate::agent_sessions::views::{
+    AgentBranchCreated, AgentBranchNameSuggestion, AgentBranchPullRequestView, AgentBranchView,
+    AgentSessionView,
+};
+use crate::billing::agent_pool::AgentPool;
 use crate::billing::views::{Billing, HostedSession};
 use crate::builds::history::HistoryEntry;
 use crate::builds::views::{Build, Log};
@@ -39,6 +49,7 @@ pub(crate) struct Page<T> {
 #[serde(untagged)]
 pub(crate) enum Payload {
     Billing(Billing),
+    AgentPool(AgentPool),
     BillingSession(HostedSession),
     GitHubConnection(views::Connection),
     GitHubInstallations(Page<views::Installation>),
@@ -51,6 +62,21 @@ pub(crate) enum Payload {
     ConnectLinkGrant(LinkGrant),
     Build(Build),
     BuildLog(Log),
+    AgentBranch(AgentBranchView),
+    AgentBranches(Page<AgentBranchView>),
+    AgentBranchCreated(AgentBranchCreated),
+    /// The pull request that Open pull request opened.
+    AgentBranchPullRequest(AgentBranchPullRequestView),
+    AgentBranchNameSuggestion(AgentBranchNameSuggestion),
+    AgentSession(AgentSessionView),
+    AgentSessions(Page<AgentSessionView>),
+    AgentSessionEvent(AgentSessionEvent),
+    AgentSessionEvents(Page<AgentSessionEvent>),
+    /// The current diff outcome for a file in a turn's end.
+    AgentFileDiff(AgentFileDiffView),
+    StartBranches(Page<StartBranchView>),
+    AgentLogin(AgentLoginView),
+    AgentLogins(Page<AgentLoginView>),
     History(Page<HistoryEntry>),
     Branches(Page<Branch>),
     PullRequests(Page<PullRequest>),
@@ -59,6 +85,7 @@ pub(crate) enum Payload {
     Screens(Page<Screen>),
     ShareLink(ShareLink),
     CatalogueGrant(AccessGrantView),
+    ScreenGrant(ScreenGrantView),
     User(UserView),
     Workspace(WorkspaceView),
     WorkspaceSlugLookup(WorkspaceSlugLookupView),

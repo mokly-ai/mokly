@@ -20,6 +20,8 @@ mod link_http_tests;
 mod listener_tests;
 #[path = "connect/machine_fixture.rs"]
 mod machine_fixture;
+#[path = "connect/record_fixture.rs"]
+mod record_fixture;
 #[path = "connect/refusal_tests.rs"]
 mod refusal_tests;
 #[path = "connect/rollback_tests.rs"]

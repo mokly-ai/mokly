@@ -28,10 +28,10 @@ again, and `onError` reports it with code `catalogue`. A detail file that the
 [fail-closed rules](../../../../docs/protocol/mokly-shell-fences.md#fail-closed-rules) list fails only the route that
 needs it. The
 [fetch rules](../../../../docs/protocol/mokly-shell-fences.md#fetch-and-fences)
-say when the viewer checks `mokly-viewer/deployment.json`. The viewer
-fetches a URL with a plain GET, `credentials: "omit"`, and no custom header, and
-it rejects a redirect outside the origin. When another deployment replaces the
-files, the viewer emits one `onError` and keeps its state. A React host
+say when the viewer checks `mokly-viewer/deployment.json`. The viewer reads
+index and detail URLs with a plain GET and the viewer's credential mode. It
+rejects a redirect outside the origin. When another static deployment replaces
+the files, the viewer emits one `onError` and keeps its state. A React host
 supplies newer data by replacing `index`. The
 [viewer contract](../../../../docs/protocol/mokly-viewer.md#package-and-props)
 defines which details the viewer accepts and how it recovers from a revision
@@ -139,11 +139,12 @@ parent, which their family file holds once.
 The viewer owns catalogue presentation, navigation, comparison, and inspection.
 The host owns the surrounding product experience and connects it through:
 
-- **Slots** — add React content to the top bar, the navigation rail, a side
-  panel, the preview stage overlay, or the catalogue home.
-- **Events** — observe selection, screen navigation, hover and click with
-  instance and element references, picking, marker visibility, and safe viewer
-  errors.
+- **Slots** — add React content to the top bar, the navigation rail, the
+  Changes tab, a tab of your own in the right panel, a side panel, the preview
+  stage overlay, or the catalogue home.
+- **Events** — observe selection, the right panel's tab, screen navigation,
+  hover and click with instance and element references, picking, marker
+  visibility, and safe viewer errors.
 - **Markers** — place host-owned React content on an exact `InstanceRef` or
   `ElementRef`. The host owns the comment data and interaction.
 - **Imperative methods** — select entries, highlight or scroll to instances and
@@ -231,13 +232,10 @@ Saved props must satisfy their schema. A saved value outside its narrower
 editing bounds remains visible. The build reports a warning, while live edits
 must satisfy the complete merged props and control bounds.
 
-Every screen and component is a render over props, and the Props tab of the
-inspector derives its controls from the entry's prop schema. In `mokly serve`,
-the standalone shell edits props temporarily through the render capability of
-the live descriptor, and it follows the event stream of publications. An
-embedded `MoklyViewer` and the static output of `mokly build` have no live
-capability: their controls are read-only, they show the saved props, and they
-open no event stream. A temporary edit never enters the index, a detail, a URL,
-or browser storage. The
-[controls contract](../../../../docs/protocol/mokly-component-controls.md#rendering-boundary)
-owns the boundary.
+The Props tab derives its controls from the entry's prop schema. The
+standalone shell of `mokly serve` and an embedded viewer with an active
+`live` source send temporary edits through Serve's render route. Both
+follow the event stream of publications. The static output and an embedded
+viewer without an active live source show read-only saved props. A temporary
+edit stays out of the index, entry details, URLs, and browser storage.
+[Controls contract](../../../../docs/protocol/mokly-component-controls.md#rendering-boundary)

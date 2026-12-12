@@ -43,6 +43,7 @@ In plain mode, each warning is `! {message}`:
 ! Connect could not start the local serve origin: <reason>.
 ! Connect could not accept a local serve request: <reason>.
 ! Connect could not register the Mokly MCP server: <reason>.
+! Connect could not prepare the gh helper: <reason>.
 ! Connect could not prepare the agent runner files: <reason>.
 ! Connect could not prepare the agent runner filter: <reason>.
 ```
@@ -54,15 +55,17 @@ of the `stopped` [status line](./mokly-connect-link.md#status-channel).
 `could not be ended` comes when the command cannot end serve or a process that
 checks the CLI of the checkout. `could not be read` comes when it cannot read
 the stderr of serve, and `too long to read` when it drops a serve report line
-over its limit. The `local serve origin`, `MCP server`, `runner files` and
-`runner filter` warnings come when the command cannot open its origin, register
-the server, or prepare the files or the output filter of the runner, as
+over its limit. The `local serve origin`, `MCP server`, `gh helper`, `runner
+files` and `runner filter` warnings come when the command cannot open its
+origin, register the server, prepare the `gh` wrapper, or prepare the files or
+the output filter of the runner, as
 [Mokly Connect Agents](./mokly-connect-agents.md) says. The `local serve
 request` warning comes each time the origin cannot accept a request, once each
 second while the cause lasts. `<reason>` is the error of the runner in `agent
 runner stopped`, or `it exited` when the runner ends with no error, and in
-`runner filter`. It is a short fixed cause in `MCP server`, and else the error
-of the operating system. The command redacts the input of each warning as
+`runner filter`. In `MCP server` and `gh helper`, it is a short fixed cause or
+the error of the operating system. Else it is the error of the operating
+system. The command redacts the input of each warning as
 [Secrets](./mokly-connect.md#secrets) says, and escapes the control characters
 of that input. Decision: each recovered failure prints its cause, because the
 host sees only a `stopped` line.

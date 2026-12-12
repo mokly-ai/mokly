@@ -3,13 +3,13 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-05, from the review of branch `calummoore/mokly-connect-201-d-connect-routes-o7bs`, round 1, finding 362. That branch applied the direct fix, option A, and split off this wider fix.
-- **Location:** `Cargo.toml:45` and the `rpc-error` and `rpc-error-derive` entries of `Cargo.lock` (the pin), `crates/mkc-api/src/response.rs:32-48` (`failure`), with the record update of option A at `:41-43`, `crates/mkc-api/src/_tests_/error_tests.rs:94-108` (`failure_logs_the_reason_status`), `crates/mkc-api/README.md:591`, `crates/mkc-api/src/router.rs:208`, and these files of `futex-ai/rpc-error` at rev `ecf4e367342138911b9f45dbb97f73c9534c3136`: `crates/rpc-error/src/axum.rs:21-30` and `:48-88`, `crates/rpc-error/src/runtime.rs:240-250`, `crates/rpc-error/src/actix.rs:29-38` and `:86-143`, `crates/rpc-error/tests/axum_adapter.rs`, `crates/rpc-error/tests/actix_adapter.rs`, and `AGENTS.md:8-9`.
+- **Location:** `Cargo.toml:49` and the `rpc-error` and `rpc-error-derive` entries of `Cargo.lock` (the pin), `crates/mkc-api/src/response.rs:32-48` (`failure`), with the record update of option A at `:41-43`, `crates/mkc-api/src/_tests_/error_tests.rs:94-108` (`failure_logs_the_reason_status`), `crates/mkc-api/README.md:591`, `crates/mkc-api/src/router.rs:208`, and these files of `futex-ai/rpc-error` at rev `ecf4e367342138911b9f45dbb97f73c9534c3136`: `crates/rpc-error/src/axum.rs:21-30` and `:48-88`, `crates/rpc-error/src/runtime.rs:240-250`, `crates/rpc-error/src/actix.rs:29-38` and `:86-143`, `crates/rpc-error/tests/axum_adapter.rs`, `crates/rpc-error/tests/actix_adapter.rs`, and `AGENTS.md:8-9`.
 - **Reason:** The fix changes the separate `futex-ai/rpc-error` repository and then its pin, and option A already makes the API log the right status.
 - **Category:** Code structure.
 
 - **Terms:**
   - **Reason:** the stable kebab-case `reason` of the API's error envelope, such as `connect-unsupported-version`.
-  - **`rpc-error`:** the public Rust library `futex-ai/rpc-error`, pinned by git rev at `Cargo.toml:45`, which renders the error envelope and writes the error log line.
+  - **`rpc-error`:** the public Rust library `futex-ai/rpc-error`, pinned by git rev at `Cargo.toml:49`, which renders the error envelope and writes the error log line.
   - **Error log line:** the `RPC Error` line that the `log_errors` middleware of `rpc-error` writes for each error answer, with the fields `status`, `code`, `reason` and `request_id`.
   - **Log record:** the public `RpcErrorLog` value of `rpc-error`, at `crates/rpc-error/src/runtime.rs:17-32`, which the adapter puts in the response extensions and the logger reads.
   - **`reason_status`:** the function at `crates/mkc-api/src/response.rs:19-29` that gives the HTTP status of each reason. On 2026-12-04, the Connect plan made it the one source of these statuses.
@@ -37,7 +37,7 @@
     1. Open a pull request to `futex-ai/rpc-error`. Add a test for each adapter that a status set after the render reaches the log line, in `crates/rpc-error/tests/axum_adapter.rs` and `crates/rpc-error/tests/actix_adapter.rs`.
     2. Run the checks of that repository. Its CI and `cargo xtask check` must pass. Then run `cargo xtask review`, the AI review of the local diff against `origin/main`. Lines 8-9 of its `AGENTS.md` ask for both commands.
     3. Merge that pull request.
-    4. In this repository, set the new rev at `Cargo.toml:45`. Commit the changed `rpc-error` and `rpc-error-derive` entries of `Cargo.lock`.
+    4. In this repository, set the new rev at `Cargo.toml:49`. Commit the changed `rpc-error` and `rpc-error-derive` entries of `Cargo.lock`.
     5. Remove the record update of option A at `crates/mkc-api/src/response.rs:41-43`, and remove `RpcErrorLog` from the import at `:6`. Change the last sentence of the `response.rs` entry at `crates/mkc-api/README.md:591`, which says that `failure` writes the status into the log record.
     6. Keep the unit test `failure_logs_the_reason_status` as it is. It reads the logged status through `rpc_error::axum::log_response`, so it passes unchanged under B.
   - **C.** Add a status override to the response builder of `rpc-error`. Use it for both the HTTP status and the log record in the HTTP adapters. This changes the library interface. Effort: Large.

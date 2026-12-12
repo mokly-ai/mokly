@@ -26,5 +26,6 @@
 - **Related:**
   - `plans/follow-ups/rust-unused-public-items-check.md`: a weak link, the same type. It lists the deleted `Failure::detail` as an example, and A brings its body back as a private text method.
   - `plans/follow-ups/viewer-hint-has-three-copies.md`: the same class, a CLI text kept in two places.
+  - `plans/follow-ups/gh-helper-error-redacts-its-own-words.md`: a weak link. The `#[error]` text of `GhHelperError` holds fixed copy and prints as input. Its options B and C build that line from parts, so its `#[error]` text then copies fixed copy that no output reads, the case of this item.
 - **Recommendation:** A. It keeps `Failure` an error type and gives each text one source with little code.
 - **Action:** fix after merge, apply A, because the strings are outside the lines that the branch changed, and the fix costs the same after the merge.

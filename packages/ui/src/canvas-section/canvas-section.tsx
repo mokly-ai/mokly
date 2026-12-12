@@ -4,13 +4,15 @@
  * section is a box with a faint fill and a hairline ring; a component's
  * section, its variant set, is a dashed outline. The head names the entry:
  * its title in a dark tag, a `Component` kind tag for a component, the path
- * chip that copies the entry's path, its change status, and a quiet label,
- * such as `Showing previous version`. In the compact layout's form the
- * section draws no box and no head, because the entry bar names the entry.
+ * chip that copies the entry's path, its change status, the host's
+ * `statusEnd` content, and a quiet label, such as `Showing previous version`.
+ * In the compact layout's form the section draws no box and no head, because
+ * the entry bar names the entry.
  */
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 
+import { StatusEnd } from "../embedded-layout/host-slot.js";
 import { CanvasIcon } from "../icons/icons.js";
 
 import {
@@ -95,6 +97,8 @@ export function CanvasSection({
   path,
   quietLabel,
   reading,
+  slot,
+  slotRef,
   status,
   title,
 }: {
@@ -125,6 +129,13 @@ export function CanvasSection({
    * from its stage, so the document reflows to the room on the stage.
    */
   reading?: CanvasSize | undefined;
+  /**
+   * The host's content after the status, in the `statusEnd` container, such
+   * as a tag that says the screens are live. An absent slot draws nothing.
+   */
+  slot?: ReactNode;
+  /** Receives the slot's container, so the shell can tell host content apart. */
+  slotRef?: Ref<HTMLDivElement> | undefined;
   /** The entry's change status, such as a `ChangeStatus`. */
   status?: ReactNode;
   title: string;
@@ -154,6 +165,7 @@ export function CanvasSection({
             path={path}
           />
           {status}
+          <StatusEnd content={slot} slotRef={slotRef} />
           {quietLabel ? (
             <span className="mbk-canvas-quiet-label mbk-reset">
               {quietLabel}

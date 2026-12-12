@@ -2,6 +2,20 @@
 
 #![warn(unreachable_pub)]
 
+pub mod agent_branch_list;
+pub mod agent_credit_holds;
+pub mod agent_logins;
+pub mod agent_overage_delivery;
+pub mod agent_receipt_projection;
+pub mod agent_runner_commands;
+pub mod agent_sandbox_intervals;
+pub mod agent_sandbox_jobs;
+pub mod agent_sandboxes;
+pub mod agent_session_events;
+pub mod agent_session_messages;
+pub mod agent_sessions;
+pub mod agent_turns;
+pub mod agent_usage;
 pub mod auth_prune;
 pub mod billing_checkout;
 pub mod billing_customer;
@@ -36,7 +50,10 @@ pub mod publication_changes;
 pub mod publication_event;
 pub mod publication_screens;
 pub mod rate_limit;
+pub mod scoped_tokens;
+pub mod screen_grants;
 pub mod session;
+pub mod start_branch;
 pub mod store;
 pub mod token;
 pub mod user;
@@ -50,3 +67,4 @@ pub mod github_refs;
 pub mod github_repository;
 pub mod github_retention;
 pub mod github_state;
+pub mod github_token;

@@ -19,6 +19,9 @@ use mkc_publications::capability::{CapabilityFactory, HmacCapabilityFactory};
 use mkc_publications::locations::Locations;
 use mkc_publications::policy::DatabaseAccessPolicy;
 use mkc_publications::transaction::{StoreTransactions, Transactions};
+use mkc_session_host::access::ScreenAccessService;
+use mkc_session_host::capability::ScreenCapabilities;
+use mkc_session_host::replica_client::HyperReplicaScreenClient;
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime;
 use tokio::net::TcpListener;
@@ -28,7 +31,8 @@ use crate::catalogue::PublishedCatalogue;
 use crate::error::{ErrorResultExt, Result};
 use crate::frame_probe::FrameProbe;
 use crate::http::{CatalogueHandler, Handler};
-use crate::router::{RouterBuilder, RouterFactory};
+use crate::router::{RouterBuilder, RouterFactory, SessionHosts};
+use crate::session_http::SessionHandler;
 
 /// Running catalogue server behavior, independent of its composition.
 pub trait Application: Send + Sync {
@@ -49,6 +53,7 @@ struct CatalogueApplication {
     settings: CatalogueSettings,
     origins: AdmittedOrigins,
     handler: Arc<dyn Handler>,
+    sessions: SessionHosts,
 }
 
 impl ApplicationFactory for SystemApplicationFactory {
@@ -61,6 +66,12 @@ impl ApplicationFactory for SystemApplicationFactory {
         }
         .connect(&settings.database_url)
         .context("connect catalogue index")?;
+        let screen_access = Arc::new(ScreenAccessService {
+            store: store.clone(),
+            runtime: Arc::new(SystemRuntime),
+            capabilities: ScreenCapabilities::new(&settings.publications.signing_key)
+                .context("load screen signature key")?,
+        });
         let transactions: Arc<dyn Transactions> = Arc::new(StoreTransactions { store });
         let files: Arc<dyn FileStore> = match &settings.publications.storage {
             FileStorage::Local(root) => LocalFileStoreFactory
@@ -102,7 +113,7 @@ impl ApplicationFactory for SystemApplicationFactory {
             transactions,
             files,
             cache,
-            locations,
+            locations: locations.clone(),
             frame_probe: FrameProbe::load(
                 settings.frame_probe.as_deref(),
                 settings.frame_probe_required,
@@ -114,10 +125,19 @@ impl ApplicationFactory for SystemApplicationFactory {
             catalogue,
             origins: origins.clone(),
         });
+        let sessions = SessionHosts {
+            locations,
+            handler: Arc::new(SessionHandler {
+                access: screen_access,
+                replica: Arc::new(HyperReplicaScreenClient::default()),
+                origins: origins.clone(),
+            }),
+        };
         Ok(Arc::new(CatalogueApplication {
             settings,
             origins,
             handler,
+            sessions,
         }))
     }
 }
@@ -128,6 +148,7 @@ impl Application for CatalogueApplication {
             let router = RouterFactory {
                 handler: self.handler.clone(),
                 origins: self.origins.clone(),
+                sessions: Some(self.sessions.clone()),
             }
             .build()?;
             let listener = TcpListener::bind(self.settings.publications.bind)

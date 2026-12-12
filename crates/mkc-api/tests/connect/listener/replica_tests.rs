@@ -5,9 +5,9 @@ use bytes::Bytes;
 use futures_util::stream;
 use http_body::Frame;
 use http_body_util::{BodyExt, Empty, StreamBody};
-use mkc_api::connect::link::{
-    HyperReplicaScreenClient, ReplicaScreenClient, ScreenError, ScreenRequest,
-};
+use mkc_session_host::error::ScreenError;
+use mkc_session_host::replica_client::{HyperReplicaScreenClient, ReplicaScreenClient};
+use mkc_session_host::screen_request::ScreenRequest;
 use mokly_link::socket::CloseCode;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;

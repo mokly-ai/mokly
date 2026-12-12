@@ -3,8 +3,11 @@
  * of `docs/protocol/cloud/billing.md` and the writes that
  * `docs/protocol/cloud/billing-plan-gates.md` gates; the open-source plan is
  * the MIT-licensed Mokly CLI. The comparison's rows live here; the resolved
- * questions live in `pricing-questions-data.ts`.
+ * questions live in `pricing-questions-data.ts`. The amounts of the agent
+ * pools come from the one object that the product drawings read too.
  */
+
+import { poolFacts } from "../../../../fixtures/agent-usage";
 
 /** One of the three plans, in the order the page draws them. */
 export type PricingPlanKey = "openSource" | "free" | "team";
@@ -59,6 +62,30 @@ export interface PricingGroup {
   readonly title: string;
 }
 
+/**
+ * Whether each cloud plan permits private projects, from the plan gates of
+ * `docs/protocol/cloud/billing-plan-gates.md`: Team does, and Free refuses
+ * each write that a private project needs. The comparison derives its Private
+ * projects, Publish to a private project, Cloud builds and Agent sessions
+ * cells from this one fact.
+ */
+const PRIVATE_PROJECTS = { free: false, team: true } as const;
+
+/**
+ * The Free and Team cells of a row that follows from whether each plan
+ * permits private projects: `withPrivate` for a plan that permits them, and
+ * `publicOnly` for a plan that does not.
+ */
+function privateProjectCells(
+  withPrivate: PricingValue,
+  publicOnly: PricingValue,
+): Readonly<Record<"free" | "team", PricingValue>> {
+  return {
+    free: PRIVATE_PROJECTS.free ? withPrivate : publicOnly,
+    team: PRIVATE_PROJECTS.team ? withPrivate : publicOnly,
+  };
+}
+
 /** Every group of the comparison, in reading order. */
 export const PRICING_GROUPS: readonly PricingGroup[] = [
   {
@@ -83,7 +110,10 @@ export const PRICING_GROUPS: readonly PricingGroup[] = [
       },
       {
         label: "Private projects",
-        values: { free: false, openSource: false, team: "Unlimited" },
+        values: {
+          openSource: false,
+          ...privateProjectCells("Unlimited", false),
+        },
       },
       {
         label: "New projects start",
@@ -95,18 +125,58 @@ export const PRICING_GROUPS: readonly PricingGroup[] = [
       },
       {
         label: "Publish to a private project",
-        values: { free: false, openSource: false, team: true },
+        values: { openSource: false, ...privateProjectCells(true, false) },
       },
       {
         label: "Cloud builds",
         values: {
-          free: "Public only",
           openSource: false,
-          team: "Every project",
+          ...privateProjectCells("Every project", "Public only"),
         },
       },
     ],
     title: "Mokly Cloud",
+  },
+  // status: "ahead" (agent sessions)
+  {
+    rows: [
+      {
+        label: "Agent sessions",
+        values: {
+          openSource: false,
+          ...privateProjectCells("Every project", "Public projects"),
+        },
+      },
+      {
+        label: "Session minutes",
+        values: {
+          free: poolFacts.freeMinutes,
+          openSource: false,
+          team: poolFacts.teamMinutes,
+        },
+      },
+      {
+        label: "Mokly credits",
+        values: {
+          free: poolFacts.trialCredit,
+          openSource: false,
+          team: poolFacts.teamCredits,
+        },
+      },
+      {
+        label: "Overage",
+        values: {
+          free: false,
+          openSource: false,
+          team: "List price, up to a limit you set",
+        },
+      },
+      {
+        label: "Your own model logins",
+        values: { free: true, openSource: false, team: true },
+      },
+    ],
+    title: "Agents",
   },
   {
     rows: [

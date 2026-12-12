@@ -1,16 +1,30 @@
 import { shared } from "../app-regions";
 import type { Owner } from "../app-regions";
 
+/** The owner's form of the agent pool's limit, which writes Save limit. */
+export const limitForm = "settings/panes/billing-limit.tsx";
+
+/**
+ * A subscribed workspace read by its owner: the plans write its labels, and
+ * the limit's form writes Save limit under the plan.
+ */
+export const ownerOnTeam = {
+  region: "pane",
+  files: ["settings/panes/billing-plans.tsx", limitForm],
+} as const satisfies Owner;
+
 export const billingOwners = {
   // The pane owns the four states and the deployment's own two situations;
   // the plans beside it own what a subscribed and an unsubscribed
   // workspace each read, which is where every label on those pages is
-  // written.
+  // written. An owner's drawing on Team also draws the agent pool's Save
+  // limit, which the limit's form writes.
   "product/settings/billing": {
     region: "pane",
     files: [
       "settings/panes/billing-pane.tsx",
       "settings/panes/billing-plans.tsx",
+      limitForm,
       ...shared,
     ],
   },
@@ -47,18 +61,9 @@ export const billingOwners = {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
-  "product/settings/billing/trial": {
-    region: "pane",
-    files: ["settings/panes/billing-plans.tsx"],
-  },
-  "product/settings/billing/past-due": {
-    region: "pane",
-    files: ["settings/panes/billing-plans.tsx"],
-  },
-  "product/settings/billing/ending": {
-    region: "pane",
-    files: ["settings/panes/billing-plans.tsx"],
-  },
+  "product/settings/billing/trial": ownerOnTeam,
+  "product/settings/billing/past-due": ownerOnTeam,
+  "product/settings/billing/ending": ownerOnTeam,
   // The same facts read by an admin, whose way on is a sentence rather than a
   // control, so this page too is compared by what it says.
   "product/settings/billing/admin": {
@@ -88,18 +93,12 @@ export const billingOwners = {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
-  "product/settings/billing/portal-opening": {
-    region: "pane",
-    files: ["settings/panes/billing-plans.tsx"],
-  },
+  "product/settings/billing/portal-opening": ownerOnTeam,
   // The plans in the desktop app's window, where each Stripe action carries
   // the external glyph because it opens Stripe's pages in the browser.
   "product/settings/billing/desktop": {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
-  "product/settings/billing/desktop/team": {
-    region: "pane",
-    files: ["settings/panes/billing-plans.tsx"],
-  },
+  "product/settings/billing/desktop/team": ownerOnTeam,
 } as const satisfies Record<string, Owner>;

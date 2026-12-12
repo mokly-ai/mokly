@@ -40,18 +40,21 @@ implements the [viewer reads](./viewer-read-model.md). Current-only
 `operation-unavailable`; publication-level Share is available.
 `requireApproval: true` also returns HTTP 503 `operation-unavailable`.
 Plan-based project creation, private visibility and private upload
-enforcement are implemented. The four [billing](./billing.md) operations are
-implemented; an unconfigured environment returns `operation-unavailable`. The
-Stripe webhook has the same 2 MiB body limit as GitHub deliveries.
+enforcement are implemented. The five [billing](./billing-subscriptions.md)
+operations are the read, Checkout, the Customer Portal, the overage-limit
+write, and the Stripe webhook. An unconfigured environment returns
+`operation-unavailable`. The Stripe webhook has the same 2 MiB body limit
+as GitHub deliveries.
 
-For preview sign-in and every implemented GitHub operation, absent runtime
-configuration returns 503 `operation-unavailable` before operation-specific
-Origin, CSRF or JSON-body validation, so malformed JSON and a missing or wrong
-Origin or CSRF never mask absent configuration. A configured operation
-performs required session authentication, validates Origin and CSRF before the
-body, and consumes admission only after JSON decoding and body-shape checks
-pass; an operation skips the steps it does not use. The preview, desktop grant
-and GitHub authentication operations follow the same precedence.
+For preview sign-in, agent logins, the agent branch and session starts, the
+agent session message, and every implemented GitHub operation, absent runtime
+configuration returns 503 `operation-unavailable` before
+required session authentication and operation-specific Origin, CSRF or
+JSON-body validation. A configured operation performs required session
+authentication and validates Origin and CSRF before the body. It consumes
+admission after JSON decoding and body-shape checks pass. Each operation
+uses the steps it needs. The preview, desktop grant and GitHub authentication
+operations follow the same precedence.
 
 The [cloud build API](./cloud-build-api.md) implements five operations,
 project and reference fields, and four reasons. The generated document and
@@ -80,8 +83,14 @@ a route without a separate workspace read. Project additionally carries
 public project and, for a private project, is derived from the owning
 workspace's current plan. It exposes no plan distinction for public
 projects; it does not authorize or return workspace or billing data, and a
-direct project grant still cannot read either. Create and full update commands
-require `slug`. UUID paths are the identity boundary. The authenticated
+direct project grant still cannot read either.
+
+`Project` includes the boolean `canStartAgents`. It reports whether the reader's
+effective project role permits an agent start. See
+[Agent sessions](./agent-sessions.md#roles).
+
+Create and full update commands require `slug`. UUID paths are the identity
+boundary. The authenticated
 `GET /v1/workspaces/by-slug/{workspaceSlug}` resolves a current or
 retired claim and returns the ordinary Workspace fields plus required
 `canonicalSlug`.
@@ -159,10 +168,15 @@ the app can draw a feature before a reader acts. Like `GET /v1/health`, it has
 explicit OpenAPI `security: []`, needs no session or token and never sets a
 session cookie. Its 200 JSON has one required field for each optional
 configuration of the operation gate that answers 503 `operation-unavailable`:
-`github` and `billing` are true when that configuration is present, and
-`previewPassword` follows [Preview sign-in](./preview-sign-in.md#configuration-answer).
+`github`, `billing`, `agentLogins` and `branchSandboxes` are true when that
+configuration is present, and `previewPassword` follows
+[Preview sign-in](./preview-sign-in.md#configuration-answer). `agentLogins`
+reads the key that seals [agent logins](./agent-logins.md#routes).
+`branchSandboxes` is true only with both the branch sandbox settings and the
+key that seals agent logins, which
+[agent session starts and messages](./agent-sessions-routes.md) need.
 A PR preview with a verifier answers
-`{"github": false, "billing": false, "previewPassword": {"account": "preview@mokly.ai"}}`.
+`{"github": false, "billing": false, "agentLogins": true, "branchSandboxes": false, "previewPassword": {"account": "preview@mokly.ai"}}`.
 Each field reads the same configuration as the gate, so the answer never
 names a configuration that the gate refuses, and a new optional
 configuration adds a field. The answer holds nothing secret. An untyped map

@@ -36,6 +36,7 @@ export function ViewerVersionScreen({ viewport }: { viewport: Viewport }) {
             detail: "Ready",
             sha: publication.sha,
           }}
+          newBranch
         />
       }
     >

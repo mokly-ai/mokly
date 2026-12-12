@@ -30,6 +30,23 @@ pub(super) fn branch(row: ViewerBranch) -> views::Branch {
     }
 }
 
+/// The state of a pull request: merged first, then open, then closed.
+pub(crate) fn pull_state(open: bool, merged: bool) -> views::PullState {
+    if merged {
+        views::PullState::Merged
+    } else if open {
+        views::PullState::Open
+    } else {
+        views::PullState::Closed
+    }
+}
+
+/// The GitHub page of pull request `number` of `repository`, the
+/// repository's current `owner/name`.
+pub(crate) fn pull_request_url(repository: &str, number: i64) -> String {
+    format!("https://github.com/{repository}/pull/{number}")
+}
+
 pub(super) fn pull_request(row: ViewerPullRequest) -> views::PullRequest {
     views::PullRequest {
         number: row.key.number,
@@ -37,17 +54,8 @@ pub(super) fn pull_request(row: ViewerPullRequest) -> views::PullRequest {
         author: row.author,
         branch: row.branch,
         fork: row.repositories.is_fork(),
-        state: if row.merged {
-            views::PullState::Merged
-        } else if row.key.open {
-            views::PullState::Open
-        } else {
-            views::PullState::Closed
-        },
-        url: format!(
-            "https://github.com/{}/pull/{}",
-            row.repository, row.key.number
-        ),
+        state: pull_state(row.key.open, row.merged),
+        url: pull_request_url(&row.repository, row.key.number),
         latest_publication_id: row.latest_publication_id,
         newest_publication: row.newest_publication.map(publication_summary),
         newest_build: row.newest_build.map(summary),
@@ -100,10 +108,7 @@ pub(crate) fn publication(
                 number: pull.number,
                 title: pull.title.clone(),
                 author: pull.author.clone(),
-                url: format!(
-                    "https://github.com/{}/pull/{}",
-                    pull.repository, pull.number
-                ),
+                url: pull_request_url(&pull.repository, pull.number),
             }),
     }
 }

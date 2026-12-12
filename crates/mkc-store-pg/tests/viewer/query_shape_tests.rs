@@ -47,6 +47,7 @@ fn reference_lists_use_one_query_for_fifty_rows() {
                 name: branch.clone(),
                 head_sha: Some("a".repeat(40)),
                 updated_at: time(5),
+                committed_at: None,
             })?;
             q.save_github_pull_request(&PullRequest {
                 repository_id: fixture.repository.id,

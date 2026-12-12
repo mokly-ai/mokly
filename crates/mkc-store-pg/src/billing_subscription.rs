@@ -2,10 +2,12 @@
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
+use mkc_db::schema::agent_usage::agent_pool_periods;
 use mkc_db::schema::billing::{billing_subscription_items, billing_subscriptions};
 use mkc_domain::ids::OrganizationId;
+use mkc_store_interface::agent_usage::AgentUsageQueries;
 use mkc_store_interface::billing_subscription::{
-    BillingSubscription, BillingSubscriptionItem, BillingSubscriptions,
+    BillingOverageItem, BillingSubscription, BillingSubscriptionItem, BillingSubscriptions,
 };
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
@@ -72,6 +74,13 @@ impl BillingSubscriptions for PgQueries<'_> {
     }
 
     fn save_billing_subscription(&mut self, value: &BillingSubscription) -> Result<()> {
+        let period = value
+            .current_period_start
+            .zip(value.current_period_end)
+            .filter(|(start, end)| value.status.is_live() && start < end);
+        if period.is_some() {
+            self.lock_agent_billing(value.organization_id)?;
+        }
         let row = SubscriptionRow::record(value);
         diesel::insert_into(billing_subscriptions::table)
             .values(&row)
@@ -80,7 +89,58 @@ impl BillingSubscriptions for PgQueries<'_> {
             .set(&row)
             .execute(self.connection)
             .context("save billing subscription")?;
+        if let Some((start, end)) = period {
+            diesel::update(
+                agent_pool_periods::table
+                    .find((value.organization_id.0, start))
+                    .filter(agent_pool_periods::stripe_period)
+                    .filter(agent_pool_periods::period_end.ne(end)),
+            )
+            .set(agent_pool_periods::period_end.eq(end))
+            .execute(self.connection)
+            .context("confirm Stripe pool period end")?;
+            diesel::update(
+                agent_pool_periods::table
+                    .filter(agent_pool_periods::organization_id.eq(value.organization_id.0))
+                    .filter(agent_pool_periods::stripe_period)
+                    .filter(agent_pool_periods::period_start.lt(start))
+                    .filter(agent_pool_periods::period_end.gt(start)),
+            )
+            .set(agent_pool_periods::period_end.eq(start))
+            .execute(self.connection)
+            .context("end earlier Stripe pool periods")?;
+        }
         Ok(())
+    }
+
+    fn record_billing_overage_item(
+        &mut self,
+        organization: OrganizationId,
+        provider_subscription_id: &str,
+        version: i64,
+        item: Option<&BillingOverageItem>,
+    ) -> Result<bool> {
+        diesel::update(
+            billing_subscriptions::table
+                .find(organization.0)
+                .filter(
+                    billing_subscriptions::provider_subscription_id.eq(provider_subscription_id),
+                )
+                .filter(billing_subscriptions::version.eq(version))
+                .filter(billing_subscriptions::status.eq_any(["trialing", "active", "past_due"])),
+        )
+        .set((
+            billing_subscriptions::overage_item_id.eq(item.map(|value| value.id.as_str())),
+            billing_subscriptions::overage_item_price_id
+                .eq(item.and_then(|value| value.price_id.as_deref())),
+            billing_subscriptions::overage_item_meter_id
+                .eq(item.and_then(|value| value.meter_id.as_deref())),
+            billing_subscriptions::overage_move_after.eq(item.and_then(|value| value.move_after)),
+            billing_subscriptions::version.eq(billing_subscriptions::version + 1),
+        ))
+        .execute(self.connection)
+        .context("record subscription overage item")
+        .map(|count| count == 1)
     }
 
     fn delete_billing_subscription(&mut self, organization: OrganizationId) -> Result<()> {

@@ -5,7 +5,9 @@ import type { ColorScheme, EntryDetail, Viewport } from "@mokly/model";
 
 import {
   readCatalogueResponse,
+  sameResponseUrl,
   type CatalogueReadEnvironment,
+  type LiveReadEnvironment,
 } from "../catalogue/catalogue_response.js";
 import { removedEntryDetailPath } from "../catalogue/delivery_paths.js";
 import { historicalSnapshotId } from "../catalogue/snapshot_identity.js";
@@ -65,6 +67,7 @@ export interface PreviewDelivery {
 /** Fetch boundary supplied by the shell that owns the preview. */
 export interface PreviewRequestEnvironment extends CatalogueReadEnvironment {
   deploymentCheck?: DeploymentCheck;
+  embeddedLive?: LiveReadEnvironment;
 }
 
 /**
@@ -164,6 +167,16 @@ export async function renewPreview(
   environment: PreviewRequestEnvironment,
   signal: AbortSignal,
 ): Promise<boolean> {
+  if (environment.embeddedLive) {
+    const url = new URL(loaded.url);
+    return readCatalogueResponse(
+      environment,
+      "previous-version",
+      url,
+      { cache: "no-store", signal },
+      (response) => response.ok && sameResponseUrl(response.url, url),
+    );
+  }
   const renewal = await environment.fetch(loaded.url, {
     cache: "no-store",
     credentials: "omit",

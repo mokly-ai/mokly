@@ -36,7 +36,7 @@
     - The nonzero-exit test `system_runner_leaves_nonzero_status_checks_to_the_caller` lets its child print one line to each stream and exit with code 7. It also waits 5 seconds, at line 87.
     - The late-child test `system_runner_kills_a_late_child_and_keeps_its_output` lets its child print one line to each stream and sleep 10 seconds, at line 44. Its 1-second limit at line 106 must expire.
     - The late-child test then checks the lines that the child printed before the limit. So the child must start and print within 1 second.
-    - The `deterministic-tests` skill requires at least 10 seconds for an expected-state wait. A limit that a test expects to expire can stay short, when the test asserts no elapsed time.
+    - The `testing` skill's `references/deterministic-tests.md` requires at least 10 seconds for an expected-state wait. A limit that a test expects to expire can stay short, when the test asserts no elapsed time.
     - The short limit of the late-child test is therefore allowed by itself. The concern is the start and the output that the test requires before the limit.
     - Impact: on a slow or loaded machine, these tests can fail although the runner is correct. Such a failure looks like a runner defect.
     - **A.** Raise the limits of the drain and nonzero-exit tests from 5 to 10 seconds. A passing run takes the same time. The late-child test keeps its 1-second limit. Effort: Small.
@@ -68,6 +68,7 @@
 - **Related:**
   - `plans/follow-ups/no-check-flags-breaking-migration-sql.md`, same code. Its CLI fixture runs through the runner of option B, so that work lands after this item or with it.
   - `plans/follow-ups/receiver-buffered-decode-lint.md`, same files. Its option C also adds a rule under `rules/rust` with its test under `rules/_tests_`.
+  - `plans/follow-ups/api-tests-repeat-github-installation-fixtures.md`, same files. Its option A adds a builder and dependencies to `mkc-test-support`, which options B and C here also change.
   - `plans/follow-ups/publication-smoke-timeout-loses-output.md`, options that conflict. Option B here keeps the current deadline of each test, and the publication smoke has 600 s at `crates/mkc-catalogue-server/tests/publish_tests.rs:122`. The Rust test runner stops that test at 300 s, at `.config/nextest.toml:17-21`, so its output is lost. With the runner, that test needs a deadline below 300 s and `python3 -u`, because Python loses its buffered output when a signal ends it. The test also passes the shared start allowance of 60 s to the script, at `publish_tests.rs:127`, and the runner must keep that variable. The script starts three server processes, so its starts can take up to 180 s. The decision at `docs/protocol/ci-test-timing.md:32-39` counts about 250 s for the whole run, so a deadline below that cuts into it.
   - `plans/follow-ups/flaky-windows-strict-build-hang.md`: shared fix. Its option C builds a bounded child runner that keeps the output, for the tests that start `mokly`. A Mokly crate cannot depend on `mkc-test-support`, so one shared runner must live in a Mokly crate.
   - `plans/follow-ups/items-quote-moved-crate-versions.md`, the same cause. The workspace lock held `rustix` 1.1.5 when this item came into the repository on 2026-11-20, and commit `f1036e3d3` moved it to 1.1.6. Nobody checked that the runner of option B builds with 1.1.6.

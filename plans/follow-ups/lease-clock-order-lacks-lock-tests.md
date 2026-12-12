@@ -21,5 +21,6 @@
 - **Left out:** A mock store cannot observe Postgres locks.
 - **Wider fix:** C, with D as its test.
 - **Previous examples:** Finding 11 of round 2 of the same branch added the after-lock clock checks in `lease.rs`.
+- **Related:** `plans/follow-ups/publication-and-magic-grants-can-pass-expiry.md`: a weak link, the same class: when the clock is read relative to a row lock, with lock-wait tests. Neither answer depends on the other.
 - **Recommendation:** A. It is small and follows the existing test pattern.
 - **Action:** fix after merge, apply A, because Cal asked that the findings of this review become follow-up items.

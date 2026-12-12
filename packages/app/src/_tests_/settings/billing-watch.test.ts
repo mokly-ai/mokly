@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 
 import type { Billing } from "../../api/types";
 import { useFocusReads } from "../../settings/panes/billing-watch";
+import { emptyAgentPool } from "../agent-pool-fixture";
 import { shellPage, withWindowAsync } from "../page-window";
 
 // React runs effects inside `act` only in an act environment.
@@ -17,6 +18,7 @@ function read(plan: Billing["plan"]): Billing {
     plan,
     seats: [],
     subscription: null,
+    agentPool: emptyAgentPool(plan, 0),
     manageable: true,
     checkoutAvailable: plan === "free",
   };

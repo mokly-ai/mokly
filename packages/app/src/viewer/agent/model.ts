@@ -1,0 +1,68 @@
+import type { DropdownListEntry } from "@firna/ui/dropdown";
+
+import type { Every } from "../../api/data-checks";
+import type { AgentEffort, AgentModel } from "../../data/agent-sessions";
+
+import { composerCopy } from "./copy";
+
+/**
+ * The models and efforts that the composer's model menu offers, as the
+ * runner offers them (`agent-sessions-turns.md`, "Model And Effort"), and the
+ * composer's choice, which each message and each start carries.
+ */
+export interface ModelChoice {
+  model: AgentModel;
+  effort: AgentEffort;
+}
+
+const modelList = ["opus", "sonnet", "haiku"] as const;
+const effortList = ["low", "medium", "high", "xhigh", "max"] as const;
+
+/** Every model, the most able first, checked against the generated type. */
+export const models: Every<AgentModel, typeof modelList> = modelList;
+
+/** Every effort, from the lowest up, checked against the generated type. */
+export const efforts: Every<AgentEffort, typeof effortList> = effortList;
+
+/** The choice of a new composer: Opus at High, which the menu offers first. */
+export const defaultModelChoice: ModelChoice = {
+  model: "opus",
+  effort: "high",
+};
+
+/** The menu's name, which also names its face: the model and the effort. */
+export function modelMenuLabel(choice: ModelChoice): string {
+  return composerCopy.model(
+    composerCopy.models[choice.model],
+    composerCopy.efforts[choice.effort],
+  );
+}
+
+/**
+ * The menu's rows: the models under Model, then the efforts under Effort,
+ * each group with the composer's choice marked. A pick changes its own part
+ * of the choice.
+ */
+export function modelMenuEntries(
+  choice: ModelChoice,
+  choose: (next: ModelChoice) => void,
+): DropdownListEntry[] {
+  return [
+    { id: "model", label: composerCopy.modelGroup, type: "section" },
+    ...models.map((model): DropdownListEntry => ({
+      id: "model:" + model,
+      label: composerCopy.models[model],
+      type: "item",
+      selected: model === choice.model,
+      onPress: () => choose({ ...choice, model }),
+    })),
+    { id: "effort", label: composerCopy.effortGroup, type: "section" },
+    ...efforts.map((effort): DropdownListEntry => ({
+      id: "effort:" + effort,
+      label: composerCopy.efforts[effort],
+      type: "item",
+      selected: effort === choice.effort,
+      onPress: () => choose({ ...choice, effort }),
+    })),
+  ];
+}

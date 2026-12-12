@@ -258,14 +258,20 @@ fn malformed_bodies_unknown_references_and_provider_failures_keep_transport_reas
         413,
         "payload-too-large",
     );
-    refusal(
-        app.request(Method::POST, &path)
-            .json(&json!({"pullRequest":999}))
-            .send()
-            .unwrap(),
-        404,
-        "not-found",
-    );
+    for input in [
+        json!({"pullRequest":999}),
+        json!({"branch":"."}),
+        json!({"branch":".."}),
+    ] {
+        refusal(
+            app.request(Method::POST, &path)
+                .json(&input)
+                .send()
+                .unwrap(),
+            404,
+            "not-found",
+        );
+    }
     app.github.mode.lock().unwrap().branch_deleted = true;
     refusal(
         app.request(Method::POST, &path)

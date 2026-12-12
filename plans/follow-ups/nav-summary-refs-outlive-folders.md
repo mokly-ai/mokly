@@ -1,0 +1,33 @@
+# Folder summary refs outlive their folders
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a problem outside the scope that the check of review finding 2988 of round 7 found, part 5 of the agents panel work (Milestone 66).
+- **Location:**
+  - `packages/viewer/src/shell/nav_scroll.ts:21`: the catalogue rail's own `ElementRefs`, `summaries`, keyed by each folder's and section's disclosure key. At `:51-64`, the reveal reads `summaries.ref(key).current` and focuses and scrolls it. At `:69`, the rail hands out `summaries.ref`.
+  - `packages/ui/src/catalogue-tree/catalogue-tree.tsx:75` and `:155`: each folder and section summary takes `summaryRef(disclosure)`. At `:42-48`, the package asks the host to keep the ref of each key the same across renders. At `:67` and `:146`, each folder and section writes `data-nav-disclosure`. At `:68` and `:148`, a hidden folder or section still mounts with the `hidden` attribute.
+  - `packages/viewer/src/shell/element_refs.ts:6-27`: `ElementRefs`, which creates a record on the first render of a name and never drops one. Its `values()` and `contains()` at `:18-26` read each record's `.current`.
+  - `packages/viewer/src/shell/root_context.tsx:65-66`: the class's other users, `ShellElements.dock` and `ShellElements.slots`, each its own instance.
+  - `packages/viewer/src/shell/inspect_head_rows.tsx:59`: the only caller of `store.revealFolder`.
+- **Reason:** The records grow only when the catalogue's folders change during one viewer's life, such as under a watching serve, and the part that found it changed no file of the rail.
+
+- **Terms:**
+  - **Rail:** the catalogue tree at the side of the Browse shell, whose folders and sections fold under a summary row.
+  - **`ElementRefs`:** the viewer's class of stable React refs by name. Each instance is scoped to one shell.
+- **Background:** A press on a folder segment of the entry's path, in the Details rows, reveals that folder in the rail. The reveal opens its section and its ancestors, and then moves focus to the folder row and scrolls it into view, as `docs/protocol/mokly-folders.md:167-171` states. To find the folder's summary, the rail keeps a ref for each folder and section summary in its own `ElementRefs` instance, which keeps the same ref for a key across renders.
+- **Problem:** A folder that leaves the catalogue clears the element of its ref, but its record stays, so the instance holds a record for each folder key that ever rendered. A read of the code shows it. No probe counted it.
+- **Impact if no action:** A long-lived viewer over a catalogue whose folders change keeps a small, growing number of empty records.
+- **Root question:** How does the rail find a folder's summary for a reveal without keeping records of folders that are gone?
+- **Options:**
+  - **A.** Give `ElementRefs` a release. Each ref that it hands out is a callback ref that drops the record when its element unmounts with no new element. The readers of `.current` must keep a readable element: the reveal at `nav_scroll.ts:56`, `values()` and `contains()` at `element_refs.ts:18-26`, `inHostSlot` through `slots.contains` at `root_context.tsx:114-118`, and `packages/viewer/src/shell/status_end.tsx:36`, which types its slot ref as a `RefObject`. The package props take any `Ref`, such as `summaryRef` at `catalogue-tree.tsx:47-48`, and React 19.2.3 lets a callback ref return a cleanup, so the package needs no change. It changes every user of the class. Effort: Medium.
+  - **B.** Prune the rail's records to the disclosure keys of every folder and section in `sections`, hidden ones included, because the tree mounts them all. It needs a method that drops a record, which `ElementRefs` lacks. A prune to `visibleSummaries(sections)` would drop the records of mounted hidden summaries and break the package's rule of one ref for each key. Effort: Small.
+  - **C.** Keep no records. At the reveal, the rail finds the `summary` of the element whose `data-nav-disclosure` is the key, inside its own scroller, and passes no `summaryRef`. The package prop stays optional for other hosts. Effort: Small.
+- **Left out:** A capped instance, because it can drop a mounted summary.
+- **Wider fix:** A. A release in the class keeps any later user with changing names from growing. C removes this user's records only.
+- **Previous examples:** The host tabs' slot refs in `ShellElements.slots`, another `ElementRefs` instance, which `plans/follow-ups/viewer-slot-refs-outlive-tabs.md` records.
+- **Related:**
+  - `plans/follow-ups/viewer-slot-refs-outlive-tabs.md`, the same class in another instance. Its recommended D also keeps no records and reads the DOM, as C here does. After that D and C here, the only `ElementRefs` user left is the dock, whose names are fixed.
+  - `plans/follow-ups/catalogue-row-scroll-in-hidden-drawer.md`, weak link. It changes another effect of the same hook, `useNavigationScroll`, at `nav_scroll.ts:37-50`. Neither item waits for the other.
+  - `plans/follow-ups/host-portal-links-open-entries.md`, weak link. It changes `inHostSlot`, which reads the slot records through `contains()`, which A here changes. Neither item waits for the other.
+- **Recommendation:** C. It ends the growth of this user at Small effort, with the same DOM method as the slot refs item. A best protects the class, but it changes every reader of the class.
+- **Action:** fix after merge, apply C, because the growth needs changing folders in one viewer's life, and it reaches a file that the finding's change did not touch.

@@ -3,7 +3,6 @@
 use std::fmt;
 
 use mkc_billing_interface::error::{Error as ProviderError, ProviderDetail};
-use mkc_domain::billing::Catalogue;
 use thiserror::Error;
 
 use super::args::CatalogueEnvironment;
@@ -27,6 +26,11 @@ pub(crate) enum ReportLine {
     },
     /// Product reconciliation outcome.
     Product { key: String, action: ObjectAction },
+    /// Meter reconciliation outcome by event name.
+    Meter {
+        event_name: String,
+        action: ObjectAction,
+    },
     /// Price reconciliation outcome.
     Price { key: String, action: PriceAction },
 }
@@ -66,6 +70,9 @@ pub(crate) enum ProviderOperation {
     PriceReplace,
     PriceUpdate,
     PriceArchive,
+    ListMeters,
+    MeterCreate,
+    MeterUpdate,
 }
 
 impl ProviderOperation {
@@ -81,6 +88,9 @@ impl ProviderOperation {
             Self::PriceReplace => "price-replace",
             Self::PriceUpdate => "price-update",
             Self::PriceArchive => "price-archive",
+            Self::ListMeters => "list-meters",
+            Self::MeterCreate => "meter-create",
+            Self::MeterUpdate => "meter-update",
         }
     }
 }
@@ -108,6 +118,13 @@ pub(crate) enum ErrorLine {
         lookup_key: String,
         products: Vec<String>,
     },
+    #[error("error duplicate-active-meters event_name={event_name} meters={}", .meters.join(","))]
+    DuplicateActiveMeters {
+        event_name: String,
+        meters: Vec<String>,
+    },
+    #[error("error incompatible-meter id={id} field={field}")]
+    IncompatibleMeter { id: String, field: &'static str },
     #[error("error missing-product lookup_key={lookup_key}")]
     MissingProduct { lookup_key: String },
     #[error("error missing-current-price lookup_key={lookup_key}")]
@@ -157,31 +174,6 @@ impl fmt::Display for ProviderRefusal {
         };
         formatter.write_str(value)
     }
-}
-
-/// Build the offline intended-state lines in identity-table order.
-pub(crate) fn intended_lines(catalogue: &Catalogue) -> Vec<ReportLine> {
-    let mut lines = vec![ReportLine::IntendedProduct {
-        key: catalogue.product.lookup_key.to_owned(),
-        name: catalogue.product.name.to_owned(),
-    }];
-    lines.extend(
-        catalogue
-            .seats
-            .iter()
-            .map(|seat| ReportLine::IntendedPrice {
-                key: seat.lookup_key.to_owned(),
-                product: catalogue.product.lookup_key.to_owned(),
-                currency: catalogue.currency.to_owned(),
-                unit_amount: i64::from(seat.unit_amount_cents),
-                interval: catalogue.interval.to_owned(),
-                usage_type: catalogue.usage_type.to_owned(),
-                tax_behavior: seat.tax_behavior.as_str().to_owned(),
-                nickname: seat.nickname.to_owned(),
-                seat_kind: seat.kind.as_str().to_owned(),
-            }),
-    );
-    lines
 }
 
 /// Remove provider details while preserving its actionable class.
@@ -250,6 +242,7 @@ impl fmt::Display for ReportLine {
                 json_string(nickname)?
             ),
             Self::Product { key, action } => write!(formatter, "product {key} {action}"),
+            Self::Meter { event_name, action } => write!(formatter, "meter {event_name} {action}"),
             Self::Price { key, action } => write!(formatter, "price {key} {action}"),
         }
     }

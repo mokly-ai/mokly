@@ -1,0 +1,50 @@
+# Pull request fallback reads one closed page
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 1, finding 3604 and its check.
+- **Location:**
+  - `crates/mkc-github/src/pull_requests.rs:126` (`list_by_head`, one page of 100) and `:59-72` (the page loop of the installation-token list, which allows 1,000 pages and then returns `Error::InvalidRequest`).
+  - `crates/mkc-api/src/agent_sessions/pull_request/flow.rs:97` (`merged_base`) and `:122-131` (the read of the open pull request).
+  - `crates/mkc-api/src/github/mapping.rs:10`, which answers `Error::InvalidRequest` with `validation-failed`.
+  - `crates/mkc-github-interface/src/pull_requests.rs:209` ("The answer is one page: the newest 100.") and `crates/mkc-github/README.md:70` ("It reads one page, the newest 100.").
+  - `docs/protocol/cloud/github-app-requests.md:13-14` (the pagination rule) and its section "Open Pull Request" (the base of the newest merged pull request), and `docs/protocol/cloud/agent-sessions-pull-request-route.md:40` (`start-branch-missing`).
+  - Tests: `crates/mkc-github/src/_tests_/user_pull_request_tests.rs:237` (the URL of the read) and the doubles in `crates/mkc-api/src/agent_sessions/_tests_/pull_request_doubles.rs`.
+  - The design of the press in `plans/agents-panel.md`, "Calls from Open pull request", while that plan exists.
+- **Reason:** The case needs more than 100 newer closed pull requests from one deleted start branch, and the dark release runs no agent branch.
+
+- **Terms:**
+  - **Open pull request:** the route `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request`. It opens the agent branch's pull request with the GitHub user token of the member who presses it.
+  - **Start branch:** the branch that an agent branch started from. It is the base of the pull request.
+  - **Fallback base:** when GitHub no longer has the start branch, the base of the newest merged pull request whose head is the start branch.
+  - **Agent switches:** the chart values `agentLogins`, `moklyCredits` and `branchSandboxes`, off in the two stable environments, `main-preview` and production, at the first merge of the agents work into `main`. PR previews turn `agentLogins` on by design, in `infra/helm/mokly-cloud/environments/preview-pr.yaml`.
+  - **Dark release:** the first merge of the agents work into `main`, with the agent switches off in `main-preview` and production.
+- **Background:**
+  - The protocol takes the base of the newest merged pull request from the start branch in the linked repository (section "Open Pull Request" of `github-app-requests.md`). The orchestrator's design call of 2026-12-08 on the refusals of Open pull request, which Cal can reverse, names "a start branch that GitHub deleted after its own pull request merged".
+  - `merged_base` asks GitHub for the closed pull requests whose head is the start branch, and filters them for merged pull requests in the linked repository. Each read uses the member's user token, so GitHub checks the member's access (the same section).
+  - The read runs inside the member's press. The agent's design call of 2026-12-08 for the calls of Open pull request says that GitHub decides at the press and that "one retry keeps the route bounded": each extra GitHub read adds to the press time and uses the member's GitHub rate limit.
+  - GitHub gives this list newest first by default (`sort=created`, `direction=desc`), and pull request numbers rise with creation. The first page that holds a merged pull request of the linked repository holds the newest one.
+  - GitHub keeps one open pull request for a head and a base, so page one of the open read is complete.
+  - `mkc-github` has six list reads. Five loops (`pull_requests.rs:59`, `repositories.rs:54`, `checks.rs:34`, `identity.rs:95` and `:110`) each copy the same code with their own bound (1,000 pages, or 100 in `checks.rs`) and cap error. The crate has no page helper. `crates/mkc-github/README.md:28` says that the transport bounds pagination to 100 pages, which the transport does not do.
+- **Problem:** `list_by_head` asks for one page of 100. A merged pull request on a later page is invisible to `merged_base`, for example when 100 newer pull requests of the branch closed without a merge. In practice this needs a branch that came back after its merge. The interface doc, the crate README and the design call say one page; only the protocol says otherwise.
+- **Screenshot:** The Agent tab of a branch whose start branch GitHub deleted, while a merged pull request from that start branch is beyond GitHub's first page of closed pull requests, with the refusal marked that shows after a press of Open pull request.
+- **Impact if no action:** The press answers `start-branch-missing` although GitHub holds the base. The member must open the pull request on GitHub.
+- **Root question:** How does Open pull request find the base of the newest merged pull request of a deleted start branch, whatever the length of the closed history of that branch, while the press stays bounded?
+- **Options:**
+  - **A.** Add bounded page reads to `list_by_head`, and extend its transport test with a matching pull request on page two. It reads to the last page or the bound also when page one holds the answer, and at the bound it needs a defined answer, because the copied loop returns `validation-failed`. Effort: Small.
+  - **B.** Build a bounded page helper with a fixed origin, and use it for the installation-token and the user-token pull request lists, with the head and base filters on each page. The same costs as A at the bound. Effort: Medium.
+  - **C.** Add a GitHub query that selects merged pull requests for the head directly. It needs a new provider request shape and its authorization and error coverage. Effort: Large.
+  - **D.** Search newest first, and stop at the answer. `list_by_head` takes a page number, asks for that page newest first (`sort=created&direction=desc`), and says whether a next page can exist, which a full page of 100 means. `merged_base` reads page after page. It stops at the first page that holds a merged pull request whose head and base are the linked repository, at the last page, or at a bound that the protocol names. Use 10 pages, which keeps a press at ten GitHub reads or fewer, unless the branch finds a reason for another value. At the bound, the press answers `start-branch-missing`. The open read reads page one only. Add a transport test of the page and sort parameters and of the next-page answer. Add press tests with the match on page two, and with a match on a full page one that reads one page only. Update the interface doc, the crate README, the protocol section and the design call. Cost: the trait changes shape, so its doubles and the press tests follow, and the recorded request targets of option B of [github-double-cannot-open-a-pull-request.md](./github-double-cannot-open-a-pull-request.md) change. Effort: Medium.
+  - **E.** Keep the read of one page, and name its bound in the protocol: the fallback takes the newest merged pull request among the newest 100 closed pull requests of the start branch. Write it in "Open Pull Request" as an exception to the pagination rule at line 14, and give `agent-sessions-pull-request-route.md:40` the same condition. No code changes. Cost: the protocol gains an exception, and a branch with 100 more closed pull requests keeps `start-branch-missing`, whose copy asks the member to restore the start branch (`docs/protocol/cloud/viewer-chrome-agent.md:126`). It changes a requirement, so the user decides. Effort: Small.
+  - **F.** The crate-wide form of B. Give `mkc-github` one page reader for every list read and both kinds of token. It sends `per_page=100&page={n}`, takes the bound and an optional stop rule of each read, and returns one typed error at the bound, as `list_pages` (`crates/mkc-billing-stripe/src/client/catalogue.rs:225`) does for Stripe. Move the five loops and the read of A or D onto it. Keep the bound and the cap error of each read that `origin/main` ships. Correct the page bound in `crates/mkc-github/README.md:28`. Cost: the five loops move, under their present tests. Effort: Medium.
+- **Left out:**
+  - A larger `per_page` alone, because 100 is already the largest page that GitHub gives for this list.
+  - Local observations only, because they miss pull requests from before Mokly observed the repository. A mix of local records and GitHub still needs the page walk and adds a second source, against the design call that GitHub decides at the press.
+- **Wider fix:** F. B covers two of the six list reads, and F gives every list read the same page reader. D can use the page reader of F. Like B, F prevents the class only by convention.
+- **Previous examples:** `crates/mkc-github/src/pull_requests.rs:59` already follows pages for the installation-token list. Commit `5cba4dc4b` (#350) brought that reader into this repository.
+- **Related:**
+  - [app-list-reads-drop-later-pages.md](./app-list-reads-drop-later-pages.md): the same class in the app's list reads. It recommends the rule of D: the caller sees whether more pages exist. Neither item waits for the other.
+  - [github-readme-claims-a-transport-page-bound.md](./github-readme-claims-a-transport-page-bound.md): the same five page loops and the false bound in `crates/mkc-github/README.md:28`. F here also fixes it.
+  - [github-double-cannot-open-a-pull-request.md](./github-double-cannot-open-a-pull-request.md): D changes the request targets that its option B records. The change that lands second adapts.
+- **Recommendation:** D. It finds the newest merged pull request at any depth up to a named bound, reads one page in the common case, and gives the press a defined answer at the bound, while B builds a helper that the crate does not have and still reads every page of a long history.
+- **Action:** fix after merge, apply D, because the case is rare and the fix keeps the public answers of the route.

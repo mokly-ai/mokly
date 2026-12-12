@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/json-optimisation-plan-4bg8`, the options check of its decision 11, "Removed entries show Retry and Try again".
-- **Location:** `packages/ui/src/shell-layout/shell-layout.css:108-113` and `:126-131`, `packages/ui/src/empty-state/empty-state.css:3-13`, `packages/ui/src/canvas-state/canvas-state.css:12-26`, `packages/ui/src/floating-panel/floating-panel.css:105-134` and `docs/design/design-canvas-loading.css:5-21`.
+- **Location:** `packages/ui/src/shell-layout/shell-layout.css:110-115` and `:126-131`, `packages/ui/src/empty-state/empty-state.css:3-13`, `packages/ui/src/canvas-state/canvas-state.css:12-26`, `packages/ui/src/floating-panel/floating-panel.css:107-136` and `docs/design/design-canvas-loading.css:5-21`.
 - **Reason:** The mismatch came with #488, and the branch that found it changes no shipped layout.
 
 - **Source:** Implementation.
@@ -13,9 +13,9 @@
   - **Stage state:** the loading or failed state that the stage shows in place of the frames. `StageLoading` and `StageFailure` in `packages/ui/src/preview-state/preview-state.tsx:13-43` draw "Loading preview…" and "This screen could not be shown" as an `.mbk-empty` block. `CanvasState` wraps the states of a removed entry and of a comparison.
   - **Design mockups:** the mockups of Mokly's own viewer, under `docs/design/specs`. They are part of the spec, beside the protocol pages under `docs/protocol`.
 - **Background:**
-  - Two rules place a stage state, and both read the canvas insets. `packages/ui/src/shell-layout/shell-layout.css:108-113` gives an `.mbk-empty` block, which `packages/ui/src/empty-state/empty-state.css:3-13` centres, the insets as margins. `packages/ui/src/canvas-state/canvas-state.css:12-26` centres a `CanvasState` between the insets.
+  - Two rules place a stage state, and both read the canvas insets. `packages/ui/src/shell-layout/shell-layout.css:110-115` gives an `.mbk-empty` block, which `packages/ui/src/empty-state/empty-state.css:3-13` centres, the insets as margins. `packages/ui/src/canvas-state/canvas-state.css:12-26` centres a `CanvasState` between the insets.
   - On a phone, `shell-layout.css:126-131` sets the top inset to 52px and the bottom inset to 76px. No shipped rule changes an inset while the sheet is open.
-  - `packages/ui/src/floating-panel/floating-panel.css:105-134` draws the open sheet, opaque and above the canvas, from the bottom of the main region. At 390 by 844 pixels, the main region is 796px high under the 48px top bar. The middle of the stage is at about 386px, and the open sheet starts at about 287px.
+  - `packages/ui/src/floating-panel/floating-panel.css:107-136` draws the open sheet, opaque and above the canvas, from the bottom of the main region. At 390 by 844 pixels, the main region is 796px high under the 48px top bar. The middle of the stage is at about 386px, and the open sheet starts at about 287px.
   - The design mockups put the card at the top of the visible strip, 60px down, with `align-items: flex-start` and `padding-top: 60px` in `docs/design/design-canvas-loading.css:17-20`. The comment at `:9-10` says: "Under an open panel sheet, it stands where a frame would start, so it shows above the sheet." At `HEAD`, `docs/design/specs/canvas/components/usage.tsx:48` states this placement.
   - `docs/protocol/mokly-shell-device-chrome.md:115-119` says that a strip of the canvas stays visible above the expanded sheet. No protocol page says where a stage state stands under an open sheet.
 - **Problem:** In the shipped shell, the open sheet covers the whole card of a stage state, so a reader with the sheet open sees neither the loading nor the failed card. The geometry above comes from the CSS. Nobody checked it in a browser yet.

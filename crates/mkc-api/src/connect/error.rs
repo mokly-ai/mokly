@@ -19,7 +19,8 @@ pub enum Error {
     /// The body names a link protocol version that this service cannot use.
     #[error("[mkc-api/connect/error] unsupported link version")]
     UnsupportedLinkVersion,
-    /// The code is absent, expired, used, or belongs to an ended sandbox.
+    /// The code is absent, expired or used, or its sandbox record is missing, ended or bound to
+    /// another project or branch.
     #[error("[mkc-api/connect/error] connect code refused")]
     CodeRefused,
     /// The checkout repository or config path differs from the project's identity.

@@ -4,6 +4,9 @@ use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
 use mkc_config::settings::Settings;
+use mkc_github_interface::credentials::Tokens;
+use mkc_github_interface::pull_requests::UserPullRequests;
+use mkc_github_interface::user_tokens::UserTokens;
 use mkc_publications::build_check_rerequests::BuildCheckRerequests;
 use mkc_publications::build_check_worker::BuildCheckDelivery;
 use mkc_publications::build_head::DatabaseBuildHeadRecorder;
@@ -27,6 +30,7 @@ use crate::github_providers::GitHubProviderFactory;
 use crate::github_worker::handlers::GitHubHandlers;
 use crate::github_worker::worker::{DeliveryWorker, GitHubWorker};
 use crate::publishing::Publishing;
+use crate::secret_sealing::KeyRing;
 
 #[derive(Default)]
 pub(crate) struct GitHubServices {
@@ -36,6 +40,12 @@ pub(crate) struct GitHubServices {
     pub(crate) build_api: Option<Arc<dyn BuildsApi>>,
     pub(crate) build_worker: Option<Arc<dyn BuildWorker>>,
     pub(crate) reconciler: Option<Arc<dyn BuildReconciler>>,
+    /// The App's calls on a member's user token, present with the GitHub settings.
+    pub(crate) user_tokens: Option<Arc<dyn UserTokens>>,
+    /// The members' pull request create, present with the GitHub settings.
+    pub(crate) user_pull_requests: Option<Arc<dyn UserPullRequests>>,
+    /// The App's installation tokens, present with the GitHub settings.
+    pub(crate) tokens: Option<Arc<dyn Tokens>>,
 }
 
 pub(crate) trait GitHubComposer {
@@ -47,6 +57,8 @@ pub(crate) struct GitHubComposition {
     pub(crate) builds: Arc<dyn BuildProviderFactory>,
     pub(crate) store: Arc<dyn Store>,
     pub(crate) runtime: Arc<dyn Runtime>,
+    /// The key ring that seals the members' grants, when `MKC_SECRET_KEYS` is set.
+    pub(crate) keys: Option<Arc<KeyRing>>,
 }
 
 impl GitHubComposer for GitHubComposition {
@@ -82,8 +94,11 @@ impl GitHubComposer for GitHubComposition {
                 locations: publishing.locations.clone(),
                 configured: settings.builds.is_some(),
             })),
+            user_pull_requests: Some(providers.user_pull_requests),
             ..GitHubServices::default()
         };
+        result.user_tokens = Some(providers.user_tokens);
+        result.tokens = Some(providers.tokens.clone());
         if let Some(builds) = &settings.builds {
             let build_providers = self.builds.create(builds)?;
             let factory: &dyn BuildWorkerFactory = &DatabaseBuildWorkerFactory {
@@ -136,6 +151,7 @@ impl GitHubComposer for GitHubComposition {
                 app_slug: config.app_slug.clone(),
                 app_id: config.app_id,
             },
+            keys: self.keys.clone(),
         }));
         result.worker = Some(Arc::new(GitHubWorker {
             store: self.store.clone(),

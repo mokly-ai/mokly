@@ -60,7 +60,10 @@ restricted database records and use GitHub's redelivery UI for recovery.
 check name and `filter=all` to recover uncertain creates.
 [Cloud builds](./cloud-builds.md#triggers) schedule in the `push` and
 `pull_request` durable-effect transaction after reconciliation. The scheduler
-reads the reference stored by that transaction, never payload head data.
+reads the reference stored by that transaction, never payload head data. A
+stored `push` or `pull_request` can change the read of an
+[agent branch](./agent-sessions.md#open-pull-request): whether the branch is
+on GitHub, and its pull request.
 `repository` `edited` reconciles the current installation snapshot, including
 a changed default branch. PR reads retain nullable head and base repository
 IDs; a deleted head repository stays null and fails the fork rule.

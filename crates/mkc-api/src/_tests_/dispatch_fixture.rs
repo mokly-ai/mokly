@@ -25,6 +25,11 @@ pub(super) fn dispatcher(
 ) -> ApiDispatcher {
     ApiDispatcher {
         builds: Arc::new(Unimock::new(())),
+        agent_sessions: Arc::new(Unimock::new(())),
+        file_diffs: Arc::new(Unimock::new(())),
+        branch_sandboxes: false,
+        pull_requests: None,
+        agent_logins: None,
         health: Arc::new(Unimock::new(())),
         viewer: Arc::new(Unimock::new(())),
         auth,
@@ -73,6 +78,13 @@ pub(super) fn valid_body(operation: Operation) -> Vec<u8> {
         Operation::CompleteGitHubInstallation => {
             br#"{"installationId":7,"state":"state","codeVerifier":"verifier"}"#.to_vec()
         }
+        Operation::SetAccountAgentLogin | Operation::SetWorkspaceAgentLogin => {
+            br#"{"kind":"api-key","apiKey":"test-key"}"#.to_vec()
+        }
+        Operation::SetAgentOverageLimit => br#"{"limitUsd":0}"#.to_vec(),
+        Operation::CreateAgentBranch => br#"{"startBranch":"main","message":"Start"}"#.to_vec(),
+        Operation::CreateAgentBranchSession => br#"{"message":"Start"}"#.to_vec(),
+        Operation::SendAgentSessionMessage => br#"{"body":"Continue"}"#.to_vec(),
         _ => Vec::new(),
     }
 }
@@ -88,6 +100,7 @@ pub(super) fn request(
         operation,
         params: HashMap::new(),
         body,
+        body_error: None,
         credential: Some("session".to_owned()),
         csrf: csrf.map(str::to_owned),
         origin: origin.map(str::to_owned),

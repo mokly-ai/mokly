@@ -1,0 +1,128 @@
+/* A turn's work in one fold: a disclosure whose line counts the calls and
+   shows the glyph of each tool, and whose list rules its steps on an indent
+   guide. */
+.mbk-agent-work-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  border-radius: 4px;
+  color: var(--cv-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+  list-style: none;
+  cursor: default;
+}
+
+.mbk-agent-work-line::-webkit-details-marker {
+  display: none;
+}
+
+.mbk-agent-work[open] > .mbk-agent-work-line > .mbk-agent-work-mark {
+  transform: rotate(90deg);
+}
+
+.mbk-agent-work-tools {
+  display: inline-flex;
+  gap: 5px;
+  margin-left: 4px;
+}
+
+.mbk-agent-steps {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0 6px;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--cv-border);
+  list-style: none;
+}
+
+/* A step: a tool call, or a message between the calls. Both keep one line,
+   and a message's words end in an ellipsis where the panel runs out. */
+.mbk-agent-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.mbk-agent-step > .mbk-agent-glyph {
+  color: var(--cv-text-muted);
+}
+
+.mbk-agent-message-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cv-text-secondary);
+  text-overflow: ellipsis;
+}
+
+.mbk-agent-call-verb {
+  font-weight: 500;
+}
+
+.mbk-agent-call-target {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cv-text-muted);
+  font-family: var(--cv-mono);
+  font-size: inherit;
+  text-overflow: ellipsis;
+}
+
+/* A child thread in the list, such as a subagent's, under the step that
+   started it: a fold of its own, whose line gives its glyph, its title,
+   which wraps rather than shortens, and the count of its steps, and whose
+   list rules its steps and its reply on an indent guide of its own. */
+.mbk-agent-thread-step {
+  min-width: 0;
+}
+
+.mbk-agent-thread-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 4px;
+  color: var(--cv-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+  list-style: none;
+  cursor: default;
+}
+
+.mbk-agent-thread-line::-webkit-details-marker {
+  display: none;
+}
+
+/* The glyphs keep the middle of the title's first line. */
+.mbk-agent-thread-line > .mbk-agent-glyph {
+  height: 18px;
+}
+
+.mbk-agent-thread[open] > .mbk-agent-thread-line > .mbk-agent-work-mark {
+  transform: rotate(90deg);
+}
+
+.mbk-agent-thread-title {
+  min-width: 0;
+  color: var(--cv-text-secondary);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.mbk-agent-thread-count {
+  flex: none;
+}
+
+/* The thread's reply after its steps, in full, at the size of a step. */
+.mbk-agent-thread-reply > .mbk-agent-reply {
+  gap: 4px;
+  color: var(--cv-text-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}

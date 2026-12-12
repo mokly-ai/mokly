@@ -15,11 +15,15 @@ pub struct BillingSubscription {
     pub organization_id: OrganizationId,
     /// Stable Stripe subscription identifier.
     pub provider_subscription_id: String,
+    /// Metered subscription item most recently observed for this binding.
+    pub overage_item: Option<BillingOverageItem>,
     /// Latest typed provider status.
     pub status: SubscriptionStatus,
+    /// Period start shared by the subscription's items.
+    pub current_period_start: Option<DateTime<Utc>>,
     /// Period end shared by the subscription's items.
     pub current_period_end: Option<DateTime<Utc>>,
-    /// Trial end when the subscription is trialing.
+    /// Most recently observed trial end, when Stripe supplies one.
     pub trial_end: Option<DateTime<Utc>>,
     /// Whether Stripe will cancel at the current period end.
     pub cancel_at_period_end: bool,
@@ -33,6 +37,26 @@ pub struct BillingSubscription {
     pub seats_checked_at: Option<DateTime<Utc>>,
     /// Monotonic record version.
     pub version: i64,
+}
+
+/// Provider identities observed on the metered line of one subscription.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BillingOverageItem {
+    /// Stable Stripe subscription-item identifier.
+    pub id: String,
+    /// Observed price ID. Older records may only have the item ID.
+    pub price_id: Option<String>,
+    /// Meter ID confirmed on the item's recurring metered price.
+    pub meter_id: Option<String>,
+    /// Earliest period boundary at which a classic item can move.
+    pub move_after: Option<DateTime<Utc>>,
+}
+
+impl BillingOverageItem {
+    /// Compare the provider identity without any locally scheduled move.
+    pub fn same_identity(&self, other: &Self) -> bool {
+        self.id == other.id && self.price_id == other.price_id && self.meter_id == other.meter_id
+    }
 }
 
 /// One provider item for an organization's derived seat kind.
@@ -73,8 +97,20 @@ pub trait BillingSubscriptions {
         organization: OrganizationId,
         checked_at: DateTime<Utc>,
     ) -> Result<()>;
-    /// Insert or replace the subscription state for an organization.
+    /// Save the subscription and confirm the end of any matching Stripe pool.
+    /// A live period also ends each earlier Stripe pool of the workspace that
+    /// runs past its start at that start, so that no pool counts the usage
+    /// of a later subscription, such as one that replaced a deleted one.
     fn save_billing_subscription(&mut self, value: &BillingSubscription) -> Result<()>;
+    /// Record the metered identity and move date on the same live revision.
+    /// Return whether the revision was still current.
+    fn record_billing_overage_item(
+        &mut self,
+        organization: OrganizationId,
+        provider_subscription_id: &str,
+        version: i64,
+        item: Option<&BillingOverageItem>,
+    ) -> Result<bool>;
     /// Delete an organization's subscription and its items.
     fn delete_billing_subscription(&mut self, organization: OrganizationId) -> Result<()>;
     /// List both possible seat items for an organization.

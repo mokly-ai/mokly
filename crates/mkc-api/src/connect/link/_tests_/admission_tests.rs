@@ -25,7 +25,7 @@ use tokio_util::task::AbortOnDropHandle;
 use unimock::{MockFn, Unimock, matching};
 
 use super::super::records::LinkRecordsMock;
-use super::super::test_support::{LINK, PROJECT, REPLICA, SANDBOX, guarded};
+use super::super::test_support::{LINK, PROJECT, REPLICA, SANDBOX, guarded, replica_clients};
 use super::{ConnectLinkListener, LinkListener, LinkListenerOptions, UpgradeError};
 
 fn listener(cap: usize) -> (ConnectLinkListener, Arc<AtomicUsize>) {
@@ -54,7 +54,7 @@ fn listener(cap: usize) -> (ConnectLinkListener, Arc<AtomicUsize>) {
         Arc::new(Unimock::new(())),
         REPLICA,
         Arc::new(Unimock::new(())),
-        Arc::new(Unimock::new(())),
+        replica_clients(),
         LinkListenerOptions {
             timings: Default::default(),
             links_per_process: cap,

@@ -3,7 +3,8 @@
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact indexed
 bytes of an authorized ready publication, except for the [frame probe](#frame-probe).
-It neither evaluates nor rewrites HTML. See the
+It neither evaluates nor rewrites HTML. The [session host](./catalogue-session-host.md)
+of an agent branch serves the answers of a sandbox's serve instead. See the
 [architecture doc](../../architecture/cloud.md).
 
 `GET /_health` is reserved for ingress/readiness probes on every host. It returns
@@ -58,6 +59,7 @@ server creation time and ID, never exported time. It returns 307 to that
 publication's host, preserving path and query, with `no-store`. Aliases serve
 no publication bytes and hold no authentication cookie. Failed uploads do not
 advance aliases; expired publications cannot be alias targets.
+[Session hosts](./catalogue-session-host.md) supply live screens through the app's [host transport](./viewer-host.md#live-screens).
 
 Application links returned for a publication use the current workspace and
 project slugs: `/:workspace/:project/publications/:publicationId`. This includes
@@ -211,39 +213,5 @@ store. The app offers no new-tab link. Files stay private under the
 
 ## Storage Boundary
 
-Blob identity is per project, and an object key carries the content hash and
-an incarnation that fences its lifetime, so a later reincarnation uses a new
-key and a delayed deletion cannot remove fresh content.
-[Publication storage](./persistence-publication-storage.md)
-defines the identity and the exact maintenance lookup. Object keys are
-storage names, never product URLs.
-
-A stream open returns the total length of the object and the selected range,
-or the complete object when no range was requested. A range is a pair of
-inclusive offsets validated against the total length, so an adapter never
-receives an unsatisfiable selection, and an adapter rejects an object whose
-actual length differs from the indexed length. Viewer artifact reads use the
-bounded whole-object read and verify every byte before use.
-
-A full response follows the body integrity rule of
-[catalogue delivery](./catalogue-delivery.md#headers-and-cache).
-The origin streams every stored body from storage and never buffers a whole
-representation. The [frame probe](#frame-probe) body comes from memory. A
-storage read error is logged once and ends the response body without a second
-HTTP status.
-
-Streamed GCS media uses a ten-second connect timeout, a 60-second limit on
-header receipt and a 60-second provider idle limit that counts only time
-spent waiting on the provider; time during which the client leaves the body
-unpolled never counts, so a slow reader cannot lose a healthy response by
-pausing. No deadline spans the complete response body. Buffered JSON
-operations keep finite whole-operation timeouts.
-
-The GCS bucket is private. An optional `MKC_GCS_PREFIX` scopes the physical
-name to `<prefix>/sha256/<hash>/<incarnation>` without changing logical keys
-or public URLs; see
-[object prefixes](./persistence-publication-storage.md#object-prefixes). The local
-adapter uses an exclusively owned directory and publishes immutable files
-atomically. Both verify supplied bytes before a write.
-[Retention](./retention.md) owns reference accounting, failed-attempt
-recovery and orphan cleanup.
+The blob identity, the stream reads and the storage adapters are in
+[Catalogue hosting: storage boundary](./catalogue-hosting-storage.md).

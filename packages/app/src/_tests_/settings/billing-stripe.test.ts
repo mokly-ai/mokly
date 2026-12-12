@@ -7,6 +7,7 @@ import type { Billing, Workspace } from "../../api/types";
 import { icons } from "../../components/icons";
 import type { PageTrip } from "../../navigation/leave-page";
 import type { Write } from "../../settings/write";
+import { emptyAgentPool } from "../agent-pool-fixture";
 import { shellPage, tabAt, withWindow } from "../page-window";
 import { answers } from "../resource-doubles";
 import { draw, recordingPage } from "../server-render";
@@ -30,6 +31,7 @@ const free: Billing = {
   plan: "free",
   seats,
   subscription: null,
+  agentPool: emptyAgentPool("free", 3),
   manageable: true,
   checkoutAvailable: true,
 };
@@ -44,6 +46,7 @@ const team: Billing = {
     cancelAtPeriodEnd: false,
     paymentFailedAt: null,
   },
+  agentPool: emptyAgentPool("team", 3),
   manageable: true,
   checkoutAvailable: false,
 };
@@ -55,11 +58,14 @@ async function glyph(
   location: ReturnType<typeof tabAt>,
 ) {
   const { BillingPane } = await import("../../settings/panes/billing-pane");
+  const { DirtyProvider } = await import("../../settings/dirty");
   answers.set("billing:", billing);
   try {
+    // The settings host's record of drafts, which the pool's limit field holds.
+    const pane = createElement(BillingPane, { workspace });
     const drawn = draw(
       recordingPage(location).page,
-      createElement(BillingPane, { workspace }),
+      createElement(DirtyProvider, null, pane),
     ).buttons.filter((button) => button.label === label);
     assert.equal(drawn.length, 1, label);
     return drawn[0].icon;

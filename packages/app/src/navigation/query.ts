@@ -29,6 +29,16 @@ export function removeQueryKeys(search: string, removed: ReadonlySet<string>) {
     .join("&");
 }
 
+/** Keep only the named query pairs, each as it was written. */
+export function keepQueryKeys(search: string, kept: ReadonlySet<string>) {
+  return queryPairs(search)
+    .filter((pair) => {
+      const key = queryKey(pair);
+      return key !== undefined && kept.has(key);
+    })
+    .join("&");
+}
+
 /** Set one query value in place while retaining every unrelated pair exactly. */
 export function setQueryValue(
   search: string,

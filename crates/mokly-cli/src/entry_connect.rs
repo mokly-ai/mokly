@@ -26,6 +26,7 @@ use {
     mokly_cli::connect::own_warnings::ConnectWarning,
     mokly_cli::connect::platform::platform,
     mokly_cli::connect::run::{Prepared, Services},
+    mokly_cli::connect::runner::gh_wrapper::{GhWrapper, SystemGhWrapper},
     mokly_cli::connect::runner::mcp::SystemMcpFile,
     mokly_cli::connect::runner::settings::{ClaudeLookup, PathClaude, RunnerInputs},
     mokly_cli::connect::runner::supervisor::ComposedRunner,
@@ -34,9 +35,10 @@ use {
     mokly_cli::connect::settings::{Settings, SystemHostName},
     mokly_cli::connect::signals::SystemSignals,
     mokly_cli::connect::state::{self, MachineIds, StateFolder},
-    mokly_cli::connect::warnings::{WarningLayer, WarningSink},
+    mokly_cli::connect::warnings::WarningSink,
     mokly_cli::redaction::SafeText,
     mokly_cli::version::VERSION,
+    mokly_cli::warnings::WarningLayer,
     mokly_git::{control, system::SystemRunner},
     mokly_link::machine::LinkMachine,
     mokly_link::wire::CliVersion,
@@ -91,7 +93,7 @@ pub(super) fn run(
         redactor.clone(),
     )));
     let _ = tracing::subscriber::set_global_default(
-        Registry::default().with(WarningLayer::new(warnings.clone())),
+        Registry::default().with(WarningLayer::new(Arc::new(warnings.clone()))),
     );
     let settings = match Settings::new(options, endpoint.as_deref(), code_from_env, &SystemHostName)
     {
@@ -207,12 +209,20 @@ fn prepare(
         version,
         source: ServeSource::Bundled,
     };
+    let path = env::var_os("PATH");
     let lookup: &dyn ClaudeLookup = &PathClaude;
-    let claude = env::var_os("PATH")
-        .as_deref()
-        .and_then(|path| lookup.find(path));
+    let claude = path.as_deref().and_then(|path| lookup.find(path));
     let runner = match RunnerInputs::new(claude) {
-        Ok(inputs) => Some(inputs),
+        Ok(mut inputs) => {
+            let wrapper: &dyn GhWrapper = &SystemGhWrapper;
+            if let Some(path) = &path
+                && let Err(error) = inputs.wrap_gh(wrapper, &bundled.executable, path)
+            {
+                let warning = ConnectWarning::GhHelperPrepareFailed(&error);
+                output.stderr(&warning.line(style, redactor));
+            }
+            Some(inputs)
+        }
         Err(error) => {
             let warning = ConnectWarning::RunnerFilesPrepareFailed(&error);
             output.stderr(&warning.line(style, redactor));

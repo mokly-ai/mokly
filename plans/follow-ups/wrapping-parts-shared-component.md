@@ -61,8 +61,8 @@
     `packages/ui/tests/inspect-element.test.tsx:158`.
   - `tests/browser/shell_styles_page.ts`, `renderWithShellStyles`, the harness
     of the bare-page browser tests.
-  - `packages/ui/README.md:233-235`, the sentence of `MetadataPath`, and
-    `:829-831`, the file entry of `wrap-parts.ts`.
+  - `packages/ui/README.md:239-241`, the sentence of `MetadataPath`, and
+    `:835-837`, the file entry of `wrap-parts.ts`.
 - **Reason:** The wider fix changes `MetadataPath`, which is outside the diff
   of the branch that found it and outside the scope of its task.
 
@@ -169,7 +169,7 @@
       parts with it, and `.mbk-inspect-source-part` goes. Update the three
       files that name that class. `SourceLine` stays in
       `selection-parts.tsx`, so the entry of `InspectSelection` at
-      `packages/ui/README.md:770-774`, which names the source line of
+      `packages/ui/README.md:776-780`, which names the source line of
       `selection-parts.tsx`, stays true and does not change. Keep the checks of
       `tests/browser/inspect_source_wrap.spec.ts`: each folder and file name
       stays whole, a name with a hyphen does not break at the hyphen, and a
@@ -189,7 +189,7 @@
       `tests/helpers/evidence_card_markup.ts:38`,
       `packages/ui/tests/evidence-card-fixture.tsx:19`, and
       `tests/browser/comparison_evidence_wrap.spec.ts:33`.
-    - Update the sentence of `MetadataPath` at `packages/ui/README.md:233-235`.
+    - Update the sentence of `MetadataPath` at `packages/ui/README.md:239-241`.
       Add the entry of the new component to the file entries of the evidence
       at lines 819-834.
     - Import the new component sheet in each sheet that loads the parts:

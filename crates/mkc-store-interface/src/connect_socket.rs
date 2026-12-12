@@ -48,6 +48,15 @@ pub struct LinkRoute {
     pub address: Option<SocketAddr>,
 }
 
+/// The online link of an agent branch and its replica's internal address.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SessionScreenRoute {
+    /// The link to the branch's current sandbox.
+    pub link_id: Uuid,
+    /// The internal screen listener of the replica that holds this link.
+    pub address: SocketAddr,
+}
+
 /// Identifies one version of a link's socket ownership.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SocketClaim {
@@ -77,6 +86,13 @@ pub trait ConnectSockets {
     fn check_connect_link(&mut self, link_id: Uuid) -> Result<Option<LinkCheck>>;
     /// Find the replica of an online, current link whose sandbox runs.
     fn find_connect_screen_route(&mut self, link_id: Uuid) -> Result<Option<LinkRoute>>;
+    /// Find the online link and its address for an unpaused sandbox.
+    /// Reject heartbeats at or before the cutoff.
+    fn find_session_screen_route(
+        &mut self,
+        branch: Uuid,
+        stale_at_or_before: DateTime<Utc>,
+    ) -> Result<Option<SessionScreenRoute>>;
     /// Refresh the replica heartbeat and claim a current, running link.
     /// Return the stored timestamp that identifies the claim.
     fn claim_connect_socket(

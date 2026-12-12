@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 
-import { projectQueryPathFor } from "./addresses";
+import { paneQuery } from "../settings/routes";
+
+import { projectPathFor, projectQueryPathFor } from "./addresses";
 import { periodEndsOn, subscribe } from "./billing";
 import {
   currentWorkspaceId,
@@ -11,15 +13,42 @@ import {
   test,
 } from "./harness";
 import { createProject } from "./project-setup";
+import { holdWrite } from "./settings/held-writes";
 
 /** The Billing pane against the real API, its real provider and its worker. */
 
 /** The read this pane draws every fact from. */
 const billingRead = "**/v1/workspaces/*/billing";
 
-/** The pane's fact list, whichever situation drew it. */
+/** The write that saves the overage limit. */
+const limitWrite = "**/v1/workspaces/*/billing/agent-overage-limit";
+
+/** The plan's fact list, whichever situation drew it. */
 function facts(page: Page) {
   return page.locator(".fo-facts").first();
+}
+
+/** The facts of the Team section that a workspace on Free reads. */
+function teamFacts(page: Page) {
+  return page
+    .locator(".fo-section")
+    .filter({ has: page.getByRole("heading", { name: "Team", exact: true }) })
+    .locator(".fo-facts");
+}
+
+/** The facts of the agent pool, under the plan. */
+function poolFacts(page: Page) {
+  return page
+    .locator(".fo-section")
+    .filter({ has: page.getByRole("heading", { name: "Agents", exact: true }) })
+    .locator(".fo-facts");
+}
+
+/** The heading of the agent pool, which the pool's address focuses. */
+function poolHeading(page: Page) {
+  return page
+    .getByRole("dialog")
+    .getByRole("heading", { name: "Agents", exact: true });
 }
 
 /** Sign one owner in with a project, and answer with both identifiers. */
@@ -51,10 +80,10 @@ test("the free plan names what Team costs and offers the trial", async ({
   await expect(page.getByText("Every project is public.")).toBeVisible();
   // Both amounts are the verified prices the API answered with, not numbers
   // this screen holds.
-  await expect(facts(page)).toContainText("Editor");
-  await expect(facts(page)).toContainText("$20 a month");
-  await expect(facts(page)).toContainText("Collaborator");
-  await expect(facts(page)).toContainText("$5 a month");
+  await expect(teamFacts(page)).toContainText("Editor");
+  await expect(teamFacts(page)).toContainText("$20 a month");
+  await expect(teamFacts(page)).toContainText("Collaborator");
+  await expect(teamFacts(page)).toContainText("$5 a month");
   await expect(page.getByText("Team starts with a 7-day trial.")).toBeVisible();
   await expect(page.getByTestId("upgrade-to-team")).toBeVisible();
   await expect(page.getByText("Pricing")).toHaveCount(0);
@@ -138,5 +167,63 @@ test("Upgrade to Team keeps its label when a subscription is already live", asyn
   ).toBeVisible();
   await expect(page.getByTestId("upgrade-to-team")).toHaveText(
     "Upgrade to Team",
+  );
+});
+
+test("an owner saves the overage limit and reads it back at the pool's address", async ({
+  page,
+}) => {
+  const { workspaceId, projectId } = await owner(page, "limit");
+  await subscribe(page, workspaceId, { status: "active", editors: 1 });
+  // A short window puts the pool below the plan, so the pool's address must
+  // scroll to it. The dialog takes 90% of the height, and the plan of a
+  // subscribed workspace fills the first 300 px or so of its pane. The width
+  // keeps the dialog.
+  await page.setViewportSize({ width: 1440, height: 320 });
+  await openBilling(page, projectId);
+  // One Editor's pool, none of it used, in the period that renews with the
+  // subscription.
+  await expect(poolFacts(page)).toContainText("0 of 1,200 used");
+  await expect(poolFacts(page)).toContainText("$0 of $8 used");
+  await expect(poolFacts(page)).toContainText("$0 until " + periodEndsOn);
+  // Billing's own address opens at the plan, with the pool out of view.
+  await expect(poolHeading(page)).not.toBeInViewport();
+  const limit = page.getByLabel("Overage limit", { exact: true });
+  const save = page.getByTestId("save-limit");
+  await expect(limit).toHaveValue("0");
+  await expect(save).toBeDisabled();
+
+  // The owner types the amount as they write it.
+  await limit.fill("$1,000");
+  await expect(save).toBeEnabled();
+  const release = await holdWrite(page, limitWrite, "PUT");
+  const written = page.waitForResponse(
+    (answer) =>
+      answer.url().endsWith("/billing/agent-overage-limit") &&
+      answer.request().method() === "PUT",
+  );
+  await save.click();
+  // While the write runs, the field keeps the typed limit and waits.
+  await expect(save).toHaveAttribute("aria-busy", "true");
+  await expect(limit).toBeDisabled();
+  await expect(limit).toHaveValue("$1,000");
+  release();
+  expect((await written).status()).toBe(200);
+  // The pane takes the pool that the write stored and drops the typed text,
+  // so the field shows the saved number and Save limit has nothing to send.
+  await expect(limit).toHaveValue("1000");
+  await expect(save).toHaveText("Save limit");
+  await expect(save).toBeDisabled();
+
+  // The pool's address scrolls the pool into view and focuses its heading
+  // once the read settles, and the pool keeps the saved limit.
+  await openDialog(
+    page,
+    paneQuery(await projectPathFor(page, projectId), "billing", "", "pool"),
+  );
+  await expect(poolHeading(page)).toBeFocused();
+  await expect(poolHeading(page)).toBeInViewport();
+  await expect(page.getByLabel("Overage limit", { exact: true })).toHaveValue(
+    "1000",
   );
 });

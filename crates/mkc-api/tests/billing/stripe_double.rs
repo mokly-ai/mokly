@@ -8,24 +8,22 @@ use std::time::Duration;
 use mkc_billing_stripe::transport::STRIPE_VERSION;
 use serde_json::Value;
 use tiny_http::{Header, Response, Server, StatusCode};
+use url::form_urlencoded;
 
 use crate::test_server::ServerThread;
+
+use super::stripe_scenarios::PriceScenario;
 
 pub(super) const COLLABORATOR_PRICE: &str = "price_collaborator_fixture";
 pub(super) const COLLABORATOR_REPLACEMENT_PRICE: &str = "price_collaborator_replacement_fixture";
 pub(super) const EDITOR_PRICE: &str = "price_editor_fixture";
 pub(super) const EDITOR_REPLACEMENT_PRICE: &str = "price_editor_replacement_fixture";
+pub(super) const OVERAGE_PRICE: &str = "price_agent_overage_fixture";
+pub(super) const OVERAGE_METER: &str = "mtr_agent_overage_fixture";
+pub(super) const OVERAGE_ITEM: &str = "si_agent_overage_fixture";
+pub(super) const HISTORICAL_OVERAGE_PRICE: &str = "price_agent_overage_historical";
 pub(super) const SECRET_KEY: &str = "sk_test_fixture";
 pub(super) const WEBHOOK_SECRET: &str = "whsec_fixture_billing_secret";
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum PriceScenario {
-    #[default]
-    Complete,
-    MissingEditor,
-    WrongEditorAmount,
-    Replaced,
-}
 
 #[derive(Clone, Debug)]
 pub(super) struct Call {
@@ -41,7 +39,7 @@ pub(super) struct Item {
     pub(super) price: String,
     pub(super) lookup_key: Option<String>,
     pub(super) seat_kind: Option<String>,
-    pub(super) quantity: i64,
+    pub(super) quantity: Option<i64>,
 }
 
 #[derive(Clone)]
@@ -54,6 +52,8 @@ pub(super) struct State {
     pub(super) workspace: Option<String>,
     pub(super) status: String,
     pub(super) cancel_at_period_end: bool,
+    pub(super) billing_mode: String,
+    pub(super) period: Option<(i64, i64)>,
     pub(super) items: Vec<Item>,
     pub(super) calls: Vec<Call>,
     pub(super) rate_limit_retrievals: usize,
@@ -74,6 +74,8 @@ impl Default for State {
             workspace: None,
             status: "trialing".into(),
             cancel_at_period_end: false,
+            billing_mode: "classic".into(),
+            period: None,
             items: Vec::new(),
             calls: Vec::new(),
             rate_limit_retrievals: 0,
@@ -161,6 +163,14 @@ impl RecordedStripe {
         state.cancel_at_period_end = cancel_at_period_end;
     }
 
+    pub(super) fn set_billing_mode(&self, mode: &str) {
+        self.state.lock().unwrap().billing_mode = mode.into();
+    }
+
+    pub(super) fn set_period(&self, start: i64, end: i64) {
+        self.state.lock().unwrap().period = Some((start, end));
+    }
+
     pub(super) fn set_payment_failed(&self) {
         self.state.lock().unwrap().latest_invoice = Some(Invoice {
             status: "open".into(),
@@ -216,16 +226,40 @@ impl RecordedStripe {
                 price: EDITOR_PRICE.into(),
                 lookup_key: None,
                 seat_kind: Some("editor".into()),
-                quantity: 1,
+                quantity: Some(1),
             },
             Item {
                 id: "si_collaborator_fixture".into(),
                 price: COLLABORATOR_PRICE.into(),
                 lookup_key: None,
                 seat_kind: Some("collaborator".into()),
-                quantity: 2,
+                quantity: Some(2),
             },
         ];
+    }
+
+    pub(super) fn clear_overage_item(&self) {
+        self.state
+            .lock()
+            .unwrap()
+            .items
+            .retain(|item| item.id != OVERAGE_ITEM);
+    }
+
+    /// Complete a Checkout request that an earlier API revision sent, and lose
+    /// Stripe's reply.
+    pub(super) fn complete_lost_checkout(&self, key: &str, form: &[(&str, &str)]) {
+        let body = form_urlencoded::Serializer::new(String::new())
+            .extend_pairs(form)
+            .finish();
+        let mut state = self.state.lock().unwrap();
+        super::stripe_routes::route(
+            "POST",
+            "/v1/checkout/sessions",
+            &body,
+            Some(key.into()),
+            &mut state,
+        );
     }
 
     pub(super) fn subscription_object(&self) -> Value {

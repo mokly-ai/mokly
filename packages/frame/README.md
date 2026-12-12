@@ -12,8 +12,8 @@ catalogue imports the public adapters and frame types from `@mokly/viewer`.
 - Both ends of the frame probe wire protocol: the host transport and the
   probe inside a published page.
 - The shared event runtime and the geometry rules that both adapters use.
-- The frame session state, the mount ownership, and the temporary preview
-  adapter, which only the viewer uses, through the internal entry.
+- Frame sessions, mount ownership, and the temporary preview adapters used by
+  the viewer through the internal entry.
 
 ## What This Package Does
 
@@ -63,7 +63,10 @@ defines which document a mount adopts, waits for, or replaces.
 ### Cross-origin frames
 
 Serve and the static build use the same-origin adapter. Only an embedding host
-selects `postMessageAdapter`. The
+selects `postMessageAdapter` for current documents. For a temporary preview
+on another origin, the viewer uses `temporaryPostMessageAdapter` from
+`@mokly/frame/internal`. It confines the URL to one render bundle and waits
+for the same probe handshake. The
 [frame probe handshake and wire protocol](../../docs/protocol/mokly-frame-probe-wire.md)
 define the cross-origin session, and the
 [frame link navigation contract](../../docs/protocol/mokly-frame-link-navigation.md)
@@ -178,7 +181,7 @@ of spelling them in source.
 - [`src/internal.ts`](./src/internal.ts) — the entry for the frame operations
   that only the viewer uses: the frame session registry, `FrameError`,
   `frameUsage`, `cancelFrameMount`, `watchSameOriginRemount`, `localFramePath`,
-  `temporaryPreviewAdapter`, `clipNode`, the rectangle helpers, and the
+  `temporaryPreviewAdapter`, `temporaryPostMessageAdapter`, `clipNode`, the rectangle helpers, and the
   `LinkActivation` type. `measureContentBox` measures a document without a
   frame adapter.
 - `canvasKey` in [`src/internal.ts`](./src/internal.ts) maps a keydown in a
@@ -221,6 +224,9 @@ of spelling them in source.
   — `postMessageAdapter`, the opt-in adapter for documents on a separate
   origin. It runs the handshake and the session of a mount, and it joins the
   inspection methods, the element methods, `inspect`, and the state channel.
+- [`src/adapters/temporary_post_message_adapter.ts`](./src/adapters/temporary_post_message_adapter.ts)
+  — `temporaryPostMessageAdapter`, the same mount for render previews on a
+  separate origin
 - [`src/adapters/message_inspection.ts`](./src/adapters/message_inspection.ts)
   — `messageInspection`, the instance methods of a cross-origin mount: the
   boundary list, the highlight, the scroll, the box model, and the content
@@ -241,7 +247,8 @@ of spelling them in source.
   channel.
 - [`src/adapters/probe_events.ts`](./src/adapters/probe_events.ts) —
   `probeFrameEvent`, which turns a validated probe event message into its
-  frame event
+  frame event, and `deliveredFrameEvent`, which decides what a ready
+  cross-origin session gives its listeners for one message
 - [`src/adapters/message_transport.ts`](./src/adapters/message_transport.ts)
   — `messageTransport`, the bounded request and reply state of one
   cross-origin session. A list request stays pending until its last part. It

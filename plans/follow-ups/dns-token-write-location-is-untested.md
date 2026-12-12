@@ -23,7 +23,7 @@
   - `infra/scripts/preview-deploy.sh:9` and `infra/scripts/preview-destroy.sh:8` remove that directory on exit with `trap 'rm -rf "$preview_temporary"' EXIT`.
   - `preview_fetch_dns_token` downloads the token to `$preview_temporary/catalogue-dns-token` with `gcloud secrets versions access latest` and `--out-file`. Then it sets mode 600.
   - The deploy passes the file to `dns-upsert` at `infra/scripts/preview-deploy.sh:21-22`. The destroy passes it to `dns-delete` at `infra/scripts/preview-destroy.sh:29-35`.
-  - The token has Zone DNS Edit and Zone Read on the catalogue zone only, as `docs/ops/secrets.md:73` lists. A leaked verifier opens no preview, as `docs/protocol/cloud/preview-sign-in.md:205-207` says. So the token is the more powerful secret.
+  - The token has Zone DNS Edit and Zone Read on the catalogue zone only, as `docs/ops/secrets.md:80` lists. A leaked verifier opens no preview, as `docs/protocol/cloud/preview-sign-in.md:205-207` says. So the token is the more powerful secret.
   - `docs/protocol/cloud/preview-sign-in.md:89-91` puts the verifier in a private mode-0600 runner-temporary file outside `.context/`, "as it reads the catalogue DNS token", and removes the file after use. `docs/protocol/cloud/preview-scripts.md:85-86` requires private storage for the token.
   - The deploy also writes into the `.context/` folder of the checkout: `release-values.json` at `infra/scripts/preview-deploy.sh:25-27`, and the evidence that `.github/workflows/preview.yml:549-556` uploads.
   - On 2026-11-25 the branch `calummoore/preview-password-sign-in-jofl` moved `$preview_temporary` from a plain `mktemp -d` into `RUNNER_TEMP`. That moved the token file too. No test checked the path of the token before or after that change.
@@ -44,5 +44,7 @@
 - **Previous examples:**
   - The verifier download of the same deploy had the same gap until 2026-11-25. Its test accepted any path under the temporary root of the fixture, which also held the checkout. The branch separated the three directories and checked `RUNNER_TEMP`.
   - Commit `e221a84fe` separated durable capture fixtures from a shared temporary parent, because that parent made the directory boundary unreliable.
+- **Related:**
+  - `plans/follow-ups/preview-secret-sync-hides-its-key-work.md`: a weak link, the same two scripts. Its rename of `preview_sync_verifier` changes lines of `infra/scripts/preview-common.sh` and `infra/scripts/preview-deploy.sh` other than the DNS token steps that A here tests. Neither item waits for the other.
 - **Recommendation:** A. It closes the gap with the check that the verifier already has, at the same small cost. C best protects the token, because no file then exists to misplace.
 - **Action:** fix after merge, apply A, because the token download is outside the diff of the branch that found the gap, and it is correct today.

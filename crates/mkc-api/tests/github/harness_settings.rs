@@ -5,8 +5,10 @@ use std::net::SocketAddr;
 
 use mkc_config::builds::BuildSettings;
 use mkc_config::github::GitHubSettings;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
+use mkc_config::title_key::TitleKey;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 
 use super::harness::{APP, SECRET};
@@ -46,6 +48,7 @@ pub(super) fn settings_url(
             denied_destinations: Vec::new(),
             per_process: 4,
         }),
+        branch_sandboxes: None,
         github: Some(GitHubSettings {
             app_id: 123,
             client_id: "Iv1.fixture".into(),
@@ -57,6 +60,10 @@ pub(super) fn settings_url(
             web_origin: github.into(),
         }),
         billing: None,
+        secret_keys: Vec::new(),
+        mokly_claude_key: MoklyKey::Off,
+        http_loopback: false,
+        title_key: TitleKey::Off,
         publications: PublicationSettings {
             upload_memory_bytes: 536_870_912,
             upload_blob_gzip: false,

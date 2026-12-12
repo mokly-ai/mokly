@@ -26,8 +26,9 @@ async function counted(page: Page, url: string): Promise<() => number> {
 }
 
 /**
- * The switcher asks the two reference lists and nothing else, leads with its
- * search, and marks the reader's reference Current.
+ * The switcher asks its lists, the two reference lists and the agent
+ * branches, and nothing per reference, leads with its search, and marks the
+ * reader's reference Current.
  *
  * Each row's state, time and head come from the row itself, so nothing here is
  * read per reference: nine references on one page of each list are two reads

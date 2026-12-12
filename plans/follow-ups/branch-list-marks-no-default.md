@@ -1,0 +1,46 @@
+# The branch list marks no default branch
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m62-selector-agent-branches-vh4v`, review finding 3212 of Milestone 62 of the agents panel plan, and a problem outside that review's scope that its finding check found.
+- **Location:**
+  - `packages/app/src/viewer/panels/branch-entries.ts:48-75`: `branchEntries`, which keeps the first row of the branch list first and puts each agent branch that the list lacks among the other names.
+  - `docs/protocol/cloud/viewer-chrome-agent.md`, "The Branch Selector": each agent branch is one row of the Branches group, in the group's order by name after the default branch.
+  - `crates/mkc-store-pg/src/viewer/branches.sql:25` and `:49-51`: the branch list query computes `is_default` for its order and its cursor.
+  - `crates/mkc-api/src/viewer/projection.rs:23-30`: the projection of a branch row, which drops `is_default`.
+  - `packages/app/src/viewer/resolution.ts:103`, `packages/app/src/viewer/entry.ts:238` and `packages/app/src/screens/account/project-created-screen.tsx:27` and `:156-166`: the standalone entry and the project-created screen read the first branch row as the default branch.
+  - `docs/protocol/cloud/viewer-read-model.md:56-61`, the order and the fields of the branch list, and `docs/protocol/cloud/viewer-builds.md:188-189`.
+- **Reason:** The good fix adds a field to the shipped branch list response, which changes output that `origin/main` ships, and the defect needs an unobserved default branch, which normal use does not meet.
+
+- **Terms:**
+  - **Branch list:** the API route `listBranches`, which lists the project's branches, the default branch first when the list holds it, then the other names in bytewise order.
+  - **Unobserved default:** a repository default branch that Mokly has not seen yet, so the branch list does not hold it and its first row is only the first name.
+  - **Agent branch:** a branch that Mokly makes for Claude. The branch selector lists it among the branches, from a list of its own.
+  - **Branch selector:** the viewer panel that lists a project's branches and pull requests below a search field.
+- **Background:**
+  - `docs/protocol/cloud/viewer-read-model.md` orders the branch list: the default branch first if the list holds it, then the names in bytewise order.
+  - The branch selector merges the project's agent branches into its Branches group. An agent branch takes the place of the row of its name, and each other agent branch stands among the names in bytewise order after the first row, which the merge keeps first as the default.
+  - The standalone entry, which opens a project with no address of a reference, and the project-created screen also read the first branch row as the default branch.
+  - The branch rows carry no default flag, while the start branches route marks its default row with `default`.
+- **Problem:**
+  - With an unobserved default, the first row of the branch list is only the first name. The selector's merge still keeps it first, so an agent branch whose name sorts before it stands after it: `branchEntries` with the one branch row `z-topic` and the agent branch `alex/work` returns `z-topic`, then `alex/work`.
+  - With an unobserved default, the standalone entry opens the ready publication of the first branch by name, not the newest ready publication that `docs/protocol/cloud/viewer-address-state.md:18` asks for, and the project-created screen shows the build of the first branch by name as the default branch's first build.
+- **Impact if no action:** Rarely, an agent branch stands one place out of name order at the top of the Branches group, and the standalone entry opens another branch's publication than the address rule asks for.
+- **Root question:** How does each reader of the branch list know which row is the default branch, also when the list does not hold it?
+- **Options:**
+  - **A.** Read the default from the start branches route, whose rows carry `default`, when the selector lists agent branches, and keep the branch list's first row as the fallback when the repository has no default. It adds a request and repeats the server's fallback rule in the app, and it serves only the selector. Effort: Medium.
+  - **B.** Give the agent branch list's response the name of the default branch that the server chose. It serves only the selector. It needs a second copy of the branch list's default rule, the repository's default with the branch of the newest ready publication as its fallback (`crates/mkc-store-pg/src/viewer/branches.sql:5-11`), and a page-level field that `followPages` in `packages/app/src/data/publications.ts` drops. Effort: Medium.
+  - **C.** Join the branch list and the agent branches on the server, before the order and the pages. The server then owns the final order, and the read model changes more. Effort: Large.
+  - **D.** Add a `default` boolean to each row of the branch list, from the `is_default` column that the query already computes, as the start branches route already marks its default row. The selector's merge keeps only a flagged row first and sorts every other entry by name, and the standalone entry and the project-created screen take the flagged row. It changes the shipped response: the `Branch` view in `crates/mkc-api/src/viewer/views.rs:16-29`, `viewer-read-model.md:61`, the OpenAPI document and `packages/app/src/api/generated/schema.ts` through `cargo xtask openapi`, and the fixture `branchRow` in `packages/app/src/_tests_/viewer/build-fixtures.ts:104`. Effort: Medium.
+- **Left out:**
+  - Sorting every name with no default first, because it moves a real default out of first place.
+  - Decoding the page cursor, because `viewer-read-model.md:30` makes cursors opaque, and a list of one page has no cursor.
+  - A separate group for agent branches, because the selector's drawing `product/viewer/switcher` and `docs/protocol/cloud/viewer-chrome-agent.md` ("The Branch Selector") keep one Branches group in name order.
+  - A default name on the project read, because it needs the same answer of the user as D, and it serves only the readers of the project read, while D serves every reader of the branch list.
+- **Wider fix:** D. A flag on each row is a marker that every reader of the branch list uses, the selector, the standalone entry and the project-created screen.
+- **Previous examples:** None found. The start branches route already marks its default row and tests an unobserved default in `crates/mkc-api/src/agent_sessions/_tests_/start_branch_tests.rs:59`, which D follows.
+- **Related:**
+  - `plans/follow-ups/paged-lists-repeat-moved-rows.md`, weak link, same code: it reads the same query, `branches.sql:5-11` and `:49-51`, and its option D keys the `everyBranch` rows that D here gives a flag.
+  - `plans/follow-ups/branch-addresses-wait-for-agent-discovery.md`: the same `Branch` view and the same `branches.sql`. Its option G adds an optional agent branch ID to the rows of the branch list, beside the `default` flag of D here, so one change of the query and the view can serve both.
+- **Recommendation:** D. It puts the fact that orders the rows on the rows themselves, so no reader of the list can disagree with it.
+- **Action:** decide after merge, because D changes the branch list's response, which `origin/main` ships, and a change of shipped output needs the user's answer.

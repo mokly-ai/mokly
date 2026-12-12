@@ -24,7 +24,7 @@ export default defineScreen({
     "docs/protocol/cloud/viewer.md",
   ],
   tags: ["product", "canvas", "viewer", "default"],
-  useCasePaths: ["flows/product-browse"],
+  useCasePaths: ["flows/product-browse", "flows/product-agent"],
   propSchema: {
     type: "object",
     additionalProperties: false,

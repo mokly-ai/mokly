@@ -42,16 +42,45 @@ fn absent_or_empty_mode_disables_billing_and_complete_settings_enable_it() {
     );
     let settings = configured(values()).load(false).unwrap().unwrap();
     assert_eq!(settings.api_origin, "https://api.stripe.com");
-    let mut secret_key = values();
-    secret_key.insert("MKC_STRIPE_SECRET_KEY", "sk_test_fixture".to_owned());
-    assert_eq!(
-        configured(secret_key)
+    assert_eq!(settings.finalization_grace_seconds, 3_600);
+    let mut overrides = values();
+    overrides.insert("MKC_STRIPE_SECRET_KEY", "sk_test_fixture".to_owned());
+    overrides.insert("MKC_STRIPE_FINALIZATION_GRACE_SECONDS", "7200".to_owned());
+    let settings = configured(overrides).load(false).unwrap().unwrap();
+    assert_eq!(settings.secret_key, "sk_test_fixture");
+    assert_eq!(settings.finalization_grace_seconds, 7_200);
+}
+
+#[test]
+fn metered_overage_writes_default_off_and_accept_strict_flags() {
+    assert!(
+        !configured(values())
             .load(false)
             .unwrap()
             .unwrap()
-            .secret_key,
-        "sk_test_fixture"
+            .overage_writes
     );
+    for (value, expected) in [("true", true), ("false", false)] {
+        let mut settings = values();
+        settings.insert("MKC_BILLING_OVERAGE_WRITES", value.to_owned());
+        let loaded = configured(settings).load(false).unwrap().unwrap();
+        assert_eq!(loaded.overage_writes, expected, "{value}");
+    }
+}
+
+#[test]
+fn metered_overage_writes_reject_non_boolean_values() {
+    for value in ["", "TRUE", "1", " true", "false "] {
+        let mut settings = values();
+        settings.insert("MKC_BILLING_OVERAGE_WRITES", value.to_owned());
+        assert!(
+            matches!(
+                configured(settings).load(false),
+                Err(Error::Invalid("MKC_BILLING_OVERAGE_WRITES"))
+            ),
+            "{value:?}"
+        );
+    }
 }
 
 #[test]

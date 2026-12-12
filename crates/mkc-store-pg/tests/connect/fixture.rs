@@ -1,4 +1,4 @@
-//! Isolated Postgres project and connect records for store tests.
+//! Isolated Postgres project, sandbox records and connect records for store tests.
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
@@ -8,7 +8,9 @@ use diesel::prelude::*;
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
 use mkc_db::schema::connect::connect_links;
 use mkc_domain::ids::{OrganizationId, ProjectId};
-use mkc_domain::values::{Plan, Visibility};
+use mkc_domain::values::{Plan, SessionAgent, Visibility};
+use mkc_store_interface::agent_sandboxes::{NewBranchSandbox, SandboxEndCause};
+use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
 use mkc_store_interface::connect_code::ConnectCode;
 use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
 use mkc_store_interface::error::Result;
@@ -17,6 +19,7 @@ use mkc_store_interface::project::Project;
 use mkc_store_interface::store::{Callback, Queries, Store};
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime::SystemRuntime;
+use mkc_test_pg::scratch_database::ScratchDatabase;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use uuid::Uuid;
 
@@ -26,6 +29,10 @@ pub(super) const SANDBOX: Uuid = Uuid::from_u128(3);
 pub(super) const FIRST_LINK: Uuid = Uuid::from_u128(4);
 pub(super) const SECOND_LINK: Uuid = Uuid::from_u128(5);
 pub(super) const REPLICA: Uuid = Uuid::from_u128(6);
+
+pub(super) fn sandbox_branch(id: Uuid) -> Uuid {
+    Uuid::from_u128(id.as_u128() + 200)
+}
 
 pub(super) fn address() -> SocketAddr {
     SocketAddr::from((Ipv4Addr::LOCALHOST, 8090))
@@ -41,11 +48,23 @@ pub(super) fn now() -> DateTime<Utc> {
 
 pub(super) fn database() -> Option<(Arc<dyn Store>, ScratchSchema)> {
     let schema = ScratchSchema::create("connect_store")?;
-    DieselMigrations.migrate(schema.scoped_url()).unwrap();
+    let store = migrated_store(schema.scoped_url());
+    Some((store, schema))
+}
+
+pub(super) fn database_with_public_schema() -> (ScratchDatabase, Arc<dyn Store>) {
+    let database =
+        ScratchDatabase::create("screen_grant").expect("the screen grant tests require Postgres");
+    let store = migrated_store(database.url());
+    (database, store)
+}
+
+fn migrated_store(url: &str) -> Arc<dyn Store> {
+    DieselMigrations.migrate(url).unwrap();
     let store = PgStoreFactory {
         runtime: Arc::new(SystemRuntime),
     }
-    .connect(schema.scoped_url())
+    .connect(url)
     .unwrap();
     store
         .transaction(&mut Callback(&mut |queries| {
@@ -71,7 +90,66 @@ pub(super) fn database() -> Option<(Arc<dyn Store>, ScratchSchema)> {
             })
         }))
         .unwrap();
-    Some((store, schema))
+    sandbox(store.as_ref(), SANDBOX, "topic/work");
+    store
+}
+
+/// Give the sandbox `id` a record that has not ended, on its own agent branch `name`.
+pub(super) fn sandbox(store: &dyn Store, id: Uuid, name: &str) {
+    let offset = |by: u128| Uuid::from_u128(id.as_u128() + by);
+    let starter = SessionActor {
+        id: offset(100).into(),
+        name: "Starter".into(),
+    };
+    assert!(commit(store, |queries| {
+        queries.insert_agent_branch(&AgentBranch {
+            id: sandbox_branch(id),
+            project_id: PROJECT,
+            name: name.into(),
+            start_branch: "main".into(),
+            creator: starter.clone(),
+            created_at: now(),
+        })?;
+        queries.insert_agent_session(&SessionStart {
+            id: offset(300),
+            project_id: PROJECT,
+            agent_branch_id: sandbox_branch(id),
+            agent: SessionAgent::Claude,
+            starter: starter.clone(),
+            created_at: now(),
+        })?;
+        queries.insert_agent_branch_sandbox(&NewBranchSandbox {
+            id,
+            project_id: PROJECT,
+            agent_branch_id: sandbox_branch(id),
+            restart: false,
+            trigger_session_id: offset(300),
+            operation_id: offset(400),
+            job_id: offset(500),
+            interval_id: offset(600),
+            at: now(),
+        })
+    }));
+}
+
+/// End the record of the sandbox `id` at `at`.
+pub(super) fn end_sandbox(store: &dyn Store, id: Uuid, at: DateTime<Utc>) {
+    let job = Uuid::from_u128(id.as_u128() + 700);
+    assert!(commit(store, |queries| {
+        queries.end_agent_branch_sandbox(id, at, SandboxEndCause::Lost, job)
+    }));
+}
+
+/// Run `work` in one committed transaction and return its value.
+fn commit<T>(store: &dyn Store, mut work: impl FnMut(&mut dyn Queries) -> Result<T>) -> T {
+    let mut output = None;
+    store
+        .transaction(&mut Callback(&mut |queries| {
+            output = Some(work(queries)?);
+            Ok(())
+        }))
+        .unwrap();
+    output.unwrap()
 }
 
 pub(super) fn code(digit: char, expires_at: DateTime<Utc>) -> ConnectCode {

@@ -1,0 +1,36 @@
+# Name save drawings keep the stored name
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes, because each new form drawing copies the stored value into its write drawings.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, a problem outside the scope that the check of review finding 3954 found.
+- **Location:** `docs/mockups/src/screens/product/settings/account-pane.tsx:54-82` (Save changes and the Name field), `docs/mockups/src/screens/product/settings/workspace-form.tsx:55` (the Workspace name value) and `:114` (Save changes), `docs/mockups/src/screens/product/settings/project-form.tsx:84-88` (Save changes) and `:102` (the Project name value), `docs/mockups/src/_tests_/settings-write-cases.ts:25`, `:33` and `:105` (the fields that the write cases expect), and `docs/mockups/src/fixtures/product-states.ts:177-180` (`slugEdits`).
+- **Reason:** The drawings and their write cases are the same on `origin/main`, and the branch that found the problem changed only the Billing limit drawings.
+
+- **Terms:**
+  - **Write drawing:** a mockup page that draws a settings save in flight, such as `product/settings/account/loading`, `product/settings/project/loading` and `product/settings/workspace/saving`, or a save that the API refused, `product/settings/account/error` and `product/settings/project/error`. The Workspace form has no refused drawing: `product/settings/workspace/error` draws a failed read of the projects in place of the form.
+  - **Write case:** one row of `writes` in `settings-write-cases.ts`. It names the resting drawing, the write drawing, the control and its working word, and each field with the value that must stay in it while the write runs.
+- **Background:**
+  - The app sends a new name only when the field holds a non-blank name that differs from the stored one: `packages/app/src/settings/panes/account-pane.tsx:162-165`, `workspace-pane.tsx:73-76` and `project-pane.tsx:85-86`. An unchanged name has nothing to send, so the app draws Save changes disabled, and `packages/app/src/settings/write.ts:225-227` drops a refusal when the input goes back to the stored value.
+  - So a save in flight, or a refused save, always holds a typed name that differs from the stored one.
+  - The Account drawing puts the stored `profile.name` in the Name field in every state but empty, the saving and the refused states included (`account-pane.tsx:78`). The Workspace drawing puts the stored `sample.workspace` in the field in every state (`workspace-form.tsx:55`). The Project drawing puts the stored `sample.project` in the field in every state but empty (`project-form.tsx:102`).
+  - The write cases at `settings-write-cases.ts:25`, `:33` and `:105` expect the stored names in the fields of the write drawings, so they pass only while the drawings show a save of an unchanged name.
+  - The address drawings already do it right: `slugEdits` in `product-states.ts:177-180` gives each address form a typed draft that differs from the stored address, and the write cases of the addresses expect that draft.
+  - On 2026-12-11 the branch that found the problem fixed the same defect in the Billing limit drawings in this way: the saving and refused drawings draw a typed amount beside the stored limit.
+- **Problem:** The saving and refused drawings of the Account, Workspace and Project name forms show the stored name in the field, so they draw a save that the app cannot send.
+- **Screenshot:** The saving drawings of the Account, Workspace and Project forms, and the refused drawings of the Account and Project forms, with the stored name marked in the Name, Workspace name or Project name field of each.
+- **Impact if no action:** A reviewer of the catalogue reads that an unchanged name can be saved, and a later form drawing copies the stored value into its write drawings.
+- **Root question:** How do the name write drawings show the typed name that the app sends?
+- **Options:**
+  - **A.** Add a typed name beside each stored name, as `slugEdits` does, for example a `nameEdits` fixture with one draft for the account, the workspace and the project. The three drawings draw the draft in the field when the state is a write in flight or a refusal, and the stored name at rest. Account and Project take the `state` prop (`"loading"` while the save runs, `"error"` after a refusal), and the Workspace form takes the `saving` boolean (`workspace-form.tsx:43`). The write cases at `:25`, `:33` and `:105` expect the draft, so they fail if a drawing shows the stored name again. Run `npm run mockups:build`, then `npm run mockups:check`, `npm run mockups:test` and `npm run mockups:typecheck` (`docs/mockups/README.md:110-117`). Cost: three drawings, one fixture and three write cases. Effort: Small.
+  - **B.** Do A as part of the "nothing to send" mark of `plans/follow-ups/mockups-cannot-draw-nothing-to-send.md`, so that one form state per drawing gives both the field value and the state of Save changes. Cost: it waits for the user's answer on that item, which changes a rule of the mockup check. Effort: Medium.
+- **Left out:**
+  - Let the app save an unchanged name: it reverses the tested rule that a name put back the way it was has nothing to send, unlike every other settings save, so it is worse on every point than A.
+  - Only two approaches are real, because the write drawings either draw their own typed name now or wait for the shared form state.
+- **Wider fix:** B. The form state of that item gives each drawing of a write the value and the control state that the app's `useWrite` requires.
+- **Previous examples:** `plans/follow-ups/token-create-drawing-misses-write-states.md` and `plans/follow-ups/magic-link-mockups-miss-write-states.md`, earlier write drawings that do not show what the app sends. The Billing limit write drawings, which the branch `calummoore/agents-panel-m22-first-pull-request-into-m898` fixed on 2026-12-11 with a typed amount beside the stored limit.
+- **Related:**
+  - `plans/follow-ups/mockups-cannot-draw-nothing-to-send.md`: the same drawings at rest. That item decides how a resting drawing draws Save changes disabled beside the stored name, and A here fixes only the write drawings, which need no change of the mockup check. Neither item waits for the other.
+  - `plans/follow-ups/account-pane-drawing-has-two-primaries.md`: a weak link, the same Account drawing. It changes the tone of Connect GitHub, not the name form.
+  - `plans/follow-ups/nothing-to-send-has-no-shared-rule.md`: the same name forms. Its option C calls a form sendable only when its name differs from the stored one, which is the state that the save drawings here must show. Neither item waits for the other.
+- **Recommendation:** A. It fixes the write drawings now, with no change of the mockup check, as the Billing fix did.
+- **Action:** fix after merge, apply A, because the drawings are on `origin/main` and the branch that found the problem changed only the Billing drawings.

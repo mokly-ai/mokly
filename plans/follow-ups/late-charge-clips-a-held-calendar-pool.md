@@ -1,0 +1,55 @@
+# A late charge clips a held calendar pool
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m49-credits-under-running-holds-q7tc`, a new problem inside the scope that the check of review finding 1923 found in round 2; no third review ran.
+- **Location:** `crates/mkc-billing/src/agent_usage/period.rs:85-91` (`Period::live` gives a Team calendar pool, cut at the start of the subscription's current period, for a time before that start of a live subscription with a period end); `crates/mkc-billing/src/agent_usage/period.rs:190-205` (`pool_period` saves that cut end); `crates/mkc-billing/src/agent_usage/pool.rs:87-94` and `:117-124` (`PoolSnapshot::for_update`, which resolves and saves the period of a charge); `crates/mkc-billing/src/agent_usage/sandbox.rs:29` and `:80`, and `crates/mkc-billing/src/agent_usage/charge.rs:42-47` (the calls of `for_update` at the time of a charge); `crates/mkc-billing/src/agent_usage/held.rs:143-160` (`PoolSnapshot::held` reads the saved end of a held answer's period, and its totals at `:157-159`); `crates/mkc-store-pg/src/agent_usage/totals.sql` (the totals of a period by the time of each entry); `crates/mkc-store-pg/src/billing_subscription.rs:102-111` (the end rule, which ends only Stripe pools); `crates/mkc-billing/src/worker/plan.rs:129-133` (a workspace is on Team only while its subscription is live, a condition on the hold's pool at the time of the request). For option C: `crates/mkc-billing/src/agent_usage/charge.rs:83` (`record_charge`), `crates/mkc-store-pg/src/agent_usage/mod.rs:161-169` (`insert_agent_usage`), and `crates/mkc-db/migrations/202612081200_agent_usage/up.sql:15` (the table `agent_usage_entries`).
+- **Reason:** The case needs a pool hold of a Team calendar pool and a late charge around a new subscription's start, and the fix changes the ledger and every charge.
+
+- **Terms:**
+  - **Pool hold:** the largest cost of one running request on a Team workspace's pool, kept in a row of `agent_credit_holds` with the Team period that it took, until the answer ends.
+  - **Calendar pool:** the agent pool of a Team workspace for a calendar month, a row of `agent_pool_periods` with `stripe_period` false.
+  - **Late charge:** a charge whose time is before the moment of its write.
+- **Background:**
+  - Since Milestone 49 of the agents panel plan, the answer of a pool hold charges the period that its hold took, and its totals sum the ledger by the time of each entry, from the period's start to the end of its saved row.
+  - `Period::resolve` gives a calendar pool to a Team workspace whose subscription is not live or has no period end (`crates/mkc-billing/src/agent_usage/period.rs:45-51`).
+  - When a live subscription's current period starts inside a calendar month, `Period::live` gives a usage time before that start the calendar month, cut at the start, and `pool_period` saves the calendar row with that cut end.
+  - The first part of a sandbox charge takes the charge mark of its interval as its time (`sandbox.rs:48-79`).
+  - The charge mark is `interval.charged_until`, the time up to which the meter charged the interval (`crates/mkc-agent-sandboxes/src/passes/meter.rs:88` and `:102-111`).
+  - Each later part of a sandbox charge takes the pool reset that it crosses, the end of the pool period before it (`sandbox.rs:48-79`).
+  - Since commit `9851ba955`, the sandbox meter calls `charge_sandbox_time` (`meter.rs:103`). It writes the charge about one pass later, because the worker sleeps 60 s after its minute passes (`crates/mkc-agent-sandboxes/src/worker.rs:52-53`, `crates/mkc-agent-sandboxes/src/timing.rs:50`).
+  - The meter writes later when it falls behind. One pass charges at most `METER_BATCH`, 500, intervals, oldest charge mark first (`timing.rs:56`, `crates/mkc-store-pg/src/agent_sandboxes/intervals.rs:157`).
+  - A failed charge keeps its mark and waits for the next pass (`meter.rs:57-62` and `:114`).
+  - An answer with no hold takes the time at which the usage sink takes its record (`crates/mkc-api/src/model_gateway/usage_sink.rs:95`).
+  - The write of that answer waits for a blocking thread and a connection, and it can retry (`crates/mkc-api/src/model_gateway/blocking.rs:51-52` and `:63`). So no code bounds its delay.
+  - Each charge loads its pool with `PoolSnapshot::for_update` at the charge's time. The sandbox charge calls it at the charge mark (`sandbox.rs:29`) and at each later part (`:80`).
+  - A charge with no hold calls `for_update` at `entry.occurred_at` (`charge.rs:42-47`).
+  - `for_update` loads with `persist` true, then calls `Period::resolve` and `pool_period` (`pool.rs:87-94` and `:117-124`). So a late charge before the new start saves the calendar row with the cut end.
+  - The end rule of a new billing period ends only the earlier Stripe pools, so that a calendar pool keeps the use that it charges while its workspace has no live billing period. The test `a_live_subscription_keeps_the_calendar_period_of_a_held_answer` at `crates/mkc-api/tests/billing/agent_held_credit_change_tests.rs:263` holds that case with no late charge; `a_held_answer_of_a_period_from_the_calendar_bills_no_overage` at `:113` is the nearest other case.
+  - With no late charge, the calendar row keeps its whole month, so the held answer also counts the new Stripe period's use after its start; the design call of 2026-12-09 for review finding 1920 accepted that as a cost for calendar pools. With a late charge first, the row ends at the new start, so the answer counts none of the calendar pool's use after it.
+  - A calendar pool has no overage room, so the order moves part of the answer's cost between the pool and the part that Mokly absorbs, and Mokly pays both.
+- **Problem:** The use that a held answer of a calendar pool counts depends on the order of the charges around a new subscription's start: too much with no late charge, too little after one.
+- **Impact if no action:** The split of such an answer between the pool and the absorbed part is wrong by up to the answer's cost, and no reader shows it, because each read of the pool takes the time of its request, which is in the Stripe period by then (`crates/mkc-billing/src/entitlements.rs:167-174`).
+- **Root question:** How does the answer of a hold of a calendar pool count exactly the use of its pool, whatever the order of the charges around a new subscription's start?
+- **Options:**
+  - **A.** Keep the saved cut end, and state in "Pools" of `docs/protocol/cloud/agent-usage.md` that a pool counts the use whose time falls in its saved dates. It does not answer the root question, because the count still depends on the order. Effort: Small.
+  - **B.** Save a calendar Team pool with its whole month, and cut it only at read time in `Period::live`. The held answer then reads the whole month in each order, and counts the new Stripe period's use after its start. Effort: Small.
+  - **C.** Give each ledger entry the start of its period, and sum the totals of a period by that key, not by time. Each answer then counts exactly its period's use in each order.
+    - Each ledger write goes through `record_charge` (`charge.rs:83`). Its snapshot holds the period start that the entry records.
+    - Its callers are the charge with no hold (`charge.rs:48`), the held charge (`held.rs:70`), and each part of a sandbox charge (`sandbox.rs:56`).
+    - The store insert is `insert_agent_usage` (`crates/mkc-store-pg/src/agent_usage/mod.rs:161-169`), with the row `EntryRow` in `crates/mkc-store-pg/src/agent_usage/row.rs:85`.
+    - The table comes from `crates/mkc-db/migrations/202612081200_agent_usage/up.sql:15`.
+    - Cost: a migration of `agent_usage_entries`, a new totals query, a change of each charge, and the schema file of `agent_usage_entries`, which `scripts/cloud/db-schema.sh` skips. Effort: Large.
+- **Left out:** An end of a calendar pool at the new start when Stripe's dates are saved, as the end rule does for Stripe pools, because a calendar pool can charge its own use after that start while its subscription gives no period, which the end would drop. A clip of the held answer's totals at the current subscription's start, because the fix of finding 1920 put the end of a pool where Stripe's dates are written, so that no reader adds a clip.
+- **Wider fix:** C. A period key ends every case where a period counts another period's use by time.
+- **Previous examples:** Review finding 1920 of 2026-12-09: a Stripe pool of a deleted subscription kept its stale end, and a held answer counted the next period's use. Its fix, commit `e4e7052c8`, added the end rule at `crates/mkc-store-pg/src/billing_subscription.rs:102-111`.
+- **Related:**
+  - `plans/follow-ups/store-save-holds-pool-rules.md`: the same table and the same class, a rule that sets the end of a saved pool. Neither item waits for the other.
+  - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`, a weak link: its option B changes `PoolSnapshot`, whose held constructor C here changes too.
+  - `plans/follow-ups/schema-generator-skips-unlisted-tables.md`, a weak link: C migrates `agent_usage_entries`, whose schema the generator script skips.
+  - `plans/follow-ups/api-operations-share-one-blocking-pool.md`, a weak link: the gateway's store writes wait on the shared blocking pool through `blocking.rs`. That wait is one cause of the unbounded delay of a charge with no hold here. Neither item waits for the other.
+  - `plans/follow-ups/absorbed-warning-logs-inside-a-retried-charge.md`, a weak link: it changes the retried transaction of the usage sink (`usage_sink.rs:97-120`, `blocking.rs:49-67`) that **Background** cites. It also changes `charge_held` (`held.rs:71-81`), which C here changes. Neither item waits for the other.
+  - `plans/follow-ups/charge-keeps-its-own-credit-sources.md`, a weaker link: its option C changes `record_charge` and `charge_held`, which C here changes too. Neither item waits for the other.
+  - `plans/follow-ups/portal-ending-date-ignores-cancel-at.md`, a weaker link: its **Location** names `Period::resolve` in `period.rs`, and B here changes `Period::live` in the same file. Neither item waits for the other.
+- **Recommendation:** C. It is the structural wider fix, nothing blocks it, and it answers the root question in each order; B is the direct fix if a later branch finds C too large for a rare case.
+- **Action:** fix after merge, apply C, because it is a product bug with the likelihood Rare, and a Rare product bug that can wait gets `fix after merge`.

@@ -31,8 +31,10 @@ frame that scrolls its document with the wheel.
   each 8px from the canvas's top, bottom and outer edges, with a 12px radius, a
   hairline and a soft shadow. The catalogue is 252px wide and the right panel
   312px. While the shell is narrower than 73.75rem (1180px), they are 224px and
-  284px wide. The [navigation design](./mokly-shell-design-navigation.md) lets
-  the reader resize the catalogue.
+  284px wide. While a host tab is current, the right panel takes the width
+  of that tab that the [host tab rules](./mokly-viewer-api.md#host-tab) give. The
+  [navigation design](./mokly-shell-design-navigation.md) lets the reader
+  resize the catalogue.
 - The right panel shows only while an entry is selected. With nothing selected,
   the canvas holds the home guidance of the
   [shell design](./mokly-shell-design.md#layout) and no section.

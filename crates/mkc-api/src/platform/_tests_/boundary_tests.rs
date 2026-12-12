@@ -3,6 +3,7 @@
 use chrono::Duration;
 use mkc_domain::values::{Role, Visibility};
 use mkc_store_interface::github_installation::GitHubInstallationsMock;
+use mkc_store_interface::github_repository::GitHubRepositoriesMock;
 use mkc_store_interface::grant::{Grant, GrantsMock};
 use mkc_store_interface::member::MembersMock;
 use mkc_store_interface::organization::OrganizationsMock;
@@ -219,18 +220,24 @@ fn anonymous_read_is_allowed_only_for_public_projects() {
     for visibility in [Visibility::Public, Visibility::Private] {
         let mut project = project();
         project.visibility = visibility;
-        let project_lookup = ProjectsMock::project
-            .next_call(matching!(_))
-            .returns(Ok(Some(project)));
+        let project_lookup = || {
+            ProjectsMock::project
+                .next_call(matching!(_))
+                .returns(Ok(Some(project.clone())))
+        };
         let mut queries = if visibility == Visibility::Public {
             Unimock::new((
-                project_lookup,
+                project_lookup(),
                 OrganizationsMock::organization
                     .next_call(matching!(_))
                     .returns(Ok(Some(super::support::workspace()))),
+                project_lookup(),
+                GitHubRepositoriesMock::github_project_repository
+                    .next_call(matching!(_))
+                    .returns(Ok(None)),
             ))
         } else {
-            Unimock::new(project_lookup)
+            Unimock::new(project_lookup())
         };
         let action = Action::Project(PROJECT);
         let mut command = execution(&action);

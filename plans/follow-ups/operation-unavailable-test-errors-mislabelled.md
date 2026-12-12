@@ -10,7 +10,7 @@
   - **`ApiError`:** the app's error type for a failed API answer, in `packages/app/src/api/errors.ts`. It holds the code, the reason, the message, the request ID and the HTTP status.
   - **Reason table:** the table of `docs/protocol/cloud/rest-api.md` that gives the code and the HTTP status of each API error reason.
 - **Background:**
-  - The API answers each reason with the code and the status of the reason table. For example, it answers `operation-unavailable` with the code `unavailable` and the status 503, as `docs/protocol/cloud/rest-api.md:90` says.
+  - The API answers each reason with the code and the status of the reason table. For example, it answers `operation-unavailable` with the code `unavailable` and the status 503, as `docs/protocol/cloud/rest-api.md:103` says.
   - The tests build `ApiError` values by hand: 22 `new ApiError({` calls in 20 files under `packages/app/src/_tests_`. 18 of them are in 16 `*.test.ts` files, and 4 are in the helper modules `data/resource-probe.tsx`, `viewer/stage-cases.ts`, `viewer/stage-problems.ts` and `write-failure-doubles.ts`.
   - Seven of the 22 give at least one reason a code or a status that the reason table does not give it. The paths are under `packages/app/src/_tests_/`.
     - `form-error.test.ts:13-21`: the helper `failure` builds every reason with the code `bad-request` and the status 400. Its callers give it ten reasons of the table. Only `slug-reserved` and `validation-failed` match. `last-owner`, `version-conflict`, `operation-unavailable` at line 34, `rate-limited`, `already-member`, `internal-error`, `slug-taken` and `build-ineligible` do not. Lines 52-55 also give it `something-new`, a reason outside the table.

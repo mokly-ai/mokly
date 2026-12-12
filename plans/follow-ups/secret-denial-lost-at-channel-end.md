@@ -1,0 +1,45 @@
+# A secret denial is lost at a channel end
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m10-sessions-on-the-link-ld14` (Milestone 10 of the agents panel plan), review finding 2413.
+- **Location:** `receive` and `serve_channel` in `crates/mkc-api/src/agent_runners/handler.rs`; the runner store in `crates/mkc-store-pg/src/runner/`; `end_agent_branch_sandbox` in `crates/mkc-store-pg/src/agent_sandboxes/jobs.rs`; a new migration under `crates/mkc-db/migrations/`; the handler test in `crates/mkc-api/src/agent_runners/_tests_/handler_tests.rs`; the requirement in `docs/protocol/cloud/agent-sessions.md` ("Sessions").
+- **Reason:** The loss needs a channel end in the moment between the commit of a request and the send of its denial, and a lost denial grants nothing: the request expires after 90 seconds.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Runner channel:** the stream of a branch sandbox's link that carries the agent-runner protocol between the runner in the sandbox and the API replica that holds the link.
+  - **Secret request:** the runner's `secret.request` event, sent when an agent calls the runner's `run_with_secrets` tool. The backend answers with `secret.grant` or `secret.deny`.
+  - **Receipt:** the stored record of one numbered runner event, in `agent_runner_receipts`. The table has no sandbox column; its runner state row in `agent_runner_states` names the sandbox.
+  - **Key ring:** `KeyRing` of the key list `MKC_SECRET_KEYS`, in `crates/mkc-api/src/secret_sealing.rs`. The API seals each queued runner command with it in `crates/mkc-api/src/agent_runners/seal.rs`, so the store crate cannot seal a row itself.
+  - **Command pump:** the API code that sends the waiting runner commands of a sandbox. It sends each `stop`, and each command that spends no slot of the runner, on its own, and the other commands in one note queue and one ordinary queue for each runner thread, each in queue order.
+- **Background:**
+  - `docs/protocol/cloud/agent-sessions.md` requires: "In v1, the API refuses each `secret.request` of the runner in the branch sandbox". The requirement holds also when a denial is lost, because the request expires and grants nothing; this item makes the refusal prompt.
+  - The handler reads each committed event from `runner-receiver` and sends `secret.deny` with the command ID `deny-{requestId}` for each `secret.request`.
+  - The receiver stores the event, hands it to the handler, and then confirms it (`crates/runner-receiver/src/receiver.rs` of `Firna-AI/agent-runner` at the pin `ee58a2d` in `Cargo.toml`). The stored cursor is what the next welcome carries, so after a reconnect the runner never sends the request again.
+  - At the same pin, a secret call waits 90 seconds (`APPROVAL_MS = 90_000` in `crates/runner-core/src/secrets/service.rs`), the runner keeps an open request across a reconnect, and `Pending::answer` in `crates/runner-core/src/secrets/pending.rs` ignores an answer for a request that is unknown, ended or expired. So a denial sent again with the same command ID is safe.
+- **Problem:** When the channel ends after the receiver stored a request and before the handler sent its denial, no channel ever denies that request. The handler test covers only the denial on a live channel.
+- **Impact if no action:** The agent's secret call waits its full 90 seconds before it fails, and the turn waits with it, also when the runner reconnects at once.
+- **Root question:** How does a secret run in a branch sandbox end promptly as refused, also when the runner channel ends right after the API stores its request?
+- **Options:**
+  - **A.** At each channel start, scan the receipts of the sandbox's runners, joined through `agent_runner_states`, for secret requests that have not expired and whose turn has not ended, and send their denials again with the same command IDs. Nothing prunes receipts, so the scan reads more rows over time. Effort: Medium.
+  - **B.** Store each owed denial as a row of the sealed runner command queue in the receipt transaction, and deliver it through the pump, which sends a command that spends no slot on its own. It needs the key ring inside the store, because the API seals each queued row. Effort: Medium.
+  - **C.** Extend `runner-receiver` to persist and replay the replies that a committed event needs. It changes the shared receiver and needs a new agent-runner pin. Effort: Large.
+  - **D.** Remove `run_with_secrets` from Claude's tools in each turn, with the disallowed-tools list that option A of `plans/follow-ups/claude-web-tools-stay-on-in-turns.md` adds, and keep the direct denial for other code. It waits for that item's agent-runner change and releases. Effort: Small with that item, Medium alone.
+  - **E.** Make the denial an effect of a reader of the stored receipts that turns them into session events, which the turns of agent sessions need and which does not exist yet: it queues the denial in the transaction that records its progress. It lands with that reader, and it needs the key ring for the queued row, as B does. Effort: Medium.
+  - **F.** Add a runner setting that stops the runner from serving `run_with_secrets`, and set it in `crates/mokly-cli/src/connect/runner/settings.rs`. The pinned runner's `Settings` (`crates/runner-core/src/settings.rs`) has no such setting, so F needs an agent-runner change and a pin move. It also changes the decision in `docs/protocol/mokly-connect-agents.md` that the host decides on secret runs, so the user must choose. Effort: Medium.
+  - **G.** In the receipt transaction of a `secret.request`, write the sandbox, the request ID and the turn ID to a small new table; a denial holds no secret, so the row needs no seal. Keep today's direct send on the live channel. At each channel start (`serve_channel`), send `deny-{requestId}` for each row of the sandbox. Delete a turn's rows in the transaction that stores the turn's end, and a sandbox's rows in `end_agent_branch_sandbox`. It needs a migration, one more write for each request and a read at each channel start. Effort: Medium.
+- **Left out:**
+  - Retry only on the live channel: it fails when the channel or its replica ends.
+  - Hold the confirm of the request until the denial is sent: the next welcome carries the stored cursor, so the runner drops the event anyway.
+- **Wider fix:** G. The commit of each request also records the answer that the API owes, and every channel start sends all the owed answers.
+- **Previous examples:** A build claim could commit during shutdown and lose the follow-on requeue: `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md`.
+- **Related:**
+  - `plans/follow-ups/runner-command-queue-writes-skip-the-record-lock.md`: option B here would add a writer of that queue, which its lock rule protects. G adds the same pair of deletes, at the turn end and at the record end, for its new table, so that item's lock rule applies to G's table too.
+  - `plans/follow-ups/claude-web-tools-stay-on-in-turns.md`: option D here uses the disallowed-tools list of its option A.
+  - `plans/follow-ups/receiver-stop-waits-for-a-slot-after-its-turn-ended.md`: the same pump and the same receiver. Option C here and option B there both change `runner-receiver` and move the pin, so one agent-runner change and one pin move can carry both.
+  - `plans/follow-ups/diff-read-cancel-can-close-the-runner-channel.md`: the same code, `runner-receiver`, and the same pin move. A diff read that gives up during its frame write closes the runner channel; its option B changes the receiver's write ownership, which one agent-runner change and one pin move can carry with this item.
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a shared pin move. Options C and F here need an agent-runner change and a new pin, and option C there moves the seven agent-runner pins of `Cargo.toml`, every agent-runner link of the docs and the agent-runner section of the four native notices in one command.
+- **Recommendation:** G. It keeps today's direct send, which never waits, and its record needs no seal. D is a cheap addition when the web-tools item lands.
+- **Action:** fix after merge, apply G, because it is a Rare product bug, and a lost denial grants nothing.

@@ -1,9 +1,11 @@
 //! PKCE code exchange and user-authenticated identity evidence.
 
+use std::time::Duration;
+
 use mkc_github_interface::credentials::Secret;
 use mkc_github_interface::error::{Error, Result};
 use mkc_github_interface::http::{Endpoint, Method, Request};
-use mkc_github_interface::identity::{Email, Identities, Membership, OAuthCode};
+use mkc_github_interface::identity::{Email, Identities, Membership, OAuthCode, UserGrant};
 use mkc_github_interface::repositories::{Account, Installation};
 use serde::{Deserialize, Serialize};
 
@@ -19,10 +21,15 @@ struct Exchange<'a> {
     redirect_uri: &'a str,
 }
 
+/// The token answer of GitHub. Its expiring-token fields are absent when the
+/// App issues tokens that do not expire.
 #[derive(Deserialize)]
 struct Exchanged {
     access_token: Option<Secret>,
     token_type: Option<String>,
+    refresh_token: Option<Secret>,
+    expires_in: Option<u64>,
+    refresh_token_expires_in: Option<u64>,
     error: Option<OAuthError>,
 }
 
@@ -42,11 +49,11 @@ struct Page {
 }
 
 impl Identities for GitHub {
-    fn exchange(&self, code: &OAuthCode) -> Result<Secret> {
+    fn exchange(&self, code: &OAuthCode) -> Result<UserGrant> {
         let result: Exchanged = response::decode(self.http.send(&Request {
             method: Method::Post,
             endpoint: Endpoint::OAuthToken,
-            bearer: None,
+            credential: None,
             body: json(&Exchange {
                 client_id: &self.oauth.client_id,
                 client_secret: self.oauth.client_secret.expose(),
@@ -64,7 +71,16 @@ impl Identities for GitHub {
             Some(token)
                 if !token.expose().is_empty() && result.token_type.as_deref() == Some("bearer") =>
             {
-                Ok(token)
+                Ok(UserGrant {
+                    access_token: token,
+                    refresh_token: result
+                        .refresh_token
+                        .filter(|token| !token.expose().is_empty()),
+                    expires_in: result.expires_in.map(Duration::from_secs),
+                    refresh_token_expires_in: result
+                        .refresh_token_expires_in
+                        .map(Duration::from_secs),
+                })
             }
             _ => Err(Error::Unavailable),
         }

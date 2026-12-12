@@ -1,0 +1,37 @@
+# A dropped agent read still holds the slot
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix of review finding 2743, which that branch fixed directly for the reader's own actions.
+- **Location:**
+  - `packages/app/src/data/agent-watch.ts:71-99` (`start`, `settled` and `refreshAll`, the one read slot and its catch-up read), `:101-105` (`readNow`) and `:156-163` (`refresh`, `select` and `apply` of the watch).
+  - `packages/app/src/data/agent-follow.ts:130-132` (the follower's `read`, which takes a request number from `requests.next()`), `:186-267` (`apply`, which says whether a write changed what the reads must cover, and makes the running read stale with `requests.invalidate()` at `:200`, `:210`, `:222` and `:236`) and `:290` and `:297` (the invalidations of `select` and `stop`). The file is at the 300-line cap of the repository gate.
+  - `packages/app/src/_tests_/data/agent-watch.test.ts` and `packages/app/src/_tests_/data/agent-follow.test.ts`.
+- **Reason:** The direct case is fixed, and the rest needs a split of `agent-follow.ts`, which is at the 300-line cap.
+
+- **Terms:**
+  - **Branch watch:** `watchAgentBranch` in `agent-watch.ts`, which starts the reads of the shown agent branch, its sessions and the selected session's events.
+  - **Follower:** `followAgentBranch` in `agent-follow.ts`, which makes each read and drops the answers of a read that a newer read replaced.
+  - **Read slot:** the watch's one running read. A wake that comes while it runs waits as one catch-up read.
+- **Background:**
+  - Each read of the follower takes a request number (`agent-follow.ts:132`), so a newer read makes the answers of an older read stale, and the follower drops them.
+  - Since 2026-12-10 a new selection and the return to a visible tab call `readNow`, which starts a read at once, also while a read runs, and drops the waiting catch-up read. Each read of the watch has a number, so the end of an older read never frees the slot of a newer read.
+  - Notices, polls, resyncs, `refresh` and the writes that `apply` reports still wait for the running read, and then run one catch-up read.
+- **Problem:** A write makes the running read stale (`agent-follow.ts:200`, `:210`, `:222` and `:236`), and the watch then queues its fresh read behind that read (`agent-watch.ts:90-99`). The fresh read starts only when the stale read ends, so a slow stale read delays it.
+- **Impact if no action:** After a hide, a show or a send, the tab shows the write's own change at once, but the session list and the log wait for the older read to end. A read that never answers holds the slot until the reader selects a tab or comes back to the browser tab.
+- **Root question:** How does the watch start the read that the reader's state needs as soon as an older read can no longer apply?
+- **Options:**
+  - **A.** Change nothing. `readNow` covers the reader's own actions, and writes keep the queue. Effort: Small.
+  - **B.** The follower says when a running read's answers can no longer apply: at each `requests.invalidate()` of a write, a select or a stop. The watch then starts the next read at once in place of the catch-up read. First move the `apply` switch of `agent-follow.ts:186-267`, its largest block, into a module of its own, so that the file stays under the cap. Test it through `watchAgentBranch`, with a held read and a write. Effort: Medium.
+  - **C.** Abort the requests of a dropped read with an `AbortSignal`. It is the first REST abort of the app, and it needs the same split. Effort: Medium.
+- **Left out:** A watch with no queue, where the newest read always wins, because it drops the catch-up read that the notices need. A time limit on each read, because `plans/follow-ups/app-reads-have-no-time-limit.md` holds it.
+- **Wider fix:** B. The follower then ends the wait of a read for every cause that makes its answers stale.
+- **Previous examples:** Review finding 2743 of the agents panel branch: a new session's view waited for the old log until commit `1cf2b7ee3` added `readNow`. Commit `525b4d7e5` gave session reads an owner, so that older answers could not replace the current one.
+- **Related:**
+  - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: its option A reads through `readNow` when the hidden tab shows again. They do not conflict.
+  - `plans/follow-ups/agent-log-waits-for-every-page.md`, same code: it changes the follower's log reads. One branch rebases on the other.
+  - `plans/follow-ups/app-reads-have-no-time-limit.md`, same slot: a read that never answers holds it. Its option A frees the slot after a limit, and B here frees it after a write. They do not conflict.
+  - `plans/follow-ups/agent-tab-and-stage-read-the-branch-twice.md`, same code: its option C needs the split of `agent-follow.ts` of B here.
+  - `plans/follow-ups/build-state-return-waits-for-a-running-read.md`, same code: its option E moves the read slot of the Agent tab's watch onto one read-slot helper for every polled read with a slot. That helper must keep the rule here. One branch rebases on the other.
+- **Recommendation:** B. It frees the slot for every cause of a stale read, with no abort and no new timer.
+- **Action:** fix after merge, apply B, because it needs a split of `agent-follow.ts`, and the reader's own actions already read at once.

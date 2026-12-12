@@ -41,6 +41,7 @@ async fn real_worker_publishes_only_after_its_grant_upload_and_delivers_its_chec
             name: "main".into(),
             head_sha: Some("a".repeat(40)),
             updated_at: fixture.runtime.now(),
+            committed_at: None,
         }),
     };
     let scheduler: &dyn BuildScheduler = &DatabaseBuildScheduler { configured: true };

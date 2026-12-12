@@ -102,6 +102,9 @@
   - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): the same file under its option B. That item replaces the private error helper of `crates/mokly-model/src/public_privacy.rs`, in the file whose `validate` function this item edits. The branch that lands second adapts. Neither item waits for the other.
   - [upload-misses-family-files.md](./upload-misses-family-files.md): the same code. That item reads each upload with `readers::index_lenient`, so the 128-level limit of the walk applies to those reads too, as it does for the receiver item above. Neither item waits for the other.
   - [readers-keep-separate-version-gates.md](./readers-keep-separate-version-gates.md): the same function. Its option A replaces the version check of `payload`, which runs right before the privacy walk that the options here change. Whichever item lands second keeps that order. Neither item waits for the other.
+  - [mcp-index-version-gate-copy.md](./mcp-index-version-gate-copy.md): a weak link, the same lines. Its option D moves the parse and the version gate of `payload` into one public function, beside the privacy walk that D here changes. The second fix to land adapts to the first.
+  - [mcp-index-read-refuses-prop-schema-keyword.md](./mcp-index-read-refuses-prop-schema-keyword.md): a weak link. One of its reasons to leave out `readers::index_lenient` is the depth limit that D here removes.
+  - [entry-path-has-no-length-limit.md](./entry-path-has-no-length-limit.md): the same section. Its option B adds length limits to the section "Segment Grammar", and a limit of segments there can also settle the depth of a path here. Neither item waits for the other.
 - **Recommendation:** D. One decoder limit accepts every record that Mokly
   writes, bounds the work, and needs no key names. B keeps a second limit
   whose reason is gone. The walk no longer recurses, its node limit bounds

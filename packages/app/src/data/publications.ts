@@ -65,12 +65,13 @@ export interface PagedItems<T> {
   truncated: boolean;
 }
 
-/** Read one list's pages in API order, until it ends or reaches the cap. */
-async function* referencePages<T>(
+/** Read pages in API order, until the cursor ends or the caller's limit is met. */
+async function* pages<T>(
   read: (cursor?: string) => Promise<Page<T>>,
+  limit: number,
 ): AsyncGenerator<Page<T>> {
   let cursor: string | undefined;
-  for (let asked = 0; asked < referencePageLimit; asked += 1) {
+  for (let asked = 0; asked < limit; asked += 1) {
     const page = await read(cursor);
     yield page;
     // A page that offers no cursor is the last one, whichever page it is.
@@ -88,7 +89,7 @@ export async function followPages<T>(
 ): Promise<PagedItems<T>> {
   const items: T[] = [];
   let truncated = false;
-  for await (const page of referencePages(read)) {
+  for await (const page of pages(read, referencePageLimit)) {
     items.push(...page.items);
     truncated = page.nextCursor !== null;
   }
@@ -139,23 +140,61 @@ export interface ReferenceReads {
   listPullRequests: typeof listPullRequests;
 }
 
-/** Read one reference's row, stopping at its page or the unchanged list cap. */
-export async function readReferenceRow(
+/**
+ * Follow one list's cursor for the first row that `match` accepts, and stop
+ * at the page that holds it, at the last page or at the page limit, the cap
+ * by default. It answers the row, or nothing when the list or the limit ended
+ * first, so a row past the limit counts as not found.
+ */
+export async function findRow<T>(
+  read: (cursor?: string) => Promise<Page<T>>,
+  match: (row: T) => boolean,
+  limit = referencePageLimit,
+): Promise<T | undefined> {
+  for await (const page of pages(read, limit)) {
+    const row = page.items.find(match);
+    if (row !== undefined) return row;
+  }
+  return undefined;
+}
+
+/** Read one reference's row, stopping at its page or the given list limit. */
+export function readReferenceRow(
   projectId: string,
   ref: PublicationRef,
   reads: ReferenceReads = { listBranches, listPullRequests },
+  limit = referencePageLimit,
 ): Promise<Branch | PullRequest | undefined> {
-  const read =
-    ref.kind === "branch"
-      ? (cursor?: string) => reads.listBranches(projectId, cursor)
-      : (cursor?: string) => reads.listPullRequests(projectId, cursor);
-  for await (const page of referencePages<Branch | PullRequest>(read)) {
-    const row = page.items.find((entry) =>
-      ref.kind === "branch"
-        ? "name" in entry && entry.name === ref.name
-        : "number" in entry && entry.number === ref.number,
+  if (ref.kind === "branch")
+    return findRow(
+      (cursor) => reads.listBranches(projectId, cursor),
+      (branch) => branch.name === ref.name,
+      limit,
     );
-    if (row) return row;
+  return findRow(
+    (cursor) => reads.listPullRequests(projectId, cursor),
+    (pullRequest) => pullRequest.number === ref.number,
+    limit,
+  );
+}
+
+/** Find the first ready catalogue in the branch's newest-first history. */
+export async function newestReadyPublication(
+  projectId: string,
+  branch: string,
+): Promise<Publication | undefined> {
+  const listPublications = (cursor?: string) =>
+    expectBody((id) =>
+      api.GET("/v1/projects/{projectId}/publications", {
+        params: { path: { projectId }, query: { branch, cursor } },
+        headers: correlationHeader(id),
+      }),
+    );
+  for await (const page of pages(listPublications, Infinity)) {
+    const ready = page.items.find(
+      (row) => row.state === "ready" && row.catalogueUrl,
+    );
+    if (ready) return ready;
   }
   return undefined;
 }

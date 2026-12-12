@@ -18,17 +18,22 @@
 - **Options:**
   - **A.** Add the local workaround to each remaining form. Effort: Small.
   - **B.** Key `failureAfterInput` on what the attempt was made from, not on the boolean `sendable`. Add a "changed, not emptied" variant to `undoable-writes.ts`, and assert it in `writes.spec.ts`. Then remove the two local workarounds. Effort: Large (estimate).
-    - `useWrite(done, sendable)` gets no input today. 31 production calls in 25 files use it, so a required input key changes every call. The source graded B Medium.
+    - `useWrite(done, sendable)` gets no input today. 37 production calls in 30 files use it, so a required input key changes every call. The source graded B Medium.
     - A key on the whole input clears the failure at the first change of that input. That is close to the left-out option. So B must also say when the failure leaves: at the first change of the sent value, or at the next attempt.
 - **Left out:** Clear every failure on any keystroke. The reader then loses the cause while they correct it.
 - **Wider fix:** B. One rule in `write.ts` replaces every local workaround.
 - **Previous examples:** `packages/app/src/screens/account/cli-form-screen.tsx:96-101` and `packages/app/src/screens/account/repository-project.ts:52-54`, the repository step's workaround.
 - **Related:** The list below gives the links.
   - `plans/follow-ups/cli-form-create-project-lacks-undo-row.md` adds a row to the same `undoable-writes.ts` table.
-  - The confirmation rows in `packages/app/src/_tests_/settings/undoable-writes.ts:257-293` assert the undo rule that this fix changes. `writes.spec.ts:15-43` runs them.
+  - The confirmation rows in `packages/app/src/_tests_/settings/undoable-choices.ts` assert the undo rule that this fix changes. The undo test at `writes.spec.ts:80-117` runs them through `writes` at `undoable-writes.ts:252`.
+  - `plans/follow-ups/retry-removes-the-refusal.md` decides the other half of the same rule in `write.ts`: what a refused form shows while its retry runs. Neither item waits for the other.
+  - Save limit's `useWrite` call in `packages/app/src/settings/panes/billing-limit.tsx` keeps the typed limit in its refused form. This fix changes that call too.
+  - `plans/follow-ups/mockups-cannot-draw-nothing-to-send.md`: the same `useWrite` call of Save limit, at `billing-limit.tsx:49-52`. Its option F drops `String(typed) !== saved` from `sendable`, so under today's rule an undone amount keeps its refusal, and B here, which keys the failure on the input of the attempt, removes that cost. Neither item waits for the other.
+  - `plans/follow-ups/team-read-without-limit-shows-zero.md` changes the props of `OverageLimitForm` in the same `billing-limit.tsx` with its option A. Neither item waits for the other.
+  - `plans/follow-ups/pressed-writes-bypass-use-write.md` changes the same `useWrite` calls with its option H. Do both in one branch, or rebase one on the other.
   - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: it corrects the stale pointers and facts of this item that the config path branch left. Read it before you work on this item.
   - `plans/follow-ups/create-project-sends-unseen-found-path.md`: the same read gate of **Create project**. Its option B extends that gate, which must stay out of the new key of B here.
 - **Recommendation:** B. It fixes the property where it lives.
-- **Action:** ask the user, because condition 3 holds: B changes the `useWrite` calls in 25 files, which is Large. No requirement says when a failure leaves after its input changes to another valid value.
+- **Action:** ask the user, because condition 3 holds: B changes the `useWrite` calls in 30 files, which is Large. No requirement says when a failure leaves after its input changes to another valid value.
 
 Source: [Milestone 12N](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-follow-ups.md?plain=1#L397-L438) of the deleted plan.

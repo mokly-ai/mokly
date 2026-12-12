@@ -269,10 +269,15 @@ class ReleaseTests(unittest.TestCase):
         enabled = render.values("production", dict(
             self.inputs(), MKC_APP_CONFIG=json.dumps({"billing": enabled_config})))
         self.assertEqual(enabled["billing"], enabled_config)
+        custom_grace = {"enabled": True, "finalizationGraceSeconds": 7200}
+        enabled = render.values("main-preview", dict(
+            self.inputs(), MKC_APP_CONFIG=json.dumps({"billing": custom_grace})))
+        self.assertEqual(enabled["billing"], custom_grace)
         for config in [
             {"enabled": "true"},
             {"enabled": False, "editorPrice": "price_fixtureEditor"},
             {"enabled": True, "collaboratorPrice": "price_fixtureCollab"},
+            {"enabled": True, "finalizationGraceSeconds": "7200"},
             {},
         ]:
             with self.subTest(config=config), self.assertRaises(ValueError):

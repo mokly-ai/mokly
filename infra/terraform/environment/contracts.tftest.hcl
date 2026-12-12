@@ -30,6 +30,37 @@ run "topology" {
     error_message = "The billing alert must scope positive undelivered counts to its environment and link recovery."
   }
   assert {
+    condition = (
+      google_monitoring_alert_policy.agent_overage_report_stopped.enabled &&
+      google_monitoring_alert_policy.agent_overage_report_stopped.notification_channels == var.notification_channels &&
+      strcontains(google_monitoring_alert_policy.agent_overage_report_stopped.conditions[0].condition_matched_log[0].filter, "namespace_name=\"mkc-main-preview\"") &&
+      strcontains(google_monitoring_alert_policy.agent_overage_report_stopped.conditions[0].condition_matched_log[0].filter, "container_name=\"api\"") &&
+      strcontains(google_monitoring_alert_policy.agent_overage_report_stopped.conditions[0].condition_matched_log[0].filter, "jsonPayload.fields.message=\"agent overage report delivery ended\"")
+    )
+    error_message = "The overage alert must match the stop log from the API in its own environment and notify an operator."
+  }
+  assert {
+    condition = (
+      google_monitoring_alert_policy.billing_overage_verification_failed.enabled &&
+      google_monitoring_alert_policy.billing_overage_verification_failed.notification_channels == var.notification_channels &&
+      strcontains(google_monitoring_alert_policy.billing_overage_verification_failed.conditions[0].condition_matched_log[0].filter, "namespace_name=\"mkc-main-preview\"") &&
+      strcontains(google_monitoring_alert_policy.billing_overage_verification_failed.conditions[0].condition_matched_log[0].filter, "jsonPayload.fields.message=\"billing overage verification failed\"") &&
+      strcontains(google_monitoring_alert_policy.billing_overage_verification_failed.conditions[0].condition_matched_log[0].filter, "outcome=\"field_mismatch\"") &&
+      strcontains(google_monitoring_alert_policy.billing_overage_verification_failed.conditions[0].condition_matched_log[0].filter, "retry_exhausted=true")
+    )
+    error_message = "The overage verification alert must cover field mismatches and exhausted unanswered reads in its environment."
+  }
+  assert {
+    condition = (
+      google_monitoring_alert_policy.mokly_key_refused.enabled &&
+      google_monitoring_alert_policy.mokly_key_refused.notification_channels == var.notification_channels &&
+      strcontains(google_monitoring_alert_policy.mokly_key_refused.conditions[0].condition_matched_log[0].filter, "namespace_name=\"mkc-main-preview\"") &&
+      strcontains(google_monitoring_alert_policy.mokly_key_refused.conditions[0].condition_matched_log[0].filter, "container_name=\"api\"") &&
+      strcontains(google_monitoring_alert_policy.mokly_key_refused.conditions[0].condition_matched_log[0].filter, "jsonPayload.fields.message=\"mokly key refused\"")
+    )
+    error_message = "The Mokly key alert must match the refusal log from the API in its own environment and notify an operator."
+  }
+  assert {
     condition     = output.deployment.service_accounts.catalogue == "mkc-main-preview-cat@mokly-508518.iam.gserviceaccount.com" && output.deployment.service_accounts.reset == "mkc-main-preview-reset@mokly-508518.iam.gserviceaccount.com" && output.deployment.sql_users.api == "mkc-main-preview-api@mokly-508518.iam" && output.deployment.sql_users.catalogue == "mkc-main-preview-cat@mokly-508518.iam" && output.deployment.sql_users.reset == "mkc-main-preview-reset@mokly-508518.iam"
     error_message = "SQL users must derive from the same workload names as foundation."
   }

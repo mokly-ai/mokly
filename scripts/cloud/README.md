@@ -65,6 +65,8 @@ for each later log event. The Rust test of each smoke sets that variable from
   `viewer_index_smoke.py` adds moved paths, four view axes, original case
   evidence and the index path limit.
 - `dev-api.sh` and `dev-catalogue.sh` start local services with shared storage.
+  The development API creates `.context/secret-keys` once with mode 0600
+  and reuses it when `MKC_SECRET_KEYS` is unset.
 
 ### Related Docs
 

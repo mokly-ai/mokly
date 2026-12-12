@@ -8,9 +8,10 @@ use mkc_billing_interface::error::{
 
 use super::fixtures::catalogue;
 use crate::stripe_catalogue::args::CatalogueEnvironment;
+use crate::stripe_catalogue::intended::intended_lines;
 use crate::stripe_catalogue::report::{
     ErrorLine, ObjectAction, PriceAction, ProviderOperation, ProviderRefusal, ReportLine,
-    intended_lines, provider_error,
+    provider_error,
 };
 
 #[test]

@@ -15,7 +15,7 @@ export const NARROW_SHELL = "(width < 56.25rem)";
 
 /**
  * The media query of the panel step: narrower than 1180px, the floating
- * catalogue starts 224px wide and the right panel is 284px, in place of
- * 252px and 312px.
+ * catalogue starts 224px wide in place of 252px, and the right panel is 28px
+ * narrower, such as 284px in place of 312px.
  */
 export const NARROW_PANELS = "(width < 73.75rem)";

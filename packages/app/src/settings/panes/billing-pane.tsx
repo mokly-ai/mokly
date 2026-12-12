@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { asApiError, unexpectedError } from "../../api/errors";
 import type { ApiError } from "../../api/errors";
-import type { Workspace, Project } from "../../api/types";
+import type { AgentPool as Pool, Workspace, Project } from "../../api/types";
 import { Action } from "../../components/action";
 import { PaneError } from "../../components/resource-state";
 import {
@@ -16,10 +16,12 @@ import {
   useAddressSearch,
   writeAddress,
 } from "../../navigation/address";
+import { addressedSection } from "../routes";
 import { alwaysSendable, nothingToDo, useWrite } from "../write";
 
 import { planSituation } from "./billing-facts";
 import { FreePlan, TeamPlan, TeamPlanWait } from "./billing-plans";
+import { AgentPool } from "./billing-pool";
 import { useReconcilePlan } from "./billing-reconcile";
 import {
   landingOf,
@@ -75,10 +77,19 @@ export function BillingPane({
   // Taken apart rather than held as one value: the resource object is rebuilt
   // every render, and the confirming effect must not restart with it.
   const { set: acceptRead } = billing;
-  useReconcilePlan(
-    billing.state.status === "ready" ? billing.state.value : undefined,
-    workspace.id,
-    project?.id,
+  const shown =
+    billing.state.status === "ready" ? billing.state.value : undefined;
+  useReconcilePlan(shown, workspace.id, project?.id);
+  // The read on screen when the limit's write answers, which takes the pool
+  // that the write stored, so the pane shows what was saved.
+  const onScreen = useRef(shown);
+  onScreen.current = shown;
+  const acceptPool = useCallback(
+    (pool: Pool) => {
+      const current = onScreen.current;
+      if (current) acceptRead({ ...current, agentPool: pool });
+    },
+    [acceptRead],
   );
 
   const clearLanding = useCallback(() => {
@@ -238,12 +249,26 @@ export function BillingPane({
     );
   }
   const value = billing.state.value;
+  // An API of the previous release, during a rollout or after a rollback,
+  // answers with the plan and no pool, although the type requires one. The
+  // pane then draws the plan and its actions alone, with no pool figure that
+  // the API did not send.
+  const pool = value.agentPool ? (
+    <AgentPool
+      workspaceId={workspace.id}
+      pool={value.agentPool}
+      manageable={value.manageable}
+      onSaved={acceptPool}
+      opened={addressedSection(search) === "pool"}
+    />
+  ) : undefined;
   return value.plan === "free" ? (
     <FreePlan
       billing={value}
       checkout={checkout}
       onCheckout={upgrade}
       external={external}
+      pool={pool}
     />
   ) : (
     <TeamPlan
@@ -252,6 +277,7 @@ export function BillingPane({
       portal={portal}
       onPortal={manage}
       external={external}
+      pool={pool}
     />
   );
 }

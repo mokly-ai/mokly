@@ -13,27 +13,39 @@ use base64::engine::general_purpose::STANDARD;
 use futures_util::future::BoxFuture;
 use hyper::upgrade::OnUpgrade;
 use mkc_auth::runtime::{Runtime, hash};
+use mkc_session_host::error::ScreenError;
+use mkc_session_host::replica_client::ReplicaScreenClient;
+use mkc_session_host::screen_request::ScreenRequest;
 use mkc_store_interface::store::Store;
 use mokly_link::channel::LinkBody;
 use mokly_link::host::Host;
 use ring::digest::{Context, SHA1_FOR_LEGACY_USE_ONLY};
+use runner_protocol::files::reads::FileDiffOutcome;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use uuid::Uuid;
 
-use super::error::{ScreenError, UpgradeError, UpgradeErrorResultExt};
+use super::diff::{RunnerDiffError, RunnerDiffRequest};
+use super::diff_client::{HyperReplicaDiffClient, ReplicaDiffClient};
+use super::error::{UpgradeError, UpgradeErrorResultExt};
 use super::internal::{InternalScreenBindError, InternalScreenServer};
 use super::records::{LinkRecords, StoreLinkRecords};
 use super::registry::Registry;
-use super::{
-    LinkListener, LinkListenerOptions, ReplicaScreenClient, RunnerHandler, ScreenRequest, State,
-};
+use super::{LinkListener, LinkListenerOptions, RunnerHandler, State};
 
 const WEBSOCKET_GUID: &[u8] = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 /// Store-backed listener and its shared socket state.
 pub struct ConnectLinkListener {
     state: Arc<State>,
+}
+
+/// Clients for the two kinds of requests to an owning replica.
+pub(super) struct ReplicaClients {
+    /// Forward screen requests.
+    pub(super) screen: Arc<dyn ReplicaScreenClient>,
+    /// Forward diff requests.
+    pub(super) diff: Arc<dyn ReplicaDiffClient>,
 }
 
 impl ConnectLinkListener {
@@ -52,7 +64,10 @@ impl ConnectLinkListener {
             runtime,
             replica_id,
             host,
-            replica_client,
+            ReplicaClients {
+                screen: replica_client,
+                diff: Arc::new(HyperReplicaDiffClient::default()),
+            },
             options,
             runner,
         )
@@ -63,7 +78,7 @@ impl ConnectLinkListener {
         runtime: Arc<dyn Runtime>,
         replica_id: Uuid,
         host: Arc<dyn Host>,
-        replica_client: Arc<dyn ReplicaScreenClient>,
+        replica_clients: ReplicaClients,
         options: LinkListenerOptions,
         runner: Option<Arc<dyn RunnerHandler>>,
     ) -> Self {
@@ -74,7 +89,8 @@ impl ConnectLinkListener {
                 replica_id,
                 address: OnceLock::new(),
                 host,
-                replica_client,
+                replica_client: replica_clients.screen,
+                replica_diff_client: replica_clients.diff,
                 timings: options.timings,
                 runner,
                 registry: Arc::new(Registry::new(options.links_per_process)),
@@ -134,6 +150,14 @@ impl LinkListener for ConnectLinkListener {
         request: ScreenRequest,
     ) -> BoxFuture<'_, Result<Response<LinkBody>, ScreenError>> {
         Box::pin(self.state.screen(link_id, request))
+    }
+
+    fn diff(
+        &self,
+        link_id: Uuid,
+        request: RunnerDiffRequest,
+    ) -> BoxFuture<'_, Result<FileDiffOutcome, RunnerDiffError>> {
+        Box::pin(self.state.diff(link_id, request))
     }
 
     fn maintain(&self) -> BoxFuture<'_, ()> {

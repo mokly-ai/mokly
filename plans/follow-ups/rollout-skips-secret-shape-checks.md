@@ -27,6 +27,8 @@
 - **Left out:** Copy the API's validation into Helm. The preflight already runs before Helm, with clearer errors.
 - **Wider fix:** B, when it reuses the runtime's own validation. A copy of three rules does not cover every secret that the runtime checks.
 - **Previous examples:** The 20-byte webhook secret of 2026-09-19.
+- **Related:**
+  - `plans/follow-ups/values-rollout-checks-the-serving-reader.md`, a weak link: the same script. Its options B and E add a step before Helm in `infra/scripts/rollout.sh`, as option B here does. The change that lands second keeps both steps. Neither item waits for the other.
 - **Recommendation:** B. A bad value then fails before Helm, with the secret's name. The user has not approved the new check, nor the identity that it runs as.
 - **Action:** ask the user, because condition 3 holds: B adds a new check that can stop a rollout.
 

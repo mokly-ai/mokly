@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from open finding 4 of the Milestone 26 review TODO in the deleted `plans/cloud-builds.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `docs/protocol/cloud/viewer-builds.md:12-16` and `:219-229`, `docs/protocol/cloud/viewer.md:95-102`, `packages/app/src/screens/viewer/viewer-build.ts:26-38` and `packages/app/src/viewer/stage-view-decision.ts:95-102`.
+- **Location:** `docs/protocol/cloud/viewer-builds.md:12-16` and `:219-229`, `docs/protocol/cloud/viewer.md:96-103`, `packages/app/src/viewer/member-access.ts:11-17` (`memberAccess`) and `packages/app/src/viewer/stage-view-decision.ts:95-102`.
 - **Reason:** PR #45 merged with this requirement choice open, and no user answer is recorded.
 - **Checked:** 2026-10-31, at commit `f568853e` of the `mokly-ai/mokly-cloud` repository, which this repository does not hold. Rule 7 now names the ordinary reviewer cards. The remaining protocol and app disagreement still needs a user decision.
 - **Category:** Docs or spec.
@@ -15,9 +15,9 @@
   - **Direct-grant reviewer:** a reader whom the project grants access directly, without workspace membership. The project read does not name that reader's role, so member access does not hold for that reader.
 - **Background:** The viewer stage draws a card for a reference without a ready publication. Stage rule 7 of `docs/protocol/cloud/viewer-builds.md` says which card each reader sees. The review of 2026-10-20 found that the rule leaves out some readers. The list below gives the current state.
   - Rule 7 now names the branch and pull request reviewer cards of a build-capable project.
-  - `viewer-build.ts:26-38` gives no member access to public readers and to direct-grant reviewers with neither a capability nor workspace membership. `viewer-builds.md:12-16` names these readers.
+  - `memberAccess` in `member-access.ts:11-17` gives no member access to public readers and to direct-grant reviewers with neither a capability nor workspace membership. `viewer-builds.md:12-16` names these readers.
   - On a build-capable project, the app gives these readers the pull request waiting card, or the branch setup or reader card, at `stage-view-decision.ts:95-102`.
-  - `docs/protocol/cloud/viewer.md:95-102` says that the waiting card shows only when the project cannot build. The app's fallback for these readers is wider.
+  - `docs/protocol/cloud/viewer.md:96-103` says that the waiting card shows only when the project cannot build. The app's fallback for these readers is wider.
 - **Problem:** For a reader without member access on a build-capable project, rule 7 does not say which card the stage shows. `viewer.md` also limits the waiting card to projects that cannot build.
 - **Impact if no action:** A reviewer cannot tell whether the stage is right for those readers, and a later change can alter their card without notice.
 - **Root question:** Which waiting card does each reader see?
@@ -29,10 +29,10 @@
 - **Wider fix:** None. The class is one disagreement between a protocol rule and the app, and the `documentation` skill already requires the docs and the code to agree.
 - **Previous examples:** None found.
 - **Related:**
-  - [project-read-hides-role-from-grant-readers.md](./project-read-hides-role-from-grant-readers.md): the same cause and the same code. The project read does not name the role of a direct-grant reviewer, so `memberAccess` at `packages/app/src/screens/viewer/viewer-build.ts:26-38` gives that reader no member access, as `docs/protocol/cloud/viewer-builds.md:12-16` says. A fix there changes which readers this item covers. Neither item waits for the other.
+  - [project-read-hides-role-from-grant-readers.md](./project-read-hides-role-from-grant-readers.md): the same cause and the same code. The project read does not name the role of a direct-grant reviewer, so `memberAccess` at `packages/app/src/viewer/member-access.ts:11-17` gives that reader no member access, as `docs/protocol/cloud/viewer-builds.md:12-16` says. A fix there changes which readers this item covers, so decide this item after that one, or in the same branch.
   - [switcher-offers-setup-on-private-free.md](./switcher-offers-setup-on-private-free.md): the same code. It compares the Set up publishing card of the stage decision, at `packages/app/src/viewer/stage-view-decision.ts:83-102`, with the switcher. C here changes the fallback of the same function, which decides when the stage shows Set up. The change that lands second adapts. Neither item waits for the other.
 - **Recommendation:** A. It writes down the cards that the app already shows and that its tests assert, so no reader's stage changes. The review of 2026-10-20 also recommended it.
-- **Action:** decide after merge, because A changes the requirement of `docs/protocol/cloud/viewer.md:95-102` that the waiting card shows only when the project cannot build.
+- **Action:** decide after merge, because A changes the requirement of `docs/protocol/cloud/viewer.md:96-103` that the waiting card shows only when the project cannot build.
 
 The review graded the finding Low severity and Small effort. The check of 2026-10-31 named the readers that the rule still leaves out: public readers and direct-grant reviewers without member access.
 

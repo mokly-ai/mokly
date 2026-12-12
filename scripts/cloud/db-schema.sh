@@ -13,6 +13,8 @@ import sys
 text = Path(sys.argv[1]).read_text()
 parts = text.split("// @generated automatically by Diesel CLI.")[1:]
 expected_tables = {
+    "agent_sessions": {"agent_branches", "agent_sessions", "agent_session_messages", "agent_session_events", "agent_turns"},
+    "agent_runner": {"agent_runner_states", "agent_runner_receipts"},
     "build": {"builds", "build_publish_launch_intents"},
     "build_output": {"build_upload_grants", "build_log_chunks", "build_checks"},
     "authentication": {"users", "sessions", "magic_links", "auth_rate_limits"},
@@ -39,12 +41,13 @@ expected_tables = {
         "catalogue_grants",
     },
     "publication_screens": {"publication_screen_views"},
+    "screen_grants": {"screen_grants"},
     "github_installation": {
         "github_installations",
         "github_repositories",
         "github_project_repositories",
     },
-    "github_identity": {"github_user_identities", "github_oauth_flows"},
+    "github_identity": {"github_user_identities", "github_oauth_flows", "github_user_tokens"},
     "github_delivery": {"github_webhook_deliveries"},
     "github_refs": {"github_pull_requests", "github_branches", "github_check_runs"},
 }

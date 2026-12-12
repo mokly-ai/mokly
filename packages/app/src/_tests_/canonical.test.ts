@@ -99,8 +99,11 @@ test("a UUID permalink keeps viewer selection while replacing its prefix", () =>
     canAdmin: true,
     publishingAllowed: true,
     automaticBuilds: false,
+    repositoryConnected: false,
     buildsAvailable: false,
     canRequestBuilds: false,
+    canStartAgents: true,
+    agentMinutesSpent: null,
     version: 1,
   } as const;
   assert.equal(

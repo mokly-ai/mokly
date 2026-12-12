@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 403 and its check. The check changed the recommendation from B to A.
-- **Location:** `crates/mkc-store-pg/src/blob.rs:47-74`, the `publication_file` lookup, which selects `publication_files::content_type` at line 65, `crates/mkc-store-pg/tests/maintenance/blob_durability_tests.rs:112-168`, the test `identical_hashes_are_scoped_to_projects_and_exact_incarnations`, `crates/mkc-store-pg/tests/maintenance/records.rs:85-94`, the `file` helper, `crates/mkc-publications/src/_tests_/reservation_content_type_tests.rs:70-96`, the reservation test, `crates/mkc-catalogue-server/src/_tests_/support.rs:134-159`, the mocked store of the catalogue server tests, `scripts/cloud/publication_smoke_catalogue.py:21`, the publication smoke, and `docs/protocol/cloud/catalogue-hosting.md:114-118`.
+- **Location:** `crates/mkc-store-pg/src/blob.rs:47-74`, the `publication_file` lookup, which selects `publication_files::content_type` at line 65, `crates/mkc-store-pg/tests/maintenance/blob_durability_tests.rs:112-168`, the test `identical_hashes_are_scoped_to_projects_and_exact_incarnations`, `crates/mkc-store-pg/tests/maintenance/records.rs:85-94`, the `file` helper, `crates/mkc-publications/src/_tests_/reservation_content_type_tests.rs:70-96`, the reservation test, `crates/mkc-catalogue-server/src/_tests_/support.rs:134-159`, the mocked store of the catalogue server tests, `scripts/cloud/publication_smoke_catalogue.py:21`, the publication smoke, and `docs/protocol/cloud/catalogue-hosting.md:116-120`.
 - **Reason:** The cloud already sends the type of each path, and the new test goes into a cloud crate whose files the branch does not change.
 
 - **Source:** Review.
@@ -16,7 +16,7 @@
   - **Content type:** the HTTP header that tells the browser how to read a
     file.
 - **Background:**
-  - `docs/protocol/cloud/catalogue-hosting.md:114-118` says that a file
+  - `docs/protocol/cloud/catalogue-hosting.md:116-120` says that a file
     response carries the MIME type that ingest recorded for its indexed path,
     under the Mokly content type rule. Identical bytes at paths with
     different extensions keep distinct MIME types.

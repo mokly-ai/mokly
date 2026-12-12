@@ -1,0 +1,33 @@
+[package]
+name = "mokly-mcp"
+version = "0.14.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# The server runs on Linux and macOS only. Windows builds an empty crate.
+[target."cfg(unix)".dependencies]
+async-trait = "0.1.92"
+mokly-model = { workspace = true }
+mokly-platform = { workspace = true }
+reqwest = { version = "0.13.5", default-features = false }
+serde = { version = "1.0.229", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "1.0.154", default-features = false, features = ["std"] }
+tempfile = { version = "3.27.0", default-features = false }
+thiserror = { version = "2.0.21", default-features = false, features = ["std"] }
+tokio = { version = "1.53.3", default-features = false, features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+unimock = { version = "0.6.8", optional = true }
+url = { version = "2.5.8", default-features = false, features = ["std"] }
+
+[target."cfg(unix)".dev-dependencies]
+mokly-test-support = { workspace = true }
+tokio = { version = "1.53.3", features = ["test-util"] }
+unimock = "0.6.8"
+
+[features]
+mock = ["dep:unimock"]

@@ -6,7 +6,7 @@ import { readQuery } from "../../navigation/query";
 import { usePreviewScheme } from "../../theme/scheme";
 import { readBuildAddressState } from "../../viewer/build-address";
 import type { ViewerEntry } from "../../viewer/entry";
-import type { ViewerScheme } from "../../viewer/host";
+import type { ViewerScheme, ViewerSelection } from "../../viewer/host";
 import { readViewerState } from "../../viewer/selection";
 import type { SelectionDefaults, ViewerUrlState } from "../../viewer/selection";
 
@@ -96,4 +96,16 @@ export function useViewerAddressState(
     settingsRequested,
     comparable,
   };
+}
+
+/**
+ * The selection of a screen chosen to share. A screen chosen to share is that
+ * screen's current content, so a previous version the reader was looking at
+ * ends here.
+ */
+export function sharedScreen(
+  selection: ViewerSelection,
+  screen: string | undefined,
+): ViewerSelection {
+  return { ...selection, screen, snapshotId: undefined };
 }

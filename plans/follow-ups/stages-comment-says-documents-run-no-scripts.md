@@ -1,0 +1,31 @@
+# Stage comment says documents run no scripts
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: the check of finding 2646 of its review round 2 found it outside the scope. The same comment is on `origin/main`.
+- **Location:** The header comment of `packages/viewer/src/shell/stages.tsx:1-4`. The frame sandboxes: `packages/frame/src/adapters/same_origin_mount.ts:259` and `packages/frame/src/adapters/post_message_adapter.ts:287`. The rule: `docs/protocol/mokly-component-controls.md:163-165`.
+- **Reason:** The comment predates the branch that found it, and that branch corrected only the protocol page.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Consumer document:** an HTML document that the catalogue serves for a screen or a component, which the viewer shows in a frame.
+  - **Cross-origin adapter:** the frame adapter `postMessageAdapter`, which mounts documents of another origin and talks to the frame probe in them.
+- **Background:**
+  - Line 4 of `stages.tsx` says: "All embedded consumer documents are sandboxed without script permission."
+  - The same-origin adapter gives a frame `sandbox="allow-same-origin"` (`same_origin_mount.ts:259`), with no scripts.
+  - The cross-origin adapter gives a frame `sandbox="allow-same-origin allow-scripts"` (`post_message_adapter.ts:287`), so that the frame probe can answer the handshake. The documents of a Mokly Cloud publication and the edited previews of a live source mount through it.
+  - Since the round 2 fix of 2026-12-10, `mokly-component-controls.md:163-165` states the rule by origin: same-origin previews stay script-disabled, and a preview on another origin runs scripts so the frame probe can complete its handshake.
+- **Problem:** The comment says that no consumer document runs a script, but each document on another origin runs its scripts.
+- **Impact if no action:** A reader of the code can rely on a sandbox that cross-origin frames do not have, for example when judging what a consumer document can do in the viewer.
+- **Root question:** What does the header comment of `stages.tsx` say about the scripts of consumer documents?
+- **Options:**
+  - **A.** Reword line 4: same-origin documents mount without script permission, and documents on another origin run their scripts in a sandbox for the frame probe. Effort: Small.
+  - **B.** Remove the sentence, because the frame adapters own the sandbox and the protocol page states the rule. Effort: Small.
+- **Left out:** Fewer than three approaches, because the comment either states the rule correctly or leaves it to its owners.
+- **Wider fix:** None, because the `documentation` skill already asks a comment to agree with the code.
+- **Previous examples:** Finding 2646 of 2026-12-10: the same statement on the protocol page, which the round 2 fix corrected.
+- **Related:**
+  - `plans/follow-ups/design-panels-scroll-only-in-chromium.md`: the same sentence. It cites `stages.tsx:4` as evidence that consumer documents have no script permission, which holds only for same-origin documents. Update that evidence with the fix here. Neither answer depends on the other.
+- **Recommendation:** B. The adapters and the protocol page already hold the rule, so the comment cannot drift again.
+- **Action:** fix after merge, apply B, because the comment is outside the files of the branch that found it.

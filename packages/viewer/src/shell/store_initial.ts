@@ -7,12 +7,21 @@ import type { ShellContext } from "./context.js";
 import { reconcileDisclosures } from "./disclosure_storage.js";
 import { BOTH_SCHEMES } from "./frames_filter.js";
 import {
+  bindLiveSelection,
+  resumedSelection,
+  selectedEntry,
+  withSelectedEntry,
+} from "./live_selection.js";
+import {
   catalogueNavSections,
   defaultDisclosures,
   disclosurePath,
 } from "./nav_model.js";
 import { routeScreenId, type ShellRoute } from "./routes.js";
 import { defaultSelection } from "./selection.js";
+import { withFilterSelection } from "./store_filters.js";
+import type { EmbeddedShellEnvironment } from "./store_host.js";
+import { hostRoute } from "./store_host_routes.js";
 import {
   openDisclosures,
   type ShellInitialState,
@@ -72,6 +81,47 @@ export function createInitialShellState(
     sheetExpanded: false,
     tagPickerIndex: 0,
     tagPickerOpen: false,
+  };
+}
+
+/** Start an embedded shell from the host request or a retained live binding. */
+export function initialShellState(
+  catalogue: Catalogue,
+  context: ShellContext,
+  route: ShellRoute,
+  initial: ShellInitialState | undefined,
+  host: EmbeddedShellEnvironment | undefined,
+): ShellState {
+  if (host?.live) {
+    const requested = host.selection;
+    const resume = resumedSelection(requested, host.retained);
+    const selection = resume
+      ? withSelectedEntry(requested, resume.selection)
+      : bindLiveSelection(catalogue, requested);
+    const location = resume?.location;
+    const hosted = {
+      ...location,
+      ...hostRoute(catalogue, selection, location?.fragment, true),
+    };
+    return {
+      ...withFilterSelection(
+        createInitialShellState(catalogue, context, hosted, initial),
+        selection,
+      ),
+      liveSelectionRequest: selectedEntry(requested),
+      ...(resume && {
+        comparisonIntent: resume.comparison !== "current",
+        resumedComparison: resume.comparison,
+      }),
+    };
+  }
+  const state = createInitialShellState(catalogue, context, route, initial);
+  if (!host) return state;
+  const hosted = hostRoute(catalogue, host.selection);
+  return {
+    ...withFilterSelection(state, host.selection),
+    comparisonIntent: hosted.comparison === "side",
+    route: hosted,
   };
 }
 

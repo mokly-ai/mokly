@@ -26,6 +26,10 @@ optional_configurations!(
     GitHub,
     /// Configured billing service.
     Billing,
+    /// Configured key ring for agent logins.
+    AgentLogins,
+    /// Configured branch sandboxes, which agent session starts and messages need.
+    BranchSandboxes,
 );
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -43,6 +47,9 @@ pub(crate) enum Operation {
     UploadPublicationBlob,
     #[serde(rename = "completePublicationUpload")]
     CompletePublicationUpload,
+    /// Issue a one-use grant for an agent branch's session host.
+    #[serde(rename = "issueScreenGrant")]
+    IssueScreenGrant,
     #[serde(rename = "issueCatalogueGrant")]
     IssueCatalogueGrant,
     #[serde(rename = "getSession")]
@@ -159,6 +166,56 @@ pub(crate) enum Operation {
     RequestBuild,
     #[serde(rename = "cancelBuild")]
     CancelBuild,
+    #[serde(rename = "createAgentBranch")]
+    CreateAgentBranch,
+    /// Propose a free agent branch name for the reader.
+    #[serde(rename = "suggestAgentBranchName")]
+    SuggestAgentBranchName,
+    #[serde(rename = "createAgentBranchSession")]
+    CreateAgentBranchSession,
+    #[serde(rename = "getAgentBranch")]
+    GetAgentBranch,
+    #[serde(rename = "listAgentBranches")]
+    ListAgentBranches,
+    #[serde(rename = "listAgentSessions")]
+    ListAgentSessions,
+    #[serde(rename = "getAgentSession")]
+    GetAgentSession,
+    /// Read the current diff of a file listed in a stored turn end.
+    #[serde(rename = "getAgentTurnFileDiff")]
+    GetAgentTurnFileDiff,
+    #[serde(rename = "listAgentSessionEvents")]
+    ListAgentSessionEvents,
+    #[serde(rename = "sendAgentSessionMessage")]
+    SendAgentSessionMessage,
+    #[serde(rename = "stopAgentSessionTurn")]
+    StopAgentSessionTurn,
+    /// Open an agent branch's pull request into its start branch.
+    #[serde(rename = "openAgentBranchPullRequest")]
+    OpenAgentBranchPullRequest,
+    /// Record that a reader shows an agent branch, for the pause of its sandbox.
+    #[serde(rename = "reportAgentBranchReader")]
+    ReportAgentBranchReader,
+    /// Hide a session's tab for the reader.
+    #[serde(rename = "hideAgentSessionTab")]
+    HideAgentSessionTab,
+    /// Show a session's tab again for the reader.
+    #[serde(rename = "showAgentSessionTab")]
+    ShowAgentSessionTab,
+    #[serde(rename = "listStartBranches")]
+    ListStartBranches,
+    #[serde(rename = "listAccountAgentLogins")]
+    ListAccountAgentLogins,
+    #[serde(rename = "setAccountAgentLogin")]
+    SetAccountAgentLogin,
+    #[serde(rename = "removeAccountAgentLogin")]
+    RemoveAccountAgentLogin,
+    #[serde(rename = "listWorkspaceAgentLogins")]
+    ListWorkspaceAgentLogins,
+    #[serde(rename = "setWorkspaceAgentLogin")]
+    SetWorkspaceAgentLogin,
+    #[serde(rename = "removeWorkspaceAgentLogin")]
+    RemoveWorkspaceAgentLogin,
     #[serde(rename = "listThreads")]
     ListThreads,
     #[serde(rename = "createThread")]
@@ -189,6 +246,8 @@ pub(crate) enum Operation {
     AcceptInvitation,
     #[serde(rename = "getBilling")]
     GetBilling,
+    #[serde(rename = "setAgentOverageLimit")]
+    SetAgentOverageLimit,
     #[serde(rename = "startCheckout")]
     StartCheckout,
     #[serde(rename = "openBillingPortal")]

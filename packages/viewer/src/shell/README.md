@@ -203,7 +203,9 @@ axes of its frames, or in Side by side the row of the compared frame alone.
 Without frames, the routed row is keyed on the selection's axes.
 `comparison_request.ts` establishes one row's generation root: a pinned
 catalogue's advertised root without a request, or the root that Serve's
-selection endpoint redirects to, which a HEAD request renews.
+selection endpoint redirects to. The standalone shell renews it with HEAD.
+An embedded live viewer requests it and renews it with GET through the host
+transport when supplied.
 `comparison_context.tsx` supplies the read environment to the shared snapshot
 loader. The embedded environment resolves the host transport for each read.
 Replacing the transport keeps the environment, pending work and accepted
@@ -295,8 +297,17 @@ with `@mokly/ui/workspace-layout`, and `embedded_viewer.tsx` lays out an
 embedded root and its host slots with `@mokly/ui/embedded-layout`, which
 places each slot's content and never reads it. `embedded_viewer.tsx` gives
 the `changesStart` content to the right panel through the provider of
-`changes_start.tsx`, and the Changes tab places it; the standalone shell has
-no slots. `right_panel.tsx` renders
+`changes_start.tsx`, and the Changes tab places it. It gives the `statusEnd`
+content to the head that names the entry through the provider of
+`status_end.tsx`: the section's head of `canvas_stage.tsx` places it on a wide
+canvas, and the entry bar of `entry_bar.tsx` in the compact layout, so one
+head holds it at a time. It gives the host's tabs
+to the right panel and the dock through the provider of `host_tab.tsx`, and
+the right panel places each tab's content. While a host tab is current, it
+gives that tab's width to the layout's root; the standalone shell has
+no slots. `useHostProps` of `catalogue_boundary.tsx` keeps the first host tab
+of each `id` that no shell tab has, and `useLeftOutWarnings` of
+`host_tab.tsx` writes the console warning for each `id` that it leaves out. `right_panel.tsx` renders
 the right panel with `@mokly/ui/floating-panel`, and `sheets.tsx` the compact
 layout's dock with `@mokly/ui/canvas-dock`, and the catalogue's sheet state
 that both roots pass to their layout, and the views render the compact layout's entry bar
@@ -503,7 +514,8 @@ a double click on the Layers separator forgets it, and an embedded root keeps
 it in its state while it stays mounted. `nav.tsx` passes the index's `base` to
 the catalogue's foot. A target view puts its tabs in the right panel of
 `right_panel.tsx`: Browse always, Inspect where the entry has something to
-inspect, and Changes where the entry has it, in that order. The Browse tab
+inspect, Changes where the entry has it, and the host's tab last where an
+embedded host gives one, in that order. The Browse tab
 of `workspace_browse.tsx` shows the entry: the head, the evidence of an entry
 without Changes, Variants, and Frames. Inspect of `workspace_inspect.tsx`
 shows the Layers tree of `workspace_layers.tsx` at its top and, under the
@@ -518,8 +530,28 @@ page load selects the Browse tab, and a route that names an instance selects
 Inspect, on the first route and on each navigation. Any other navigation
 keeps the selected tab, and an entry without it shows the Browse tab. The
 panel records the tab that it shows in the store, and the dock names that
-tab. A screen's or a component's workspace has Changes while Changes lists
-its entry or while the workspace offers its compare modes. `workspace_panel.tsx` and
+tab. The panel's tab is a shell tab's name or a host tab's `id`, which the
+host hears as it is. Each host tab's body is a `hostTab`
+container of `PanelHostTabBody`, which the shell registers as a host slot by
+the tab's `id`, and the dock names the current host tab by its icon and
+label. While a host tab is current, `hostTabWidth` of `host_tab.tsx` gives
+the layout that tab's `width`, where it is a positive finite number. The
+right panel takes it, 28px less below the panel step, and the canvas's end
+inset follows the panel. Each host tab follows Inspect's canvas rules where
+the entry has Inspect, through `tabCanvasMode` of `canvas_modes.ts`, so the
+panel asks the frames for their elements and their Inspect state while it
+shows. While the panel's sheet shows a host tab, `usePanelSheet` of
+`sheets.tsx` gives the sheet that tab's `sheetHeight` each time that height
+starts to apply or changes, and each time that tab becomes current, also
+from another host tab, and the reader's drag and a sheet pan's lowering hold
+between these. The handle's `showPanel` of `viewer/host_bridge_handle.ts` opens the
+panel's sheet in the compact layout, which `inCompactLayout` of
+`canvas_layout.ts` reads, while an entry shows.
+The store keeps the tab with `store_panel_tab.ts`: a host that passes
+`panelTab` hears each choice of the reader and keeps the tab, and otherwise
+the store selects it and reports each change. A screen's or a component's
+workspace has Changes while Changes lists its entry or while the workspace
+offers its compare modes. `workspace_panel.tsx` and
 `target_panel.tsx` give an entry's Changes tab to `changes_tab.tsx`, and
 `comparison_canvas.tsx` draws the compare on the
 canvas. The dock's Fit refits the canvas that `canvas_stage.tsx` registers in
@@ -835,7 +867,9 @@ and
 `use_canvas_selection.ts` and `canvas_selection.ts` hold the canvas
 selection under the
 [selection contract](../../../../docs/protocol/mokly-viewer-selection-canvas.md),
-with the rules of each tab in `canvas_modes.ts`. In Inspect, a click on a
+with the rules of each tab in `canvas_modes.ts`. The host's tab follows
+Inspect's rules where the entry has Inspect, and it stays current after a
+click. In Inspect, a click on a
 frame selects under the
 [element clicks](../../../../docs/protocol/mokly-viewer-element-selection.md#clicks),
 which `use_canvas_clicks.ts` takes from `canvas_click_selection.ts` with the

@@ -1,0 +1,32 @@
+# API worker loops have no stop step
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-model-gateway-hf2i`, the split wider fix of review finding 1106.
+- **Location:** `crates/mkc-api/src/application_server.rs:73-151` (`serve_router`, with the login renewal at `:124-139` and the drain at `:144-149`) and `:157-180` (`serve_with_handoff`), `crates/mkc-api/src/github_runtime.rs:10-12` (`WorkerLoop`), `crates/mkc-api/src/build_runtime.rs:15-37` and `:94-97` (the build hand-off), `crates/mkc-api/src/model_gateway/renewal.rs:1-29` (`LoginRenewalLoop`), and `crates/mkc-api/src/_tests_/application_server_tests.rs:12-13` (the order test).
+- **Reason:** The fix reworks the `WorkerLoop` trait and every loop of the API, most of them outside the files of the model gateway change, and the build stop work of `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md` can use the same step.
+
+- **Terms:**
+  - **Worker loop:** a `WorkerLoop` of `github_runtime.rs`, a background loop that the API runs beside its HTTP server, such as the GitHub delivery worker, the build worker or the login renewal of the model gateway.
+  - **Build hand-off:** the stop work of the build worker, which starts at the stop signal while HTTP drains, and gives running build attempts up to 15 seconds (`HANDOFF_LIMIT`) to finish or hand off.
+  - **Gateway drain:** `Gateway::finish()` of `runner-sidecar`, which waits for the refusal reports, revocation saves and save retries that the model gateway runs in the background.
+  - **Stop function:** `serve_with_handoff` in `application_server.rs`, which orders the stop of the API and has an order test.
+- **Background:**
+  - `serve_router` runs each worker loop except the build worker as one arm of a `tokio::select!` beside the HTTP server. `serve_with_handoff` runs the build worker beside them with `tokio::join!`.
+  - Only the build worker loop has stop work of its own: after the signal, `BuildWorkerLoop::run` waits up to 15 seconds for its attempts. The order test asserts that the build hand-off starts at the signal, while HTTP drains.
+  - The model gateway needs its drain after the HTTP server, the build hand-off and the login renewal stop, while its stores stay usable. `serve_router` passes the live-socket wait and the drain to the stop function as one more future, and the order test checks that the drain starts after serving and the build hand-off end.
+  - `serve_router` wires the login renewal and the drain in two places, so a later change can keep one and drop the other.
+  - `build-shutdown-loses-stop-work-at-exit.md` asks one owner to track the build stop work.
+- **Problem:** Stop work belongs to no worker loop, so each loop with stop work adds one more hand-wired future to the stop function.
+- **Impact if no action:** A later change can serve a loop and miss its stop work, and the order test checks only the futures that the stop function already names.
+- **Root question:** How does the stop work of each worker loop run at its right time in the stop, with no hand-wired step for each loop?
+- **Options:**
+  - **A.** Change nothing. Each loop with stop work passes one more future to the stop function. Effort: Small.
+  - **B.** Give `WorkerLoop` a stop step with an empty default, and serve every loop from one list in the tested stop function. Each loop declares whether its step starts at the signal, as the build hand-off must, or after the requests and the hand-off end, as the gateway drain must. `LoginRenewalLoop` then owns the gateway drain. Effort: Medium.
+  - **C.** B, built together with option D of `build-shutdown-loses-stop-work-at-exit.md`, whose stop-work tracker, two timeouts, protocol page change and exit test the build worker then registers through the same step. Effort: Large.
+- **Left out:** An agent-runner helper that owns the stop order, because it needs a new pin of agent-runner and the call of it still needs the order test. `Gateway::serve()` on a second listener, because a design call of 2026-12-06 serves `/gateway` on the API's own listener: a second port would add a container port, a health check and a network rule for no gain.
+- **Wider fix:** B. Every loop then has one place for its stop work, and the tested stop function runs each step at its declared time.
+- **Previous examples:** The gateway drain, which the model gateway change wired by hand, and the build stop work of `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md`.
+- **Related:** `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md`, a shared fix: its option D can register the build stop work through the step of B, which is option C here. `plans/follow-ups/api-pod-stop-cuts-model-answers.md`, the same stop sequence: its stop budget changes the function that B tests. `plans/follow-ups/api-worker-pause-wiring-untested.md`, the same loop wiring in `serve_router`: the one list of B can give its test a way to observe the running loops. `plans/follow-ups/dev-cloud-stop-signal-skips-drain.md`, the same file: its option C asks for one shared stop function. `plans/follow-ups/api-worker-loops-keep-their-own-cycle.md`, the same loops and trait: it moves the simple loops onto the shared polling loop, `PollingLoop` in `crates/mkc-api/src/polling_loop.rs`, so one branch can give that loop the stop step of B. `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`, a weak link through the gateway drain: its option C makes the refusal mark depend on the background refusal report, which only the drain lets finish at a stop, so the step of B must keep the drain after the requests end. Neither item waits for the other.
+- **Recommendation:** B. One change gives every loop one tested place for its stop work, and the build shutdown item can then register its work through the same step.
+- **Action:** fix after merge, apply B, because it reworks the worker loop trait and loops outside the model gateway change.

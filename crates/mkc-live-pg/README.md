@@ -7,16 +7,21 @@ the hub and uses the relay through that contract.
 
 ## Responsibilities
 
-Receive committed project notices and relay client events between replicas
-over Postgres `LISTEN` and `NOTIFY`.
+Receive committed project notices and runner command notices, and relay
+client events between replicas over Postgres `LISTEN` and `NOTIFY`.
 
 ## What This Crate Does
 
 `PostgresRelay::start` returns while the listener connects in the background.
-It uses the API's database URL. The relay reports readiness after the listener
-subscribes to both live channels for the first time. The listener logs each
-failed connection attempt. If the relay cannot parse the URL, it logs the
-error once and stays unavailable.
+It uses the API's database URL. The listener's one session subscribes to the
+two live channels, `mkc_live_notice` and `mkc_live_relay`, and to
+`mkc_runner_command`, whose payload is the ID of the sandbox record of a
+committed runner command. The relay reports readiness after the listener
+subscribes to the three channels for the first time. It delivers a runner
+command notice as `InboundEvent::RunnerCommand` with the sandbox ID, and it
+drops a payload that is not a UUID with the same warning as any other invalid
+notification. The listener logs each failed connection attempt. If the relay
+cannot parse the URL, it logs the error once and stays unavailable.
 
 The sender opens a separate connection on the first tick with events. It
 splits each tick into payloads and sends them in one transaction. Publishing
@@ -62,7 +67,7 @@ replica IDs because Postgres notification channels span the database.
 ### Key Code
 
 - Creates `PostgresRelay` and owns the two connection tasks. [relay.rs](./src/relay.rs)
-- Subscribes to both channels and reports a gap after reconnecting. [listener.rs](./src/listener.rs)
+- Subscribes to the three channels and reports a gap after reconnecting. [listener.rs](./src/listener.rs)
 - Sends all messages of one tick in one transaction and manages sender recovery. [sender.rs](./src/sender.rs)
 - Gives each worker the same bounded reconnect delays. [backoff.rs](./src/backoff.rs)
 - Records projects whose events the relay dropped. [pending_gaps.rs](./src/pending_gaps.rs)

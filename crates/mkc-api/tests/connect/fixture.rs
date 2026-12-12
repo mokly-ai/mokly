@@ -26,10 +26,13 @@ use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
+use super::record_fixture::branch_of;
+
 pub(super) const PROJECT: ProjectId = ProjectId(Uuid::from_u128(7));
 pub(super) const SANDBOX: Uuid = Uuid::from_u128(8);
-const WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(9));
-const BRANCH: &str = "topic/work";
+pub(super) const WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(9));
+/// The agent branch of the sandbox `SANDBOX`.
+pub(super) const BRANCH: &str = "topic/work";
 pub(super) const PEER: &str = "192.0.2.6";
 /// Public route that exchanges a connect code.
 pub(super) const EXCHANGE_PATH: &str = "/v1/connect/exchange";
@@ -96,6 +99,7 @@ impl Harness {
                 version: 1,
             })
         });
+        harness.record(SANDBOX);
         Some(harness)
     }
 
@@ -103,12 +107,14 @@ impl Harness {
         self.store.clone()
     }
 
+    /// Issue a code for `sandbox_id`, on its own branch, and give it a record unless it has one.
     pub(super) fn start(&self, sandbox_id: Uuid, sequence: u128) -> IssuedCode {
+        self.record(sandbox_id);
         self.service(sequence, now())
             .create_code(&SandboxStart {
                 sandbox_id,
                 project_id: PROJECT,
-                branch: BRANCH.into(),
+                branch: branch_of(sandbox_id),
             })
             .unwrap()
     }
@@ -206,7 +212,11 @@ impl Harness {
         &self.schema
     }
 
-    fn transaction<T>(&self, mut query: impl FnMut(&mut dyn Queries) -> error::Result<T>) -> T {
+    /// Run `query` in one committed transaction and return its value.
+    pub(super) fn transaction<T>(
+        &self,
+        mut query: impl FnMut(&mut dyn Queries) -> error::Result<T>,
+    ) -> T {
         let mut result = None;
         self.store
             .transaction(&mut Callback(&mut |queries| {

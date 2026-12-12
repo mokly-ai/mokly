@@ -31,8 +31,8 @@
     receiver line "The cloud receiver reads index version 9 only" in the
     **Background** of `plans/follow-ups/hosted-upload-reuse-check.md`.
   - The comments `docs/mockups/src/_tests_/catalogue-index.ts:5`,
-    `packages/app/src/viewer/catalogue-source.web.ts:115`,
-    `packages/app/src/viewer/host.ts:75`,
+    `packages/app/src/viewer/catalogue-source.web.ts:116`,
+    `packages/app/src/viewer/host.ts:106`,
     `packages/app/src/_tests_/viewer/fixtures.ts:8` and
     `packages/app/src/_tests_/viewer/version-failure.spec.ts:22`.
   - The test title `packages/app/src/_tests_/publish.test.ts:24`, and the

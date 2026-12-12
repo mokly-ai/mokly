@@ -10,24 +10,25 @@ in `mkc-auth` and the persisted records in `mkc-store-interface`.
 
 Own opaque entity IDs, typed readable slugs and reserved route data, canonical
 application paths, the admitted client origins, roles, visibility, the typed
-billing catalogue and plan/seat-kind values, email/name/config validation and
-safe return destinations, SHA-256 blob hashes and fenced object keys, and
-validated entry paths.
+billing catalogue, plan and seat kinds, agent session values, email/name/config
+validation and safe return destinations, SHA-256 blob hashes and fenced object
+keys, and validated entry paths.
 
 ## What This Crate Does
 
 `ids` holds one opaque UUID newtype per entity; installation and repository
 UUIDs stay distinct from GitHub's numeric provider IDs. `BuildId`
 distinguishes a cloud build from its publication and repository. `values`
-holds the finite `Role`, `Visibility`, `Plan` and `SeatKind` vocabularies, and
-`SeatKind::of_role` derives the Editor and Collaborator seat kinds from a role
+holds the platform's finite values. `SeatKind::of_role` derives the Editor and
+Collaborator seat kinds from a role
 instead of storing them on users. `Plan::allows_publication` is the shared
-public/private publication gate for project capabilities, uploads and builds.
+public/private gate for project capabilities, uploads, builds and agent
+session starts.
 `billing::CATALOGUE` is the typed plan catalogue with the Stripe product and
-lookup-key identity, prices, nicknames, tax behavior, trial, recurrence and
-API version that the billing services consume, and
-`Catalogue::identity_violations` performs the same offline identity check as
-the catalogue tooling.
+lookup keys, prices, nicknames, tax behavior, trial, recurrence and API
+version. It supplies the included agent usage and the overage price and
+meter identities. The catalogue tooling uses
+`Catalogue::identity_violations` to check these identities offline.
 
 `pull_request::PullRequestRepositories::is_fork` compares retained head and
 base GitHub IDs with the project's bound repository. A foreign or missing ID
@@ -40,7 +41,8 @@ list under `data/`) and deterministic candidate derivation; UUIDs remain the
 identity that authorization and the API operations use. `app_paths` builds the
 root-relative account, callback landing, workspace, project and
 publication addresses. `validation` normalizes emails and names. It validates
-GitHub repository names and repository-relative config paths ending in `.json`.
+GitHub repository names, Git branch names, and repository-relative config paths
+ending in `.json`.
 Config validation refuses `.ts` paths. `repository::RepositoryIdentity` validates portable
 CLI repository identities and produces their canonical stored spelling.
 `return_to` accepts a safe root-relative product path
@@ -81,7 +83,7 @@ assert_eq!(validation::return_to(Some("https://evil.example")), "/dashboard");
 ## Development
 
 Enable the optional `openapi` feature to derive `utoipa::ToSchema` for entity
-identifiers, slugs, entry paths and the finite permission and billing values.
+identifiers, slugs, entry paths and finite platform values.
 `mkc-api` enables it. The default build has no `utoipa` dependency.
 
 ```sh
@@ -96,7 +98,7 @@ site's and the app's route sources with it.
 ### Key Code
 
 - [ids.rs](./src/ids.rs) — the opaque UUID identifiers `UserId`, `OrganizationId`, `MemberId`, `ProjectId`, `GrantId`, `TokenId`, `InstallationId`, `RepositoryId`, `BuildId` and `PublicationId`. `OrganizationId` identifies a workspace: the API and the product say workspace, and the identifier keeps the persistence name.
-- [values.rs](./src/values.rs) — `Role`, `Visibility`, `Plan` and `SeatKind`, the finite permission, visibility and billing values with their stable string forms, `Role::can_admin` and `Role::can_create_project`, the one rule for the roles that may create a project.
+- [values.rs](./src/values.rs) — `Role`, `Visibility`, `Plan`, `SeatKind` and `SessionAgent`, the finite permission, visibility, billing and session values with their stable string forms, `Role::can_admin` and `Role::can_create_project`, the one rule for the roles that may create a project. `AgentModel` and `AgentEffort` define the composer choices and their defaults.
 - [slug.rs](./src/slug.rs) — `WorkspaceSlug` and `ProjectSlug`, the validated address segments; the reserved first-segment lists shared with the site and the app; `is_reserved`, `slugify` and `with_numeric_suffix`, the deterministic candidate derivation.
 - [data/github-reserved-names.txt](./data/github-reserved-names.txt) — the attributed GitHub reserved-name list that `slug::github_reserved_slugs` reads; [data/README.md](./data/README.md) records its source and license.
 - [app_paths.rs](./src/app_paths.rs) — the root-relative account and callback landing paths the API issues and the app routes, and the slug-based workspace, project and publication addresses.
@@ -104,7 +106,7 @@ site's and the app's route sources with it.
 - [billing.rs](./src/billing.rs) — `CATALOGUE`, the typed plan catalogue, with `SeatKind::of_role`, `Plan::allows_private_projects` and `Plan::allows_publication`, the public/private publication gate; `src/_tests_/billing_tests.rs` parses the `billing.md` and `billing-catalogue.md` tables against it.
 - [pull_request.rs](./src/pull_request.rs) — `PullRequestRepositories`, the bound, head and base GitHub repository IDs of a pull request, and `is_fork`, the shared fork rule.
 - [repository.rs](./src/repository.rs) — `RepositoryIdentity`, the CLI grammar, default GitHub host, single `.git` suffix removal and lowercase stored identity shared by project creation and upload authorization.
-- [validation.rs](./src/validation.rs) — email, config path and repository validation, `name` (1–80 characters, no control characters, the rule the stored workspace and user names and the email copy share), and `return_to`, which validates a decoded copy of the path and query keys while keeping the accepted destination's bytes unchanged.
+- [validation.rs](./src/validation.rs) — email, config path and repository validation, `branch`, the Git branch rule shared by agent branch starts and build commands, `name` (1–80 characters, no control characters, the rule the stored workspace and user names and the email copy share), and `return_to`, which validates a decoded copy of the path and query keys while keeping the accepted destination's bytes unchanged.
 - [entry_path.rs](./src/entry_path.rs) — `entry_path`, the portable grammar check without a byte quota; `EntryPath`, the checked 2048-byte API selection value with `FromStr`, `Display` and checked `Deserialize`; and `MAX_ENTRY_PATH_BYTES`.
 - [blob.rs](./src/blob.rs) — `BlobHash`, the lowercase SHA-256 content identity, and `BlobKey`, the hash plus incarnation whose `object_name` and `from_object_name` define the canonical private object name.
 

@@ -49,5 +49,6 @@
   - `plans/follow-ups/desktop-grant-delivery-fallback.md`: the same file and the same cause on Linux. That item names `packages/desktop/src/handoff.ts:4`, and it records that an AppImage that is not integrated cannot receive the grant. The Linux walk here integrates the AppImage before the sign-in for that reason.
   - `plans/follow-ups/desktop-update-download-rejection.md`: a weaker link, the same file, `packages/desktop/src/updates.ts`. A failed download in the walk here can meet the unhandled rejection of that item.
   - [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md): that task releases the desktop app before the npm release that writes a new comparison layout. It reaches installed apps only through the updater, which this item proves. Neither item waits for the other.
+  - `plans/follow-ups/desktop-release-skips-the-production-api-check.md`: a weak link, the same release workflow and release shell. Its option A keeps a release in draft until production serves its commit, so the release that the proof here updates to becomes the latest only after that check. Neither item waits for the other.
 
 Source: [the post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/desktop-app-shell.md?plain=1#L796-L825) of the deleted plan.

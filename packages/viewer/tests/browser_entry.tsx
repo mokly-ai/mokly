@@ -21,6 +21,7 @@ import { CATALOGUE_INDEX_VERSION } from "../src/catalogue/index_reader.js";
 import type { MarkerTarget } from "../src/shell/frame_marker_elements.js";
 
 import { browserDetails } from "./browser_details.js";
+import { harnessHostTab, type HarnessHostTab } from "./browser_host_tab.js";
 import { installFrameHookHarness } from "./frame_hook_harness.js";
 
 interface HostOptions {
@@ -35,6 +36,8 @@ interface HostOptions {
   topBarSlots?: boolean;
   /** With `topBarSlots`, also fill the top bar's centre slot. */
   topBarCenter?: boolean;
+  /** The host's tabs of the right panel, in the strip's order. */
+  hostTabs?: readonly HarnessHostTab[];
 }
 interface Host {
   root: Root;
@@ -159,6 +162,7 @@ const start = (id: string, options: HostOptions = {}) => {
     onPickStart: () => log("pick-start"),
     onPickEnd: (event) => log("pick-end", event),
     onMarkerChange: (states) => log("markers", states),
+    onPanelTabChange: (tab: string) => log("panel-tab", tab),
     onError: (error) => log("error", error),
   } as MoklyViewerProps;
   if (options.slots || options.topBarSlots)
@@ -191,6 +195,11 @@ const start = (id: string, options: HostOptions = {}) => {
             emptyState: <p>Host home</p>,
           }
         : {}),
+    };
+  if (options.hostTabs)
+    host.props.slots = {
+      ...host.props.slots,
+      hostTabs: options.hostTabs.map(harnessHostTab),
     };
   hosts.set(id, host);
   host.render();

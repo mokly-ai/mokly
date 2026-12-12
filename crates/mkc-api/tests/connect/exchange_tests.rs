@@ -9,6 +9,7 @@ use mkc_store_interface::connect_code::ConnectCode;
 use uuid::Uuid;
 
 use super::fixture::{Harness, PEER, PROJECT, SANDBOX, StoredLink, body, now, time};
+use super::record_fixture::body_of;
 
 #[test]
 fn issued_code_creates_one_link_grant_and_persists_only_digests() {
@@ -144,7 +145,7 @@ fn a_new_exchange_replaces_only_the_current_link_for_its_sandbox() {
     let next = db.start(SANDBOX, 3);
     db.exchange_at(21, first_at, &body(&first.code), PEER)
         .unwrap();
-    db.exchange_at(22, first_at, &body(&other.code), PEER)
+    db.exchange_at(22, first_at, &body_of(other_sandbox, &other.code), PEER)
         .unwrap();
     let result = db.exchange_at(23, replaced_at, &body(&next.code), PEER);
     assert_eq!(

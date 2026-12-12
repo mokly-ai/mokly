@@ -1,4 +1,10 @@
-import type { Installation, Plan, User, Visibility } from "./types";
+import type {
+  AgentLoginKind,
+  Installation,
+  Plan,
+  User,
+  Visibility,
+} from "./types";
 
 /**
  * The name a reader has set, when they have set one.
@@ -33,6 +39,17 @@ export const accountKindLabels = {
   user: "Personal",
   organization: "Organization",
 } as const satisfies Record<Installation["accountKind"], string>;
+
+/**
+ * How each kind of agent login reads, which is all that a pane shows of a
+ * login and what the Connect modal offers. Keyed by every kind, so a kind the
+ * API adds fails to compile until it has words.
+ */
+export const loginKindLabels = {
+  subscription: "Subscription",
+  "api-key": "API key",
+  endpoint: "Own endpoint",
+} as const satisfies Record<AgentLoginKind, string>;
 
 /**
  * What an account adds to its name where its state is read in passing. A

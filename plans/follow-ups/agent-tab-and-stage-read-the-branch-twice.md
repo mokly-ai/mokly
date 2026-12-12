@@ -1,0 +1,36 @@
+# The Agent tab and the stage read the branch twice
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix F of review finding 2793.
+- **Location:**
+  - `packages/app/src/viewer/use-agent-stage.ts:37`, `:67-72` and `:87`, with `packages/app/src/viewer/agent-branch-watch.ts:18-23`: the stage's read of the shown agent branch, its retry and its poll.
+  - `packages/app/src/data/agent-watch.ts` and `packages/app/src/data/agent-follow.ts:84`: the Agent tab's watch, which also reads the branch.
+  - `packages/app/src/screens/viewer/viewer-screen.tsx:85` and `:183`: the entry that the stage resolves, and the call of `useViewerAgent`.
+  - `docs/protocol/cloud/agent-sessions-notices.md` ("Reads": the tab's poll of 30 seconds, or 3 seconds without a socket) and `docs/protocol/cloud/viewer-chrome-live-stage.md:28-30` (the stage's poll of 60 seconds while the socket is down or no live screens show).
+- **Reason:** One reader needs a choice between two documented poll rules, which needs the user.
+
+- **Terms:**
+  - **Stage:** the part of the viewer that shows the screens of the shown branch, or a status card.
+  - **Agent tab's watch:** the app code that reads the shown agent branch, its sessions and the selected session's events for the Agent tab, and reports the branch's reader.
+- **Background:**
+  - Since call 2761 of 2026-12-10 on the agents panel branch, the publication pill takes its state from the stage's decision, which reads the branch on its own.
+  - Since the fix of review finding 2793, the tab's watch no longer reads the branch on a `connect-link` notice, because only the stage uses the link.
+  - The tab's watch still reads the branch at the first mount, on each `agent-branch` notice, on each resync and on its poll, also while the tab is closed. The stage reads it at the same moments. The reader report still needs the branch ID.
+- **Problem:** At an agent branch's address, the app reads the same branch twice at the mount, at each `agent-branch` notice and at each resync, and the closed tab polls it every 30 seconds, or 3 seconds without a socket, with no reader of the answer.
+- **Impact if no action:** Duplicate API reads, the most while the live socket is down.
+- **Root question:** Which one read of the shown agent branch serves the stage, the pill and the Agent tab, and what does the tab still read for itself?
+- **Options:**
+  - **A.** Change nothing more after the fix of the link notice. Effort: Small.
+  - **B.** While the Agent tab is closed, its watch reads the branch only until it holds an answer, which gives the branch ID for the reader report, the probe and the draft start. Opening the tab reads at once. It changes a documented read rule of `agent-sessions-notices.md`. Effort: Small.
+  - **C.** At an agent branch's address, the stage's read is the one branch read. `ViewerScreen` passes the entry's branch and its `reload` to `useViewerAgent`, and the tab's watch reads only the session list and the events while the tab shows a session. Elsewhere the watch reads the branch itself, as now. The user chooses the poll rule: the stage's 60 seconds for both views, or the tab's polls through the stage's refresh while the tab shows. It needs the split of `agent-follow.ts`, which is at the 300-line cap. Effort: Medium.
+- **Left out:** Removing the tab's watch, because session updates and reader reports would stop. Content in the notice, because `live-channel.md` decides that a notice carries no content. A short time cache, because an answer from before a notice hides the change.
+- **Wider fix:** C. One reader gives both views the same branch answer.
+- **Previous examples:** The project viewer already shares its pull request list with the stage's resolution (`packages/app/src/screens/app/viewer-route.tsx:64`, `packages/app/src/viewer/entry.ts:118`).
+- **Related:**
+  - `plans/follow-ups/agent-tab-reads-while-hidden.md`, shared fix: its option A pauses the closed tab's full read, and B here pauses its branch read. One change can do both.
+  - `plans/follow-ups/agent-reads-outlive-their-answer.md`, same code: its option B splits `agent-follow.ts`, which C here needs. C lands with that split or after it.
+  - `plans/follow-ups/build-state-return-waits-for-a-running-read.md`, same code: its option E moves the stage's branch poll onto one read-slot helper, and its wider fix here changes that poll. One branch rebases on the other.
+  - `plans/follow-ups/app-reads-have-no-time-limit.md`, weak link: its option A gives the agent watch's read slot in `agent-watch.ts` a time limit. One branch rebases on the other.
+- **Recommendation:** C. One read serves both views, and the user picks one poll rule.
+- **Action:** decide after merge, because C needs a choice between the two documented poll rules, which the user makes.

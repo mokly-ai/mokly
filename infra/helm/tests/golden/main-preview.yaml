@@ -178,6 +178,36 @@ spec:
     - { name: http, port: 80, targetPort: http }
 
 ---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalogue-stream
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
+    cloud.google.com/backend-config: '{"default": "catalogue-stream"}'
+spec:
+  type: ClusterIP
+  selector: { app.kubernetes.io/name: catalogue }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+
+---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
+    cloud.google.com/backend-config: '{"default": "api-gateway"}'
+spec:
+  type: ClusterIP
+  selector: { app.kubernetes.io/name: api }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+
+---
 # Source: mokly-cloud/templates/workloads.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -297,6 +327,10 @@ spec:
               value: "203.0.113.0/24,2001:db8::/32"
             - name: MKC_BILLING
               value: stripe
+            - name: MKC_STRIPE_FINALIZATION_GRACE_SECONDS
+              value: "3600"
+            - name: MKC_BILLING_OVERAGE_WRITES
+              value: "false"
             - name: MKC_CATALOGUE_ORIGIN
               value: "https://br-main.preview.catalogues.invalid"
             - name: MKC_FILE_STORE
@@ -1001,6 +1035,12 @@ spec:
     - host: "br-main.preview.api.example.invalid"
       http:
         paths:
+          - path: /gateway/*
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: api-gateway
+                port: { name: http }
           - path: /v1/live/*
             pathType: ImplementationSpecific
             backend:
@@ -1031,6 +1071,12 @@ spec:
     - host: "*.br-main.preview.catalogues.invalid"
       http:
         paths:
+          - path: /mokly-viewer/events
+            pathType: Exact
+            backend:
+              service:
+                name: catalogue-stream
+                port: { name: http }
           - path: /*
             pathType: ImplementationSpecific
             backend:
@@ -1116,6 +1162,42 @@ apiVersion: cloud.google.com/v1
 kind: BackendConfig
 metadata:
   name: api-connect
+spec:
+  securityPolicy:
+    name: "mkc-main-preview"
+  timeoutSec: 3600
+  connectionDraining: { drainingTimeoutSec: 30 }
+  healthCheck:
+    type: HTTP
+    requestPath: "/v1/health"
+    port: 8080
+    checkIntervalSec: 10
+    timeoutSec: 5
+
+---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: catalogue-stream
+spec:
+  securityPolicy:
+    name: "mkc-main-preview"
+  timeoutSec: 3600
+  connectionDraining: { drainingTimeoutSec: 30 }
+  healthCheck:
+    type: HTTP
+    requestPath: "/_health"
+    port: 8080
+    checkIntervalSec: 10
+    timeoutSec: 5
+
+---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: api-gateway
 spec:
   securityPolicy:
     name: "mkc-main-preview"

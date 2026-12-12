@@ -10,8 +10,10 @@ cursors, following, and live selections on top of the [live channel](../docs/pro
 these features send is stored.
 
 The change does not build comments or agent sessions. Agents join presence
-later with the `agent` participant kind. Where an agent session runs is the
-follow-up item [agent-session-runtime](./follow-ups/agent-session-runtime.md).
+later with the `agent` participant kind. Where an agent session runs is
+decided: the runner runs in the branch sandbox and dials out to the API, as
+[Agent sessions](../docs/architecture/cloud-agents.md#agent-branches-and-sandboxes)
+says.
 
 ## Decisions
 

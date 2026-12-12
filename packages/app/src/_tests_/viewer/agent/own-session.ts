@@ -1,0 +1,181 @@
+import type { TestContext } from "node:test";
+
+import { SharedUiThemeProvider } from "@firna/ui/theme";
+import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
+import { render, screen } from "@testing-library/react";
+import type { DetachedWindowAPI } from "happy-dom";
+import type { Middleware } from "openapi-fetch";
+import { createElement } from "react";
+
+import { api, setCsrfToken } from "../../../api/client";
+import type { AgentFollowState } from "../../../data/agent-follow-state";
+import { agentView } from "../../../viewer/agent/state";
+import { useAgentTab } from "../../../viewer/agent/use-agent-tab";
+import {
+  agentBranch,
+  agentMessage,
+  agentSession,
+} from "../../data/agent-fixtures";
+import { project } from "../stage-view-fixtures";
+
+import { failedTurn, reader } from "./failed-turn-fixture";
+
+/*
+ * The Agent tab on the reader's own session after a failed turn, in a DOM,
+ * with the tab's own state and its one write, and an API that holds each
+ * request until the test answers it. A test file that draws the tab first
+ * resolves Expo Router and `@mokly/ui` as `failed-turn.test.ts` does.
+ */
+
+declare const happyDOM: DetachedWindowAPI;
+
+/**
+ * The reader asks for reduced motion, so the spinner of a busy Send stands
+ * still: an act does not end while a spinner moves on every frame, and a
+ * send that waits for an answer keeps its Send busy.
+ */
+export function reduceMotion(t: TestContext): void {
+  const device = happyDOM.settings.device;
+  const before = device.prefersReducedMotion;
+  device.prefersReducedMotion = "reduce";
+  t.after(() => {
+    device.prefersReducedMotion = before;
+  });
+}
+
+/** Hold every request until the test answers it, oldest first. */
+export function heldApi(t: TestContext) {
+  const requests: Request[] = [];
+  const answers: ((response: Response) => void)[] = [];
+  const waiting: (() => void)[] = [];
+  const mock: Middleware = {
+    onRequest({ request }) {
+      requests.push(request);
+      for (const wake of waiting.splice(0)) wake();
+      return new Promise<Response>((resolve) => answers.push(resolve));
+    },
+  };
+  api.use(mock);
+  setCsrfToken("test-token");
+  t.after(() => {
+    api.eject(mock);
+    setCsrfToken("");
+  });
+  return {
+    requests,
+    /** Answer the oldest request that waits. */
+    answer: (response: Response) => answers.shift()?.(response),
+    /** Wait until `count` requests came, or 10 seconds passed. */
+    async arrived(count: number) {
+      const deadline = Date.now() + 10_000;
+      while (requests.length < count && Date.now() < deadline)
+        await new Promise<void>((wake) => {
+          const timer = setTimeout(wake, deadline - Date.now());
+          waiting.push(() => {
+            clearTimeout(timer);
+            wake();
+          });
+        });
+    },
+  };
+}
+
+/** The message route takes a message. */
+export function accepted(sequence: number): Response {
+  return Response.json(agentMessage(sequence), { status: 201 });
+}
+
+/** Mokly is busy, which the same send can pass later. */
+export function busy(): Response {
+  return Response.json(
+    {
+      error: {
+        code: "unavailable",
+        reason: "unavailable",
+        message: "Busy",
+        request_id: "req_retry_refused",
+      },
+    },
+    { status: 503 },
+  );
+}
+
+/**
+ * The Agent tab on the reader's own session, whose log holds the failed
+ * turn, with the tab's own state and its one write, as the viewer gives them.
+ */
+export async function drawOwnSession(): Promise<void> {
+  const { AgentPanel } = await import("../../../viewer/agent-panel");
+  const own = agentSession({ id: "own", title: "Hero", starter: reader });
+  const running = { state: "running", step: null, link: null } as const;
+  const follow: AgentFollowState = {
+    branchId: "made-branch",
+    branch: { status: "ready", value: agentBranch({ sandbox: running }) },
+    sessions: { status: "ready", value: [own] },
+    events: {
+      sessionId: own.id,
+      state: { status: "ready", value: failedTurn("agent_failed") },
+    },
+  };
+  const access = {
+    kind: "can-start",
+    owner: false,
+    signInRequired: false,
+    spent: null,
+  } as const;
+  const nothing = () => undefined;
+  function Tab() {
+    const tab = useAgentTab({
+      projectId: project.id,
+      branchName: "jo/london-1234",
+      branchId: "made-branch",
+      apply: nothing,
+      onStarted: nothing,
+      onSpent: nothing,
+    });
+    return createElement(AgentPanel, {
+      project,
+      readerId: reader.id,
+      access,
+      view: agentView({
+        access,
+        follow,
+        start: { status: "loading" },
+        readerId: reader.id,
+        choice: tab.choice,
+        refusal: tab.refusal,
+      }),
+      follow,
+      apply: nothing,
+      refresh: nothing,
+      onRetryWorkspace: nothing,
+      onRetryStart: nothing,
+      tab,
+      field: { current: null },
+      exits: {
+        openBilling: nothing,
+        openAgents: nothing,
+        recheckSpent: nothing,
+      },
+    });
+  }
+  render(
+    createElement(SharedUiThemeProvider, {
+      theme: paletteUiTheme("light"),
+      children: createElement(Tab),
+    }),
+  );
+}
+
+/** The text of the composer's message field. */
+export function fieldText(): string | undefined {
+  const field = screen.getByRole("textbox", { name: "Message Claude" });
+  return field instanceof HTMLTextAreaElement ? field.value : undefined;
+}
+
+/** The bodies of the requests, in the order that they came. */
+export function bodies(requests: readonly Request[]): Promise<unknown[]> {
+  return Promise.all(
+    requests.map((request): Promise<unknown> => request.clone().json()),
+  );
+}

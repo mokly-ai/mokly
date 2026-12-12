@@ -63,6 +63,7 @@
   2026-11-30 whose Blob PUTs all answered 204.
 - **Related:**
   - [cloud-gzip-measurement.md](./cloud-gzip-measurement.md) measures the
+  - `plans/follow-ups/gateway-streams-unchecked-through-cloudflare.md`: the same gap of a probe through Cloudflare and the GCE load balancer, for the model gateway.
     gain at Mokly Cloud after this task.
   - [dogfood-catalogue-not-published-from-ci.md](./dogfood-catalogue-not-published-from-ci.md)
     also waits for a real production publication and records it in

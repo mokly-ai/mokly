@@ -121,11 +121,10 @@ could forget its notice.
 A trigger on each table that has a notice kind calls the SQL function
 `mkc_live_notice(project, kind, id, sequence)` inside the write transaction.
 Every trigger calls this one function, so the shape of a notice lives in one
-place. The function notifies on the Postgres channel `mkc_live_notice` with
-the project, the kind, the ID and the sequence. Because a trigger sends the
-notice, every writer of the table notifies. Because Postgres delivers a
-notification only after its transaction commits, a rolled-back write sends no
-notice.
+place. The function notifies on the Postgres channel `mkc_live_notice` with the
+project, the kind, the ID and the sequence. Because a trigger sends the notice,
+every writer of the table notifies. Because Postgres delivers a notification
+only after its transaction commits, a rolled-back write sends no notice.
 
 Each replica listens on `mkc_live_notice` and sends each notice to every
 socket of its project, or a later `resync`, as [Resync](#resync) says. `id` is a UUID string, and `sequence` is an integer.
@@ -133,6 +132,7 @@ The protocol doc of each kind defines the writes that send it, its `id`, its
 `sequence` and the reads that follow it:
 
 - `build` and `build-log`: [Cloud build API](./cloud-build-api.md#live-notices).
+- `agent-branch`, `agent-session` and `agent-event`: [Agent sessions: notices](./agent-sessions-notices.md).
 - `connect-link`: [Connected machines](./connected-machines.md#notices).
 
 Only the writes that the doc of a kind names send its notices. The read of a

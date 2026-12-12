@@ -55,3 +55,4 @@
   - `plans/follow-ups/desktop-upload-can-reach-unprefixed-draft.md`: the same code. That item changes the draft selection of `publishRelease`. The check here that the Linux job reused the draft of the macOS job proves that selection on a real release.
   - `plans/follow-ups/desktop-publish-command-has-no-test.md`: a weaker link, the same build record. That item tests the publish command that compares a kept build with its build record, the record that the digest check here reads.
   - `plans/follow-ups/desktop-update-download-rejection.md`: a weaker link, the same `query` path of `packages/desktop/src/updates.ts`, which `0.1.0` also holds. A failed download in the update check here can meet the unhandled rejection of that item.
+  - `plans/follow-ups/desktop-release-skips-the-production-api-check.md`: the same `promote` job. Its option A can hold a promotion until production runs the release commit.

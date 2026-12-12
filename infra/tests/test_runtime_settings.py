@@ -39,10 +39,13 @@ class RuntimeSettingsTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeSettingsParityError, "rendered but undocumented"):
             check_parity(document("MKC_LOCAL_FIXTURE", "local-only"), actual)
 
-    def test_operations_document_matches_every_golden_render(self):
+    def test_operations_document_matches_the_goldens_with_every_optional_group_on(self):
+        # A stable environment can enable branch sandboxes beside builds; a PR preview neither.
+        goldens = {"production": "production-branch-sandboxes",
+                   "main-preview": "main-preview-branch-sandboxes", "preview-pr": "preview-pr"}
         renders = {
-            environment: (HELM_TESTS / "golden" / f"{environment}.yaml").read_text()
-            for environment in ("production", "main-preview", "preview-pr")
+            environment: (HELM_TESTS / "golden" / f"{name}.yaml").read_text()
+            for environment, name in goldens.items()
         }
         document_text = (ROOT / "docs/ops/environment.md").read_text()
         check_runtime_settings(document_text, renders)

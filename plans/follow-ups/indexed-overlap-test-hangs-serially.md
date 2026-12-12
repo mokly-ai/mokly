@@ -73,6 +73,7 @@
   - `plans/follow-ups/indexed-results-helper.md`: its option C adds the overlap
     test of a new helper beside this file. That test can use the same
     deadline.
+  - [cargo-test-commands-have-no-hang-limit.md](./cargo-test-commands-have-no-hang-limit.md): the same gap. Its answer decides whether a plain `cargo test` run of this test has a limit.
 - **Recommendation:** B. One deadline makes every series run fail with a
   cause, and the testing rules allow it.
 - **Action:** fix after merge, apply B, because the test predates the branch

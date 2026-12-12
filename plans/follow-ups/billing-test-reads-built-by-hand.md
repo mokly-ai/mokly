@@ -1,0 +1,43 @@
+# Billing test reads are built by hand
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the review of `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`, a problem that the review listed outside the scope. The branch adds one of the copies, so this item gives it the kind Fix after merge.
+- **Location:** under `packages/app/src/_tests_/`: `billing.test.ts:24-48`, `settings/billing-stripe.test.ts:25-52` and `:54-75`, `write-failure-places.ts:27-54`, `settings/billing-watch.test.ts:16-25`, `settings/billing-reconcile.test.ts:22-31`, `settings/panes/billing-pane.test.ts:89-99`, `settings/panes/billing-pool.test.ts:38-48`, `settings/panes/billing-render.ts:27-52` and `:58-77`, `agent-pool-fixture.ts`.
+- **Reason:** The fix reaches eight test files, and three of them, `billing.test.ts`, `billing-watch.test.ts` and `billing-reconcile.test.ts`, have no other change in the branch.
+- **Category:** Test.
+
+- **Terms:**
+  - **Billing read:** the answer of `GET /v1/workspaces/{workspaceId}/billing`, the type `Billing` in `packages/app/src/api/types.ts`. It holds the plan, the seats, the subscription, the agent pool, `manageable` and `checkoutAvailable`.
+  - **`emptyAgentPool`:** the test helper in `packages/app/src/_tests_/agent-pool-fixture.ts` that builds the agent pool of a read with no usage, for a plan and a count of Editors.
+- **Background:**
+  - `settings/panes/billing-render.ts` is the shared helper of the Billing pane tests. `subscription` at `:27-36` builds a live subscription that renews on 15 Oct. `team` at `:39-52` builds a Team read with two Editors and one Collaborator. It has no Free read. `pane` at `:58-77` draws the pane over one read in the settings host's record of drafts.
+  - `team` builds its pool with `emptyAgentPool(over.plan ?? "team", 2)` at `:47`. So the pool is for two Editors, whatever seats the caller passes.
+  - `settings/panes/billing-pane.test.ts` and `settings/panes/billing-pool.test.ts` use it.
+- **Problem:** Nine reads in seven files repeat the same fields, all paths under `packages/app/src/_tests_/`:
+  - `billing.test.ts` has its own `subscription` at `:24-33` and its own `billing` read at `:35-48`, with three Editors. The seat case asserts "3 in use · $20 each a month" at `:109`.
+  - `settings/billing-stripe.test.ts` has `seats` at `:25-28`, a `free` read at `:30-37` and a `team` read at `:39-52`. Its `glyph` at `:54-75` also draws the pane inside `DirtyProvider` by hand, as `pane` does, but in a page that the caller picks. The branch added the `DirtyProvider` wrap, at `:61-68`.
+  - `write-failure-places.ts` has `seats` at `:27-30`, a `free` read at `:32-39` and a `team` read at `:41-54`, with three Editors.
+  - `settings/panes/billing-pool.test.ts` has a `free` read at `:38-48`, which the branch adds.
+  - Three more build a smaller read: `read` in `settings/billing-watch.test.ts:16-25` and in `settings/billing-reconcile.test.ts:22-31`, and the Free read with unverified prices in `settings/panes/billing-pane.test.ts:89-99`.
+- **Impact if no action:** A new field of the billing read must be added in each copy, and a new test copies one of them again.
+- **Root question:** How does a change of the billing read reach every test read in one place?
+- **Options:**
+  - **A.** Import `team` and `subscription` from `billing-render.ts` in the other files. Pass `seats` where a case needs three Editors, and build a Free read as `team({ plan: "free", subscription: null, checkoutAvailable: true })`. The cost: `billing.test.ts`, which tests only data, then loads React and the server render through `billing-render.ts`. A function named `team` builds a Free read. A case with three Editors must also pass `agentPool`, because `team` builds the pool for two. Effort: Small.
+  - **B.** Add a fixture module with no React import beside `agent-pool-fixture.ts`, such as `packages/app/src/_tests_/billing-fixture.ts`. Move `subscription` and `team` into it from `billing-render.ts`, and add a Free read. The Team and Free builders take the count of Editors as an argument, default two. They use it for the Editor seat and for `emptyAgentPool`, so a read with three Editors gets a pool for three. `billing-render.ts` and every copy in the list above import it. Let `pane` take the page that it draws in and answer the buttons too, so that `glyph` can use it. The cost: eight test files and one new module change in one branch. A reader of a case opens another file to see its read, and a change of a default changes every case that uses it. Effort: Small.
+- **Left out:**
+  - Only two approaches are real, because the reads either share one builder or stay copies. A and B differ in where the builder lives.
+  - A read built from the OpenAPI document. `docs/api/openapi.json` holds no example values, and each test needs its own counts and amounts.
+  - Change nothing. It fails the goal, because each copy needs its own edit.
+- **Wider fix:** B. One fixture module with no React import serves every test that needs a billing read.
+- **Previous examples:**
+  - Commit `7dcead208` of 2026-12-04 added `agentPool` to the billing read, through the generated schema. Commit `5305170d3` then added the field to the reads of `billing.test.ts` and `write-failure-places.ts` one by one, and created `emptyAgentPool` for them.
+  - Commit `0812ffc5f` moved the reads of `billing-pane.test.ts` into `billing-render.ts`, added the `free` copy of `billing-pool.test.ts`, and left the other copies.
+- **Related:**
+  - `plans/follow-ups/write-failure-places-seed-their-refusals.md`: the same file, `write-failure-places.ts`. Its option B replaces that fixture with one shared DOM fixture, which can import the module of B here. Neither item waits for the other.
+  - `plans/follow-ups/desktop-billing-focus-untested.md`: the same kind of read. Its option A mounts the real Billing pane and needs a billing read, which it can take from the module of B here. Neither item waits for the other.
+  - `plans/follow-ups/team-read-without-limit-shows-zero.md`: the same file, `billing-pool.test.ts`. Its fix adds a case with a Team read, which can use the builder of B here. Neither item waits for the other.
+  - `plans/follow-ups/test-pools-built-outside-billing.md`: the same cause in the Rust tests, where each new field of the billing pool must reach the hand-built pools of other crates. Neither item waits for the other.
+  - `plans/follow-ups/app-tests-replace-the-request-hook.md`: the same files. Its option C moves `billing-render.ts`, `billing-pane.test.ts`, `billing-pool.test.ts`, `billing-stripe.test.ts` and `write-failure-places.ts` to one shared mounted setup, so the builders that A or B here move follow that setup. Neither item waits for the other.
+- **Recommendation:** B. It is the structural wider fix: every billing test gets one builder without a React import.
+- **Action:** fix after merge, apply B, because three of the eight files have no other change in the branch, and the copies cost no product behaviour while they wait.

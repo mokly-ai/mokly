@@ -10,7 +10,8 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::catalogue::{ExpandableProduct, Recurring, TaxBehavior};
+use crate::catalogue::{ExpandableProduct, Recurring, TaxBehavior, TransformQuantity};
+pub use crate::subscription::Subscription;
 
 /// Stripe list envelope.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -73,6 +74,9 @@ pub struct PriceRef {
     /// Stable catalogue lookup key when this price currently owns one.
     #[serde(default)]
     pub lookup_key: Option<String>,
+    /// Recurring terms when the provider includes them with the price.
+    #[serde(default)]
+    pub recurring: Option<Recurring>,
     /// Catalogue identity metadata retained by historical prices.
     #[serde(default)]
     pub metadata: BTreeMap<String, String>,
@@ -81,15 +85,19 @@ pub struct PriceRef {
     pub extra: BTreeMap<String, Value>,
 }
 
-/// One licensed recurring line on a subscription.
+/// One recurring line on a subscription.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct SubscriptionItem {
     /// Stable Stripe subscription-item identifier.
     pub id: String,
     /// Price assigned to this line.
     pub price: PriceRef,
-    /// Licensed seat quantity.
-    pub quantity: i64,
+    /// Licensed seat quantity, omitted on a metered item.
+    #[serde(default)]
+    pub quantity: Option<i64>,
+    /// Item-level period start as Unix seconds under the pinned API version.
+    #[serde(default)]
+    pub current_period_start: Option<i64>,
     /// Item-level period end as Unix seconds under the pinned API version.
     pub current_period_end: i64,
     /// Forward-compatible fields not yet modeled by this API version.
@@ -140,31 +148,6 @@ pub enum ExpandableInvoice {
     Object(Invoice),
 }
 
-/// Stripe subscription used to derive the local plan.
-#[derive(Clone, Debug, Deserialize, PartialEq)]
-pub struct Subscription {
-    /// Stable Stripe subscription identifier.
-    pub id: String,
-    /// Stable Stripe customer identifier.
-    pub customer: String,
-    /// Provider lifecycle state.
-    pub status: SubscriptionStatus,
-    /// Expanded subscription items.
-    pub items: List<SubscriptionItem>,
-    /// Whether Stripe will end the subscription after the current period.
-    pub cancel_at_period_end: bool,
-    /// Trial end as Unix seconds when a trial exists.
-    pub trial_end: Option<i64>,
-    /// Most recent invoice, expanded on canonical subscription reads.
-    pub latest_invoice: Option<ExpandableInvoice>,
-    /// Caller-supplied ownership metadata.
-    #[serde(default)]
-    pub metadata: BTreeMap<String, String>,
-    /// Forward-compatible fields not yet modeled by this API version.
-    #[serde(flatten)]
-    pub extra: BTreeMap<String, Value>,
-}
-
 /// Stripe price used by runtime retrieval and catalogue operations.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Price {
@@ -188,6 +171,9 @@ pub struct Price {
     pub nickname: Option<String>,
     /// Provider tax treatment, absent only on legacy or partial objects.
     pub tax_behavior: Option<TaxBehavior>,
+    /// Optional quantity transformation applied before billing.
+    #[serde(default)]
+    pub transform_quantity: Option<TransformQuantity>,
     /// Catalogue identity metadata.
     #[serde(default)]
     pub metadata: BTreeMap<String, String>,

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-09, from a question of Cal about a Mokly Cloud publication of `Firna-AI/conductive`, after the merge of pull request #808 as `f3dadbacb`.
-- **Location:** The `unavailable` line of `ELEMENT_DETAILS_LINES` at `packages/ui/src/element-details/element-details.ts:16`. `elementDetailsLine` at `packages/viewer/src/shell/frame_element_details.ts:78-87`. The words at `docs/protocol/mokly-viewer-layers.md:53-54` and `docs/protocol/mokly-component-inspector-design.md:169-170`.
+- **Location:** The `unavailable` line of `ELEMENT_DETAILS_LINES` at `packages/ui/src/element-details/element-details.ts:16`. `elementDetailsLine` at `packages/viewer/src/shell/frame_element_details.ts:78-87`. The words at `docs/protocol/mokly-viewer-layers.md:53-54` and `docs/protocol/mokly-component-inspector-design.md:174-175`.
 - **Reason:** Each option except A changes words that two protocol pages state, and no work waits for the answer.
 
 - **Terms:**

@@ -114,10 +114,11 @@ operations declare `security: []` without being anonymous reads.
 
 The `Error` schema's `error` object is a `oneOf` keyed by `reason`. Each
 reason that carries `data` has a closed variant that requires it, typed by a
-named Rust schema: `VersionConflict`, `DuplicateProject`, `PlanRequired`,
-`SlugConflict`, `BuildIneligible`, `ActiveBuild` or `PublishedBuild`. The last
-variant lists every other reason and has no `data`. Endpoint validation
-therefore checks the `data` of every error body against its reason, and a Rust
+named Rust schema. Read the variants and their data schemas in the `Error`
+schema of the [OpenAPI document](./openapi.json). `reason_data.rs`, under
+[Key Code](#key-code), pairs each data type with its reasons. The last variant
+lists every other reason and has no `data`.
+Endpoint validation checks the `data` of each error body against its reason. A Rust
 contract test checks that every `ApiError` variant with data has its type in
 the document. The generated client types `data` by reason, so the app narrows
 it by `reason` and never hand-writes it. The
@@ -127,9 +128,11 @@ each reason.
 ## Workspace Plan And Installation Context
 
 The document defines `Workspace`, with its `plan` and
-`githubInstallationState` fields, `Project`, with `publishingAllowed`, and
-`Billing`, `CheckoutSession` and `PortalSession`, with the read, Checkout,
-Portal and webhook operations; read their shapes in the
+`githubInstallationState` fields, and `Project`, with `publishingAllowed` and
+`agentMinutesSpent`. It also defines `Billing`, `AgentPool`,
+`SetAgentOverageLimit`, `CheckoutSession` and `PortalSession`. The billing
+operations cover the read, overage limit,
+Checkout, Portal and webhook. Read their shapes in the
 [OpenAPI document](./openapi.json). Their semantics are in
 [Platform model](../protocol/cloud/platform-model.md),
 [GitHub App](../protocol/cloud/github-app.md) and [Billing](../protocol/cloud/billing.md).
