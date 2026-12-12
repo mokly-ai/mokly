@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mkc_store_interface::desktop_grant::DesktopGrantsMock;
 use mkc_store_interface::magic_link::MagicLinksMock;
+use mkc_store_interface::oauth::OAuthLoginsMock;
 use mkc_store_interface::store::{StoreMock, Transaction};
 use unimock::{MockFn, Unimock, matching};
 
@@ -28,20 +28,20 @@ fn runtime(elapsed: Arc<AtomicU64>) -> Unimock {
     ))
 }
 
-fn queries(timeouts: Arc<Mutex<Vec<Duration>>>, desktop: bool) -> Unimock {
+fn queries(timeouts: Arc<Mutex<Vec<Duration>>>, include_codes: bool) -> Unimock {
     let links = MagicLinksMock::prune_magic_links
         .each_call(matching!(_, _))
         .answers_arc(Arc::new({
             let timeouts = timeouts.clone();
             move |_, _, batch| {
                 timeouts.lock().unwrap().push(batch.timeout);
-                Ok(if desktop { 7 } else { 1000 })
+                Ok(if include_codes { 7 } else { 1000 })
             }
         }));
-    if desktop {
+    if include_codes {
         Unimock::new((
             links,
-            DesktopGrantsMock::prune_desktop_grants
+            OAuthLoginsMock::prune_oauth_codes
                 .each_call(matching!(_, _))
                 .answers_arc(Arc::new(move |_, _, batch| {
                     timeouts.lock().unwrap().push(batch.timeout);

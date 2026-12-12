@@ -66,12 +66,14 @@ async fn cors_admission_matches_the_flag_and_never_reflects_a_third_origin() {
                         .map(|v| v.to_str().unwrap()),
                     admitted.then_some(origin)
                 );
-                if admitted {
-                    assert_eq!(
-                        response.headers()[header::ACCESS_CONTROL_ALLOW_CREDENTIALS],
-                        "true"
-                    );
-                }
+                assert_eq!(
+                    response
+                        .headers()
+                        .get(header::ACCESS_CONTROL_ALLOW_CREDENTIALS)
+                        .map(|v| v.to_str().unwrap()),
+                    (origin == app).then_some("true"),
+                    "{method} from {origin} with desktop={desktop}"
+                );
                 let allows_authorization = admitted
                     && response
                         .headers()

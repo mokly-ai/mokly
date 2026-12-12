@@ -3,14 +3,13 @@
 #![warn(unreachable_pub)]
 
 pub mod api_keys;
-mod desktop_grant;
-mod desktop_grant_policy;
 pub mod error;
 pub mod identity;
 mod links;
 pub mod oauth;
 pub mod oauth_access;
 pub mod oauth_clients;
+mod oauth_credentials;
 mod oauth_tokens;
 mod preview;
 pub mod preview_verifier;

@@ -21,7 +21,6 @@ use crate::connect_link::ConnectLinks;
 use crate::connect_replica::ConnectReplicas;
 use crate::connect_retention::ConnectRetention;
 use crate::connect_socket::ConnectSockets;
-use crate::desktop_grant::DesktopGrants;
 use crate::error::Result;
 use crate::github_check::GitHubChecks;
 use crate::github_delivery::GitHubDeliveries;
@@ -59,7 +58,6 @@ pub trait Queries:
     + Grants
     + ApiKeys
     + MagicLinks
-    + DesktopGrants
     + OAuthLogins
     + ConnectCodes
     + ConnectLinks

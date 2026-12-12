@@ -44,8 +44,8 @@ historical slug claims, reporting whether the requested spelling is retired;
 claim-existence reads support suggestions without exposing the owner, and the
 platform still authorizes every resolved UUID. `Organizations::seat_counts`
 counts distinct billable users by their strongest role. The authentication
-traits (`MagicLinks`, `DesktopGrants`, `Sessions`, `RateLimits`) hold the one-use link and desktop grant digests,
-the sessions and the admission windows; `Sessions::touch` is the activity
+traits (`MagicLinks`, `OAuthLogins`, `Sessions`, `RateLimits`) hold the link and OAuth credential digests,
+the logins, sessions and admission windows; `Sessions::touch` is the activity
 update that runs through `Store::autocommit`.
 
 The connect traits (`ConnectCodes`, `ConnectLinks`, `ConnectSockets`,
@@ -131,10 +131,10 @@ commands, and the Stripe delivery queue; typed state values reject corrupt
 persisted rows. The maintenance queries take explicit cutoffs and return
 counts without owning the retention policy.
 
-Those cutoffs cover magic links, desktop grants, sessions, rate-limit
+Those cutoffs cover magic links, OAuth codes and logins, sessions, rate-limit
 counters, connect records, GitHub OAuth flows, terminal webhook deliveries,
 publication candidates, expired catalogue grants and collectible blobs. The
-magic link, desktop grant, session, counter and connect deletes also take a
+magic link, OAuth, session, counter and connect deletes also take a
 `PruneBatch`, which bounds one delete statement by a row limit and a timeout.
 The store caps them at 1,000 rows and five seconds and applies the timeout
 only inside the current transaction. A statement that reaches the timeout
@@ -228,8 +228,6 @@ trait query-only: policy, hashing, clocks and provider calls stay in the
 service.
 
 ### Key Code
-
-- [desktop_grant.rs](./src/desktop_grant.rs) — `DesktopGrant` and `DesktopGrants`, the create, locking read, conditional consumption and pruning boundary for desktop sign-in; the auth service checks the challenge while the row stays locked.
 
 - [store.rs](./src/store.rs) — `Store`, the three execution modes: `transaction` (serializable, retried up to eight attempts), `read` (READ COMMITTED, read-only) and `autocommit` (one statement, no retry); `Queries`, the union of every query trait a callback receives; `Decision::Rollback`, the policy rejection that commits nothing without a store error; `run_transaction` and `TransactionError`, the shared runner that returns a committed value or a policy refusal and lets the store retry a store failure.
 - [error.rs](./src/error.rs) — `Error::Internal`, which keeps the source chain of a database, pool or decoding failure, and `SlugTaken`, the one handled write conflict.

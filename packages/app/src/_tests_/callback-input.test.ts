@@ -98,24 +98,6 @@ test("a magic link's token leaves the fragment and the query stays", () => {
   );
 });
 
-test("a desktop grant leaves the fragment and the query stays", () => {
-  withDocument(
-    "https://app.test/auth/desktop/callback?source=app#grant=" + "a".repeat(64),
-    (browser) => {
-      captureCallbackInput();
-      assert.equal(
-        browser.address(),
-        "https://app.test/auth/desktop/callback?source=app",
-      );
-      assert.equal(browser.writes(), 1);
-      assert.equal(browser.referrer(), undefined);
-      assert.equal(takeCallbackInput("email").toString(), "");
-      assert.equal(takeCallbackInput("desktop").get("grant"), "a".repeat(64));
-      assert.equal(takeCallbackInput("desktop").toString(), "");
-    },
-  );
-});
-
 test("a desktop OAuth code leaves the query before the router starts", () => {
   const landing = "mokly-app://desktop/auth/desktop/callback";
   const code = "a".repeat(64);

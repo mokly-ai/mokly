@@ -30,7 +30,6 @@ impl From<error::Error> for ApiError {
             error::Error::SessionExpired => Self::SessionExpired,
             error::Error::CsrfFailed => Self::CsrfRejected,
             error::Error::InvalidLink => Self::SignIn(SignInError::MagicLinkInvalid),
-            error::Error::InvalidDesktopGrant => Self::SignIn(SignInError::DesktopGrantInvalid),
             error::Error::InvalidOAuthClient
             | error::Error::InvalidOAuthGrant
             | error::Error::UnsupportedOAuthGrant => Self::ValidationFailed,

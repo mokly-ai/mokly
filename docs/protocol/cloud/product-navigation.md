@@ -1,7 +1,5 @@
 # Product Navigation
 
-Status: [Milestone 10 of the OAuth login plan](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes `/connect/desktop`.
-
 The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in
 [Product accounts and roles](./product-accounts-and-roles.md). See

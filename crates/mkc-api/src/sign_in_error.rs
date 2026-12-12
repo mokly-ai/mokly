@@ -3,15 +3,6 @@
 /// Invalid or spent credentials for desktop and email sign-in.
 #[derive(Debug, thiserror::Error, rpc_error::RpcError)]
 pub enum SignInError {
-    /// Start desktop sign-in again.
-    #[error("[mkc-api/sign_in_error] desktop grant invalid")]
-    #[rpc_error(
-        code = "bad-request",
-        severity = "warn",
-        reason = "desktop-grant-invalid",
-        message = "Start desktop sign-in again."
-    )]
-    DesktopGrantInvalid,
     /// Request a new sign-in link.
     #[error("[mkc-api/sign_in_error] magic link invalid")]
     #[rpc_error(

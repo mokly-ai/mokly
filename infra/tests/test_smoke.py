@@ -21,6 +21,16 @@ class SmokeTests(SmokeTransport):
     def test_enabled_desktop_catalogue_policy_is_accepted(self):
         self.check()
 
+    def test_api_rejects_credentials_for_the_desktop_origin(self):
+        path = "/v1/health"
+        self.credentialed_origins[path].add(DESKTOP)
+        with self.assertRaisesRegex(ValueError, "API CORS mismatch.*GET.*desktop"):
+            self.check()
+        self.credentialed_origins[path].remove(DESKTOP)
+        self.preflight_headers[path]["Access-Control-Allow-Credentials"] = "true"
+        with self.assertRaisesRegex(ValueError, "API CORS mismatch.*OPTIONS.*desktop"):
+            self.check()
+
     def test_disabled_desktop_policy_is_accepted_and_never_gets_a_cors_grant(self):
         self.allowed_origins.remove(DESKTOP)
         self.responses["/"][1]["Content-Security-Policy"] = CSP

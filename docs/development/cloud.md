@@ -54,8 +54,9 @@ first in the Mokly protocol docs.
 
 ## Using Mokly Cloud
 
-- **Publish.** Create a publishing token in the project's Tokens settings
-  pane, store it as a CI secret, and run `mokly publish` from a clean checkout.
+- **Publish.** In the project's API keys pane, create a project API key with
+  the `publish` scope. Store it as the `MOKLY_TOKEN` CI secret and run
+  `mokly publish` from a clean checkout.
   The CLI builds the catalogue, sends the plan, uploads only the files the
   project has not stored yet, and completes the upload; the branch alias then
   points at the ready publication.
@@ -78,8 +79,9 @@ first in the Mokly protocol docs.
   defines the routes and [Viewer](../protocol/cloud/viewer.md) the viewer.
 - **Desktop app.** The Electron shell for macOS and Linux serves the bundled
   web export from its own origin, so the product opens without the network,
-  and signs in through the browser with a desktop grant returned through the
-  `mokly` scheme. The
+  and opens the OAuth approval page in the browser to sign in. The
+  `mokly` scheme returns the code to the desktop app, which exchanges it for
+  OAuth tokens. The
   [desktop release workflow](../../.github/workflows/desktop-release.yml)
   packages previews without release signing. A merged desktop release pull
   request starts a release that signs and notarizes the macOS packages. The
@@ -87,9 +89,9 @@ first in the Mokly protocol docs.
   which becomes the latest release only after the check of all its assets.
   [Desktop application](../protocol/cloud/desktop-app.md) defines the shell and
   [Desktop distribution](../protocol/cloud/desktop-distribution.md) its releases.
-- **REST API.** The API serves `/v1` on the API origin for the app and for
-  `mokly publish`, with a session cookie for browsers and a publishing token
-  for CI. [REST API](../protocol/cloud/rest-api.md) defines the running
+- **REST API.** The API serves `/v1` on the API origin. The web app uses a
+  session cookie. The desktop app and `mokly login` use OAuth. CI can use a
+  scoped project API key. [REST API](../protocol/cloud/rest-api.md) defines the running
   boundary and the [API reference](../api/README.md) describes the OpenAPI
   document that the Rust contract generates.
 
@@ -191,7 +193,7 @@ creates the persistent mode-0600 `.context/preview-password`, the local
 preview password, and runs the API with its verifier. The
 [API guide](../../crates/mkc-api/README.md) documents the commands and the
 configuration; the [publish smoke guide](../ops/publish-smoke.md)
-exercises the published CLI with real project tokens.
+exercises the CLI with real project API keys.
 
 ### Local Preview Stack
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { desktopGrantAddress } from "../navigation/desktop-sign-in";
+import { oauthAuthorizationReturn } from "../api/oauth_clients";
 import { follow, leavesApplication } from "../navigation/follow";
 
 import { tabAt, withWindow } from "./page-window";
@@ -16,15 +16,21 @@ function recorded() {
     router: { push: (href: string) => void pushed.push(href) },
     page: {
       location: {
-        ...tabAt("http://localhost:8081/connect/desktop"),
+        ...tabAt("http://localhost:8081/oauth/authorize"),
         assign: (address: string) => void assigned.push(address),
       },
     },
   };
 }
 
-/** Another program's address: the desktop app's, carrying one grant. */
-const grantAddress = desktopGrantAddress("a".repeat(64));
+/** Another program's address: the desktop app's OAuth return. */
+const desktopReturn = oauthAuthorizationReturn(
+  { client_id: "mokly-desktop" },
+  "http://localhost:8081",
+  { code: "a".repeat(64) },
+);
+assert.ok(desktopReturn);
+const handoffAddress = desktopReturn.href;
 
 test("an application route goes through the router", () => {
   const { pushed, assigned, router, page } = recorded();
@@ -50,11 +56,11 @@ test("an application route goes through the router", () => {
 test("an address outside the application leaves this tab for it", () => {
   const { pushed, assigned, router, page } = recorded();
   withWindow(page, () => {
-    follow(grantAddress, router);
+    follow(handoffAddress, router);
     follow("https://mokly.ai/docs/publishing", router);
   });
   assert.deepEqual(assigned, [
-    grantAddress,
+    handoffAddress,
     "https://mokly.ai/docs/publishing",
   ]);
   assert.deepEqual(pushed, []);
@@ -80,14 +86,14 @@ test("an address that would run in the page is never followed", () => {
 
 test("without a browser location the router takes every address", () => {
   const { pushed, router } = recorded();
-  withWindow({}, () => follow(grantAddress, router));
+  withWindow({}, () => follow(handoffAddress, router));
   withWindow(undefined, () => follow("/sign-in", router));
-  assert.deepEqual(pushed, [grantAddress, "/sign-in"]);
+  assert.deepEqual(pushed, [handoffAddress, "/sign-in"]);
 });
 
 test("only an address with a scheme or another host leaves the application", () => {
   for (const href of [
-    grantAddress,
+    handoffAddress,
     "mokly-app://desktop/dashboard",
     "https://mokly.ai/",
     "HTTP://mokly.ai/",

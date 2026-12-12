@@ -1,7 +1,5 @@
 # Repository Rust Workspace
 
-Status: `mkc-auth` still holds desktop grants until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them.
-
 This is the Rust workspace sub-contract of
 [Repository layout](./repository-layout.md): the Cargo workspace, crate
 naming, what each crate owns, the pinned public dependencies, and the

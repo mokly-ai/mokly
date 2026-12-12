@@ -29,8 +29,6 @@
   "src/_tests_/builds.spec.ts": 4.6,
   "src/_tests_/callback-address.spec.ts": 3.7,
   "src/_tests_/cli-form.spec.ts": 8.2,
-  "src/_tests_/connect-desktop-wait.spec.ts": 1.4,
-  "src/_tests_/connect-desktop.spec.ts": 8,
   "src/_tests_/connect.spec.ts": 11.1,
   "src/_tests_/data/resource-key.spec.ts": 2.8,
   "src/_tests_/desktop-callback.spec.ts": 6.2,

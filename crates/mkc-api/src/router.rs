@@ -12,7 +12,7 @@ use axum::routing::on;
 use axum::{Router, middleware};
 use mkc_config::proxy::TrustedProxies;
 use mkc_domain::client_origins::AdmittedOrigins;
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{AllowCredentials, CorsLayer};
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::set_header::SetResponseHeaderLayer;
 use utoipa::{OpenApi, openapi};
@@ -205,11 +205,14 @@ impl RouterFactory {
             .map(HeaderValue::from_str)
             .collect::<result::Result<Vec<_>, _>>()
             .context("configure client origins")?;
+        let app_origin = self.origins.app_origin().to_owned();
         Ok(router
             .layer(
                 CorsLayer::new()
                     .allow_origin(origins)
-                    .allow_credentials(true)
+                    .allow_credentials(AllowCredentials::predicate(move |origin, _| {
+                        origin == app_origin.as_str()
+                    }))
                     .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
                     .allow_headers([
                         header::AUTHORIZATION,

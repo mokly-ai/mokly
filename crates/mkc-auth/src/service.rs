@@ -72,14 +72,6 @@ pub struct LinkVerified {
     pub return_to: String,
 }
 
-/// One-use desktop credential delivered only to the issuing browser.
-pub struct DesktopGrantIssued {
-    /// Random grant returned once, never stored in plaintext.
-    pub grant: String,
-    /// Exclusive grant deadline.
-    pub expires_at: DateTime<Utc>,
-}
-
 /// Normalized preview account identity and its optional password verifier.
 pub struct PreviewSignIn {
     /// Optional verifier for the account's password.
@@ -120,22 +112,6 @@ pub trait Authenticator: Send + Sync {
         previous: Option<String>,
         peer: &str,
     ) -> Result<PreviewPasswordCheck>;
-    /// Authorize a desktop window from an authenticated browser session.
-    fn issue_desktop_grant(
-        &self,
-        identity: &SessionIdentity,
-        challenge: &str,
-        return_to: Option<&str>,
-        peer: &str,
-    ) -> Result<DesktopGrantIssued>;
-    /// Consume a desktop grant and replace the supplied session atomically.
-    fn exchange_desktop_grant(
-        &self,
-        grant: &str,
-        verifier: &str,
-        previous: Option<&str>,
-        peer: &str,
-    ) -> Result<LinkVerified>;
     /// Authenticate, enforce idle/absolute expiry, and update activity.
     fn authenticate(&self, credential: &str) -> Result<SessionIdentity>;
     /// Authenticate an API key and record activity for the request kind.

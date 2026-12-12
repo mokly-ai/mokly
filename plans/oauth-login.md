@@ -579,16 +579,16 @@ Depends on: 5, 6, 7
 
 Depends on: 9
 
-- [ ] Delete the desktop grant routes, code, store code and tests, with a
+- [x] Delete the desktop grant routes, code, store code and tests, with a
       migration that drops their table and a `down.sql` that restores it.
-- [ ] Delete `/connect/desktop`, the desktop grant landing and the
+- [x] Delete `/connect/desktop`, the desktop grant landing and the
       `SameSite=None` cookie rule.
-- [ ] Give the desktop origin CORS without credentials, keep credentials for
+- [x] Give the desktop origin CORS without credentials, keep credentials for
       the app origin, and move `infra/scripts/smoke.py` and its tests to that
       rule.
-- [ ] Update `docs/ops/` and `docs/development/cloud.md` for API keys,
+- [x] Update `docs/ops/` and `docs/development/cloud.md` for API keys,
       OAuth logins and the end of desktop grants.
-- [ ] Remove the status lines that link Milestones 3 to 10.
+- [x] Remove the status lines that link Milestones 3 to 10.
 
 ## Milestone 11: Verification, commit, review, and pull request
 

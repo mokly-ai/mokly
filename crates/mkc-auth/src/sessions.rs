@@ -18,8 +18,8 @@ use crate::identity::Identity;
 use crate::oauth::{Authorization, Grant, Tokens};
 use crate::runtime::hash;
 use crate::service::{
-    AuthService, Authenticator, DesktopGrantIssued, LinkIssued, LinkVerified, PreviewPasswordCheck,
-    SessionIdentity, SessionIssued,
+    AuthService, Authenticator, LinkIssued, LinkVerified, PreviewPasswordCheck, SessionIdentity,
+    SessionIssued,
 };
 use crate::session_policy;
 
@@ -58,26 +58,6 @@ impl Authenticator for AuthService {
         peer: &str,
     ) -> Result<PreviewPasswordCheck> {
         self.preview_sign_in(previous, peer)
-    }
-
-    fn issue_desktop_grant(
-        &self,
-        identity: &SessionIdentity,
-        challenge: &str,
-        return_to: Option<&str>,
-        peer: &str,
-    ) -> Result<DesktopGrantIssued> {
-        self.issue_desktop(identity, challenge, return_to, peer)
-    }
-
-    fn exchange_desktop_grant(
-        &self,
-        grant: &str,
-        verifier: &str,
-        previous: Option<&str>,
-        peer: &str,
-    ) -> Result<LinkVerified> {
-        self.exchange_desktop(grant, verifier, previous, peer)
     }
 
     fn authenticate(&self, credential: &str) -> Result<SessionIdentity> {

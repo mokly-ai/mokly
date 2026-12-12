@@ -1,8 +1,8 @@
-//! Exact desktop credential forms and base64url S256 challenge encoding.
+//! Exact OAuth credential forms and base64url S256 challenge encoding.
 
 use sha2::{Digest, Sha256};
 
-/// Accept the exact lowercase hex form of a 256-bit desktop credential.
+/// Accept the exact lowercase hex form of a 256-bit OAuth credential.
 pub(crate) fn credential(value: &str) -> bool {
     value.len() == 64
         && value

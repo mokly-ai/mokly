@@ -1,4 +1,3 @@
-import { isDesktopShell } from "./desktop-shell";
 import { statelessInstallation } from "./github-flow";
 import { connectInstallationPath } from "./paths";
 
@@ -73,9 +72,7 @@ export function captureCallbackInput(): void {
   const { pathname, search, hash } = window.location;
   const landing = landingAt(pathname);
   if (landing === undefined) return;
-  const inFragment =
-    callbackLandings[landing].carrier === "fragment" ||
-    (landing === "desktop" && !isDesktopShell());
+  const inFragment = callbackLandings[landing].carrier === "fragment";
   if (!inFragment) withholdReferrer();
   const stateless =
     landing === "github-install"

@@ -1,7 +1,5 @@
 # Web Product Shell
 
-Status: The desktop connect page still opens the `mokly://` address. [Milestone 10 of the OAuth login plan](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes that page.
-
 The signed-in web application composes the settings surfaces and the published
 viewer into one browser-history contract. Read [Web application](./web-app.md)
 for routes, sessions and API access, [Settings dialog](./settings-dialog.md) for

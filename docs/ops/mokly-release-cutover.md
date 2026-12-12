@@ -117,10 +117,10 @@ Run these steps in order after the change merges.
    the same reason.
 3. Republish the dogfood catalogue in each reset environment. Sign up again,
    then create the workspace, the `mokly-ai/mokly-cloud` project with config
-   path `mokly.config.json` and a publishing token through the app.
+   path `mokly.config.json` and a project API key with the `publish` scope.
    Do not use SQL fixtures or seed migrations. Set `PROJECT_ID`
    and `MKC_API_ORIGIN` as the [publish proof](./deploy.md#publish-proof)
-   does. Keep the token in a mode-0600 file outside the checkout. After
+   does. Keep the key in a mode-0600 file outside the checkout. After
    `npm ci` and `npm run build` in a clean checkout of the merge commit, which
    build the workspace CLI and its host native package, run:
 

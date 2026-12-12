@@ -22,7 +22,7 @@ are created. [Preview Secrets](#preview-secrets) defines the namespace model.
 | `github-client-secret`  | API GitHub OAuth / GitHub App owner                   | Add replacement client secret, roll API, then revoke the old secret                                                                                                          |
 | `github-webhook-secret` | API webhook verification / GitHub App owner           | Coordinate the GitHub webhook setting and API rollout                                                                                                                        |
 | `e2b-api-key`           | API cloud build sandboxes / E2B team owner            | Create a replacement E2B key, add version, roll API, verify a build and inventory cleanup, then delete the old key                                                           |
-| `publish-smoke-token`   | Operator publish proof / project owner                | Issue a project publishing token through the API; replace and revoke through the API                                                                                         |
+| `publish-smoke-token`   | Operator publish proof / project owner                | Issue a project API key with the `publish` scope through the API. Replace and revoke it through the API.                                                                     |
 | `stripe-catalogue-key`  | Deploy workflow catalogue sync / Stripe account owner | Create a [restricted key](../protocol/cloud/billing-catalogue-operations.md#key-per-environment), add a version, dry-run sync, disable old version, delete old key in Stripe |
 | `stripe-secret-key`     | API billing provider / Stripe account owner           | Create a replacement restricted key with the [Billing smoke](./billing-smoke.md#keys-and-secrets) permissions, add version, roll API, then delete the old key                |
 | `stripe-webhook-secret` | API webhook verification / Stripe account owner       | Roll the endpoint secret in Stripe, add version and roll API within Stripe's overlap window                                                                                  |
@@ -160,7 +160,7 @@ created account emails to `modules/secrets`, which owns one scoped
 The API reads its signing key, three GitHub secrets and (for stable environments)
 Postmark token, two Stripe credentials and E2B key. Catalogue reads only its signing
 key. Neither workload reads `stripe-catalogue-key`.
-Workloads cannot read origin TLS credentials or the operator's publish token. The namespace-specific
+Workloads cannot read origin TLS credentials or the operator's publish key. The namespace-specific
 Kubernetes-to-Google Workload Identity binding also serves Cloud SQL and GCS.
 Do not add duplicate direct Kubernetes-principal secret grants.
 

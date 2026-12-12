@@ -24,14 +24,12 @@ impl Operation {
             | Self::VerifyPreviewSignIn
             | Self::StartGitHubSignIn
             | Self::VerifyGitHubSignIn
-            | Self::ExchangeDesktopGrant
             | Self::ExchangeConnectCode
             | Self::ReceiveGitHubWebhook
             | Self::ReceiveBillingWebhook => ScopeRequirement::Anonymous,
             Self::GetSession
             | Self::RotateSession
             | Self::SignOut
-            | Self::IssueDesktopGrant
             | Self::IssueOAuthAuthorization
             | Self::OpenConnectLink => ScopeRequirement::CredentialOnly,
             Self::UpdateAccount => ScopeRequirement::Required(Scope::AccountWrite),

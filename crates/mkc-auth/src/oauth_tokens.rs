@@ -6,12 +6,12 @@ use mkc_store_interface::store::Queries;
 use subtle::ConstantTimeEq;
 use uuid::Uuid;
 
-use crate::desktop_grant_policy::{credential, s256_challenge};
 use crate::error::{Error, ErrorResultExt, Result};
 use crate::identity::Identity;
 use crate::oauth::{Grant, Tokens};
 use crate::oauth_access::{ACCESS_TOKEN_PREFIX, AccessTokenDigest, checked_digest};
 use crate::oauth_clients::known_client;
+use crate::oauth_credentials::{credential, s256_challenge};
 use crate::runtime::hash;
 use crate::service::AuthService;
 

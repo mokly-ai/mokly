@@ -1,7 +1,5 @@
 # Persistence Transactions, Migrations And Retention
 
-Status: The pruning job still removes desktop grants until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them.
-
 This sub-contract of [Persistence boundaries](./persistence-boundaries.md)
 defines atomic work, the migration lifecycle and the retention of
 authentication and GitHub records. The parent defines table ownership, and

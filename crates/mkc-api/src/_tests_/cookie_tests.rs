@@ -1,4 +1,4 @@
-//! Every session-cookie response uses the client admitted for that request.
+//! Every session-cookie response uses SameSite=Lax.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -24,10 +24,10 @@ use crate::views::account::{SessionView, UserView};
 use crate::views::oauth::OAuthDiscovery;
 
 #[tokio::test]
-async fn all_five_cookie_responses_use_the_current_request_origin() {
-    for (client, origin, same_site) in [
-        (ClientOrigin::App, "https://app.example.com", "Lax"),
-        (ClientOrigin::Desktop, DESKTOP_ORIGIN, "None"),
+async fn all_five_cookie_responses_set_lax_cookies_for_both_admitted_origins() {
+    for (client, origin) in [
+        (ClientOrigin::App, "https://app.example.com"),
+        (ClientOrigin::Desktop, DESKTOP_ORIGIN),
     ] {
         for operation in [
             Operation::VerifyMagicLink,
@@ -51,9 +51,9 @@ async fn all_five_cookie_responses_use_the_current_request_origin() {
             assert_eq!(
                 reply.cookie.unwrap(),
                 format!(
-                    "mkc_session={credential}; Path=/; Secure; HttpOnly; SameSite={same_site}; Max-Age={max_age}"
+                    "mkc_session={credential}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age={max_age}"
                 ),
-                "{operation:?}"
+                "{operation:?} from {origin}"
             );
         }
     }

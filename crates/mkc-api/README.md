@@ -91,7 +91,7 @@ slug suggestion require a repository-relative config path that ends in
 `.json`. The API supplies no default. The slug suggestion removes the final
 `.json` from the config filename when it needs the config stem.
 
-Email, desktop grant and GitHub authentication persist the domain-validated `returnTo`
+Email and GitHub authentication persist the domain-validated `returnTo`
 through issue and exchange; a rejected destination resolves to `/dashboard`.
 `POST /v1/auth/preview` exists only when the preview sign-in email validates.
 It checks a typed password against the optional verifier, at most two checks
@@ -106,19 +106,17 @@ and permits private uploads, without a subscription or a change to seat
 counting. Unconfigured billing still shows “Billing opens soon”.
 
 `MKC_DESKTOP_CLIENT=true` admits `mokly-app://desktop` beside the public app
-origin for public authentication and authenticated mutations. Both origins
-receive credentialed CORS with an exact echo and `Vary: Origin`. API
-preflights for either origin allow `Authorization`. Every other origin
+origin for public authentication and authenticated mutations. The API echoes
+either admitted origin and sends `Vary: Origin`. It allows CORS credentials
+for the public app origin only. Preflights for either origin allow
+`Authorization`. Every other origin
 receives no CORS grant. Every admitted Origin receives the ordinary
-email link on the public app origin. Desktop grant, magic-link, preview and
-GitHub exchanges, session rotation and
-sign-out choose `SameSite=None` for the admitted desktop request and `Lax`
-for the app request. All other cookie attributes stay the same. The flag
+email link on the public app origin. Every exchange, session rotation and
+sign-out sets the session cookie with `SameSite=Lax`. The flag
 defaults to `false`; `scripts/cloud/dev-api.sh` defaults it to `true`. Public share,
 billing, GitHub and viewer addresses still use the configured public app
 origin. The `desktop_origin_tests` integration suite checks both flag states
-against the running binary, Postgres and log mailer. It also checks that an
-invalid desktop grant returns `desktop-grant-invalid` with the desktop CORS echo.
+against the running binary, Postgres and log mailer.
 
 The public `connect` module holds `ConnectService`. `create_code` stores the
 SHA-256 of a new one-use code for one sandbox start and returns its plaintext
@@ -577,8 +575,8 @@ setting or test detection that selects the fake runner. The
 - [contract/document.rs](./src/contract/document.rs) — `ApiDoc` merges the area contracts, schema adapters, security schemes and deferred types.
 - [contract/parameters.rs](./src/contract/parameters.rs) — shared header and pagination parameters for the operation stubs.
 - [contract/responses.rs](./src/contract/responses.rs) — the shared `ErrorResponse` component for standard operation failures.
-- [contract/session_cookie.rs](./src/contract/session_cookie.rs) — `SessionCookie`, which points every declared `Set-Cookie` response header at one shared component that states the Origin-dependent `SameSite` rule.
-- [contract/account.rs](./src/contract/account.rs) and [account/desktop_grant.rs](./src/contract/account/desktop_grant.rs) — account contracts, including the preview password exchange, authenticated desktop grant issue and public grant exchange with the inherited session deadline.
+- [contract/session_cookie.rs](./src/contract/session_cookie.rs) — `SessionCookie`, which points every declared `Set-Cookie` response header at one shared component for the cookie attributes.
+- [contract/account.rs](./src/contract/account.rs) — the browser session, sign-in and account contracts.
 - [contract/metadata.rs](./src/contract/metadata.rs) — derives deferred operation markers from `Operation::implemented()` after the area merges.
 - [contract/api_keys.rs](./src/contract/api_keys.rs) and [contract/publish_targets.rs](./src/contract/publish_targets.rs) — key creation, listing, revocation and publish-target lookup.
 - OAuth discovery, browser approval, form exchange and revocation, and Signed-in apps use the Rust OpenAPI contract. [contract/oauth.rs](./src/contract/oauth.rs)
@@ -596,13 +594,11 @@ setting or test detection that selects the fake runner. The
 - [route_contract.rs](./src/route_contract.rs) — validates operation IDs, methods, duplicate routes and anonymous-read capabilities before registration.
 - [operation.rs](./src/operation.rs) — `Operation`, the typed operation identifiers shared by the OpenAPI contract and dispatch.
 - [operation_policy.rs](./src/operation_policy.rs) — implementation and authentication capabilities for the typed operation inventory; `Operation::anonymous_read()` names the reads that need no session, which the route contract compares with the document's GET security requirements.
-- [dispatch.rs](./src/dispatch.rs) — `ApiDispatcher` uses `Operation::implemented()` to refuse deferred operations. Its `cookie` helper writes the session cookie with `SameSite=None` for the admitted desktop origin and `Lax` for the app. It answers `exchangeConnectCode` with `exchange_connect_code` in [connect/dispatch.rs](./src/connect/dispatch.rs), before any session, Origin or CSRF check.
+- [dispatch.rs](./src/dispatch.rs) — `ApiDispatcher` uses `Operation::implemented()` to refuse deferred operations. Its `cookie` helper writes the `SameSite=Lax` session cookie. It answers `exchangeConnectCode` with `exchange_connect_code` in [connect/dispatch.rs](./src/connect/dispatch.rs), before any session, Origin or CSRF check.
 - [route_scope.rs](./src/route_scope.rs) — `Operation::require_scope` applies the exhaustive route scope mapping to a verified credential.
 - [preview_dispatch.rs](./src/preview_dispatch.rs) — preview password validation and admission. Admitted requests await one of two hash permits outside the blocking pool. The worker releases the permit when the password check ends.
 - [configuration.rs](./src/configuration.rs) — `dispatch_target` gates preview sign-in, GitHub and billing before handler validation. `GET /v1/configuration` reads from the same gate.
 - [contract/configuration.rs](./src/contract/configuration.rs) — the OpenAPI contract for the public configuration answer.
-- [desktop_grant_dispatch.rs](./src/desktop_grant_dispatch.rs) and [desktop_grant_input.rs](./src/desktop_grant_input.rs) — desktop request validation after session, Origin and CSRF admission, the grant response, and exchange cookies whose `Max-Age` follows the inherited deadline.
-- [desktop_grant_tests.rs](./tests/desktop_grant_tests.rs) — the auth service against Postgres, including issuer sign-out, a wrong verifier that leaves the grant unused, concurrent exchange and atomic session replacement.
 - [connect/service.rs](./src/connect/service.rs) — `ConnectApi` and `ConnectService`: `create_code` issues the code of one sandbox start, and `exchange` reads the body with `Body::read`, takes admission from the persistent peer window in [admission.rs](./src/connect/admission.rs), refuses a body of another link version and runs the exchange transaction; its refusals are `connect::error::Error`, which [connect_error.rs](./src/connect_error.rs) maps to `ApiError`.
 - [connect/exchange.rs](./src/connect/exchange.rs) — the one transaction that locks the code, reads the clock after the lock, checks the code, checks the project and the branch of the checkout, replaces the earlier link of the sandbox, stores the new link and uses the code.
 - [connect/input.rs](./src/connect/input.rs) — `Body::read` parses the exchange body with `ExchangeRequest::parse` of [`mokly-link`](../mokly-link/README.md), which reads `linkVersion` first. It refuses an invalid version 1 body with `InvalidInput`, and it gives a body of another version as `Body::OtherVersion`, whatever its other fields.
@@ -622,7 +618,7 @@ setting or test detection that selects the fake runner. The
 - [connect/link/records.rs](./src/connect/link/records.rs) — `LinkRecords` and `StoreLinkRecords`, the blocking store boundary of the listener, the screen route read included: each read runs through `Store::read` and each write through `Store::autocommit`, on the blocking pool.
 - [tests/connect/listener/](./tests/connect/listener/) — the Postgres test, a module of `connect_tests.rs`, that runs the host and machine roles of `mokly-link` over loopback, through a test router whose upgrade route calls `open` on a listener with short timings: screen streaming and the field allow list, the status and runner channels, claims across sockets and replicas, screen requests through another replica after a restart, the 405 of the machine to `CONNECT` through either replica, a failed internal bind, the 1001 close at shutdown, the 503 of an upgrade after it, and the close of a link that a newer exchange replaced, whose sandbox ended or whose project was deleted.
 - [health.rs](./src/health.rs) — `DatabaseHealth`, the migration readiness read at startup and after a five-second cache expiry; concurrent callers share one refresh.
-- [error.rs](./src/error.rs) — `ApiError`, the one point that maps authentication, platform, store, upload, GitHub, build and connect outcomes to the `rpc-error` envelope, with the delegated [github_error.rs](./src/github_error.rs), [upload_error.rs](./src/upload_error.rs), [build_error.rs](./src/build_error.rs), [connect_error.rs](./src/connect_error.rs) and [sign_in_error.rs](./src/sign_in_error.rs) reason catalogues; `SignInError` holds the desktop grant and magic-link refusals, and `UploadError::UnsupportedVersion` carries the fixed 426 message.
+- [error.rs](./src/error.rs) — `ApiError`, the one point that maps authentication, platform, store, upload, GitHub, build and connect outcomes to the `rpc-error` envelope, with the delegated [github_error.rs](./src/github_error.rs), [upload_error.rs](./src/upload_error.rs), [build_error.rs](./src/build_error.rs), [connect_error.rs](./src/connect_error.rs) and [sign_in_error.rs](./src/sign_in_error.rs) reason catalogues; `SignInError` holds the magic-link refusals, and `UploadError::UnsupportedVersion` carries the fixed 426 message.
 - [error_data.rs](./src/error_data.rs) — the typed `data` of conflict and precondition refusals; [contract/reason_data.rs](./src/contract/reason_data.rs) pairs each type with the reasons that carry it, and [contract/error.rs](./src/contract/error.rs) documents the envelope as one closed variant per data type, keyed by `reason`.
 - [response.rs](./src/response.rs) — renders a reply or an error. `reason_status` gives the HTTP status of each reason: the reason's own status where it has one, or else the standard status of its code. The renderer, the catalogue test and the severity test use it, and the [reason catalogue](../../docs/protocol/cloud/rest-api.md#reason-catalogue) gives each status. `failure` also writes that status into the `rpc-error` log record of the response, so the error log gives the status that the caller received.
 - [platform/error.rs](./src/platform/error.rs) — the platform policy contract: authorization, lifecycle and validation outcomes, separate from the store's query failures.

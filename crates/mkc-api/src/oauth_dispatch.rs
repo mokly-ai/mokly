@@ -34,7 +34,7 @@ impl ApiDispatcher {
         if request.bearer.is_some() {
             return Err(ApiError::ValidationFailed);
         }
-        let (identity, _) = self.authorize_request(request)?;
+        let identity = self.authorize_request(request)?;
         let session = identity
             .as_ref()
             .and_then(Identity::session)
@@ -93,7 +93,7 @@ impl ApiDispatcher {
     }
 
     fn oauth_logins(&self, request: &Request) -> Result<Reply> {
-        let (identity, _) = self.authorize_request(request)?;
+        let identity = self.authorize_request(request)?;
         let identity = identity.ok_or(ApiError::Unauthenticated)?;
         let user = identity.user().ok_or(ApiError::Unauthenticated)?;
         if request.operation == Operation::RevokeOAuthLogin {

@@ -1,7 +1,5 @@
 # Desktop Sign-In
 
-Status: [Milestone 10 of the OAuth login plan](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the connect page.
-
 This is the sign-in sub-contract of
 [Desktop application](./desktop-app.md#sign-in): the window's entry screen,
 the browser step, the scheme handoff and the tokens in the shell.

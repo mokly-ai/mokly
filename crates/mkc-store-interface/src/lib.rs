@@ -24,7 +24,6 @@ pub mod connect_link;
 pub mod connect_replica;
 pub mod connect_retention;
 pub mod connect_socket;
-pub mod desktop_grant;
 pub mod error;
 pub mod grant;
 pub mod integration;

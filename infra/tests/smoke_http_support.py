@@ -86,6 +86,7 @@ def valid_upgrade(version, headers):
 class SmokeTransport(unittest.TestCase):
     def setUp(self):
         self.allowed_origins = {APP, DESKTOP}
+        self.credentialed_origins = {"/v1/health": {APP}, "/": {APP, DESKTOP}}
         self.preflight_headers = {
             "/v1/health": {
                 "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE",
@@ -159,6 +160,8 @@ class SmokeTransport(unittest.TestCase):
                     headers.pop("Access-Control-Allow-Origin", None)
                     if origin in owner.allowed_origins:
                         headers["Access-Control-Allow-Origin"] = origin
+                if origin not in owner.credentialed_origins.get(self.path, ()):
+                    headers.pop("Access-Control-Allow-Credentials", None)
                 if preflight:
                     headers.update(owner.preflight_headers[self.path])
                 self.send(200 if preflight else status, headers, body)

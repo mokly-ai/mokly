@@ -26,7 +26,6 @@ mod connect_retention;
 mod connect_sandbox;
 mod connect_socket;
 pub mod connection;
-mod desktop_grant;
 mod github_check;
 mod github_check_claim;
 mod github_delivery;

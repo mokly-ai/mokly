@@ -49,7 +49,7 @@ impl ApiDispatcher {
             )?)));
         }
         if request.operation == Operation::VerifyGitHubSignIn {
-            let client = self.auth.origin(request.origin.as_deref())?;
+            self.auth.origin(request.origin.as_deref())?;
             let identity = self.optional_github_identity(request.credential.as_deref())?;
             let verified = github.callback(
                 identity.as_ref(),
@@ -64,11 +64,11 @@ impl ApiDispatcher {
                     session,
                     return_to: verified.return_to,
                 }),
-                cookie: Some(cookie(&verified.session.credential, 2_592_000, client)),
+                cookie: Some(cookie(&verified.session.credential, 2_592_000)),
                 effects: Vec::new(),
             });
         }
-        let (identity, _) = self.authorize_request(&request)?;
+        let identity = self.authorize_request(&request)?;
         let identity = identity.ok_or(ApiError::Unauthenticated)?;
         let actor = identity.user().ok_or(ApiError::Unauthenticated)?.id;
         let session = || identity.session().ok_or(ApiError::Unauthenticated);

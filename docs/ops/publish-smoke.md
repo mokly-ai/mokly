@@ -36,7 +36,7 @@ MKC_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
 
 The first test launches the real API and catalogue application factories in
 separate child processes on ephemeral loopback listeners. It supplies shared
-local storage and a test-only signing key. Real sessions and project tokens
+local storage and a test-only signing key. Real sessions and project API keys
 come from HTTP endpoints. A run owns both its schema and a fresh temporary blob
 directory, so it never changes durability markers belonging to another suite.
 It publishes through the
@@ -44,7 +44,7 @@ It publishes through the
 
 1. Holds two plan streams open, verifies admission returns 503 for a third
    plan, and proves disconnects cannot publish a catalogue.
-2. Revokes a token during an admitted plan and verifies that the completed
+2. Revokes a key during an admitted plan and verifies that the completed
    plan body is rejected before it reserves anything.
 3. Exercises plan HTTP 426/400/401/403/413 with the Milestone 6 fixture and
    malformed variants: marker versions, marker entry limits and grammar,
@@ -108,7 +108,7 @@ It publishes through the
    The capture recorder, `infra/scripts/record-catalogue-capture.py`, installs npm `latest` itself.
    `MOKLY_ENDPOINT` is the exact local
    `/v1/projects/<project-id>/publications` URL on the API's
-   `MKC_API_ORIGIN`; `MOKLY_TOKEN` is a real project token passed only through
+   `MKC_API_ORIGIN`; `MOKLY_TOKEN` is a real project API key passed only through
    the subprocess environment. The smoke reserves the API's loopback port
    before starting it so the plan's blob and completion URLs share the
    endpoint's origin, as the CLI requires. The CLI's installation, or the repository
@@ -243,8 +243,8 @@ afterward.
 
 Start `scripts/cloud/dev-api.sh` and `scripts/cloud/dev-catalogue.sh` in separate terminals.
 They share `.context/catalogue-signing-key` and `.context/blobs`. Obtain a session
-through the logged development sign-in link; create a workspace, repository
-project and publishing token through the API as documented in OpenAPI.
+through the logged development sign-in link. Create a workspace, a repository
+project and a project API key with the `publish` scope through the API.
 If local publication state needs resetting, clear `.context/blobs` and the
 selected development database together. Resetting only one leaves database
 durability markers and stored bytes with different histories. A `build`
@@ -255,10 +255,10 @@ again.
 Set `MOKLY_ENDPOINT` to that project's full upload endpoint on the API's
 `MKC_API_ORIGIN`, which `scripts/cloud/dev-api.sh` sets to `http://localhost:8080`
 (for example `http://localhost:8080/v1/projects/<project-id>/publications`),
-and `MOKLY_TOKEN` to the returned secret; run the pinned command above, which
+and `MOKLY_TOKEN` to the returned key. Run the pinned command above, which
 takes no output directory. The CLI sends its bearer only to blob
 and completion URLs on its endpoint's origin, so an endpoint on `http://127.0.0.1:8080` fails
-while the plan's URLs name `localhost`. Keep tokens out of shell history and logs. The CLI prints the
+while the plan's URLs name `localhost`. Keep keys out of shell history and logs. The CLI prints the
 viewer URL, and the publication's catalogue uses the canonical
 `p-<UUID>.localhost:8082` origin. Public project bytes can be opened
 there directly. Private access uses an API-issued grant exchanged by an
@@ -319,14 +319,14 @@ without a provider call; suspension retries.
 
 The `check_delivery_tests` smoke starts the real API with native Postgres and a
 recorded GitHub HTTP double. It completes the upload exchange with real project
-tokens, verifies create and same-run update, loses a create response and
+API keys, verifies create and same-run update, loses a create response and
 recovers the stored provider run through the filtered list, and verifies
 check-run and check-suite rerequests and unbound-project delivery. These are
 recorded provider tests, not a live GitHub proof.
 
 For a live check, configure the registered App and install it on a test
 repository using [GitHub App smoke](./github-app-smoke.md). Create the project
-with `repositoryId`, then publish a real commit with its project token. Verify
+with `repositoryId`, then publish a real commit with its project API key. Verify
 `delivered_at` for the publication's ready event and the matching
 `mokly-publication:<id>` record in `github_check_runs`. On that commit or pull
 request, open the `Mokly` check and its Changes link. Press Re-run and verify

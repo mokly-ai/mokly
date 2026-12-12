@@ -9,7 +9,7 @@ use mkc_test_pg::scratch_schema::ScratchSchema;
 use mkc_test_support::server_start::pass_server_start_allowance;
 
 #[test]
-fn api_admits_only_configured_origins_and_selects_each_request_cookie() {
+fn api_limits_cors_credentials_to_the_app_and_always_sets_lax_cookies() {
     let Some(schema) = ScratchSchema::create("desktop_origins") else {
         return;
     };

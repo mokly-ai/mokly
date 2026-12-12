@@ -1,10 +1,7 @@
 import { desktopDeviceLabel } from "../api/desktop-auth";
 import { knownOAuthClient } from "../api/oauth_clients";
-import type { DesktopGrantResult } from "../api/types";
 
-import { connectDesktopPath } from "./paths";
-import { one } from "./provider-query";
-import { defaultDestination, validateReturnTo } from "./return-to";
+import { validateReturnTo } from "./return-to";
 import { openOnWeb } from "./web-setup";
 
 /** The tab-scoped storage key the window keeps its verifier under. */
@@ -17,9 +14,6 @@ interface DesktopSignIn {
 
 /** A verifier: 32 random bytes as 64 lowercase hex digits. */
 const verifierForm = /^[0-9a-f]{64}$/;
-
-/** The S256 challenge the API admits: 43 base64url characters. */
-const challengeForm = /^[A-Za-z0-9_-]{43}$/;
 
 function browserStorage(): Storage | undefined {
   if (typeof window === "undefined") return undefined;
@@ -107,22 +101,6 @@ export function takeDesktopSignIn(): DesktopSignIn | undefined {
   return value;
 }
 
-/**
- * The connect page for one challenge, as a root-relative address. It carries
- * the entry screen's validated `returnTo`, except the default destination: an
- * entry screen with no `returnTo` holds the default, and the API restores the
- * default for a grant requested without one.
- */
-export function connectDesktopAddress(
-  challenge: string,
-  returnTo: string,
-): string {
-  const query = "?challenge=" + encodeURIComponent(challenge);
-  return returnTo === defaultDestination
-    ? connectDesktopPath + query
-    : connectDesktopPath + query + "&returnTo=" + encodeURIComponent(returnTo);
-}
-
 /** Open the approval page for the flow already held by this window. */
 export async function openDesktopApproval(
   attempt: DesktopSignIn,
@@ -161,35 +139,4 @@ export async function startDesktopSignIn(
   storeDesktopSignIn(attempt);
   await openDesktopApproval(attempt);
   return attempt;
-}
-
-/**
- * The connect page's one challenge, or nothing when its query does not carry
- * exactly one value of 43 base64url characters.
- */
-export function connectChallenge(search: string): string | undefined {
-  const value = one(new URLSearchParams(search), "challenge");
-  return value !== undefined && challengeForm.test(value) ? value : undefined;
-}
-
-/**
- * The scheme address that hands one grant to the desktop app: the desktop
- * landing on the `mokly` scheme that `app.json` declares, with the grant in the
- * fragment, which is exactly the address the shell accepts.
- */
-export function desktopGrantAddress(grant: string): string {
-  const fragment = new URLSearchParams({ grant }).toString();
-  return "mokly://auth/desktop/callback#" + fragment;
-}
-
-/**
- * Whether the grant the connect page holds can be handed to the app again at
- * `now`, in milliseconds since the epoch: it has not expired. A press after
- * it expires requests a new one.
- */
-export function reusableGrant(
-  held: DesktopGrantResult | undefined,
-  now: number,
-): held is DesktopGrantResult {
-  return held !== undefined && now < Date.parse(held.expiresAt);
 }

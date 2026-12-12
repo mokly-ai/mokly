@@ -1,7 +1,5 @@
 # Authentication And Sessions
 
-Status: [Milestone 10 of the OAuth login plan](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants, the desktop cookie, and CORS credentials for the desktop origin.
-
 Email sign-in and sign-up share one flow. [GitHub sign-in](./github-sign-in.md)
 links by verified primary email and uses the same session policy. Previews add
 one [shared password](./preview-sign-in.md). The web app keeps the session

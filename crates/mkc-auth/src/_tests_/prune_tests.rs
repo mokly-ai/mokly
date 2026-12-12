@@ -8,7 +8,6 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use mkc_store_interface::desktop_grant::DesktopGrantsMock;
 use mkc_store_interface::error;
 use mkc_store_interface::magic_link::MagicLinksMock;
 use mkc_store_interface::oauth::OAuthLoginsMock;
@@ -57,16 +56,6 @@ fn cutoffs_and_counts_are_stable_across_transaction_retries() {
                     3 => 2,
                     _ => 0,
                 })
-            }))
-            .at_least_times(0),
-        DesktopGrantsMock::prune_desktop_grants
-            .each_call(matching!(_, _))
-            .answers_arc(Arc::new({
-                let calls = calls.clone();
-                move |_, cutoff, batch| {
-                    calls.lock().unwrap().push(("grants", cutoff, batch.limit));
-                    Ok(5)
-                }
             }))
             .at_least_times(0),
         OAuthLoginsMock::prune_oauth_codes
@@ -138,17 +127,16 @@ fn cutoffs_and_counts_are_stable_across_transaction_retries() {
         pruner.prune().unwrap(),
         PruneReport {
             links: 1002,
-            desktop_grants: 5,
             oauth_codes: 6,
             oauth_logins: 7,
             sessions: 3,
             rate_limits: 4
         }
     );
-    assert_eq!(transactions.load(Ordering::SeqCst), 7);
+    assert_eq!(transactions.load(Ordering::SeqCst), 6);
     let calls = calls.lock().unwrap();
     for (table, cutoff, limit) in calls.iter() {
-        let days = if ["links", "grants", "codes", "logins"].contains(table) {
+        let days = if ["links", "codes", "logins"].contains(table) {
             7
         } else {
             1
@@ -156,13 +144,13 @@ fn cutoffs_and_counts_are_stable_across_transaction_retries() {
         assert_eq!(*cutoff, now() - TimeDelta::days(days));
         assert_eq!(*limit, 1000);
     }
-    let mut first_round: Vec<_> = calls[..12].iter().map(|call| call.0).collect();
+    let mut first_round: Vec<_> = calls[..10].iter().map(|call| call.0).collect();
     first_round.sort();
     assert_eq!(
         first_round,
         [
-            "codes", "codes", "grants", "grants", "links", "links", "logins", "logins", "rates",
-            "rates", "sessions", "sessions"
+            "codes", "codes", "links", "links", "logins", "logins", "rates", "rates", "sessions",
+            "sessions"
         ]
     );
 }

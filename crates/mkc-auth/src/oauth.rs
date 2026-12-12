@@ -5,10 +5,10 @@ use mkc_domain::ids::UserId;
 use mkc_store_interface::oauth::{OAuthCode, OAuthLogin};
 use uuid::Uuid;
 
-use crate::desktop_grant_policy::valid_challenge;
 use crate::error::{Error, ErrorResultExt, Result};
 use crate::links::admit;
 use crate::oauth_clients::known_client;
+use crate::oauth_credentials::valid_challenge;
 use crate::runtime::hash;
 use crate::scopes::{Scope, ScopeSet};
 use crate::service::{AuthService, SessionIdentity};

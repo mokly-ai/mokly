@@ -102,12 +102,6 @@ export type MagicLinkResult = Schemas["MagicLinkResult"];
 export type Connection = Schemas["Connection"];
 /** The session issued by consuming a sign-in link, with its destination. */
 export type SessionIssued = Schemas["SessionIssued"];
-/** What the connect page sends for a desktop grant: the challenge and `returnTo`. */
-export type DesktopGrantRequest = Schemas["DesktopGrantRequest"];
-/** A one-use desktop grant and when it expires. */
-export type DesktopGrantResult = Schemas["DesktopGrantResult"];
-/** What the desktop landing exchanges: the grant and the window's verifier. */
-export type DesktopGrantCallback = Schemas["DesktopGrantCallback"];
 /** What sign in's password section sends: the password and `returnTo`. */
 export type PreviewSignIn = Schemas["PreviewSignIn"];
 /** Which optional configuration the API has, such as the shared account. */

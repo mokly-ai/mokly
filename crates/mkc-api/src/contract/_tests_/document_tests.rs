@@ -145,7 +145,7 @@ fn every_session_response_references_the_shared_cookie_header() {
         .as_str()
         .unwrap();
     assert!(description.contains("SameSite=Lax"), "{description}");
-    assert!(description.contains("SameSite=None"), "{description}");
+    assert!(!description.contains("SameSite=None"), "{description}");
     let mut operations = BTreeSet::new();
     for item in document["paths"].as_object().unwrap().values() {
         for contract in item.as_object().unwrap().values() {
@@ -164,7 +164,6 @@ fn every_session_response_references_the_shared_cookie_header() {
     assert_eq!(
         operations,
         BTreeSet::from([
-            "exchangeDesktopGrant",
             "rotateSession",
             "signOut",
             "verifyGitHubSignIn",

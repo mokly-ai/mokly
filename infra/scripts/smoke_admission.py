@@ -33,8 +33,8 @@ def catalogue_headers(headers, app, enabled):
         raise ValueError("Catalogue sandbox/cache headers failed")
 
 
-def cors(client, url, app, enabled, service, status):
-    """Check credentialed reads and preflights, including an untrusted origin."""
+def cors(client, url, app, enabled, service, status, *, desktop_credentials):
+    """Check origin and credential admission on reads and preflights."""
     for origin in (app, DESKTOP_ORIGIN, THIRD_ORIGIN):
         admitted = origin == app or enabled and origin == DESKTOP_ORIGIN
         for method, request in (("GET", client.get), ("OPTIONS", client.options)):
@@ -44,12 +44,13 @@ def cors(client, url, app, enabled, service, status):
             valid = (response.status == (status if method == "GET" else 200) and
                      headers.get("access-control-allow-origin") == (origin if admitted else None) and
                      "origin" in vary)
-            if admitted:
-                valid = valid and headers.get("access-control-allow-credentials") == "true"
-                if method == "OPTIONS":
-                    methods = {token.strip() for token in headers.get("access-control-allow-methods", "").split(",")}
-                    allowed = {token.strip().lower() for token in headers.get("access-control-allow-headers", "").split(",")}
-                    valid = valid and "POST" in methods and "content-type" in allowed
+            if admitted or not desktop_credentials:
+                credentials = "true" if origin == app or desktop_credentials else None
+                valid = valid and headers.get("access-control-allow-credentials") == credentials
+            if admitted and method == "OPTIONS":
+                methods = {token.strip() for token in headers.get("access-control-allow-methods", "").split(",")}
+                allowed = {token.strip().lower() for token in headers.get("access-control-allow-headers", "").split(",")}
+                valid = valid and "POST" in methods and "content-type" in allowed
             if not valid:
                 raise ValueError(f"{service} CORS mismatch for {method} Origin {origin} "
                                  f"with MKC_DESKTOP_CLIENT={str(enabled).lower()}")

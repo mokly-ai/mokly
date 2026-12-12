@@ -1,7 +1,5 @@
 # REST API Surface
 
-Status: The API still implements desktop grant issue and exchange until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them.
-
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 
 ## Implemented Surface

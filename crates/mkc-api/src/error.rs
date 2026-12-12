@@ -27,7 +27,7 @@ pub enum ApiError {
     #[error("[mkc-api/error] github: {0}")]
     #[delegate]
     GitHub(GitHubError),
-    /// Desktop grant and email sign-in link reasons.
+    /// Email sign-in link reasons.
     #[error("[mkc-api/error] sign-in: {0}")]
     #[delegate]
     SignIn(SignInError),

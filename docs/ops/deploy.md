@@ -738,8 +738,9 @@ been repeated for the new names.
 After rollout smoke succeeds:
 
 1. Sign up at the environment app, verify the email, create a real project
-   matching the fixture repository/config, and create a publishing token.
-2. Store that token as `mkc-main-preview-publish-smoke-token`. Do not use SQL
+   matching the fixture repository/config, and create a project API key with
+   the `publish` scope.
+2. Store that key as `mkc-main-preview-publish-smoke-token`. Do not use SQL
    fixtures or seed migrations to manufacture product data.
 3. In a clean fixture repository with committed authored source and a
    `mokly.config.json` configuration, use the **published** package

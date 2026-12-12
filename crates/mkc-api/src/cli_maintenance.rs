@@ -62,7 +62,6 @@ impl MaintenanceRunner for SystemMaintenanceRunner {
         let report = pruner.prune().context("prune authentication records")?;
         tracing::info!(
             links = report.links,
-            desktop_grants = report.desktop_grants,
             oauth_codes = report.oauth_codes,
             oauth_logins = report.oauth_logins,
             sessions = report.sessions,

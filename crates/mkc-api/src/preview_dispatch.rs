@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use mkc_auth::service::PreviewPasswordCheck;
-use mkc_domain::client_origins::ClientOrigin;
 use mkc_domain::validation;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
@@ -38,7 +37,6 @@ impl Default for PreviewHashSlots {
 pub(crate) struct AdmittedPreview {
     check_password: PreviewPasswordCheck,
     input: PreviewCredential,
-    client: ClientOrigin,
     platform: Arc<dyn Platform>,
     hash_slots: Arc<Semaphore>,
     place: OwnedSemaphorePermit,
@@ -49,7 +47,6 @@ impl ApiDispatcher {
     pub(crate) fn admit_preview(
         &self,
         request: Request,
-        client: ClientOrigin,
         input: PreviewCredential,
     ) -> Result<AdmittedPreview> {
         if !(1..=1024).contains(&input.password.len()) {
@@ -69,7 +66,6 @@ impl ApiDispatcher {
         Ok(AdmittedPreview {
             check_password,
             input,
-            client,
             platform: self.platform.clone(),
             hash_slots: self.preview_hash_slots.checks.clone(),
             place,
@@ -100,7 +96,7 @@ impl AdmittedPreview {
                     session,
                     return_to: validation::return_to(self.input.return_to.as_deref()),
                 }),
-                cookie: Some(cookie(&result.credential, 2_592_000, self.client)),
+                cookie: Some(cookie(&result.credential, 2_592_000)),
                 effects: Vec::new(),
             })
         })

@@ -67,10 +67,6 @@ pub(crate) enum Operation {
     SendMagicLink,
     #[serde(rename = "verifyPreviewSignIn")]
     VerifyPreviewSignIn,
-    #[serde(rename = "issueDesktopGrant")]
-    IssueDesktopGrant,
-    #[serde(rename = "exchangeDesktopGrant")]
-    ExchangeDesktopGrant,
     /// Exchange a branch sandbox's code for a link grant.
     #[serde(rename = "exchangeConnectCode")]
     ExchangeConnectCode,

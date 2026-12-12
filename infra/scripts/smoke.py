@@ -149,7 +149,7 @@ def require(condition, description):
 
 
 def api_cors(client, url, app, desktop_client):
-    smoke_admission.cors(client, url, app, desktop_client, "API", 200)
+    smoke_admission.cors(client, url, app, desktop_client, "API", 200, desktop_credentials=False)
     origins = (app, smoke_admission.DESKTOP_ORIGIN) if desktop_client else (app,)
     for origin in origins:
         response = client.options(url, origin, "authorization")
@@ -159,7 +159,7 @@ def api_cors(client, url, app, desktop_client):
         allowed = {name.strip().lower() for name in headers.get("access-control-allow-headers", "").split(",")}
         require(response.status == 200 and
                 headers.get("access-control-allow-origin") == origin and
-                headers.get("access-control-allow-credentials") == "true" and
+                headers.get("access-control-allow-credentials") == ("true" if origin == app else None) and
                 "origin" in vary and "POST" in methods and "authorization" in allowed,
                 f"API CORS mismatch for OPTIONS Origin {origin} requesting authorization "
                 f"with MKC_DESKTOP_CLIENT={str(desktop_client).lower()}")
@@ -228,7 +228,7 @@ def checks(client, app, api, domain, revision, preview, desktop_client, results)
     check("catalogue-headers", lambda: smoke_admission.catalogue_headers(
         catalogue.headers, app, desktop_client))
     check("catalogue-cors", lambda: smoke_admission.cors(
-        client, catalogue_url, app, desktop_client, "Catalogue", 404))
+        client, catalogue_url, app, desktop_client, "Catalogue", 404, desktop_credentials=True))
     webhook = api + "/v1/billing/webhooks"
     body = b'{"id":"evt_deployment_smoke"}'
 

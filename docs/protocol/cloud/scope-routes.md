@@ -1,7 +1,5 @@
 # Route Scopes
 
-Status: The desktop grant routes stay until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them. `POST /v1/auth/desktop/grants` is credential-only with the session and its CSRF token. `POST /v1/auth/desktop/callback` is anonymous.
-
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the
 operation names. A credential-only route takes its own credential and names

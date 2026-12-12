@@ -1,6 +1,6 @@
 # mkc-auth
 
-Magic-link, preview, desktop grant, OAuth, session and API key authentication for Mokly Cloud. The crate
+Magic-link, preview, OAuth, session and API key authentication for Mokly Cloud. The crate
 owns the sign-in policy: it decides who is admitted, what a link or a session
 means and when it expires. It depends on the `mkc-store-interface` queries,
 the `mkc-email-interface` mailer and `mkc-domain` only; `mkc-api` constructs it,
@@ -81,7 +81,7 @@ its retry delay, without HTTP codes; `Internal` keeps a query failure's
 source. Absence is a service decision: an unknown link is `InvalidLink` and a
 missing session or user is `Unauthenticated`.
 
-`prune::Pruner` deletes expired links, desktop grants, OAuth codes and
+`prune::Pruner` deletes expired links, OAuth codes and
 logins, sessions and rate-limit windows older than the configured retention.
 `AuthPruner` reads the wall clock once to derive all cutoffs. Each transaction
 then deletes at most
@@ -170,15 +170,13 @@ returns `Option` for absence, and this crate decides what absence means.
 - [links.rs](./src/links.rs) — magic-link issue and exchange with one public app landing for every admitted Origin; `LINK_LIFETIME_MINUTES` names the 15-minute lifetime once for the stored link and the email copy.
 - [preview.rs](./src/preview.rs) — preview sign-in commits peer admission and returns a password check. A match returns the session issue operation. The preview seed uses the same account policy.
 - [preview_verifier.rs](./src/preview_verifier.rs) — `PreviewVerifier` reads the scrypt parameters at startup and checks the password on a blocking worker.
-- [desktop_grant.rs](./src/desktop_grant.rs) — desktop grant issue and exchange, separate persistent peer admission for each endpoint, constant-time challenge comparison under the grant lock, and session replacement with the stored absolute deadline.
-- [desktop_grant_policy.rs](./src/desktop_grant_policy.rs) — desktop credential forms and the unpadded base64url S256 challenge of the verifier's text.
 - [api_keys.rs](./src/api_keys.rs) — API key resolution and throttled activity. [identity.rs](./src/identity.rs) carries resolved credentials and their project limits.
 - The OAuth service validates approvals and manages logins. [oauth.rs](./src/oauth.rs)
 - Code exchange and refresh rotation use token digests. [oauth_tokens.rs](./src/oauth_tokens.rs)
 - Access token resolution checks the token and its login by digest. Publication writes lock the login against revocation. [oauth_access.rs](./src/oauth_access.rs)
 - Client registrations define the redirects and the scopes that each client can request. [oauth_clients.rs](./src/oauth_clients.rs)
 - [sessions.rs](./src/sessions.rs) — session authentication, rotation and revocation, and the Origin and CSRF checks, which return the admitted `ClientOrigin` and compare tokens in constant time with `subtle::ConstantTimeEq`.
-- [session_policy.rs](./src/session_policy.rs) — `new_session`, `new_session_until`, `expired` and `IDLE_LIFETIME`, the ordinary and inherited session construction paths and the expiry rules shared with GitHub sign-in.
+- Session construction and expiry rules shared by the verified sign-in flows. [session_policy.rs](./src/session_policy.rs)
 - [prune.rs](./src/prune.rs) — `Pruner`, `AuthPruner`, `Retention` and `PruneReport`, the batched cleanup behind the `prune` command, bounded by a row limit, a time budget and statement timeouts.
 - [runtime.rs](./src/runtime.rs) — `Runtime` and `SystemRuntime`, the wall and monotonic clocks, the identifier and credential sources, and `hash`, the SHA-256 digest of a credential.
 

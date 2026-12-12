@@ -1,7 +1,5 @@
 # REST API
 
-Status: [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the desktop grant routes and `desktop-grant-invalid`.
-
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`,
 and the OAuth discovery document of [OAuth server](./oauth-server.md#discovery).
 The application and published catalogues are served by other origins; this
@@ -160,7 +158,6 @@ implemented operation.
 | `magic-link-invalid`           | `bad-request`         | 400  | Malformed or unknown magic link, or a preview password that the preview's verifier does not accept                               | —                                        |
 | `magic-link-expired`           | `failed-precondition` | 400  | Unused link reached its expiry deadline                                                                                          | —                                        |
 | `magic-link-used`              | `failed-precondition` | 400  | Previously consumed magic link, including a concurrent loser                                                                     | —                                        |
-| `desktop-grant-invalid`        | `bad-request`         | 400  | Desktop grant, challenge or verifier is malformed, unknown, expired, used or mismatched                                          | —                                        |
 | `session-expired`              | `unauthenticated`     | 401  | Stored session reached its absolute or idle deadline                                                                             | —                                        |
 | `token-revoked`                | `unauthenticated`     | 401  | Deferred: publishing bearer credential was revoked                                                                               | —                                        |
 | `invitation-expired`           | `failed-precondition` | 400  | Invitation reached its acceptance deadline                                                                                       | —                                        |

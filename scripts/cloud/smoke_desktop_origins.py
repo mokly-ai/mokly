@@ -1,4 +1,4 @@
-"""Real API origin admission, desktop grant rejection and session-cookie lifecycle."""
+"""Real API origin admission and session-cookie lifecycle."""
 
 import json
 from pathlib import Path
@@ -15,18 +15,17 @@ THIRD = "https://third.example.com"
 
 def cors(headers, origin, admitted):
     assert headers.get("Access-Control-Allow-Origin") == (origin if admitted else None), headers
-    if admitted:
-        assert headers["Access-Control-Allow-Credentials"] == "true"
+    credentials = "true" if admitted and origin != DESKTOP else None
+    assert headers.get("Access-Control-Allow-Credentials") == credentials, headers
     vary = ",".join(headers.get_all("Vary", []))
     assert "origin" in [part.strip().lower() for part in vary.split(",")], vary
 
 
-def cookie(headers, origin, clearing=False):
+def cookie(headers, clearing=False):
     value = headers["Set-Cookie"]
-    same_site = "None" if origin == DESKTOP else "Lax"
     attributes = value.split("; ")
     assert attributes[1:4] == ["Path=/", "Secure", "HttpOnly"], value
-    assert attributes[4] == "SameSite=" + same_site, value
+    assert attributes[4] == "SameSite=Lax", value
     assert len(attributes) == 6 and attributes[5].startswith("Max-Age="), value
     if clearing:
         assert attributes[0] == "mkc_session=" and attributes[5] == "Max-Age=0", value
@@ -36,8 +35,8 @@ def cookie(headers, origin, clearing=False):
     return attributes[0]
 
 
-def session(result, headers, origin):
-    return {"cookie": cookie(headers, origin), "csrf": result["csrfToken"]}
+def session(result, headers):
+    return {"cookie": cookie(headers), "csrf": result["csrfToken"]}
 
 
 def lifecycle(api, origin):
@@ -51,7 +50,7 @@ def lifecycle(api, origin):
     result, headers = api.call("POST", "/v1/auth/callback", {"token": token},
                               extra={"Origin": origin})
     cors(headers, origin, True)
-    active = session(result["session"], headers, origin)
+    active = session(result["session"], headers)
     for refused in [THIRD, "null", None]:
         error, headers = api.call("POST", "/v1/session", session=active, expected=403,
                                   extra={"Origin": refused})
@@ -60,28 +59,28 @@ def lifecycle(api, origin):
         assert headers.get("Set-Cookie") is None
     api.call("POST", "/v1/session", session=active, expected=403,
              extra={"Origin": origin, "X-CSRF-Token": "wrong"})
-    # Rotate across both origins to prove selection uses this request, not issuance.
+    # Rotate across both origins to check that every rotation sets a Lax cookie.
     rotations = [api.origin, origin] if api.environment["MKC_DESKTOP_CLIENT"] == "false" else [DESKTOP, api.origin, origin]
     for rotate_origin in rotations:
         result, headers = api.call("POST", "/v1/session", session=active,
                                   extra={"Origin": rotate_origin})
         cors(headers, rotate_origin, True)
         prior = active
-        active = session(result, headers, rotate_origin)
+        active = session(result, headers)
         api.call("GET", "/v1/session", session=prior, expected=401)
         api.call("GET", "/v1/session", session=active, extra={"Origin": rotate_origin})
     _, headers = api.call("DELETE", "/v1/session", session=active, expected=204,
                           extra={"Origin": origin})
-    cookie(headers, origin, clearing=True)
+    cookie(headers, clearing=True)
     api.call("GET", "/v1/session", session=active, expected=401)
     result, headers = api.call("POST", "/v1/auth/preview",
                               {"password": PREVIEW_PASSWORD, "returnTo": THIRD},
                               extra={"Origin": origin})
     assert result["returnTo"] == "/dashboard"
-    active = session(result["session"], headers, origin)
+    active = session(result["session"], headers)
     _, headers = api.call("DELETE", "/v1/session", session=active, expected=204,
                           extra={"Origin": origin})
-    cookie(headers, origin, clearing=True)
+    cookie(headers, clearing=True)
 
 
 def smoke(executable, enabled):
@@ -89,13 +88,6 @@ def smoke(executable, enabled):
     settings["MKC_DESKTOP_CLIENT"] = str(enabled).lower()
     api = Api(executable, overrides=settings)
     try:
-        if enabled:
-            error, headers = api.call("POST", "/v1/auth/desktop/callback",
-                                      {"grant": "invalid", "verifier": "a" * 64},
-                                      expected=400, extra={"Origin": DESKTOP})
-            assert error["error"]["reason"] == "desktop-grant-invalid"
-            cors(headers, DESKTOP, True)
-            assert headers.get("Set-Cookie") is None
         for origin in [api.origin, DESKTOP, THIRD, "null", None]:
             admitted = origin == api.origin or enabled and origin == DESKTOP
             for method, path, expected in [("OPTIONS", "/v1/session", 200),
@@ -109,14 +101,13 @@ def smoke(executable, enabled):
             if not admitted:
                 for path, body in [("/v1/auth/magic-links", {"email": "refused@example.com"}),
                                    ("/v1/auth/callback", {"token": "a" * 64}),
-                                   ("/v1/auth/desktop/callback", {"grant": "invalid", "verifier": "a" * 64}),
                                    ("/v1/auth/preview", {"password": PREVIEW_PASSWORD})]:
                     error, headers = api.call("POST", path, body, expected=403, extra={"Origin": origin})
                     assert error["error"]["reason"] == "csrf-rejected"
                     assert headers.get("Set-Cookie") is None
             else:
                 lifecycle(api, origin)
-        print(f"PASS desktop API flag={enabled}: exact CORS, refused origins, ordinary email link, invalid desktop grant, magic/preview cookies, cross-origin rotation and sign-out")
+        print(f"PASS desktop API flag={enabled}: exact CORS, refused origins, ordinary email link, magic/preview cookies, cross-origin rotation and sign-out")
     finally:
         api.close()
 

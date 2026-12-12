@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use mkc_auth::identity::Identity;
 use mkc_auth::service::Authenticator;
-use mkc_domain::client_origins::ClientOrigin;
 use mkc_publications::access::CatalogueAccess;
 use mkc_publications::error;
 use thiserror::Error;
@@ -109,11 +108,6 @@ impl Dispatcher for ApiDispatcher {
             let reply = self.exchange_connect_code(&request)?;
             return Ok(DispatchOutcome::Reply(reply));
         }
-        if request.operation.desktop_grant() {
-            return self
-                .dispatch_desktop_grant(request)
-                .map(DispatchOutcome::Reply);
-        }
         match self.dispatch_target(request.operation.optional_configuration())? {
             DispatchTarget::GitHub(github) => {
                 return self
@@ -127,11 +121,9 @@ impl Dispatcher for ApiDispatcher {
             }
             DispatchTarget::Standard => {}
         }
-        let preview_client = if request.operation == Operation::VerifyPreviewSignIn {
-            Some(self.auth.origin(request.origin.as_deref())?)
-        } else {
-            None
-        };
+        if request.operation == Operation::VerifyPreviewSignIn {
+            self.auth.origin(request.origin.as_deref())?;
+        }
         let endpoint = endpoints::action(
             request.operation,
             &request.params,
@@ -140,9 +132,8 @@ impl Dispatcher for ApiDispatcher {
         )?;
         let reply = match endpoint {
             Endpoint::VerifyPreviewSignIn(input) => {
-                let client = preview_client.ok_or(ApiError::CsrfRejected)?;
                 return self
-                    .admit_preview(request, client, input)
+                    .admit_preview(request, input)
                     .map(DispatchOutcome::Preview);
             }
             Endpoint::GetHealth => Ok(Reply::ok(Payload::Health(self.health.check()?))),
@@ -168,7 +159,7 @@ impl Dispatcher for ApiDispatcher {
                 })
             }
             Endpoint::VerifyMagicLink(input) => {
-                let client = self.auth.origin(request.origin.as_deref())?;
+                self.auth.origin(request.origin.as_deref())?;
                 let result = self
                     .auth
                     .verify(&input.token, request.credential.as_deref())?;
@@ -179,7 +170,7 @@ impl Dispatcher for ApiDispatcher {
                         session,
                         return_to: result.return_to,
                     }),
-                    cookie: Some(cookie(&result.session.credential, 2_592_000, client)),
+                    cookie: Some(cookie(&result.session.credential, 2_592_000)),
                     effects: Vec::new(),
                 })
             }
@@ -191,7 +182,7 @@ impl Dispatcher for ApiDispatcher {
 
 impl ApiDispatcher {
     fn authenticated(&self, request: Request, endpoint: Endpoint) -> Result<Reply> {
-        let (identity, client) = self.authorize_request(&request)?;
+        let identity = self.authorize_request(&request)?;
         match endpoint {
             Endpoint::GetHealth | Endpoint::GetConfiguration => {
                 Err(ApiError::internal(PublicReadRouting))
@@ -223,7 +214,7 @@ impl ApiDispatcher {
                         .ok_or(ApiError::Unauthenticated)?,
                 )?;
                 Ok(Reply {
-                    cookie: Some(cookie("", 0, client)),
+                    cookie: Some(cookie("", 0)),
                     ..Reply::empty()
                 })
             }
@@ -241,7 +232,7 @@ impl ApiDispatcher {
                 Ok(Reply {
                     status: 200,
                     payload: Payload::Session(self.platform.session(&result.identity)?),
-                    cookie: Some(cookie(&result.credential, max_age, client)),
+                    cookie: Some(cookie(&result.credential, max_age)),
                     effects: Vec::new(),
                 })
             }
@@ -275,21 +266,14 @@ impl ApiDispatcher {
             Endpoint::SendMagicLink(_)
             | Endpoint::VerifyMagicLink(_)
             | Endpoint::VerifyPreviewSignIn(_)
-            | Endpoint::DesktopGrant
             | Endpoint::GitHub
             | Endpoint::Billing => Err(ApiError::OperationUnavailable),
         }
     }
 }
 
-pub(crate) fn cookie(credential: &str, max_age: i64, client: ClientOrigin) -> String {
-    let same_site = match client {
-        ClientOrigin::App => "Lax",
-        ClientOrigin::Desktop => "None",
-    };
-    format!(
-        "mkc_session={credential}; Path=/; Secure; HttpOnly; SameSite={same_site}; Max-Age={max_age}"
-    )
+pub(crate) fn cookie(credential: &str, max_age: i64) -> String {
+    format!("mkc_session={credential}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age={max_age}")
 }
 
 #[cfg(test)]

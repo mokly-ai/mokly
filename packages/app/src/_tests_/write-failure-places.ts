@@ -187,19 +187,6 @@ export const places: Place[] = [
     controls: { "confirm-remove-github-account": "Try again" },
   },
   {
-    name: "Desktop connect screen: Open Mokly and Use another account",
-    screen: async () => {
-      const { ConnectDesktopScreen } =
-        await import("../screens/account/connect-desktop-screen");
-      const challenge = "_-BU_nrgy23GXDr5th1SCfQ5hR20PQulmXM33xVGaOs";
-      return createElement(ConnectDesktopScreen, {
-        challenge,
-        returnTo: undefined,
-      });
-    },
-    controls: { "open-mokly": "Try again", "use-another-account": "Try again" },
-  },
-  {
     // The first render has no repository yet, so the control also refuses a
     // press; the fragment around it does not depend on that.
     name: "CLI form screen: Create project",

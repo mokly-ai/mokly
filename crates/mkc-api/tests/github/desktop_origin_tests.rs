@@ -56,17 +56,10 @@ fn github_admits_the_desktop_only_when_enabled_and_keeps_public_redirects() {
                 .json(&json!({"code":"desktop-code", "state":start["state"], "codeVerifier":start["codeVerifier"]}))
                 .send().unwrap();
             assert_eq!(response.headers()["access-control-allow-origin"], origin);
-            let same_site = if origin == DESKTOP_ORIGIN {
-                "None"
-            } else {
-                "Lax"
-            };
             let cookie = response.headers()["set-cookie"].to_str().unwrap();
             assert!(
-                cookie.ends_with(&format!(
-                    "Path=/; Secure; HttpOnly; SameSite={same_site}; Max-Age=2592000"
-                )),
-                "{cookie}"
+                cookie.ends_with("Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000"),
+                "Wrong cookie attributes from {origin}"
             );
             let result = app.session(response);
             assert_eq!(result["returnTo"], app_paths::DASHBOARD);
@@ -77,7 +70,7 @@ fn github_admits_the_desktop_only_when_enabled_and_keeps_public_redirects() {
             assert_eq!(response.status(), 204);
             assert_eq!(
                 response.headers()["set-cookie"],
-                format!("mkc_session=; Path=/; Secure; HttpOnly; SameSite={same_site}; Max-Age=0")
+                "mkc_session=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0"
             );
         }
     }

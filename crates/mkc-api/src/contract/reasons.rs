@@ -9,7 +9,6 @@ pub(super) const CONNECT_CODE_INVALID: &str = "connect-code-invalid";
 pub(super) const CONNECT_TOKEN_INVALID: &str = "connect-token-invalid";
 pub(super) const CONNECT_UNSUPPORTED_VERSION: &str = "connect-unsupported-version";
 pub(super) const CSRF_REJECTED: &str = "csrf-rejected";
-pub(super) const DESKTOP_GRANT_INVALID: &str = "desktop-grant-invalid";
 pub(super) const DUPLICATE_PROJECT: &str = "duplicate-project";
 pub(super) const GITHUB_AUTH_INVALID: &str = "github-auth-invalid";
 pub(super) const GITHUB_EMAIL_UNVERIFIED: &str = "github-email-unverified";

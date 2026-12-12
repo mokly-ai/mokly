@@ -1,7 +1,5 @@
 # Deployment Smoke Checks
 
-Status: The API still echoes the desktop Origin with credentials. [Milestone 10 of the OAuth login plan](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them and updates the smoke check.
-
 Every complete rollout runs `python3 infra/scripts/smoke.py`. It uses real HTTPS
 origins, verifies server certificates and does not follow redirects. Every
 request sends `User-Agent: mkc-smoke`: Cloudflare Pages rejects the default

@@ -8,7 +8,7 @@ import { Action } from "../../components/action";
 import { ErrorDetails } from "../../components/error-details";
 import { Pending, StateMessage } from "../../components/page-parts";
 import { StatePlaceholder } from "../../components/placeholders";
-import { exchangeDesktopGrant, readSession } from "../../data/auth";
+import { readSession } from "../../data/auth";
 import { replaceAddress } from "../../navigation/address";
 import { takeCallbackInput } from "../../navigation/callback-input";
 import { isDesktopShell } from "../../navigation/desktop-shell";
@@ -23,8 +23,7 @@ import { AccountShell } from "./account-shell";
 
 /** What a refused or failed exchange is called. */
 function failureTitle(error: ApiError): string {
-  return error.rawReason === "invalid_grant" ||
-    error.reason === "desktop-grant-invalid"
+  return error.rawReason === "invalid_grant"
     ? "This sign-in has expired"
     : "We couldn’t sign you in";
 }
@@ -99,21 +98,17 @@ export function DesktopCallbackScreen() {
       replaceAddress(router, signInHref(validateReturnTo(attempt?.returnTo)));
       return;
     }
-    const credential = one(input, desktop ? "code" : "grant");
-    if (credential === undefined || attempt === undefined) {
+    const code = desktop ? one(input, "code") : undefined;
+    if (code === undefined || attempt === undefined) {
       setMissing(true);
       return;
     }
-    const exchange = desktop
-      ? exchangeDesktopCode(credential, attempt.verifier)
-          .then(readSession)
-          .then((session) => ({ session, returnTo: attempt.returnTo }))
-      : exchangeDesktopGrant({ grant: credential, verifier: attempt.verifier });
-    void exchange
-      .then((issued) => {
+    void exchangeDesktopCode(code, attempt.verifier)
+      .then(readSession)
+      .then((session) => {
         if (!mounted.current) return;
-        adopt(issued.session);
-        replaceAddress(router, validateReturnTo(issued.returnTo));
+        adopt(session);
+        replaceAddress(router, validateReturnTo(attempt.returnTo));
       })
       .catch((caught: unknown) => {
         if (!mounted.current) return;

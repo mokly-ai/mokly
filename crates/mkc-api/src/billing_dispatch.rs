@@ -31,7 +31,7 @@ impl ApiDispatcher {
                 ..Reply::empty()
             });
         }
-        let (identity, _) = self.authorize_request(&request)?;
+        let identity = self.authorize_request(&request)?;
         let actor = identity
             .as_ref()
             .and_then(|identity| identity.user())

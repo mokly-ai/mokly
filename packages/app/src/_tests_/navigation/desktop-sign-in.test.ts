@@ -8,13 +8,9 @@ import { oauthAuthorizationReturn } from "../../api/oauth_clients";
 import { callbackLandings } from "../../navigation/callback-input";
 import {
   challengeFor,
-  connectChallenge,
-  connectDesktopAddress,
   createVerifier,
-  desktopGrantAddress,
   desktopVerifierKey,
   keptDesktopSignIn,
-  reusableGrant,
   storeDesktopSignIn,
   takeDesktopSignIn,
 } from "../../navigation/desktop-sign-in";
@@ -75,82 +71,27 @@ test("the window keeps one verifier and destination in its tab, and gives them u
   withWindow(undefined, () => assert.equal(takeDesktopSignIn(), undefined));
 });
 
-test("the connect page carries the challenge and the entry screen's destination", () => {
-  assert.equal(
-    connectDesktopAddress(apiChallenge, "/acme/website?branch=topic%2Fwork"),
-    "/connect/desktop?challenge=" +
-      apiChallenge +
-      "&returnTo=%2Facme%2Fwebsite%3Fbranch%3Dtopic%252Fwork",
-  );
-  // An entry screen with no destination holds the dashboard, which the API
-  // restores for a grant requested without one.
-  assert.equal(
-    connectDesktopAddress(apiChallenge, "/dashboard"),
-    "/connect/desktop?challenge=" + apiChallenge,
-  );
-});
-
-test("the connect page reads exactly one challenge of 43 base64url characters", () => {
-  assert.equal(connectChallenge("?challenge=" + apiChallenge), apiChallenge);
-  assert.equal(
-    connectChallenge("?returnTo=%2Fdashboard&challenge=" + apiChallenge),
-    apiChallenge,
-  );
-  for (const search of [
-    "",
-    "?challenge=",
-    "?challenge=" + apiChallenge + "&challenge=" + apiChallenge,
-    "?challenge=" + apiChallenge.slice(1),
-    "?challenge=" + apiChallenge + "A",
-    "?challenge=" + apiChallenge.slice(1) + "=",
-    "?challenge=" + apiChallenge.slice(1) + "%2B",
-    "?verifier=" + apiChallenge,
-  ]) {
-    assert.equal(connectChallenge(search), undefined, search);
-  }
-});
-
-test("the legacy grant address uses the app's own scheme while the shell accepts its OAuth return", async () => {
+test("the OAuth return uses the app scheme and callback path and the shell accepts it", async () => {
   const manifest = JSON.parse(
     await readFile(path.join(repositoryRoot, "packages/app/app.json"), "utf8"),
   ) as { expo: { scheme: string } };
-  const grant = "0123456789abcdef".repeat(4);
-  const handoff = desktopGrantAddress(grant);
-  assert.equal(handoff, "mokly://auth/desktop/callback#grant=" + grant);
-
-  const address = new URL(handoff);
+  const code = "0123456789abcdef".repeat(4);
+  const address = oauthAuthorizationReturn(
+    { client_id: "mokly-desktop" },
+    "https://app.test",
+    { code },
+  );
+  assert.ok(address);
   assert.equal(address.protocol, manifest.expo.scheme + ":");
   assert.equal(
     "/" + address.host + address.pathname,
     callbackLandings.desktop.route,
   );
-  assert.equal(address.search, "");
-  assert.deepEqual(
-    [...new URLSearchParams(address.hash.slice(1))],
-    [["grant", grant]],
-  );
-  assert.equal(readHandoff(handoff), undefined);
-  const answer = oauthAuthorizationReturn(
-    { client_id: "mokly-desktop" },
-    "https://app.test",
-    { code: grant },
-  );
-  assert.equal(answer?.protocol, manifest.expo.scheme + ":");
-  assert.deepEqual(readHandoff(answer?.href ?? ""), {
-    query: "code=" + grant,
-    code: grant,
+  assert.equal(address.hash, "");
+  assert.deepEqual([...address.searchParams], [["code", code]]);
+  assert.equal(readHandoff(address.href + "#fragment"), undefined);
+  assert.deepEqual(readHandoff(address.href), {
+    query: "code=" + code,
+    code,
   });
-});
-
-test("a held grant is handed over again only until it expires", () => {
-  const held = { grant: "c".repeat(64), expiresAt: "2026-11-06T12:05:00Z" };
-  const expiry = Date.parse("2026-11-06T12:05:00Z");
-  assert.equal(reusableGrant(undefined, expiry - 1), false);
-  assert.equal(reusableGrant(held, expiry - 1), true);
-  assert.equal(reusableGrant(held, expiry), false);
-  assert.equal(reusableGrant(held, expiry + 1), false);
-  assert.equal(
-    reusableGrant({ ...held, expiresAt: "not a time" }, expiry - 1),
-    false,
-  );
 });

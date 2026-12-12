@@ -23,9 +23,6 @@ pub enum Error {
     /// Magic-link credential is malformed or unknown.
     #[error("[mkc-auth/error] invalid link")]
     InvalidLink,
-    /// Desktop grant, challenge or verifier is invalid, expired or consumed.
-    #[error("[mkc-auth/error] invalid desktop grant")]
-    InvalidDesktopGrant,
     /// The client ID is outside the OAuth registrations.
     #[error("[mkc-auth/oauth] invalid client")]
     InvalidOAuthClient,

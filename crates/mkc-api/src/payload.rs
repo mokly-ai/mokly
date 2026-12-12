@@ -17,7 +17,7 @@ use crate::health::HealthView;
 use crate::publication_views::AccessGrantView;
 use crate::viewer::views::{Branch, Publication, PullRequest, Screen, ShareLink};
 use crate::views::account::{
-    BearerSessionView, DesktopGrantView, MagicLinkView, SessionIssuedView, SessionView, UserView,
+    BearerSessionView, MagicLinkView, SessionIssuedView, SessionView, UserView,
 };
 use crate::views::api_keys::{ApiKeyCreated, ApiKeyView};
 use crate::views::grants::GrantView;
@@ -83,7 +83,6 @@ pub(crate) enum Payload {
     BearerSession(BearerSessionView),
     SessionIssued(SessionIssuedView),
     MagicLink(MagicLinkView),
-    DesktopGrant(DesktopGrantView),
     OAuthDiscovery(OAuthDiscovery),
     OAuthAuthorization(AuthorizationCodeView),
     OAuthToken(OAuthTokenView),

@@ -98,7 +98,6 @@ pub(crate) fn samples() -> Vec<Sample> {
         plain(ApiError::SubscriptionActive),
         plain(ApiError::CsrfRejected),
         plain(ApiError::ScopeMissing),
-        plain(ApiError::SignIn(SignInError::DesktopGrantInvalid)),
         plain(ApiError::SignIn(SignInError::MagicLinkInvalid)),
         plain(ApiError::SignIn(SignInError::MagicLinkExpired)),
         plain(ApiError::SignIn(SignInError::MagicLinkUsed)),

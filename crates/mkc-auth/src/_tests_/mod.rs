@@ -4,8 +4,6 @@
 
 mod api_key_tests;
 mod credential_failure_tests;
-mod desktop_grant_failure_tests;
-mod desktop_grant_tests;
 mod failure_fixture;
 mod link_failure_tests;
 mod links_tests;

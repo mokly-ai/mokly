@@ -20,7 +20,7 @@ const MIN_STATEMENT_BUDGET: Duration = Duration::from_millis(1);
 
 /// Additional diagnostic retention after the authentication expiry boundary.
 pub struct Retention {
-    /// Retention of expired links, desktop grants, OAuth codes and logins.
+    /// Retention of expired links, OAuth codes and logins.
     pub links: Duration,
     /// Absolute or idle-expired session diagnostic lifetime.
     pub sessions: Duration,
@@ -33,8 +33,6 @@ pub struct Retention {
 pub struct PruneReport {
     /// Expired links removed.
     pub links: usize,
-    /// Expired desktop grants removed, including used grants.
-    pub desktop_grants: usize,
     /// Expired authorization codes removed, including used codes.
     pub oauth_codes: usize,
     /// Ended or revoked logins removed.
@@ -85,7 +83,6 @@ impl Pruner for AuthPruner {
         let mut report = PruneReport::default();
         let mut tables = [
             (Records::Links, false),
-            (Records::DesktopGrants, false),
             (Records::OAuthCodes, false),
             (Records::OAuthLogins, false),
             (Records::Sessions, false),
@@ -113,9 +110,6 @@ impl Pruner for AuthPruner {
                         };
                         deleted = Some(match records {
                             Records::Links => queries.prune_magic_links(link_before, batch)?,
-                            Records::DesktopGrants => {
-                                queries.prune_desktop_grants(link_before, batch)?
-                            }
                             Records::OAuthCodes => queries.prune_oauth_codes(link_before, batch)?,
                             Records::OAuthLogins => {
                                 queries.prune_oauth_logins(link_before, batch)?
@@ -133,7 +127,6 @@ impl Pruner for AuthPruner {
                 };
                 match records {
                     Records::Links => report.links += deleted,
-                    Records::DesktopGrants => report.desktop_grants += deleted,
                     Records::OAuthCodes => report.oauth_codes += deleted,
                     Records::OAuthLogins => report.oauth_logins += deleted,
                     Records::Sessions => report.sessions += deleted,
@@ -151,7 +144,6 @@ impl Pruner for AuthPruner {
 /// Each table gets a committed batch before a backlog receives another turn.
 enum Records {
     Links,
-    DesktopGrants,
     OAuthCodes,
     OAuthLogins,
     Sessions,

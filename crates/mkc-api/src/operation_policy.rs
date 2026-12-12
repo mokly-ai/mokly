@@ -18,10 +18,6 @@ impl Operation {
         matches!(self, Self::ExchangeOAuthToken | Self::RevokeOAuthToken)
     }
 
-    pub(crate) fn desktop_grant(self) -> bool {
-        matches!(self, Self::IssueDesktopGrant | Self::ExchangeDesktopGrant)
-    }
-
     pub(crate) fn billing(self) -> bool {
         self.optional_configuration() == Some(OptionalConfiguration::Billing)
     }
@@ -107,8 +103,6 @@ impl Operation {
                     | Self::SignOut
                     | Self::RotateSession
                     | Self::SendMagicLink
-                    | Self::IssueDesktopGrant
-                    | Self::ExchangeDesktopGrant
                     | Self::ListWorkspaces
                     | Self::CreateWorkspace
                     | Self::SuggestWorkspaceSlug

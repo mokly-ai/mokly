@@ -7,7 +7,7 @@ use mkc_store_interface::error::{ErrorResultExt, Result};
 use mkc_store_interface::oauth::{OAuthLogin, OAuthTokenKind};
 use mkc_store_interface::store::Queries;
 
-use crate::desktop_grant_policy::credential;
+use crate::oauth_credentials::credential;
 use crate::runtime::hash;
 
 /// Prefix of an OAuth access token.

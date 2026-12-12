@@ -5,7 +5,6 @@ use mkc_auth::error::Error;
 use mkc_auth::identity::Identity;
 use mkc_auth::oauth_access::ACCESS_TOKEN_PREFIX;
 use mkc_auth::service::Authenticator;
-use mkc_domain::client_origins::ClientOrigin;
 
 use crate::dispatch::{ApiDispatcher, Request};
 use crate::error::{ApiError, Result};
@@ -59,10 +58,7 @@ impl ApiDispatcher {
         Ok(Reply::ok(payload))
     }
 
-    pub(crate) fn authorize_request(
-        &self,
-        request: &Request,
-    ) -> Result<(Option<Identity>, ClientOrigin)> {
+    pub(crate) fn authorize_request(&self, request: &Request) -> Result<Option<Identity>> {
         if let Some(bearer) = &request.bearer {
             if request.credential.is_some()
                 || matches!(
@@ -81,25 +77,23 @@ impl ApiDispatcher {
                 bearer,
                 KeyUse::Request,
             )?;
-            return Ok((Some(identity), ClientOrigin::App));
+            return Ok(Some(identity));
         }
         let session = match request.credential.as_deref() {
             Some(credential) => Some(self.auth.authenticate(credential)?),
             None if request.operation.anonymous_read() => None,
             None => return Err(ApiError::Unauthenticated),
         };
-        let client = if request.mutating {
+        if request.mutating {
             self.auth.csrf(
                 session.as_ref().ok_or(ApiError::Unauthenticated)?,
                 request.origin.as_deref(),
                 request.csrf.as_deref(),
-            )?
-        } else {
-            ClientOrigin::App
-        };
+            )?;
+        }
         if let Some(session) = &session {
             request.operation.require_scope(session.scopes)?;
         }
-        Ok((session.map(Into::into), client))
+        Ok(session.map(Into::into))
     }
 }

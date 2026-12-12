@@ -20,8 +20,6 @@ mod configuration;
 pub mod connect;
 pub mod connect_error;
 pub mod contract;
-mod desktop_grant_dispatch;
-mod desktop_grant_input;
 mod dispatch;
 mod endpoints;
 pub mod error;
