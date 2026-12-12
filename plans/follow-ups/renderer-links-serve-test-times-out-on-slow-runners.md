@@ -1,0 +1,100 @@
+# Renderer links Serve test times out on slow runners
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-12, from the CI of the release pull request #846 ("chore(main): release 0.29.0"), found by the branch `calummoore/agents-panel-m17-live-proof-vflr`, an unrelated flaky test.
+- **Location:** `tests/helpers/mokly_serve.ts:105`, the 30-second `AbortSignal.timeout(30_000)` of `serve`, which `serve` returns as `signal` at `:122`. `tests/storybook_folder_graph_renderer_links.test.ts:70-127`, the test, with its Serve start at `:105`, its readiness wait at `:106`, and its six reads at `:108-109` through `readServedView` at `:58-68`.
+- **Reason:** Pull request #846, merged as commit `2aa112e9e`, changed only version numbers, changelog entries, and contract fixtures, and it changed no test or test helper.
+
+- **Terms:**
+  - **Viewer job:** one CI job "Viewer (Node N, shard M/5)", which runs one of five parts of the Node test files of the viewer suite on one Node version.
+  - **Serve window:** the one `AbortSignal.timeout(30_000)` that `serve` in `tests/helpers/mokly_serve.ts` makes for each Serve process. Each wait or read that gets this signal aborts when it fires.
+  - **Worker retirement:** Serve stops a render sidecar process after 500 renders and starts a new one. `RENDER_LIMIT` at `crates/mokly-sidecar/src/pool_recycle.rs:11` sets the 500.
+  - **Hang guard:** a limit that stops a test that waits for ever. It is not a speed requirement.
+- **Background:**
+  - The test checks the stylesheet links of the generated HTML documents of a consumer with two Storybook parts, `web` and `ui`.
+  - First it runs a real `mokly build --out=.context/site --no-changes --strict --sidecars=1` at `:72`, with the arguments of `tests/helpers/static_changes.ts:92` and `:30` of the test. It reads the generated files at `:74-92`.
+  - The build has no time limit of its own. `build` at `tests/helpers/static_changes.ts:82-104` passes only the test's `context.signal`, which nothing aborts while the test runs.
+  - Then it writes a screen with 501 distinct uses of `ui-alpha` at `:94-104`, so that Serve retires its worker once. It starts `mokly serve --no-watch --port 0 --sidecars 1 --debug-timings` at `:105`, with the arguments of `tests/helpers/mokly_serve.ts:68-77`.
+  - Serve renders a generated document on request, and concurrent requests for one document share one render, as `docs/protocol/mokly-on-demand.md:56` says. So the read of the replayed screen at `:108` renders 501 component uses on two sidecar processes, one before and one after the worker retirement. The test then reads five more documents at `:109`.
+  - After readiness, Serve also renders every view in a background pass, as `docs/protocol/mokly-on-demand.md:93-96` says. So the other views of the consumer also render on the one sidecar inside the same window.
+  - At `:112-124` the test checks that Serve bundled once and that a second worker rendered from the replayed recipe. At `:125-126` it compares the served links with the built links.
+  - After the worker retirement, the next render starts a new sidecar process. `Pool::recycle` at `crates/mokly-sidecar/src/pool_recycle.rs:33-84` drains the worker at the limit. `request_call` at `crates/mokly-sidecar/src/pool_exchange.rs:60` starts a new process for an empty slot, at `:82`. The new process loads the bundle generation before its first render.
+  - `serve` sends the process its arguments at `tests/helpers/mokly_serve.ts:99`, and then makes the Serve window at `:105`. The readiness wait at `:106-117` and each read through `readServedView` use that one window.
+  - So the Serve start, the background pass, the 501 renders, the worker retirement, and six reads must all end within 30 seconds of the start.
+  - `executeNodeTests` at `scripts/verification/node-execution.mjs:10-19` runs the Node tests with no `--test-timeout`, and the test sets no `timeout`. So the Serve window is the only limit of the Serve part, and the 40-minute job timeout at `.github/workflows/ci.yml:174` is the only limit of the build part.
+  - `docs/protocol/ci-test-timing.md` asks for an allowance of at least 10 seconds for the readiness wait of Serve, in its section "Assertion Rule". Its section "Hang Guards And Budgets" asks for a hang guard of at least three times the typical duration. The `testing` skill lets an agent raise a time limit only with the user's approval.
+  - 20 test files start Serve through the `serve` helper. 19 call it directly. `tests/vite_setup_watch.test.ts` calls it through the fixture `tests/fixtures/vite_setup_watch.ts:109`. Each of them waits for readiness inside a Serve window.
+  - 15 of them also pass the window to their reads or waits. Options C and E change exactly these callers. The list marks each with "passes the window":
+    - `tests/comparison_record_bytes.test.ts`
+    - `tests/helper_process_ownership.test.ts`
+    - `tests/mokly_serve_javascript.test.ts`: passes the window.
+    - `tests/mokly_serve_signals.test.ts`
+    - `tests/serve_capture_timing.test.ts`
+    - `tests/serve_react_differential.test.ts`
+    - `tests/sidecar_storybook_discovery_changes.test.ts`: passes the window.
+    - `tests/sidecar_storybook_reads.test.ts`: passes the window.
+    - `tests/sidecar_storybook_roots.test.ts`: passes the window.
+    - `tests/sidecar_vite_folder_graph_serve.test.ts`: passes the window.
+    - `tests/sidecar_vite_storybook_changes.test.ts`: passes the window.
+    - `tests/sidecar_vite_storybook_mock_watch.test.ts`: passes the window.
+    - `tests/static_imported_assets.test.ts`: passes the window.
+    - `tests/storybook_folder_graph_renderer_links.test.ts`: passes the window.
+    - `tests/storybook_links_serve.test.ts`: passes the window.
+    - `tests/storybook_main_unreadable.test.ts`: passes the window.
+    - `tests/storybook_stylesheet_setups.test.ts`: passes the window.
+    - `tests/unsafe_control_numbers.test.ts`: passes the window.
+    - `tests/vite_env_changes.test.ts`: passes the window.
+    - `tests/vite_setup_watch.test.ts`: passes the window, through `tests/fixtures/vite_setup_watch.ts:111`.
+  - No Serve test expects the window to fire. None of the 20 files asserts a timeout or an abort of the window.
+- **Problem:**
+  - CI run 48970042892 was a run of a release pull request. The release profile runs the viewer jobs on Node 22.15.0 and on Node 24, at `.github/workflows/ci.yml:75-77`. So the run had ten viewer jobs, and the test ran in two of them.
+  - On 2026-12-12, attempt 1 of that run, job "Viewer (Node 22.15.0, shard 5/5)" with the job id 150618580841, failed the test "HTML links the renderer sheet of its own part first, then those of its React content, and plain HTML links that of its own part". Job "Viewer (Node 24, shard 5/5)" of the same attempt passed it.
+  - The failure text was `Error [ERR_TEST_FAILURE]: The operation was aborted due to timeout`, then `Caused by:` and `[object Object]`. The shard result was `tests 1020, passed 1019, failed 1`.
+  - Rerun outcome: attempt 2 of the failed jobs, job 150627383616, passed 1020 of 1020 tests.
+  - The Serve window fired. `fetch` and a body read throw the `TimeoutError` of `AbortSignal.timeout`, whose message is "The operation was aborted due to timeout".
+  - A readiness wait would fail with the message "The operation was aborted", from the `AbortError` of `events.once`. A Node test runner timeout would fail with "test timed out after". So one of the six reads at `:108-109` aborted. The log does not say which one.
+  - The reporter at `scripts/verification/node-reporter.mjs:71-78` prints each cause by its stack, its message, or `String`. It printed `[object Object]`, most likely because the error lost its fields when it left the process of the test file.
+  - Suspected source: one slow runner. The failed job ran about 3.6 times longer than usual:
+    - The failed job ran from 11:42:38Z to 12:11:36Z, 28 minutes 58 seconds. The same shard took 8 minutes 0 seconds in the run before, run 48966191420, job 150606474880.
+    - The nine other viewer jobs of the same attempt ended in 6 to 8 minutes. So only the runner of this job was slow.
+    - Steps that run no test were slow too. `npm ci` took 2 minutes 19 seconds in the failed attempt and 46 seconds in the rerun. Checkout took 27 seconds and 9 seconds.
+    - The Node test run reported `duration_ms 1175553` in the failed attempt and `duration_ms 313268` in the rerun, 3.75 times longer. Both attempts ran two test files at once.
+  - Test durations: the reporter prints no durations. `scripts/verification/node-reporter.mjs:58-63` prints only the name of each result. The tests of one file run in order, so the duration of a test is the gap between its result line and the result line before it in the same file.
+    - The other six tests of the same file each took 2.6 to 3.6 times longer in the failed attempt. For example, "a story of each part links the renderer copy of its own graph, and its preview and stories file stylesheets leave out the renderer files" took 19.3 seconds against 6.1 seconds.
+    - The last test of the file, "editing a linked renderer stylesheet moves the HTML document key in Serve", has its own Serve window. It took 27.8 seconds in the failed attempt and 9.7 seconds in the rerun, setup included. So it passed close to the same limit.
+    - The failed test is the first test of its file, and two files run at once. So the log does not give its duration. Its result came 37.3 seconds after the previous result of the shard in the failed attempt, and 13.0 seconds after it in the rerun.
+  - Other hangs: the build has no limit except the job timeout, so a build hang would not give this text. A Serve stall during the worker retirement would give the same text, and the log cannot rule it out. The slowdown by the same factor in every step and every test of the file points at the runner.
+- **Impact if no action:** The test fails at random when its viewer job lands on a slow runner, and the Required CI of any pull request then needs a rerun. The other 19 Serve test files have the same 30-second window, so they can fail the same way.
+- **Root question:** How do the Serve tests of the viewer suite pass on a slow but healthy runner and still stop a Serve that hangs?
+- **Options:**
+  - **A.** Change nothing, and rerun the job when it fails. Risk: the flake comes back on each slow runner, and a reader can take it for a defect of the change under test. Effort: Small.
+  - **B.** Raise the Serve window at `tests/helpers/mokly_serve.ts:105` from 30 seconds to 120 seconds, for every Serve test. 120 seconds gives four times the 30 seconds that the slow attempt went past. No Serve test expects the window to fire, so B changes no assertion. A real Serve hang then fails 90 seconds later. It raises a time limit, so it needs the user's approval. Effort: Small.
+  - **C.** Give each wait of the helper its own 30-second window from the moment that it starts. Replace the shared `signal` with a function that makes a new signal for each readiness wait, each read, and each `completed` call. Update the 15 callers that pass the window, which the list in **Background** marks. The value stays, but a test with many steps can then wait longer in total. So it also loosens a time limit, and it needs the user's approval. Effort: Medium.
+  - **D.** Make the test cheaper with a debug-only variable that lowers the render limit of Serve. Effort: Medium.
+    - Follow the model of `MOKLY_TEST_SIDECAR_RENDER_TIMEOUT_MS` at `crates/mokly-cli/src/render_runtime.rs:169-182`.
+    - Serve picks the render-count recycling at `crates/mokly-cli/src/render_runtime.rs:122-125`. `RENDER_LIMIT` is a private `const` of `mokly-sidecar`. So D also needs a new `Pool` setter beside `with_test_render_deadline` at `crates/mokly-sidecar/src/pool_deadlines.rs:46`.
+    - The test sets the variable to a small number, for example 5, and writes 6 uses in place of 501. The Node tests run the debug build, as `xtask/src/artifacts.rs:173` shows, and release builds keep 500.
+    - It removes 495 renders from the window, but it helps no other Serve test. Product code that reads a test input needs the user's approval under the `testing` skill.
+  - **E.** Replace the fixed window with the test's own hang guard. `serve` passes the test's `context.signal` to the 15 callers that pass the window, and it keeps a separate readiness allowance of at least 10 seconds, as `docs/protocol/ci-test-timing.md` asks. The Node test runner then needs a timeout of at least three times the typical test duration, which option A of `plans/follow-ups/viewer-node-tests-lack-timeout.md` adds. Both changes need the user's approval. Effort: Medium.
+- **Left out:**
+  - A split of the static build at `:72` into its own test: the build runs before Serve starts, outside the window, so the split does not shorten the window.
+  - A split of the replayed read and the five other reads into two tests, each with its own Serve: the replayed read holds nearly all the renders of the Serve part, so its window keeps almost all the work.
+  - A retry of the test or of a read: it needs the user's approval like B, it hides a real Serve hang, and B is better on every point.
+  - A larger CI runner: it costs more for every job, and it fails the goal, which is to pass on a slow runner.
+  - A Rust test of the worker retirement in place of this test: the sidecar tests in `crates/mokly-sidecar/src/_tests_/return_warmup/replay_tests.rs` count renders against the limit, but no Rust test checks the served stylesheet links after a retirement.
+- **Wider fix:** E. It removes the fixed window that adds up the time of several steps, and it leaves one hang guard for each test that follows the three-times rule of `docs/protocol/ci-test-timing.md`.
+- **Previous examples:**
+  - `plans/follow-ups/serve-ignored-file-test-rebuild-wait.md`: a 30-second wait for a Serve log line failed once under load on 2026-12-02, and its rerun passed in 4.444 seconds.
+  - `plans/follow-ups/flaky-serve-build-state-rebuild-wait-macos.md`: a 30-second wait of a Rust Serve test failed once on macOS on 2026-12-12, and its rerun passed.
+  - `plans/follow-ups/local-install-test-times-out-on-slow-runners.md`: a 120-second install deadline failed twice on Windows runners on 2026-12-04.
+  - `plans/follow-ups/database-reset-test-initdb-timeout-on-slow-disk.md`: a 30-second `initdb` timeout failed once on a slow disk on 2026-12-08.
+  - `plans/follow-ups/onboarding-serve-test-near-timeout.md`: served product flow tests failed at their hang guard on slow runners.
+  - No earlier item records a viewer job that failed on a slow runner.
+- **Related:**
+  - `plans/follow-ups/viewer-node-tests-lack-timeout.md`: work that waits for an answer. Option E here needs the runner timeout of its option A. Options B, C, and D here do not depend on it.
+  - `plans/follow-ups/serve-hangs-after-render-deadline.md`: a possible same cause. A Serve that stops answering generated documents under heavy CPU load would abort the reads here with the same text. A fix there does not fix the slow-runner case, and neither item waits for the other.
+  - `plans/follow-ups/ci-timeout-duration-report.md`: a weak link, the same three-times rule for job timeouts. The failed job used 29 of its 40 minutes. Neither answer depends on the other.
+  - `plans/follow-ups/serve-sidecar-prestart.md`: a weak link, the same wait. After a recycle at 500 renders, the next render waits for a sidecar start and a load of the bundle generation, which is the worker retirement step inside the window here. Neither answer depends on the other.
+- **Recommendation:** B. One line keeps every Serve test of the suite clear of a runner that is 3.75 times slower, and it keeps a hang guard. E best protects the codebase, but it waits for the answer to `plans/follow-ups/viewer-node-tests-lack-timeout.md`.
+- **Action:** decide after merge, because B raises a time limit, which the `testing` skill leaves to the user, and the test is outside the scope of the branch that found it.

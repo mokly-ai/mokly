@@ -118,6 +118,10 @@
     shortens each sidecar start, so it shrinks the wait that this item removes.
   - [default-sidecar-count.md](./default-sidecar-count.md): its default pool
     size sets how many sidecars a cold start can start in its first pass.
+  - [renderer-links-serve-test-times-out-on-slow-runners.md](./renderer-links-serve-test-times-out-on-slow-runners.md):
+    a weak link, the same wait. Its test makes Serve recycle a sidecar at 500
+    renders inside a 30-second limit, so the start after the recycle counts
+    against that limit. Neither answer depends on the other.
 - **Recommendation:** C. Pool-level acquisition removes the wait on a starting
   sidecar for every request while keeping on-demand startup. The record first
   recommended B.
