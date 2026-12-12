@@ -8836,8 +8836,9 @@ rule 185. Cal can reverse each one.
   target cannot read, as the catalogue archive and the new reply fields also
   show. The item is `provider-writes-outrun-the-rollback-reader.md`.
 - The release value of decision 3750 D is the chart value
-  `api.billingOverageWrites`. It is `false` in `values.yaml`, neither stable
-  overlay sets it, and the API reads its variable
+  `api.billingOverageWrites`. The
+  [Helm README](../infra/helm/mokly-cloud/README.md) gives its default and
+  the value of each stable overlay. The API reads its variable
   `MKC_BILLING_OVERAGE_WRITES` only while billing is on. An unset variable
   reads as off. A value other than `true` or `false` fails startup with the
   key-only error, as each boolean setting of `mkc-config` does on
@@ -9983,6 +9984,9 @@ the proof.
       `infra/helm/mokly-cloud/environments/main-preview.yaml` only.
       Production keeps every switch off, and the pull request carries no
       legal text. Before it opens:
+  - [ ] Search `docs/`, the live parts of `plans/` and every `README.md`
+        for each switch that the pull request changes. Update each passage
+        that states the old value of an overlay (review finding 4310).
   - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
   - [ ] Commit with Conventional Commits and push the branch.
   - [ ] Review the complete local diff against `origin/main` with the
@@ -11397,8 +11401,12 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         `https://mokly.ai/privacy/` and `https://mokly.ai/security/` pages
         show the new effective date.
   - [ ] Open the switches pull request of
-        `infra/helm/mokly-cloud/environments/production.yaml` after the
-        secrets and the variable, because a CSI mount of a secret with no
+        `infra/helm/mokly-cloud/environments/production.yaml`. Before it
+        opens, search `docs/`, the live
+        parts of `plans/` and every `README.md` for each switch that it
+        changes, and update each passage that states the old value of an
+        overlay (review finding 4310). Open it after the secrets and the
+        variable, because a CSI mount of a secret with no
         version stops the API pods. Merge it only after the live check of
         the legal pull request above, as the switches pull request of
         `main-preview` in Milestone 17 says. It keeps the ahead mark of the
@@ -11426,15 +11434,23 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         of `docs/ops/deploy.md`, "Images, Migration And Rollout", for
         production: the API that serves and the deployed Helm release both
         contain the merge of Milestone 22.
-        Verify, commit and review it, then open and merge it:
-    - [ ] Run the targeted tests and the complete gate named in
+        Verify, commit and review it, then open and merge it. Branch:
+        `calummoore/agents-panel-after-the-first-merge-oion`.
+    - [x] Run the targeted tests and the complete gate named in
           `AGENTS.md`.
-    - [ ] Commit with Conventional Commits and push the branch.
-    - [ ] Review the complete local diff against `origin/main` with the
+      - Result of 2026-12-12: the Helm check and the Markdown checks
+        passed. The CI of the pull request runs the complete gate.
+    - [x] Commit with Conventional Commits and push the branch.
+    - [x] Review the complete local diff against `origin/main` with the
           `implementation-review` skill after the push. Report the findings,
           then apply the fix rule: fix the `fix now` findings, record
           follow-up items under `plans/follow-ups/` for the rest, re-review
           once, and report.
+      - Result of 2026-12-12: round 3 gave findings 4308 to 4310. The check
+        of 4308 removed it, because the check before the merge is the step
+        above. The check of 4309 chose no change, because the `DEFAULTS`
+        entry of each stable render already fails on a wrong default. 4310
+        is fixed.
     - [ ] After its Deploy run passes, check that the API log of production
           has `billing overage verified`, and that each live Team
           subscription of production, when one exists, gains the metered
