@@ -9953,8 +9953,9 @@ the proof.
       Each sentence stays true in both, and also while every switch is
       still off. This has one cost: between the two merges, the pages state
       processing that no environment runs yet. Cal approves the wording and
-      the effective date:
-  - [ ] The kept GitHub token: with the switch on, each GitHub sign-in and
+      the effective date. Branch:
+      `calummoore/agents-panel-m17-legal-pull-request-j389`.
+  - [x] The kept GitHub token: with the switch on, each GitHub sign-in and
         connection keeps the member's GitHub user token and refresh token,
         encrypted, and a turn's push and Open pull request use it. A later
         sign-in that keeps a token replaces it. A disconnect of GitHub or a
@@ -9963,7 +9964,7 @@ the proof.
         `apps/site/src/content/legal/privacy.md`, whose section 7 now says
         that Mokly stores no GitHub user token, and sections 3 and 4 of
         `apps/site/src/content/legal/security.md`, which say the same.
-  - [ ] The saved agent logins: with the switch on, a member can save a
+  - [x] The saved agent logins: with the switch on, a member can save a
         Claude subscription token, an Anthropic API key or an own endpoint
         with its key, and an owner or an admin can save a workspace login,
         each sealed with the key list that seals the kept GitHub token. A
@@ -9972,15 +9973,15 @@ the proof.
         `apps/site/src/content/legal/privacy.md`, whose section 2 names no
         stored model credential, and
         `apps/site/src/content/legal/security.md`.
-  - [ ] Anthropic's turns: Anthropic serves each turn of an agent session
+  - [x] Anthropic's turns: Anthropic serves each turn of an agent session
         that runs on a Claude subscription, an Anthropic API key or Mokly
         credits, as `plans/follow-ups/legal-pages-omit-two-providers.md`
         says. Widen Anthropic's purpose to turns. Stripe and E2B stay in
         that item, unless Cal takes them in the same review.
-  - [ ] Session titles, when the title key exists: Anthropic receives at
+  - [x] Session titles, when the title key exists: Anthropic receives at
         most the first 4,000 characters of the first message of a session
         to name it. With no title key, it receives no part of the message.
-  - [ ] Move each copy of the effective date of each changed page: the
+  - [x] Move each copy of the effective date of each changed page: the
         site tests, the legal drawings under
         `docs/mockups/src/screens/design/site/parts/legal-documents.tsx`
         and their tests. Change the Security drawing, which says that
@@ -9991,15 +9992,37 @@ the proof.
   - [ ] Cal decides whether the change is material under section 12 of
         the Privacy Policy. If it is, Cal sends the notice before the
         switches pull request merges.
+  - Result of 2026-12-12: each fact above has the condition "where Mokly
+    offers agent sessions", the kept GitHub token "where Mokly offers agent
+    sessions or agent logins", or the act that starts it. Section 9 also
+    names the live-screen cookie, which the TODO did not list, and the
+    signed-in key `mokly.signed-in`, missing since #663. All four legal
+    pages take the effective date 2026-12-14. The pull request waits for
+    Cal's approval of the wording and the date, and for his answer to item
+    4420, the section 12 question.
+  - Design call of the Milestone 17 orchestrator, 2026-12-12 (item 4421
+    C): all four dates move, because `apps/site/README.md` moves them
+    together with a change of section 9. The signed-in key joins the same
+    change, so that the dates move once. Cal can drop its sentence before
+    the merge.
 - [ ] Verify, commit and review the legal pull request, then open and merge
       it:
-  - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-  - [ ] Commit with Conventional Commits and push the branch.
-  - [ ] Review the complete local diff against `origin/main` with the
+  - [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+    - Result of 2026-12-12: the CI of `d4a2d0554` passed the complete gate.
+  - [x] Commit with Conventional Commits and push the branch.
+  - [x] Review the complete local diff against `origin/main` with the
         `implementation-review` skill after the push. Report the findings,
         then apply the fix rule: fix the `fix now` findings, record
         follow-up items under `plans/follow-ups/` for the rest, re-review
         once, and report.
+    - Result of 2026-12-12: round 1 gave findings 4422 to 4429, and the
+      checks confirmed all eight. The fix round fixed all eight. Item 4430,
+      the blocked wider fix of six of them, is
+      `plans/follow-ups/legal-text-drops-rule-conditions.md`. Cal set one
+      review round with no re-review for this pull request.
+  - [x] After the last doc edit, find each line pointer in `plans/` into each
+        page that this pull request edits, and correct it by its target
+        text (review finding 4429).
   - [ ] After the merge, check that **Deploy Main Site** of the merge commit
         of the legal pull request passed, and that the live
         `https://mokly.ai/privacy/` and `https://mokly.ai/security/` pages

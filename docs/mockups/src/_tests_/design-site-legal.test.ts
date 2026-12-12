@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { parse } from "parse5";
+import { createElement } from "react";
+
+import { TERMS } from "../screens/design/site/parts/legal-documents";
+import { SITE_SCREENS } from "../screens/design/site/parts/links";
+import { PolicyScreen } from "../screens/design/site/policy_screens";
+
 import {
   attribute,
   byClass,
@@ -8,39 +15,58 @@ import {
   label,
   siteDocument,
 } from "./design-site-test-helpers";
+import { wrapperMarkup } from "./wrapper-markup";
 
-/** Each legal document: its screen, title, first section and source file. */
+/**
+ * Each legal document: its screen, title, first section, source file and
+ * the effective date of its source, as the machine date and the label.
+ */
 const policies = [
   [
     "design/site/terms",
     "Terms of Service",
     "1. What Mokly does",
     "legal/terms.md",
+    "2026-12-14",
+    "14 December 2026",
   ],
   [
     "design/site/privacy",
     "Privacy Policy",
     "1. Controller and service role",
     "legal/privacy.md",
+    "2026-12-14",
+    "14 December 2026",
   ],
   [
     "design/site/complaints",
     "Complaints",
     "1. How to complain",
     "legal/complaints.md",
+    "2026-12-14",
+    "14 December 2026",
   ],
   [
     "design/site/security",
     "Security",
     "1. Hosting and isolation",
     "legal/security.md",
+    "2026-12-14",
+    "14 December 2026",
   ],
 ] as const;
 
 for (const viewport of ["mobile", "desktop"] as const) {
   test(`${viewport}: legal documents show approved copy and navigation`, () => {
     const policyIds = policies.map(([id]) => id);
-    for (const [id, title, firstSection] of policies) {
+    for (const [
+      id,
+      title,
+      firstSection,
+      ,
+      effective,
+      effectiveLabel,
+    ] of policies) {
       const { document } = siteDocument(id, viewport);
       const body = byClass(document, "site-policy-body")[0];
       assert.ok(body);
@@ -54,8 +80,8 @@ for (const viewport of ["mobile", "desktop"] as const) {
       );
       const time = elements(document, (node) => node.tagName === "time")[0];
       assert.ok(time);
-      assert.equal(attribute(time, "datetime"), "2026-11-22");
-      assert.equal(label(time), "22 November 2026");
+      assert.equal(attribute(time, "datetime"), effective, id);
+      assert.equal(label(time), effectiveLabel, id);
       assert.deepEqual(
         elements(
           byClass(document, "site-policy-links")[0]!,
@@ -66,6 +92,21 @@ for (const viewport of ["mobile", "desktop"] as const) {
         policyIds.filter((policyId) => policyId !== id).sort(),
       );
     }
+  });
+
+  test(`${viewport}: a legal document draws its own effective date`, () => {
+    const markup = wrapperMarkup(
+      createElement(PolicyScreen, {
+        active: SITE_SCREENS.terms,
+        document: { ...TERMS, effective: "2027-03-09" },
+        viewport,
+      }),
+      { viewport, colorScheme: "light" },
+    );
+    const time = elements(parse(markup), (node) => node.tagName === "time")[0];
+    assert.ok(time);
+    assert.equal(attribute(time, "datetime"), "2027-03-09");
+    assert.equal(label(time), "9 March 2027");
   });
 
   test(`${viewport}: each legal document is a page frame labelled with its source file`, () => {

@@ -46,12 +46,12 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
   [Site docs layout](./site-docs-layout.md#tree-scroll).
 - The application uses the session, catalogue-access and browser-storage
   mechanisms defined by [Authentication](./auth-sessions.md),
-  [Callbacks](./auth-callbacks.md),
-  [Desktop sign-in](./desktop-sign-in.md) and
-  [Catalogue hosting](./catalogue-hosting.md). It also keeps one preference on
-  the device, the [Theme](./viewer-chrome-account.md#theme) choice. The Privacy
-  Policy names each of these items, and the `SameSite` value of the session
-  cookie in a browser and in the desktop app.
+  [Callbacks](./auth-callbacks.md), [Desktop sign-in](./desktop-sign-in.md),
+  [Catalogue hosting](./catalogue-hosting.md) and the signed-in key of
+  [Signed-in readers](./marketing-site.md#signed-in-readers). It also keeps one
+  preference on the device, the [Theme](./viewer-chrome-account.md#theme)
+  choice. The Privacy Policy names each of these items, and the `SameSite`
+  value of the session cookie in a browser and in the desktop app.
 - For each item that the site keeps and for the Theme, the Privacy Policy
   gives the purpose, says that the item stays in the browser, and says how to
   remove it.
@@ -100,3 +100,69 @@ cleanup or security control that this repository does not establish. Legal
 prose does not reuse the MIT license as service terms. Any provider, region,
 retention, identity, control or browser storage change must update this
 contract and the affected Markdown in the same change.
+
+## Agent Features
+
+- The Privacy Policy and the Security page state each fact of this section
+  with the condition of the switch that starts it: "where Mokly offers agent
+  sessions"; for the kept GitHub user token, which the key that seals agent
+  logins starts, "where Mokly offers agent sessions or agent logins"; or the
+  act of the person that starts the processing, such as saving an agent login
+  or starting a turn. Decision: one conditional text, rather than a text that
+  names an environment, because the site publishes one text for every
+  environment from `main`, so the text must be true where agent sessions are
+  on, where they are off, and where only agent logins are on.
+- Each fact below is on at least one page: the Privacy Policy states each topic,
+  and the Security page the kept token, the token of a turn and the saved
+  logins.
+- [Kept GitHub user token](./github-sign-in.md#web-flow): where Mokly offers
+  agent sessions or agent logins, a GitHub sign-in or connection can keep the
+  member's user access token, refresh token and expiry, encrypted; Mokly
+  refreshes an expiring token before use and uses it to have GitHub make the
+  token of a turn and to open the pull requests that the member asks for; a
+  later sign-in or connection that keeps one replaces it, a GitHub disconnect or
+  an account deletion deletes it, and a token that GitHub refuses to refresh
+  stays until then; the installation flow keeps no token, and every other
+  provider credential is discarded after the callback.
+- [Token of a turn](./github-app-requests.md#the-github-token-of-a-turn): Mokly
+  makes one only when a turn needs GitHub access and Mokly holds a usable user
+  token of its starter, and the agent can push and open a pull request with it;
+  it covers only the repository of the agent branch, with its stated
+  permissions, where both the App and the member can write; the user token
+  never enters a sandbox; Mokly keeps it, encrypted, until its turn ends or a
+  new token replaces it, and then until Mokly has revoked it or it has expired,
+  also after a project or workspace deletion; Mokly retries a failed
+  revocation.
+- [Saved agent logins](./agent-logins.md): a member's Claude subscription token,
+  Anthropic API key or own endpoint, and a workspace's API key or own endpoint,
+  saved by an owner or an admin; an own endpoint is stored as its address and
+  its key; Mokly encrypts these logins and both GitHub tokens with AES-256-GCM
+  beside the provider's encryption at rest, and only the API receives the keys;
+  a read never returns the key, the token or the address; Mokly sends no login
+  into a sandbox and adds it to each model request outside it; a login stays
+  until it is replaced or removed, or its account or workspace is deleted.
+- Recipients of a turn: [Anthropic](./model-gateway.md) is a provider and a
+  recipient; a turn uses the starter's login, the workspace login, then Mokly
+  credits; Anthropic serves turns on a subscription, an API key or credits, a
+  saved subscription or key under the Anthropic account of its member or
+  workspace, and an own endpoint sends the turn to its service; a turn's model
+  requests carry the session's messages and the content that the agent reads or
+  writes in its sandbox; [GitHub](./github-app-requests.md#agent-branches)
+  receives the pushes and pull requests; each commit's author and committer is
+  the display name of the starter's GitHub account, or its GitHub login when
+  the account has no usable display name, with the account's no-reply address.
+- [Session titles](./agent-sessions-names-and-tabs.md#session-titles): where
+  Mokly names sessions with Anthropic's model, which needs a title key, Mokly
+  sends Anthropic at most the first 4,000 characters of the first message and
+  nothing else, with its own key, never a saved login, and a request that fails
+  or that Anthropic refuses gives the first-line title; where Mokly does not
+  name sessions with the model, the title is the first line, and no part of the
+  message goes to Anthropic for the title.
+- [Agent session data](./agent-sessions.md): a data category, the purposes of
+  sessions and of the kept user token with the lawful basis of contract, and
+  [retention](./persistence-boundaries.md) of branches and sessions, with their
+  messages, logs and turns, until their project or workspace is deleted.
+- [Screen cookie](./catalogue-session-host.md#screen-grants): section 9 of the
+  Privacy Policy names the screen cookie of the session host, which lets a
+  member view an agent branch's live screens, and says that it is partitioned,
+  Secure and HttpOnly and lasts five minutes.

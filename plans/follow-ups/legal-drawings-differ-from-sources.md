@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No, because the fix reads the same four sources however many legal edits come first.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (Milestone 35 of the agents panel plan), review round 2, outside the scope: the review's entry for the Privacy sections and the finding check's entry for the Terms and Security drawings.
-- **Location:** `docs/mockups/src/screens/design/site/parts/legal-documents.tsx:51`, `:61`, `:68` (the `PRIVACY` object), `:100`, `:148`, `:167` and `:176`; the sources `apps/site/src/content/legal/terms.md`, `privacy.md` and `security.md`.
+- **Location:** `docs/mockups/src/screens/design/site/parts/legal-documents.tsx:51`, `:61`, `:68` (the `PRIVACY` object), `:100`, `:148`, `:168` and `:177`; the sources `apps/site/src/content/legal/terms.md`, `privacy.md` and `security.md`.
 - **Reason:** The difference dates from the first commit of the drawing, and the branch of the Added line changes neither these drawn sections nor their sources.
 
 - **Source:** Review.
@@ -17,7 +17,7 @@
   - Checked in the working tree of the branch of the Added line:
     - Terms: "2. Accounts and security" (line 51) and "3. Customer content" (line 61). `terms.md` has "3. Accounts and security" and "4. Customer content", after "2. Who may use Mokly".
     - Privacy: "3. Hosting and transfers" (line 100). `privacy.md` has "5. Hosting and international transfers".
-    - Security: "2. Authentication and sessions" (line 167) and "3. Publication isolation" (line 176). `security.md` has "3. Authentication and sessions" and "5. Publication isolation".
+    - Security: "2. Authentication and sessions" (line 168) and "3. Publication isolation" (line 177). `security.md` has "3. Authentication and sessions" and "5. Publication isolation".
     - The Security introduction (line 148) says "This page summarises how Mokly protects account, project, repository and publication data." `security.md` says "This page summarizes how Mokly protects account, workspace, project, repository and publication data."
     - The Complaints drawing matches `complaints.md` in its introduction and its section titles.
   - History: the drawing came in commit `6d4f4f6cf` of 2026-11-24 with these numbers and this introduction. The sources already had today's numbers and introduction then. So the drawing renumbered its excerpt from the start, and no source changed after it. No record says why. The likely cause is that the excerpt numbered its three sections in order.
@@ -41,5 +41,6 @@
 - **Related:**
   - `plans/follow-ups/legal-drawings-copy-front-matter.md`: the same objects of `legal-documents.tsx`, and B builds on its import. Apply that item first.
   - `plans/follow-ups/legal-pages-omit-two-providers.md`: its option A edits Privacy sections 2 and 5, which the Privacy drawing abridges at `legal-documents.tsx:83-101`.
+  - `plans/follow-ups/terms-omit-provider-purposes.md`: a weak link, the same `TERMS` object of `legal-documents.tsx`. Neither item waits for the other.
 - **Recommendation:** B. It is the structural wider fix, nothing blocks it, and after the import of the related item it is a small change in one file.
 - **Action:** fix after merge, apply B, because B builds on the import of `plans/follow-ups/legal-drawings-copy-front-matter.md`, which also waits until after the merge.

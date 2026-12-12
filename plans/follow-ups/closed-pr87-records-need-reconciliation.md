@@ -32,6 +32,7 @@
 - **Related:**
   - `plans/follow-ups/legal-pages-omit-two-providers.md`: the same Privacy Policy. Option D of the record `cloudflare-adds-scripts-to-pages.md` below keeps the Cloudflare analytics beacon and changes the Privacy Policy, and that item adds Stripe and E2B to the provider lists of the same policy, so the two changes must agree. Neither item waits for the other.
   - [`plans/follow-ups/preview-pull-request-target-startup-failure.md`](https://github.com/mokly-ai/mokly/blob/f44456779a6728269a41c26433df633c8d2a1d86/plans/follow-ups/preview-pull-request-target-startup-failure.md), which #705 resolved on 2026-12-04: the same cause. Option E of the record `site-cleanup-page-size-refused.md` below moves the close job of `.github/workflows/site.yml` to `pull_request_target`. GitHub blocks that event in this public repository unless an Actions event policy allows it. The one policy allows it only for `.github/workflows/preview.yml`, as `docs/ops/preview.md`, section "Shared Platform Prerequisites", records. So E also needs an admin to allow the event for `.github/workflows/site.yml`.
+  - `plans/follow-ups/legal-text-drops-rule-conditions.md`: a weak link. Option D of the Cloudflare beacon record below changes `site-legal.md` and the Privacy Policy, and needs the same approval of legal text. Neither item waits for the other.
 
 ## Captured records
 

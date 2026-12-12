@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-10-31, from the privacy-retention alignment plan check and post-push review finding 1.
-- **Location:** `docs/ops/environment.md:153-155`; `apps/site/src/content/legal/privacy.md:186-187`; `crates/mkc-publications/src/garbage_collection.rs:98-110`.
+- **Location:** `docs/ops/environment.md:153-155`; `apps/site/src/content/legal/privacy.md:260-261`; `crates/mkc-publications/src/garbage_collection.rs:98-110`.
 - **Reason:** The user deferred this work to a follow-up on 2026-11-02. It does not block the current PR.
 - **Decision:** The user approved deferral, without selecting an implementation option. Keep D as the recommendation for future work.
 
@@ -69,6 +69,11 @@ weak link, and neither item waits for the other.
 [legal-pages-omit-two-providers.md](./legal-pages-omit-two-providers.md) changes
 `privacy.md` too, and its text needs the same approval of the legal text, so
 one review can take both. Neither item waits for the other.
+[legal-text-drops-rule-conditions.md](./legal-text-drops-rule-conditions.md)
+records the class of this wording, a legal sentence that drops a case of its
+rule. Its option B puts its rule in "Claim Boundary" of `site-legal.md`, which
+covers all four legal documents, so it would cover this sentence too. Neither
+item waits for the other.
 
 **Action:** Fix after merge in separate work requested by the user. Confirm
 the approach when that work starts. Do not change the guide or cleanup

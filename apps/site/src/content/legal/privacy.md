@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-effective: 2026-11-22
+effective: 2026-12-14
 ---
 
 This Privacy Policy explains how Mokly handles personal data.
@@ -44,6 +44,24 @@ We collect and process these categories where relevant:
   other catalogue files; screen and view identifiers; branch, commit and pull
   request references; publication state; comparison metadata; and related
   operational events.
+- **Agent session data:** where Mokly offers agent sessions, the agent
+  branches that members create, with their names, start branches and
+  creators; each session, with its starter and title; the messages members
+  send, with the model and effort chosen for each; the session log: the
+  agent's replies, each step that it takes with its target, such as a file
+  path, each subagent that it starts, and each stop and end of a turn; each
+  turn's model, effort, login, times and reason for stopping; and usage
+  records of turns on Mokly credits, the model use that Mokly pays for with
+  its own Anthropic API keys.
+- **Agent logins and tokens:** each agent login that a member saves: a Claude
+  subscription token, an Anthropic API key, or an own endpoint, stored as the
+  address of a service that serves the Anthropic Messages API together with
+  that service's key; each agent login that an owner or an admin saves for a
+  workspace: an Anthropic API key, or an own endpoint, stored as its address
+  together with its key; and, where Mokly offers agent sessions or agent
+  logins, your GitHub user access token, its refresh token and its expiry, and
+  the short-lived GitHub tokens that Mokly makes for agent turns that need
+  GitHub access.
 - **Support and complaint data:** messages, feedback, screenshots, documents
   and other details you send when asking for help, exercising a right or making
   a complaint.
@@ -52,7 +70,9 @@ We collect and process these categories where relevant:
 
 Mokly does not accept a user password. Authentication uses an email magic link
 or GitHub, and Mokly stores digests rather than plaintext session, link,
-desktop app sign-in grant and publishing-token credentials.
+desktop app sign-in grant and publishing-token credentials. Mokly must be able
+to use the GitHub tokens and agent logins that it keeps, so it stores them
+encrypted rather than as digests.
 
 We do not intentionally collect special-category personal data. If customer
 content contains it, we process that content only as needed to provide, secure
@@ -66,10 +86,13 @@ personal data from anyone under 16.
 We receive personal data:
 
 - directly from you when you create an account, configure a project, publish
-  content, contact us or make a request;
+  content, send a message to an agent, save an agent login, contact us or make
+  a request;
 - from other users when they invite you, assign access or include information
   about you in customer content;
 - from the Mokly CLI or a publishing workflow you or your organization run;
+- where Mokly offers agent sessions, from the agent of each session, whose
+  replies and steps Mokly records;
 - from GitHub when you sign in, connect an account or installation, select a
   repository or use a connected repository workflow;
 - automatically from your browser, device and requests to the service; and
@@ -87,6 +110,14 @@ We use personal data:
   interests;
 - to authenticate with GitHub, maintain repository metadata and publish pull
   request checks, relying on contract;
+- where Mokly offers agent sessions, to run them, including storing their
+  messages, logs and turns, sending the model requests of each turn, running
+  turns on Mokly credits and naming sessions, relying on contract;
+- where Mokly offers agent sessions or agent logins, to keep your GitHub user
+  token, to have GitHub make from it a short-lived token when an agent turn
+  that you start needs GitHub access, with which the agent can push its branch
+  and open a pull request, and to open the pull requests that you ask for,
+  relying on contract;
 - to send magic links, invitations, security messages and important service
   notices, relying on contract or legitimate interests;
 - to answer support requests, privacy requests and complaints, relying on
@@ -117,7 +148,9 @@ service identities.
 Cloudflare provides DNS and TLS transport and may process limited request
 metadata at its global edge. It is not the system of record for customer
 content. GitHub and Postmark process the account, integration and email data
-needed to provide their services.
+needed to provide their services. Where Mokly offers agent sessions, Anthropic
+processes the turns of agent sessions and the requests that name them, as
+section 6 describes.
 
 Because Calum Moore Consulting Limited is in the United Kingdom and providers
 may process data elsewhere, personal data can be transferred outside the UK.
@@ -134,8 +167,11 @@ Recipients may include:
   backups, logging and infrastructure operation;
 - **Cloudflare**, for the public website, DNS, TLS and network delivery;
 - **GitHub**, when you choose GitHub authentication or connect a repository or
-  installation;
+  installation, and when an agent session pushes its branch or opens a pull
+  request;
 - **Postmark**, for magic links, invitations and other service email;
+- **Anthropic**, where Mokly offers agent sessions, for the turns of agent
+  sessions and to name sessions;
 - professional advisers, insurers, auditors, banks or accountants where
   reasonably needed;
 - courts, regulators, law enforcement or public authorities where required or
@@ -146,6 +182,30 @@ Recipients may include:
 We require providers to protect personal data and use it only for the services
 they provide to us. We may also share data when you direct us to or when a
 project's public visibility makes published content available to anyone.
+
+Each turn of an agent session uses the first of these that it can use: the
+personal agent login of the member who started it, the workspace login, or
+Mokly credits. Anthropic serves each turn that runs on a Claude subscription,
+an Anthropic API key or Mokly credits. A turn on a saved Claude subscription or
+Anthropic API key runs under the account with Anthropic of the member or
+workspace that saved it. A turn on an own endpoint goes to the service at the
+address saved with that login, as the person who saved that login directs.
+
+A turn's model requests carry the messages of the session and the repository
+files, command output and other content that the agent reads or writes in its
+sandbox. The commits of a turn name the member who started it as author and
+committer, with the display name of that member's GitHub account, or the
+GitHub login when the account has no usable display name, and the account's
+GitHub no-reply address.
+
+Where Mokly names agent sessions with Anthropic's model, it sends Anthropic at
+most the first 4,000 characters of the first message of each session, to name
+the session, and no other part of the session. Mokly makes that request with
+its own key, not with a saved agent login. When that request fails or
+Anthropic refuses it, the title is the first line of the first message. Where
+Mokly does not name sessions with Anthropic's model, the title is also the
+first line of the first message, and Mokly sends Anthropic no part of the
+message for the title.
 
 ## 7. Retention
 
@@ -162,10 +222,22 @@ Current service records follow these specific boundaries:
   activity. Expired session records are normally removed after one day.
 - Authentication rate-limit records are normally removed one day after their
   window resets.
-- GitHub OAuth flows expire after 10 minutes. GitHub user access credentials
-  are discarded after the callback; Mokly does not store a GitHub user access
-  or refresh token. Expired OAuth flow records become eligible after one day,
-  and daily cleanup removes eligible records.
+- GitHub OAuth flows expire after 10 minutes. Expired OAuth flow records
+  become eligible after one day, and daily cleanup removes eligible records.
+- Where Mokly offers agent sessions or agent logins, a GitHub sign-in or
+  connection can keep your GitHub user access token, its refresh token and its
+  expiry. A later sign-in or connection that keeps a token replaces them.
+  Disconnecting GitHub or deleting your account deletes them. A token that
+  GitHub refuses to refresh can no longer be used, but it stays stored until
+  one of those events. The GitHub App installation flow keeps no token, and
+  Mokly discards every other provider credential after the callback.
+- Mokly revokes each GitHub token of an agent turn when the turn ends or a
+  new token replaces it, and retries a failed revocation. Mokly keeps that
+  token, encrypted, until its turn ends or a new token replaces it, and then
+  until Mokly has revoked it or it has expired, also after its project or
+  workspace is deleted.
+- A saved agent login remains until it is replaced or removed, or until its
+  account or workspace is deleted.
 - Completed, ignored or failed GitHub webhook delivery records, including their
   original payloads, become eligible after 30 days and are removed by daily
   cleanup. Deliveries still waiting or being processed remain until processing
@@ -179,9 +251,11 @@ Current service records follow these specific boundaries:
   uploads and removes expired access grants.
 
 Account, workspace, project, membership, repository and publication records
-remain while they are needed for an active account or project. Deleting
-a project or workspace removes its dependent service records, subject to
-backups, versioned storage, security records and legal obligations.
+remain while they are needed for an active account or project. Agent branches
+and sessions, with their messages, logs and turns, remain until their project
+or workspace is deleted. Deleting a project or workspace removes its dependent
+service records, subject to backups, versioned storage, security records and
+legal obligations.
 
 When publication files no longer have a live reference, Mokly waits at least 24
 hours before deleting their current storage objects. Provider deletion failure
@@ -233,6 +307,8 @@ browser, and neither is sent to Mokly:
   place as you move between pages. Your browser removes it when you close the
   tab.
 
+The home page also reads the application's signed-in item, described below.
+
 The Mokly application uses this storage to operate the service and to keep
 one preference:
 
@@ -241,10 +317,18 @@ one preference:
   desktop app, whose window reaches the service from another site;
 - a Secure, HttpOnly, host-only catalogue cookie lasting five minutes for a
   private publication;
+- where Mokly offers agent sessions, a Secure, HttpOnly, host-only,
+  partitioned cookie lasting five minutes on the host of an agent branch's
+  live screens, so that a member can view them;
 - tab-scoped session storage for GitHub authorization state and a PKCE
   verifier, removed after the callback;
 - tab-scoped session storage in the desktop app for a sign-in verifier,
   removed when the app's window completes sign-in;
+- local storage under `mokly.signed-in`, which holds only the value `1`, so
+  that the site's home page can send you to your dashboard while you are
+  signed in. It holds no identity and is not sent to Mokly. Signing out
+  removes it, and so does your dashboard when it finds that your session has
+  ended;
 - local storage containing the identifier of the last project opened on that
   device; and
 - browser storage containing the Theme you choose in the account menu, so that

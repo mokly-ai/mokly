@@ -1,6 +1,6 @@
 ---
 title: Terms of Service
-effective: 2026-11-22
+effective: 2026-12-14
 ---
 
 These Terms of Service govern your access to and use of Mokly Cloud.
