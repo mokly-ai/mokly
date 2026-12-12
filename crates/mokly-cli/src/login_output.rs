@@ -82,7 +82,11 @@ fn detail(error: &Error) -> Message {
             .input(error)
             .fixed(fixed!(").")),
         Error::Endpoint => fixed!(
-            "The endpoint must be an absolute HTTP or HTTPS URL without credentials or a fragment."
+            "Use an absolute HTTPS receiver URL without credentials or a fragment. HTTP is allowed for loopback IP addresses and localhost."
+        )
+        .into(),
+        Error::DiscoveryEndpoint => fixed!(
+            "OAuth discovery returned an invalid endpoint URL. Use HTTPS for remote endpoints."
         )
         .into(),
         Error::ConfigurationDirectory => {

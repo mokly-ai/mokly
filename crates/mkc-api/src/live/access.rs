@@ -104,7 +104,7 @@ impl DatabaseSocketAccess {
             }
             _ => return Err(ApiError::Unauthenticated),
         };
-        self.read(&mut |queries| member_access(queries, &actor, project).map(|_| ()))?;
+        self.read(&mut |queries| member_access(queries, &actor, project))?;
         Ok(LiveSession {
             project,
             subscriber,

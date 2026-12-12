@@ -16,9 +16,11 @@ import type { PaneDefinition } from "../panes";
 function SectionIndex({
   panes,
   rows,
+  children,
 }: {
   panes: readonly PaneDefinition[];
   rows: (label: string, panes: readonly PaneDefinition[]) => ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className="fo-stack">
@@ -34,41 +36,41 @@ function SectionIndex({
             </div>
           </Section>
         ))}
+      {children}
     </div>
   );
 }
 
 /** The settings index: every section it can reach, and the panes under it. */
 export function SectionsPane() {
-  const { workspace, project, leaveTo } = useSettings();
+  const { workspace, workspaces, project, leaveTo } = useSettings();
   const available = availablePanes({
     workspace: Boolean(workspace),
     project,
     role: workspace?.role,
   });
-  if (!workspace) {
-    return (
-      <StateMessage
-        title="Create your first workspace"
-        icon="workspace"
-        action={
-          <Action
-            label="Create workspace"
-            tone="primary"
-            size="md"
-            onPress={() => leaveTo(createWorkspacePath)}
-          />
-        }
-      >
-        Workspace and project settings appear once you have one.
-      </StateMessage>
-    );
-  }
   return (
     <SectionIndex
       panes={available}
       rows={(label, listed) => <PaneRows label={label} panes={listed} />}
-    />
+    >
+      {!workspace && !project && workspaces.length === 0 && (
+        <StateMessage
+          title="Create your first workspace"
+          icon="workspace"
+          action={
+            <Action
+              label="Create workspace"
+              tone="primary"
+              size="md"
+              onPress={() => leaveTo(createWorkspacePath)}
+            />
+          }
+        >
+          Workspace and project settings appear once you have one.
+        </StateMessage>
+      )}
+    </SectionIndex>
   );
 }
 

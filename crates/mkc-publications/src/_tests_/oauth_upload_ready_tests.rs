@@ -40,7 +40,7 @@ fn login(revoked: bool) -> OAuthLogin {
         device_label: None,
         created_at: now(),
         last_used_at: Some(now()),
-        refresh_expires_at: Some(now() + Duration::days(30)),
+        idle_expires_at: now() + Duration::days(30),
         expires_at: now() + Duration::days(365),
         revoked_at: revoked.then(now),
     }

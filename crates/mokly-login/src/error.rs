@@ -59,11 +59,14 @@ pub enum Refusal {
 /// A failure that can be shown without exposing server responses or credentials.
 #[derive(Debug, Error)]
 pub enum Error {
-    /// The receiver does not satisfy the HTTP URL boundary.
+    /// The configured receiver does not meet the OAuth transport policy.
     #[error(
-        "The endpoint must be an absolute HTTP or HTTPS URL without credentials or a fragment."
+        "Use an absolute HTTPS receiver URL without credentials or a fragment. HTTP is allowed for loopback IP addresses and localhost."
     )]
     Endpoint,
+    /// An advertised endpoint does not meet the OAuth transport policy.
+    #[error("OAuth discovery returned an invalid endpoint URL. Use HTTPS for remote endpoints.")]
+    DiscoveryEndpoint,
     /// No fallback file location is available.
     #[error("The user configuration directory could not be found.")]
     ConfigurationDirectory,

@@ -17,7 +17,7 @@ interface DesktopAuthOptions {
 }
 
 export function createDesktopAuth(options: DesktopAuthOptions) {
-  let refreshToken: string | null | undefined;
+  let refreshToken: { value: string; saved: boolean } | null | undefined;
   let access: { token: string; expiresAt: number } | undefined;
   let queue = Promise.resolve();
 
@@ -33,28 +33,41 @@ export function createDesktopAuth(options: DesktopAuthOptions) {
   }
 
   async function currentRefreshToken() {
-    if (refreshToken === undefined) refreshToken = await options.store.read();
+    if (refreshToken !== undefined) return refreshToken;
+    try {
+      const value = await options.store.read();
+      refreshToken = value === null ? null : { value, saved: true };
+    } catch (error) {
+      refreshToken = null;
+      options.warn(error);
+    }
     return refreshToken;
   }
 
+  function clearSaved() {
+    return options.store.clear().catch(options.warn);
+  }
+
   async function keep(pair: OAuthTokens) {
-    refreshToken = pair.refresh_token;
+    const replacesSaved = refreshToken?.saved === true;
+    const token = { value: pair.refresh_token, saved: false };
+    refreshToken = token;
     access = {
       token: pair.access_token,
       expiresAt: options.now() + pair.expires_in * 1_000,
     };
     try {
-      await options.store.write(pair.refresh_token);
+      await options.store.write(token.value);
+      token.saved = true;
     } catch (error) {
       options.warn(error);
-      await options.store.clear().catch(options.warn);
+      if (replacesSaved) await clearSaved();
     }
   }
 
-  async function forget() {
+  function forget() {
     access = undefined;
     refreshToken = null;
-    await options.store.clear().catch(options.warn);
   }
 
   return {
@@ -72,7 +85,7 @@ export function createDesktopAuth(options: DesktopAuthOptions) {
         const token = await currentRefreshToken();
         if (token === null) return null;
         try {
-          const pair = await options.refresh(token);
+          const pair = await options.refresh(token.value);
           await keep(pair);
           return pair.access_token;
         } catch (error) {
@@ -81,15 +94,22 @@ export function createDesktopAuth(options: DesktopAuthOptions) {
             error.reason !== "invalid_grant"
           )
             throw error;
-          await forget();
+          forget();
+          if (token.saved) await clearSaved();
           return null;
         }
       }),
     signOut: () =>
       inOrder(async () => {
         const token = await currentRefreshToken();
-        if (token !== null) await options.revoke(token);
-        await forget();
+        if (token !== null) await options.revoke(token.value);
+        forget();
+        await clearSaved();
+      }),
+    revokeOnQuit: () =>
+      inOrder(async () => {
+        if (refreshToken?.saved === false)
+          await options.revoke(refreshToken.value);
       }),
   };
 }

@@ -13,10 +13,11 @@ request errors with the error shape of RFC 6749, as
 [OAuth server](./oauth-server.md#tokens) defines. UUID path inputs are parsed
 before store access. Entity generation uses UUID v7.
 
-Lists return `items` and nullable `nextCursor`. Platform lists use ascending
-record IDs and the last returned UUID as an opaque cursor. Viewer lists use
-the compound ordering keys and scoped opaque cursors in
-[Viewer read model](./viewer-read-model.md). All lists default to 50 items,
+Lists return `items` and nullable `nextCursor`. List order defaults to
+ascending record ID, with the last returned UUID as an opaque cursor. The
+[viewer lists](./viewer-read-model.md) and
+[Signed-in apps](./oauth-server.md#logins) use compound ordering keys and
+scoped opaque cursors. All lists default to 50 items,
 with minimum 1 and maximum 100; unknown/malformed parameters return 400.
 The platform skeleton materializes each authorized collection before taking
 its page; a remaining row determines `nextCursor`. Members, grants and project

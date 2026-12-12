@@ -7,6 +7,7 @@ use rand::rngs::SysRng;
 use sha2::{Digest, Sha256};
 use url::Url;
 
+use crate::receiver::OAuthUrl;
 use crate::{Error, Result};
 
 pub(crate) const CLIENT_ID: &str = "mokly-cli";
@@ -36,12 +37,12 @@ impl Authorization {
 
     pub(crate) fn request(
         &self,
-        endpoint: &Url,
+        endpoint: &OAuthUrl,
         redirect: &Url,
         device_label: Option<&str>,
     ) -> Url {
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(self.verifier.as_bytes()));
-        let mut url = endpoint.clone();
+        let mut url = endpoint.as_url().clone();
         {
             let mut query = url.query_pairs_mut();
             query.extend_pairs([
@@ -67,10 +68,14 @@ impl Authorization {
     pub(crate) fn verifier(&self) -> &str {
         &self.verifier
     }
+
+    pub(crate) fn scope(&self) -> &str {
+        &self.scope
+    }
 }
 
-pub(crate) fn code_redirect(endpoint: &Url) -> Url {
-    let mut redirect = endpoint.clone();
+pub(crate) fn code_redirect(endpoint: &OAuthUrl) -> Url {
+    let mut redirect = endpoint.as_url().clone();
     redirect.set_path("/oauth/code");
     redirect.set_query(None);
     redirect

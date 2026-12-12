@@ -88,7 +88,9 @@ The landing asks the main process to exchange the code through the preload
 bridge. The main process encrypts the refresh token with Electron
 `safeStorage` and keeps it in the profile. The renderer receives only the
 access token. On Linux, persistence needs an unlocked system keyring. If the
-keyring is unavailable, the sign-in lasts for the current app run.
+shell cannot read a saved login, it logs a warning and lets the reader sign
+in again. A login whose refresh token cannot be saved lasts for the current
+app run. On quit, the shell tries to revoke that login.
 
 Product navigation and redirects to the public app origin load the same path,
 query and fragment from the bundle. Public site paths open in the system
@@ -253,7 +255,9 @@ The fallback needs the deployed app's public metadata, but no API or secret.
 - [Preload](./src/preload.cts) and [auth IPC](./src/auth-ipc.ts) handle sign-in
   calls from the main desktop frame. [Desktop auth](./src/desktop-auth.ts)
   rotates credentials through [OAuth](./src/oauth.ts) and persists the refresh
-  token through the [encrypted store](./src/refresh-store.ts).
+  token through the [encrypted store](./src/refresh-store.ts). The
+  [lifecycle](./src/lifecycle.ts) gives the shell time to revoke a login whose
+  refresh token is held in memory before the app quits.
 - [Site segments](./src/site-segments.ts): the public site's first path
   segments, which [the generator script](./scripts/site-segments.ts) writes
   with `apps/site/scripts/generate-site-segments.ts`. A contract test holds them

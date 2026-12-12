@@ -47,6 +47,8 @@ counts distinct billable users by their strongest role. The authentication
 traits (`MagicLinks`, `OAuthLogins`, `Sessions`, `RateLimits`) hold the link and OAuth credential digests,
 the logins, sessions and admission windows; `Sessions::touch` is the activity
 update that runs through `Store::autocommit`.
+Each OAuth login has an idle deadline. The active login query returns the
+user's logins in order of most recent use.
 
 The connect traits (`ConnectCodes`, `ConnectLinks`, `ConnectSockets`,
 `ConnectReplicas`) hold the one-use connect code digests, the links of branch

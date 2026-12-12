@@ -1,4 +1,5 @@
 import { ComboboxMultiSelect, DropdownSelector } from "@firna/ui/dropdown";
+import { Input } from "@firna/ui/input";
 import { useCallback, useState } from "react";
 
 import type { ApiKeyCreated, KeyEnd, Scope } from "../../api/types";
@@ -9,7 +10,7 @@ import { useCompact } from "../../layout/viewport";
 import { SettingsModal } from "../modal";
 import { useWrite } from "../write";
 
-import { AccessFields, chosenScopes, startingLevels } from "./key-access";
+import { AccessFields, accessLevelsOf, chosenScopes } from "./key-access";
 import { defaultKeyEnd, keyEndOf, keyEnds } from "./key-kinds";
 import type { KeyKind } from "./key-kinds";
 import { KeyReveal } from "./key-reveal";
@@ -35,11 +36,8 @@ export interface ProjectChoice {
  * secret once the key exists, because the reader is still in the operation
  * they started. What the reader chose belongs to the modal rather than to the
  * settings drafts: declining it, with Cancel, Escape or a press outside,
- * discards it. While the write runs, every field keeps what the reader chose
- * and waits, Create key carries the wait, and nothing closes the modal. The
- * package's multi-select has no disabled form, so the projects field stays
- * open while the write runs; the write sends what the field held when it
- * started.
+ * discards it. While the write runs, every field shows the submitted request,
+ * Create key carries the wait, and nothing closes the modal.
  */
 export function KeyCreateModal({
   kind,
@@ -58,21 +56,28 @@ export function KeyCreateModal({
   const compact = useCompact();
   const [name, setName] = useState("");
   const [expiresIn, setExpiresIn] = useState<KeyEnd>(defaultKeyEnd);
-  const [levels, setLevels] = useState(() => startingLevels(kind));
+  const [levels, setLevels] = useState(() => accessLevelsOf(kind, kind.chosen));
   const [projectIds, setProjectIds] = useState<string[]>([]);
+  const [submitted, setSubmitted] = useState<KeyRequest>();
   const [created, setCreated] = useState<ApiKeyCreated | undefined>(undefined);
   const creation = useWrite(onCreated, name.trim().length > 0);
   const submit = useCallback(
     () =>
       void creation.run(async () => {
-        const scopes = chosenScopes(kind, levels);
-        setCreated(
-          await create({ name: name.trim(), scopes, expiresIn, projectIds }),
-        );
+        const request = {
+          name: name.trim(),
+          scopes: chosenScopes(kind, levels),
+          expiresIn,
+          projectIds,
+        };
+        setSubmitted(request);
+        setCreated(await create(request));
       }),
     [create, creation, expiresIn, kind, levels, name, projectIds],
   );
   const failure = formFailure(creation, { "validation-failed": "name" });
+  const sent = creation.working ? submitted : undefined;
+  const size = compact ? "lg" : "md";
 
   if (created)
     return (
@@ -108,7 +113,7 @@ export function KeyCreateModal({
           label="Key name"
           name="key-name"
           type="text"
-          value={name}
+          value={sent?.name ?? name}
           onChange={setName}
           placeholder={kind.placeholder}
           autoFocus
@@ -118,10 +123,10 @@ export function KeyCreateModal({
         <DropdownSelector
           label="Expires"
           triggerLabel="Expires"
-          value={expiresIn}
+          value={sent?.expiresIn ?? expiresIn}
           options={keyEnds.map((end) => ({ ...end }))}
           variant="field"
-          size={compact ? "lg" : "md"}
+          size={size}
           searchable
           readOnly={creation.working}
           onValueChange={(value) => {
@@ -130,21 +135,40 @@ export function KeyCreateModal({
           }}
           testID="key-ends"
         />
-        {projects !== undefined && (
-          <ComboboxMultiSelect
-            label="Project access"
-            values={projectIds}
-            options={projects.map((project) => ({ ...project }))}
-            placeholder="Search projects…"
-            hint="Leave empty for all projects."
-            onChange={setProjectIds}
-            size={compact ? "lg" : "md"}
-            testID="key-projects"
-          />
-        )}
+        {projects !== undefined &&
+          (sent ? (
+            <Input
+              label="Project access"
+              value={
+                sent.projectIds.length === 0
+                  ? "All projects"
+                  : projects
+                      .filter((project) =>
+                        sent.projectIds.includes(project.value),
+                      )
+                      .map((project) => project.label)
+                      .join(", ")
+              }
+              editable={false}
+              aria-readonly
+              size={size}
+              testID="key-projects"
+            />
+          ) : (
+            <ComboboxMultiSelect
+              label="Project access"
+              values={projectIds}
+              options={projects.map((project) => ({ ...project }))}
+              placeholder="Search projects…"
+              hint="Leave empty for all projects."
+              onChange={setProjectIds}
+              size={size}
+              testID="key-projects"
+            />
+          ))}
         <AccessFields
           kind={kind}
-          levels={levels}
+          levels={sent ? accessLevelsOf(kind, sent.scopes) : levels}
           onChange={(area, level) =>
             setLevels((held) => ({ ...held, [area.read]: level }))
           }

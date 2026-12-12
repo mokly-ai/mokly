@@ -177,6 +177,7 @@ fn remove_member() {}
         reasons::INVITATION_EXPIRED,
         reasons::NOT_FOUND,
         reasons::PAYLOAD_TOO_LARGE,
+        reasons::PERMISSION_DENIED,
         reasons::SCOPE_MISSING,
         reasons::SESSION_EXPIRED,
         reasons::UNAUTHENTICATED,

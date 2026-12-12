@@ -63,6 +63,10 @@ A credential without the required scope gets 403 `scope-missing`. Browser
 sessions hold every scope. Build upload grants use a separate check on the
 publication upload routes.
 
+The check point also enforces the project list of a personal key before a
+workspace-wide change. Direct build reads and build data in publication
+lists share the [build access rules](../../docs/protocol/cloud/cloud-build-api.md#access).
+
 `GET /v1/live/projects/{projectId}` opens a WebSocket for a member or a key
 owned by the project. The credential needs `projects:read`. A cookie upgrade
 requires an admitted Origin. A bearer upgrade offers `mokly.bearer.{token}`
@@ -491,6 +495,10 @@ because each has its own handler.
 The GitHub suite starts [`mkc-github-double`](../mkc-github-double/README.md)
 in-process and points the configured GitHub origins at it, so the production
 provider composition runs against recorded answers over real HTTP.
+The build API tests check roles, bearer scopes, refusals, history pagination,
+log windows across attempts and cancellation races. The smoke test uses the
+fake runner to request a branch build, poll its log and read its publication
+in history.
 
 The API's workers run beside each GitHub test and write the same rows as the
 test's own transactions. A `Harness::queries` operation returns each store

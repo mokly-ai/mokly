@@ -9,7 +9,6 @@ use serde::{Deserialize, Serialize};
 pub struct Login {
     access_token: String,
     refresh_token: String,
-    expires_in: u64,
     scope: String,
     account: Option<String>,
     login_expires_at: Option<String>,
@@ -72,16 +71,26 @@ impl Secrets {
 #[derive(Deserialize)]
 pub(crate) struct TokenResponse {
     token_type: String,
-    #[serde(flatten)]
-    login: Login,
+    access_token: String,
+    refresh_token: String,
+    scope: Option<String>,
+    account: Option<String>,
+    login_expires_at: Option<String>,
 }
 
 impl TokenResponse {
-    pub(crate) fn into_login(self, secrets: &mut Secrets) -> Option<Login> {
-        secrets.read(&self.login);
+    pub(crate) fn into_login(self, default_scope: &str, secrets: &mut Secrets) -> Option<Login> {
+        let login = Login {
+            access_token: self.access_token,
+            refresh_token: self.refresh_token,
+            scope: self.scope.unwrap_or_else(|| default_scope.to_owned()),
+            account: self.account,
+            login_expires_at: self.login_expires_at,
+        };
+        secrets.read(&login);
         (self.token_type.eq_ignore_ascii_case("bearer")
-            && !self.login.access_token.is_empty()
-            && !self.login.refresh_token.is_empty())
-        .then_some(self.login)
+            && !login.access_token.is_empty()
+            && !login.refresh_token.is_empty())
+        .then_some(login)
     }
 }

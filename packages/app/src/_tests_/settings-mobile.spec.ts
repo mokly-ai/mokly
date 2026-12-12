@@ -52,7 +52,7 @@ test("each project pane has its own compact route", async ({ page }) => {
   }
 });
 
-test("the account route is its own layer and returns to the index", async ({
+test("the compact index opens account and credential panes without a workspace", async ({
   page,
 }) => {
   await signIn(page, freshEmail("mobile-account"));
@@ -63,6 +63,21 @@ test("the account route is its own layer and returns to the index", async ({
   ).toBeVisible();
   await page.getByRole("link", { name: "Settings" }).click();
   await page.waitForURL((url) => url.pathname === "/settings");
+  await expect(
+    page.getByRole("heading", { name: "You", exact: true }),
+  ).toBeVisible();
+  for (const title of ["Personal API keys", "Signed-in apps"]) {
+    const link = page.getByRole("link", { name: new RegExp(title) });
+    await expect(link).toBeVisible();
+    await link.click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: title }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Settings" }).click();
+  }
+  await expect(
+    page.getByRole("button", { name: "Create workspace", exact: true }),
+  ).toBeVisible();
 });
 
 test("compact actions clear the 44px touch target", async ({ page }) => {

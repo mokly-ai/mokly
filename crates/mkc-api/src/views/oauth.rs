@@ -232,7 +232,7 @@ pub(crate) struct OAuthErrorView {
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OAuthLoginView {
-    pub(crate) id: Uuid,
+    id: Uuid,
     client_id: String,
     #[schema(schema_with = scope_list)]
     scopes: Vec<Scope>,

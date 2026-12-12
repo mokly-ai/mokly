@@ -1,16 +1,64 @@
 //! Scoped management and revocation of a user's OAuth logins.
 
-use chrono::Utc;
+use chrono::{Duration, Utc};
 use mkc_auth::runtime::hash;
 use mkc_domain::ids::ProjectId;
 use reqwest::Method;
 use serde_json::json;
 
 use super::harness::{Harness, json as response_json};
+use super::oauth_deadline_tests;
 use super::oauth_tests::{
     CLI, DESKTOP, DESKTOP_REDIRECT, LOGINS, LOOPBACK, REVOKE, access, approve, authorization,
     exchange, form, invalid_grant, refresh, refresh_secret, session,
 };
+
+#[test]
+fn signed_in_apps_pages_use_recent_use_then_approval_order() {
+    let (app, clock, start) = oauth_deadline_tests::harness();
+    let approve_device = |label| {
+        let mut input = authorization(CLI, LOOPBACK, "keys:read");
+        input["device_label"] = json!(label);
+        approve(&app, &input)
+    };
+    let first = exchange(&app, CLI, &approve_device("First used"), LOOPBACK);
+    clock.at(start + Duration::minutes(1));
+    exchange(&app, CLI, &approve_device("Second used"), LOOPBACK);
+    clock.at(start + Duration::minutes(2));
+    response_json(refresh(&app, CLI, refresh_secret(&first)), 200);
+    approve_device("First pending");
+    clock.at(start + Duration::minutes(3));
+    approve_device("Second pending");
+
+    let page = response_json(
+        app.request(Method::GET, &format!("{LOGINS}?limit=1"))
+            .send()
+            .unwrap(),
+        200,
+    );
+    assert_eq!(page["items"][0]["deviceLabel"], "First used");
+    let cursor = page["nextCursor"].as_str().unwrap();
+    let id = page["items"][0]["id"].as_str().unwrap();
+    let revoked = app
+        .request(Method::DELETE, &format!("{LOGINS}/{id}"))
+        .send()
+        .unwrap();
+    assert_eq!(revoked.status(), 204);
+    let remaining = response_json(
+        app.request(Method::GET, &format!("{LOGINS}?cursor={cursor}"))
+            .send()
+            .unwrap(),
+        200,
+    );
+    let labels: Vec<_> = remaining["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["deviceLabel"].as_str().unwrap())
+        .collect();
+    assert_eq!(labels, ["Second used", "Second pending", "First pending"]);
+    assert_eq!(remaining["nextCursor"], serde_json::Value::Null);
+}
 
 #[test]
 fn oauth_signed_in_apps_use_the_calling_login_and_revoke_either_token() {

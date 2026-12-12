@@ -6,14 +6,14 @@ CREATE TABLE oauth_logins (
     device_label text,
     created_at timestamptz NOT NULL,
     last_used_at timestamptz,
-    refresh_expires_at timestamptz,
+    idle_expires_at timestamptz NOT NULL,
     expires_at timestamptz NOT NULL,
     revoked_at timestamptz
 );
 
 CREATE INDEX oauth_logins_user_idx ON oauth_logins (user_id, id);
 CREATE INDEX oauth_logins_end_idx
-    ON oauth_logins (LEAST(expires_at, refresh_expires_at, revoked_at), id);
+    ON oauth_logins (LEAST(expires_at, idle_expires_at, revoked_at), id);
 
 CREATE TABLE oauth_codes (
     code_hash text PRIMARY KEY,

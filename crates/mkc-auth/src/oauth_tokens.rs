@@ -155,14 +155,17 @@ impl AuthService {
             else {
                 return Ok(());
             };
-            if login.revoked_at.is_some() {
+            let now = self.runtime.now();
+            if login.revoked_at.is_some()
+                || (kind == OAuthTokenKind::Access && !pair.access_active_at(now))
+            {
                 return Ok(());
             }
             if login.client_id != client {
                 return Err(Error::InvalidOAuthGrant);
             }
             queries
-                .revoke_oauth_login(login.user_id, login.id, self.runtime.now())
+                .revoke_oauth_login(login.user_id, login.id, now)
                 .context("revoke token login")?;
             Ok(())
         })
@@ -170,7 +173,7 @@ impl AuthService {
 }
 
 fn require_client(client: &str) -> Result<()> {
-    known_client(client)?.ok_or(Error::InvalidOAuthClient)?;
+    known_client(client).ok_or(Error::InvalidOAuthClient)?;
     Ok(())
 }
 

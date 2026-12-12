@@ -61,8 +61,9 @@ these authentication records:
 - OAuth codes with the same expiry cutoff as magic links, including used
   codes, and OAuth logins whose end is at or before that cutoff, as
   [OAuth server](./oauth-server.md#pruning) requires. A login ends at its
-  revoke time, at its 12-month end, or 30 days after the issue of its latest
-  refresh token, whichever comes first.
+  revoke time, at its 12-month end, or at its idle deadline, whichever
+  comes first. The idle deadline is the code's expiry before the first
+  exchange. After an exchange or refresh, it is 30 days after that use.
 - Sessions whose absolute expiry or seven-day idle expiry is at or before
   `now - MKC_AUTH_SESSION_RETENTION_SECONDS` (default 86400, one day).
 - Counters with `resets_at <= now - MKC_AUTH_RATE_RETENTION_SECONDS`

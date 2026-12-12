@@ -75,7 +75,7 @@ impl AuthService {
         peer: &str,
     ) -> Result<String> {
         self.admit_oauth("authorization", peer)?;
-        let client = known_client(authorization.client_id)?.ok_or(Error::InvalidInput)?;
+        let client = known_client(authorization.client_id).ok_or(Error::InvalidInput)?;
         let redirect_uri = client
             .redirect(authorization.redirect_uri, self.origins.app_origin())
             .ok_or(Error::InvalidInput)?;
@@ -104,6 +104,10 @@ impl AuthService {
             return Err(Error::SessionExpired);
         }
         let code = self.runtime.secret().context("generate OAuth code")?;
+        let expires_at = now
+            .checked_add_months(Months::new(12))
+            .ok_or_else(|| Error::internal_message("OAuth login expiry exceeds clock range"))?;
+        let code_end = now + Duration::minutes(5);
         let login = OAuthLogin {
             id: self.runtime.id(),
             user_id: identity.user.id,
@@ -112,10 +116,8 @@ impl AuthService {
             device_label: authorization.device_label.map(device_label),
             created_at: now,
             last_used_at: None,
-            refresh_expires_at: None,
-            expires_at: now
-                .checked_add_months(Months::new(12))
-                .ok_or_else(|| Error::internal_message("OAuth login expiry exceeds clock range"))?,
+            idle_expires_at: code_end,
+            expires_at,
             revoked_at: None,
         };
         let record = OAuthCode {
@@ -123,7 +125,7 @@ impl AuthService {
             login_id: login.id,
             redirect_uri,
             challenge: authorization.code_challenge.to_owned(),
-            expires_at: now + Duration::minutes(5),
+            expires_at: code_end,
             used_at: None,
         };
         self.transact(false, &mut |queries| {

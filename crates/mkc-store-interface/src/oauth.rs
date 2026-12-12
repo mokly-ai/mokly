@@ -25,8 +25,8 @@ pub struct OAuthLogin {
     pub created_at: DateTime<Utc>,
     /// Most recent code exchange or refresh.
     pub last_used_at: Option<DateTime<Utc>>,
-    /// End of the newest refresh token, if one was issued.
-    pub refresh_expires_at: Option<DateTime<Utc>>,
+    /// End of the approval code or the newest refresh token.
+    pub idle_expires_at: DateTime<Utc>,
     /// Absolute end of the login.
     pub expires_at: DateTime<Utc>,
     /// Time the login was revoked, if any.
@@ -36,9 +36,7 @@ pub struct OAuthLogin {
 impl OAuthLogin {
     /// Whether the login still admits a credential.
     pub fn active_at(&self, now: DateTime<Utc>) -> bool {
-        self.revoked_at.is_none()
-            && now < self.expires_at
-            && self.refresh_expires_at.is_none_or(|end| now < end)
+        self.revoked_at.is_none() && now < self.expires_at && now < self.idle_expires_at
     }
 }
 
@@ -72,6 +70,13 @@ pub struct OAuthTokenPair {
     pub access_expires_at: DateTime<Utc>,
     /// Time when the refresh token was used to issue a successor.
     pub refreshed_at: Option<DateTime<Utc>>,
+}
+
+impl OAuthTokenPair {
+    /// Whether the access token is within its exclusive lifetime.
+    pub fn access_active_at(&self, now: DateTime<Utc>) -> bool {
+        now < self.access_expires_at
+    }
 }
 
 /// Token kind selects the digest column for a lookup.
@@ -113,11 +118,11 @@ pub trait OAuthLogins {
         &mut self,
         id: Uuid,
         at: DateTime<Utc>,
-        refresh_expires_at: DateTime<Utc>,
+        idle_expires_at: DateTime<Utc>,
     ) -> Result<()>;
     /// Revoke a login for its user. Return false if no owned login exists.
     fn revoke_oauth_login(&mut self, user: UserId, id: Uuid, at: DateTime<Utc>) -> Result<bool>;
-    /// List a user's active logins in record ID order.
+    /// List a user's active logins by most recent use, then approval and ID, newest first.
     fn oauth_logins(&mut self, user: UserId, now: DateTime<Utc>) -> Result<Vec<OAuthLogin>>;
     /// Remove one batch of codes past the retention cutoff.
     fn prune_oauth_codes(&mut self, before: DateTime<Utc>, batch: PruneBatch) -> Result<usize>;

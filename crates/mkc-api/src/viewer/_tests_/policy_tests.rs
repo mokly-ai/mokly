@@ -104,11 +104,11 @@ fn assert_case(policy: impl Clause, allowed: bool, read: Read, actor: Option<Use
         read,
     };
     let query = Query::parse(action, "").unwrap();
-    let access = ProjectReader {
-        actor: &actor.into(),
-    };
+    let actor = actor.into();
+    let access = ProjectReader { actor: &actor };
     let reader: &dyn ReadSnapshot = &SnapshotReader {
         access: &access,
+        actor: &actor,
         action,
         query: &query,
     };

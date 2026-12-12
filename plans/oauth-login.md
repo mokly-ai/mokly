@@ -361,9 +361,89 @@ planUrl}]}`. `--project` takes `{workspace}/{project}`, or a project slug
   refresh token in memory only, and the sign-in lasts until the app quits.
   Reason: the shell never writes a refresh token that it cannot encrypt, and
   the window stays usable.
+- **Rollout compatibility.** Review finding 19, 2026-12-12: the previous
+  release must keep working on the new schema during a rollout and after a
+  rollback. So `project_tokens` stays as a view over `api_keys`, and
+  `desktop_grants` stays as a table. The follow-up item
+  `plans/follow-ups/drop-rollout-compatibility-tables.md` drops both after
+  a later release deploys.
 - **The reason catalogue test.** `rest-api.md` names `scope-missing` before
   the code does, so the reason catalogue test of `mkc-api` fails until
   Milestone 3 adds the reason. Milestone 3 follows at once.
+
+## Dependency record
+
+The Linux x64 build graphs below compare the working tree with the merge base
+`03b35577c`. They include normal and build dependencies.
+
+| Crate         | Packages before → after | Change                                                                            |
+| ------------- | ----------------------- | --------------------------------------------------------------------------------- |
+| `mkc-auth`    | 62 → 62                 | Reuses `serde`. The JSON serializer only builds for development targets.          |
+| `mokly-login` | 0 → 117                 | New crate. It uses the workspace HTTP, TLS, and async stack.                      |
+| `mokly-cli`   | 439 → 440               | Adds `mokly-login`. All its Linux x64 dependencies were already in the CLI build. |
+
+| Crate         | New direct dependency                   | Selected features                                                                                       | Use                                                                        |
+| ------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `mkc-auth`    | `serde` 1.0.229                         | `derive`                                                                                                | Serialize the registered client table for the approval page fixture.       |
+| `mkc-auth`    | `serde_json` 1.0.151, dev only          | `std`                                                                                                   | Generate and verify the fixture.                                           |
+| `mokly-login` | `async-trait` 0.1.92                    | None                                                                                                    | Use the async browser, store, and HTTP interfaces through traits.          |
+| `mokly-login` | `base64` 0.23.1                         | `alloc`                                                                                                 | Encode the OAuth state and PKCE values as URL-safe Base64 without padding. |
+| `mokly-login` | `http-body-util` 0.1.5                  | None                                                                                                    | Send the loopback callback response body.                                  |
+| `mokly-login` | `hyper` 1.12.0                          | `http1`, `server`                                                                                       | Serve the loopback callback.                                               |
+| `mokly-login` | `hyper-util` 0.1.21                     | `tokio`                                                                                                 | Connect Hyper to the Tokio listener.                                       |
+| `mokly-login` | `rand` 0.10.3                           | Defaults `std`, `std_rng`, `sys_rng`, `thread_rng`                                                      | Get secure random values from the operating system through `sys_rng`.      |
+| `mokly-login` | `reqwest` 0.13.5                        | `rustls`                                                                                                | Send OAuth requests with the existing TLS stack.                           |
+| `mokly-login` | `serde` 1.0.229                         | `std`, `derive`                                                                                         | Decode OAuth replies and encode and decode stored logins.                  |
+| `mokly-login` | `serde_json` 1.0.154                    | `std`                                                                                                   | Read JSON replies and stream the file store.                               |
+| `mokly-login` | `sha2` 0.11.1                           | Defaults `alloc`, `oid`                                                                                 | Calculate the PKCE S256 challenge.                                         |
+| `mokly-login` | `tempfile` 3.27.0                       | Default `getrandom`                                                                                     | Stage a private replacement file in the credentials directory.             |
+| `mokly-login` | `thiserror` 2.0.21                      | `std`                                                                                                   | Define errors that the CLI can safely report.                              |
+| `mokly-login` | `tokio` 1.53.3                          | `macros`, `net`, `rt`, `sync`, `time`, and dev-only `io-util`                                           | Run the callback, store lock, and test streams.                            |
+| `mokly-login` | `url` 2.5.8                             | `std`                                                                                                   | Check endpoints and encode form and query fields.                          |
+| `mokly-login` | `webpki-root-certs` 1.0.10              | None                                                                                                    | Add the Mozilla trust roots also used by the upload client.                |
+| `mokly-login` | `keyring` 3.6.3, macOS and Windows only | `apple-native`, `windows-native`                                                                        | Use the native credential stores.                                          |
+| `mokly-cli`   | Workspace `mokly-login`                 | None                                                                                                    | Run login, status, and logout.                                             |
+| `mokly-cli`   | `windows-sys` 0.61.2, Windows only      | `Win32_Foundation`, `Win32_System_WindowsProgramming`, `Win32_UI_Shell`, `Win32_UI_WindowsAndMessaging` | Open the default browser and read the computer name.                       |
+
+`base64` 0.23.1 keeps the encoding API and reuses the version that `reqwest`
+already builds. It removes the extra `base64` 0.22.1 package from the Windows
+CLI graph. Other Unix code still uses 0.22.1. The 0.23.1 crate needs Rust 1.71
+and offers MIT or Apache-2.0. The local RustSec record lists its past issue as
+fixed. The TLS stack keeps the bundled AWS-LC provider and the existing
+Mozilla root certificate notices.
+
+### Keyring
+
+- **Dependency:** Rust crate `keyring` 3.6.3. It enables only `apple-native`
+  and `windows-native`, with defaults off.
+- **Need:** Save receiver credentials in Keychain or Credential Manager.
+  The Rust standard library and the existing Mokly crates have no store API.
+- **Candidates:** Keyring 4.2.0 uses a new API and defaults to a Linux D-Bus
+  backend. Direct platform calls would need separate credential-store logic.
+- **Signals:** Crates.io links to the Open Source Cooperative repository.
+  Version 3.6.3 shipped on 2025-07-27 and was not yanked at review time.
+  The latest repository commit at review time was 2026-11-30. The review
+  recorded 48.3 million downloads, 790 stars, and no local RustSec advisory
+  for `keyring`. Its `security-framework` dependency is past the 2017 fix.
+- **Brings:** Against the Milestone 6 build, the CLI grows from 439 to 440
+  packages on Linux x64 and from 438 to 439 on Linux ARM64, with `mokly-login`.
+  macOS x64 grows from 442 to 444 and ARM64 from 441 to 443, with `keyring`.
+  Windows x64 grows from 415 to 418, with `keyring` and `byteorder` 1.5.0.
+  Keyring adds no Linux package. Its macOS wrapper uses `security-framework`
+  and CoreFoundation. Its Windows wrapper uses the existing `windows-sys`,
+  `windows-targets`, `windows_x86_64_msvc`, `log`, and `zeroize`.
+- **Artifact needs:** Keyring links system Security and CoreFoundation on
+  macOS and `advapi32.dll` on Windows. The browser opener and host name use
+  `shell32.dll` and `kernel32.dll`. These libraries fit the native runtime
+  floors. The Linux x64 debug build kept its four shared libraries. Its
+  highest GLIBC symbol version stayed at 2.39. The packed release binaries
+  still need inspection.
+- **Licence:** Keyring, its native bindings, log, and zeroize offer MIT or
+  Apache-2.0. Byteorder offers MIT or the Unlicense. The native APIs use
+  system libraries. This graph adds no bundled C code or new C notices.
+- **Consumers inherit:** Keyring requires Rust 1.75. The workspace already
+  requires Rust 1.98.1. Its extra older Security Framework lock entry applies
+  to iOS, which Mokly does not ship.
 
 ## Milestone 1: Mockups
 

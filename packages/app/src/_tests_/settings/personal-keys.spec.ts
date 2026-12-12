@@ -5,6 +5,7 @@ import { expect, freshEmail, openDialog, signIn, test } from "../harness";
 import { apiOrigin } from "../origins";
 import { createProject } from "../project-setup";
 
+import { holdWrite } from "./held-writes";
 import { chooseRevoke, makeKey, rowMenu } from "./keys";
 
 /** The body of the next personal key creation that the page sends. */
@@ -78,4 +79,37 @@ test("a personal key reaches every project, or only the ones its creator chose",
   await page.getByRole("button", { name: "Revoke key" }).click();
   await expect(rowMenu(page, "One project")).toHaveCount(0);
   await expect(rowMenu(page, "Every project")).toBeVisible();
+});
+
+test("personal key creation holds the submitted project access until it completes", async ({
+  page,
+}) => {
+  await signIn(page, freshEmail("personal-key-pending"));
+  const projectId = await createProject(page, "Pending Key Org");
+  await openDialog(
+    page,
+    await projectQueryPathFor(page, projectId, "settings=personal-keys"),
+  );
+  const release = await holdWrite(page, "**/v1/account/api-keys", "POST");
+  await page.getByTestId("new-key").click();
+  const modal = page.getByTestId("create-key-modal");
+  await modal.getByLabel("Key name").fill("  Release key  ");
+  const sent = createdKey(page);
+  try {
+    await modal.getByTestId("create-key").click();
+    expect(await sent).toEqual({
+      name: "Release key",
+      scopes: cliScopes,
+      expiresIn: "90-days",
+    });
+    await expect(modal.getByTestId("create-key")).toHaveText("Creating…");
+    await expect(modal.getByLabel("Project access")).not.toBeEditable();
+    await expect(modal.getByLabel("Project access")).toHaveValue(
+      "All projects",
+    );
+    await expect(modal.getByLabel("Key name")).toHaveValue("Release key");
+  } finally {
+    release();
+  }
+  await expect(modal.getByTestId("copy-key")).toBeVisible();
 });

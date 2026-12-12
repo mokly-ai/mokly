@@ -9,19 +9,17 @@ use crate::authorization::{Authorization, CLIENT_ID, code_redirect};
 use crate::credentials::TokenResponse;
 use crate::http::{Http, Metadata, ReqwestHttp, discover};
 use crate::loopback::Loopback;
+use crate::receiver::OAuthUrl;
 use crate::{CredentialStore, Login, Operation, Receiver, Result, Secrets};
 
 /// Terminal and browser actions supplied by the command.
 #[async_trait]
 pub trait Interaction: Send + Sync {
-    /// Whether pasted input can be offered while the browser is open.
-    fn is_terminal(&self) -> bool;
-
     /// Start the browser opener and report whether it opened the address.
     async fn open_browser(&self, url: &Url) -> bool;
 
     /// Show the code flow address and read one code without echo.
-    async fn paste_code(&self, url: &Url, fallback: bool) -> Result<String>;
+    async fn paste_code(&self, url: &Url) -> Result<String>;
 }
 
 /// Options for one interactive sign-in.
@@ -82,7 +80,13 @@ impl Client {
             ("code_verifier", authorization.verifier()),
         ];
         let login = self
-            .tokens(Operation::Exchange, &metadata.token, &form, secrets)
+            .tokens(
+                Operation::Exchange,
+                &metadata.token,
+                &form,
+                authorization.scope(),
+                secrets,
+            )
             .await?;
         self.store
             .lock()
@@ -108,7 +112,13 @@ impl Client {
             ("refresh_token", current.refresh_token()),
         ];
         let login = self
-            .tokens(Operation::Refresh, &metadata.token, &form, secrets)
+            .tokens(
+                Operation::Refresh,
+                &metadata.token,
+                &form,
+                current.scope(),
+                secrets,
+            )
             .await?;
         store.save(receiver, login.clone(), secrets)?;
         Ok(Some(login))
@@ -141,8 +151,9 @@ impl Client {
     async fn tokens(
         &self,
         operation: Operation,
-        endpoint: &Url,
+        endpoint: &OAuthUrl,
         form: &[(&str, &str)],
+        default_scope: &str,
         secrets: &mut Secrets,
     ) -> Result<Login> {
         let response: TokenResponse = self
@@ -151,7 +162,7 @@ impl Client {
             .await?
             .json(operation)?;
         response
-            .into_login(secrets)
+            .into_login(default_scope, secrets)
             .ok_or(crate::Error::Response(operation))
     }
 }
@@ -162,35 +173,21 @@ async fn authorize(
     options: &SignIn<'_>,
     interaction: &dyn Interaction,
 ) -> Result<(String, Url)> {
+    if !options.no_browser
+        && let Ok(listener) = Loopback::bind().await
+    {
+        let url =
+            authorization.request(&metadata.authorization, &listener.url, options.device_label);
+        if let Some(returned) =
+            browser_return(&listener, authorization.state(), &url, interaction).await
+        {
+            return Ok((returned?, listener.url));
+        }
+    }
     let redirect = code_redirect(&metadata.authorization);
     let manual_url =
         authorization.request(&metadata.authorization, &redirect, options.device_label);
-    let listener = if options.no_browser {
-        None
-    } else {
-        Loopback::bind().await.ok()
-    };
-    let Some(listener) = listener else {
-        return Ok((interaction.paste_code(&manual_url, false).await?, redirect));
-    };
-    let url = authorization.request(&metadata.authorization, &listener.url, options.device_label);
-    let browser = browser_return(&listener, authorization.state(), &url, interaction);
-    if interaction.is_terminal() {
-        let pasted = interaction.paste_code(&manual_url, true);
-        tokio::pin!(pasted);
-        tokio::select! {
-            returned = browser => match returned {
-                Some(returned) => Ok((returned?, listener.url)),
-                None => Ok((pasted.await?, redirect)),
-            },
-            code = &mut pasted => Ok((code?, redirect)),
-        }
-    } else {
-        match browser.await {
-            Some(returned) => Ok((returned?, listener.url)),
-            None => Ok((interaction.paste_code(&manual_url, false).await?, redirect)),
-        }
-    }
+    Ok((interaction.paste_code(&manual_url).await?, redirect))
 }
 
 async fn browser_return(

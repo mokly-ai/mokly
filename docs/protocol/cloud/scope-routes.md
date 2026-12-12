@@ -7,6 +7,9 @@ no scope. An anonymous route takes no credential. A route that also serves
 anonymous reads of public projects names its scope for a request with a
 credential.
 
+A † marks a workspace-wide change. A personal key with a project list
+gets 403 `permission-denied` on these routes when it holds the required scope.
+
 ## Credential-Only And Anonymous Routes
 
 | Method and path                               | Credential                                      |
@@ -46,37 +49,37 @@ credential.
 
 ## Workspaces And Members
 
-| Method and path                                                   | Scope              |
-| ----------------------------------------------------------------- | ------------------ |
-| `GET /v1/workspaces`                                              | `workspaces:read`  |
-| `POST /v1/workspaces`                                             | `workspaces:write` |
-| `GET /v1/workspaces/slug-suggestion`                              | `workspaces:read`  |
-| `GET /v1/workspaces/by-slug/{workspaceSlug}`                      | `workspaces:read`  |
-| `GET /v1/workspaces/{workspaceId}`                                | `workspaces:read`  |
-| `PATCH /v1/workspaces/{workspaceId}`                              | `workspaces:write` |
-| `DELETE /v1/workspaces/{workspaceId}`                             | `workspaces:write` |
-| `GET /v1/workspaces/{workspaceId}/members`                        | `members:read`     |
-| `POST /v1/workspaces/{workspaceId}/members`                       | `members:write`    |
-| `PATCH /v1/workspaces/{workspaceId}/members/{memberId}`           | `members:write`    |
-| `DELETE /v1/workspaces/{workspaceId}/members/{memberId}`          | `members:write`    |
-| `POST /v1/workspaces/{workspaceId}/invitations/{memberId}/accept` | `members:write`    |
-| `GET /v1/projects/{projectId}/members`                            | `members:read`     |
-| `POST /v1/projects/{projectId}/members`                           | `members:write`    |
-| `PATCH /v1/projects/{projectId}/members/{grantId}`                | `members:write`    |
-| `DELETE /v1/projects/{projectId}/members/{grantId}`               | `members:write`    |
+| Method and path                                                   | Scope                |
+| ----------------------------------------------------------------- | -------------------- |
+| `GET /v1/workspaces`                                              | `workspaces:read`    |
+| `POST /v1/workspaces`                                             | `workspaces:write` † |
+| `GET /v1/workspaces/slug-suggestion`                              | `workspaces:read`    |
+| `GET /v1/workspaces/by-slug/{workspaceSlug}`                      | `workspaces:read`    |
+| `GET /v1/workspaces/{workspaceId}`                                | `workspaces:read`    |
+| `PATCH /v1/workspaces/{workspaceId}`                              | `workspaces:write` † |
+| `DELETE /v1/workspaces/{workspaceId}`                             | `workspaces:write` † |
+| `GET /v1/workspaces/{workspaceId}/members`                        | `members:read`       |
+| `POST /v1/workspaces/{workspaceId}/members`                       | `members:write` †    |
+| `PATCH /v1/workspaces/{workspaceId}/members/{memberId}`           | `members:write` †    |
+| `DELETE /v1/workspaces/{workspaceId}/members/{memberId}`          | `members:write` †    |
+| `POST /v1/workspaces/{workspaceId}/invitations/{memberId}/accept` | `members:write` †    |
+| `GET /v1/projects/{projectId}/members`                            | `members:read`       |
+| `POST /v1/projects/{projectId}/members`                           | `members:write`      |
+| `PATCH /v1/projects/{projectId}/members/{grantId}`                | `members:write`      |
+| `DELETE /v1/projects/{projectId}/members/{grantId}`               | `members:write`      |
 
 ## Projects
 
-| Method and path                                                     | Scope            |
-| ------------------------------------------------------------------- | ---------------- |
-| `GET /v1/workspaces/{workspaceId}/projects`                         | `projects:read`  |
-| `POST /v1/workspaces/{workspaceId}/projects`                        | `projects:write` |
-| `GET /v1/workspaces/{workspaceId}/projects/slug-suggestion`         | `projects:read`  |
-| `GET /v1/workspaces/by-slug/{workspaceSlug}/projects/{projectSlug}` | `projects:read`  |
-| `GET /v1/projects/{projectId}`                                      | `projects:read`  |
-| `PATCH /v1/projects/{projectId}`                                    | `projects:write` |
-| `DELETE /v1/projects/{projectId}`                                   | `projects:write` |
-| `GET /v1/live/projects/{projectId}`                                 | `projects:read`  |
+| Method and path                                                     | Scope              |
+| ------------------------------------------------------------------- | ------------------ |
+| `GET /v1/workspaces/{workspaceId}/projects`                         | `projects:read`    |
+| `POST /v1/workspaces/{workspaceId}/projects`                        | `projects:write` † |
+| `GET /v1/workspaces/{workspaceId}/projects/slug-suggestion`         | `projects:read`    |
+| `GET /v1/workspaces/by-slug/{workspaceSlug}/projects/{projectSlug}` | `projects:read`    |
+| `GET /v1/projects/{projectId}`                                      | `projects:read`    |
+| `PATCH /v1/projects/{projectId}`                                    | `projects:write`   |
+| `DELETE /v1/projects/{projectId}`                                   | `projects:write`   |
+| `GET /v1/live/projects/{projectId}`                                 | `projects:read`    |
 
 The [live channel](./live-channel.md) names `projects:read`, because its
 notices carry no content, and each read that follows a notice names its own
@@ -102,6 +105,10 @@ scope.
 A catalogue grant opens a catalogue for reading, so it names
 `publications:read`. The publish-target lookup names `publish`, because a
 project key that came from a project token holds `publish` alone.
+
+History, branch and pull request reads also apply the
+[build read rules](./cloud-build-api.md#access) to the build data in their
+results.
 
 ## Builds
 
@@ -130,16 +137,16 @@ project key that came from a project token holds `publish` alone.
 
 ## GitHub
 
-| Method and path                                              | Scope          |
-| ------------------------------------------------------------ | -------------- |
-| `POST /v1/github/connection`                                 | `github:write` |
-| `DELETE /v1/github/connection`                               | `github:write` |
-| `GET /v1/github/installations`                               | `github:read`  |
-| `POST /v1/github/installations`                              | `github:write` |
-| `POST /v1/github/installations/callback`                     | `github:write` |
-| `DELETE /v1/github/installations/{installationId}`           | `github:write` |
-| `GET /v1/github/installations/{installationId}/repositories` | `github:read`  |
-| `GET /v1/github/repositories/{repositoryId}/config-paths`    | `github:read`  |
+| Method and path                                              | Scope            |
+| ------------------------------------------------------------ | ---------------- |
+| `POST /v1/github/connection`                                 | `github:write`   |
+| `DELETE /v1/github/connection`                               | `github:write`   |
+| `GET /v1/github/installations`                               | `github:read`    |
+| `POST /v1/github/installations`                              | `github:write` † |
+| `POST /v1/github/installations/callback`                     | `github:write` † |
+| `DELETE /v1/github/installations/{installationId}`           | `github:write` † |
+| `GET /v1/github/installations/{installationId}/repositories` | `github:read`    |
+| `GET /v1/github/repositories/{repositoryId}/config-paths`    | `github:read`    |
 
 `POST /v1/github/connection`, `POST /v1/github/installations` and
 `POST /v1/github/installations/callback` take only a session, because their
@@ -150,8 +157,8 @@ means a missing or ended credential.
 
 ## Billing
 
-| Method and path                                      | Scope           |
-| ---------------------------------------------------- | --------------- |
-| `GET /v1/workspaces/{workspaceId}/billing`           | `billing:read`  |
-| `POST /v1/workspaces/{workspaceId}/billing/checkout` | `billing:write` |
-| `POST /v1/workspaces/{workspaceId}/billing/portal`   | `billing:write` |
+| Method and path                                      | Scope             |
+| ---------------------------------------------------- | ----------------- |
+| `GET /v1/workspaces/{workspaceId}/billing`           | `billing:read`    |
+| `POST /v1/workspaces/{workspaceId}/billing/checkout` | `billing:write` † |
+| `POST /v1/workspaces/{workspaceId}/billing/portal`   | `billing:write` † |

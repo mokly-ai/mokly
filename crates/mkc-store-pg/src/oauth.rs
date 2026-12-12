@@ -121,12 +121,12 @@ impl OAuthLogins for PgQueries<'_> {
         &mut self,
         id: Uuid,
         at: DateTime<Utc>,
-        refresh_expires_at: DateTime<Utc>,
+        idle_expires_at: DateTime<Utc>,
     ) -> Result<()> {
         diesel::update(oauth_logins::table.find(id))
             .set((
                 oauth_logins::last_used_at.eq(at),
-                oauth_logins::refresh_expires_at.eq(refresh_expires_at),
+                oauth_logins::idle_expires_at.eq(idle_expires_at),
             ))
             .execute(self.connection)
             .context("record OAuth login use")?;
@@ -152,12 +152,12 @@ impl OAuthLogins for PgQueries<'_> {
             .filter(oauth_logins::user_id.eq(user.0))
             .filter(oauth_logins::revoked_at.is_null())
             .filter(oauth_logins::expires_at.gt(now))
-            .filter(
-                oauth_logins::refresh_expires_at
-                    .is_null()
-                    .or(oauth_logins::refresh_expires_at.gt(now)),
-            )
-            .order(oauth_logins::id.asc())
+            .filter(oauth_logins::idle_expires_at.gt(now))
+            .order((
+                oauth_logins::last_used_at.desc().nulls_last(),
+                oauth_logins::created_at.desc(),
+                oauth_logins::id.desc(),
+            ))
             .select(LoginRow::as_select())
             .load(self.connection)
             .context("list active OAuth logins")?

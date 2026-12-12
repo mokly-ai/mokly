@@ -2,7 +2,6 @@
 
 mod support;
 
-#[cfg(unix)]
 use std::fs;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
@@ -13,10 +12,11 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use mokly_login::{
     Client, CredentialStore, Error, Logout, Operation, Receiver, Secrets, SignIn, Store,
 };
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use url::Url;
 
-use support::{Browser, Flow, Server, requested_parameters};
+use support::{Browser, Flow, Responses, Server, requested_parameters};
 
 const OPTIONS: SignIn<'static> = SignIn {
     extra_scopes: Some("builds:read,builds:write,publish"),
@@ -25,8 +25,8 @@ const OPTIONS: SignIn<'static> = SignIn {
 };
 
 #[tokio::test]
-async fn browser_ignores_wrong_state_then_exchanges_the_returned_code() {
-    let mut server = Server::start(false).await;
+async fn terminal_browser_ignores_wrong_state_and_exchanges_the_returned_code() {
+    let mut server = Server::start(Responses::default()).await;
     let directory = tempfile::tempdir().unwrap();
     let store = Arc::new(Store::in_directory(directory.path().into()));
     let client = Client::new(store.clone()).unwrap();
@@ -35,7 +35,7 @@ async fn browser_ignores_wrong_state_then_exchanges_the_returned_code() {
     let login = client
         .sign_in(&server.receiver, &OPTIONS, &browser, &mut secrets)
         .await
-        .unwrap();
+        .expect("browser sign-in must complete without reading from the terminal");
     assert_eq!(login.account(), Some("operator@example.com"));
     assert_eq!(login.login_expires_at(), Some("2027-12-11T12:00:00Z"));
     assert_eq!(login.scope(), "projects:read publications:read publish");
@@ -89,11 +89,11 @@ async fn browser_ignores_wrong_state_then_exchanges_the_returned_code() {
 
 #[tokio::test]
 async fn pasted_code_uses_the_authorization_origin_and_refresh_saves_the_rotated_pair() {
-    let mut server = Server::start(false).await;
+    let mut server = Server::start(Responses::default()).await;
     let directory = tempfile::tempdir().unwrap();
     let store = Arc::new(Store::in_directory(directory.path().into()));
     let client = Client::new(store.clone()).unwrap();
-    let browser = Browser::new(Flow::Both);
+    let browser = Browser::new(Flow::OpenerFails);
     let mut secrets = Secrets::default();
     client
         .sign_in(&server.receiver, &OPTIONS, &browser, &mut secrets)
@@ -153,7 +153,11 @@ async fn pasted_code_uses_the_authorization_origin_and_refresh_saves_the_rotated
 
 #[tokio::test]
 async fn mismatched_discovery_issuer_stops_before_opening_a_browser() {
-    let server = Server::start(true).await;
+    let server = Server::start(Responses {
+        issuer: Some("https://another.example.com"),
+        ..Responses::default()
+    })
+    .await;
     let directory = tempfile::tempdir().unwrap();
     let store = Arc::new(Store::in_directory(directory.path().into()));
     let client = Client::new(store).unwrap();
@@ -171,7 +175,7 @@ async fn mismatched_discovery_issuer_stops_before_opening_a_browser() {
 
 #[tokio::test]
 async fn authorization_denial_stops_without_exchanging_or_saving_a_code() {
-    let mut server = Server::start(false).await;
+    let mut server = Server::start(Responses::default()).await;
     let directory = tempfile::tempdir().unwrap();
     let store = Arc::new(Store::in_directory(directory.path().into()));
     let client = Client::new(store.clone()).unwrap();
@@ -187,6 +191,86 @@ async fn authorization_denial_stops_without_exchanging_or_saving_a_code() {
         store.read(&server.receiver, &mut secrets),
         Ok(None)
     ));
+}
+
+#[tokio::test]
+async fn discovery_refuses_a_remote_http_token_endpoint_before_opening_a_browser() {
+    let mut server = Server::start(Responses {
+        token_endpoint: Some("http://receiver.example.test/oauth/token"),
+        ..Responses::default()
+    })
+    .await;
+    let directory = tempfile::tempdir().unwrap();
+    let store = Arc::new(Store::in_directory(directory.path().into()));
+    let client = Client::new(store).unwrap();
+    let browser = Browser::new(Flow::Denied);
+    let result = client
+        .sign_in(
+            &server.receiver,
+            &OPTIONS,
+            &browser,
+            &mut Secrets::default(),
+        )
+        .await;
+    assert!(!browser.opened_browser(), "sign-in continued: {result:?}");
+    assert!(matches!(result, Err(Error::DiscoveryEndpoint)));
+    assert_eq!(
+        result.unwrap_err().to_string(),
+        "OAuth discovery returned an invalid endpoint URL. Use HTTPS for remote endpoints.",
+    );
+    assert!(server.no_form_arrived());
+}
+
+#[tokio::test]
+async fn sign_in_and_refresh_use_context_scope_when_token_fields_are_omitted() {
+    let server = Server::start(Responses {
+        tokens: Some(|suffix| {
+            json!({
+                "access_token": format!("access-{suffix}"),
+                "refresh_token": format!("refresh-{suffix}"),
+                "token_type": "Bearer",
+            })
+            .to_string()
+        }),
+        ..Responses::default()
+    })
+    .await;
+    let directory = tempfile::tempdir().unwrap();
+    let store = Arc::new(Store::in_directory(directory.path().into()));
+    let client = Client::new(store).unwrap();
+    let mut secrets = Secrets::default();
+    let options = SignIn {
+        no_browser: true,
+        ..OPTIONS
+    };
+    let browser = Browser::new(Flow::Manual);
+    let first = client
+        .sign_in(&server.receiver, &options, &browser, &mut secrets)
+        .await
+        .expect("the response can omit scope and expires_in");
+    assert_eq!(
+        first.scope(),
+        "projects:read publications:read publish builds:read builds:write"
+    );
+    let next = client
+        .refresh(&server.receiver, &mut secrets)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(next.access_token(), "access-next");
+    assert_eq!(
+        next.scope(),
+        "projects:read publications:read publish builds:read builds:write"
+    );
+    let saved: Value =
+        serde_json::from_slice(&fs::read(directory.path().join("credentials.json")).unwrap())
+            .unwrap();
+    let entry = saved[server.receiver.origin()].as_object().unwrap();
+    assert_eq!(
+        entry["scope"],
+        "projects:read publications:read publish builds:read builds:write"
+    );
+    assert!(!entry.contains_key("expires_in"));
 }
 
 #[test]

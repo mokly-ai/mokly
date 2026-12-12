@@ -43,11 +43,11 @@ fn oauth_retention_removes_expired_codes_and_revoked_idle_or_ended_logins() {
         .transaction(&mut Callback(&mut |queries| {
             queries.insert_user(&user)?;
             for (index, expires_at, idle, revoked, code_expires) in [
-                (1, cutoff, None, None, cutoff),
-                (2, future, Some(cutoff), None, cutoff),
-                (3, future, Some(future), Some(cutoff), cutoff),
-                (4, future, Some(future), None, cutoff),
-                (5, future, None, None, future),
+                (1, cutoff, future, None, cutoff),
+                (2, future, cutoff, None, cutoff),
+                (3, future, future, Some(cutoff), cutoff),
+                (4, future, future, None, cutoff),
+                (5, future, future, None, future),
             ] {
                 let login_id = Uuid::from_u128(index);
                 queries.insert_oauth_login(&OAuthLogin {
@@ -57,8 +57,8 @@ fn oauth_retention_removes_expired_codes_and_revoked_idle_or_ended_logins() {
                     scopes: [Scope::Publish].into_iter().collect(),
                     device_label: None,
                     created_at: past,
-                    last_used_at: idle.map(|_| past),
-                    refresh_expires_at: idle,
+                    last_used_at: (index != 5).then_some(past),
+                    idle_expires_at: idle,
                     expires_at,
                     revoked_at: revoked,
                 })?;

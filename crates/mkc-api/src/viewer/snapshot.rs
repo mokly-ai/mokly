@@ -4,6 +4,7 @@
 //! query. Each list asks for one row past its limit; that lookahead row
 //! decides whether the page returns a cursor.
 
+use mkc_auth::identity::Actor;
 use mkc_domain::slug::WorkspaceSlug;
 use mkc_mokly_contract::index::INDEX_PATH;
 use mkc_store_interface::blob::PublicationFile;
@@ -12,6 +13,7 @@ use mkc_store_interface::publication::PublicationState;
 use mkc_store_interface::store::Queries;
 use mkc_store_interface::viewer::{ViewerBranch, ViewerPublication, ViewerPullRequest};
 
+use crate::builds::reads;
 use crate::platform::error::{Error, ErrorResultExt, Result};
 use crate::platform::project_access::ProjectAccess;
 
@@ -43,6 +45,7 @@ pub(super) trait ReadSnapshot {
 
 pub(super) struct SnapshotReader<'a> {
     pub(super) access: &'a dyn ProjectAccess,
+    pub(super) actor: &'a Actor,
     pub(super) action: Action,
     pub(super) query: &'a Query,
 }
@@ -50,6 +53,7 @@ pub(super) struct SnapshotReader<'a> {
 impl ReadSnapshot for SnapshotReader<'_> {
     fn read(&self, queries: &mut dyn Queries) -> Result<Snapshot> {
         let (project, role) = self.access.read(queries, self.action.project)?;
+        let can_read_builds = reads::can_read(self.actor, role);
         let workspace_slug = queries
             .organization(project.organization_id)
             .context("read viewer workspace slug")?
@@ -66,7 +70,7 @@ impl ReadSnapshot for SnapshotReader<'_> {
                 let mut rows = queries
                     .viewer_branches(project.id, after, limit)
                     .context("viewer branches query")?;
-                if role.is_none() {
+                if !can_read_builds {
                     for row in &mut rows {
                         row.newest_build = None;
                     }
@@ -81,7 +85,7 @@ impl ReadSnapshot for SnapshotReader<'_> {
                 let mut rows = queries
                     .viewer_pull_requests(project.id, after, limit)
                     .context("viewer pull requests query")?;
-                if role.is_none() {
+                if !can_read_builds {
                     for row in &mut rows {
                         row.newest_build = None;
                     }

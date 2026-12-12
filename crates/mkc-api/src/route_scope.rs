@@ -7,8 +7,18 @@ use crate::operation::Operation;
 
 enum ScopeRequirement {
     Required(Scope),
+    WorkspaceWrite(Scope),
     CredentialOnly,
     Anonymous,
+}
+
+impl ScopeRequirement {
+    fn scope(self) -> Option<Scope> {
+        match self {
+            Self::Required(scope) | Self::WorkspaceWrite(scope) => Some(scope),
+            Self::CredentialOnly | Self::Anonymous => None,
+        }
+    }
 }
 
 impl Operation {
@@ -38,7 +48,7 @@ impl Operation {
             | Self::GetWorkspaceBySlug
             | Self::GetWorkspace => ScopeRequirement::Required(Scope::WorkspacesRead),
             Self::CreateWorkspace | Self::UpdateWorkspace | Self::DeleteWorkspace => {
-                ScopeRequirement::Required(Scope::WorkspacesWrite)
+                ScopeRequirement::WorkspaceWrite(Scope::WorkspacesWrite)
             }
             Self::ListMembers | Self::ListProjectGrants => {
                 ScopeRequirement::Required(Scope::MembersRead)
@@ -46,16 +56,17 @@ impl Operation {
             Self::InviteMember
             | Self::UpdateMember
             | Self::RemoveMember
-            | Self::AcceptInvitation
-            | Self::CreateProjectGrant
-            | Self::UpdateProjectGrant
-            | Self::RemoveProjectGrant => ScopeRequirement::Required(Scope::MembersWrite),
+            | Self::AcceptInvitation => ScopeRequirement::WorkspaceWrite(Scope::MembersWrite),
+            Self::CreateProjectGrant | Self::UpdateProjectGrant | Self::RemoveProjectGrant => {
+                ScopeRequirement::Required(Scope::MembersWrite)
+            }
             Self::ListProjects
             | Self::SuggestProjectSlug
             | Self::GetProjectBySlug
             | Self::GetProject
             | Self::OpenLiveChannel => ScopeRequirement::Required(Scope::ProjectsRead),
-            Self::CreateProject | Self::UpdateProject | Self::DeleteProject => {
+            Self::CreateProject => ScopeRequirement::WorkspaceWrite(Scope::ProjectsWrite),
+            Self::UpdateProject | Self::DeleteProject => {
                 ScopeRequirement::Required(Scope::ProjectsWrite)
             }
             Self::ListHistory
@@ -87,14 +98,17 @@ impl Operation {
             Self::ListInstallations | Self::ListRepositories | Self::ListConfigPaths => {
                 ScopeRequirement::Required(Scope::GitHubRead)
             }
-            Self::ConnectGitHub
-            | Self::DisconnectGitHub
-            | Self::InstallGitHubApp
+            Self::ConnectGitHub | Self::DisconnectGitHub => {
+                ScopeRequirement::Required(Scope::GitHubWrite)
+            }
+            Self::InstallGitHubApp
             | Self::CompleteGitHubInstallation
-            | Self::DisconnectGitHubInstallation => ScopeRequirement::Required(Scope::GitHubWrite),
+            | Self::DisconnectGitHubInstallation => {
+                ScopeRequirement::WorkspaceWrite(Scope::GitHubWrite)
+            }
             Self::GetBilling => ScopeRequirement::Required(Scope::BillingRead),
             Self::StartCheckout | Self::OpenBillingPortal => {
-                ScopeRequirement::Required(Scope::BillingWrite)
+                ScopeRequirement::WorkspaceWrite(Scope::BillingWrite)
             }
             Self::ListPersonalApiKeys | Self::ListProjectApiKeys | Self::ListOAuthLogins => {
                 ScopeRequirement::Required(Scope::KeysRead)
@@ -105,6 +119,14 @@ impl Operation {
             | Self::CreateProjectApiKey
             | Self::RevokeProjectApiKey => ScopeRequirement::Required(Scope::KeysWrite),
         }
+    }
+
+    /// Whether the operation can change a workspace beyond a single project.
+    pub(crate) fn writes_workspace(self) -> bool {
+        matches!(
+            self.scope_requirement(),
+            ScopeRequirement::WorkspaceWrite(_)
+        )
     }
 
     /// Whether this GitHub setup operation binds its flow to a browser session.
@@ -132,13 +154,12 @@ impl Operation {
 
     /// Whether a supplied bearer reaches scope resolution.
     pub(crate) fn checks_bearer_scope(self) -> bool {
-        matches!(self.scope_requirement(), ScopeRequirement::Required(_))
-            || self == Self::GetSession
+        self.scope_requirement().scope().is_some() || self == Self::GetSession
     }
 
     /// Apply the scope check to a request with a verified credential.
     pub(crate) fn require_scope(self, scopes: ScopeSet) -> Result<()> {
-        if let ScopeRequirement::Required(scope) = self.scope_requirement()
+        if let Some(scope) = self.scope_requirement().scope()
             && !scopes.contains(scope)
         {
             return Err(ApiError::ScopeMissing);

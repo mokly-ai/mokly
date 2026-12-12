@@ -54,10 +54,11 @@ preserves byte for byte.
   settings routes below, with a settings index listing the sections.
   The dialog is a desktop presentation of the same section registry, not a
   second settings system.
-- The settings index lists every section and pane. Mobile presents it at
-  `/settings`; the desktop dialog shows it in the pane area when the
-  `settings` parameter names no pane, while an unknown pane value opens the
-  first available pane.
+- The settings index lists every section and pane available in its scope.
+  It offers **Create workspace** if the reader belongs to no workspace and
+  has no project in scope. Mobile presents the index at `/settings`.
+  The desktop dialog shows the index when the `settings` parameter names no
+  pane. An unknown pane value opens the first available pane.
 - Focus moves into the dialog on open, and on close returns to the page
   beneath, on the control that opened the dialog: for the account menu's
   Settings, that menu's trigger, as the
@@ -78,6 +79,9 @@ preserves byte for byte.
   closes the dialog beneath. While its write is in flight the modal stays on
   screen and says what it is doing, and neither Escape nor the backdrop
   abandons a write already sent.
+- While key creation runs, the form shows the submitted values and prevents
+  edits. The personal key form shows the selected projects, or **All projects**
+  when the request has no project limit.
 - Unsaved text belongs to settings, not to the pane or the presentation
   showing it. Switching panes, and crossing the breakpoint between the dialog
   and the full-screen layer, keep what the reader typed and restore it on the

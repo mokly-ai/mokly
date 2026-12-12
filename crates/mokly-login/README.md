@@ -5,10 +5,43 @@ OAuth discovery document and keeps one login for each receiver origin.
 The [CLI login protocol](../../docs/protocol/mokly-login.md) defines the
 requests, the return paths, and the store.
 
-## Entry points
+## Responsibilities
+
+- Check the receiver URL and advertised OAuth endpoints.
+- Exchange the authorization code, refresh the login, and attempt revocation.
+- Store credentials by receiver origin and share secrets with the redactor.
+
+## What This Crate Does
+
+The client waits for the browser callback after a successful launch. It
+asks for a pasted code when the browser cannot open or the caller requests
+the manual path. The token response can omit scopes and the access token
+lifetime. The client uses the requested scopes on sign-in or the stored
+scopes on refresh when the receiver omits them.
+
+## Quick Start
+
+Run the login command with a receiver that serves OAuth discovery.
+
+```bash
+npx mokly login --endpoint https://api.mokly.ai
+```
+
+## Development
+
+```bash
+cargo nextest run -p mokly-login
+cargo test --doc -p mokly-login
+cargo clippy -p mokly-login --all-targets -- -D warnings
+```
+
+The integration tests serve local OAuth routes and use a private store for
+each test.
+
+### Key Code
 
 - [`Receiver`](src/receiver.rs) resolves the receiver origin from an option,
-  the environment, or the default.
+  the environment, or the default. The same URL policy handles discovery.
 - [`Client`](src/client.rs) discovers the OAuth endpoints, gets a code
   through its `Interaction`, and exchanges it. It saves a rotated pair
   before it returns from `refresh`. Logout attempts revocation before it
@@ -21,13 +54,6 @@ requests, the return paths, and the store.
   credentials that a command reads. The CLI supplies browser and terminal
   input through the `Interaction` trait.
 
-## Development
+### Related Docs
 
-```bash
-cargo nextest run -p mokly-login
-cargo test --doc -p mokly-login
-cargo clippy -p mokly-login --all-targets -- -D warnings
-```
-
-The integration tests serve local OAuth routes and use a private store for
-each test.
+- [Terminal errors](../../docs/protocol/mokly-terminal-errors.md#login-failures).

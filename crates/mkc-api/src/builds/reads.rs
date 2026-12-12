@@ -1,4 +1,4 @@
-//! Member visibility and database pagination precede all build projections.
+//! Build visibility and database pagination precede all build projections.
 
 use mkc_auth::identity::Actor;
 use mkc_auth::project_access::can_publish;
@@ -24,17 +24,47 @@ pub(crate) fn can_write(actor: &Actor, role: Option<Role>) -> bool {
     actor.has_scope(Scope::BuildsWrite) && (actor.owned_project().is_some() || can_publish(role))
 }
 
+/// Whether a caller with project access may read its build data.
+pub(crate) fn can_read(actor: &Actor, role: Option<Role>) -> bool {
+    actor.has_scope(Scope::BuildsRead) && has_member_access(actor, role)
+}
+
+fn has_member_access(actor: &Actor, role: Option<Role>) -> bool {
+    role.is_some() || actor.owned_project().is_some()
+}
+
+/// Require a project role or its project key for the live channel.
 pub(crate) fn member_access(
     queries: &mut dyn Queries,
     actor: &Actor,
     project: ProjectId,
-) -> Result<bool> {
-    let access: &dyn ProjectAccess = &ProjectReader { actor };
-    let (_, role) = access.read(queries, project)?;
-    if role.is_none() && actor.owned_project().is_none() {
+) -> Result<()> {
+    if !has_member_access(actor, read_project_role(queries, actor, project)?) {
         return Err(ApiError::NotFound);
     }
-    Ok(can_write(actor, role))
+    Ok(())
+}
+
+fn build_read_access(
+    queries: &mut dyn Queries,
+    actor: &Actor,
+    project: ProjectId,
+) -> Result<Option<Role>> {
+    let role = read_project_role(queries, actor, project)?;
+    if !can_read(actor, role) {
+        return Err(ApiError::NotFound);
+    }
+    Ok(role)
+}
+
+fn read_project_role(
+    queries: &mut dyn Queries,
+    actor: &Actor,
+    project: ProjectId,
+) -> Result<Option<Role>> {
+    let access: &dyn ProjectAccess = &ProjectReader { actor };
+    let (_, role) = access.read(queries, project)?;
+    Ok(role)
 }
 
 pub(crate) fn write_access(
@@ -70,8 +100,7 @@ impl BuildsService {
         let mut rows = Vec::new();
         let mut role = None;
         self.transact(true, &mut |queries| {
-            let access: &dyn ProjectAccess = &ProjectReader { actor };
-            role = access.read(queries, project)?.1;
+            role = read_project_role(queries, actor, project)?;
             let after = match &query.after {
                 Some(Key::History(key)) => Some(key),
                 _ => None,
@@ -82,7 +111,7 @@ impl BuildsService {
                     &query.filter,
                     after,
                     query.limit as i64 + 1,
-                    role.is_some() || actor.owned_project().is_some(),
+                    can_read(actor, role),
                 )
                 .context("read combined publication and build history")?;
             Ok(())
@@ -111,12 +140,12 @@ impl BuildsService {
     pub(super) fn build(&self, actor: &Actor, project: ProjectId, build: BuildId) -> Result<Reply> {
         let mut result = None;
         self.transact(true, &mut |queries| {
-            let can_cancel = member_access(queries, actor, project)?;
+            let role = build_read_access(queries, actor, project)?;
             let row = queries
                 .viewer_build(project, build)
                 .context("read project build")?
                 .ok_or(ApiError::NotFound)?;
-            result = Some(projection::build(row, can_cancel));
+            result = Some(projection::build(row, can_write(actor, role)));
             Ok(())
         })?;
         Ok(Reply::ok(Payload::Build(result.ok_or(ApiError::NotFound)?)))
@@ -132,7 +161,7 @@ impl BuildsService {
         let query = LogQuery::parse(query)?;
         let mut result = None;
         self.transact(true, &mut |queries| {
-            member_access(queries, actor, project)?;
+            build_read_access(queries, actor, project)?;
             let window = queries
                 .build_log(project, build, query.after, query.limit)
                 .context("read build log window")?

@@ -229,7 +229,7 @@ fn seed_oauth(app: &Harness, access_lifetime: TimeDelta) -> String {
         device_label: None,
         created_at: now,
         last_used_at: Some(now),
-        refresh_expires_at: Some(now + TimeDelta::days(30)),
+        idle_expires_at: now + TimeDelta::days(30),
         expires_at: now + TimeDelta::days(365),
         revoked_at: None,
     };

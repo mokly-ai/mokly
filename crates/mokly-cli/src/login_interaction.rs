@@ -32,27 +32,28 @@ pub(super) struct LoginInteraction<'a> {
 
 #[async_trait]
 impl Interaction for LoginInteraction<'_> {
-    fn is_terminal(&self) -> bool {
-        io::stdin().is_terminal()
-    }
-
     async fn open_browser(&self, url: &Url) -> bool {
-        open_browser(url).await
+        let opened = open_browser(url).await;
+        if opened {
+            self.terminal.stdout(
+                &fixed!(
+                    "Waiting for browser approval. To paste a code, rerun with --no-browser.\n"
+                )
+                .into(),
+            );
+        }
+        opened
     }
 
-    async fn paste_code(&self, url: &Url, fallback: bool) -> Result<String> {
-        let raw = self
+    async fn paste_code(&self, url: &Url) -> Result<String> {
+        let raw = io::stdin()
             .is_terminal()
             .then(|| RawInput::enable(self.terminal))
             .transpose()?;
         self.terminal.stdout(
             &self.redactor.redact(
                 &Message::new()
-                    .fixed(if fallback {
-                        fixed!("If the browser does not open, visit this address:\n")
-                    } else {
-                        fixed!("Open this address in your browser:\n")
-                    })
+                    .fixed(fixed!("Open this address in your browser:\n"))
                     .input(url)
                     .fixed(fixed!("\nPaste the code and press Enter.\n")),
             ),
@@ -116,7 +117,11 @@ async fn read_keys() -> Result<String> {
 fn read_key(key: KeyEvent, code: &mut String) -> Option<Result<String>> {
     let control = key.modifiers.contains(KeyModifiers::CONTROL);
     match key.code {
-        KeyCode::Enter => return Some(finish_code(code)),
+        KeyCode::Enter => {
+            let result = finish_code(code);
+            code.clear();
+            return result;
+        }
         KeyCode::Esc => return Some(Err(Error::Cancelled)),
         KeyCode::Char('c' | 'd') if control => return Some(Err(Error::Cancelled)),
         KeyCode::Char('u') if control => code.clear(),
@@ -130,24 +135,34 @@ fn read_key(key: KeyEvent, code: &mut String) -> Option<Result<String>> {
 }
 
 fn read_pipe() -> Result<String> {
-    let mut code = String::new();
-    if io::stdin()
-        .lock()
-        .take((CODE_LIMIT + 2) as u64)
-        .read_line(&mut code)
-        .is_err()
-    {
-        return Err(Error::Input);
+    let mut input = io::stdin().lock();
+    loop {
+        let mut code = String::new();
+        if (&mut input)
+            .take((CODE_LIMIT + 2) as u64)
+            .read_line(&mut code)
+            .is_err()
+        {
+            return Err(Error::Input);
+        }
+        if let Some(result) = finish_code(&code) {
+            return result;
+        }
+        if !code.ends_with('\n') {
+            return Err(Error::Input);
+        }
     }
-    finish_code(&code)
 }
 
-fn finish_code(code: &str) -> Result<String> {
+fn finish_code(code: &str) -> Option<Result<String>> {
     let code = code.trim();
-    if code.is_empty() || code.len() > CODE_LIMIT {
-        return Err(Error::Input);
+    if code.is_empty() {
+        return None;
     }
-    Ok(code.to_owned())
+    if code.len() > CODE_LIMIT {
+        return Some(Err(Error::Input));
+    }
+    Some(Ok(code.to_owned()))
 }
 
 #[cfg(unix)]

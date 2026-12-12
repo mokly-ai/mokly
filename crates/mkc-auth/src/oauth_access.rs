@@ -38,7 +38,7 @@ impl AccessTokenDigest {
             return Ok(None);
         };
         let now = clock();
-        if now >= pair.access_expires_at {
+        if !pair.access_active_at(now) {
             return Ok(None);
         }
         let login = if read_only {
@@ -48,7 +48,7 @@ impl AccessTokenDigest {
         }
         .context("read access token login")?;
         let now = if read_only { now } else { clock() };
-        Ok(login.filter(|login| now < pair.access_expires_at && login.active_at(now)))
+        Ok(login.filter(|login| pair.access_active_at(now) && login.active_at(now)))
     }
 }
 

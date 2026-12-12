@@ -15,6 +15,8 @@ Mokly revokes the login on the receiver and removes the saved login from
 this computer. If you signed in to a different receiver, select the same
 receiver with `--endpoint` or `MOKLY_ENDPOINT`. The default receiver is
 `https://api.mokly.ai`.
+Use the same [receiver URL rules](/docs/cli/login/#receiver-and-storage) as
+for sign-in.
 
 If the receiver cannot revoke the login, Mokly shows a warning and removes
 the saved login from this computer.

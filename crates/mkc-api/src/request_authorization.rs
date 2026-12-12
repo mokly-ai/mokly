@@ -2,7 +2,7 @@
 
 use mkc_auth::api_keys::KeyUse;
 use mkc_auth::error::Error;
-use mkc_auth::identity::Identity;
+use mkc_auth::identity::{CredentialKind, Identity};
 use mkc_auth::oauth_access::ACCESS_TOKEN_PREFIX;
 use mkc_auth::service::Authenticator;
 
@@ -35,6 +35,14 @@ pub(crate) fn authorize_bearer(
         return Err(ApiError::PermissionDenied);
     }
     operation.require_scope(identity.scopes)?;
+    if operation.writes_workspace()
+        && matches!(
+            &identity.credential_kind,
+            CredentialKind::PersonalApiKey(_, Some(_))
+        )
+    {
+        return Err(ApiError::PermissionDenied);
+    }
     let accepted = if oauth {
         operation.accepts_oauth_access()
     } else {

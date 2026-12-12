@@ -1,6 +1,7 @@
-//! Print the OAuth client fixture that the API and app share.
+//! Print the registered OAuth clients for the approval page fixture.
 
 fn main() -> serde_json::Result<()> {
-    println!("{}", mkc_auth::oauth_clients::generate_fixture()?);
+    let json = serde_json::to_string_pretty(mkc_auth::oauth_clients::known_clients())?;
+    println!("{json}");
     Ok(())
 }

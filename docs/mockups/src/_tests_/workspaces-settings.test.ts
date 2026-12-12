@@ -188,7 +188,7 @@ test("the Workspace pane names its GitHub accounts in one fact, and only adminis
     }
 });
 
-test("the settings index and the rail list the GitHub accounts pane after the Workspace pane", () => {
+test("the settings index lists the panes available in each scope", () => {
   const rail = drawnPage("product/settings/workspace", "desktop");
   const entries = elements(
     rail.main,
@@ -219,4 +219,10 @@ test("the settings index and the rail list the GitHub accounts pane after the Wo
       "product/settings/danger",
     ],
   );
+  const accountIndex = drawnPage("product/settings/sections/empty", "mobile");
+  assert.deepEqual(rowLinks(accountIndex).map(destination), [
+    "product/settings/account",
+    "product/settings/personal-keys",
+    "product/settings/signed-in-apps",
+  ]);
 });

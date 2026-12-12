@@ -10,10 +10,13 @@ import type { KeyKind } from "./key-kinds";
 /** The level that the form holds for each area, by the area's read scope. */
 export type AccessLevels = Partial<Record<Scope, Level>>;
 
-/** The levels a new key of this kind starts with. */
-export function startingLevels(kind: KeyKind): AccessLevels {
+/** The levels that the given scopes select for this kind of key. */
+export function accessLevelsOf(
+  kind: KeyKind,
+  scopes: readonly Scope[],
+): AccessLevels {
   const levels: AccessLevels = {};
-  for (const area of kind.areas) levels[area.read] = levelOf(area, kind.chosen);
+  for (const area of kind.areas) levels[area.read] = levelOf(area, scopes);
   return levels;
 }
 

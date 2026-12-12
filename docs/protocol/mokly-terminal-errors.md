@@ -111,6 +111,12 @@ available and is not rolled back.
 are a discovery document that cannot be read or used, an error return such as
 `access_denied`, a refused code exchange, and a stored login whose refresh
 the receiver refuses during `publish`. Its detail names the cause.
+For an advertised OAuth endpoint that fails the
+[sign-in URL rules](./mokly-login.md#receiver), the `login-failed` detail is
+`OAuth discovery returned an invalid endpoint URL. Use HTTPS for remote endpoints.`
+For a configured `login` or `logout` endpoint that fails the same rules, the
+`cli-invalid` detail is
+`Use an absolute HTTPS receiver URL without credentials or a fragment. HTTP is allowed for loopback IP addresses and localhost.`
 `publish-target-invalid` covers a
 [publish-target lookup](./mokly-login.md#publish-target-lookup) that finds no
 target, that finds more than one without `--project`, or that finds none that

@@ -818,7 +818,7 @@
         },
         "responses": {
           "200": {
-            "description": "The token is revoked or unknown."
+            "description": "The token was revoked, was unknown, or was an expired access token."
           },
           "400": {
             "description": "The OAuth request was refused.",
@@ -864,7 +864,7 @@
         "tags": [
           "Account"
         ],
-        "summary": "List the caller's active Signed-in apps.",
+        "summary": "List the caller's active Signed-in apps in order of most recent use.",
         "operationId": "listOAuthLogins",
         "parameters": [
           {
@@ -2057,6 +2057,7 @@
           "csrf-rejected",
           "internal-error",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "slug-reserved",
@@ -2851,6 +2852,7 @@
           "invitation-expired",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -4468,7 +4470,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Read a member-only build.",
+        "summary": "Read a build from an authorized project.",
         "operationId": "getBuild",
         "parameters": [
           {
@@ -4536,7 +4538,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Read a member-only log window.",
+        "summary": "Read a build log window from an authorized project.",
         "operationId": "listBuildLog",
         "parameters": [
           {

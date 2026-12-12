@@ -111,11 +111,12 @@ the API, and the live channel gets the bearer as its
 [protocol value](./live-channel.md#authentication-and-access). The window
 holds no session cookie.
 
-When `safeStorage` cannot encrypt, as on a Linux desktop with no secret
-service, the shell keeps the refresh token in memory only, so the sign-in lasts
-until the app quits. Decision: the shell never writes a refresh token that it
-cannot encrypt. Rejected: a plain file, because any program of the user could
-read it, and a refused sign-in, because the window then cannot be used.
+If the shell cannot read a saved login, it logs a warning and starts signed
+out. It keeps the encrypted file and lets the reader sign in again.
+
+If the shell cannot save the refresh token securely, it keeps it in memory
+until the app quits. On normal quit, the shell attempts to revoke that login.
+The app still quits if revocation fails.
 
 Sign out in the window revokes the window's login, as
 [Revoke](./oauth-server.md#revoke) defines, and deletes its tokens.

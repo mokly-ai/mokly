@@ -76,6 +76,7 @@ fn list_workspaces() {}
         reasons::CSRF_REJECTED,
         reasons::INTERNAL_ERROR,
         reasons::PAYLOAD_TOO_LARGE,
+        reasons::PERMISSION_DENIED,
         reasons::SCOPE_MISSING,
         reasons::SESSION_EXPIRED,
         reasons::SLUG_RESERVED,

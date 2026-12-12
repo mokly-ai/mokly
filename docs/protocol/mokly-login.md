@@ -45,17 +45,23 @@ command.
 
 The receiver is the origin of `--endpoint`, else the origin of
 `MOKLY_ENDPOINT`, else `https://api.mokly.ai`. A full Plan URL names its
-origin, so one `MOKLY_ENDPOINT` serves `login`, `logout` and `publish`. The
-endpoint follows the URL rules of [publish](./mokly-upload.md#cli). Decision:
-with no endpoint, the CLI uses the API origin of Mokly Cloud. Rejected: a
-required endpoint, and a receiver field in `mokly.config.json`.
+origin. [`publish`](./mokly-upload.md#cli) has its own Plan URL rules.
+Decision: with no endpoint, the CLI uses the API origin of Mokly Cloud.
+Rejected: a required endpoint, and a receiver field in `mokly.config.json`.
+
+The receiver and each advertised OAuth endpoint must be absolute URLs without
+credentials or fragments. They use HTTPS. Plain HTTP is allowed only for
+loopback IP addresses and the host `localhost`. The CLI checks the host
+without a DNS lookup. It connects directly to loopback HTTP endpoints and
+uses loopback IP addresses for `localhost`.
 
 The CLI finds the authorization, token and revocation endpoints in the
 metadata of [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414) at
 `/.well-known/oauth-authorization-server` on the receiver origin: the
 `authorization_endpoint`, `token_endpoint` and `revocation_endpoint` fields.
-It does not use a document whose `issuer` differs from the receiver origin, as
-RFC 8414 requires.
+The document's `issuer` must match the receiver origin, as RFC 8414 requires.
+The CLI checks all three advertised endpoints before opening the browser or
+printing the authorization address.
 
 ## Sign-In
 
@@ -81,10 +87,15 @@ Decision: the listener answers with its own page after **Allow** and after
 receiver, and a discovery field of one receiver, because each ties the CLI to
 one receiver.
 
-When the CLI cannot open a browser, or with `--no-browser`, it prints the
-authorization address with the redirect `/oauth/code` on the origin of the
-authorization endpoint. The page at that address shows the code. The person
-pastes the code into the terminal, and the CLI reads it without echo.
+After it opens the browser, the CLI prints
+`Waiting for browser approval. To paste a code, rerun with --no-browser.`
+It waits for the browser return without reading terminal input.
+
+With `--no-browser`, if the listener cannot start, or if the browser cannot
+open, the CLI prints the authorization address with the redirect
+`/oauth/code` on the origin of the authorization endpoint. The page at that
+address shows the code. The person pastes the code into the terminal, and
+the CLI reads it without echo. An empty Enter leaves the prompt active.
 
 Decision: the loopback redirect, plus a pasted code for a computer without a
 browser. Rejected: the loopback redirect only, because a remote computer then
@@ -96,12 +107,15 @@ can make a person approve the CLI of an attacker.
 
 The CLI exchanges the code at the token endpoint. The form-encoded request
 holds `grant_type=authorization_code`, the code, the redirect, `client_id`
-and the code verifier, as RFC 6749 and RFC 7636 define. The answer holds an
-access token, its `expires_in`, a refresh token and the granted `scope`. It
-can also hold the extra fields `account`, which names the account, and
-`login_expires_at`, the end of the login as an RFC 3339 time.
+and the code verifier, as RFC 6749 and RFC 7636 define. The answer holds a
+bearer access token and a refresh token. If the answer omits `scope`, the CLI
+uses the requested scopes. The answer may include `expires_in`. The CLI
+stores the token pair, the scopes, and any account or login expiry details.
+Optional `account` names the account. Optional `login_expires_at` gives the
+end of the login as an RFC 3339 time.
 
 A refresh sends `grant_type=refresh_token`, the refresh token and `client_id`.
+If the refresh answer omits `scope`, the CLI uses the stored scopes.
 The receiver rotates the refresh token on each refresh, so the CLI stores the
 new pair before it uses the new access token. After the receiver refuses a
 refresh, the stored login is no longer usable.

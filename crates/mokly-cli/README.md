@@ -43,7 +43,8 @@ version bytes. `--help` and `--version` write plain stdout in every output
 mode.
 
 `entry_login` connects the command to [mokly-login](../mokly-login/README.md).
-`login_interaction` owns the platform browser and terminal input.
+`login_interaction` opens the platform browser and reports that sign-in is
+waiting. It reads silent terminal input for the pasted-code path.
 `login_output` writes the sign-in, status, and sign-out lines through the
 same redactor that protects upload credentials.
 

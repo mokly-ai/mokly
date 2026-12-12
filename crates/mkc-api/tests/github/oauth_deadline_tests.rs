@@ -5,6 +5,7 @@ use std::time;
 
 use chrono::{DateTime, Duration, Utc};
 use mkc_auth::runtime::{Runtime, SystemRuntime};
+use mkc_store_interface::auth_prune::PruneBatch;
 use mkc_store_interface::error::Result;
 use reqwest::Method;
 use serde_json::json;
@@ -12,14 +13,14 @@ use uuid::Uuid;
 
 use super::harness::{APP, Harness, json as response_json};
 use super::oauth_tests::{
-    AUTHORIZE, CLI, LOOPBACK, REVOKE, TOKEN, VERIFIER, access, approve, authorization, exchange,
-    form, invalid_grant, refresh, refresh_secret, session,
+    AUTHORIZE, CLI, LOGINS, LOOPBACK, REVOKE, TOKEN, VERIFIER, access, approve, authorization,
+    exchange, form, invalid_grant, refresh, refresh_secret, session,
 };
 
-struct Clock(Mutex<DateTime<Utc>>);
+pub(super) struct Clock(Mutex<DateTime<Utc>>);
 
 impl Clock {
-    fn at(&self, now: DateTime<Utc>) {
+    pub(super) fn at(&self, now: DateTime<Utc>) {
         *self.0.lock().unwrap() = now;
     }
 }
@@ -42,7 +43,7 @@ impl Runtime for Clock {
     }
 }
 
-fn harness() -> (Harness, Arc<Clock>, DateTime<Utc>) {
+pub(super) fn harness() -> (Harness, Arc<Clock>, DateTime<Utc>) {
     let start = "2028-02-29T12:00:00Z".parse().unwrap();
     let clock = Arc::new(Clock(Mutex::new(start)));
     let mut app = Harness::start_with_runtime(clock.clone()).expect("OAuth tests require Postgres");
@@ -98,6 +99,53 @@ fn oauth_access_refresh_and_login_expire_at_their_exact_deadlines() {
     clock.at(expires);
     invalid_grant(refresh(&app, CLI, refresh_secret(&last)));
     assert_eq!(session(&app, access(&last)).status(), 401);
+}
+
+#[test]
+fn expired_access_token_does_not_revoke_a_current_oauth_login() {
+    let (app, clock, start) = harness();
+    let code = approve(&app, &authorization(CLI, LOOPBACK, "publish"));
+    let initial = exchange(&app, CLI, &code, LOOPBACK);
+    clock.at(start + Duration::minutes(30));
+    let current = response_json(refresh(&app, CLI, refresh_secret(&initial)), 200);
+    clock.at(start + Duration::hours(1));
+    let revoked = form(
+        &app,
+        REVOKE,
+        &[("client_id", CLI), ("token", access(&initial))],
+    )
+    .send()
+    .unwrap();
+    assert_eq!(revoked.status(), 200);
+    assert_eq!(revoked.bytes(), Vec::<u8>::new());
+    assert_eq!(session(&app, access(&current)).status(), 200);
+}
+
+#[test]
+fn unused_oauth_approval_leaves_signed_in_apps_when_its_code_ends() {
+    let (app, clock, start) = harness();
+    approve(&app, &authorization(CLI, LOOPBACK, "publish"));
+    let list = || response_json(app.request(Method::GET, LOGINS).send().unwrap(), 200);
+    let code_end = start + Duration::minutes(5);
+    clock.at(code_end - Duration::seconds(1));
+    let before = list();
+    assert_eq!(before["items"].as_array().unwrap().len(), 1);
+    assert_eq!(before["items"][0]["clientId"], CLI);
+    assert_eq!(before["items"][0]["lastUsedAt"], serde_json::Value::Null);
+    clock.at(code_end);
+    assert_eq!(list(), json!({"items": [], "nextCursor": null}));
+    app.queries(&mut |queries| {
+        let batch = PruneBatch {
+            limit: 10,
+            timeout: time::Duration::from_secs(5),
+        };
+        assert_eq!(
+            queries.prune_oauth_logins(code_end - Duration::seconds(1), batch)?,
+            0
+        );
+        assert_eq!(queries.prune_oauth_logins(code_end, batch)?, 1);
+        Ok(())
+    });
 }
 
 #[test]

@@ -37,6 +37,30 @@ export function installLifecycle(
   });
 }
 
+/** Finish quit even when a pending sign-in request or revocation is slow. */
+export function installQuitCleanup(
+  app: Pick<App, "on" | "quit">,
+  cleanup: () => Promise<void>,
+  warn: (error: unknown) => void,
+): void {
+  let state: "idle" | "waiting" | "finished" = "idle";
+  app.on("will-quit", (event) => {
+    if (state === "finished") return;
+    event.preventDefault();
+    if (state === "waiting") return;
+    state = "waiting";
+    const finish = () => {
+      if (state === "finished") return;
+      state = "finished";
+      clearTimeout(deadline);
+      // Electron must finish dispatching the cancelled quit before we call it again.
+      setImmediate(() => app.quit());
+    };
+    const deadline = setTimeout(finish, 5_000);
+    void cleanup().catch(warn).finally(finish);
+  });
+}
+
 export interface DesktopLifecycleDependencies {
   app: Pick<App, "requestSingleInstanceLock" | "quit" | "on" | "whenReady">;
   platform: string;

@@ -10,9 +10,11 @@ use crate::endpoints::body;
 use crate::error::{ApiError, Result};
 use crate::oauth_form::OAuthForm;
 use crate::operation::Operation;
-use crate::pagination::Pagination;
-use crate::payload::{Payload, Reply};
+use crate::pagination::parse_query;
+use crate::payload::{Page, Payload, Reply};
+use crate::platform;
 use crate::upload::uuid;
+use crate::viewer::cursor::{self, Key, OAuthLoginKey, Scope};
 use crate::views::oauth::{
     AuthorizationCodeView, AuthorizationInput, OAuthErrorCode, OAuthErrorView, OAuthLoginView,
 };
@@ -101,17 +103,27 @@ impl ApiDispatcher {
             self.auth.oauth_revoke_login(user.id, login)?;
             return Ok(Reply::empty());
         }
-        let page = Pagination::parse(&request.query)?;
+        let scope = Scope::OAuthLogins(user.id);
+        let (after, limit) = parse_query(&request.query, |value| {
+            match cursor::decode(value, &scope)? {
+                Key::OAuthLogin(key) => Ok(key),
+                _ => Err(platform::error::Error::InvalidInput),
+            }
+        })?;
+        let mut logins = self.auth.oauth_logins(user.id)?;
+        if let Some(after) = after {
+            logins.retain(|login| OAuthLoginKey::from(login) < after);
+        }
+        let page = cursor::page(logins, limit, &scope, |login| Key::OAuthLogin(login.into()))?;
         let current = identity.oauth_login();
-        let logins = self
-            .auth
-            .oauth_logins(user.id)?
-            .into_iter()
-            .map(|login| OAuthLoginView::new(login, current))
-            .collect();
-        Ok(Reply::ok(Payload::OAuthLogins(
-            page.page(logins, |login| login.id),
-        )))
+        Ok(Reply::ok(Payload::OAuthLogins(Page {
+            items: page
+                .items
+                .into_iter()
+                .map(|login| OAuthLoginView::new(login, current))
+                .collect(),
+            next_cursor: page.next_cursor,
+        })))
     }
 }
 

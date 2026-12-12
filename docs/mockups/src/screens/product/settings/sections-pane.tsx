@@ -16,10 +16,17 @@ import { SettingsSurface } from "./surface";
  * text, and only where each row leads waits, because its address needs the
  * scope's workspace and project.
  */
-function SectionIndex({ waiting = false }: { waiting?: boolean }) {
+function SectionIndex({
+  waiting = false,
+  accountOnly = false,
+}: {
+  waiting?: boolean;
+  accountOnly?: boolean;
+}) {
+  const visibleSections = accountOnly ? ["You"] : sections;
   return (
     <div className="fo-stack">
-      {sections.map((section) => (
+      {visibleSections.map((section) => (
         <Section title={section} key={section}>
           <div className="fo-panel">
             <ContentList
@@ -84,20 +91,23 @@ function SectionsPane({
           }
         />
       ) : state === "empty" ? (
-        <StateMessage
-          title="Create your first workspace"
-          icon="workspace"
-          action={
-            <Action
-              label="Create workspace"
-              to="product/account/create-workspace"
-              tone="primary"
-              size="md"
-            />
-          }
-        >
-          Workspace and project settings appear once you have one.
-        </StateMessage>
+        <div className="fo-stack">
+          <SectionIndex accountOnly />
+          <StateMessage
+            title="Create your first workspace"
+            icon="workspace"
+            action={
+              <Action
+                label="Create workspace"
+                to="product/account/create-workspace"
+                tone="primary"
+                size="md"
+              />
+            }
+          >
+            Workspace and project settings appear once you have one.
+          </StateMessage>
+        </div>
       ) : (
         <SectionIndex />
       )}

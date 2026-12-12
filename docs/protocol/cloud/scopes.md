@@ -96,13 +96,14 @@ Each route names exactly one scope, or is credential-only or anonymous. The
 API checks a request with a credential in this order, and the first failed
 check refuses it:
 
-| Check                                                                      | Refusal                                                     |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| The credential names an existing session, key or login that is not revoked | 401 `unauthenticated`                                       |
-| A session has not reached a deadline, and a key or a login has not ended   | 401 `session-expired` for a session, `unauthenticated` else |
-| A mutation with the cookie carries an admitted Origin and the CSRF token   | 403 `csrf-rejected`                                         |
-| The credential holds the scope of the route                                | 403 `scope-missing`                                         |
-| The role checks of the service pass; a project key skips them              | The refusal of that service, such as `permission-denied`    |
+| Check                                                                              | Refusal                                                     |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| The credential names an existing session, key or login that is not revoked         | 401 `unauthenticated`                                       |
+| A session has not reached a deadline, and a key or a login has not ended           | 401 `session-expired` for a session, `unauthenticated` else |
+| A mutation with the cookie carries an admitted Origin and the CSRF token           | 403 `csrf-rejected`                                         |
+| The credential holds the scope of the route                                        | 403 `scope-missing`                                         |
+| A personal key has no project list when the route changes the workspace as a whole | 403 `permission-denied`                                     |
+| The role checks of the service pass; a project key skips them                      | The refusal of that service, such as `permission-denied`    |
 
 The upload routes refuse a missing, unknown or revoked bearer with
 `upload-unauthorized`, as [publication ingest](./publication-ingest.md#http-boundary)

@@ -97,7 +97,7 @@ fn token() {}
     summary = "Revoke the login of the supplied OAuth token.",
     request_body(content = RevokeTokenInput, content_type = "application/x-www-form-urlencoded"),
     responses(
-        (status = 200, description = "The token is revoked or unknown."),
+        (status = 200, description = "The token was revoked, was unknown, or was an expired access token."),
         (status = 400, description = "The OAuth request was refused.", body = OAuthErrorView),
         (status = 429, description = "Persistent peer admission limit reached.", body = OAuthErrorView,
             headers(("Retry-After" = inline(PositiveInteger), description = "Seconds before another attempt is admitted."))),
@@ -113,7 +113,7 @@ fn revoke_token() {}
     path = "/v1/account/logins",
     operation_id = "listOAuthLogins",
     tag = "Account",
-    summary = "List the caller's active Signed-in apps.",
+    summary = "List the caller's active Signed-in apps in order of most recent use.",
     params(Cursor, Limit),
     responses(
         (status = 200, description = "Successful operation.", body = Page<OAuthLoginView>),

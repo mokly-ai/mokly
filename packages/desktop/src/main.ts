@@ -25,7 +25,7 @@ import { createDesktopAuth } from "./desktop-auth.js";
 import { safeDiagnostic } from "./diagnostics.js";
 import { exportHandler, registerScheme } from "./export-handler.js";
 import { offerApplicationsMove, readOnlyFolder } from "./install-location.js";
-import { startDesktop } from "./lifecycle.js";
+import { installQuitCleanup, startDesktop } from "./lifecycle.js";
 import { installMenu } from "./menu.js";
 import { installNavigation } from "./navigation.js";
 import { desktopOAuth } from "./oauth.js";
@@ -85,6 +85,7 @@ startDesktop({
       warn,
     });
     installAuthBridge(ipcMain, auth, handoff, warn);
+    installQuitCleanup(app, auth.revokeOnQuit, warn);
   },
   createWindow: () => {
     const statePath = resolve(app.getPath("userData"), "window.json");

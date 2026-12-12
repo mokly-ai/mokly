@@ -52,15 +52,18 @@ requested scopes. It creates the login and its one-use code in one
 transaction. `oauth_token` exchanges the code or rotates a refresh token.
 Reusing a rotated refresh token revokes the login in the same transaction.
 `authenticate_oauth` returns the user and approved scopes of an active login.
-Either token can revoke the login through `oauth_revoke_token`.
+`oauth_revoke_token` accepts a refresh token or an unexpired access token.
+It treats an expired access token as unknown. An unused approval ends at
+the code's expiry.
 [OAuth server](../../docs/protocol/cloud/oauth-server.md)
 
 `AuthService::origins` takes the shared `AdmittedOrigins` policy. `origin` and
 `csrf` return the admitted `ClientOrigin`; all other origins fail with
 `CsrfFailed`. The caller passes that value to `issue`. Every admitted Origin
-receives the same email landing on the public app origin. The API uses the same admitted client value
-to select the session cookie's `SameSite` attribute for issue, rotation and
-sign-out.
+receives the same email landing on the public app origin.
+The API sets cookies as the
+[session transport contract](../../docs/protocol/cloud/auth-sessions.md#sessions)
+requires.
 
 `preview` is available only when a `PreviewSignIn` is configured, which
 `preview_sign_in_available` reports for the API's optional-operation gate. It
@@ -147,8 +150,9 @@ cargo test -p mkc-auth
 cargo clippy -p mkc-auth --all-targets -- -D warnings
 ```
 
-Regenerate both copies of the known-client fixture from the repository root.
-The API and app image builds each copy only their own source tree.
+Regenerate the approval fixture from the Rust client table at the repository
+root. The auth tests compare its local copy with the Rust table. The app
+build uses the copy in its own source tree.
 
 ```sh
 mkdir -p .context

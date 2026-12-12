@@ -18,7 +18,7 @@ pub(crate) struct LoginRow {
     device_label: Option<String>,
     created_at: DateTime<Utc>,
     last_used_at: Option<DateTime<Utc>>,
-    refresh_expires_at: Option<DateTime<Utc>>,
+    idle_expires_at: DateTime<Utc>,
     expires_at: DateTime<Utc>,
     revoked_at: Option<DateTime<Utc>>,
 }
@@ -39,7 +39,7 @@ impl LoginRow {
             device_label: self.device_label,
             created_at: self.created_at,
             last_used_at: self.last_used_at,
-            refresh_expires_at: self.refresh_expires_at,
+            idle_expires_at: self.idle_expires_at,
             expires_at: self.expires_at,
             revoked_at: self.revoked_at,
         })
@@ -60,7 +60,7 @@ impl From<&OAuthLogin> for LoginRow {
             device_label: login.device_label.clone(),
             created_at: login.created_at,
             last_used_at: login.last_used_at,
-            refresh_expires_at: login.refresh_expires_at,
+            idle_expires_at: login.idle_expires_at,
             expires_at: login.expires_at,
             revoked_at: login.revoked_at,
         }

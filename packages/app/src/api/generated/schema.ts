@@ -200,7 +200,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the caller's active Signed-in apps. */
+        /** List the caller's active Signed-in apps in order of most recent use. */
         get: operations["listOAuthLogins"];
         put?: never;
         post?: never;
@@ -778,7 +778,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a member-only build. */
+        /** Read a build from an authorized project. */
         get: operations["getBuild"];
         put?: never;
         post?: never;
@@ -795,7 +795,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a member-only log window. */
+        /** Read a build log window from an authorized project. */
         get: operations["listBuildLog"];
         put?: never;
         post?: never;
@@ -3071,7 +3071,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The token is revoked or unknown. */
+            /** @description The token was revoked, was unknown, or was an expired access token. */
             200: {
                 headers: {
                     [name: string]: unknown;

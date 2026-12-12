@@ -1,14 +1,16 @@
 //! Opaque versioned cursors binding complete ordering keys to their read scope.
 //!
 //! A cursor is JSON encoded as lowercase hexadecimal bytes. Decoding rejects a
-//! malformed value, another version, another operation or project, and a
-//! history filter that differs from the request's.
+//! malformed value, another version, or a scope that differs from the request.
 
+use chrono::{DateTime, Utc};
 use mkc_domain::entry_path::EntryPath;
-use mkc_domain::ids::{ProjectId, PublicationId};
+use mkc_domain::ids::{ProjectId, PublicationId, UserId};
 use mkc_store_interface::build_history::HistoryKey;
+use mkc_store_interface::oauth::OAuthLogin;
 use mkc_store_interface::viewer::{BranchKey, HistoryFilter, PublicationKey, PullRequestKey};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::payload::Page;
 use crate::platform::error::{Error, ErrorResultExt, Result};
@@ -21,6 +23,7 @@ pub(crate) enum Scope {
     History(ProjectId, HistoryFilter),
     BuildHistory(ProjectId, HistoryFilter),
     Screens(ProjectId, PublicationId),
+    OAuthLogins(UserId),
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -31,6 +34,25 @@ pub(crate) enum Key {
     Publication(PublicationKey),
     History(HistoryKey),
     Screen(EntryPath),
+    OAuthLogin(OAuthLoginKey),
+}
+
+/// Cursor key for a user's logins, ordered newest first with unused logins last.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct OAuthLoginKey {
+    last_used_at: Option<DateTime<Utc>>,
+    approved_at: DateTime<Utc>,
+    id: Uuid,
+}
+
+impl From<&OAuthLogin> for OAuthLoginKey {
+    fn from(login: &OAuthLogin) -> Self {
+        Self {
+            last_used_at: login.last_used_at,
+            approved_at: login.created_at,
+            id: login.id,
+        }
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -69,6 +91,7 @@ pub(crate) fn decode(value: &str, scope: &Scope) -> Result<Key> {
                 | (Scope::History(..), Key::Publication(_))
                 | (Scope::BuildHistory(..), Key::History(_))
                 | (Scope::Screens(..), Key::Screen(_))
+                | (Scope::OAuthLogins(_), Key::OAuthLogin(_))
         )
     {
         return Err(Error::InvalidInput);
@@ -82,7 +105,7 @@ pub(crate) fn encode(scope: &Scope, key: Key) -> Result<String> {
         scope: scope.clone(),
         key,
     })
-    .context("encode viewer cursor")?;
+    .context("encode list cursor")?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 

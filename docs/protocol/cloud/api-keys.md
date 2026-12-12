@@ -79,6 +79,9 @@ identity and the config path of the request.
 The migration moves each project token in place, as a project key with the
 scope `publish` and no end. The key keeps the token's secret digest, prefix,
 name and times, so existing CI keeps working with its `mkc_` secret.
+During rollout and rollback, the previous release can still list, create, use
+and revoke project tokens. It sees a key with an expiry or without `publish`
+as a revoked token.
 
 ## Panes
 

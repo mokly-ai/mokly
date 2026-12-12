@@ -10,15 +10,22 @@ reference publication summaries and upload receipts include nullable `buildId`.
 
 ## Access
 
-**Member access** means an active workspace membership of any role or a
-direct project grant of any role; public visibility alone never grants it.
-Build rows, build reads and logs require member access, because a build log
-can describe a private repository whose catalogue is public. Without it,
-`getBuild` and `listBuildLog` answer `not-found`, history omits build entries
-and reference rows carry `newestBuild: null`. Requesting and cancelling
-require an effective project role of `admin` or `member`, a session and CSRF;
-a reviewer receives `permission-denied`. Changing Automatic builds requires
-project administration, like every project setting.
+**Member access** means an active workspace membership or a direct grant for
+the project. A browser session can read build data with member access of any
+role. A personal key or OAuth token needs the same access and `builds:read`.
+A project key with `builds:read` can read its own project's build data.
+Anonymous readers of a public project can read its publications.
+
+Without build read access, history omits build entries before pagination.
+Branch and pull request rows carry `newestBuild: null`. A bearer without
+`builds:read` gets `scope-missing` on `getBuild` and `listBuildLog`. A caller
+without access to the project's builds gets `not-found` on those routes.
+
+Requesting and cancelling require an effective project role of at least
+`member` for a user credential. A reviewer gets `permission-denied`. A browser
+session needs CSRF. A bearer needs `builds:write`. A project key can perform
+these operations in its own project. See [Scopes](./scopes.md#the-check-point).
+Changing Automatic builds requires project administration.
 
 ## Operations
 
@@ -167,8 +174,8 @@ sends a `build` notice, because the read finds `pullRequest` there.
 A lease renewal changes only lease fields, so it sends no `build` notice.
 The log counters that a log append updates, such as `log_sequence` and
 `log_bytes`, are not fields of `Build`. So a log append sends only its
-`build-log` notices, which cover it. Only members hold a live socket, so build
-notices reach only the readers that the build reads admit.
+`build-log` notices, which cover it. The [live channel](./live-channel.md)
+authorizes the socket. The build reads apply their own access rules.
 
 `pullRequest` and `canCancel` also take values from other records. The read
 takes the title and author of `pullRequest`, and the repository name in its
@@ -233,16 +240,6 @@ body.
 that [Billing plan gates](./billing-plan-gates.md#plan-gated-writes) defines.
 Each operation's `x-reasons` also lists
 the shared transport,
-authentication, `validation-failed`, `not-found`, `permission-denied`,
+authentication, `validation-failed`, `not-found`, `permission-denied`, `scope-missing`,
 `csrf-rejected` (writes), `rate-limited`, `unavailable` and `internal-error`
 outcomes that apply to it.
-
-## Verification
-
-API integration tests cover every operation for owner, admin, member and
-reviewer roles, direct grants, public-only readers and anonymous callers;
-every refusal, including `plan-required` for a private project of a free
-workspace; history ordering, filters and cursors across both kinds; log
-windows across attempts, elision and text normalization; and cancellation
-races. A smoke starts the API with a fake runner, requests a branch build,
-polls its log and reads its published history entry.

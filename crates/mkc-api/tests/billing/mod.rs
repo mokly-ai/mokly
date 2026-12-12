@@ -19,3 +19,4 @@ mod stripe_routes;
 mod stripe_subscriptions;
 mod test_runtime;
 mod webhook_tests;
+mod workspace_key_tests;

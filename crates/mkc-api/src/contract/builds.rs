@@ -95,7 +95,7 @@ fn request_build() {}
     path = "/v1/projects/{projectId}/builds/{buildId}",
     operation_id = "getBuild",
     tag = "Workspace",
-    summary = "Read a member-only build.",
+    summary = "Read a build from an authorized project.",
     params(
         ("projectId" = String, Path, format = "uuid"),
         ("buildId" = String, Path, format = "uuid"),
@@ -123,7 +123,7 @@ fn get_build() {}
     path = "/v1/projects/{projectId}/builds/{buildId}/log",
     operation_id = "listBuildLog",
     tag = "Workspace",
-    summary = "Read a member-only log window.",
+    summary = "Read a build log window from an authorized project.",
     params(
         ("projectId" = String, Path, format = "uuid"),
         ("buildId" = String, Path, format = "uuid"),

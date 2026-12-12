@@ -34,6 +34,7 @@ impl Viewer for ViewerService {
         let access: &dyn ProjectAccess = &ProjectReader { actor: &actor };
         let reader: &dyn ReadSnapshot = &SnapshotReader {
             access,
+            actor: &actor,
             action,
             query: &query,
         };

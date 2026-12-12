@@ -37,6 +37,7 @@ beneath is rendered inert with `aria-hidden` and keeps no landmark of its own.
 Its leaf remains `sections`, yielding `product/settings/sections` and shell
 URL `/view/product/settings/sections/`. Its generated views are
 `product/settings/sections/index.<viewport>[.dark].html`.
+The empty variant shows the You section and the **Create workspace** action.
 
 The invite form and member details with their role are inline states of their
 pane, not separate screens; the members pane renders its inline sub-state in

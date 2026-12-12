@@ -24,9 +24,8 @@ Both clients are public: they hold no secret, and PKCE with `S256` proves
 each code. The loopback redirect of `mokly-cli` accepts any port, as
 [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252) allows. Every other
 redirect matches exactly. The list is fixed, and no route registers a client.
-A generated fixture holds the list, and the API and the app both read it, so
-the approval page checks a request before **Allow** without a route of its
-own, as the desktop origin fixture is shared.
+The app uses a fixture generated from the API's registrations to check a
+request before **Allow**.
 `mokly-desktop` may ask for every scope, because the desktop app is the whole
 product. Decision: Mokly's own known clients in a list. Rejected: the CLI
 only, and clients that register themselves.
@@ -135,7 +134,8 @@ Each approval creates one login. A login holds its user, its client, its
 scopes, its device label, its creation time, its last use, its 12-month end
 and its revoke time. Its scopes are the scopes that the person approved,
 within the scopes of its client. Its last use is the time of its last code
-exchange or refresh.
+exchange or refresh. Before the first exchange, a login ends when its
+one-use code expires.
 
 Each refresh rotates the refresh token: the answer holds a new refresh token,
 and the old one stops. A refresh token used a second time revokes its login.
@@ -150,6 +150,9 @@ end 30 days after **Allow**.
 
 `GET /v1/account/logins` lists each login of the user that is not revoked
 and has not ended: its client, its device label, its scopes and its last use.
+The list orders logins by last use, newest first, with unused logins last.
+It breaks ties by approval time and then by login ID, both descending.
+Its opaque cursor keeps that order across pages for the same user.
 It marks the login of the calling access token with `current`, and a browser
 session marks none. `DELETE /v1/account/logins/{loginId}` revokes a login of
 the user at once. The list needs `keys:read`, and the revoke needs
@@ -160,9 +163,10 @@ token cannot revoke the other logins.
 
 `POST /v1/oauth/revoke` follows [RFC 7009](https://www.rfc-editor.org/rfc/rfc7009).
 It takes a form-encoded `token`, an optional `token_type_hint` and
-`client_id`. Revoking a refresh token or an access token revokes its login.
-An unknown or revoked token also gets 200, as RFC 7009 requires. A request
-error uses the error shape of RFC 6749.
+`client_id`. Revoking a refresh token or an unexpired access token revokes
+its login. The API treats an expired access token as an unknown token.
+An unknown or revoked token gets 200, as RFC 7009 requires.
+A request error uses the error shape of RFC 6749.
 
 The token and revoke routes need no session, CSRF token or Origin, because
 public clients call them. They answer the desktop origin through CORS without

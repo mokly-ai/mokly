@@ -11,14 +11,21 @@ use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper::{Method, Request, Response, StatusCode};
 use hyper_util::rt::TokioIo;
-use mokly_login::{Interaction, Receiver, Result};
+use mokly_login::{Error, Interaction, Receiver, Result};
 use serde_json::json;
 use tokio::net::TcpListener;
-use tokio::sync::{Barrier, mpsc};
+use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 use url::{Url, form_urlencoded};
 
 type Fields = BTreeMap<String, String>;
+
+#[derive(Default)]
+pub struct Responses {
+    pub issuer: Option<&'static str>,
+    pub token_endpoint: Option<&'static str>,
+    pub tokens: Option<fn(&str) -> String>,
+}
 
 pub struct Server {
     pub receiver: Receiver,
@@ -27,19 +34,21 @@ pub struct Server {
 }
 
 impl Server {
-    pub async fn start(wrong_issuer: bool) -> Self {
+    pub async fn start(responses: Responses) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let origin = format!("http://{address}");
         let receiver = Receiver::resolve(Some(&origin), None).unwrap();
         let auth_endpoint = format!("http://localhost:{}/authorize", address.port());
+        let token_endpoint = format!("{origin}/tokens");
         let discovery = json!({
-            "issuer": if wrong_issuer { "https://another.example.com" } else { &origin },
+            "issuer": responses.issuer.unwrap_or(&origin),
             "authorization_endpoint": auth_endpoint,
-            "token_endpoint": format!("{origin}/tokens"),
+            "token_endpoint": responses.token_endpoint.unwrap_or(&token_endpoint),
             "revocation_endpoint": format!("{origin}/revoke"),
         })
         .to_string();
+        let tokens = responses.tokens.unwrap_or(token_response);
         let (record, forms) = mpsc::unbounded_channel();
         let task = tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
@@ -49,7 +58,9 @@ impl Server {
                     let service = service_fn(move |request| {
                         let discovery = discovery.clone();
                         let record = record.clone();
-                        async move { Ok::<_, Infallible>(respond(request, discovery, record).await) }
+                        async move {
+                            Ok::<_, Infallible>(respond(request, discovery, record, tokens).await)
+                        }
                     });
                     let _ = http1::Builder::new()
                         .keep_alive(false)
@@ -84,6 +95,7 @@ async fn respond(
     request: Request<Incoming>,
     discovery: String,
     record: mpsc::UnboundedSender<Fields>,
+    tokens: fn(&str) -> String,
 ) -> Response<Full<Bytes>> {
     let (status, body) = match (request.method(), request.uri().path()) {
         (&Method::GET, "/.well-known/oauth-authorization-server") => (StatusCode::OK, discovery),
@@ -104,7 +116,7 @@ async fn respond(
             if revoke {
                 (StatusCode::SERVICE_UNAVAILABLE, String::new())
             } else {
-                (StatusCode::OK, token_response(suffix))
+                (StatusCode::OK, tokens(suffix))
             }
         }
         _ => (StatusCode::NOT_FOUND, String::new()),
@@ -136,7 +148,8 @@ pub fn requested_parameters(url: &Url) -> Fields {
 pub enum Flow {
     Loopback,
     Denied,
-    Both,
+    Manual,
+    OpenerFails,
     None,
 }
 
@@ -144,7 +157,6 @@ pub struct Browser {
     flow: Flow,
     authorization: Mutex<Option<Url>>,
     callback_page: Mutex<Option<JoinHandle<String>>>,
-    both_paths: Barrier,
 }
 
 impl Browser {
@@ -153,12 +165,15 @@ impl Browser {
             flow,
             authorization: Mutex::new(None),
             callback_page: Mutex::new(None),
-            both_paths: Barrier::new(2),
         }
     }
 
     pub fn authorization(&self) -> Url {
         self.authorization.lock().unwrap().clone().unwrap()
+    }
+
+    pub fn opened_browser(&self) -> bool {
+        self.callback_page.lock().unwrap().is_some()
     }
 
     pub async fn page(&self) -> String {
@@ -169,10 +184,6 @@ impl Browser {
 
 #[async_trait]
 impl Interaction for Browser {
-    fn is_terminal(&self) -> bool {
-        matches!(self.flow, Flow::Both)
-    }
-
     async fn open_browser(&self, url: &Url) -> bool {
         match self.flow {
             Flow::Loopback | Flow::Denied => {
@@ -182,19 +193,24 @@ impl Interaction for Browser {
                     matches!(self.flow, Flow::Denied),
                 )));
             }
-            Flow::Both => {
-                self.both_paths.wait().await;
+            Flow::OpenerFails => {
+                *self.authorization.lock().unwrap() = Some(url.clone());
+                return false;
             }
+            Flow::Manual => panic!("--no-browser must skip browser launch"),
             Flow::None => panic!("discovery failure must stop sign-in before browser launch"),
         }
         true
     }
 
-    async fn paste_code(&self, url: &Url, fallback: bool) -> Result<String> {
-        assert!(matches!(self.flow, Flow::Both));
-        assert!(fallback);
-        *self.authorization.lock().unwrap() = Some(url.clone());
-        self.both_paths.wait().await;
+    async fn paste_code(&self, url: &Url) -> Result<String> {
+        let mut authorization = self.authorization.lock().unwrap();
+        match self.flow {
+            Flow::OpenerFails => assert!(authorization.is_some(), "browser launch comes first"),
+            Flow::Manual => {}
+            _ => return Err(Error::Input),
+        }
+        *authorization = Some(url.clone());
         Ok("pasted-code".to_owned())
     }
 }

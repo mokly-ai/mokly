@@ -30,6 +30,8 @@ The suite reuses the app's real API/catalogue harness. It first opens the
 shell with the API stopped, then starts its isolated stack. It tests the
 Origin header, OAuth handoff, bearer session, refresh after relaunch, sign-out
 revocation, screen frames, catalogue admission, navigation and the clipboard.
+It also checks that quitting removes a login from **Signed-in apps** when the
+shell cannot save its refresh token.
 It presses **Continue in browser**, opens the captured approval address and
 checks that a refusal returns to sign-in. It issues a code through the real
 browser page and API and delivers it through a second launch. It opens a used

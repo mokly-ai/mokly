@@ -131,3 +131,38 @@ test("an unusable refresh token is cleared only after the API refuses its grant"
   assert.equal(await desktop.accessToken(), null);
   assert.equal(saved, null);
 });
+
+test("an unreadable saved login leaves the desktop signed out and allows a new login", async () => {
+  const readFailure = new Error("saved login unreadable");
+  const writeFailure = new Error("secure storage unavailable");
+  const warnings: unknown[] = [];
+  let saved: string | null = "encrypted login";
+  const desktop = createDesktopAuth({
+    exchangeCode: async () => first,
+    refresh: async () => assert.fail("no saved token to refresh"),
+    revoke: async () => assert.fail("no revocation"),
+    store: {
+      async read() {
+        throw readFailure;
+      },
+      async write() {
+        throw writeFailure;
+      },
+      async clear() {
+        saved = null;
+      },
+    },
+    now: () => 0,
+    warn: (error) => warnings.push(error),
+  });
+
+  assert.equal(
+    await desktop.accessToken().catch((error: unknown) => error),
+    null,
+  );
+  assert.equal(await desktop.accessToken(), null);
+  await desktop.exchangeCode(code, verifier);
+  assert.equal(await desktop.accessToken(), first.access_token);
+  assert.equal(saved, "encrypted login");
+  assert.deepEqual(warnings, [readFailure, writeFailure]);
+});

@@ -51,10 +51,15 @@ export function refreshStore(
     },
     async write(token: string): Promise<void> {
       requireEncryption();
-      await writeFile(pending, safeStorage.encryptString(prefix + token), {
-        mode: 0o600,
-      });
-      await rename(pending, path);
+      try {
+        await writeFile(pending, safeStorage.encryptString(prefix + token), {
+          mode: 0o600,
+        });
+        await rename(pending, path);
+      } catch (error) {
+        await rm(pending, { force: true }).catch(() => undefined);
+        throw error;
+      }
     },
     async clear(): Promise<void> {
       await rm(path, { force: true });

@@ -161,9 +161,9 @@ defines what Share shows for `no-comparison` and for each answer of
 
 ## Cloud Builds
 
-The [build API](./cloud-build-api.md#project-and-rows) adds build data to these
-reads, and only readers with member access receive any of it. `listBranches`
-also unions the branches of the project's builds in every state, and a
+The [build API](./cloud-build-api.md#access) sets the access rules for build
+rows and summaries in these reads. `listBranches` also unions the branches
+of the project's builds in every state, and a
 branch's `updatedAt` also considers their creation times. Branch and pull
 request rows carry required nullable `newestBuild`. For every reader,
 `newestPublication` and history skip a build's own unfinished or failed

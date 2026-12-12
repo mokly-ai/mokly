@@ -13,26 +13,9 @@ pub(crate) struct Pagination {
 
 impl Pagination {
     pub(crate) fn parse(query: &str) -> Result<Self> {
-        let mut cursor = None;
-        let mut limit = None;
-        for (key, value) in url::form_urlencoded::parse(query.as_bytes()) {
-            match key.as_ref() {
-                "cursor" if cursor.is_none() => {
-                    cursor = Some(match value.parse() {
-                        Ok(id) => id,
-                        Err(_) => return Err(Error::InvalidInput),
-                    })
-                }
-                "limit" if limit.is_none() => {
-                    limit = Some(parse_limit(&value)?);
-                }
-                _ => return Err(Error::InvalidInput),
-            }
-        }
-        Ok(Self {
-            cursor,
-            limit: limit.unwrap_or(50),
-        })
+        let (cursor, limit) =
+            parse_query(query, |value| value.parse().ok().ok_or(Error::InvalidInput))?;
+        Ok(Self { cursor, limit })
     }
 
     pub(crate) fn page<T>(&self, mut values: Vec<T>, id: impl Fn(&T) -> Uuid) -> Page<T> {
@@ -50,6 +33,23 @@ impl Pagination {
             next_cursor,
         }
     }
+}
+
+/// Parse a list query with the cursor type used by its operation.
+pub(crate) fn parse_query<T>(
+    query: &str,
+    decode: impl Fn(&str) -> Result<T>,
+) -> Result<(Option<T>, usize)> {
+    let mut cursor = None;
+    let mut limit = None;
+    for (key, value) in url::form_urlencoded::parse(query.as_bytes()) {
+        match key.as_ref() {
+            "cursor" if cursor.is_none() => cursor = Some(decode(&value)?),
+            "limit" if limit.is_none() => limit = Some(parse_limit(&value)?),
+            _ => return Err(Error::InvalidInput),
+        }
+    }
+    Ok((cursor, limit.unwrap_or(50)))
 }
 
 /// Shared list-limit contract, including viewer lists with compound cursors.
