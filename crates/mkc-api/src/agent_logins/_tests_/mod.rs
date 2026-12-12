@@ -21,7 +21,7 @@ mod validation_tests;
 pub(crate) const ACCOUNT: &str = "/v1/account/agent-logins";
 const KEY: &str = "private-test-credential";
 const TOKEN: &str = "private-test-subscription";
-const ENDPOINT: &str = "https://private.example.test/anthropic";
+const ENDPOINT: &str = "https://private.example.com/anthropic";
 const KEY_ID: &str = "local-test";
 
 pub(crate) fn fixture(configured: bool, http_loopback: bool) -> Option<Fixture> {

@@ -214,6 +214,37 @@ fn dns_name(host: &str) -> bool {
                     .iter()
                     .all(|byte| byte.is_ascii_alphanumeric() || *byte == b'-')
         })
+        && !special_use(host)
+}
+
+/// The special-use names, none of which resolves on the public internet. ICANN reserves
+/// `internal` for private use, and the others are on the IANA special-use domain names
+/// registry. That registry also lists `example.com`, `example.net` and `example.org`, which
+/// stay out, because they resolve publicly.
+const SPECIAL_USE_NAMES: [&str; 9] = [
+    "localhost",
+    "local",
+    "test",
+    "invalid",
+    "onion",
+    "alt",
+    "internal",
+    "home.arpa",
+    "example",
+];
+
+/// Whether `host`, a DNS name without its final dot, is a special-use name or a name under
+/// one. It compares whole labels from the right and ignores ASCII case, so `api.localhost`
+/// matches `localhost` and `models.contest` matches no name.
+fn special_use(host: &str) -> bool {
+    SPECIAL_USE_NAMES.iter().any(|name| {
+        let mut labels = host.rsplit('.');
+        name.rsplit('.').all(|label| {
+            labels
+                .next()
+                .is_some_and(|host_label| host_label.eq_ignore_ascii_case(label))
+        })
+    })
 }
 
 impl PartialSchema for SetWorkspaceAgentLogin {

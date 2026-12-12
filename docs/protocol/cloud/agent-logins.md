@@ -100,10 +100,17 @@ cache headers and error envelopes. `{agent}` is `claude`.
   characters. Mokly checks no prefix, so a new format of the vendor needs no
   change.
 - The address of an own endpoint has at most 2048 bytes. It uses `https`
-  and a DNS host name with a dot. It has no IP address, no `localhost`, no
-  user name, no password, no query and no fragment. A development API also
-  takes `http` on a numeric loopback address. Any other body gets
-  `validation-failed`.
+  and a DNS host name with a dot. It has no IP address, no user name, no
+  password, no query and no fragment. Its host is no special-use name and no
+  name under one, such as `api.localhost`. The special-use names are
+  `localhost`, `local`, `test`, `invalid`, `onion`, `alt`, `internal`,
+  `home.arpa` and `example`. A development API also takes `http` on a
+  numeric loopback address. Any other body gets `validation-failed`.
+- Decision: these nine names, which never resolve on the public internet,
+  rather than every name of the IANA special-use registry, because
+  `example.com`, `example.net` and `example.org` resolve publicly. Decision:
+  the save checks the spelling of the host only, rather than a DNS lookup,
+  because the address of a name can change before a request uses it.
 - Without the key that seals logins, every login route answers
   `operation-unavailable`, and the
   [configuration answer](./rest-api-surface.md#configuration-answer) says

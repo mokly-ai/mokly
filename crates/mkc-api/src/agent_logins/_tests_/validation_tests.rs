@@ -65,7 +65,7 @@ async fn login_put_rejects_invalid_credential_fields_and_accepts_the_byte_limits
 }
 
 #[tokio::test]
-async fn endpoint_urls_require_https_and_a_dns_host_in_production() {
+async fn endpoint_urls_require_https_and_a_public_dns_host_in_production() {
     let Some(fixture) = fixture(true, false) else {
         return;
     };
@@ -76,20 +76,38 @@ async fn endpoint_urls_require_https_and_a_dns_host_in_production() {
         "https://[::1]/model",
         "https://localhost./model",
         "https://intranet/model",
-        "https://invalid_host.example/model",
-        "https://name@models.example/model",
-        "https://:password@models.example/model",
-        "https://models.example/model?private",
-        "https://models.example/model#private",
+        "https://intranet./model",
+        "https://invalid_host.example.com/model",
+        "https://name@models.example.com/model",
+        "https://:password@models.example.com/model",
+        "https://models.example.com/model?private",
+        "https://models.example.com/model#private",
         "http://127.0.0.1:4000/model",
+        "https://api.localhost/model",
+        "https://printer.local/model",
+        "https://models.test/model",
+        "https://models.invalid/model",
+        "https://models.onion/model",
+        "https://models.alt/model",
+        "https://svc.internal/model",
+        "https://router.home.arpa/model",
+        "https://home.arpa/model",
+        "https://models.example/model",
+        "https://svc.internal./model",
     ] {
         let body = json!({"kind":"endpoint","url":url,"apiKey":KEY});
-        let error = fixture
-            .response(put(Reader::Admin, &target, &body), 400)
-            .await;
+        let (status, error) = fixture.exchange(put(Reader::Admin, &target, &body)).await;
+        assert_eq!(status, 400, "{url}");
         assert_eq!(error["error"]["reason"], "validation-failed", "{url}");
-        assert!(!error.to_string().contains(url));
+        assert!(!error.to_string().contains(url), "{url}");
     }
+    let body = json!({"kind":"endpoint","url":"https://models.contest/anthropic","apiKey":KEY});
+    assert_eq!(
+        fixture
+            .response(put(Reader::Admin, &target, &body), 200)
+            .await,
+        json!({"agent":"claude","kind":"endpoint","state":"ready"})
+    );
 }
 
 #[tokio::test]
@@ -111,12 +129,11 @@ async fn development_http_admits_only_numeric_loopback() {
         "http://localhost:4000/model",
         "http://192.0.2.1:4000/model",
         "http://[2001:db8::1]:4000/model",
-        "http://models.example/model",
+        "http://models.example.com/model",
     ] {
         let body = json!({"kind":"endpoint","url":url,"apiKey":KEY});
-        let error = fixture
-            .response(put(Reader::Owner, &target, &body), 400)
-            .await;
+        let (status, error) = fixture.exchange(put(Reader::Owner, &target, &body)).await;
+        assert_eq!(status, 400, "{url}");
         assert_eq!(error["error"]["reason"], "validation-failed", "{url}");
     }
 }

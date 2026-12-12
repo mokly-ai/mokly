@@ -201,7 +201,7 @@ impl Fixture {
         body
     }
 
-    pub(super) async fn exchange(&self, request: Request<Body>) -> (u16, Value) {
+    pub(crate) async fn exchange(&self, request: Request<Body>) -> (u16, Value) {
         let response = checked(self.router.clone(), request).await;
         assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
         assert_eq!(response.headers()["x-request-id"], "session-test");
