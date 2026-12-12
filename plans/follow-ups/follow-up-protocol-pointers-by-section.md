@@ -532,6 +532,16 @@
     commit re-anchored. The fix of that finding ran a scan of each item
     line that the round did not change, mapped each pointer by its exact
     text, and re-anchored all of them in one last commit of the round.
+  - The branch `calummoore/agents-panel-after-the-first-merge-oion`, which
+    turned the metered overage writes on for `main-preview` on 2026-12-12,
+    found the same class in its review finding 4302. Its first commit
+    `905fc2656` added the size of its own runbook edit to each pointer into
+    `docs/ops/deploy.md` and `docs/ops/billing-smoke.md`, with no read of
+    the target. That kept each earlier error: about 15 pointers in 10 items
+    and in `plans/agents-panel.md` then led to other text. The shift also
+    skipped the short forms, such as `:220-222` and `:256-263`. The fix
+    round read the target text of each pointer after the last runbook edit
+    of the round, and re-anchored each one by that text.
 - **Related:**
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): its option C extends `follow-ups.sh`, beside which H here adds a script. Neither answer depends on the other.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):

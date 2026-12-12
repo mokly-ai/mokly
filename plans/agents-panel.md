@@ -3017,7 +3017,7 @@ investigation of the live proof at `47904a0fa`.
   `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/overage.rs:43-54`;
   `.github/workflows/deploy.yml:456-543`;
   `docs/protocol/cloud/billing-catalogue-operations.md:124-133`;
-  `docs/ops/billing-smoke.md:64-94`.
+  `docs/ops/billing-smoke.md:68-102`.
 - **Problem:** The merged catalogue sync lists the meter on every run, so its
   key needs Billing Meters write. On `main` the catalogue keys hold Products
   write and Prices write only. No TODO asked for the key change before the
@@ -3847,8 +3847,8 @@ its re-check of round 2).
   - The docs that an answer changes:
     `docs/protocol/cloud/billing-subscriptions.md`,
     `docs/protocol/cloud/billing-workers.md:104-110`,
-    `docs/ops/billing-smoke.md:176-180` and the Stripe check of the overage
-    item at `:220-222`, `docs/protocol/cloud/billing-subscriptions.md:19-22`,
+    `docs/ops/billing-smoke.md:183-191` and the Stripe check of the overage
+    item at `:222-225`, `docs/protocol/cloud/billing-subscriptions.md:19-22`,
     the rollback paragraph of `docs/ops/deploy.md`, and the first-merge
     checklist (Milestone 22) in `plans/agents-panel.md` while that plan
     exists.
@@ -3960,7 +3960,7 @@ its re-check of round 2).
     `billing_services.rs:61-62` as they are. Then the startup check still logs
     `billing overage verified` and means it, the two log checks of the
     first-merge checklist stay in the first deploy, and only the Stripe check
-    of the overage item (`docs/ops/billing-smoke.md:224-226`) moves. Turn the
+    of the overage item (`docs/ops/billing-smoke.md:222-225`) moves. Turn the
     value on with a values change after both Deploy jobs of the merge pass.
     The rollback target of that deploy is then this release, whose reader sets
     a metered line apart. Cost: a release value with its test; lines in
@@ -3978,7 +3978,7 @@ its re-check of round 2).
     Meter Events write) only after both Deploy jobs pass, then restart the API
     in each stable environment. Until the restart, Stripe refuses the meter
     read, overage verification records a stable mismatch, and Checkout and the
-    seat worker add no metered line (`docs/ops/billing-smoke.md:176-180`).
+    seat worker add no metered line (`docs/ops/billing-smoke.md:183-191`).
     Cost: no code, but a second Stripe Dashboard visit, which removes the
     one-visit reason of Cal's key decision, and Cal's Stripe access. The alert
     of `infra/terraform/environment/alerts.tf:87` fires in both stable
@@ -4014,7 +4014,7 @@ its re-check of round 2).
     revert of the merge commit. Cost: the compatibility release on `main`
     before the merge, as in A; the reservation column and its store code leave
     the branch; `billing-subscriptions.md:19-22` and the Checkout step at
-    `docs/ops/billing-smoke.md:224-226` change; and a new Team subscription
+    `docs/ops/billing-smoke.md:222-225` change; and a new Team subscription
     has no metered line for up to one seat pass (60 seconds), which bills
     nothing. Effort: Medium.
 - **Left out:**
@@ -4150,7 +4150,7 @@ its re-check of round 2).
     workspace on Team".
   - `docs/protocol/cloud/billing-workers.md:92`, "Proration follows the
     subscription's Stripe default."
-  - `docs/ops/billing-smoke.md:249-256`, step 8, which sends a test meter
+  - `docs/ops/billing-smoke.md:260-267`, step 8, which sends a test meter
     event straight to Stripe and expects a final invoice, with no seat change.
   - `crates/mkc-store-interface/src/agent_overage_delivery.rs:78`
     (`ClosingOverageQueue`).
@@ -4327,7 +4327,7 @@ its re-check of round 2).
     holds them.
   - A customer balance credit for the seat lines, in place of the deletion of
     D, with the Customers write right that the API key already has
-    (`docs/ops/billing-smoke.md:70`). It fails the goal. Stripe Tax is on
+    (`docs/ops/billing-smoke.md:77`). It fails the goal. Stripe Tax is on
     (`automatic_tax` at `crates/mkc-api/src/billing/checkout_input.rs:45`),
     and Stripe applies a balance credit after tax, so the owner still pays the
     tax of the seat lines. Stripe also applies the credit to the next invoice
@@ -4336,7 +4336,7 @@ its re-check of round 2).
   - A read of the Stripe meter summary as the source of the overage fact of B.
     It misses the events that the closing step has just sent, because Stripe
     shows an event in the summary only after a delay, which step 8 waits for
-    (`docs/ops/billing-smoke.md:251-252`). So B still needs Mokly's reports.
+    (`docs/ops/billing-smoke.md:262-263`). So B still needs Mokly's reports.
   - An edit of the final invoice after the cancel. No Stripe source says that
     the invoice of `invoice_now` stays a draft whose seat lines Mokly can
     delete, and where it does, the edit needs the same new write right as D.

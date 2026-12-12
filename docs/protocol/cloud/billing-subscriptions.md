@@ -146,7 +146,10 @@ go off or the verification fails: a later press returns its stored session or
 sends the saved request again, because Stripe refuses a changed request under
 the same key. While the writes are off, the seat pass adds or moves no
 metered item, but the startup overage check, the report worker, webhook
-reconciliation and workspace deletion use the shared verification as usual.
+reconciliation, workspace deletion and the overage room of each pool use the
+shared verification as usual. So a paid Team subscription with a confirmed
+metered item keeps its overage room and keeps billing overage while the writes
+are off.
 Any other value of the setting fails startup. Decision:
 a values change turns the writes on only after a deploy of a release that
 reads metered items has passed in both stable environments, because Stripe

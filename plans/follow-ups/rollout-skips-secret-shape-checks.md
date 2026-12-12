@@ -10,7 +10,7 @@
 
 - **Terms:**
   - **CSI-mounted secret:** A Secret Manager value that the workload reads as a file through the Secrets Store CSI driver.
-- **Background:** On 2026-09-19 the first `main-preview` install crash-looped the API. The stored webhook secret had 20 bytes, and the API requires at least 32. `docs/ops/deploy.md:719-724`, item "2. **Webhook secret length.**" of [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout), records it. That incident is history, and nothing shows a bad secret value today.
+- **Background:** On 2026-09-19 the first `main-preview` install crash-looped the API. The stored webhook secret had 20 bytes, and the API requires at least 32. `docs/ops/deploy.md:728-733`, item "2. **Webhook secret length.**" of [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout), records it. That incident is history, and nothing shows a bad secret value today.
   - Today `rollout.sh` fetches only the origin TLS key and certificate, and checks their expiry and hosts. It checks no CSI-mounted secret before Helm runs.
   - The workload mounts the signing, Postmark and enabled GitHub values through the SecretProviderClass in `bootstrap.yaml:49-62`.
   - The deploy identity has readers for the TLS secrets and the catalogue key only, in `environments.tf:67-90`. Workload secrets are behind a different identity.

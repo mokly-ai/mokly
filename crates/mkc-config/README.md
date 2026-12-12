@@ -78,11 +78,9 @@ is the strict switch of the metered overage writes, Checkout's overage line and
 the seat worker's add: an absent value or exact `false` gives
 `BillingSettings.overage_writes` false, exact `true` gives true, and every
 other value fails startup with `Error::Invalid("MKC_BILLING_OVERAGE_WRITES")`.
-The default is off, so a process that does not set it adds no metered line to
-a new Checkout request or a subscription. A Checkout request saved with the
-line keeps it until it expires, as
+The default is off.
 [Billing subscriptions](../../docs/protocol/cloud/billing-subscriptions.md#configuration)
-says.
+says what the writes cover in each state.
 
 `MKC_SECRET_KEYS` is an optional comma-separated list of `keyId:base64url`
 pairs with 32-byte keys. Each key ID occurs once. The first key seals new
