@@ -10036,12 +10036,15 @@ the proof.
       `calummoore/agents-panel-after-the-first-merge-oion`.
   - [x] Just before the merge, run the check of `docs/ops/deploy.md` for
         `main-preview`.
-    - Skipped in part by Cal on 2026-12-12, not passed: Cal skipped step 4,
-      the `helm get values` read of the deployed Helm revision in
-      `mkc-main-preview`. The evidence then was: Deploy run 48908142123 of
-      `51f6b6d9b` passed every job, no later Deploy run existed, and
+    - Passed on 2026-12-12. Before #857 merged, Deploy run 48908142123 of
+      `51f6b6d9b` had passed every job, no later Deploy run existed, and
       `GET /v1/health` on both stable APIs gave `51f6b6d9b`, the commit that
-      added the metered reader.
+      added the metered reader. Step 4, the `helm get values` read of the
+      deployed Helm revision, ran later that day on Cal's Mac, after #857
+      deployed: revision 310 of `mokly-cloud` in `mkc-main-preview`
+      (updated 08:48:07Z, `api.billingOverageWrites: true`) has `revision`
+      `a8474de77`, and `git merge-base --is-ancestor 51f6b6d9b a8474de77`
+      exits 0.
   - [x] Open and merge the pull request.
     - Result of 2026-12-12: [PR #857](https://github.com/mokly-ai/mokly/pull/857)
       merged as `a8474de77`.
@@ -11444,9 +11447,12 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
     - [x] Run the targeted tests named in `AGENTS.md`.
       - Result of 2026-12-12: the Helm check and the Markdown checks
         passed.
-    - [ ] Run the complete gate. Cal's message of 2026-12-12 limited the
+    - [x] Run the complete gate. Cal's message of 2026-12-12 limited the
           local checks to those that the change touches, so the CI of the
           pull request runs the gate. Tick this TODO when that CI passes.
+      - Result of 2026-12-12: the CI of `fd9d295a0`, the last commit of
+        [PR #858](https://github.com/mokly-ai/mokly/pull/858), passed the
+        complete gate.
     - [x] Commit with Conventional Commits and push the branch.
     - [x] Review the complete local diff against `origin/main` with the
           `implementation-review` skill after the push. Report the findings,
@@ -11459,15 +11465,18 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         entry of each stable render already fails on a wrong default. 4310
         is fixed. The re-review, round 4, gave findings 4311 and 4312, and
         both are fixed.
-    - [ ] Just before the merge, run the check of `docs/ops/deploy.md` for
+    - [x] Just before the merge, run the check of `docs/ops/deploy.md` for
           production.
-      - Partial result of 2026-12-12, from the session without cluster
-        access: Deploy run 48952597405 of `a8474de77` passed every job, no
-        Deploy run is in progress, and `GET /v1/health` on
-        `https://api.mokly.ai` gives `a8474de77`, which contains the reader
-        commit `51f6b6d9b`. Step 4, the read of the deployed Helm revision
-        in `mkc-production`, needs cluster access.
-    - [ ] Open and merge the pull request.
+      - Passed on 2026-12-12, before the merge: Deploy run 48952597405 of
+        `a8474de77` passed every job, no Deploy run was in progress, and
+        `GET /v1/health` on `https://api.mokly.ai` gave `a8474de77`, which
+        contains the reader commit `51f6b6d9b`. Step 4 ran on Cal's Mac:
+        revision 295 of `mokly-cloud` in `mkc-production` (updated
+        08:54:18Z) has `revision` `a8474de77`, and
+        `git merge-base --is-ancestor 51f6b6d9b a8474de77` exits 0.
+    - [x] Open and merge the pull request.
+      - Result of 2026-12-12: [PR #858](https://github.com/mokly-ai/mokly/pull/858)
+        merged as `2bf948983`.
     - [ ] After its Deploy run passes, check that the API log of production
           has `billing overage verified`, and that each live Team
           subscription of production, when one exists, gains the metered
