@@ -14,7 +14,9 @@ rules.
   - Built 2026-12-09T14:02:11Z in 1 min 34 s with `e2b@2.64.0` through
     `infra/e2b/build/build-template.mjs` of the release pin change, with
     `ROOT_FOLDERS` `/usr/local`, from the Dockerfile at `9ae7fe251`, which
-    `e2ccebbb8` keeps, with 2 vCPU and 4096 MiB.
+    `e2ccebbb8` keeps, with 2 vCPU and 4096 MiB. The Git blob ID of that
+    Dockerfile is `ad6721251`. A squash merge keeps the blob ID, but not the
+    commits, so `git cat-file -p ad6721251` shows the Dockerfile.
   - Base
     `debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0`.
   - Node 24.21.0, checksum
@@ -35,6 +37,50 @@ rules.
     PASS branch template: pinned tools, Git 2.47.3, connect help, Chromium sandbox, user, PATH, credentials and sudo
     PASS live branch template: assertion completed and candidate destroyed
     ```
+
+- `mokly-branch-v2`, build reference
+  `xt5mmgve0zc1m8zy5um2:d0e25022-0c92-498e-a24a-553f220952f7` (template ID
+  `xt5mmgve0zc1m8zy5um2`, build ID `d0e25022-0c92-498e-a24a-553f220952f7`),
+  E2B team `firna`. No environment uses it yet.
+  - Built 2026-12-12T13:44:17Z in 1 min 24 s with `e2b@2.64.0` through
+    `infra/e2b/build/build-template.mjs`, with `ROOT_FOLDERS` `/usr/local`,
+    from the Dockerfile at `4d61dd18e`, with 2 vCPU and 4096 MiB. The Git
+    blob ID of that Dockerfile is `c6314c945`, which
+    `git cat-file -p c6314c945` shows.
+  - Base
+    `debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0`.
+  - Node 24.21.0, checksum
+    `fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6`.
+  - `gh` 2.106.1, checksum
+    `1bbab1a7006c882dcfb729ea48dd592958b0a681b38da26692018f941955266d`.
+  - Claude Code 2.1.318 and `@mokly/mokly` 0.29.0, the first release with
+    `mokly mcp` and the `gh` wrapper of `mokly connect`. The release embeds
+    agent-runner `ee58a2d`, the pin of the repository, which sets the Claude
+    pin to 2.1.318. The global npm install held 39 packages, and npm's
+    warning after the rebuild named `esbuild` alone.
+  - Chromium, Chrome for Testing 159.0.8154.59, the Stable version that day,
+    checksum `175781202ddace36fc99c5f7ea3d610bb43a6e0bebe318ac61fd4480b0d3f693`.
+  - On 2026-12-12 the GitHub advisory database listed no advisory that
+    affects Claude Code 2.1.318, its `linux-x64` package or `gh` 2.106.1.
+  - The check passed at 2026-12-12T13:44:49Z. Its assertion named Git 2.47.3:
+
+    ```text
+    PASS branch template: pinned tools, Git 2.47.3, connect help, Chromium sandbox, user, PATH, credentials and sudo
+    PASS live branch template: assertion completed and candidate destroyed
+    ```
+
+  - The check runs no `mokly mcp` and no `gh` call. So a separate run on
+    2026-12-12, in a fresh sandbox of the candidate as `user`, ran them by
+    hand:
+    - `mokly mcp --help` printed `Usage: mokly mcp [OPTIONS]`. An MCP
+      `initialize` answered protocol `2025-06-18` and server `mokly`
+      0.29.0, and `tools/list` gave `list_entries`, `render_entry` and
+      `build_errors`.
+    - A `gh` wrapper with the same command as the one that `mokly connect`
+      writes was first on `PATH`. Without the runner socket, `gh auth status`
+      and `gh pr list --repo mokly-ai/mokly-build-smoke --limit 1` failed with
+      GitHub's 401, `Bad credentials`, as a call outside a turn must. The
+      call with the token of a turn needs a live turn.
 
 ## Failed Candidates
 
