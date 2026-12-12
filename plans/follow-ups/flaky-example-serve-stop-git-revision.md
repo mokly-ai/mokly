@@ -122,6 +122,7 @@
   - [npm-shim-kill-leaves-native-command.md](./npm-shim-kill-leaves-native-command.md): a weak link, the same Serve process chain. Its option E makes the shim replace its own process with the native binary, so the chain here loses its middle process. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): a weak link. It records that `docs-copy-ci-shard-totals.md` places option A here at a stale line, which a later branch fixes there. Neither item waits for the other.
   - [xtask-readme-browser-sidecar-count.md](./xtask-readme-browser-sidecar-count.md): a weak link, the same helper. It corrects the sidecar count that `xtask/README.md` copies from `exampleServerCommand` in `tests/browser/example_servers.ts`, the helper that starts the Example Serve worker here. Neither item waits for the other.
+  - `plans/follow-ups/renderer-links-serve-test-times-out-on-slow-runners.md`: a weak link. Its option F gives the `serve` test helper the same bounded stop of `scripts/verification/serve-process.mjs`, SIGINT and then SIGKILL after 10 seconds. A Serve that does not exit within 10 seconds of SIGINT, as here, would then fail a Node test too. Neither item waits for the other.
 - **Recommendation:** A. The initial recommendation was A. The 21 clean
   repetitions of 2026-11-19 gave no failure to study, so the recommendation
   changed to B to capture the exit code and signal in CI. The user chose B on

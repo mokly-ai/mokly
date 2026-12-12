@@ -4,14 +4,14 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), an item that the template work raised.
 - **Location:**
-  - `infra/e2b/branch/e2b.Dockerfile:8-9`: the arguments `CLAUDE_CODE_VERSION`, 2.1.318, and `MOKLY_VERSION`, 0.27.0.
+  - `infra/e2b/branch/e2b.Dockerfile:8-9`: the arguments `CLAUDE_CODE_VERSION`, 2.1.318, and `MOKLY_VERSION`, 0.29.0.
   - `xtask/src/policy/branch_pins.rs`: the toolchain check that compares `CLAUDE_CODE_VERSION` with the Claude pin of the agent-runner revision in the root `Cargo.toml`, found with `cargo metadata --locked`.
   - `infra/e2b/branch/check-template.mjs`: it passes the Dockerfile pins to the live assertion of a built template.
   - `infra/e2b/tests/assert_branch_template.py:133-136`: it compares `claude --version` with the Dockerfile pin only.
   - `crates/mokly-cli/src/connect/runner/channel.rs:8` imports `runner_agents::CLAUDE_VERSION`, and `:93-104` prints it in the `agent` line of `mokly connect`.
   - `Cargo.toml:39-45`: the agent-runner revision `ee58a2d` of every runner crate.
   - `docs/ops/branch-template.md`: the release runbook.
-- **Reason:** The first template release pins `@mokly/mokly` 0.27.0, whose embedded agent-runner at `c853e2f` pins Claude Code 2.1.318, as the repository's `ee58a2d` does, so the two Claude pins match today, and B and D need a change of the CLI and a later release.
+- **Reason:** The first template release, `mokly-branch-v1`, pins `@mokly/mokly` 0.27.0, whose embedded agent-runner at `c853e2f` pins Claude Code 2.1.318. The second, `mokly-branch-v2`, pins 0.29.0, which embeds the repository's own `ee58a2d` with the same Claude pin. So the two Claude pins match today, and B and D need a change of the CLI and a later release.
 
 - **Source:** Implementation.
 - **Category:** Repository rule.
@@ -38,7 +38,7 @@
 - **Wider fix:** D. It leaves one pin, the one that the binary holds.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/connect-release-unpinned-in-session-template.md`: the production check of the `@mokly/mokly` release that the template pins. The pin of 0.27.0 is done, so B or D now needs a later release of the CLI and of the template.
+  - `plans/follow-ups/connect-release-unpinned-in-session-template.md`: the production check of the `@mokly/mokly` release that the template pins. The pin of 0.29.0 in `mokly-branch-v2` is done, so B or D now needs a later release of the CLI and of the template.
   - `plans/follow-ups/connect-agent-version-rule.md`: the version rule of agent programs on members' own machines. Its answer can change what the runner accepts.
   - `plans/follow-ups/connect-codex-agent.md`: Codex comes to the same template at the runner's pin, so its pin meets the same problem. B can report both pins.
   - `plans/follow-ups/claude-web-tools-stay-on-in-turns.md`: its option A moves the agent-runner pin, which then needs a matching `mokly` release and template release. Its option C edits the same template.
@@ -46,5 +46,6 @@
   - [`plans/follow-ups/short-secrets-garble-fixed-terminal-words.md`](https://github.com/mokly-ai/mokly/blob/fd1eb9a3d61cf16f4c6389a8b79b4dc4c07123a9/plans/follow-ups/short-secrets-garble-fixed-terminal-words.md), deleted when #790 closed it with its option F: each terminal line is now a `Message` of fixed parts and input parts. A weak link: it changed how the same `agent` line is written.
   - A weak link to the items whose fix moves the agent-runner pin, which can change the Claude pin: `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`, `plans/follow-ups/connect-host-cannot-ask-machine-login.md`, `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md` and `plans/follow-ups/runner-hides-the-cause-of-a-failed-claude-run.md` (options B and C).
   - `plans/follow-ups/branch-template-check-skips-mokly-mcp.md`: the same class, the same assertion file and the same `MOKLY_VERSION`. Its options C and D add a `toolchain-pins` rule on `MOKLY_VERSION`, as option C here does, and its option A adds a command to the assertion that options B and D here also change.
+  - `plans/follow-ups/branch-template-recheck-uses-current-pins.md`: the same file and function. D here removes `CLAUDE_CODE_VERSION`, which `versionOptions` at `infra/e2b/branch/check-template.mjs:53-65` requires, so the check refuses at `:94` until it changes too. Its options B, C and F pass the release's own pins to the check, so they must then take the Claude Code version from another source. Neither item waits for the other.
 - **Recommendation:** D. Only the binary knows its own runner's pin, and D also removes the second pin.
 - **Action:** decide after merge, because B and D add output of the CLI at a boundary that no requirement covers.
