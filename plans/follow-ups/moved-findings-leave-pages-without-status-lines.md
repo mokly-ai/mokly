@@ -75,5 +75,6 @@
   - `plans/follow-ups/follow-up-template-workspace-rule.md`: the same template, which D changes too. One skills branch can carry both. Neither answer depends on the other.
   - `plans/follow-ups/item-checks-miss-plan-process.md`: the same prompt of "Checking new items". One skills branch can carry both. Neither answer depends on the other.
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same prompt. Its option B adds a point to the prompt of "Checking new items" of the `plans` skill, as B here does, so one pull request can carry both. Neither answer depends on the other.
+  - `plans/follow-ups/flaky-timeout-items-omit-the-bounded-waits.md`: a weak link, the same prompt of "Checking new items" in `skills/plans/references/follow-up-items.md`. Its option D adds a point there for a flaky-test item whose time limit fired. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** D, with B and C. D makes each writer answer the question when it writes the item, B finds a missed line before the commit, and C covers the closing commit of a milestone, for one template slot, two sentences, and one point of a prompt.
 - **Action:** decide after merge, because B, C and D change rules of the shared skills that the user merged and that every repository follows.

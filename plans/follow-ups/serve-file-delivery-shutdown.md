@@ -226,6 +226,7 @@
     `JsonBody::temporary_response` to the store body types, so do the two
     together or in order.
   - [sidecar-limit-named-core-count.md](./sidecar-limit-named-core-count.md): the same class. The **Terms** entry "Worker permit" here uses the name "core count", which that item replaces.
+  - `plans/follow-ups/renderer-links-serve-test-times-out-on-slow-runners.md`: the same code. At shutdown `Workers::stop` waits for every Serve worker permit. There a started background render can hold a permit while a Node test waits for the Serve shutdown with no limit. A fix here does not bound that wait. Neither item waits for the other.
   - `plans/follow-ups/disconnected-render-failure-never-printed.md`: a weak
     link. Its option A lets document request work outlive its connection,
     and the fix here makes shutdown wait less for such work. The change that

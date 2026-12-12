@@ -57,6 +57,11 @@
   it needs approval. A can reproduce and fix the existing failure without that
   new diagnostic behaviour.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/renderer-links-serve-test-times-out-on-slow-runners.md`:
+    a possible same cause. A Serve test failed once when its reads passed a
+    30-second limit on a slow CI runner. A stall of Serve under load would
+    give the same failure. Neither item waits for the other.
 - **Recommendation:** A. The two cases point at a release missing on a
   timeout path, and a reproduction names it.
 - **Action:** fix after merge, apply A, because the server is outside the
