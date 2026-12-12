@@ -160,7 +160,7 @@
       the E2B build template `mokly-build-v11`, with 4 vCPU and 8 GiB.
     - No harness for these runs is in the repository. A script starts the
       sandbox with the `e2b` SDK and the E2B API key, which
-      `docs/ops/secrets.md:24` names `e2b-api-key`.
+      `docs/ops/secrets.md:25` names `e2b-api-key`.
       `docs/ops/build-template.md:106-121` shows the SDK version and how a
       script reads that key.
     - Each second, the script samples `MemAvailable` of `/proc/meminfo` and

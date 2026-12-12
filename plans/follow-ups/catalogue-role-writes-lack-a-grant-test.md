@@ -6,7 +6,7 @@
 - **Location:**
   - The grants of the catalogue role: `infra/helm/mokly-cloud/templates/database-reset.yaml:41-42` and `:87-90`, which render only when `resetDatabase` is set and the database mode is `cloudsql` (`:1`).
   - The writes of the catalogue server: `consume_catalogue_grant` in `crates/mkc-store-pg/src/publication_event.rs:228-245`, which deletes from `catalogue_grants`, and `consume_screen_grant` in `crates/mkc-store-pg/src/screen_grants.rs:45`, which calls the function `public.consume_screen_grant` of `crates/mkc-db/migrations/202612101000_screen_grants/up.sql:9-24`.
-  - The tests that run on the catalogue role today: `infra/tests/test_database_reset.py:83-116` and the image smoke `infra/scripts/smoke-images.py:177-180`, which keeps its own copy of the grants. How the smoke runs: `infra/README.md:187-197`.
+  - The tests that run on the catalogue role today: `infra/tests/test_database_reset.py:83-116` and the image smoke `infra/scripts/smoke-images.py:177-180`, which keeps its own copy of the grants. How the smoke runs: `infra/README.md:190-196`.
 - **Reason:** The defect of 2026-12-10 is fixed through a function that needs no new grant, and the test that would catch the next such gap is a test for a class of defects, which Cal decides.
 
 - **Source:** Review.
@@ -21,7 +21,7 @@
   - Review round 2 of the agents panel branch found that the catalogue server's `DELETE` on the new `screen_grants` table failed after a normal release, so every screen grant exchange answered HTTP 500. The fix of 2026-12-10, commit `8a7729922`, moved the delete into the `SECURITY DEFINER` function `consume_screen_grant`, which the API role owns and which `PUBLIC` may execute.
   - `infra/tests/test_database_reset.py:83-116` checks the catalogue role on the reset path. Before the grant job of the chart runs, at line 96, the function works and a direct delete of `screen_grants` fails with SQLSTATE 42501. After it, the delete of `catalogue_grants` works. It runs in the `cloud-infrastructure` suite and needs Helm and a local Postgres.
   - The store tests of `mkc-store-pg` run each write on a role with every right, so they cannot see a missing grant.
-  - The image smoke creates its own catalogue role with its own copy of the grants (`smoke-images.py:177-180`: `USAGE` and `CREATE` on the schema, `SELECT` on every table, `DELETE` on `catalogue_grants`). It exchanges a publication grant and never a screen grant. It runs in a scratch schema (`smoke-images.py:152-155`), and it is a local runtime test that needs passwordless sudo, which no CI job runs (`infra/README.md:187-197`).
+  - The image smoke creates its own catalogue role with its own copy of the grants (`smoke-images.py:177-180`: `USAGE` and `CREATE` on the schema, `SELECT` on every table, `DELETE` on `catalogue_grants`). It exchanges a publication grant and never a screen grant. It runs in a scratch schema (`smoke-images.py:152-155`), and it is a local runtime test that needs passwordless sudo, which no CI job runs (`infra/README.md:190-196`).
 - **Problem:** No test runs the writes of the catalogue server on a role with only the grants that a normal stable release gives. A new write that needs a grant passes every test and fails in production.
 - **Impact if no action:** The next table that the catalogue server writes can repeat the HTTP 500 of screen grants after a normal release.
 - **Root question:** Which test fails when a write of the catalogue server needs a right that a normal stable release does not give the catalogue role?

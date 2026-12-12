@@ -20,8 +20,8 @@ operator-owned. Pull request previews and local development have no Mokly key,
 so they serve no Mokly credits.
 
 The chart mounts the key into the API only while the Helm value
-`moklyCredits.enabled` is true. The default and both stable overlays set it to
-`false` until an operator provisions the key. The API entrypoint exports the
+`moklyCredits.enabled` is true. It is `true` in the `main-preview` overlay and
+`false` in the default and in the production overlay. The API entrypoint exports the
 mounted file as `MKC_ANTHROPIC_API_KEY`, without its trailing line ends. The
 API reads the key at startup. An absent or empty value configures no key, and
 the API logs one info line. A Secret Manager version that holds only line ends

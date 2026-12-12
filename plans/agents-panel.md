@@ -9983,7 +9983,9 @@ the proof.
       `sessionTitles.enabled: true` when the title key exists, in
       `infra/helm/mokly-cloud/environments/main-preview.yaml` only.
       Production keeps every switch off, and the pull request carries no
-      legal text. Before it opens:
+      legal text. Branch:
+      `calummoore/agents-panel-m17-switches-pull-request-7sma`. Before it
+      opens:
   - [ ] Search `docs/`, the live parts of `plans/` and every `README.md`
         for each switch that the pull request changes. Update each passage
         that states the old value of an overlay (review finding 4310).

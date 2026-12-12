@@ -3,10 +3,10 @@ desktopClient: true
 database:
   mode: cloudsql
 agentLogins:
-  enabled: false
+  enabled: true
 sessionTitles:
   enabled: false
 moklyCredits:
-  enabled: false
+  enabled: true
 api:
   billingOverageWrites: true

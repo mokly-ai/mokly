@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from finding 1202 of the review of the branch `calummoore/agents-panel-m32-github-access-in-57bn`, option C of its check.
 - **Location:** `crates/mkc-api/src/model_gateway/token_lease.rs:37` and `:90`, `crates/mkc-store-pg/src/github_token.rs:82-105`, `crates/mkc-api/src/model_gateway/token_lock.rs:1-11`, and the test `a_lease_past_its_end_is_taken_at_the_first_take_and_its_old_holder_releases_nothing` at `crates/mkc-api/src/model_gateway/_tests_/lease_tests.rs:86`.
-- **Reason:** No deployment can meet the case yet. Two replicas must share a grant, and only a deployment with the key list keeps grants.
+- **Reason:** Production cannot meet the case yet. Two replicas must share a grant, and only a deployment with the key list keeps grants. Production keeps agent logins off. `main-preview` turns them on, so it can meet the case.
 
 - **Terms:**
   - **Grant:** a member's kept GitHub App user token with its refresh token and expiry. Mokly keeps it sealed in the table `github_user_tokens`.
@@ -22,7 +22,7 @@
   - GitHub spends the old refresh token when it answers a refresh.
   - The module docs of `token_lease.rs` and `token_lock.rs`, and `crates/mkc-api/README.md`, now state this limit of the right.
   - The API mounts the key list `MKC_SECRET_KEYS` only when `agentLogins.enabled` is true, as `infra/helm/mokly-cloud/templates/bootstrap.yaml:70-73` says. Without the key list, the API keeps no grant.
-  - `agentLogins.enabled` is `false` in `infra/helm/mokly-cloud/environments/main-preview.yaml:5-6` and `production.yaml:5-6`. It is `true` in `preview-pr.yaml:6-7`, but a PR preview runs one API replica, as `preview-pr.yaml:13-15` says.
+  - `agentLogins.enabled` is `false` in `infra/helm/mokly-cloud/environments/production.yaml:5-6`. It is `true` in `main-preview.yaml:5-6` and in `preview-pr.yaml:6-7`, but a PR preview runs one API replica, as `preview-pr.yaml:15-17` says.
   - The stable environments run 2 to 6 API replicas, as `scaling` in `infra/helm/mokly-cloud/values.yaml:107-109` says.
 - **Problem:**
   - Suppose that a save fails and the database stays down for more than 5 minutes. The lease then ends while the new tokens exist only in memory.
@@ -54,4 +54,4 @@
   - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: the same file, `github_token.rs`. Its option A writes the refusal mark that the take condition reads.
   - `plans/follow-ups/claims-shorter-than-outside-work.md`: a shared wider fix. It asks Cal for a rule in the shared `databases` skill: a hold on a row lasts longer than the outside work under it, or its holder stops first, and each write after that work checks the hold. This lease is a case of that class. Neither item waits for the other.
   - `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md`: the same class, the claim of the revoke loop of the scoped GitHub tokens, which can end during its pass. Its fix is separate. Neither item waits for the other.
-- **Action:** fix after merge, apply C, because the likelihood is Rare and no deployment runs agent logins yet.
+- **Action:** fix after merge, apply C, because the likelihood is Rare and production runs no agent logins yet.

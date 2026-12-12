@@ -1390,6 +1390,10 @@ spec:
         path: "stripe-secret-key"
       - resourceName: "projects/mokly-508518/secrets/mkc-main-preview-stripe-webhook-secret/versions/latest"
         path: "stripe-webhook-secret"
+      - resourceName: "projects/mokly-508518/secrets/mkc-main-preview-secret-keys/versions/latest"
+        path: "secret-keys"
+      - resourceName: "projects/mokly-508518/secrets/mkc-main-preview-anthropic-api-key/versions/latest"
+        path: "anthropic-api-key"
 
 ---
 # Source: mokly-cloud/templates/bootstrap.yaml

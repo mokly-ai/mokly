@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-12, from the branch `calummoore/agents-panel-after-the-first-merge-oion`, the blocked wider fix E of review finding 4311.
-- **Location:** `skills/plans/templates/plan.md:67` of the shared skills repository `Firna-AI/skills`, the TODO "Run the targeted tests and the complete gate named in `AGENTS.md`." For option B, the section "TODOs" of `skills/plans/SKILL.md`. Open copies in this repository: `plans/agents-panel.md:9893`, `:9970`, `:9993` and `:11243-11244`, `plans/live-presence-cursors.md:201` and `plans/desktop-download-page.md:179`.
+- **Location:** `skills/plans/templates/plan.md:67` of the shared skills repository `Firna-AI/skills`, the TODO "Run the targeted tests and the complete gate named in `AGENTS.md`." For option B, the section "TODOs" of `skills/plans/SKILL.md`. Open copies in this repository: `plans/agents-panel.md:9893`, `:9970`, `:9995` and `:11248-11249`, `plans/live-presence-cursors.md:201` and `plans/desktop-download-page.md:179`.
 - **Reason:** The fix lands in `Firna-AI/skills`, and the branch of the **Added** line already split its own ticked copy, so no work here waits for it.
 
 - **Terms:**

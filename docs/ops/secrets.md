@@ -434,10 +434,10 @@ environment's API service account access to its own ID.
 | `main-preview` | `mkc-main-preview-secret-keys` |
 | `production`   | `mkc-production-secret-keys`   |
 
-The default and both stable overlays set `agentLogins.enabled` to `false`, so
-no stable API mounts the list. Turn agent logins on in one stable environment
-at a time: `main-preview` first, and production only after an agent session
-ran on `main-preview`. For the selected environment:
+The default and the production overlay set `agentLogins.enabled` to `false`,
+and the `main-preview` overlay sets it to `true`. Turn agent logins on in one
+stable environment at a time: `main-preview` first, and production only after
+an agent session ran on `main-preview`. For the selected environment:
 
 1. Set `secret` to its ID from the table. Run this command once to generate
    and upload the first version.

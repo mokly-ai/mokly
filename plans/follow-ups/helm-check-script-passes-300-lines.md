@@ -7,7 +7,7 @@
   - `infra/helm/tests/check.py`: 393 lines, with the function `check()` at `:36-389`. It had 367 lines on `origin/main` before the Mokly connect plan.
   - The contract modules beside it: `build_contract.py`, `connect_contract.py`, `maintenance_contract.py`, `namespace_contract.py`, `network_contract.py` and `runtime_settings.py` under `infra/helm/tests/`, and the YAML helper `parse_yaml` at `infra/helm/tests/chart_support.py:12-22`.
   - The suite command: `VerificationSuite::CloudHelm` at `xtask/src/check/cloud_commands.rs:48-50`, which runs `python3 infra/helm/tests/check.py`.
-  - The two READMEs that F changes: `infra/README.md`, with the update command at `:120` and the file entry at `:296`, and `infra/helm/mokly-cloud/README.md`, with the update command at `:290-292` and the file entry at `:320`.
+  - The two READMEs that F changes: `infra/README.md`, with the update command at `:153` and the file entry at `:341`, and `infra/helm/mokly-cloud/README.md`, with the update command at `:361-363` and the file entry at `:392`.
 - **Reason:** The split is Medium effort and adds files, and no end user meets the problem before a later branch can fix it.
 
 - **Terms:**

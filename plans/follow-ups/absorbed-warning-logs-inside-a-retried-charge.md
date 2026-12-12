@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m49-credits-under-running-holds-q7tc`, review finding 1926 of round 2.
 - **Location:** `crates/mkc-billing/src/agent_usage/held.rs:71-81` (the warning `absorbed a held answer of a deleted workspace` in `charge_held`); `crates/mkc-api/src/model_gateway/usage_sink.rs:97-120` (the transaction of the usage sink) and `:73-77` (the error `agent usage not charged`); `crates/mkc-store-pg/src/retry.rs:20-43` (the retries of a transaction); `crates/mkc-api/src/model_gateway/blocking.rs:49-67` (`blocking::transaction`, which returns the value of the run that committed); `crates/mkc-api/tests/billing/agent_hold_workspace_delete_tests.rs:75-102` (the test of the warning); `crates/mkc-api/src/model_gateway/_tests_/usage_sink_tests.rs:46-52` and `:59` (the store mock and the empty `Unimock` of the sink tests).
-- **Reason:** It is a product bug with the likelihood Rare, which needs a workspace delete during a running request and a serialization failure in the same charge, and Mokly credits are off: `moklyCredits.enabled` is `false` in `infra/helm/mokly-cloud/environments/main-preview.yaml` and `production.yaml`.
+- **Reason:** It is a product bug with the likelihood Rare, which needs a workspace delete during a running request and a serialization failure in the same charge, and Mokly credits are off in production: `moklyCredits.enabled` is `false` in `infra/helm/mokly-cloud/environments/production.yaml`. `main-preview` turns them on with Stripe in test mode.
 
 - **Terms:**
   - **Mokly credits:** model use that Mokly's own Anthropic key pays for: a Team workspace's pool and overage room, or a Free member's trial credit.

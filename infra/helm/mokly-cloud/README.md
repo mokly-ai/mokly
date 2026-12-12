@@ -131,8 +131,8 @@ says.
 
 `moklyCredits.enabled` defaults to `false`. When it is true, the chart mounts
 `anthropic-api-key`, the Mokly key that pays for Mokly credits, into the API
-alone through CSI. Both stable overlays keep it false until an operator
-provisions the key. PR previews have no Mokly key. The render fails with
+alone through CSI. Only the `main-preview` overlay sets it to `true`. PR
+previews have no Mokly key. The render fails with
 "Mokly credits are not enabled in PR environments" when a PR release sets the
 value, and with "Mokly credits require agentLogins.enabled" when a release
 sets it without `agentLogins.enabled`. See

@@ -10,7 +10,7 @@
   - The refusal on the machine: the refusal line at `crates/mokly-cli/src/connect/exchange.rs:49-52`, the answer classes at `:154-162`, and the answers of the exchange in the section "Exchange" of `docs/protocol/mokly-connect-link.md:76-92`.
   - A new reason: `crates/mkc-api/src/connect_error.rs`, `crates/mkc-api/src/contract/reasons.rs:8-10`, `packages/app/src/api/reasons.ts:64-66`, the section "Connect Routes" at `docs/protocol/cloud/rest-api.md:54-77`, its row in the section "Reason Catalogue" at `:93-157`, which `cargo xtask openapi-lint` checks as `:179-184` of that section says, the data rule of that section at `:186-190`, and `docs/api/openapi.json`.
   - The rule for the message on the machine: `docs/protocol/mokly-connect-link.md`, which has 250 lines, its cap.
-  - A new setting, beside the cap of each process: `crates/mkc-config/src/connect.rs:7-47`, `crates/mkc-config/README.md:88`, `infra/helm/mokly-cloud/values.yaml:63`, `infra/helm/mokly-cloud/templates/_runtime.tpl:43-44`, `infra/helm/mokly-cloud/values.schema.json:249` and `:260`, the section "Connect Routing" of `infra/helm/mokly-cloud/README.md:109-111`, and `docs/ops/environment.md:211`.
+  - A new setting, beside the cap of each process: `crates/mkc-config/src/connect.rs:7-47`, `crates/mkc-config/README.md:88`, `infra/helm/mokly-cloud/values.yaml:63`, `infra/helm/mokly-cloud/templates/_runtime.tpl:43-44`, `infra/helm/mokly-cloud/values.schema.json:249` and `:260`, the section "Connect Routing" of `infra/helm/mokly-cloud/README.md:180-182`, and `docs/ops/environment.md:211`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so the cap for members' machines waits.
 
 - **Source:** Design.

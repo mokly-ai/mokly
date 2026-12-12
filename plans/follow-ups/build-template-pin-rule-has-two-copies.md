@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-26, from the branch `calummoore/builds-spike-a-plain-debian-base-for-the-aa76`, review finding 8 of round 2, option D of its check.
-- **Location:** `infra/tests/test_build_template.py:28` to line 38, `pinned_base_images` and its check of the real Dockerfile; `xtask/src/policy/build_pins.rs:72`, `e2b_base`; `infra/README.md:60` to line 63.
+- **Location:** `infra/tests/test_build_template.py:28` to line 38, `pinned_base_images` and its check of the real Dockerfile; `xtask/src/policy/build_pins.rs:72`, `e2b_base`; `infra/README.md:95` to line 98.
 - **Reason:** The fix deletes a live check of the checked-in Dockerfile, so it needs the user's approval.
 
 - **Source:** Review.
@@ -23,7 +23,7 @@
 - **Options:**
   - **A.** Keep both copies, as today. Effort: Small, already applied.
   - **B.** Give `e2b_base` a pin-only command that both checks call. The infrastructure contracts then need a Rust build. Effort: Medium.
-  - **D.** Keep one copy, in the gate. Delete `pinned_base_images`, `test_checked_in_base_uses_a_tag_and_immutable_digest`, and the `re` import if nothing else uses it, in `infra/tests/test_build_template.py`. Change `infra/README.md:60` to line 63 so it names only the toolchain check. Prove the cover once: put an `e2bdev/base` pin in the Dockerfile, see `cargo xtask toolchain-pins` report the `FROM` violation, and restore the file. A local run without Terraform and Helm then gets no base-pin result. Effort: Small.
+  - **D.** Keep one copy, in the gate. Delete `pinned_base_images`, `test_checked_in_base_uses_a_tag_and_immutable_digest`, and the `re` import if nothing else uses it, in `infra/tests/test_build_template.py`. Change `infra/README.md:95` to line 98 so it names only the toolchain check. Prove the cover once: put an `e2bdev/base` pin in the Dockerfile, see `cargo xtask toolchain-pins` report the `FROM` violation, and restore the file. A local run without Terraform and Helm then gets no base-pin result. Effort: Small.
   - **E.** Keep one copy, in the infrastructure contracts. Move the regex into an infra script with fixture tests, and delete `e2b_base`, its call at `xtask/src/policy/toolchain.rs:45`, its tests, and its `FROM` case in `toolchain_stage_rejects_disagreeing_pin_files`. Change `xtask/README.md`, `infra/README.md`, and the pointer in `docs/protocol/cloud/repository-layout.md`. The Dockerfile's pins then split across two suites. Effort: Medium.
 - **Left out:** A shared case table or a shared image pattern: the differences are in how each parser finds the `FROM` lines, so neither removes them.
 - **Wider fix:** D. One copy cannot disagree with itself.
