@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-12, from the branch `calummoore/agents-panel-after-the-first-merge-oion`, the blocked wider fix E of review finding 4311.
-- **Location:** `skills/plans/templates/plan.md:67` of the shared skills repository `Firna-AI/skills`, the TODO "Run the targeted tests and the complete gate named in `AGENTS.md`." For option B, the section "TODOs" of `skills/plans/SKILL.md`. Open copies in this repository: `plans/agents-panel.md:9893`, `:9970` and `:11274-11275`, `plans/live-presence-cursors.md:201` and `plans/desktop-download-page.md:179`.
+- **Location:** `skills/plans/templates/plan.md:67` of the shared skills repository `Firna-AI/skills`, the TODO "Run the targeted tests and the complete gate named in `AGENTS.md`." For option B, the section "TODOs" of `skills/plans/SKILL.md`. Open copies in this repository: `plans/agents-panel.md:9996` and `:11300-11301`, `plans/live-presence-cursors.md:201` and `plans/desktop-download-page.md:179`.
 - **Reason:** The fix lands in `Firna-AI/skills`, and the branch of the **Added** line already split its own ticked copy, so no work here waits for it.
 
 - **Terms:**
@@ -15,7 +15,7 @@
   - On 2026-12-12 the gate of both values pull requests of `plans/agents-panel.md` went to CI, because Cal's message of that day limited the local checks. For `main-preview`, the local repository suite also stopped twice on a full disk.
   - `plans/commit-ordered-catalogue.md:635` and `:637` already split the two checks.
   - The plan of a change is deleted before its last pull request opens, so a gate TODO of the last pull request cannot hold a CI result in the plan.
-- **Problem:** One checkbox holds two results. When CI runs the gate, the plan shows the gate as done when only the targeted tests passed, or it shows neither. On 2026-12-12 the verification sub-TODO of the production values TODO of `plans/agents-panel.md` was ticked after only the Helm and Markdown checks, and the review found no CI run of that commit. Five open copies keep the joined form.
+- **Problem:** One checkbox holds two results. When CI runs the gate, the plan shows the gate as done when only the targeted tests passed, or it shows neither. On 2026-12-12 the verification sub-TODO of the production values TODO of `plans/agents-panel.md` was ticked after only the Helm and Markdown checks, and the review found no CI run of that commit. Four open copies keep the joined form.
 - **Impact if no action:** A reader can treat the gate as passed before it has a result.
 - **Root question:** How does a plan show the result of the targeted tests and of the complete gate, each when it is known?
 - **Options:**

@@ -29,6 +29,5 @@
   - `plans/follow-ups/mkc-api-readme-passes-300-lines.md`, a weak link: the same README. B here does this fix inside its split. Neither item waits for the other.
   - `plans/follow-ups/follow-up-line-references-drift.md`, a shared fix: it re-anchors stale line pointers into this README, and A here corrects the pointers that the edit moves. One change can do both. Neither item waits for the other.
   - `plans/follow-ups/config-path-branch-left-stale-pointers.md`, a shared fix: it re-anchors stale line pointers into this README, and A here corrects the pointers that the edit moves. One change can do both. Neither item waits for the other.
-  - `plans/follow-ups/npm-tree-item-names-only-branch-v1.md`: the same cause, a "not yet" statement that the switch-on of `main-preview` makes false. Neither item waits for the other.
 - **Recommendation:** A. It corrects the sentence at once, and the README split can still move the corrected text.
 - **Action:** fix after merge, apply A, because the sentence is outside the files of the switches pull request, and its pointer corrections reach 32 full-path line pointers on 31 lines of 19 other items under `plans/follow-ups/`, with short `:N` forms beside some of them.
