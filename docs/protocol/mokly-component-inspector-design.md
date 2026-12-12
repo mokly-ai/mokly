@@ -1,6 +1,6 @@
 # Component Inspector Design
 
-Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes.
+Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes. The tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which [the follow-up item for the strip's reveal](../../plans/follow-ups/panel-strip-reveal-misses-cases.md) fixes. While a host holds the selected tab through `panelTab`, a second arrow key does not move past the next tab, which [the follow-up item for the strip's arrow keys](../../plans/follow-ups/panel-strip-arrow-keys.md) fixes.
 
 ## Right Panel
 
@@ -9,7 +9,8 @@ canvas while an entry is selected. The
 [canvas stage](./mokly-shell-canvas-stage.md#canvas) owns its placement and
 its size, and the [compact layout](./mokly-shell-device-chrome.md#compact-layout)
 owns its bottom sheet. Its head is a strip of text tabs: Browse, Inspect, and
-Changes, in that order, each where the entry has it. Every entry has the Browse
+Changes, in that order, each where the entry has it, and last the
+[host tabs](./mokly-viewer-api.md#host-tab) that a host adds, in the host's order. Every entry has the Browse
 tab. An entry whose Inspect would hold nothing has no Inspect tab: a page, a
 Markdown document, a use case, and a removed screen's previous version. Its
 panel shows the Browse tab, and Changes where the entry has it. Changes shows
@@ -38,6 +39,21 @@ hairline. Every label keeps the width of its bold form, so a change of tab
 moves nothing. The strip is a tab list: ArrowLeft and ArrowRight move between
 the tabs and wrap, and Home and End move to the first and the last tab.
 
+When the tabs pass the strip's width, as two host tabs can at each panel
+width and in the phone's panel sheet, the strip scrolls sideways with no
+scroll bar, under a swipe, a sideways wheel or a trackpad. No tab shrinks,
+wraps or moves to a menu. An edge past which tabs stand fades out over 24px.
+When the selected tab changes, by the reader, a key or `panelTab`, and when
+the panel opens or changes its width, the strip scrolls the least distance
+that shows the selected tab whole, clear of the fade. It does the same after a
+change of its tabs that moves or cuts a selected tab that showed whole, while
+a reader's scroll that hides that tab holds until the next selection. For a
+selected tab wider than the room between the fades, the strip does not scroll
+while its label shows clear, and else it centres the label; the fades stay
+24px. Decision: the strip scrolls, not a More menu, shortened labels or a
+second row, so that every tab keeps its whole label and one press, and the
+head keeps its height.
+
 A full page load selects the Browse tab. It selects Inspect when its route
 names an instance, such as the route of a Used by link, and Changes when it
 honours a comparison intent of the
@@ -50,7 +66,9 @@ does not have the kept tab, navigation selects the Browse tab.
 - Decision by Cal on 2026-12-03: a full page load opens the Browse tab, not
   Inspect, a remembered tab, or a tab for each entry kind, because a reader
   first sees what the entry is and uses the page. A Used by link still opens
-  Inspect. No viewer prop and no address query sets the first tab.
+  Inspect. No address query sets the first tab. A host names the tab
+  through `panelTab` under the [host tab](./mokly-viewer-api.md#host-tab)
+  rules, by decision 2800 A.
 - Decision: an honoured comparison intent selects Changes, not Inspect or the
   kept tab, because the link exists to show the comparison, and only Changes
   shows it.
@@ -86,6 +104,18 @@ when the entry has it:
    [Frames filter](./mokly-shell-canvas-stage.md#frames-filter), and the
    [Highlight components](./mokly-component-explorer.md#highlight-components)
    switch.
+
+The Browse tab's head shows the title, the change status and the Details rows
+that the catalogue index gives at once. The description, the rationale and the
+related docs come with the routed entry's
+[detail](./mokly-entry-details.md#entries-and-views). While the detail loads,
+one line stands where the description goes: `Loading description…`. After
+the detail failed to load, the line reads `Description couldn’t be loaded.`,
+with an action that loads the route's details again. The rationale section
+and the Related docs row show only when the detail arrives. Decision: one line
+stands for the three fields, because the index cannot say whether an entry
+has a rationale or related docs, so a waiting section could stand for
+nothing.
 
 A document's Browse tab holds its head alone.
 

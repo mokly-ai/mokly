@@ -8,7 +8,7 @@ use mkc_domain::billing::{
     Catalogue, PRICE_SEAT_KIND_METADATA, PRODUCT_LOOKUP_KEY_METADATA, SeatPrice,
 };
 
-use super::decision::REPLACED_PRICE_METADATA;
+use super::price_fields::REPLACED_PRICE_METADATA;
 
 const MAX_REPLACEMENT_LINKS: usize = 20;
 const RETENTION_SECONDS: i64 = 24 * 60 * 60;
@@ -133,10 +133,10 @@ pub(crate) fn select_product_sweep(
                 .is_some_and(|kind| kind == seat.kind.as_str())
         })
         .filter(|price| {
-            price
-                .lookup_key
-                .as_deref()
-                .is_none_or(|key| !catalogue.seats.iter().any(|seat| seat.lookup_key == key))
+            price.lookup_key.as_deref().is_none_or(|key| {
+                key != catalogue.overage.lookup_key
+                    && !catalogue.seats.iter().any(|seat| seat.lookup_key == key)
+            })
         })
         .map(|price| price.id.clone())
         .collect()

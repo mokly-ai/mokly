@@ -5,6 +5,7 @@ import { ApiError } from "../../api/errors";
 import { chromeSubject } from "../../screens/viewer/subject";
 import { emptyLog } from "../../viewer/build-log";
 
+import { agentBranch } from "./agent-fixtures";
 import { build, buildPullRequest } from "./build-fixtures";
 import { publication, pullRequest } from "./fixtures";
 
@@ -70,6 +71,22 @@ test("an alias with nothing published keeps the reference's own name", () => {
   assert.equal(subject.unpublished, true);
 });
 
+test("the agent branch names the pill when its stage shows a start branch publication", () => {
+  const branch = agentBranch();
+  const fallback = publication({ pullRequest: observed, branch: "main" });
+  const subject = chromeSubject({
+    entry: {
+      kind: "agent-branch",
+      branch,
+      stage: { kind: "publication", publication: fallback },
+    },
+    publication: fallback,
+  });
+  assert.equal(subject.label, "agent/topic");
+  assert.deepEqual(subject.ref, { kind: "branch", name: "agent/topic" });
+  assert.equal(subject.publication, undefined);
+});
+
 test("a publication with no pull request is named by its branch", () => {
   const subject = chromeSubject({
     entry: resolved,
@@ -84,7 +101,9 @@ test("a build address names This build until its build is read", () => {
   const entry = { kind: "build" as const, buildId: "b1", route: true };
   const loading = chromeSubject({ entry, build: { status: "loading" } });
   assert.equal(loading.label, "This build");
-  assert.deepEqual(loading.status, { state: "none", detail: "Loading" });
+  // No state is known while the build is read, so the pill draws the mark's
+  // placeholder beside Loading rather than the mark of a state.
+  assert.deepEqual(loading.status, { detail: "Loading" });
   const error = new ApiError({
     code: "not-found",
     reason: "not-found",

@@ -17,7 +17,11 @@ impl From<Error> for ApiError {
             }
             Error::Unavailable => Self::Unavailable,
             Error::Internal(source) => Self::Internal(source),
-            error @ Error::Http { .. } => Self::internal(error),
+            error @ (Error::Http { .. } | Error::ResponseTooLarge) => Self::internal(error),
         }
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/mapping_tests.rs"]
+mod mapping_tests;

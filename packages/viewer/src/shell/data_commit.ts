@@ -1,20 +1,22 @@
 /** Pure adoption of a new index and its details into the shell's state. */
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import {
   currentEntry,
   detailKey,
   type DetailRequest,
 } from "../catalogue/detail_fences.js";
-import { keepEqualJson } from "../catalogue/json_values.js";
 import {
-  shellCatalogueModel,
+  holdDetail,
+  type HeldDetailFile,
   type HeldDetails,
-} from "../catalogue/shell_model.js";
+} from "../catalogue/held_details.js";
+import { keepEqualJson } from "../catalogue/json_values.js";
+import { shellCatalogueModel } from "../catalogue/shell_model.js";
 
 import { createCatalogue, type Catalogue } from "./catalogue.js";
-import { reuseDetail, reuseIndex } from "./data_reuse.js";
+import { reuseDetailFile, reuseIndex } from "./data_reuse.js";
 import { reconcileDisclosures } from "./disclosure_storage.js";
 import {
   catalogueNavSections,
@@ -23,6 +25,7 @@ import {
   shareNavSections,
 } from "./nav_model.js";
 import { routeFromUrl, type ShellRoute } from "./routes.js";
+import { hostRoute } from "./store_host_routes.js";
 import type { ShellState } from "./store_state.js";
 import { toRouteTarget } from "./target.js";
 
@@ -48,22 +51,26 @@ export function dataSnapshot(
 /** The first snapshot: an index and the details already held for it. */
 export function initialSnapshot(
   index: CatalogueReadModel,
-  details: readonly (readonly [DetailRequest, EntryDetailV4])[] = [],
+  details: readonly (readonly [DetailRequest, EntryDetailV5])[] = [],
 ): ShellDataSnapshot {
   return dataSnapshot(
     index,
-    new Map(details.map(([request, detail]) => [detailKey(request), detail])),
+    new Map(
+      details.map(([request, detail]) => [
+        detailKey(request),
+        holdDetail(request, detail),
+      ]),
+    ),
   );
 }
 
 /** Add accepted details to an unchanged index. */
 export function withDetails(
   snapshot: ShellDataSnapshot,
-  accepted: readonly (readonly [DetailRequest, EntryDetailV4])[],
+  accepted: readonly HeldDetailFile[],
 ): ShellDataSnapshot {
   const details = new Map(snapshot.details);
-  for (const [request, detail] of accepted)
-    details.set(detailKey(request), detail);
+  for (const detail of accepted) details.set(detailKey(detail.request), detail);
   return withHeldDetails(snapshot, details);
 }
 
@@ -99,27 +106,33 @@ function withHeldDetails(
 export function withIndex(
   snapshot: ShellDataSnapshot,
   received: CatalogueReadModel,
-  accepted: readonly (readonly [DetailRequest, EntryDetailV4])[],
+  accepted: readonly HeldDetailFile[],
 ): ShellDataSnapshot {
   const index = reuseIndex(snapshot.index, received);
-  const details = new Map<string, EntryDetailV4>();
-  for (const [key, detail] of snapshot.details)
+  const details = new Map<string, HeldDetailFile>();
+  for (const [key, detail] of snapshot.details) {
+    const current =
+      detail.revision === index.revision
+        ? currentEntry(index, detail.request.path)
+        : undefined;
     if (
       detail.revision === undefined
         ? snapshot.index.comparisonUrl === index.comparisonUrl &&
           index.removedEntries.some(
             (record) =>
-              record.entry.path === detail.entry.path &&
-              record.snapshotId === detail.entry.snapshotId &&
+              record.entry.path === detail.request.path &&
+              record.snapshotId === detail.request.snapshotId &&
               record.entry.detailId === detail.detailId,
           )
-        : detail.revision === index.revision &&
-          currentEntry(index, detail.entry.path)?.detailId === detail.detailId
+        : current &&
+          "detailId" in current &&
+          current.detailId === detail.detailId
     )
       details.set(key, detail);
-  for (const [request, detail] of accepted) {
-    const key = detailKey(request);
-    details.set(key, reuseDetail(snapshot.details.get(key), detail));
+  }
+  for (const detail of accepted) {
+    const key = detailKey(detail.request);
+    details.set(key, reuseDetailFile(snapshot.details.get(key), detail));
   }
   const catalogue = createCatalogue(
     shellCatalogueModel(index, details),
@@ -139,7 +152,9 @@ export function shellStateWithCatalogue(
   state: ShellState,
   catalogue: Catalogue,
 ): ShellState {
-  const route = reboundRoute(state.route, catalogue);
+  const route = state.liveSelectionRequest
+    ? reboundHostRoute(state, catalogue)
+    : reboundRoute(state.route, catalogue);
   const sections = catalogueNavSections(catalogue);
   const activeId =
     route.view.kind === "target" ? route.view.target.entry.path : undefined;
@@ -174,6 +189,25 @@ export function shellStateWithCatalogue(
     filterBaseline,
     changesStatus,
   };
+}
+
+function reboundHostRoute(state: ShellState, catalogue: Catalogue): ShellRoute {
+  const { route } = state;
+  const previous = route.view;
+  const resolved = hostRoute(catalogue, state.selection, route.fragment, true);
+  if (
+    route.snapshot === resolved.snapshot &&
+    ((previous.kind === "home" && resolved.view.kind === "home") ||
+      (previous.kind === "missing" &&
+        resolved.view.kind === "missing" &&
+        previous.requested === resolved.view.requested) ||
+      (previous.kind === "target" &&
+        resolved.view.kind === "target" &&
+        previous.target.entry === resolved.view.target.entry))
+  )
+    return route;
+  const { snapshot: _oldSnapshot, ...location } = route;
+  return { ...location, ...resolved };
 }
 
 function reboundRoute(route: ShellRoute, catalogue: Catalogue): ShellRoute {

@@ -48,6 +48,21 @@ export const repositoryStepOwners = {
       "screens/account/visibility-choice.tsx",
     ],
   },
+  // The paths in the row are the repository's own data.
+  "product/account/choose-repository/config-paths": {
+    region: "panelled",
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
+  },
+  "product/account/choose-repository/config-paths/picked": {
+    region: "panelled",
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
+  },
   "product/account/choose-repository/creating": {
     region: "panelled",
     files: [

@@ -70,9 +70,14 @@ capabilities:
   value: {{ .Values.github.appSlug | quote }}
 {{- end }}
 {{- include "mkc.buildEnv" . }}
+{{- include "mkc.branchSandboxEnv" . }}
 {{- if .Values.billing.enabled }}
 - name: MKC_BILLING
   value: stripe
+- name: MKC_STRIPE_FINALIZATION_GRACE_SECONDS
+  value: {{ printf "%d" (int64 .Values.billing.finalizationGraceSeconds) | quote }}
+- name: MKC_BILLING_OVERAGE_WRITES
+  value: {{ .Values.api.billingOverageWrites | quote }}
 {{- end }}
 {{ include "mkc.publicationEnv" . }}
 - name: MKC_MAILER
@@ -106,6 +111,9 @@ capabilities:
           optional: true
           items:
             - { key: preview-sign-in, path: preview-sign-in }
+            {{- if .root.Values.agentLogins.enabled }}
+            - { key: secret-keys, path: secret-keys }
+            {{- end }}
       {{- end }}
   {{- else }}
   csi:

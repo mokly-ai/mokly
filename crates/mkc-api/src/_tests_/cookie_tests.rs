@@ -131,6 +131,7 @@ fn dispatcher(operation: Operation, client: ClientOrigin) -> ApiDispatcher {
                             email: value.user.email.clone(),
                             name: value.user.name.clone(),
                             github_connected: false,
+                            github_token_usable: false,
                         },
                         csrf_token: value.session.csrf_token.clone(),
                         workspace_ids: Vec::new(),
@@ -140,6 +141,11 @@ fn dispatcher(operation: Operation, client: ClientOrigin) -> ApiDispatcher {
     };
     ApiDispatcher {
         builds: Arc::new(Unimock::new(())),
+        agent_sessions: Arc::new(Unimock::new(())),
+        file_diffs: Arc::new(Unimock::new(())),
+        branch_sandboxes: false,
+        pull_requests: None,
+        agent_logins: None,
         auth,
         platform: Arc::new(platform),
         github,
@@ -165,6 +171,7 @@ fn request(operation: Operation, origin: &str) -> Request {
         operation,
         params: HashMap::new(),
         body,
+        body_error: None,
         credential: Some("old".into()),
         csrf: Some("csrf".into()),
         origin: Some(origin.into()),

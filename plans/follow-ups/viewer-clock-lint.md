@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: the post-merge task of user decision 66 A on the test gates of closed PR #174.
 - **Location:** `eslint.config.js:82`, `tests/test_timing_lint.test.ts:36`,
-  and `docs/protocol/ci-test-timing.md:56`.
+  and `docs/protocol/ci-test-timing.md:92-105`, the ESLint Guard section.
 - **Reason:** On 2026-10-21 the user deferred this stricter lint until after
   the merge of PR #199, without approving it.
 
@@ -55,9 +55,11 @@
 - **Previous examples:** Closed PR #174 is the earlier attempt. Before its
   selector change, its red run failed only on the seven new lint cases and
   the new exemption. After the change, its green run passed 807 of 807 tests.
-- **Related:** [empty-test-assertion-lint.md](./empty-test-assertion-lint.md)
-  holds the other test gate that the same decision of 2026-10-21 deferred:
-  the empty-test assertion guard of closed PR #153.
+- **Related:**
+  - [empty-test-assertion-lint.md](./empty-test-assertion-lint.md)
+    holds the other test gate that the same decision of 2026-10-21 deferred:
+    the empty-test assertion guard of closed PR #153.
+  - [ci-timing-names-a-removed-skill.md](./ci-timing-names-a-removed-skill.md): a weak link, the same page, `docs/protocol/ci-test-timing.md`. That item replaces the removed `deterministic-tests` skill name. Neither item waits for the other.
 - **Recommendation:** B. It ports the recorded forms with the smallest
   change. C best protects later test roots.
 - **Action:** ask the user, because B and C add lint rules, a stricter check. On

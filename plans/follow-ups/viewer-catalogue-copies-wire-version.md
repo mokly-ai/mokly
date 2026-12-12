@@ -1,0 +1,43 @@
+# Viewer catalogue page copies the wire version
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from the review of the branch `calummoore/mokly-desktop-preview-error-13rm`.
+- **Location:** `docs/protocol/cloud/viewer-catalogue.md:72-73`, in the section Delivery And Isolation.
+- **Reason:** The page states the right wire version since the merge of 2026-12-09, so the link only prevents a later drift and needs no change before the merge.
+
+- **Terms:**
+  - **Frame probe wire version:** the version of the messages between the viewer and the frame probe script, `WIRE_VERSION` at `packages/frame/src/probe/schema.ts:122`, now 6.
+  - **Version inventory:** the table of the section Version Inventory of `docs/protocol/mokly-format-versions.md`, the one home of each Mokly format version.
+- **Background:**
+  - The version inventory gives frame probe wire version 6, and `WIRE_VERSION` is 6.
+  - The section Delivery And Isolation of the cloud viewer catalogue page says "Frame probe navigation uses wire v6 and `screenPath`. These are package-owned bytes and protocols."
+  - The page writes that number by hand.
+  - The page came with `5cba4dc4b`, #350 of 2026-11-20, and said "wire v3".
+  - The wire on `main` was 3 then, as it was at `7058b0dde`, #286 of 2026-11-04, so the copy was right.
+  - `6d4f4f6cf`, #488 of 2026-11-24, raised the wire to 4 on `main`, and "v3" went stale.
+  - On 2026-12-09, `origin/main` at `a9ce3cdfe` still says "wire v3".
+  - On the branch `calummoore/json-optimisation-plan-4bg8`, the commit of 2026-12-01 that stated index 10 and entry detail 5 before the code wrote "wire v4", which was right on that day.
+  - `30f5f86d7`, #642 of 2026-12-02, raised the wire to 5, and the merge of `main` at `5cec8d4f2` brought it into that branch the same day, so "v4" went stale too.
+  - A fix pass of that branch on 2026-12-09 wrote "wire v5".
+  - #808 (`f3dadbacb`) of 2026-12-09, the element inspection change, raised the wire to 6 on `main`.
+  - The merge of `main` at `c11dea03e` brought that change into the branch, so "v5" went stale too, and that merge wrote "wire v6".
+  - The cloud page `docs/protocol/cloud/mokly-artifact-compatibility.md` has its own section Version Boundary, whose table copies "Frame probe wire envelope | 6" by hand at line 105.
+  - Lines 15-16 of that page say that where a Mokly prose page names another number, "the version boundary still decides".
+  - Five cloud pages link that section for versions: `cloud-build-runner.md`, `publication-upload-exchange.md`, `publication-ingest-lifecycle.md`, `publication-upload.md` and `repository-typescript.md`, all under `docs/protocol/cloud/`.
+- **Problem:** The page copies the wire version instead of linking its one home. Each copy was right when it was written, and went stale at a later wire change: "v3" at the change to 4, "v4" at the change to 5, and "v5" at the change to 6.
+- **Impact if no action:** At the next wire change the page names a wrong version again, and a reader takes the wrong wire version from the cloud page.
+- **Root question:** Where does the cloud viewer catalogue page take the frame probe wire version from?
+- **Options:**
+  - **A.** Replace the version with a link to the version inventory, for example, as Markdown in the page: `Frame probe navigation uses the [frame probe wire](../mokly-format-versions.md#version-inventory) and screenPath.` Cost: a reader follows a link to learn the number. Effort: Small.
+  - **B.** Keep the number 6 that the merge wrote. Cost: the page goes stale again at the next wire change, and each change must find this copy by hand. Effort: Small.
+  - **C.** Drop the version from the sentence, and keep "Frame probe navigation uses `screenPath`." The same sentence already says "These are package-owned bytes and protocols", so the cloud page needs no number. Cost: the page no longer shows where the version lives. Effort: Small.
+  - **D.** Replace the version with a link to the section Version Boundary of the cloud compatibility page, `./mokly-artifact-compatibility.md#version-boundary`, which five cloud pages already link for versions. Cost: that table copies the wire version by hand at line 105, so the link points to a second copy, not to the one home, and that copy can go stale. Effort: Small.
+- **Left out:** A test that compares the page with `WIRE_VERSION`. The `testing` skill gives a protocol page no test.
+- **Wider fix:** A. The link leaves one home for the version. C also leaves one home, but it drops the pointer to it. D points to a second copy.
+- **Previous examples:** `docs/protocol/cloud/mokly-artifact-compatibility.md` gave wire version 4 until `4db352f82`, #677 of 2026-12-03, one day after #642 raised the wire to 5. This page said "v3" and then "v4", as **Background** says.
+- **Related:**
+  - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same class. A cloud page or cloud code copies a format version by hand, and the copy goes stale at the next version change. Neither item waits for the other.
+  - [upgrade-guide-frame-wire-version-mismatch.md](./upgrade-guide-frame-wire-version-mismatch.md): a weak link, the same class. That item records a second home of the current frame wire version in `docs/guides/start/upgrade.md`. Neither item waits for the other.
+- **Recommendation:** A. It links the one home of the version, unlike D, so it cannot go stale, and a reader of the cloud page still finds the version in one step.
+- **Action:** fix after merge, apply A, because the page states the right number since 2026-12-09, and the problem is the copy of a number that each wire raise changes, which the link ends.

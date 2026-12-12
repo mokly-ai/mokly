@@ -51,9 +51,16 @@ panel's foot, `viewer-canvas-menu.css` the open account and More menus,
 `viewer-canvas-check.css` the Mokly check in the Changes tab, and
 `viewer-canvas-settings.css` the settings dialog and its layer. `viewer.css`,
 which the application links, imports the stage, panel, settings, menu and
-check sheets, so every product drawing and the application draw those surfaces
-from the same rules. A Canvas sheet that only the drawings need loads only in the
-drawings whose modules import it.
+check sheets, `viewer-new-branch.css`, New branch's + joined to the pill in
+both bars, `agents-new-branch.css`, the New branch dialog,
+`agents-refusals.css`, the refusals that the cloud places in the Agent tab
+under its own classes, `agents-stage.css`, what the live stage adds: Live or
+Build failed in the tag row and the cover over the start branch's dimmed
+screens, and
+`agents-waits.css`, the waits of the Agent tab and of the New branch dialog, so
+every product drawing and the application draw those surfaces from the same
+rules. A Canvas sheet that only the drawings need loads only in the drawings
+whose modules import it. The package draws the Agent tab itself.
 `styles/fonts/` holds the self-hosted Geist and Geist Mono variable faces of the
 Canvas palette, copied from the `geist` npm package, with their SIL Open Font
 License. `styles/site/fonts/` holds the Instrument Serif face of the site's
@@ -268,7 +275,7 @@ The design captures and before/after sheets live in
 exports. `selector` is the closed `DropdownSelector` a reader opens, with
 chosen, placeholder, disabled and waiting variants at the input's viewport
 density, and it takes its choices flat or in titled sections; `options-list`
-is the surface it opens. `skeleton` draws the placeholder forms of a wait as
+is the surface it opens, with its waiting and failed-read variants. `skeleton` draws the placeholder forms of a wait as
 its variants, and `controls.css` holds the waiting region's and the forms'
 rules, which the Design pages load too. The repository step's open drawing places that list beneath the
 closed field in the package's own surface chrome, with the search field and
@@ -279,8 +286,8 @@ their density.
 Canvas binds the shared semantic roles on every screen document's root, with
 its Firna theme, whose solid fill is the signal green. Component previews
 retain paper through `.paper-scope`.
-`textarea` stays registered with its variants while the screen that consumed
-it waits for the review phase; `switch` draws the project pane's Automatic
+`textarea` draws the agents panel's message field with no label row, named by
+its placeholder, in the composer's box, from which it grows with its text; `switch` draws the project pane's Automatic
 builds setting, with its `working` word beside the label while that setting
 saves and its `waiting` form while the settings scope loads.
 Header, PageFrame and Card remain registered Design material without forcing

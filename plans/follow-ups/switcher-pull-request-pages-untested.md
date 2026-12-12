@@ -1,0 +1,33 @@
+# No test pages the switcher's pull requests
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m62-selector-agent-branches-vh4v`, a problem outside the scope that the check of review finding 3214 found.
+- **Location:**
+  - `packages/app/src/viewer/panels/ref-rows.ts:43-69`: `readRefs`, which reads every page of the branches, the pull requests and the agent branches, and makes the read capped when any list stops at its cap.
+  - `packages/app/src/data/publications.ts:117-135`: `listPullRequests` and `everyPullRequest`, which follow the pull request pages with `followPages`.
+  - `packages/app/src/_tests_/viewer/switcher.spec.ts:142`: the cap spec, which plants only branches.
+  - `packages/app/src/_tests_/viewer/switcher-agent-rows.test.ts:181-198`: `answerReads`, the logic test's answers of `readRefs`, which serve the pages of the agent branches by cursor and one empty pull request page (`:192`).
+- **Reason:** The pull request reads are on `origin/main`, and the review of the agent branch rows covered only the agent branch pages.
+
+- **Terms:**
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+  - **Cap:** at most 20 pages of 50 rows of each list, after which the switcher says how many rows it read.
+- **Background:**
+  - The switcher reads each list to its last page, or to the cap, and says so above its rows when a list stopped at the cap, as `docs/protocol/cloud/viewer.md` and `docs/protocol/cloud/viewer-address-state.md` say.
+  - Tests serve later pages of the branches (the cap spec) and of the agent branches (the logic test) through the switcher's read. The test "the poll follows reference pages and stops at the matching row" (`packages/app/src/_tests_/viewer/latest.test.ts:80`) serves pull request pages, but to the latest-publication poll, not to `readRefs`.
+- **Problem:** A change that reads only the first page of pull requests in `readRefs`, or that leaves their cap out of the switcher's read, passes every test, because no test serves a second pull request page to the switcher's read.
+- **Impact if no action:** A regression can hide every pull request after the fiftieth, with no notice, while the tests still pass.
+- **Root question:** How do the tests catch a lost pull request page or a lost pull request cap?
+- **Options:**
+  - **A.** Serve the pull request pages by cursor in the logic test of `readRefs`, and assert a pull request from a later page and the capped read when the pull requests alone reach the cap. Effort: Small.
+  - **B.** Plant more than 1,000 pull requests in the browser suite's database and open the switcher. It needs a new database fixture and adds browser time for logic that the data boundary covers. Effort: Medium.
+- **Left out:** Testing `followPages` again, because the loss would come from its caller. So only two levels are real.
+- **Wider fix:** None. `followPages` and `Page` already own the page walk and its cap, and `readRefs` joins the caps of its lists in one place.
+- **Previous examples:** The same gap for the agent branches, which the tests at `switcher-agent-rows.test.ts:207-235` now close.
+- **Related:**
+  - `plans/follow-ups/paged-lists-repeat-moved-rows.md`, same code: the same read, `everyPullRequest` and `followPages`. Its option D adds a page test, which can serve A's pages.
+  - `plans/follow-ups/reference-search-stops-at-the-cap.md`, same code: its option B removes `referencePageLimit` and the capped notice, so the cap assertion of A here would go with it.
+  - `plans/follow-ups/app-list-reads-drop-later-pages.md`, weak link: the same class of problem in other reads.
+- **Recommendation:** A. It reaches the pull request read at the lowest level that catches both breaks.
+- **Action:** fix after merge, apply A, because the pull request reads are on `origin/main` and outside the agent branch rows of the branch that found the gap.

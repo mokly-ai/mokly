@@ -1,0 +1,47 @@
+# Ready waits accept answers after their deadline
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-06, from pull request #738, implementation review round 1, finding 2: the wider fix, split off.
+- **Location:** `crates/mkc-api/tests/support/server.rs:88-100`, `crates/mkc-api/tests/github/harness.rs:171-180`, `crates/mkc-api/tests/billing/harness.rs:113-124`, `Replica::start` at `crates/mkc-api/tests/github/replica.rs:32-88` with its wait at `:59-85`, and `crates/mkc-api/tests/support/_tests_/server_tests.rs:18-43`.
+- **Reason:** The fix reaches the GitHub and billing harnesses outside pull request #738, and it needs a measurement of their ready time under load.
+
+- **Terms:**
+  - **In-process server:** an API server that a test runs on a thread of its own process, through `ServerThread::start_api` at `crates/mkc-api/tests/support/server.rs:65-85`.
+  - **Ready probe:** a request that a ready wait sends to learn whether the server answers. Both harnesses send `GET /v1/session`.
+  - **Replica:** the second API server of the GitHub suite, which `Replica::start` in `crates/mkc-api/tests/github/replica.rs` runs as a child process.
+  - **Start allowance:** the longest time, 60 seconds, that a test waits for a cloud server process to report its address, as `docs/protocol/ci-test-timing.md:25-30` requires.
+- **Background:**
+  - `ServerThread::wait_until_ready` at `crates/mkc-api/tests/support/server.rs:88-100` waits for an in-process server. Its deadline is 10 seconds, at line 89. It checks the deadline only after a ready probe fails, at line 97. A wait that passes the deadline fails with `API did not start`.
+  - The GitHub harness calls the wait with a ready probe at `crates/mkc-api/tests/github/harness.rs:178-180`. The billing harness calls it at `crates/mkc-api/tests/billing/harness.rs:122-124`. Each probe goes through a client with a 10-second timeout, at `github/harness.rs:171-174` and `billing/harness.rs:113-116`.
+  - So the deadline does not bound the last probe. A probe that starts just before the deadline can pass with an answer at up to about 20 seconds after the start. A wait that fails can take up to about 20 seconds.
+  - Today each harness sends its first probe at once, and the listener exists before the server runs, at `server.rs:24-35`. So the first probe connects at once and usually covers the whole deadline. `ContractRequest::send` in `crates/mkc-api/tests/support/client.rs` returns an error only when the request itself fails. So a late answer passes only after an earlier probe fails fast, for example on a reset connection.
+  - The test `immediate_server_failure_survives_cleanup_while_unwinding` at `crates/mkc-api/tests/support/_tests_/server_tests.rs:18-43` also calls the wait. It checks that a server that fails before it is ready fails the test with its own panic.
+  - `support/server.rs` and `support/client.rs` compile into the GitHub test binary as `test_server` and `contract_client`, at `crates/mkc-api/tests/github_tests.rs:10-17`. They compile into the billing binary at `crates/mkc-api/tests/billing_tests.rs:14-21`. `Replica::start` is in the GitHub binary too. Today `wait_until_ready` is a method of `ServerThread`, so the replica cannot call it.
+  - `Replica::start` had the same shape, with the start allowance as its deadline. Its wait at `replica.rs:59-85` now gives each ready probe the time that remains until the start allowance ends, with `ContractRequest::timeout` at line 71. It checks the deadline before it accepts an answer, at line 74.
+  - The Python wait of the smoke scripts, `_wait_for_event` at `scripts/cloud/smoke_support.py:74-88`, sends no request while it waits. It checks the deadline before each 0.2-second poll, at line 76. So it can accept an event up to 0.2 seconds after the deadline, at lines 83-84.
+  - The TypeScript readiness waits of the App browser suite have the same shape, and D does not reach them. `plans/follow-ups/app-test-server-waits-pass-their-deadline.md` records them, with their own fix.
+  - `docs/protocol/ci-test-timing.md:21-23` names two expected-state waits, which must allow at least 10 seconds. The `deterministic-tests` rules of the shared `testing` skill ask the same minimum for every deadline that waits for an expected state. The 60-second rule at `:25-30` covers server processes, not in-process servers.
+  - The API logs its address in an `API listening` event just before it serves, at `crates/mkc-api/src/application_server.rs:81`. The GitHub and billing test binaries install no log subscriber.
+- **Problem:** The ready waits of the in-process servers check their 10-second deadline only after a probe fails, at `server.rs:97`. So the deadline does not bound the last probe. After an earlier probe fails fast, a late answer at up to about 20 seconds passes.
+- **Impact if no action:** A slow in-process start can pass up to 10 seconds after its deadline, and a hung start can fail 10 seconds late. A new ready wait can copy the same shape, because no shared wait holds the deadline rule.
+- **Root question:** How does every Rust ready wait of the `mkc-api` tests end at its deadline?
+- **Options:**
+  - **A.** Apply the replica fix in each in-process ready check. Give each probe the remaining time, and check the deadline before an answer counts. Cost: each wait keeps its own copy of the loop. Effort: Small.
+  - **D.** Make `wait_until_ready` a free function and the one bounded ready wait. It takes a name, an allowance, a liveness check, and a probe that receives the remaining time. The in-process checks and `Replica::start` both call it. The probe applies the remaining time with `ContractRequest::timeout` of `crates/mkc-api/tests/support/client.rs`. Cost: both harnesses, the replica start, and the test of the wait change. Effort: Medium.
+  - **E.** Let each server report readiness with one explicit signal that the wait reads, such as the `API listening` event. Then no request runs inside the wait. Cost: the wait depends on the shape of a log event. Each test binary also needs a subscriber that captures the event of its own server. Effort: Medium.
+- **Shared assumptions:**
+  - The deadline of each wait is a hard bound. Source: the 10-second deadline at `server.rs:89`, and for the replica `docs/protocol/ci-test-timing.md:25-30`. Every option keeps it.
+  - So every option shares one cost. The in-process checks then fail at their 10-second deadline, not at up to about 20 seconds. Measure their ready time under parallel load before the change, and record it in the change. A longer deadline raises a time limit, so it needs the user's approval.
+- **Left out:**
+  - The review's option B: a shared ready helper in `mkc-test-support`. Every Rust ready wait is in the `mkc-api` tests, and D gives the same shared wait in the test support of `mkc-api`, with no new dependency.
+  - The review's option C: a child that publishes its address only after an internal health request. An in-process server has no child, and E gives one explicit signal without a request inside the server.
+  - A retry of the probe. It does not enforce the deadline.
+  - No deadline. A hung start then runs until the 300-second limit of the Rust test runner.
+  - Change nothing. The waits keep accepting late answers, so it fails the goal.
+- **Wider fix:** D. One wait then holds the deadline rule for every Rust ready wait of the `mkc-api` tests.
+- **Previous examples:** `Replica::start` in `crates/mkc-api/tests/github/replica.rs` had the same shape until 2026-12-06. A probe that started after the address file appeared could pass with an answer up to about 10 seconds after the start allowance ended.
+- **Related:**
+  - `plans/follow-ups/app-test-server-waits-pass-their-deadline.md`: the same cause. The readiness waits of the App browser suite also check their deadline only around a probe that the deadline does not bound. They are TypeScript, so D does not reach them.
+- **Recommendation:** D. One wait then holds the deadline rule for every Rust ready wait of the `mkc-api` tests.
+- **Action:** fix after merge, apply D, because it reaches files outside pull request #738.

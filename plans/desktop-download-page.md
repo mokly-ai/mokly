@@ -1,8 +1,11 @@
 # Desktop download page
 
-Status: Active. [PR #775](https://github.com/mokly-ai/mokly/pull/775) is
-open. The pull request that completes the work deletes this plan, as
-the `plans` skill says.
+Status: Active. [PR #775](https://github.com/mokly-ai/mokly/pull/775) merged
+the mockups of Milestone 1 on 2026-12-08. Cal's approval of the screen and its
+copy is still open. On 2026-12-10, no open pull request and no commit after
+the mockups on its branch `calummoore/dedicated-download-page-3rnj` holds the
+remaining work. The pull request that completes the work deletes this plan, as the
+`plans` skill says.
 
 The home's **Download for Mac** opens the GitHub release list of the desktop
 app, `https://github.com/mokly-ai/mokly-desktop/releases`. A reader then has to

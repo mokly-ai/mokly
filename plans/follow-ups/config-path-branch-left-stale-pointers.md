@@ -1,0 +1,70 @@
+# Follow-up items cite lines that the config path branch moved
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/determining-mock-path-mfid`, round 3 review, finding 16, "Three follow-up items describe the app before f038aed20". Its finding check added options C and D and recommended B with D. The writer of this item re-checked every pointer at commit `42abfbb3c` and found the wider set under D.
+- **Location:**
+  - `plans/follow-ups/long-offered-config-path-overflows.md:6`, `:17`, `:18`, `:24`, `:43` and `:44`.
+  - `plans/follow-ups/control-rows-lack-visible-word-names.md:8`, `:24` and `:25`.
+  - `plans/follow-ups/write-failure-survives-changed-input.md:14`.
+  - The other items with moved pointers, each named with its lines under option D: `dashboard-rows-overlap-for-guests.md`, `workspace-step-back-can-loop.md`, `preview-verifier-command-accepts-unmatchable-passwords.md`, `manage-members-shown-to-project-guests.md`, `follow-up-line-references-drift.md`, `cloud-comparison-check-after-deploy.md`, `suggestion-failure-moves-the-form.md`, `connect-a-machine.md`, `connect-account-session-cap.md`, `link-admission-ignores-api-memory.md`, `receiver-read-model-validation.md`, `docs-added-after-audit-keep-code-names.md`, `github-return-states-lack-mockups.md`, `connect-exchange-schema-copies-link-rules.md`, `optional-request-fields-accept-null.md`, `api-operations-share-one-blocking-pool.md`, `error-log-status-differs-from-answer.md`, `request-bodies-accept-json-arrays.md`, `superseding-build-request-can-answer-500.md`, `token-mint-422-retries-as-infrastructure.md`, `parity-skips-pane-facts-and-links.md`, `authentication-records-activity-for-every-caller.md`, `connect-link-capacity-does-not-grow.md`, `protocol-pages-pass-caps-through-long-lines.md`, `github-identity-403-lacks-typed-reason.md`, `inventory-test-title-repeats-count.md`, `mockups-readme-passes-300-lines.md`, `projects-panel-offers-reviewer-create-project.md` and `unlinked-projects-cannot-link-later.md`, all under `plans/follow-ups/`.
+- **Reason:** The review of the branch used both of its fix rounds, and the user has not approved a third.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Pointer:** a `path:line` code span in a follow-up item that names a place in the code or a doc.
+  - **Found row:** on the **Choose a repository** step, the muted line "Found:" under Config path and the group of buttons under it, one for each config path that the step found in the repository.
+- **Background:**
+  - Commit `35508af13` shifted the pointers into `docs/protocol/cloud/product-accounts-and-roles.md` for a status line. Commit `f038aed20` removed that status line, so those pointers are now 7 lines too low.
+  - Commit `f038aed20` also renamed the app component `AlsoFound` to `Found`, built the read gate of **Create project** in its `disabled` prop, and moved lines of `packages/app/src/components/action.tsx`.
+  - The branch also changed the REST API doc, the OpenAPI document, the generated app types, `crates/mkc-api`, `crates/mkc-github`, `field.tsx` and the mockups, which moved pointers in items that the branch did not edit.
+- **Problem:** These items cite wrong lines and state false present facts, such as "Until that work lands", `AlsoFound` and "the gate on the same `useWrite` call". Each fact below was checked at commit `42abfbb3c`:
+  - `long-offered-config-path-overflows.md`:
+    - `:6`: `AlsoFound` at `packages/app/src/screens/account/config-path-field.tsx:20-49` is now `Found` at `:26-58`.
+    - `:17`, `:43` and `:44`: `product-accounts-and-roles.md:109-112` is now `:102-105`, the rule "With two or more paths".
+    - `:18`: "Until that work lands, the app's `AlsoFound` offers only the paths that the field does not hold" is false. The app's `Found` shows "Found:" and every path, with the field's path pressed.
+    - `:24`: `action.tsx:208` is now `:210`, the `style` prop that passes `primaryHoverLift`. `:125-134` did not move.
+  - `control-rows-lack-visible-word-names.md`:
+    - `:8`: `AlsoFound` at `:20-49` is now `Found` at `:26-58`.
+    - `:24`: `AlsoFound` is now `Found`, which gives its line an id from `useId()`.
+    - `:25`: `product-accounts-and-roles.md:109-112` is now `:102-105`. "The same branch builds the row in the app, so the app's line and group name change" is done: the app's line reads "Found:".
+  - `write-failure-survives-changed-input.md:14`: `product-accounts-and-roles.md:100-101` is now `:93-94`. The gate is built. It is `disabled={refreshing || configPath.reading}` on **Create project** at `packages/app/src/screens/account/choose-repository-screen.tsx:263`, not on the `useWrite` call at `packages/app/src/screens/account/repository-project.ts:48-51`. "Until it lands, the button has only `disabled={refreshing}`" is false.
+- **Impact if no action:** The agent that takes one of these items reads the wrong code first, and can act on a fact that is no longer true.
+- **Root question:** How do the follow-up items that cite the code and the docs of this branch describe them as the branch leaves them?
+- **Options:**
+  - **A.** Re-anchor each pointer in the three items, and replace the stale text. Effort: Small.
+  - **B.** A, plus a symbol or section name beside each pointer, such as `Found`, `readingSpinner` or "the rule "With two or more paths"". Effort: Small.
+  - **C.** B for the code pointers. For each pointer into `product-accounts-and-roles.md`, give a section link to "Accounts And Onboarding" and the opening words of the rule, with no line number, such as "While the read runs" and "With two or more paths". Those pointers then survive later doc edits. It uses the form that the open decision `plans/follow-ups/follow-up-protocol-pointers-by-section.md` asks about, before its answer, and it does not match the "file path and line" wording of the template. Effort: Small.
+  - **D.** B, or C, in the three items. Also fix the other pointers that this branch moved. Unless a line says otherwise, a value below is where the cited text of the merge base `8066064e9` sits at `42abfbb3c`. Confirm each one by reading the target. Then run the script of `plans/follow-ups/follow-up-line-references-drift.md` with `8066064e9` as `BASE` and the fixing commit as `HEAD`, because the code may move again first. The script skips a bare `:N` span that follows a path, and an item that the branch edited, so read those by hand.
+    - `dashboard-rows-overlap-for-guests.md:6` and `:13`: `product-accounts-and-roles.md:25-27` is now `:18-20`. Commit `35508af13` shifted these pointers and those of the next item, so the merge base already held the head values.
+    - `workspace-step-back-can-loop.md:6`: `product-accounts-and-roles.md:27-30` is now `:20-23`. `:14`: `:29-30` is now `:22-23`.
+    - `preview-verifier-command-accepts-unmatchable-passwords.md:6` and `:21`: `field.tsx:143-167` is now the password branch of `Field`, at `:175-177` and `:203-210`.
+    - `manage-members-shown-to-project-guests.md:16`: `product-accounts-and-roles.md:134` is now `:156-157`, "Project grants use admin, member, reviewer". This pointer was wrong before the branch too.
+    - `follow-up-line-references-drift.md:84`: its value "is now `:137`" for the pointer above is now `:156-157`.
+    - `cloud-comparison-check-after-deploy.md:86`: `product-accounts-and-roles.md:153-156` is now `:174`, "repository/config (read-only after creation)". `:88`: `platform-model.md:205-207` is now `:207-209`.
+    - `suggestion-failure-moves-the-form.md:6`: the mockup range `choose-repository-screen.tsx:104-111` is now the page function at `:103-113`. The drawing of the failure is now in `docs/mockups/src/screens/product/account/choose-repository-form.tsx:154-161`.
+    - `rest-api.md`: `connect-a-machine.md:6` and `connect-account-session-cap.md:11`, `:54-77` is now `:94-117`. `connect-account-session-cap.md:11` also cites `:93-157`, `:179-184` and `:186-190`, now `:133-197`, `:219-224` and `:226-230`. `connect-account-session-cap.md:40`, `:74-77` is now `:114-117`, and `:43`, `:186-190` is now `:226-230`. `link-admission-ignores-api-memory.md:31`, `:110` is now `:150`. `receiver-read-model-validation.md:6` and `:110`, `:138-139` is now `:178-179`.
+    - `product-mockups-account.md`: `docs-added-after-audit-keep-code-names.md:6`, `:240-241` is now `:243-244`. `github-return-states-lack-mockups.md:6`, `:193-217` is now `:196-220`, and `:19`, `:202-203` is now `:205-206` and `:217` is now `:220`.
+    - `docs/api/openapi.json`: `connect-exchange-schema-copies-link-rules.md:6`, `:6390` is now `:6463`, `:6505` is now `:6578`, and `:6513` is now `:6586`.
+    - `optional-request-fields-accept-null.md:6` and `:20`: these pointers were already wrong at the merge base, where `openapi.json:6308` was `"sync",`. The item means the optional `returnTo` properties. They are now at `openapi.json:6785`, `:7426`, `:7564`, `:8023` and `:9081`, and at `packages/app/src/api/generated/schema.ts:1480`, `:1633`, `:1687`, `:1810` and `:2157`. Replace all ten pointers of the item.
+    - `crates/mkc-api`: `api-operations-share-one-blocking-pool.md:6`, `operation_policy.rs:123` is now `:124`, and `:134` is now `:137`, `body_limit`, which sat at `:136` at the merge base. `authentication-records-activity-for-every-caller.md:6` and `:21`, `github_dispatch.rs:137` is now `:145`. `connect-link-capacity-does-not-grow.md:9`, `crates/mkc-api/README.md:419` is now `:428`. `error-log-status-differs-from-answer.md:6`, `:26` and `:41`, `README.md:591` is now `:600`. `request-bodies-accept-json-arrays.md:6`, `github_dispatch.rs:145-150` is now `:153-158`, and `:11`, `:145` is now `:153`. `superseding-build-request-can-answer-500.md:52`, `README.md:469-473` is now `:478-482`.
+    - `crates/mkc-github`: `api-operations-share-one-blocking-pool.md:6` and `:21`, `transport.rs:36` is now `:35`, and `:22`, `:125-126` is now `:124-125`. `token-mint-422-retries-as-infrastructure.md:6`, `response.rs:30-40` is now `:28-38`.
+    - `parity-skips-pane-facts-and-links.md:6`: `docs/mockups/src/_tests_/app-parity-reads.ts:39-47` is now `:43-51`.
+    - `protocol-pages-pass-caps-through-long-lines.md:6`: `docs/protocol/cloud/github-app.md:246` is now `:170`.
+    - The branch changed the cited text itself, so read the target and choose the new lines: `github-identity-403-lacks-typed-reason.md:6` (`crates/mkc-api/src/github/mapping.rs:7-21`), `superseding-build-request-can-answer-500.md:20` (`mapping.rs:19-20`), `inventory-test-title-repeats-count.md:6` (`docs/mockups/src/_tests_/product.test.ts:90`, and the count at `:113`, which changed from 295 to 298), `mockups-readme-passes-300-lines.md:6` (`docs/mockups/README.md:238-326`), `projects-panel-offers-reviewer-create-project.md:6` (`crates/mkc-api/src/platform/project_creation.rs:28`), and `unlinked-projects-cannot-link-later.md:6` (`crates/mkc-api/src/project_input.rs:8-41` and `platform-model.md:169-186`).
+
+    Effort: Medium.
+- **Left out:** Change nothing. It fails the goal.
+- **Wider fix:** None. `plans/follow-ups/follow-up-line-references-drift.md`, option E of `plans/follow-ups/follow-up-protocol-pointers-by-section.md` and `plans/follow-ups/follow-up-code-pointer-symbols.md` hold the class, and the last two wait for the user.
+- **Previous examples:** `plans/follow-ups/follow-up-line-references-drift.md`: the same drift after two earlier branches. It gives a script that compares each cited span at the merge base and at the head.
+- **Related:**
+  - `plans/follow-ups/site-guide-describes-also-found.md`: the same cause. Commit `f038aed20` renamed the row, and neither the guide nor these items followed. One commit can fix both.
+  - `plans/follow-ups/create-project-sends-unseen-found-path.md` and `plans/follow-ups/one-found-path-hidden-beside-typed-path.md`: work that waits for their answers. A doc edit there moves the lines of `product-accounts-and-roles.md` that this item re-anchors.
+  - `plans/follow-ups/config-path-loader-restarts-its-turn.md` and `plans/follow-ups/address-retry-draws-second-primary.md`: their fixes change `field.tsx` and the account screens. Re-anchor after they land.
+  - `plans/follow-ups/follow-up-line-references-drift.md`: the same class. Its value at `:30` is stale, and this item gives the new value. Both items re-anchor `manage-members-shown-to-project-guests.md:16`. Use the value that a read of the target gives at the fixing commit.
+  - `plans/follow-ups/follow-up-protocol-pointers-by-section.md` and `plans/follow-ups/follow-up-code-pointer-symbols.md`: the open decisions on the form of doc and code pointers. Their answers decide whether C replaces B here.
+  - `plans/follow-ups/cli-form-repeats-default-config-path.md`: its option B deletes `config-path-field.tsx:6-11`, which moves `Found` at `:26-58`. Re-anchor after it lands.
+  - `plans/follow-ups/long-offered-config-path-overflows.md`, `plans/follow-ups/control-rows-lack-visible-word-names.md` and `plans/follow-ups/write-failure-survives-changed-input.md`: the three items that this item corrects.
+- **Recommendation:** B with D. B alone leaves more than 20 other items with pointers that this branch moved. Apply it after the fixes of `config-path-loader-restarts-its-turn.md` and `address-retry-draws-second-primary.md` land, so that the lines do not move again. Do not wait for the two decision items, `create-project-sends-unseen-found-path.md` and `one-found-path-hidden-beside-typed-path.md`. When the user answers one of them, its branch re-anchors the pointers into `product-accounts-and-roles.md` that its doc edit moves. Choose C in place of B if the user has accepted the section form of `follow-up-protocol-pointers-by-section.md` by then.
+- **Action:** fix after merge, apply B with D, because the review of the branch used both of its fix rounds and the user has not approved a third.

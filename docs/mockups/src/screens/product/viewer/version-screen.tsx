@@ -4,7 +4,6 @@ import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
 import { Action, StateMessage } from "../page-parts";
 
-import { readyDetail } from "./pill";
 import { ViewerScreen } from "./screen";
 import { BranchSlot } from "./slots";
 import { StageCard } from "./stage-card";
@@ -17,7 +16,7 @@ import { StageCard } from "./stage-card";
 const versionFailure = {
   message: "This catalogue needs a compatible viewer",
   details:
-    "Unsupported Mokly catalogue version 9; this viewer supports version 10.",
+    "Unsupported Mokly catalogue version 10; this viewer supports version 11.",
 } as const;
 
 /** A failed viewer source keeps the cloud chrome and one recovery action. */
@@ -34,9 +33,10 @@ export function ViewerVersionScreen({ viewport }: { viewport: Viewport }) {
           name={publication.branch}
           meta={{
             state: "ready",
-            detail: readyDetail(publication.published),
+            detail: "Ready",
             sha: publication.sha,
           }}
+          newBranch
         />
       }
     >

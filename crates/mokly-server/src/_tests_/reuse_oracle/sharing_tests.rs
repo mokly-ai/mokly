@@ -9,26 +9,29 @@ use mokly_compare::comparison_types::{Comparison, ComparisonRequest};
 use mokly_compare::moves::Detector;
 use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_graph::types::RenderGeneration;
-use mokly_model::catalogue::EntryContent;
 use mokly_model::material::digest;
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::usage::CatalogueUsage;
+use mokly_model::{projection, readers};
 use unimock::Unimock;
 
 use crate::changes::{self, Accepted, ChangeToken};
+use crate::changes_install::MetadataInstallation;
+use crate::comparison_metadata;
 use crate::detail_encoding::EncodedDetails;
+use crate::detail_family;
 use crate::evidence;
 use crate::snapshot::{Projector, Snapshot, SnapshotFactory, SnapshotInput};
 
-use super::fixture::Fixture;
 use super::reference;
+use super::sharing_edits;
 
 /// One publication of each chain: the product's, then the reference full rebuild's.
 type Chains = [Arc<Snapshot>; 2];
 
 #[tokio::test]
 async fn shared_details_publish_the_bytes_of_a_full_rebuild_after_each_edit() {
-    let base = Fixture::default();
+    let base = sharing_edits::base();
     let before = base.published_generation(false);
     let mut fixture = base.clone();
     let mut chains: Option<Chains> = None;
@@ -43,8 +46,12 @@ async fn shared_details_publish_the_bytes_of_a_full_rebuild_after_each_edit() {
         "added-entry",
         "removed-entry",
         "revert",
+        "variant-module",
+        "added-variant",
+        "swapped-variants",
+        "removed-variant",
     ] {
-        edit(&mut fixture, &base, scenario);
+        sharing_edits::edit(&mut fixture, &base, scenario);
         let after = fixture.published_generation(true);
         let accepted = accepted(scenario, before.clone(), after.clone());
         let mut current = rebuild(chains.take(), after.clone());
@@ -66,41 +73,6 @@ async fn shared_details_publish_the_bytes_of_a_full_rebuild_after_each_edit() {
     }
 }
 
-/// Each edit changes the inputs of some details and leaves the others equal.
-fn edit(fixture: &mut Fixture, base: &Fixture, scenario: &str) {
-    match scenario {
-        "screen" => {
-            fixture
-                .html
-                .insert("one".into(), "<p>edited module</p>".into());
-        }
-        "metadata" => fixture.entries[0].metadata.title = "New screen title".into(),
-        "ignored-content" => fixture.ignored = "clock two".into(),
-        "component" => {
-            fixture
-                .html
-                .insert("badge".into(), "<p class=card>Edited</p>".into());
-        }
-        "binding" => fixture.label = "New binding title".into(),
-        "controls" => {
-            if let EntryContent::Screen { visual, .. } = &mut fixture.entries[1].content {
-                visual.control_order = vec!["label".into()];
-            }
-        }
-        "added-entry" => {
-            let mut entry = fixture.entries[0].clone();
-            entry.metadata.path = "three".into();
-            fixture.entries.push(entry);
-            fixture
-                .html
-                .insert("three".into(), "<p>new screen</p>".into());
-        }
-        "removed-entry" => fixture.entries.retain(|entry| entry.metadata.path != "two"),
-        "revert" => *fixture = base.clone(),
-        _ => {}
-    }
-}
-
 enum Step<'a> {
     Usage(&'a [(String, CatalogueUsage)]),
     Status(ChangesStatus),
@@ -110,7 +82,7 @@ enum Step<'a> {
 fn publish([product, full]: Chains, step: &Step<'_>) -> Chains {
     match step {
         Step::Usage(updates) => [
-            evidence::complete(&product, updates, &EncodedDetails)
+            evidence::complete(&product, *updates, &EncodedDetails)
                 .unwrap()
                 .unwrap_or(product),
             reference::complete(&full, updates).unwrap().unwrap_or(full),
@@ -119,20 +91,30 @@ fn publish([product, full]: Chains, step: &Step<'_>) -> Chains {
             changes::project(&product, *status, None, &EncodedDetails).unwrap(),
             reference::project(&full, *status, None).unwrap(),
         ],
-        Step::Ready(accepted) => [
-            changes::project(
-                &product,
-                ChangesStatus::Ready,
-                Some((*accepted).clone()),
-                &EncodedDetails,
-            )
-            .unwrap(),
-            reference::project(&full, ChangesStatus::Ready, Some((*accepted).clone())).unwrap(),
-        ],
+        Step::Ready(accepted) => {
+            let metadata = comparison_metadata::prepare(accepted, &product).unwrap();
+            let ready = MetadataInstallation {
+                store: &Unimock::new(()),
+                accepted,
+                metadata: &metadata,
+            };
+            [
+                changes::project(
+                    &product,
+                    ChangesStatus::Ready,
+                    Some(&ready),
+                    &EncodedDetails,
+                )
+                .unwrap(),
+                reference::project(&full, ChangesStatus::Ready, Some((*accepted).clone())).unwrap(),
+            ]
+        }
     }
 }
 
-/// Assert equal raw bytes of every published file, and equal typed details and completions.
+/// Assert that each family file holds the members of its index family, in order, and equal
+/// raw bytes of every published file, and equal typed details and completions. The reference
+/// serves the same bytes, so its family files need no read of their own.
 async fn same([product, full]: &Chains, scenario: &str, phase: &str) {
     assert_eq!(
         product.index.revision, full.index.revision,
@@ -142,6 +124,15 @@ async fn same([product, full]: &Chains, scenario: &str, phase: &str) {
         product.files.keys().collect::<Vec<_>>(),
         full.files.keys().collect::<Vec<_>>(),
         "{scenario}, {phase}: routes"
+    );
+    let families: BTreeMap<_, _> = projection::families(&product.index)
+        .into_iter()
+        .map(|(path, members)| (path, Ok(members.into_iter().map(str::to_owned).collect())))
+        .collect();
+    assert_eq!(
+        served_families(product),
+        families,
+        "{scenario}, {phase}: family members"
     );
     for (route, file) in &product.files {
         let bytes = |file: &crate::revision_file::RevisionFile, revision| {
@@ -167,6 +158,26 @@ async fn same([product, full]: &Chains, scenario: &str, phase: &str) {
         full.completed.keys().collect::<Vec<_>>(),
         "{scenario}, {phase}: completions"
     );
+}
+
+/// The entry paths of each family file that `snapshot` serves, or the detail reader's refusal,
+/// by the path of its parent.
+fn served_families(snapshot: &Snapshot) -> BTreeMap<&str, Result<Vec<String>, String>> {
+    projection::families(&snapshot.index)
+        .into_keys()
+        .filter_map(|path| {
+            let file = snapshot.files.get(&detail_family::route(path))?;
+            let bytes = file.bytes_at(snapshot.index.revision);
+            let read = readers::detail(std::str::from_utf8(&bytes).unwrap())
+                .map(|read| {
+                    read.entries()
+                        .map(|entry| entry.path().to_owned())
+                        .collect()
+                })
+                .map_err(|error| error.to_string());
+            Some((path, read))
+        })
+        .collect()
 }
 
 fn rebuild(chains: Option<Chains>, after: Arc<dyn RenderGeneration>) -> Chains {

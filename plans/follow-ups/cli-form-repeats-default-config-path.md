@@ -1,0 +1,32 @@
+# The CLI form repeats the default config path
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from the branch `calummoore/determining-mock-path-mfid`, round 3 review, a problem outside the scope. The writer of this item found the second copy, of the field definition, and added option B.
+- **Location:** `packages/app/src/screens/account/cli-form-screen.tsx:111`, `packages/app/src/screens/account/config-path.ts:14`, `packages/app/src/screens/account/cli-form-layout.tsx:16-20` and `packages/app/src/screens/account/config-path-field.tsx:6-11`.
+- **Reason:** The CLI form is outside the scope of the branch that found the problem, which changed only the repository step.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **CLI form:** the **Publish with the CLI** form of cloud onboarding, `/:workspace/-/new/cli`. The reader names a repository and a config path, and the form creates a project that the CLI publishes to.
+  - **Repository step:** the **Choose a repository** step of cloud onboarding, which detects the config path from the chosen repository.
+- **Background:**
+  - `config-path.ts:14` exports `defaultConfigPath = "mokly.config.json"`, the value that the repository step's Config path holds when the repository names no configuration.
+  - The CLI form keeps the fixed default. It starts its field with `useState("mokly.config.json")` at `cli-form-screen.tsx:111`.
+  - Both values are the name that the local `mokly` CLI searches for.
+  - The copy was already on `origin/main`, where both forms held the literal: the repository step at `choose-repository-screen.tsx:133` and the CLI form at `cli-form-screen.tsx:111`. The branch that found the problem moved the repository step's copy into `defaultConfigPath`.
+  - The two forms also define the Config path field twice, with the same label, name and type: the exported `configPathField` at `cli-form-layout.tsx:16-20`, which only `cli-form-screen.tsx` imports, and a private `configPathField` at `config-path-field.tsx:6-11`.
+- **Problem:** The default config path lives in two places in the app: the literal at `cli-form-screen.tsx:111` repeats `defaultConfigPath`.
+- **Impact if no action:** A later change of the default, or of the field's label or name, can change one form and not the other.
+- **Root question:** How do the two onboarding forms share one Config path: its default and its field definition?
+- **Options:**
+  - **A.** Import `defaultConfigPath` from `config-path.ts` in `cli-form-screen.tsx`, and use it in `useState`. The field definition stays copied. Effort: Small.
+  - **B.** Export `configPathField` from `config-path.ts`, beside `defaultConfigPath`. Use both in the repository step and in the CLI form, and delete the copies in `cli-form-layout.tsx` and `config-path-field.tsx`. Effort: Small.
+- **Left out:** Change nothing. It keeps two copies, which fails the goal. A third place for the shared facts, such as a new module, is not better than `config-path.ts` on any point, because that module already owns the default. So only two approaches are real.
+- **Wider fix:** B. One module then holds every fact of the Config path field that the two forms share.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: option B here deletes `config-path-field.tsx:6-11`, which moves the pointers to `Found` that that item re-anchors. Apply B first, or re-anchor again after it.
+- **Recommendation:** B. It removes both copies with the same small effort, and `config-path.ts` already owns the default and its comment.
+- **Action:** fix after merge, apply B, because the CLI form is outside the scope of the branch that found the problem.

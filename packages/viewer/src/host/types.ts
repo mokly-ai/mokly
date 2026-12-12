@@ -5,6 +5,8 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import type { DetailSource, IndexSource } from "../catalogue/sources.js";
 
+import type { ViewerLiveSource } from "./live_source.js";
+
 export type {
   DetailResult,
   DetailSource,
@@ -79,6 +81,40 @@ export interface ViewerError {
   /** Version diagnostics for a host's details surface, separate from product copy. */
   details?: string;
 }
+/** `"browse"`, `"inspect"`, `"changes"`, or the `id` of a host tab. */
+export type ViewerPanelTab = string;
+/**
+ * One of the host's own tabs of the right panel, which the strip lists after
+ * Browse, Inspect and Changes, in the host's order.
+ */
+export interface ViewerHostTab {
+  /**
+   * The tab's name in `panelTab` and `onPanelTabChange`. A tab whose `id` is
+   * `browse`, `inspect`, `changes` or an earlier host tab's is left out, with
+   * a console warning.
+   */
+  id: string;
+  label: string;
+  /** The glyph that the compact dock draws before the label. */
+  icon: ReactNode;
+  /** The tab's body, which a host slot holds. */
+  content: ReactNode;
+  /**
+   * The right panel's width while the tab is current, in CSS pixels, such as
+   * 440. Below the 73.75rem panel step the panel is 28px narrower, as
+   * Inspect's 312px narrows to 284px, and the compact layout's sheet ignores
+   * it. Without a positive finite number the panel keeps Inspect's width.
+   */
+  width?: number;
+  /**
+   * The height of the right panel's sheet in the compact layout while the
+   * tab is current. The sheet takes it when it opens on the tab, when the
+   * tab becomes current in it, and at each change of the value while the
+   * tab shows. The reader can still drag the sheet. Without it the sheet
+   * keeps its own height, as for Inspect and Changes.
+   */
+  sheetHeight?: "compact" | "expanded";
+}
 export interface ViewerSlots {
   topBarStart?: ReactNode;
   /** Host content in the centre of the top bar. */
@@ -88,6 +124,13 @@ export interface ViewerSlots {
   railEnd?: ReactNode;
   /** Host content in the Changes tab, after the change stepper. */
   changesStart?: ReactNode;
+  /**
+   * Host content after the shown entry's change status: in the head of its
+   * section, and in the entry bar of the compact layout.
+   */
+  statusEnd?: ReactNode;
+  /** The host's tabs of the right panel, after Browse, Inspect and Changes. */
+  hostTabs?: readonly ViewerHostTab[];
   sidePanel?: { content: ReactNode; width: CSSProperties["width"] };
   stageOverlay?: { content: ReactNode; pointerEvents: "none" | "auto" };
   emptyState?: ReactNode;
@@ -101,6 +144,12 @@ export interface MoklyViewerHandle {
   scrollToElement(element: ElementRef): Promise<void>;
   startPick(target?: PickTarget): Promise<void>;
   cancelPick(): void;
+  /**
+   * Show the right panel on its current tab. In the compact layout, while an
+   * entry shows, it opens the panel's sheet in place of an open catalogue
+   * sheet; the full layout shows the panel already.
+   */
+  showPanel(): void;
 }
 export interface ViewerEvents {
   onSelectionChange?: (selection: ViewerSelection) => void;
@@ -110,6 +159,11 @@ export interface ViewerEvents {
   onPickStart?: () => void;
   onPickEnd?: (event: PickEnd) => void;
   onMarkerChange?: (states: readonly MarkerState[]) => void;
+  /**
+   * Hears each tab of the right panel that the reader chooses, and while the
+   * viewer keeps the tab, each change of it.
+   */
+  onPanelTabChange?: (tab: ViewerPanelTab) => void;
   onError?: (error: ViewerError) => void;
 }
 export type SelectionProps =
@@ -124,7 +178,21 @@ export type SelectionProps =
       onSelectionChange?: (selection: ViewerSelection) => void;
     };
 /**
- * The catalogue index v10 as an object with its artifact origin, or its
+ * The right panel's tab. A host that names the tab hears each choice of the
+ * reader and passes the tab that shows; without `panelTab` the viewer keeps
+ * the tab and reports each change.
+ */
+export type PanelTabProps =
+  | {
+      panelTab: ViewerPanelTab;
+      onPanelTabChange: (tab: ViewerPanelTab) => void;
+    }
+  | {
+      panelTab?: never;
+      onPanelTabChange?: (tab: ViewerPanelTab) => void;
+    };
+/**
+ * The catalogue index v11 as an object with its artifact origin, or its
  * absolute HTTP(S) URL; and the detail source of every entry.
  */
 export type SourceProps = { detail: DetailSource } & (
@@ -146,14 +214,44 @@ export interface ViewerRead {
 }
 export type ViewerTransport = (read: ViewerRead) => Promise<Response>;
 
-export type MoklyViewerProps = SourceProps &
-  SelectionProps &
+/** A viewer-owned read of a live source's origin. */
+export interface ViewerLiveRead extends Omit<ViewerRead, "kind"> {
+  kind:
+    | ViewerRead["kind"]
+    | "index"
+    | "detail"
+    | "deployment"
+    | "live"
+    | "events"
+    | "render"
+    | "preview"
+    | "stylesheet"
+    | "font";
+  /** Only render reads set request fields. */
+  method?: string;
+  headers?: HeadersInit;
+  body?: BodyInit | null;
+}
+export type ViewerLiveTransport = (read: ViewerLiveRead) => Promise<Response>;
+
+type ViewerCommonProps = SelectionProps &
+  PanelTabProps &
   ViewerEvents & {
     /** Interface appearance; omission means `auto`. */
     theme?: ViewerTheme;
     frameAdapter?: FrameAdapter;
-    transport?: ViewerTransport;
     markers?: readonly ViewerMarker[];
     slots?: ViewerSlots;
     ref?: Ref<MoklyViewerHandle>;
   };
+
+export type MoklyViewerProps = SourceProps &
+  ViewerCommonProps & { transport?: ViewerTransport };
+
+export type MoklyLiveViewerProps = ViewerCommonProps & {
+  index: Exclude<IndexSource, CatalogueReadModel>;
+  live: ViewerLiveSource;
+  baseUrl?: never;
+  detail?: never;
+  transport?: ViewerLiveTransport;
+};

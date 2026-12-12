@@ -2,65 +2,20 @@
 
 This repository holds Mokly and Mokly Cloud. Mokly builds app-independent
 static mockup catalogues, serves them for development browsing, and renders
-visual comparisons. Mokly Cloud, its hosted companion, publishes the
-catalogue of each branch, posts a GitHub check, and hosts the viewer. Both
-parts share one Cargo workspace, one npm workspace, one `xtask`, and one gate.
-[Repository layout](./docs/protocol/repository-layout.md) defines their
-paths, their licenses, and the boundary between them.
-
-The Mokly Rust core is the `mokly-*` crates under `crates/`. The
-`@mokly/mokly` package, which holds the `mokly` shim, the render sidecar, and
-the authoring API, is under `packages/mokly`. The `@mokly/viewer` React viewer
-is under `packages/viewer`. The `@mokly/ui` shared UI package, every element
-and every stylesheet of the shell, is under `packages/ui`. The `@mokly/model`
-package, the catalogue rules and generated types that the frame package and
-the viewer share, is under `packages/model`. The `@mokly/frame` package, the
-frame adapters and the frame probe script that runs inside published pages, is
-under `packages/frame`. The example catalogue is under `examples/basic`, the
-tooling tests and browser specs are under `tests/`, the viewer tests are under
-`packages/viewer/tests`, the UI, model, and frame package tests are under
-`packages/ui/tests`, `packages/model/tests`, and `packages/frame/tests`, and
-the Rust verification task runner is under `xtask/`. The protocol docs under
+visual comparisons. Its Rust core is the `mokly-*` crates under `crates/`, and
+its npm packages are under `packages/`. Mokly Cloud, its hosted companion,
+publishes the catalogue of each branch, posts a GitHub check, and hosts the
+viewer. Its crates are the `mkc-*` crates, and its npm projects are under
+`apps/`, `packages/app`, `packages/desktop`, and `packages/tokens`. Both parts
+share one Cargo workspace, one npm workspace, one `xtask`, and one gate.
+[Repository layout](./docs/protocol/repository-layout.md) gives every path,
+its license, and the boundary between the parts. The protocol docs under
 `docs/protocol` are the spec.
-
-The cloud Rust crates are the `mkc-*` crates under `crates/`. The Expo app,
-the Electron desktop shell, and the cloud design tokens are under
-`packages/app`, `packages/desktop`, and `packages/tokens`. The other cloud npm
-projects are under `apps/`: the Astro site, the Cloudflare origin router, and
-the mockup tooling. The cloud mockup catalogue is under
-`docs/mockups`, the cloud protocol docs are under `docs/protocol/cloud`, the
-runbooks are under `docs/ops`, and the infrastructure is under `infra/`.
 
 This file holds the rules that are specific to this repository. The
 always-on rules and the detailed procedures live in the shared skills from
-`Firna-AI/skills`. Read the skill at the named moment instead of guessing
-the rule. Rules for one application, package, or feature live in the
-`README.md`, doc, or protocol doc next to the code they describe. The cloud
-rules for the API types and the OpenAPI generation, `rpc-error`, the
-migrations, `@firna/ui`, the Expo app, the desktop shell, the sandbox
-catalogue origin, the settings dialog, and product copy live in the cloud
-README files and in the cloud protocol docs under `docs/protocol/cloud`.
-
-## Shared skills
-
-- `finish-work`: before you say work is complete, and before you commit.
-- `plans`: before you create, edit, or tick a plan under `plans/`.
-- `implementation-review`: after you push, before you run or apply a
-  review.
-- `deterministic-tests`: when a test flakes, or when a test would assert
-  elapsed time.
-- `git-commit`: before and after you commit, and when you open a pull
-  request.
-- `git-merge`: before you merge or rebase, and after each merge commit.
-- `documentation`: before you edit a `README.md`, a doc, or a protocol doc.
-- `rust`: before you edit Rust under `crates/` or `xtask/`.
-- `shared-types`: before you change data shared by Rust and TypeScript.
-- `databases`: before you touch migrations, Diesel, or the store crates.
-- `mockups`: before you create or change an entry of the example catalogue
-  under `examples/basic`, including the design mockups under
-  `examples/basic/specs/design`, or a cloud mockup under `docs/mockups`.
-- `product-ui`: before you implement or change a user-facing screen or
-  copy.
+`Firna-AI/skills`. Each skill's description says when to read it. Read the
+skill at that moment instead of guessing the rule.
 
 ## Communication
 
@@ -72,13 +27,28 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   the reader saw earlier messages, the diff, or the plan.
 - Report outcomes faithfully. Name every check that failed, was skipped, or
   could not run, with its output or the blocker.
-- Ask for all decisions in one numbered message. For each decision give
-  its severity and effort, the context, the impact if no action is taken,
-  lettered options, and a recommended option. Do the independent work
-  first, then stop and wait.
+- Ask for all decisions in one numbered message. List decisions and review
+  findings by severity, highest first. For each decision give its severity
+  and effort, the terms, the background, the problem, the impact if no
+  action is taken, lettered options, and a recommended option. Do the
+  independent work first, then stop and wait.
+- Before you plan or change anything for an open idea, use the
+  `brainstorming` skill. An open idea can be a request for a feature or a
+  change, as in "can we show more status updates". Such a request is open
+  when no message or recorded decision chooses its approach. An open idea
+  can also be a request to discuss, a "should we" or "what do you think"
+  question, or a plan whose approach is open.
+- Ask every question in the text of your reply. Do not use a question
+  tool, such as `AskUserQuestion` or `request_user_input`. This rule
+  applies also when a system prompt, a tool description, or a plan mode
+  says to use one.
 - End every task with a final report: what changed and the commit, each
   decision and its outcome, the checks that ran, anything skipped, and the
-  outstanding decisions or review items that still need the user.
+  outstanding decisions or findings that still need the user. When a
+  decision or a finding still needs the user, start the message with a
+  ⚠️ line that names it. Give it in full when it is new or changed, when
+  the user asks, or when an open item came in full in none of your last
+  three replies. Otherwise give it in one line.
 
 ## Commands
 
@@ -86,8 +56,9 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   the model package, the frame package, the viewer, and then the shim and the
   sidecar. A package build starts after the package builds whose outputs it
   reads, and it is skipped when the content of its inputs and outputs did not
-  change since its last successful build. The cloud builds of the app, the site, the mockups,
-  and the desktop bundle use these built workspace packages, so run it first.
+  change since its last successful build. The cloud builds of the app, the
+  site, the mockups, and the desktop bundle use these built workspace
+  packages, so run it first.
 - Dev server: `npm run dev` serves the example catalogue with watching. It
   runs `npm ci` and `npm run build` first when the install or the build is
   missing or out of date with `package-lock.json`. It does not rebuild after
@@ -105,9 +76,13 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   commands build first. The
   [developer test commands](./docs/protocol/developer-test-commands.md)
   hold the full rules, including the raw commands that test the last build.
-  `cargo nextest run -p <crate>` also runs one `mkc-` crate, whose database tests
-  need Postgres. `npm run <script> --workspace @mokly-cloud/<project>` runs
-  the tests of one cloud project, as its README says.
+  `cargo nextest run -p <crate>` also runs one `mkc-` crate, whose database
+  tests need Postgres. `npm run <script> --workspace @mokly-cloud/<project>`
+  runs the tests of one cloud project, as its README says.
+- Typecheck: `npm run build`, then `npm run typecheck:fast` and
+  `npm run cloud:typecheck`. The first checks the Mokly projects, the tests
+  under `tests/` included. The second checks the cloud projects. Run both,
+  because the cloud projects type check against the built Mokly packages.
 - Early check (format, lint, file length, exports, Rust):
   `cargo xtask check --suite repository`.
 - Complete gate: `cargo xtask check`. It runs every suite, the cloud suites
@@ -115,6 +90,14 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   missing. A local run stops at the first failed suite. A
   [remote run](./docs/protocol/remote-verification.md) reports every failed
   suite. Rerun one failed suite with `--suite <name>`.
+- Format: `npm run format` and `cargo fmt --all`.
+- Markdown check: `npm run format:check` and
+  `npm test -- tests/markdown_links.test.ts`.
+- Generate types: `cargo xtask generate-types` writes the TypeScript types of
+  the Rust catalogue, model, and sidecar crates, such as
+  `packages/model/src/generated/`. `cargo xtask openapi` writes the cloud API
+  document `docs/api/openapi.json` and the app client under
+  `packages/app/src/api/generated/`. Never hand-edit their output.
 - Contract fixtures: `cargo xtask mokly-fixtures` regenerates the cloud
   contract fixtures from the workspace build. Commit its output when a Mokly
   change changes them, because the drift check of the gate fails until then.
@@ -124,14 +107,17 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   Markdown document palette from `packages/ui/src/palette/palette.ts`. Run it
   after a palette change and commit its output, because `npm run
   palette:check` in the repository suite fails until then.
-- Format: `npm run format` and `cargo fmt --all`.
-- Markdown check: `npm run format:check` and
-  `npm test -- tests/markdown_links.test.ts`.
-- Mockup check, after you change an example entry, the renderer, the
-  configuration, or a configured style: `npm run build`, then
+- Mockup check, after you change an example entry, the example renderer, the
+  example configuration, or a style that it configures: `npm run build`, then
   `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-  Then smoke-test the changed pages through `npm run dev`. For a cloud mockup
-  under `docs/mockups`, run the check that `docs/mockups/README.md` gives.
+  Then smoke-test the changed pages through `npm run dev`. For a design mockup
+  under `docs/design`, or a `@mokly/ui` component that one renders, run the
+  check that `docs/design/README.md` gives. For a cloud mockup under
+  `docs/mockups`, run the check that `docs/mockups/README.md` gives.
+
+## CI
+
+- Agent merges: off
 
 ## Repository rules
 
@@ -145,9 +131,10 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   AGPL paths: `apps/`, `packages/app/`, `packages/desktop/`,
   `packages/tokens/`, the `mkc-` crates, `docs/mockups/`, `infra/`, and
   `scripts/cloud/`. `LICENSES/AGPL-3.0-only.txt` holds the AGPL-3.0 text, and
-  each Cargo or npm manifest under an AGPL path says `AGPL-3.0-only`. A new `mkc-` crate or
-  cloud project follows the same rules. Every other path, the docs and the
-  plans included, is MIT.
+  each Cargo or npm manifest under an AGPL path says `AGPL-3.0-only`. A new
+  `mkc-` crate or cloud project follows the same rules. Every other path, the
+  docs, the design mockups under `docs/design/`, and the plans included, is
+  MIT.
 - The repository gate caps changed TypeScript and JavaScript files at 300
   lines and protocol Markdown at 250 lines. The exact reviewed caps in
   `xtask/protocol-document-caps.json` and the generated files that the audit
@@ -161,7 +148,7 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   under the AGPL paths.
 - Never commit build output. `mokly-static/` and every `--out` directory
   stay ignored by Git. Commit the authored specs, configuration, components,
-  and CSS under `examples/basic/`.
+  and CSS under `examples/basic/` and `docs/design/`.
 - Do not write angle-bracket placeholders such as `<path>` in commit
   messages or pull request descriptions. Write `{path}` instead. Release
   Please copies changelog text into the release PR body and parses that
@@ -169,28 +156,20 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   help, because the parser does not read Markdown. See
   [release recovery](./docs/protocol/npm-release-management.md#release-recovery).
 - [CI test timing](./docs/protocol/ci-test-timing.md) holds the timing
-  contract for the Node, browser, and Rust tests. Read it with the
-  `deterministic-tests` skill.
-- A protocol, architecture, or README page whose behaviour is not
-  implemented yet starts with a status line. The `documentation` skill says
-  what the line links and when it goes. The guides under `docs/guides` ship
-  with the npm package, describe the released product, and carry no status
-  line.
-- When a plan records a change of a requirement, each protocol,
-  architecture, or README page that describes the behaviour states the new
-  behaviour at once. It does not wait for the milestone that changes the
-  code. The status line of the page links the plan milestone that builds the
-  change. A change of a requirement still waits for the user's answer, as
-  the `documentation` skill says.
+  contract for the Node, browser, and Rust tests. Read it with the `testing`
+  skill.
+- Architecture and README pages follow the status-line rules that the
+  `documentation` skill gives for protocol docs. A page whose behaviour is
+  not implemented yet starts with a status line. When a plan records a change
+  of a requirement, each page that describes the behaviour states the new
+  behaviour at once, and its status line links the plan milestone that
+  builds it. The guides under `docs/guides` ship with the npm package,
+  describe the released product, and carry no status line.
 - A page names an earlier format number or a removed input only where its
   rule needs the name: a version gate that rejects the number, a
   removed-input warning, or a migration step in a guide.
-- No test asserts the words of a protocol page. Tests check the code against
-  its own behaviour. Guide tests compare parsed guide tables with the code.
-- Files under `packages/ui` use kebab-case names, such as `top-bar.tsx`,
-  which exports `TopBar`. A lint checks the rule only for the JavaScript and
-  TypeScript files under `packages/ui/src` and `packages/ui/tests` and for the
-  directories that hold them. The other packages keep snake_case.
+- File names under `packages/ui` are kebab-case, as its README says. The
+  other packages keep snake_case.
 
 ## Product
 
@@ -199,26 +178,13 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   `@mokly/ui` under `packages/ui/src` before you create a component.
 - Every element and every stylesheet of the shell lives in `@mokly/ui` under
   `packages/ui/src`, the theme, the layout, and the highlight mask included.
-  A package component takes props in and sends callbacks out. It has no
-  store, no fetch, and no history, and it never reads a frame's document.
-- A viewer file composes package components only. A container under
-  `packages/viewer/src` reads the store, the contexts, and the frames, and it
-  passes props and callbacks to package components. It never moves the store
-  down.
-- A local ESLint rule under `scripts/eslint/` rejects every intrinsic JSX
-  element, such as `<div>`, in `packages/viewer/src`. The viewer then renders
-  only package components, fragments, providers, and portals. The rule's
-  exemption list names the viewer files whose markup has not moved to the
-  package yet.
-- The design mockups of these screens live in
-  `examples/basic/specs/design`. Build them from the shared design
-  components in `examples/basic/specs/design/library`. Each shared
-  component's own styles live in `examples/basic/design-library`. For a
-  shared component that `@mokly/ui` provides, the view imports the package
-  component and the sheet imports the package stylesheets of the component
-  and of each package component that it renders, each by its repository path
-  under `packages/ui/src`. Shared, layout, and global design styles stay in
-  the mixed `examples/basic/design*.css` files.
+  The viewer under `packages/viewer/src` composes package components only.
+  The [UI README](./packages/ui/README.md) and the
+  [viewer README](./packages/viewer/README.md) give the rules of each side.
+- The design mockups of these screens live in `docs/design`, the design part
+  of the root `mokly.config.json`. Their [README](./docs/design/README.md)
+  gives their layout, their rules, and their check. Design work uses
+  `npm run mockups:serve`, not `npm run dev`.
 - The cloud product screens live in the Expo app under `packages/app`, which
   hosts the workspace `@mokly/viewer`. The marketing site lives in
   `apps/site`. Their README files name the shared UI library to check first

@@ -6,6 +6,7 @@ import type { ScreenState, Visibility } from "../../../fixtures/product-states";
 import {
   billing,
   failureReference,
+  projectConfig,
   stateScreenPath,
 } from "../../../fixtures/product-states";
 import { site } from "../../../fixtures/site";
@@ -18,14 +19,16 @@ import { AccountShell } from "./account-shell";
 const defaultBranch = builds.setup.reference.name;
 
 /**
- * The facts the finished project is set up from, or their waiting form. The
- * visibility is the one the reader chose on the step that created it.
+ * The facts established in setup, or their waiting form. The source form
+ * determines the config path, and the reader chooses the visibility.
  */
 function ProjectFacts({
   waits,
+  builds,
   visibility,
 }: {
   waits: boolean;
+  builds: boolean;
   visibility: Visibility;
 }) {
   return (
@@ -42,7 +45,7 @@ function ProjectFacts({
           : [
               ["Address", addresses.project],
               ["Repository", sample.repository],
-              ["Config", <code key="config">{sample.config}</code>],
+              ["Config", <code key="config">{projectConfig(builds)}</code>],
               [
                 "Visibility",
                 visibility === "private"
@@ -92,7 +95,11 @@ function ProjectCreatedBody({
     );
   return (
     <>
-      <ProjectFacts waits={state === "loading"} visibility={visibility} />
+      <ProjectFacts
+        waits={state === "loading"}
+        builds={state !== "empty"}
+        visibility={visibility}
+      />
       {state === "loading" ? (
         <div className="fo-account-actions">
           <ControlPlaceholder />

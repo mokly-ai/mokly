@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
 use mkc_auth::service::{Identity, LinkVerified};
-use mkc_domain::ids::{InstallationId, OrganizationId, UserId};
+use mkc_domain::ids::{InstallationId, OrganizationId, RepositoryId, UserId};
 use mkc_github_interface::credentials::Tokens;
 use mkc_github_interface::identity::Identities;
 use mkc_github_interface::repositories::Repositories;
@@ -13,11 +13,12 @@ use mkc_store_interface::github_state::FlowPurpose;
 use mkc_store_interface::store::Store;
 
 use crate::error::Result;
+use crate::secret_sealing::KeyRing;
 
 use super::input::{Callback, IncomingDelivery, InstallationCallback};
-use super::views::{Connection, Installation, Repository};
+use super::views::{ConfigPaths, Connection, Installation, Repository};
 
-#[unimock::unimock(api = [StartFlowMock, InstallationCallbackMock, CallbackMock, DisconnectMock, DisconnectInstallationMock, ListInstallationsMock, ListRepositoriesMock, AcceptDeliveryMock])]
+#[unimock::unimock(api = [StartFlowMock, InstallationCallbackMock, CallbackMock, DisconnectMock, DisconnectInstallationMock, ListInstallationsMock, ListRepositoriesMock, ListConfigPathsMock, AcceptDeliveryMock])]
 pub(crate) trait GitHubIntegration: Send + Sync {
     fn start(
         &self,
@@ -48,6 +49,7 @@ pub(crate) trait GitHubIntegration: Send + Sync {
         workspace: Option<OrganizationId>,
     ) -> Result<Vec<Installation>>;
     fn repositories(&self, actor: UserId, installation: InstallationId) -> Result<Vec<Repository>>;
+    fn config_paths(&self, actor: UserId, repository: RepositoryId) -> Result<ConfigPaths>;
     fn accept(&self, delivery: IncomingDelivery) -> Result<()>;
 }
 
@@ -67,6 +69,8 @@ pub(crate) struct GitHubService {
     pub(crate) tokens: Arc<dyn Tokens>,
     pub(crate) verifier: Arc<dyn WebhookVerifier>,
     pub(crate) navigation: Navigation,
+    /// The key ring that seals the members' grants; without it no grant is kept.
+    pub(crate) keys: Option<Arc<KeyRing>>,
 }
 
 impl GitHubIntegration for GitHubService {
@@ -125,6 +129,10 @@ impl GitHubIntegration for GitHubService {
 
     fn repositories(&self, actor: UserId, installation: InstallationId) -> Result<Vec<Repository>> {
         self.list_repositories(actor, installation)
+    }
+
+    fn config_paths(&self, actor: UserId, repository: RepositoryId) -> Result<ConfigPaths> {
+        self.list_config_paths(actor, repository)
     }
 
     fn accept(&self, delivery: IncomingDelivery) -> Result<()> {

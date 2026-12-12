@@ -43,6 +43,7 @@ import {
   useCanvasActiveFrame,
 } from "./canvas_active_frame.js";
 import { bindChromeZoom } from "./canvas_chrome_zoom.js";
+import { withFrameShown } from "./canvas_frame_shown.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
 import { FrameStageContext } from "./frame_layout_context.js";
@@ -51,6 +52,7 @@ import {
   type ShellFrameRegistry,
 } from "./frame_registry.js";
 import { useShellRoot, useShownCanvas } from "./root_context.js";
+import { useStatusEnd } from "./status_end.js";
 import { useShellStore } from "./store_context.js";
 
 /**
@@ -193,7 +195,7 @@ export function CanvasEntryStage({
   const store = useShellStore();
   const comparison = useCanvasComparison();
   const fitKey = comparison ? comparison.fitKey(liveKey) : liveKey;
-  const frames = comparison ? comparison.frames(live) : live;
+  const frames = withFrameShown(comparison ? comparison.frames(live) : live);
   const covered = comparison?.covered ?? false;
   const canvas = useRef<HTMLDivElement>(null);
   // The frames' stage: the canvas between the floating panels and above
@@ -235,6 +237,8 @@ export function CanvasEntryStage({
     return shown && show && !covered ? show(shown) : undefined;
   }, [covered, show]);
   const compact = !useCanvasLayout();
+  // The compact form has no head: the entry bar holds the host's content.
+  const statusEnd = useStatusEnd();
   const active = useCanvasActiveFrame(compact, path, onEscape);
   const end = active.end;
   const emptyClick = useCallback(() => {
@@ -261,6 +265,7 @@ export function CanvasEntryStage({
               onCopyPath: (value) => store.copy(value, `Copied path ${value}`),
               path,
               quietLabel,
+              ...statusEnd,
               status: status ? <ChangeStatus status={status} /> : undefined,
               title,
             }}

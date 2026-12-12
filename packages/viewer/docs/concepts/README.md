@@ -4,29 +4,34 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It explains 
 
 ## Catalogue sources
 
-`MoklyViewer` reads the catalogue index, read model v10, and one entry detail
-v4 per entry. Each index record carries the detail's content `detailId`. See
-the [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md).
+`MoklyViewer` reads two shapes of the
+[shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md): the
+catalogue index, read model v11, and the
+[entry detail v5](../../../../docs/protocol/mokly-entry-details.md) files. Each
+current family, a parent entry with its variants or an entry without variants,
+has one family file. Each removed entry has one historical file. The index
+record of each current entry that is not a variant, and of each removed entry,
+carries the content `detailId` of its file. The record of a current variant
+has no `detailId`.
 
-| Prop     | Accepts                                                 | Rule                                                                                |
-| -------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `index`  | An absolute HTTP(S) `string` or `URL`                   | The viewer fetches the index; the final response URL sets the catalogue origin root |
-| `index`  | A `CatalogueReadModel` object                           | Requires `baseUrl`, the origin root of the catalogue files                          |
-| `detail` | `(entryPath, snapshotId?) => detail, URL, or a promise` | Called once per entry the viewer does not hold; a URL must be on the origin root    |
+| Prop     | Accepts                                                      | Rule                                                                                                                                                                                 |
+| -------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `index`  | An absolute HTTP(S) `string` or `URL`                        | The viewer fetches the index; the final response URL sets the catalogue origin root                                                                                                  |
+| `index`  | A `CatalogueReadModel` object                                | Requires `baseUrl`, the origin root of the catalogue files                                                                                                                           |
+| `detail` | `(entryPath, snapshotId?) => detail file, URL, or a promise` | Called once for each file that the viewer does not hold: with the parent path of a current family, or with a removed entry's path and `snapshotId`; a URL must be on the origin root |
 
 The viewer checks the format version of the index and of each detail before it
 reads a field. It does not check their other content, so supply the files that
 Mokly wrote, unchanged. A document that the viewer cannot render, an entry
 detail included, replaces the whole catalogue with its failure state and Try
-again, and `onError` reports it with code `catalogue`. An
-embedded viewer checks `mokly-viewer/deployment.json` only when its index came
-from a URL. It checks with each detail request of an in-shell navigation and
-before a comparison or removed-entry request. An object index does not request
-the file. The standalone shell keeps the same check for static catalogues. A
-missing or unreadable file changes nothing. It
-fetches a URL with a plain GET, `credentials: "omit"`, and no custom header, and
-it rejects a redirect outside the origin. When another deployment replaces the
-files, the viewer emits one `onError` and keeps its state. A React host
+again, and `onError` reports it with code `catalogue`. A detail file that the
+[fail-closed rules](../../../../docs/protocol/mokly-shell-fences.md#fail-closed-rules) list fails only the route that
+needs it. The
+[fetch rules](../../../../docs/protocol/mokly-shell-fences.md#fetch-and-fences)
+say when the viewer checks `mokly-viewer/deployment.json`. The viewer reads
+index and detail URLs with a plain GET and the viewer's credential mode. It
+rejects a redirect outside the origin. When another static deployment replaces
+the files, the viewer emits one `onError` and keeps its state. A React host
 supplies newer data by replacing `index`. The
 [viewer contract](../../../../docs/protocol/mokly-viewer.md#package-and-props)
 defines which details the viewer accepts and how it recovers from a revision
@@ -126,19 +131,20 @@ The right panel shows the workspace of the entry detail in every delivery:
 Used by, Affected screens, related changed components, and input changes with
 Before and Current props. While Changes is ready, it also lists the rule and
 resource evidence of the selected view.
-A current component variant reads its Used by and Affected lists from its
-parent's detail.
+A current component variant shows the Used by and Affected lists of its
+parent, which their family file holds once.
 
 ## Host integration
 
 The viewer owns catalogue presentation, navigation, comparison, and inspection.
 The host owns the surrounding product experience and connects it through:
 
-- **Slots** — add React content to the top bar, the navigation rail, a side
-  panel, the preview stage overlay, or the catalogue home.
-- **Events** — observe selection, screen navigation, hover and click with
-  instance and element references, picking, marker visibility, and safe viewer
-  errors.
+- **Slots** — add React content to the top bar, the navigation rail, the
+  Changes tab, a tab of your own in the right panel, a side panel, the preview
+  stage overlay, or the catalogue home.
+- **Events** — observe selection, the right panel's tab, screen navigation,
+  hover and click with instance and element references, picking, marker
+  visibility, and safe viewer errors.
 - **Markers** — place host-owned React content on an exact `InstanceRef` or
   `ElementRef`. The host owns the comment data and interaction.
 - **Imperative methods** — select entries, highlight or scroll to instances and
@@ -219,21 +225,17 @@ and the [element marker rules](../../../../docs/protocol/mokly-viewer-element-ho
 
 ## Live controls
 
-Entry detail v4 supplies control declaration order. The Props tab follows it
-for editable fields and saved values. Saved props remain visible while the
-detail loads.
+Entry detail v5 supplies control declaration order. The Props tab follows it
+for editable fields and saved values. Saved props appear when the detail loads.
 
 Saved props must satisfy their schema. A saved value outside its narrower
 editing bounds remains visible. The build reports a warning, while live edits
 must satisfy the complete merged props and control bounds.
 
-Every screen and component is a render over props, and the Props tab of the
-inspector derives its controls from the entry's prop schema. In `mokly serve`,
-the standalone shell edits props temporarily through the render capability of
-the live descriptor, and it follows the event stream of publications. An
-embedded `MoklyViewer` and the static output of `mokly build` have no live
-capability: their controls are read-only, they show the saved props, and they
-open no event stream. A temporary edit never enters the index, a detail, a URL,
-or browser storage. The
-[controls contract](../../../../docs/protocol/mokly-component-controls.md#rendering-boundary)
-owns the boundary.
+The Props tab derives its controls from the entry's prop schema. The
+standalone shell of `mokly serve` and an embedded viewer with an active
+`live` source send temporary edits through Serve's render route. Both
+follow the event stream of publications. The static output and an embedded
+viewer without an active live source show read-only saved props. A temporary
+edit stays out of the index, entry details, URLs, and browser storage.
+[Controls contract](../../../../docs/protocol/mokly-component-controls.md#rendering-boundary)

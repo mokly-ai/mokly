@@ -62,6 +62,7 @@ function ProjectPane({
         scopeLoading={scopeLoading}
         visibility={visibility}
         visibilityScreen={visibilityScreen}
+        builds={builds}
       />
       <section className="fo-section">
         <div className="fo-form">

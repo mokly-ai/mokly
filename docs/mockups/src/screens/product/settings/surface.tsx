@@ -20,26 +20,37 @@ import { paneScreenPath, panes, sections } from "./panes";
 /**
  * The section rail. A pane in `unaddressed` has no address yet, so its entry
  * draws itself, disabled and with no link, as a control with a known label
- * does while a read runs. A pane in `absent` is one the scope does not give,
- * so the rail leaves it out, and a section with no pane left.
+ * does while a read runs. The rail omits hidden panes and empty groups.
+ * Each group is named by its section, so a reader can tell which Agents
+ * pane is under You and which is under Workspace.
  */
 function Rail({
   current,
   unaddressed,
-  absent,
+  hidden,
 }: {
   current: SurfaceId;
   unaddressed: readonly PaneId[];
-  absent: readonly PaneId[];
+  hidden: readonly PaneId[];
 }) {
-  const shown = panes.filter((pane) => !absent.includes(pane.id));
+  const shown = panes.filter((pane) => !hidden.includes(pane.id));
   return (
     <nav className="fo-dialog-sections" aria-label="Settings sections">
       {sections
         .filter((section) => shown.some((pane) => pane.section === section))
         .map((section) => (
-          <div className="fo-nav-group" key={section}>
-            <span className="fo-group-label">{section}</span>
+          <div
+            className="fo-nav-group"
+            key={section}
+            role="group"
+            aria-labelledby={"settings-rail-" + section.toLowerCase()}
+          >
+            <span
+              className="fo-group-label"
+              id={"settings-rail-" + section.toLowerCase()}
+            >
+              {section}
+            </span>
             <div className="fo-nav">
               {shown
                 .filter((pane) => pane.section === section)
@@ -135,7 +146,7 @@ export function SettingsSurface({
   title,
   screen,
   unaddressed = [],
-  absent = [],
+  hidden = [],
   modal,
   macApp = false,
   beneath,
@@ -156,10 +167,10 @@ export function SettingsSurface({
    */
   unaddressed?: readonly PaneId[];
   /**
-   * The panes that the settings scope does not give, such as the Project
-   * panes over a page with no project. The desktop rail leaves them out.
+   * The panes that the reader does not see, such as Billing for a member or
+   * a reviewer, or Project panes on a page with no project. The desktop rail leaves them out.
    */
-  absent?: readonly PaneId[];
+  hidden?: readonly PaneId[];
   /**
    * A confirmation or reveal the pane opened over itself, or on mobile a
    * row's open menu sheet. It is drawn above the frame rather than inside the
@@ -189,7 +200,7 @@ export function SettingsSurface({
       <SettingsDialog
         moklyInstance={"settings-" + pane}
         label="Settings"
-        rail={<Rail current={pane} unaddressed={unaddressed} absent={absent} />}
+        rail={<Rail current={pane} unaddressed={unaddressed} hidden={hidden} />}
         header={heading}
         actions={
           <Action

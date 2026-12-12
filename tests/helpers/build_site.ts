@@ -1,19 +1,20 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { currentDocumentPath, type EntryDetailV4 } from "@mokly/model";
+import { currentDocumentPath } from "@mokly/model";
 
 import { runCaptured } from "../../scripts/verification/process.mjs";
 
+import { currentDetail } from "./detail_files.js";
 import { repositoryRoot } from "./fixture.js";
 import { timeFixturePhase } from "./fixture_timing.js";
-import { json } from "./static_changes.js";
 
 /** Build real published documents through the same shim used by consumers. */
 export async function buildStaticCatalogue(
   cwd: string,
   output: string,
   signal?: AbortSignal,
+  configuration?: string,
 ): Promise<void> {
   await timeFixturePhase(
     "browser-catalogue",
@@ -25,6 +26,7 @@ export async function buildStaticCatalogue(
         [
           path.join(repositoryRoot, "packages/mokly/bin/mokly.mjs"),
           "build",
+          ...(configuration ? ["--config", configuration] : []),
           "--no-changes",
           "--out",
           output,
@@ -52,10 +54,7 @@ export const Broken = {
 };`,
   );
   await buildStaticCatalogue(cwd, output);
-  const detail = await json<EntryDetailV4>(
-    output,
-    "mokly-viewer/entries/Broken.json",
-  );
+  const detail = await currentDetail(output, "Broken");
   const documents = currentDocumentPath(detail.entry.path);
   await fs.cp(path.join(output, documents), path.join(served, documents), {
     recursive: true,

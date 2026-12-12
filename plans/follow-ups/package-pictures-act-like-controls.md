@@ -12,7 +12,7 @@
 - **Terms:**
   - **Static depiction:** a page that draws the shell without running a
     script, such as an artboard of the design catalogue under
-    `examples/basic/specs/design`.
+    `docs/design/specs`.
   - **Picture form:** the element that a `@mokly/ui` component draws for a
     control in a static depiction when the control has no address: usually a
     `span`, often with `role="img"`. It looks like the control and does
@@ -40,7 +40,7 @@
       operable, takes `cursor: col-resize` and the hover glow from
       `.mbk-nav-resize`. The responsive samples of the design library show
       it, through
-      `examples/basic/specs/design/library/chrome/catalogue-navigation.view.tsx:99-100`
+      `docs/design/specs/library/chrome/catalogue-navigation.view.tsx:99-100`
       and the package rule at
       `packages/ui/src/catalogue-navigation/catalogue-navigation.css:256`.
   - `.mbk-icon-button` gives every element form the pointer and a hover fill.

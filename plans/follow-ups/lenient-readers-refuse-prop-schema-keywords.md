@@ -1,0 +1,36 @@
+# Lenient readers refuse unknown prop schema keywords
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`, review round 1 of Milestone 33: a problem outside the scope that the docs review found.
+- **Location:** `docs/protocol/mokly-catalogue-serialization.md:116-127`, section "Versions", the receiver paragraph. `crates/mokly-model/src/prop_schema.rs:55` and `:68`, the `deny_unknown_fields` of `Constant` and `PropSchema`. `crates/mokly-model/src/readers.rs:66-77` and `:124-194`, `index_lenient` and `decode` with its steps `payload` and `shape`. `crates/mokly-model/src/_tests_/reader_lenient_tests.rs:121-173`, the test `lenient_readers_keep_schema_props_and_known_field_checks`, with the prop schema assertion at lines 128-133. `crates/mokly-model/README.md:90-93`.
+- **Reason:** The protocol page and a test on `origin/main` disagree, both are older than the branch that found them, and no production code runs the lenient readers today.
+
+- **Terms:**
+  - **Lenient readers:** `readers::index_lenient` and `readers::detail_lenient` of `mokly-model`. They are the upload check of a receiver, such as Mokly Cloud, and they ignore unknown fields in public records.
+  - **Strict readers:** `readers::index` and `readers::detail`, which refuse every unknown field through a re-encode comparison, `known_fields`.
+  - **Prop schema:** the JSON Schema profile of the props of a screen or a component. Each index record holds it as `propSchema`, and `mokly-model` decodes it into `PropSchema`.
+- **Background:**
+  - The section "Versions" of `docs/protocol/mokly-catalogue-serialization.md` says: a receiver checks an upload with the core's index and detail readers. "The check reads the fields that their version defines and ignores any other field at every depth, so a receiver accepts a newer writer's additive optional fields."
+  - The same section says "Optional fields are additive", so a new optional field keeps the format number. A changed meaning needs a new number.
+  - `PropSchema` and `Constant` carry `#[serde(deny_unknown_fields)]`, so the lenient readers refuse an unknown prop schema keyword with `ReadError::Invalid`.
+  - The test `lenient_readers_keep_schema_props_and_known_field_checks` sets `value["components"][0]["propSchema"]["later"] = json!(1)` and asserts that `index_lenient` refuses it. `crates/mokly-model/README.md:93` says "Prop schemas still reject unknown keywords".
+  - The attribute refuses nothing that other checks miss. Authoring refuses an unknown keyword through `profile::check` at `crates/mokly-model/src/validation.rs:44`. In the strict readers, the typed decode refuses it first today, with `ReadError::Invalid` at `readers.rs:176-179`. Without the attribute, their `known_fields` still refuses it.
+  - No production code calls the lenient readers, and no `crates/mkc-*/Cargo.toml` names `mokly-model`. `plans/follow-ups/receiver-read-model-validation.md` adds the lenient readers to the Mokly Cloud upload check. The page's status line already says that no receiver checks an upload under the lenient rule yet.
+  - Each push to `main` deploys Mokly Cloud with the workspace crates, so its readers are usually as new as each released Mokly writer. A receiver from another party, or a cloud deploy that lags, can be older.
+- **Problem:** The page says that the receiver's check ignores any other field at every depth, but the lenient readers refuse an unknown prop schema keyword, and a test on `origin/main` asserts that refusal.
+- **Impact if no action:** When a later release adds a prop schema keyword under the same index number, a receiver that runs the lenient readers refuses each upload with that keyword. A reader of the page expects the receiver to accept it.
+- **Root question:** Does a receiver's check accept an unknown prop schema keyword of a newer writer of the same index number?
+- **Options:**
+  - **A.** The code follows the page. Remove `deny_unknown_fields` from `PropSchema` and `Constant`. The lenient readers then ignore an unknown keyword. Authoring and the strict readers still refuse it, and the strict readers report it as `ContractViolation::UnknownField`, as they report each other unknown field. Invert the assertion of the lenient test, and remove the README sentence. Cost: it inverts an assertion and removes a README sentence on `origin/main`. It also changes the error of the strict readers for an unknown keyword from `ReadError::Invalid` to `ReadError::Contract` with `ContractViolation::UnknownField`. Effort: Small.
+  - **B.** The page follows the code. The section "Versions" states that a prop schema is the exception: the receiver's check refuses an unknown keyword, so a new prop schema keyword needs a new index number. Cost: each later keyword, also an annotation such as `examples`, makes every older receiver, server and viewer refuse the newer index. Effort: Small.
+  - **C.** The code follows the page with a decode that depends on the mode. The lenient readers decode a prop schema without the refusal, and the strict decode keeps it, so the strict readers keep their current error. Cost: two decodes of one type in `mokly-model`. Effort: Medium.
+- **Left out:** A rule that sorts keywords into annotations and constraints: a reader cannot tell whether a keyword that it does not know is an annotation, so it fails the goal.
+- **Wider fix:** None. The `documentation` skill already says that the side that is wrong changes, and that the user decides which side when no recorded decision does.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`: the same cause. The MCP server refuses the same keyword through the same type. Its fix keeps the lenient refusal with an explicit check, so either answer here stays open. After an A answer here, that check goes.
+  - `plans/follow-ups/mcp-index-version-gate-copy.md`: the same readers. Its option E needs a prop schema decode that ignores unknown keywords, which A or C gives.
+  - `plans/follow-ups/receiver-read-model-validation.md`: the receiver check that this answer changes. Its **Background** records that "A prop schema still rejects an unknown keyword" in the lenient readers.
+- **Recommendation:** A. The page's rule, accept the additive fields of a newer writer at every depth, is the purpose of the lenient readers, and the refusal adds no check that authoring and the strict readers lack.
+- **Action:** decide after merge, because the page and the test on `origin/main` disagree, each option changes one of them, and the user decides which side is right.

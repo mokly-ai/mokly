@@ -127,6 +127,14 @@ export const refusals: readonly DrawnRefusal[] = [
   { ...refusedSave, id: "product/settings/account/error" },
   { ...refusedSave, id: "product/settings/danger/error" },
   { ...refusedSave, id: "product/settings/project/error" },
+  // Save limit's write. Manage billing sent nothing, so it keeps its label.
+  {
+    ...refusedSave,
+    id: "product/settings/billing/limit-refused",
+    resting: "Manage billing",
+  },
+  // The Connect modal's write, refused while Mokly was busy.
+  { ...refusedSave, id: "product/settings/agents/connect/error" },
   // Refused by the plan rather than by anything the reader can change, so the
   // control keeps its own label: the same request cannot be made to succeed
   // while the workspace is on the free plan, and the way on is beside it.

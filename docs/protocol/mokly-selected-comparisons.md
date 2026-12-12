@@ -40,17 +40,17 @@ previous version is delivered with its detail under the generation that the
 index's `comparisonUrl` names, under
 [removed previews](./mokly-removed-previews.md). Current browsing never
 requests comparison documents. A static build requests no selection: it
-resolves every compared row's before snapshot addresses against its packaged
-`comparisonUrl`, and each after document is a
-[current document](./mokly-comparison-panes.md#presentation).
+resolves every compared row's snapshot addresses against its packaged
+`comparisonUrl`. Its after panes and marked before panes read
+[current documents](./mokly-comparison-panes.md#pane-roots).
 Its shell checks the
 [deployment file](./mokly-export-delivery.md#static-navigation) once for each
 change, when it opens the comparison or changes the shown views or the mode,
 not once for each row. Removed component parents and variants also use the
 advertised generation root in every host, row by row, including Serve, where
 each removed row reads that root while the current rows of its set use their
-own selections. Their retry uses that root in every host, and their HEAD
-renewal in Serve uses it too.
+own selections. Retry and renewal use that root in every host that supports
+them.
 
 The response redirects to `/mokly-viewer/diffs/generations/selected-<uuid>/`,
 the root of an immutable in-memory generation. The root answers 204 with no
@@ -58,10 +58,14 @@ body, `no-store`, `nosniff`, and GET/HEAD parity. The selection's documents
 resolve relative to that root and only from that generation; unknown paths, traversal, encoded separators, and private data
 are unavailable through this route. No comparison directory is written.
 
-Serve uses live delivery, and a static build and a React host use pinned
-delivery. In live delivery, each row renews its own generation. A switch
+Serve and an embedded viewer with a [live source](./mokly-viewer-live.md) use
+live delivery. A static build and an embedded viewer without a live source use
+pinned delivery. In live delivery, each row renews its own generation. A switch
 between diff modes first renews each loaded row's generation with its own
-non-cached HEAD request to its root, before the row's new panes load. A
+non-cached request to its root, before the row's new panes load. The
+standalone shell uses HEAD. The embedded live viewer uses GET for selection
+and renewal, through its [host transport](./mokly-shell-fences.md#host-transport)
+when supplied. A
 change of one row's shown views renews that row's generation alone. A
 successful response at that same URL extends the server's retention and lets
 the shell reuse the generation before it displays the row's requested panes.
@@ -115,13 +119,13 @@ Changes evidence produces the retryable comparison failure state; the server
 never falls back to an exhaustive foreground build.
 
 The selection returns no comparison record. The
-[detail](./mokly-shell-delivery.md#entry-detail) of the selection's entry
+[detail](./mokly-entry-details.md#entries-and-views) of the selection's entry
 carries its comparison facts: its `before` address, view states, ignored
 regions, rule and resource evidence with owners, and direct reasons, under the
 [comparison records](./mokly-component-comparison-records.md). A component
 parent's generation captures the documents of its own views, and a variant's
 generation only the variant's documents. The parent record still supplies
-the variant's evidence ownership in the variant's detail. Catalogue-wide
+the variant's evidence ownership in the variant's entry of the family file. Catalogue-wide
 affected-consumer evidence stays in the entry detail's workspace. A missing
 entry fails without capturing documents.
 

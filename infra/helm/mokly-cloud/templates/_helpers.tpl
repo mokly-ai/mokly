@@ -104,6 +104,14 @@
 {{- fail "Billing is not enabled in PR environments" -}}
 {{- end -}}
 {{- end -}}
+{{- if .Values.moklyCredits.enabled -}}
+{{- if hasPrefix "preview-pr-" $env -}}
+{{- fail "Mokly credits are not enabled in PR environments" -}}
+{{- end -}}
+{{- if not .Values.agentLogins.enabled -}}
+{{- fail "Mokly credits require agentLogins.enabled" -}}
+{{- end -}}
+{{- end -}}
 {{- if eq (int .Values.api.connectPort) (int .Values.api.port) -}}
 {{- fail "api.connectPort must differ from api.port" -}}
 {{- end -}}
@@ -111,6 +119,7 @@
 {{- fail (printf "api.connectPort must differ from the Cloud SQL proxy port %s" (include "mkc.sqlProxyHealthPort" .)) -}}
 {{- end -}}
 {{- include "mkc.validateBuilds" . -}}
+{{- include "mkc.validateBranchSandboxes" . -}}
 {{- range $name := list "api" "app" "catalogue" -}}
 {{- $workload := index $.Values $name -}}
 {{- if $workload.enabled -}}

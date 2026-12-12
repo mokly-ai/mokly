@@ -22,6 +22,7 @@
 - **Wider fix:** D. One operation is correct in a tab and in the window, so no caller can skip the screen check. The same branch can gate `done` with the check and close `plans/follow-ups/write-done-runs-after-unmount.md`.
 - **Previous examples:** PR #390, commit `3bf6e3c9a`, fixed late GitHub answers through `useLeavePage`.
 - **Related:**
+  - `plans/follow-ups/agent-start-moves-a-reader-who-left.md`, same class: a late agent branch start moves a reader who left the viewer page. Its option F widens the same Write in progress composition as option F here, so one branch can write both sentences.
   - `plans/follow-ups/write-done-runs-after-unmount.md`, a shared fix. The branch of option D can gate a write's `done` with the same screen check and close that item.
   - `plans/follow-ups/checkout-cleanup-rewrites-the-query.md`, the same file. Its fix changes `withoutCheckout` beside `openStripe` in `billing-stripe.ts`. The two fixes do not conflict.
   - `plans/follow-ups/same-page-writes-rebuild-the-whole-query.md`, the same files. Its option A changes `withoutCheckout` in `billing-stripe.ts` and the address write of `clearLanding` in `billing-pane.tsx`, beside `openStripe` and its calls. The two fixes do not conflict.

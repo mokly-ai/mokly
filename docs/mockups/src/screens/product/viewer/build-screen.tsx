@@ -4,7 +4,6 @@ import type { Viewport } from "@mokly/mokly";
 
 import type { FixtureBuild } from "../../../fixtures/build-types";
 import { builds } from "../../../fixtures/builds";
-import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import type { BuildReader } from "./build-card";
@@ -15,7 +14,7 @@ import {
   BuildUnavailable,
   BuildUnreadable,
 } from "./build-stage";
-import { readyDetail } from "./pill";
+import type { AgentAccess } from "./published-viewer";
 import { PullRequestPage } from "./pull-request-page";
 import type { SlotMeta } from "./slots";
 import { StandalonePage } from "./standalone-page";
@@ -30,7 +29,7 @@ function buildMeta(build: FixtureBuild): SlotMeta {
     case "running":
       return { state: "publishing", detail: "Publishing now" };
     case "published":
-      return { state: "ready", detail: readyDetail(publication.published) };
+      return { state: "ready", detail: "Ready" };
     case "failed":
     case "timed-out":
       return { state: "failed", detail: "Unable to publish" };
@@ -52,6 +51,7 @@ export function BuildPage({
   build,
   reader,
   account,
+  access,
   ...press
 }: {
   viewport: Viewport;
@@ -61,6 +61,8 @@ export function BuildPage({
   reader?: BuildReader;
   /** Who the bar calls the reader, when it is not Cal. */
   account?: AccountLabel;
+  /** What the reader has of the agents panel, which is all by default. */
+  access?: AgentAccess;
 } & BuildPress) {
   const stage: ReactNode = (
     <BuildStage build={build} reader={reader} {...press} />
@@ -74,6 +76,7 @@ export function BuildPage({
       subject={reference.name}
       publicationMeta={buildMeta(build)}
       account={account}
+      {...(access === undefined ? {} : { access })}
       stage={stage}
     />
   ) : (
@@ -84,6 +87,7 @@ export function BuildPage({
       pull={reference}
       current={buildMeta(build)}
       account={account}
+      {...(access === undefined ? {} : { access })}
       stage={stage}
     />
   );
@@ -218,13 +222,17 @@ export function ViewerBuildInfrastructureScreen({
   );
 }
 
-/** A build the workspace's plan refused, read by its owner. */
+/**
+ * A build the workspace's plan refused, read by its owner. The project is a
+ * private project on Free, which starts no branch, so the bar draws no +.
+ */
 export function ViewerBuildPlanScreen({ viewport }: { viewport: Viewport }) {
   return (
     <BuildPage
       viewport={viewport}
       screen="product/viewer/standalone/build/failed/plan"
       build={builds.plan}
+      access="read"
     />
   );
 }

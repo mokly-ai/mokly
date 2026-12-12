@@ -9,33 +9,33 @@
   wider fix of finding 17.
 - **Location:** the phone pan, which places the one drawn selection of each
   stage and so must place the selection of each picked frame under option A:
-  `examples/basic/specs/design/canvas/parts/sheet_pan.ts:156-177`
-  (`useSheetPan`) and `examples/basic/design-canvas-pan.css:31-100`;
-  `examples/basic/specs/design/canvas/props/parts/inspect.tsx:46`
+  `docs/design/specs/canvas/parts/sheet_pan.ts:156-177`
+  (`useSheetPan`) and `docs/design/design-canvas-pan.css:31-100`;
+  `docs/design/specs/canvas/props/parts/inspect.tsx:46`
   (`ChosenVariantInspect`),
-  `examples/basic/specs/design/canvas/parts/set_inspect.tsx:29`
+  `docs/design/specs/canvas/parts/set_inspect.tsx:29`
   (`ActionInspect`),
-  `examples/basic/specs/design/canvas/components/parts/inspect_default.tsx:81`
+  `docs/design/specs/canvas/components/parts/inspect_default.tsx:81`
   (`DefaultInspect`),
-  `examples/basic/specs/design/canvas/stories/parts/inspect.tsx:84`
+  `docs/design/specs/canvas/stories/parts/inspect.tsx:84`
   (`FailedStoryInspect`),
-  `examples/basic/specs/design/canvas/components/parts/inspect_states.tsx:53`
-  (`RemovedInspect`), `examples/basic/specs/design/canvas/parts/inspect_sets.tsx`,
-  `examples/basic/specs/design/canvas/components/parts/browse.tsx:18` and
+  `docs/design/specs/canvas/components/parts/inspect_states.tsx:53`
+  (`RemovedInspect`), `docs/design/specs/canvas/parts/inspect_sets.tsx`,
+  `docs/design/specs/canvas/components/parts/browse.tsx:18` and
   `:52` (`DefaultBrowse` and `RemovedBrowse`), and
-  `examples/basic/specs/design/canvas/stories/parts/browse.tsx:75`
+  `docs/design/specs/canvas/stories/parts/browse.tsx:75`
   (`MenuBrowse`), which draw Browse's Variants for a chosen variant or story,
-  `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124`
-  (`ScreenInspect`), `examples/basic/specs/design/canvas/parts/selection.tsx:210`
+  `docs/design/specs/canvas/parts/inspect_screen.tsx:124`
+  (`ScreenInspect`), `docs/design/specs/canvas/parts/selection.tsx:210`
   and `:231` (`SelectionPill` and `ElementPill`),
-  `examples/basic/specs/design/canvas/parts/layer_components.ts:54-60`
+  `docs/design/specs/canvas/parts/layer_components.ts:54-60`
   (`ACTION_LAYERS`),
-  `examples/basic/specs/design/canvas/parts/component_props.tsx:53-63`
-  (`ACTION_SAVED`), `examples/basic/design-canvas-compact.css:123-139`,
+  `docs/design/specs/canvas/parts/component_props.tsx:53-63`
+  (`ACTION_SAVED`), `docs/design/design-canvas-compact.css:123-139`,
   `:141-178`, and `:206-239`, and
-  `examples/basic/design-canvas-components.css:175-180` and `:266-280`, the
+  `docs/design/design-canvas-components.css:175-180` and `:266-280`, the
   picker rules,
-  `examples/basic/specs/design/canvas/parts/inspect_layers.tsx:33-52`
+  `docs/design/specs/canvas/parts/inspect_layers.tsx:33-52`
   (`shownFrames`), and the product's pick in
   `packages/viewer/src/shell/workspace_picks.ts:48-61`,
   `packages/viewer/src/shell/canvas_compact.ts:101-109`, and
@@ -47,7 +47,7 @@
 - **Category:** Mockup.
 - **Terms:**
   - **Canvas artboard:** one static design page under
-    `examples/basic/specs/design/canvas`, published as `design/canvas/**`,
+    `docs/design/specs/canvas`, published as `design/canvas/**`,
     that draws the Mokly viewer in one state. It runs no script.
   - **Browse and Inspect:** the first two tabs of the viewer's right panel:
     Browse shows the entry with its Variants, and Inspect shows the Layers
@@ -98,7 +98,7 @@
     The picker's own rule shows the picked label through the class
     `.cv-layers-pick` (`design-canvas-compact.css:123-139`). The picker's
     glyph follows the pick in the same way
-    (`examples/basic/design-canvas-inspect.css:239-242`).
+    (`docs/design/design-canvas-inspect.css:252-255`).
   - The second review found the same problem on a screen with a selection. On
     the phone's `design/canvas/layers/sheet`, a pick of `Desktop · Light` hid
     `Mobile · Light`, but Layers still named Mobile and marked its secondary
@@ -236,15 +236,14 @@
 - **Related:**
   - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
     deleted on 2026-12-07: the same Inspect copies. Cal chose its option B on
-    2026-12-06, and `layersMarkViolations` in
-    `tests/helpers/design_layers_marks.ts` now checks the Layers mark of
-    every Inspect copy that draws the Layers tree and the Selection section.
+    2026-12-06. The former `layersMarkViolations` check covered copies that
+    drew the Layers tree and the Selection section.
     The tree marks exactly one row when Selection shows a selected instance
     or element, and no row when it shows the hint or a selected frame of a
-    variant set. The check reads the cleared copy that A here rebuilds, at
-    `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124-157`.
-    That check must hold for the rebuilt copy too. Each copy that A here adds
-    for a picked frame of a variant set shows a selected frame, so its tree
+    variant set. The cleared copy that A rebuilds is at
+    `docs/design/specs/canvas/parts/inspect_screen.tsx:124-157`.
+    Each copy that A adds for a picked frame of a variant set shows a
+    selected frame, so its tree
     must mark no row. Neither answer depends on the other.
   - The same cleared copy shows the pending state of element details, under
     Cal's answer A of 2026-12-04 to
@@ -252,10 +251,10 @@
     Milestone 19 of the element inspection plan built the last part of that
     answer on 2026-12-09 and deleted the item. The pending views include the
     copy of Inspect with the selection cleared, in `ScreenInspect` at
-    `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124-157`.
+    `docs/design/specs/canvas/parts/inspect_screen.tsx:124-157`.
     That copy keeps the loading line and the rows that open
     `loading-selected` while element details load, through the `loadingTo`
-    field of `examples/basic/specs/design/canvas/parts/layers.ts:32`. When A
+    field of `docs/design/specs/canvas/parts/layers.ts:32`. When A
     here rebuilds the cleared copy, it must keep both. Neither answer
     depends on the other.
   - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md):
@@ -293,7 +292,7 @@
     must place the selection of each picked frame.
   - [inspect-body-owns-selection-section.md](inspect-body-owns-selection-section.md):
     the same part. Its option D gives `InspectBody` in
-    `examples/basic/specs/design/canvas/parts/inspect_layers.tsx` a required
+    `docs/design/specs/canvas/parts/inspect_layers.tsx` a required
     `selection` prop, and one shared wrapper writes the Selection section of
     every Inspect copy. The cleared copy that A here rebuilds, and each copy
     that A adds for a picked frame of a variant set, then pass their

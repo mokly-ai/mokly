@@ -5,7 +5,7 @@
 - **Added:** 2026-10-29, from PR #223 and its completed plan, the wider fix
   that its first implementation review split off finding 7.
 - **Location:** None yet. A new check would live under `xtask/src`. The
-  rule comes from the shared `rust` skill that `AGENTS.md` names.
+  rule comes from the shared `rust` skill, whose description says when to read it.
 - **Reason:** The wider fix adds a repository gate, and the repository rules
   reserve a new gate for the user.
 
@@ -44,9 +44,14 @@
   Rust file.
 - **Previous examples:** None found before PR #223, as its review recorded.
   The seven test modules above are current cases.
+- **Related:** [mokly-production-expect-rule.md](./mokly-production-expect-rule.md):
+  the same lint. Option C here turns on a compiler missing-docs lint. One way
+  of option D there, `[lints] workspace = true` in the Mokly crates, turns on
+  the same `missing_docs` lint. Under `-D warnings`, that lint fails each
+  undocumented public item. So one answer can settle both.
 - **Recommendation:** B. It checks the exact repository rule for
   every Rust file.
-- **Action:** ask the user, because the recommended option adds a new repository
-  gate.
+- **Action:** decide after merge, because B adds a new repository gate, which
+  only the user can approve.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/usage-list-in-parent-detail.md?plain=1#L381).

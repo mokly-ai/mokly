@@ -127,9 +127,9 @@ export function branchPath(
 
 /** A durable settings destination with enough slugs for its scope. */
 export type SettingsPathTarget =
-  | { pane: "sections" | "account" }
+  | { pane: "sections" | "account" | "agents" }
   | {
-      pane: "workspace" | "github" | "members" | "billing";
+      pane: "workspace" | "github" | "members" | "workspace-agents" | "billing";
       workspaceSlug: string;
     }
   | {
@@ -141,11 +141,14 @@ export type SettingsPathTarget =
 /** The durable route form of one settings pane. */
 export function settingsPath(target: SettingsPathTarget): string {
   if (target.pane === "sections") return "/settings";
-  if (target.pane === "account") return "/settings/account";
+  if (target.pane === "account" || target.pane === "agents") {
+    return `/settings/${target.pane}`;
+  }
   if (
     target.pane === "workspace" ||
     target.pane === "github" ||
     target.pane === "members" ||
+    target.pane === "workspace-agents" ||
     target.pane === "billing"
   ) {
     const base = `${workspacePath(target.workspaceSlug)}/-/settings`;

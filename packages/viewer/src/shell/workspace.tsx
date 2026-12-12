@@ -1,8 +1,8 @@
 /**
  * One bounded component/screen workspace: the canvas with its frames, and
- * the right panel with Browse, Inspect, and Changes. The compact layout's
- * entry bar names the entry over the canvas and picks its one frame, and the
- * pill above the dock names the canvas selection.
+ * the right panel with Browse, Inspect, Changes, and the host's tab. The
+ * compact layout's entry bar names the entry over the canvas and picks its
+ * one frame, and the pill above the dock names the canvas selection.
  */
 
 import { useMemo, useRef } from "react";
@@ -30,7 +30,7 @@ import { FrameStageContext } from "./frame_layout_context.js";
 import { targetHead } from "./head.js";
 import { removedPreviewData, RemovedPreviewStage } from "./previews.js";
 import { useRetryFocus } from "./retry_focus.js";
-import { shownPanelTab } from "./right_panel.js";
+import { useShownPanelTab } from "./right_panel.js";
 import { useShellStore } from "./store_context.js";
 import { useComparison } from "./use_comparison.js";
 import { useWorkspaceComparison } from "./workspace_comparison.js";
@@ -97,7 +97,7 @@ export function ComponentWorkspace({
   });
   const changes =
     store.context.changedEntries?.includes(entry.path) === true || offered;
-  const tab = shownPanelTab(store.state.panelTab, {
+  const tab = useShownPanelTab({
     changes,
     inspect: workspaceInspectable(data),
   });
@@ -124,7 +124,6 @@ export function ComponentWorkspace({
     entry,
     set ? chosenRow : variant,
     data.removed,
-    data.controlOrder,
   );
   // An edit renders each shown frame of the edited screen or row.
   const editRow =

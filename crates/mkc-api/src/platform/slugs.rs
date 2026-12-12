@@ -7,7 +7,6 @@ use mkc_domain::slug::{
     slugify, with_numeric_suffix,
 };
 use mkc_domain::validation;
-use mkc_publications::build_eligibility::BuildEligibility;
 use mkc_store_interface::store::Queries;
 
 use crate::action::Action;
@@ -54,8 +53,10 @@ impl Execution<'_> {
                 )))
             }
             Action::SuggestProjectSlug(workspace, input) => {
-                let role = self.workspace_role(queries, *workspace)?;
-                if role < mkc_domain::values::Role::Member {
+                if !self
+                    .workspace_role(queries, *workspace)?
+                    .can_create_project()
+                {
                     return Err(Error::Forbidden);
                 }
                 Ok(Reply::ok(Payload::ProjectSlugSuggestion(
@@ -75,11 +76,7 @@ impl Execution<'_> {
                     .context("project slug query")?
                     .ok_or(Error::NotFound)?;
                 let (project, role) = self.project_access(queries, lookup.value.id)?;
-                let available = self
-                    .access(queries, project.id)
-                    .context("slug project build availability")?
-                    .is_some();
-                let view = projection::project(project, &workspace, role, available);
+                let view = self.project_detail(queries, project, &workspace, role)?;
                 Ok(Reply::ok(Payload::ProjectSlugLookup(
                     projection::project_slug_lookup(view),
                 )))

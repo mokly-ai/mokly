@@ -6,9 +6,9 @@
  * component frame measures its document's content once after each load, and
  * its workspace then gives it the size that the content needs. The frame's
  * document forwards its canvas input to the canvas that holds the frame.
- * While Inspect keeps the frame's page from input, until its mount applies
- * the Inspect state, the document takes no input and the frame's box moves
- * nothing alone. What lies over the frame, such as the canvas selection,
+ * While the frame's page takes no input, while the frame loads in any tab
+ * or until its mount applies the Inspect state, the document takes no input
+ * and the frame's box moves nothing alone. What lies over the frame, such as the canvas selection,
  * comes from the workspace, and a variant set's frame names itself in a
  * button that selects it.
  */
@@ -116,6 +116,7 @@ export function CanvasLiveFrame({
     <CanvasFrame
       error={frame.status === "error"}
       outdated={frame.status === "outdated"}
+      dimmed={input.dimmed}
       focusVisible={input.focusVisible}
       height={size.height}
       held={frame.held}

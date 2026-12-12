@@ -116,9 +116,9 @@
   - `plans/follow-ups/indexed-overlap-test-hangs-serially.md`: the recorded
     barrier wait. Its option B is the deadline that option C here gives a wait
     that no thread end can break.
-  - `plans/follow-ups/gate-test-release-order-proof.md`: it also asks the user
-    for a rule in the shared `testing` skill, for tests of gates that a signal
-    opens. Change the skill once for both answers.
+  - The shared `testing` skill gained its rule for tests of waits that a
+    signal opens in `Firna-AI/skills` pull request #116 (2026-12-04). A skill
+    change for this item extends that rule.
   - `plans/follow-ups/order-tests-skip-step-swaps.md`: a weak link. It also
     asks the user for a change to the shared `testing` skill, a new break in
     the section "Prove that each test can fail" of `skills/testing/SKILL.md`.
@@ -147,6 +147,7 @@
     `crates/mokly-graph/src/_tests_/indexed_workers_tests.rs:20`. Option B of
     that item removes that default, so the loss cannot compile. The rule here
     still covers every other wait. Neither item waits for the other.
+  - [cargo-test-commands-have-no-hang-limit.md](./cargo-test-commands-have-no-hang-limit.md): the same gap. Its answer decides whether a plain `cargo test` run of these tests has a limit.
 - **Recommendation:** C. It makes most waits fail at once and bounds the rest,
   at the lowest cost.
 - **Action:** ask the user, because C changes the shared `testing` skill, a

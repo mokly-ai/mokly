@@ -17,6 +17,7 @@ import type { LiveDescriptorV3 } from "@mokly/model";
 import { detailKey, type DetailRequest } from "../catalogue/detail_fences.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
 
+import type { ComparisonMode } from "./comparison_presentation.js";
 import {
   shellStateWithCatalogue,
   type ShellDataSnapshot,
@@ -30,6 +31,11 @@ import {
   type DetailDelivery,
 } from "./data_requests.js";
 import type { ShellDataSource, ShellLiveSource } from "./data_source.js";
+import {
+  liveRouteLocation,
+  selectedEntry,
+  type LiveViewerResume,
+} from "./live_selection.js";
 import type { ShellState } from "./store_state.js";
 
 /** The installed render capability of Serve and how live editing stands. */
@@ -59,6 +65,8 @@ interface Current<T> {
 export function useShellDataStore(input: {
   initial: ShellDataSnapshot;
   interactive: boolean;
+  comparisonMode: Current<ComparisonMode>;
+  onLiveDeploymentChanged?: ((resume: LiveViewerResume) => void) | undefined;
   onVersionError?: ((error: MoklyVersionError) => void) | undefined;
   setState: Dispatch<SetStateAction<ShellState>>;
   source: ShellDataSource | undefined;
@@ -82,6 +90,24 @@ export function useShellDataStore(input: {
           };
         },
         route: () => latest.current.stateRef.current.route,
+        ...(input.onLiveDeploymentChanged
+          ? {
+              liveDeploymentChanged: () => {
+                const current = latest.current;
+                const state = current.stateRef.current;
+                current.onLiveDeploymentChanged?.({
+                  selection: state.selection,
+                  request:
+                    state.liveSelectionRequest ??
+                    selectedEntry(state.selection),
+                  location: liveRouteLocation(state.route),
+                  comparison: state.comparisonIntent
+                    ? (state.resumedComparison ?? "side")
+                    : current.comparisonMode.current,
+                });
+              },
+            }
+          : {}),
         versionError: (error) => latest.current.onVersionError?.(error),
         warn: (message, cause) => console.warn(message, cause),
       }),
@@ -93,12 +119,9 @@ export function useShellDataStore(input: {
   );
   if (controller.failure) throw controller.failure.error;
   const snapshot = controller.snapshot;
-  // Held details renew the catalogue, not its hierarchy, so a detail's
-  // arrival derives no new requests.
-  const { hierarchy } = snapshot.catalogue;
   const requests = useMemo(
-    () => routeDetailRequests(snapshot.index, input.state.route, { hierarchy }),
-    [hierarchy, snapshot.index, input.state.route],
+    () => routeDetailRequests(snapshot.index, input.state.route),
+    [snapshot.index, input.state.route],
   );
   const reloadDetail = useCallback(
     (request: DetailRequest) => controller.reload([request]),
@@ -117,6 +140,10 @@ export function useShellDataStore(input: {
   const failed = controller.failed;
   const refreshFailed = controller.refreshFailed;
   const replaced = controller.replaced;
+  const awaitsDeployment = controller.waitsForScreenDeployment(
+    input.state.route,
+    requests,
+  );
   const delivery = useMemo<DetailDelivery | undefined>(
     () =>
       routeDetailDelivery({
@@ -124,11 +151,13 @@ export function useShellDataStore(input: {
         failed,
         refreshFailed: refreshFailed === routeKey(input.state.route),
         replaced,
+        awaitsDeployment,
         requests,
         retry: (keys) => controller.retry(keys),
         retryRefresh: controller.retryRefresh,
       }),
     [
+      awaitsDeployment,
       controller,
       failed,
       input.state.route,

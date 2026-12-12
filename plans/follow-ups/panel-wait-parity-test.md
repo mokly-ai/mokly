@@ -8,7 +8,7 @@
 - **Category:** Test.
 
 - **Terms:**
-  - **Wait:** what a region draws while a read that it needs runs. **Wait** in `docs/protocol/cloud/folio-chrome.md:90-115` defines it. A list draws one placeholder row in the row's own frame.
+  - **Wait:** what a region draws while a read that it needs runs. **Wait** in `docs/protocol/cloud/folio-chrome.md:92-117` defines it. A list draws one placeholder row in the row's own frame.
   - **Waiting row:** that placeholder row. It keeps the row's frame, with bars where the answer supplies text, and it is no link.
   - **Viewer panel:** one of the four overlays that the viewer's slots open: the branch switcher, Projects, History and Share.
   - **Drawing:** one page of the cloud mockup catalogue under `docs/mockups`. The app follows the drawings as its design.
@@ -31,5 +31,6 @@
 - **Left out:** Extend the parity suite in `docs/mockups/src/_tests_/app-parity.ts`. It reads the app's source text, so it cannot count rendered rows.
 - **Wider fix:** B.
 - **Previous examples:** Until 2026-11-26 the app's spec counted Open words. When the label went, the spec stopped proving one row per list, and only review found it.
+- **Related:** `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`: the same lines. `share.tsx:26-58` holds the failure state of the screen list that that item draws. `plans/follow-ups/test-copy-source-check-rule.md` is a weak link, the same class: its option C adds a rule that one test compares each hand copy of values with its source. Neither item waits for the other.
 - **Recommendation:** B. It compares what each side draws, so neither side can drift alone.
-- **Action:** ask the user, because B adds a test for a whole class of defect, and the user approves each such test.
+- **Action:** decide after merge, because B adds a test for a whole class of defect, which the user approves.

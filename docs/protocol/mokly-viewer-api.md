@@ -1,12 +1,16 @@
 # Embeddable Viewer API
 
+Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which [the follow-up item for the Changes request](../../plans/follow-ups/panel-tab-changes-request-shows-browse.md) fixes. A press on a catalogue link that a host tab's content draws through a portal still opens the entry in the viewer, which [the follow-up item for portal links](../../plans/follow-ups/host-portal-links-open-entries.md) fixes.
+
 These declarations define the props, event payloads, and imperative handle of
-the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
-behavior and delivery rules.
+the [embeddable viewer contract](./mokly-viewer.md), which defines their
+behavior and delivery rules. The [host tab](#host-tab) section below defines
+the host's tabs of the right panel, [show the panel](#show-the-panel) how a host
+opens the panel's sheet, and the [live source contract](./mokly-viewer-live.md) `live` and `serveLiveSource`.
 
 ```ts
-import type { CSSProperties, ReactNode, Ref } from "react";
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/viewer";
+import type { CSSProperties, JSX, ReactNode, Ref } from "react";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/viewer";
 import type { FrameAdapter, Box, FrameNavigation } from "@mokly/viewer";
 import type { InstanceRef, ElementRef } from "@mokly/viewer";
 import type { ViewerMarker, MarkerState } from "@mokly/viewer";
@@ -22,10 +26,11 @@ interface ViewerSelection {
   search: string;
   tags: readonly string[];
 }
-/** The catalogue index v10 as an object, or its absolute HTTP(S) URL. */
+/** The catalogue index as an object, or its absolute HTTP(S) URL. */
 type IndexSource = CatalogueReadModel | string | URL;
-type DetailResult = EntryDetailV4 | string | URL;
-/** One entry detail v4, or its URL; a removed entry names its snapshot. */
+type DetailResult = EntryDetailV5 | string | URL;
+/** One detail file, or its URL: a current family's file by the path of its
+ * parent, or a removed entry's historical file by its path and snapshot. */
 type DetailSource = (
   entryPath: string,
   snapshotId?: string,
@@ -63,8 +68,40 @@ interface ViewerRead {
   signal: AbortSignal;
 }
 type ViewerTransport = (read: ViewerRead) => Promise<Response>;
+interface ViewerLiveRead extends Omit<ViewerRead, "kind"> {
+  kind:
+    | ViewerRead["kind"]
+    | "index"
+    | "detail"
+    | "deployment"
+    | "live"
+    | "events"
+    | "render"
+    | "preview"
+    | "stylesheet"
+    | "font";
+  method?: string;
+  headers?: HeadersInit;
+  body?: BodyInit | null;
+}
+type ViewerLiveTransport = (read: ViewerLiveRead) => Promise<Response>;
 type ViewerError = import("@mokly/viewer").ViewerError;
+/** An opaque Serve on another origin; only `serveLiveSource` makes one. */
+type ViewerLiveSource = import("@mokly/viewer").ViewerLiveSource;
+declare function serveLiveSource(options: {
+  origin: string | URL;
+}): ViewerLiveSource;
 type ViewerTheme = "auto" | "light" | "dark";
+/** "browse", "inspect", "changes", or the `id` of a host tab. */
+type ViewerPanelTab = string;
+interface ViewerHostTab {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  content: ReactNode;
+  width?: number;
+  sheetHeight?: "compact" | "expanded";
+}
 interface ViewerSlots {
   topBarStart?: ReactNode;
   topBarCenter?: ReactNode;
@@ -72,6 +109,8 @@ interface ViewerSlots {
   railStart?: ReactNode;
   railEnd?: ReactNode;
   changesStart?: ReactNode;
+  statusEnd?: ReactNode;
+  hostTabs?: readonly ViewerHostTab[];
   sidePanel?: { content: ReactNode; width: CSSProperties["width"] };
   stageOverlay?: { content: ReactNode; pointerEvents: "none" | "auto" };
   emptyState?: ReactNode;
@@ -85,13 +124,14 @@ interface MoklyViewerHandle {
   scrollToElement(element: ElementRef): Promise<void>;
   startPick(target?: PickTarget): Promise<void>;
   cancelPick(): void;
+  showPanel(): void;
 }
-interface MoklyViewerProps {
-  index: IndexSource;
-  detail: DetailSource;
-  baseUrl?: string | URL;
+type SourceProps = { detail: DetailSource } & (
+  | { index: CatalogueReadModel; baseUrl: string | URL }
+  | { index: string | URL; baseUrl?: never }
+);
+type ViewerCommonProps = {
   frameAdapter?: FrameAdapter;
-  transport?: ViewerTransport;
   defaultSelection?: Partial<ViewerSelection>;
   selection?: ViewerSelection;
   theme?: ViewerTheme;
@@ -99,6 +139,8 @@ interface MoklyViewerProps {
   markers?: readonly ViewerMarker[];
   onMarkerChange?: (states: readonly MarkerState[]) => void;
   slots?: ViewerSlots;
+  panelTab?: ViewerPanelTab;
+  onPanelTabChange?: (tab: ViewerPanelTab) => void;
   onScreenNavigate?: (event: ScreenNavigateEvent) => void;
   onInstanceHover?: (event: InstanceEvent) => void;
   onInstanceClick?: (event: InstanceEvent) => void;
@@ -106,7 +148,23 @@ interface MoklyViewerProps {
   onPickEnd?: (event: PickEnd) => void;
   onError?: (error: ViewerError) => void;
   ref?: Ref<MoklyViewerHandle>;
-}
+};
+type MoklyViewerProps = SourceProps &
+  ViewerCommonProps & {
+    transport?: ViewerTransport;
+  };
+type MoklyLiveViewerProps = ViewerCommonProps & {
+  live: ViewerLiveSource;
+  index: string | URL;
+  baseUrl?: never;
+  detail?: never;
+  transport?: ViewerLiveTransport;
+};
+declare function MoklyViewer(props: MoklyLiveViewerProps): JSX.Element | null;
+declare function MoklyViewer(
+  props: MoklyLiveViewerProps | MoklyViewerProps,
+): JSX.Element | null;
+declare function MoklyViewer(props: MoklyViewerProps): JSX.Element | null;
 ```
 
 `startPick()` without a target picks an instance. The
@@ -116,3 +174,77 @@ defines `ElementRef`. The
 defines the `element` of an event, the element pick, `highlightElements`, and
 `scrollToElement`. The [host transport rules](./mokly-shell-fences.md#host-transport)
 define `transport`.
+
+## Host Tab
+
+`slots.hostTabs` adds the host's own tabs to the right panel, each a host tab.
+Without it, or with an empty list, the panel has no host tab.
+
+- The strip lists the host tabs after Browse, Inspect and Changes, in the
+  list's order, each with its `label`, and with the keys, the look and the
+  overflow of the [inspector design](./mokly-component-inspector-design.md#right-panel)'s strip.
+- Each `id` names one tab, and the viewer refuses no list. A host tab whose
+  `id` is `browse`, `inspect`, `changes` or an earlier host tab's is left out,
+  with one browser console warning for each such `id`, in every build:
+  `Mokly viewer: the host tab "{id}" is left out, because an earlier tab of the right panel has this id.`
+  Decision: left out with a warning, not refused, so a host's mistake never
+  stops the viewer and `panelTab` names one tab.
+- Each tab's body holds its `content` as a host slot. As in every slot, the
+  shell never reaches into its DOM or event handlers, and the package's rules
+  do not style it, so the content keeps the host's own look and focus marks.
+- While a host tab is current, the right panel is that tab's `width` CSS
+  pixels wide, 28px narrower below the 73.75rem
+  [panel step](./mokly-shell-device-chrome.md#responsive-behavior), as for the
+  other tabs, and the [stage](./mokly-shell-canvas-stage.md#canvas) keeps
+  clear of it. A tab whose `width` is absent or not a finite positive number
+  keeps the panel's width. No `width` changes the panel's sheet in the
+  [compact layout](./mokly-shell-device-chrome.md#compact-layout).
+- In the compact layout, the panel's sheet holds the host tabs too. While a
+  host tab is current, the dock's control for the current tab draws that
+  tab's `icon` and `label`, and it opens the sheet on that tab.
+- `sheetHeight`, `compact` or `expanded`, is the height of the panel's sheet
+  while its tab is current. The sheet takes it when it opens on the tab, when
+  the tab becomes current in the open sheet, also from another host tab, and
+  when the value changes while the sheet shows the tab. Between these, the
+  reader's drag or press on the grabber holds. A tab without `sheetHeight`
+  keeps the sheet's height, and the sheet opens on it at its compact height.
+- `panelTab` names the current tab. A host that gives `panelTab` also gives
+  `onPanelTabChange`, and it controls the tab: a choice of the reader in the
+  strip, the sheet or the dock emits `onPanelTabChange` with the chosen tab,
+  and the panel shows that tab when the host passes it. Without `panelTab`,
+  the viewer keeps the tab and emits `onPanelTabChange` at each change. A
+  value that names no tab of the panel shows Inspect, or the Browse tab for
+  an entry without Inspect.
+- A host tab stays current through in-shell navigation, because every
+  destination has it. While any host tab is current, a click on a frame
+  follows the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
+
+Decision 2800 A, by Cal on 2026-12-10: a host names any tab through
+`panelTab` and adds more than one tab of its own, not `panelTab` for one host
+tab alone, nor no prop for the tab, so a host's control opens any tab. Host
+tabs share the right panel, beside `sidePanel`, so the canvas keeps its room.
+The host sets each tab's width, not the viewer through a fixed wider panel or
+a named size, and one number keeps a tab the same amount wider than Inspect
+on each side of the step.
+
+Decision: the sheet follows a change of `sheetHeight` down as well as up, not
+only up, so that the stage shows again once the host's content no longer
+needs the room. The reader's own height holds until the next change.
+
+## Show The Panel
+
+`showPanel()` shows the right panel on its current tab. Without a call, the
+panel's sheet stays closed until the reader opens it.
+
+- In the compact layout, while an entry shows, the call opens the panel's
+  sheet. When the catalogue's sheet is open, the panel's sheet takes its
+  place, because one sheet opens at a time.
+- The sheet opens at its compact height, or at the current host tab's
+  `sheetHeight`. A panel sheet that is open already keeps its height.
+- In the full layout the panel shows already, and with no entry there is no
+  panel, so the call does nothing.
+
+Decision: one required method that opens the sheet, not props that control
+whether the sheet is open and expanded, so that a host can show the panel
+after an action of its own, such as a start, and the viewer keeps the
+sheet's state for every tab. It is not optional, so no host guards the call.

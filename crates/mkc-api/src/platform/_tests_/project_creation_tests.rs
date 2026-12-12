@@ -56,6 +56,14 @@ fn queries(repository: Repository, installation: Installation) -> Unimock {
             .each_call(matching!(_))
             .answers(&|_, _| Ok(vec![]))
             .at_least_times(0),
+        ProjectsMock::project
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok(None))
+            .at_least_times(0),
+        GitHubRepositoriesMock::github_project_repository
+            .each_call(matching!(_))
+            .answers(&|_, _| Ok(None))
+            .at_least_times(0),
         ProjectsMock::insert_project
             .each_call(matching!(_))
             .answers(&|_, _| Ok(()))

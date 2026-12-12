@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { CatalogueReadModel } from "@mokly/model";
 
+import { heldEntryDetail } from "../src/catalogue/held_details.js";
 import {
   initialSnapshot,
   shellStateWithCatalogue,
@@ -12,7 +13,7 @@ import { routeFromUrl } from "../src/shell/routes.js";
 import { defaultSelection } from "../src/shell/selection.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 
-import { detailFixture, indexFixture } from "./catalogue_v10_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { controllerFixture } from "./data_controller_fixture.js";
 import { flush } from "./data_fakes.js";
 
@@ -115,7 +116,7 @@ test("a kept entry still loads its detail with the publication", async () => {
   assert.equal(fixture.commits.length, 0);
 });
 
-test("a publication that adds a step loads the new step's detail in the same commit", async () => {
+test("a publication that adds a variant step holds its family in the same commit", async () => {
   const published = live((raw) => {
     raw.useCases[0]!.steps.push({ screenPath: "product/browse/home/empty" });
     raw.screens.find(
@@ -129,17 +130,22 @@ test("a publication that adds a step loads the new step's detail in the same com
       { path: "tour" },
       { path: "product/browse/home" },
       { path: "product/browse/details" },
-      { path: "product/browse/home/empty" },
     ],
   );
   for (const item of [...fixture.source.details])
-    item.resolve({ ...detailFixture({ path: item.input.path }), revision: 2 });
+    item.resolve({
+      ...detailFileFixture({ path: item.input.path }),
+      revision: 2,
+    });
   await flush();
   assert.equal(fixture.commits.length, 1);
   assert.deepStrictEqual(fixture.controller.snapshot.index, published);
-  assert.ok(
-    fixture.controller.snapshot.details.has(
-      "current:product/browse/home/empty",
-    ),
+  const step = published.screens.find(
+    (screen) => screen.path === "product/browse/home/empty",
+  );
+  assert.ok(step);
+  assert.equal(
+    heldEntryDetail(fixture.controller.snapshot.details, step)?.entry.path,
+    step.path,
   );
 });

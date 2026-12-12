@@ -99,6 +99,10 @@
   - [storybook-listing-composition-failures.md](./storybook-listing-composition-failures.md):
     the same class. The catch of option B of that item can also cover a throwing
     getter at `describe`.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, the same test. Its option D changes the subject of the
+    expected warning lines at `tests/storybook_strict_build.test.ts:180`, the
+    test that this item cites. Neither item waits for the other.
 - **Recommendation:** A. It keeps a single-level map of ignored names from
   stopping the build, with a small change to the parser. A leaves the getter
   on a supported name open: D and E fix it, and each needs the user. C best

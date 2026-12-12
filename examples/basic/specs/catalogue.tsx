@@ -64,8 +64,8 @@ function Welcome({ compact }: { compact: boolean }) {
         </MockLink>
       </p>
       <p>
-        <MockLink to="design/canvas/overview">
-          See the Mokly shell design
+        <MockLink to="example/workspace-guide">
+          Read the workspace guide
         </MockLink>
       </p>
     </main>
@@ -116,7 +116,10 @@ function Details({ compact }: { compact: boolean }) {
         tone="secondary"
         destination="welcome"
       />
-      <MockLink to="example/screens/welcome">Return to welcome</MockLink>
+      <style>{`.example-text-link:focus-visible { outline: none; box-shadow: 0 0 0 3px currentColor }`}</style>
+      <MockLink className="example-text-link" to="example/screens/welcome">
+        Return to welcome
+      </MockLink>
       <toolbar.Component title="Catalogue actions">
         <p>Browse the connected screens.</p>
       </toolbar.Component>

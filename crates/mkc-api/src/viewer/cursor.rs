@@ -2,11 +2,14 @@
 //!
 //! A cursor is JSON encoded as lowercase hexadecimal bytes. Decoding rejects a
 //! malformed value, another version, another operation or project, and a
-//! history filter that differs from the request's.
+//! history filter or a start-branch search that differs from the request's.
 
 use mkc_domain::entry_path::EntryPath;
 use mkc_domain::ids::{ProjectId, PublicationId};
+use mkc_store_interface::agent_branch_list::AgentBranchKey;
+use mkc_store_interface::agent_sessions::SessionKey;
 use mkc_store_interface::build_history::HistoryKey;
+use mkc_store_interface::start_branch::StartBranch;
 use mkc_store_interface::viewer::{BranchKey, HistoryFilter, PublicationKey, PullRequestKey};
 use serde::{Deserialize, Serialize};
 
@@ -21,6 +24,9 @@ pub(crate) enum Scope {
     History(ProjectId, HistoryFilter),
     BuildHistory(ProjectId, HistoryFilter),
     Screens(ProjectId, PublicationId),
+    AgentBranches(ProjectId),
+    AgentSessions(ProjectId, String),
+    StartBranches(ProjectId, Option<String>),
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -31,6 +37,9 @@ pub(crate) enum Key {
     Publication(PublicationKey),
     History(HistoryKey),
     Screen(EntryPath),
+    AgentBranch(AgentBranchKey),
+    AgentSession(SessionKey),
+    StartBranch(StartBranch),
 }
 
 #[derive(Deserialize, Serialize)]
@@ -69,6 +78,9 @@ pub(crate) fn decode(value: &str, scope: &Scope) -> Result<Key> {
                 | (Scope::History(..), Key::Publication(_))
                 | (Scope::BuildHistory(..), Key::History(_))
                 | (Scope::Screens(..), Key::Screen(_))
+                | (Scope::AgentBranches(_), Key::AgentBranch(_))
+                | (Scope::AgentSessions(..), Key::AgentSession(_))
+                | (Scope::StartBranches(..), Key::StartBranch(_))
         )
     {
         return Err(Error::InvalidInput);

@@ -21,8 +21,8 @@ import { useCanvasFrameInput } from "./canvas_frame_input.js";
 import type { CanvasFrameSize } from "./canvas_frame_size.js";
 import type { CanvasStepPlan } from "./canvas_frames.js";
 import type { UseCaseFramePlan } from "./canvas_use_case_frames.js";
+import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { FrameStageContext } from "./frame_layout_context.js";
-import { focusThen } from "./retry_focus.js";
 import { useViewFrame, viewSources } from "./stage_frame.js";
 
 /**
@@ -82,19 +82,22 @@ export function CanvasUseCaseFrame({
     view: plan.view,
     viewport,
   });
+  const retry = useHeldFrameRetry(frame);
   return (
     <CanvasFrame
       description={step.description}
       error={frame.status === "error"}
       outdated={frame.status === "outdated"}
+      dimmed={input.dimmed}
       focusVisible={input.focusVisible}
+      held={frame.held}
       height={size.height}
       kind={plan.kind}
       label={step.title}
       lightOnly={step.lightOnly}
       link={{ href: viewHref(entry.path), label: stepLinkLabel(step, entry) }}
       marks={marks}
-      retry={{ onClick: focusThen(frame.frameRef, frame.retry) }}
+      retry={{ onClick: retry }}
       scheme={scheme}
       step={step.number}
       width={size.width}
@@ -106,6 +109,7 @@ export function CanvasUseCaseFrame({
             "data-mokly-fragment-frame": step.index === 0 ? "" : undefined,
             "data-mokly-frame-state": frame.status,
           }}
+          inert={frame.held}
           key={frame.generation}
           ref={frame.frameRef}
           src={frame.initialSource}

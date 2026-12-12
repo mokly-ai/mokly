@@ -88,14 +88,24 @@ it is "Don’t see it? Manage repository access". With one bound account, the
 link opens that installation's manage page on GitHub in a new tab. With several
 bound accounts, it opens the `github` settings pane.
 
-Config path, the project slug with its address preview and **Visibility**
-follow the select. **Create project** submits the selected repository's API
-identifier and the chosen visibility. Below the select, **Publish with the CLI
-instead** opens `/:workspace/-/new/cli` for owners, admins and members.
-Reviewers get no link. An empty list shows the
-disabled select over "No repositories yet". The manage sentence and CLI link
-remain available to their authorized roles. A failed read offers **Try again**.
-The select contains only repositories the App can read.
+Config path, the project address and **Visibility** follow the select.
+Choosing a repository reads its [config paths](./rest-api-config-paths.md#config-paths).
+While reading, Config path stays editable and shows "Finding config files".
+**Create project** stays disabled so the reader sees the path before sending it.
+The first path fills the field on each repository choice if the reader has
+not edited it. While the field has focus, the fill waits for blur or is dropped
+if the reader types, as for slug fields. The row keeps its shape. With two or
+more paths, "Found:" names a group that lists every path in result order.
+The shown path is selected. Pressing another path fills the field and keeps
+its control on the page. An empty or failed read keeps `mokly.config.json`
+as the default and shows no message. The repository can get a config later.
+**Create project** sends the repository's API identifier, the path shown, and
+the chosen visibility. Config path and the found paths are disabled during
+the write. **Publish with the CLI instead** opens `/:workspace/-/new/cli` for
+owners, admins and members. Reviewers get no link. The select lists only
+repositories the App can read. An empty list shows the disabled select over
+"No repositories yet". Authorized roles keep the manage link and the CLI
+link. A failed list read offers **Try again**.
 
 The CLI form is `/:workspace/-/new/cli`, step 3 of the setup strip. Its title is
 **Publish with the CLI**. It asks for **Repository**, Config path, the project
@@ -144,19 +154,18 @@ because each surprises the reader.
 
 Each form keeps the reader's answers for its workspace in the browser tab: the
 repository, the config path, a slug the reader edited, and the visibility.
-When the form opens again in that tab, for example after a reload or
-Checkout, it restores those answers. Creating the project forgets them. A
-Checkout landing returns to the form whose **Upgrade** started that Checkout,
-as [Billing subscriptions](./billing-subscriptions.md#return-to-the-page)
-defines.
+The form restores them after a reload or Checkout. A picked path stays with
+its repository. Creating the project forgets the answers. Checkout returns to
+the form that started it. See [Billing subscriptions](./billing-subscriptions.md#return-to-the-page).
 
 A project belongs to one workspace and has one repository identity and config
 path. It can also link an installed repository chosen by its API identifier.
 Its required slug is suggested from the repository and config path, remains
 editable, and previews the resulting address. The project takes the
-visibility that its form chose, and the finished project shows it. The config
-path defaults to `mokly.config.json`. It accepts a
-repository-relative path that ends in `.json` and rejects absolute paths, `..`
+visibility that its form chose, and the finished project shows it. The CLI
+form fills the config path with `mokly.config.json`. The repository step fills
+it from the selected repository. Both forms accept a
+repository-relative path that ends in `.json` and reject absolute paths, `..`
 segments and every other extension, as
 [Platform model](./platform-model.md#projects-and-visibility) defines.
 Repository names are API

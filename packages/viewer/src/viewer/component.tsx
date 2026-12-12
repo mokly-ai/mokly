@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type JSX,
+} from "react";
 
 import { sameOriginAdapter } from "@mokly/frame";
 import { RootState } from "@mokly/ui/shell-layout";
@@ -7,7 +14,7 @@ import {
   MoklyVersionError,
   VERSION_ERROR_MESSAGE,
 } from "../catalogue/version_error.js";
-import type { MoklyViewerProps } from "../host/types.js";
+import type { MoklyLiveViewerProps, MoklyViewerProps } from "../host/types.js";
 import {
   CatalogueBoundary,
   hostErrors,
@@ -25,9 +32,20 @@ import { useIndexSource } from "./index_source.js";
 import { ReadyViewer } from "./ready.js";
 
 /** Mount a catalogue with host-owned slots and isolated runtime state. */
-export function MoklyViewer(props: MoklyViewerProps) {
+export function MoklyViewer(props: MoklyLiveViewerProps): JSX.Element | null;
+export function MoklyViewer(
+  props: MoklyLiveViewerProps | MoklyViewerProps,
+): JSX.Element | null;
+export function MoklyViewer(props: MoklyViewerProps): JSX.Element | null;
+export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   const identifierPrefix = `mokly-${useId().replace(/[^A-Za-z0-9_-]/g, "")}-`;
-  const source = useIndexSource(props.index, props.baseUrl);
+  const liveSource = "live" in props ? props.live : undefined;
+  const callbacks = useRef(props);
+  callbacks.current = props;
+  const source = useIndexSource(props.index, props.baseUrl, liveSource, () => {
+    const current = callbacks.current;
+    return "live" in current ? current.transport : undefined;
+  });
   const [errors] = useState(hostErrors);
   const hosted = useHostProps(props, errors);
   const focus = useRetryFocus();
@@ -99,8 +117,6 @@ export function MoklyViewer(props: MoklyViewerProps) {
     controlled.current !== (props.selection !== undefined) ||
     (props.selection !== undefined &&
       (!props.onSelectionChange || props.defaultSelection !== undefined));
-  const callbacks = useRef(props);
-  callbacks.current = props;
   const reported = useRef<
     { key: unknown; invalid: boolean; version: unknown } | undefined
   >(undefined);
@@ -167,10 +183,15 @@ export function MoklyViewer(props: MoklyViewerProps) {
           adapter={selectedAdapter}
           bridgeOwner={bridgeOwner.current}
           identifierPrefix={identifierPrefix}
+          liveSource={liveSource}
+          onLiveDeploymentChanged={(resume) => {
+            if (!replaced()) source.reload(resume);
+          }}
           onVersionError={(error) =>
             setDetailVersion({ key: source.key, error })
           }
           replaced={replaced}
+          retained={source.resume}
           scrollTogether={scrollTogether}
         />
       </RetryContent>

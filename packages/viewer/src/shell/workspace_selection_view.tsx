@@ -19,7 +19,7 @@
 import { useCallback, useMemo, useState } from "react";
 
 import type { FramesToggleName } from "@mokly/ui/frames-filter";
-import type { PanelTab } from "@mokly/ui/panel-tabs";
+import type { PanelStripTab } from "@mokly/ui/panel-tabs";
 import { SelectionPill } from "@mokly/ui/selection-pill";
 
 import type { GeneratedComponentView } from "../components/views.js";
@@ -36,6 +36,7 @@ import {
   canvasClears,
   drawnSelection,
   frameLabelSelects,
+  tabCanvasMode,
   workspaceCanvasMode,
 } from "./canvas_modes.js";
 import { sessionFrame } from "./canvas_selection_frames.js";
@@ -87,7 +88,8 @@ export function useWorkspaceSelection({
   onPick(frame: CanvasFramePlan): void;
   picks: WorkspaceCanvasSelection;
   previewViews: readonly GeneratedComponentView[];
-  tab: PanelTab;
+  /** The right panel's shown tab, which decides what a click selects. */
+  tab: PanelStripTab;
   wide: boolean;
 }) {
   const store = useShellStore();
@@ -100,7 +102,9 @@ export function useWorkspaceSelection({
   const selected = picks.state.selected;
   // The one canvas mode of the hover outline and of the canvas's clicks.
   const mode = workspaceCanvasMode(tab, data.removed === true);
-  const drawn = drawnSelection(tab, selected);
+  // The rules of the shown tab, where the host's tab follows Inspect's.
+  const shown = tabCanvasMode(tab, true);
+  const drawn = drawnSelection(shown, selected);
   const set = data.entry.kind === "component";
   const plan = frames.find((frame) => frame.key === selected?.frame);
   const session = selected ? picks.sessions.get(selected.frame) : undefined;
@@ -156,10 +160,10 @@ export function useWorkspaceSelection({
     WorkspaceCanvas,
     "onEmptyClick" | "onEscape" | "onFrameSelect" | "onFrameSize" | "overlay"
   > = {
-    onEmptyClick: canvasClears(tab, selected) ? picks.clear : undefined,
+    onEmptyClick: canvasClears(shown, selected) ? picks.clear : undefined,
     // The canvas's Escape steps the selection up, which keeps the frame active.
     onEscape: picks.escape,
-    onFrameSelect: set && frameLabelSelects(tab) ? chooseFrame : undefined,
+    onFrameSelect: set && frameLabelSelects(shown) ? chooseFrame : undefined,
     onFrameSize: (key, size) =>
       setMeasured((current) =>
         current[key]?.width === size.width &&
@@ -212,7 +216,10 @@ export function useWorkspaceSelection({
         : undefined,
     },
     pill:
-      !wide && tab === "inspect" && pill && store.state.sheet === undefined ? (
+      !wide &&
+      shown === "inspect" &&
+      pill &&
+      store.state.sheet === undefined ? (
         <SelectionPill
           {...pill}
           onOpen={() => {

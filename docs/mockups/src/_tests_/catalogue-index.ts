@@ -2,23 +2,28 @@
  * The built catalogue's public read model: the catalogue index and the entry
  * details that `npm run mockups:build` writes under `mokly-static/`, read
  * through the viewer's own readers. Each reader gates its version first,
- * index 10 and detail 4, and returns a copy of the producer data.
+ * index 11 and detail 5, and returns a copy of the producer data.
  */
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { readCatalogueIndex, readEntryDetail } from "@mokly/viewer";
+import {
+  decodeEntryDetail,
+  readCatalogueIndex,
+  readEntryDetail,
+} from "@mokly/viewer";
 import type {
   CatalogueReadModel,
   CatalogueRecord,
   ComponentInstanceRecord,
   ComponentRangeRecord,
   ComponentSlotRecord,
-  EntryDetailV4,
+  EntryDetail,
 } from "@mokly/viewer";
 
+import { cloudPart, otherPartPaths, records } from "./catalogue-part";
 import { entryDetailPath, indexPath, outputRoot } from "./catalogue-paths";
 import type { Scheme, Viewport } from "./catalogue-paths";
 
@@ -31,8 +36,9 @@ export interface ViewUsage {
   ranges: readonly ComponentRangeRecord[];
 }
 
+let built: CatalogueReadModel | undefined;
 let index: CatalogueReadModel | undefined;
-const details = new Map<string, EntryDetailV4>();
+const details = new Map<string, EntryDetail>();
 
 /** One output file, parsed but not yet validated. */
 function readOutput(path: string): unknown {
@@ -48,21 +54,38 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+/** The catalogue index of the build output, with every part, read once. */
+function builtIndex(): CatalogueReadModel {
+  built ??= deepFreeze(readCatalogueIndex(readOutput(indexPath)));
+  return built;
+}
+
 /**
- * The catalogue index of the build output, read once per process. The value
- * is frozen; copy it with `structuredClone` before a test changes it.
+ * The catalogue index of the build output, limited to the cloud part and
+ * read once per process. The value is frozen; copy it with `structuredClone`
+ * before a test changes it.
  */
 export function catalogueIndex(): CatalogueReadModel {
-  index ??= deepFreeze(readCatalogueIndex(readOutput(indexPath)));
+  index ??= deepFreeze(cloudPart(builtIndex()));
   return index;
 }
 
+/** The paths of the built entries that belong to the other parts. */
+export function otherPartEntryPaths(): string[] {
+  return otherPartPaths(builtIndex());
+}
+
 /** The frozen detail of one current entry, read once per process. */
-export function entryDetail(path: string): EntryDetailV4 {
+export function entryDetail(path: string): EntryDetail {
   const cached = details.get(path);
   if (cached) return cached;
-  const detail = deepFreeze(readEntryDetail(readOutput(entryDetailPath(path))));
-  details.set(path, detail);
+  const record = catalogueEntries().find((entry) => entry.path === path);
+  if (!record) throw new Error(`Missing catalogue entry: ${path}`);
+  const file = readEntryDetail(readOutput(entryDetailPath(record)));
+  for (const detail of decodeEntryDetail(file))
+    details.set(detail.entry.path, deepFreeze(detail));
+  const detail = details.get(path);
+  if (!detail) throw new Error(`Missing detail entry: ${path}`);
   return detail;
 }
 
@@ -74,13 +97,7 @@ export function entryDetail(path: string): EntryDetailV4 {
 export function catalogueEntries(
   model: CatalogueReadModel = catalogueIndex(),
 ): CatalogueRecord[] {
-  return [
-    ...model.components,
-    ...model.documents,
-    ...model.pages,
-    ...model.screens,
-    ...model.useCases,
-  ];
+  return records(model);
 }
 
 /**

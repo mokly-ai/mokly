@@ -36,8 +36,7 @@ import {
   type VariantMarks,
 } from "./inspect_variants.js";
 import type { RetryFocus } from "./retry_focus.js";
-import { EntryRightPanel, shownPanelTab } from "./right_panel.js";
-import { useShellStore } from "./store_context.js";
+import { EntryRightPanel, useShownPanelTab } from "./right_panel.js";
 import type { ChangedView } from "./view_marks.js";
 import type { EntryStatus } from "./view_status.js";
 import { WorkspaceBrowse } from "./workspace_browse.js";
@@ -47,7 +46,7 @@ import { WorkspaceEvidence } from "./workspace_evidence.js";
 import { WorkspaceInspect, workspaceInspectable } from "./workspace_inspect.js";
 import type { WorkspaceLayersInput } from "./workspace_layers.js";
 import { propsFieldCount, WorkspacePropsSection } from "./workspace_props.js";
-import { WorkspaceUsage, usageRows } from "./workspace_usage.js";
+import { WorkspaceUsage } from "./workspace_usage.js";
 
 /** What the workspace gives its right panel. */
 export interface WorkspacePanelInput {
@@ -119,19 +118,17 @@ function Evidence({
   );
 }
 
-/** The number of consumers that Usage lists, where it lists any. */
+/** The number of rows across the two Usage sections, where they list any. */
 function usageCount(input: WorkspacePanelInput): number | undefined {
   if (input.delivery.status !== "ready" || input.data.usageComplete === false)
     return undefined;
-  const count =
-    usageRows(input.data.usedBy).length + usageRows(input.data.affected).length;
+  const count = input.data.usedBy.length + input.data.affected.length;
   return count || undefined;
 }
 
 export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
   const { data } = input;
-  const store = useShellStore();
-  const tab = shownPanelTab(store.state.panelTab, {
+  const tab = useShownPanelTab({
     changes: input.changes,
     inspect: workspaceInspectable(data),
   });
@@ -203,7 +200,7 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
                 body: (
                   <WorkspacePropsSection
                     choose={
-                      input.set !== undefined && input.target === undefined
+                      input.set !== undefined && input.set.chosen === undefined
                     }
                     controls={input.controls}
                     data={data}

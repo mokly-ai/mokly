@@ -19,7 +19,8 @@ This is the testing guide for the [App package](./README.md).
   refused. The desktop connect screen is also mounted in a DOM, where a press
   refuses only the request of the control that sent it.
 - The browser suite is `src/_tests_/**/*.spec.ts`: Playwright in real Chromium
-  against the exported build, the real API with `MKC_MAILER=log`, the real
+  against the exported build, the real API with `MKC_MAILER=log` and a fixed
+  test key that seals agent logins, the real
   catalogue server, one fresh blob directory and one isolated Postgres schema
   per run, a loopback Stripe double and the recorded GitHub. The API and the catalogue server it
   starts admit the desktop origin (`MKC_DESKTOP_CLIENT=true`), as the desktop
@@ -56,4 +57,9 @@ This is the testing guide for the [App package](./README.md).
   install the organization `fixture-org`; a walk that binds it hands it back
   when it ends. `database-fixture.ts` owns both releases, and every project
   linked to GitHub in a run is created for `octocat/Hello-World`. A project
-  from the CLI form needs no installation.
+  from the CLI form needs no installation. The suite also passes
+  `--exact-branch-reads`, so a branch read of `octocat/Hello-World` answers
+  for the branch it names and the repository step reads the tree of that
+  repository's default branch head. A branch read of another repository, such
+  as `fixture-org/Catalogue`, still answers a redirect, and that repository
+  has no recorded tree.

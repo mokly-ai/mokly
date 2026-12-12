@@ -2,18 +2,18 @@
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1, finding 51, with a new problem that the check of finding 51 found.
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1, finding 51, with a new problem that the check of finding 51 found. Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`: Cal chose on 2026-12-09 that the viewer also holds every canvas frame while its mount loads, in every tab.
 - **Location:**
   - `packages/ui/src/canvas-stage/canvas-gestures.ts:98-104` (the press, which records `held`), `:124` (the early return of a move for a held press), and `:137-151` (the release and `swallowClick`).
   - `packages/ui/src/canvas-stage/canvas-stage.tsx:115` (`onEmptyCanvas`) and `:207-218` (the click listener that reports an empty click).
   - `packages/ui/README.md`, the sentences on `CanvasStage` and `onEmptyClick`.
   - `docs/protocol/mokly-shell-canvas-active-frame.md`, section "Page Without Input", which says that a press or a click over a held frame changes nothing.
-- **Reason:** The likelihood is Rare and the severity Low, and the case of a press on a control that ends on the empty canvas predates the branch that found this.
+- **Reason:** The likelihood is Rare and the severity Low, and the case of a press on a control that ends on the empty canvas predates the branch that found this. The hold now also covers every loading frame in every tab, but the defect still needs a mouse press on a held frame that the reader releases on the empty canvas, or a swipe over a held frame before a pinch: a plain click on a held frame lands on its box, which `onEmptyCanvas` rejects.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Hold:** in Inspect, the viewer keeps a frame's page from taking input until the frame's Inspect state applies.
+  - **Hold:** the viewer keeps a frame's page from taking input: in Inspect until the frame's mount is ready and has applied its Inspect state, and, under Cal's decision of 2026-12-09, in every tab while the frame's mount loads.
   - **Empty click:** a click on the empty canvas, which `CanvasStage` reports through `onEmptyClick`, so that the viewer clears the selection and ends the active frame.
   - **Swallowed click:** the click that follows a drag that panned, which `swallowClick` in `canvas-gestures.ts` stops.
 - **Background:**
@@ -25,7 +25,7 @@
   - The case of a press on a control that ends on the empty canvas predates the branch.
   - The early return at line 124 also skips `pointers.set`. After a one-finger swipe over a held frame, a second finger starts a pinch from the old press point. The next move of the first finger then pans by about half the swipe and zooms by a wrong factor.
 - **Problem:** A mouse press on a held frame that the reader releases on the empty canvas clears the selection and ends the active frame, and a press on a control that ends on the empty canvas has the same effect. A held press also skips `pointers.set`, so a pinch that follows a one-finger swipe over a held frame pans and zooms by a wrong amount.
-- **Impact if no action:** The reader loses the selection and the active frame after a drag that starts on a loading frame in Inspect, or gets a jump of the canvas when a pinch follows a swipe over such a frame.
+- **Impact if no action:** The reader loses the selection and the active frame after a drag that starts on a loading frame, in any tab, or on a frame that Inspect holds, or gets a jump of the canvas when a pinch follows a swipe over such a frame.
 - **Root question:** How does a press that starts away from the empty canvas, also on a held frame, leave the selection, the active frame, and the next pinch as the canvas rules say?
 - **Options:**
   - **A.** In `move`, count a held press that travels past the drag threshold as a drag that moved nothing: set `drag.moved = true`, with no pan and no capture, so that `up` sets `swallowClick`. Also call `pointers.set` before the early return. Add the cases to the held-frame test of `packages/ui/tests/canvas-stage.test.tsx`. It fixes held presses only. Effort: Small.
@@ -37,6 +37,10 @@
 - **Related:**
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): the same pinch over a held frame, in `canvas-gestures.ts`, and the same section "Page Without Input" of `docs/protocol/mokly-shell-canvas-active-frame.md`. The `pointers.set` fix here keeps that pinch right after a swipe. Neither answer depends on the other.
   - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same hold, whose `inert` frame lets the press reach the frame's box. Neither answer depends on the other.
+  - [pinch-over-failed-frame-zooms-page.md](./pinch-over-failed-frame-zooms-page.md): its options A, B, and C hold more frames, so a stray press over a held frame happens more often. Fix this item first or in the same branch.
+  - [canvas-frame-hold-tied-to-mount.md](./canvas-frame-hold-tied-to-mount.md): its option B rewrites `onHeldFrame` in `canvas-stage.tsx`, the check that sets `held` on the press record that this item fixes. Land them in one branch, or adapt the second.
+  - [reloaded-pages-lack-inspect-until-load.md](./reloaded-pages-lack-inspect-until-load.md): its option C holds more frames, so the stray press of this item happens more often.
+  - [canvas-note-frames-skip-dimming.md](./canvas-note-frames-skip-dimming.md) and [canvas-escape-skips-checkbox-inputs.md](./canvas-escape-skips-checkbox-inputs.md): the same status line in `docs/protocol/mokly-shell-canvas-active-frame.md`. Each item removes only the sentence for its own gap. They can land in any order.
 - **Recommendation:** B. One rule at the stage covers every press that starts away from the empty canvas, also the control case that predates the branch.
-- **Action:** fix after merge, apply B, because the likelihood is Rare, the severity is Low, and the control case predates the branch that found it.
-- **Done when:** A press on a held frame that ends on the empty canvas keeps the selection and the active frame, and the status line of `docs/protocol/mokly-shell-canvas-active-frame.md` is gone.
+- **Action:** fix after merge, apply B, because the likelihood is Rare, the severity is Low, and the control case predates the branch that found it. The wider hold of 2026-12-09 makes held frames more frequent, but each case still needs a drag or a swipe that starts on one.
+- **Done when:** A press on a held frame that ends on the empty canvas keeps the selection and the active frame, and the status line of `docs/protocol/mokly-shell-canvas-active-frame.md` no longer names this press. That line names other gaps too, so narrow it.

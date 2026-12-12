@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  entryDetailPath,
+  familyDetailPath,
   INDEX_PATH,
 } from "../src/catalogue/delivery_paths.js";
 import {
@@ -12,7 +12,10 @@ import {
 } from "../src/catalogue/sources.js";
 import { standaloneDataSource } from "../src/standalone/data_source.js";
 
-import { detailFixture, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import {
+  detailFileFixture,
+  rawIndexFixture,
+} from "./catalogue_reader_fixture.js";
 
 const origin = "https://catalogue.test";
 const request = { path: "guide" };
@@ -50,9 +53,9 @@ test("a fetched URL index keeps the object returned by response.json", async () 
 });
 
 test("a fetched URL detail keeps the object returned by response.json", async () => {
-  const source = fetched(detailFixture(request));
+  const source = fetched(detailFileFixture(request));
   const detail = await loadDetailResult(
-    entryDetailPath(request.path),
+    familyDetailPath(request.path),
     new URL(origin),
     new AbortController().signal,
     source.fetch,
@@ -67,7 +70,7 @@ test("a standalone index keeps the object returned by response.json", async () =
 });
 
 test("a standalone detail keeps the object returned by response.json", async () => {
-  const source = fetched(detailFixture(request));
+  const source = fetched(detailFileFixture(request));
   const detail = await source.standalone.loadDetail(
     request,
     rawIndexFixture(),
@@ -89,7 +92,7 @@ test("a host index source returns a deep copy", async () => {
 });
 
 test("a host detail source returns a deep copy", async () => {
-  const body = detailFixture(request);
+  const body = detailFileFixture(request);
   const detail = await loadDetailResult(
     body,
     new URL(origin),
@@ -97,5 +100,5 @@ test("a host detail source returns a deep copy", async () => {
   );
   assert.deepStrictEqual(detail, body);
   assert.notStrictEqual(detail, body);
-  assert.notStrictEqual(detail.entry, body.entry);
+  assert.notStrictEqual(detail.entries, body.entries);
 });

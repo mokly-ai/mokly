@@ -63,6 +63,7 @@
   2026-11-30 whose Blob PUTs all answered 204.
 - **Related:**
   - [cloud-gzip-measurement.md](./cloud-gzip-measurement.md) measures the
+  - `plans/follow-ups/gateway-streams-unchecked-through-cloudflare.md`: the same gap of a probe through Cloudflare and the GCE load balancer, for the model gateway.
     gain at Mokly Cloud after this task.
   - [dogfood-catalogue-not-published-from-ci.md](./dogfood-catalogue-not-published-from-ci.md)
     also waits for a real production publication and records it in
@@ -70,4 +71,7 @@
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md) also
     publishes `examples/basic` to a deployed Cloud project, so one
     publication can serve both items.
+  - [mokly-018-release-cutover.md](./mokly-018-release-cutover.md): its
+    last step follows the same gzip Blob rollout of
+    `docs/ops/publish-smoke.md`.
   - `plans/follow-ups/helm-check-script-passes-300-lines.md`: the same file. Its split moves the `api_env["MKC_UPLOAD_BLOB_GZIP"]` assertion of step 3, and updates step 3 in the same change.

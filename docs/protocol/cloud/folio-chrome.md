@@ -1,5 +1,7 @@
 # Folio Chrome
 
+Status: While only the proposed name of the New branch dialog waits, the branch control stays live inside the top row's waiting region, not in its placeholder form, until [the follow-up item for the name's wait](../../../plans/follow-ups/new-branch-name-wait-names-the-branches.md) decides how each read of that row waits.
+
 The composition rules for Mokly Cloud's product surfaces. Every value here comes
 from [Design tokens](./design-tokens.md); this document says how those values
 are arranged. Controls inside these compositions follow
@@ -16,9 +18,11 @@ arrangement adds it here first.
 The viewer is the application, so the only chrome the cloud owns sits in the
 hosted package's slots, which the host contract in
 [Viewer host](./viewer-host.md) defines. The stage, the viewer top bar, the
-publication pill, the account menu, the panel, the publication row, the build
-card, the check card, the settings dialog and its mobile layer are in
-[Viewer compositions](./folio-viewer.md). The one account
+publication pill, the panel, the publication row, the build card, the settings
+dialog and its mobile layer are in [Viewer compositions](./folio-viewer.md),
+the account menu in [Viewer chrome: account
+menu](./viewer-chrome-account.md#composition), and the check card in [Viewer
+chrome: check slot](./viewer-chrome-check.md#composition). The one account
 panel every account screen shares is in
 [Folio chrome: account entry](./folio-chrome-account.md). The compositions
 below are the vocabulary those pages and every product screen are built from.

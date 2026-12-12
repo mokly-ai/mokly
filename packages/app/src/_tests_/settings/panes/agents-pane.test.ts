@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { createElement } from "react";
+import type { ReactElement } from "react";
+
+import { ApiError } from "../../../api/errors";
+import type {
+  AgentLogin,
+  AgentLoginKind,
+  AgentLoginState,
+  Role,
+  User,
+  Workspace,
+} from "../../../api/types";
+import { tabAt } from "../../page-window";
+import { answers, failures } from "../../resource-doubles";
+import { draw, recordingPage } from "../../server-render";
+
+/**
+ * What each Agents pane draws for each answer of its logins read, rendered in
+ * Node with the read answered: the row of Claude's login, its badge and the
+ * controls that the reader is given, the pane's failed read, and the notice of
+ * a deployment without the key that seals logins.
+ */
+
+const user: User = {
+  id: "01994f10-0000-7000-8000-000000000061",
+  name: "Cal",
+  email: "cal@example.com",
+  githubConnected: false,
+  githubTokenUsable: false,
+};
+
+function workspace(role: Role): Workspace {
+  return {
+    id: "01994f10-0000-7000-8000-000000000062",
+    name: "Acme",
+    slug: "acme",
+    role,
+    plan: "team",
+    githubInstallationState: "absent",
+    version: 1,
+  };
+}
+
+function login(kind: AgentLoginKind, state: AgentLoginState): AgentLogin {
+  return { agent: "claude", kind, state };
+}
+
+/** The key every logins read starts with, whoever's logins it reads. */
+const read = "agent-logins:";
+
+/** Draw one pane over one answer of its read, or none while it loads. */
+async function drawn(
+  pane: () => Promise<ReactElement>,
+  answer?: AgentLogin[] | ApiError,
+) {
+  if (answer instanceof ApiError) failures.set(read, answer);
+  else if (answer !== undefined) answers.set(read, answer);
+  try {
+    const { html, buttons } = draw(recordingPage(tabAt()).page, await pane());
+    return { html, controls: buttons.map((button) => button.label) };
+  } finally {
+    answers.delete(read);
+    failures.delete(read);
+  }
+}
+
+/** The member's own pane. */
+async function personal(): Promise<ReactElement> {
+  const { AgentsPane } = await import("../../../settings/panes/agents-pane");
+  return createElement(AgentsPane, { user });
+}
+
+/** The workspace's pane, read by one role. */
+function shared(role: Role) {
+  return async (): Promise<ReactElement> => {
+    const { WorkspaceAgentsPane } =
+      await import("../../../settings/panes/workspace-agents-pane");
+    return createElement(WorkspaceAgentsPane, { workspace: workspace(role) });
+  };
+}
+
+/** A read the API refused, for one reason. */
+function refusal(reason: "operation-unavailable" | "unavailable"): ApiError {
+  return new ApiError({
+    code: "failed-precondition",
+    reason,
+    message: "The logins could not be read.",
+    requestId: "01994f10-0000-7000-8000-0000000000dd",
+    status: 400,
+  });
+}
+
+/** The trigger of a row's menu draws an icon alone, so it has no label. */
+const menu = "undefined";
+
+test("a pane without a login offers Connect for Claude", async () => {
+  const { html, controls } = await drawn(personal, []);
+  assert.ok(html.includes("Your sessions use these first."));
+  assert.ok(html.includes("Not connected"));
+  assert.deepEqual(controls, ["Connect"]);
+});
+
+test("a connected login reads its kind beside the menu that replaces or removes it", async () => {
+  const { html, controls } = await drawn(personal, [
+    login("subscription", "ready"),
+  ]);
+  assert.ok(html.includes("Subscription"));
+  assert.ok(!html.includes("Stopped working"));
+  assert.deepEqual(controls, [menu]);
+});
+
+test("a refused login says that it stopped working, with Replace beside its menu", async () => {
+  for (const [pane, kind] of [
+    [personal, "subscription"],
+    [shared("admin"), "api-key"],
+  ] as const) {
+    const { html, controls } = await drawn(pane, [login(kind, "refused")]);
+    assert.ok(html.includes("Stopped working"), kind);
+    assert.deepEqual(controls, ["Replace", menu], kind);
+  }
+});
+
+test("a member or a reviewer reads the workspace's login with no control", async () => {
+  for (const role of ["member", "reviewer"] as const) {
+    const refused = await drawn(shared(role), [login("api-key", "refused")]);
+    assert.ok(refused.html.includes("Stopped working"), role);
+    assert.ok(refused.html.includes("API key"), role);
+    assert.deepEqual(refused.controls, [], role);
+    const none = await drawn(shared(role), []);
+    assert.ok(
+      none.html.includes("Members without a login of their own use these."),
+      role,
+    );
+    assert.ok(none.html.includes("Not connected"), role);
+    assert.deepEqual(none.controls, [], role);
+  }
+});
+
+test("a deployment without the login key says that logins open soon, in place of the section", async () => {
+  for (const pane of [personal, shared("owner")]) {
+    const { html, controls } = await drawn(
+      pane,
+      refusal("operation-unavailable"),
+    );
+    assert.ok(html.includes("Logins open soon."));
+    assert.ok(!html.includes("Logins couldn’t load"));
+    assert.ok(!html.includes("<h2>Logins</h2>"));
+    assert.deepEqual(controls, []);
+  }
+});
+
+test("a failed read says that the logins couldn’t load, with Try again", async () => {
+  const { html, controls } = await drawn(personal, refusal("unavailable"));
+  assert.ok(html.includes("Logins couldn’t load"));
+  assert.ok(!html.includes("Logins open soon."));
+  assert.deepEqual(controls, ["Try again"]);
+});
+
+test("the logins wait with Claude named and the read named for screen readers", async () => {
+  // A member's row has no control, so its wait draws no control placeholder,
+  // which the press doubles' Button module cannot size.
+  const { html, controls } = await drawn(shared("member"));
+  assert.ok(html.includes('aria-busy="true"'));
+  assert.ok(html.includes("Loading logins"));
+  assert.ok(html.includes('<span class="fo-note-title">Claude</span>'));
+  assert.ok(!html.includes("Not connected"));
+  assert.deepEqual(controls, []);
+});

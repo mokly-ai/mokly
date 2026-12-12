@@ -44,7 +44,8 @@ of its navigation, branding, authentication, and collaboration UI.
   component instances, and compare versions in Overlay, Difference, and Side by
   side with a Scroll together switch.
 - **Designed to be embedded.** Connect the viewer to application state through
-  controlled selection, typed events, host-owned slots, and an imperative ref.
+  controlled selection, typed events, host-owned slots, host tabs in the
+  right panel, and an imperative ref.
 - **Collaboration on instances and elements.** Resolve saved component
   references. Pick, highlight, and scroll to exact instances and elements.
   Anchor host-owned markers such as comment controls to either.
@@ -53,8 +54,9 @@ of its navigation, branding, authentication, and collaboration UI.
   on another origin.
 - **One shell for every delivery.** The same React tree renders in your
   application, in `mokly serve`, and in the static output of `mokly build`.
-  It renders only in the browser. It reads the catalogue index, one detail per
-  entry, and element maps for element features.
+  It renders only in the browser. It reads the catalogue index, the entry
+  detail files, one for each parent entry with its variants, and element maps
+  for element features.
 - **Typed and version-checked.** The package ships TypeScript declarations
   generated from Mokly's Rust model. It rejects an index or a detail of another
   format version with a typed error. It checks each element map before element
@@ -81,19 +83,19 @@ npm install @mokly/viewer react react-dom
 
 Import the stylesheet once. Place the viewer in a container with a definite
 height. Give it the URL of the catalogue index and a `detail` function that
-names the detail of one entry:
+names one detail file:
 
 ```tsx
 import { useMemo } from "react";
 import { MoklyViewer } from "@mokly/viewer";
 import "@mokly/viewer/styles.css";
 
-/** Names the detail of one entry on the catalogue origin. */
+/** Names one detail file on the catalogue origin. */
 export function catalogueDetail(origin: string) {
   return async (entryPath: string, snapshotId?: string) => {
     if (!snapshotId) return `${origin}/mokly-viewer/entries/${entryPath}.json`;
-    // A removed entry's detail lives in the comparison generation that the
-    // index's comparisonUrl names.
+    // A removed entry's historical file lives in the comparison generation
+    // that the index's comparisonUrl names.
     const response = await fetch(`${origin}/mokly-viewer/index.json`, {
       credentials: "omit",
     });
@@ -124,12 +126,14 @@ export function CataloguePage({ origin }: { origin: string }) {
 `index` is an absolute HTTP(S) URL such as
 `https://app.example.com/mokly-viewer/index.json`, or the index object with a
 `baseUrl`. The viewer checks the index's format version, then calls `detail`
-for each entry it needs. A current entry's detail is
-`mokly-viewer/entries/<path>.json`. A removed entry's detail lives in the
-comparison generation that the index's
-`comparisonUrl` names. Every path resolves from the catalogue's origin root,
-never from the embedding page. When the catalogue files share the application's
-origin, the default frame adapter is all you need.
+for each detail file it needs. A parent entry and its variants share one
+family file, `mokly-viewer/entries/<parent path>.json`, so the viewer passes
+the parent's path for a variant. A removed entry has its own historical file
+in the comparison generation that the index's `comparisonUrl` names, and the
+viewer passes the entry's path and its `snapshotId`. Every path resolves from
+the catalogue's origin root, never from the embedding page. When the catalogue
+files share the application's origin, the default frame adapter is all you
+need.
 
 The viewer fills its container and owns scrolling within the preview stage. It
 does not grow the embedding document to match the rendered screen.
@@ -175,9 +179,46 @@ configuration.
 
 Embedded viewer reads omit credentials by default. Pass `transport` to choose
 the credentials for element maps, comparison documents, and previous-version
-metadata and documents. If the index or a detail needs credentials, read it
-in your app and pass the object through `index` or `detail`. See the
+metadata and documents. For a publication, read a private index or detail
+in your app and pass the object through `index` or `detail`. A live source
+uses the transport for every viewer read of its origin. See the
 [transport API](./docs/api/README.md#viewertransport).
+
+### Follow a live catalogue
+
+Start Serve with the origin of the embedding page, for example
+`mokly serve --host-origin https://app.example`. Pass a live source and an
+index URL on the same artifact origin.
+
+```tsx
+import { useMemo } from "react";
+import {
+  MoklyViewer,
+  postMessageAdapter,
+  serveLiveSource,
+} from "@mokly/viewer";
+import "@mokly/viewer/styles.css";
+
+export function LiveCataloguePage({ origin }: { origin: string }) {
+  const frameAdapter = useMemo(
+    () => postMessageAdapter({ frameOrigin: origin }),
+    [origin],
+  );
+  return (
+    <div style={{ height: "100vh" }}>
+      <MoklyViewer
+        index={`${origin}/mokly-viewer/index.json`}
+        frameAdapter={frameAdapter}
+        live={serveLiveSource({ origin })}
+      />
+    </div>
+  );
+}
+```
+
+The live viewer reads the index and details directly. Supply a
+[`transport`](./docs/api/README.md#viewertransport) when the Serve host
+requires authentication.
 
 ## Guides
 
@@ -192,27 +233,31 @@ in your app and pass the object through `index` or `detail`. See the
 
 ## Responsibilities
 
-`@mokly/viewer` owns the readers of the catalogue index, the entry details,
-and the element maps. It also owns the delivery fences of each detail, the
-shell state, and the browser entry. It manages selection, navigation,
-comparison, inspection, instance and element matching, and preview frames.
-`@mokly/ui` owns every element and every style rule of the Browse shell.
-`@mokly/frame` owns the frame adapter types, the built-in frame adapters and
-their shared event core, and the frame probe script that runs inside published
-pages. The viewer re-exports the public adapters and frame types.
-`@mokly/model` owns the path and link
-grammar, the current document paths, the route and the id grammar of temporary
-renders, the directory names, the element map rules that the frame probe also
-checks, and the generated types of the Rust model crate.
-The viewer imports them from that package, and `@mokly/viewer/data` re-exports
-the ones that it lists. The viewer's containers read the shell state and
-render the package components with props and callbacks, so the viewer renders
-no element of its own. The containers reach measured and focused
-elements through package refs. A root context shares those refs across the shell.
+`@mokly/viewer` owns the readers of the catalogue index, the entry detail files,
+and the element maps, with their version gates, and the decoder of a detail file.
+It also owns the delivery fences of each file, the shell state, and the browser
+entry. It manages selection, navigation, comparison, inspection, instance and
+element matching, and preview frames. `@mokly/ui` owns every element and every
+style rule of the Browse shell. `@mokly/frame` owns the frame adapter types, the
+built-in frame adapters and their shared event core, and the frame probe script
+that runs inside published pages. The viewer re-exports the public adapters and
+frame types. `@mokly/model` owns the path and link grammar, the current document
+paths, the route and the id grammar of temporary renders, the directory names,
+the element map rules that the frame probe also checks, and the generated types
+of the Rust model crate. The viewer imports them from that package, and
+`@mokly/viewer/data` re-exports the ones that it lists. The viewer's containers
+read the store, the contexts, and the frames, and render package components with
+props and callbacks. A container never passes the store down. A lint keeps
+intrinsic JSX elements out of `src/`, as the [shell README](./src/shell/README.md)
+says, so the viewer renders only package components, fragments, providers, and
+portals. The containers reach measured and focused elements
+through package refs. A root context shares those refs across the shell.
 Comparison and appearance state reach package components through props.
-The viewer makes no analytics or
-discovery request, reads no cookie, and uses no ambient credential. Consumer
-code never enters the browser through the viewer.
+The viewer makes no analytics or discovery requests and reads no cookies.
+Consumer code never enters the browser through the viewer.
+The standalone shell sends `same-origin` on its reads. An embedded viewer
+uses `omit` on reads it makes itself.
+[Shell fetch rules](../../docs/protocol/mokly-shell-fences.md#fetch-and-fences)
 
 The embedding application owns catalogue delivery, authentication, its URL and
 route mapping, the surrounding product UI, slot content, markers, and

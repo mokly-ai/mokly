@@ -23,5 +23,8 @@
 - **Left out:** A lint for the pair. B removes the wrong case, so a detection fix is worse.
 - **Wider fix:** B.
 - **Previous examples:** None found.
+- **Related:**
+  - [canvas-frame-hold-tied-to-mount.md](./canvas-frame-hold-tied-to-mount.md): its option C passes `error` and `retry` to `CanvasFrame` from one helper. The `@mokly/ui` API problem here stays.
+  - [recovery-label-owned-by-ui.md](./recovery-label-owned-by-ui.md): the same component and the same goal. Its option C makes one recovery action of `@mokly/ui`, which always draws Try again, replace the recovery props of `FrameFailure` and of the other failure states. When both apply, make one prop change: the `failure` prop of B holds that package recovery.
 - **Recommendation:** B. A type that cannot hold a failed line without Try again removes the class.
-- **Action:** ask the user, because B removes the `error` prop that is on `origin/main`.
+- **Action:** decide after merge, because B removes the `error` prop of `CanvasFrame`, a package API on `origin/main`.

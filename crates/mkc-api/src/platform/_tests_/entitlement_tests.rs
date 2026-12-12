@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use mkc_billing::entitlements::DatabaseEntitlements;
 use mkc_domain::values::{Plan, Role, Visibility};
+use mkc_store_interface::github_repository::GitHubRepositoriesMock;
 use mkc_store_interface::grant::GrantsMock;
 use mkc_store_interface::member::MembersMock;
 use mkc_store_interface::organization::OrganizationsMock;
@@ -39,7 +40,7 @@ fn project_creation_uses_each_plans_default_visibility() {
                 visibility: None,
             }),
         );
-        let reply = execution_with_entitlements(&action, &DatabaseEntitlements)
+        let reply = execution_with_entitlements(&action, &DatabaseEntitlements::default())
             .execute(&mut queries_with_plan(Some(Role::Owner), &action, plan))
             .unwrap();
         let Payload::Project(created) = reply.payload else {
@@ -52,7 +53,7 @@ fn project_creation_uses_each_plans_default_visibility() {
 #[test]
 fn free_plan_private_transition_returns_typed_precondition_data() {
     let action = update(Visibility::Private);
-    let error = execution_with_entitlements(&action, &DatabaseEntitlements)
+    let error = execution_with_entitlements(&action, &DatabaseEntitlements::default())
         .execute(&mut update_queries_with_plan(
             Visibility::Public,
             false,
@@ -69,7 +70,7 @@ fn free_plan_private_transition_returns_typed_precondition_data() {
 #[test]
 fn team_plan_allows_a_private_transition() {
     let action = update(Visibility::Private);
-    let reply = execution_with_entitlements(&action, &DatabaseEntitlements)
+    let reply = execution_with_entitlements(&action, &DatabaseEntitlements::default())
         .execute(&mut update_queries_with_plan(
             Visibility::Public,
             true,
@@ -128,6 +129,7 @@ fn update_queries(visibility: Visibility, saves: bool) -> Unimock {
             ProjectsMock::save_project
                 .next_call(matching!((project,) if saved(project)))
                 .returns(Ok(())),
+            repository_rule(),
         ))
     } else {
         Unimock::new(base)
@@ -151,6 +153,7 @@ fn update_queries_with_plan(visibility: Visibility, saves: bool, plan: Plan) -> 
             ProjectsMock::save_project
                 .next_call(matching!((project,) if saved(project)))
                 .returns(Ok(())),
+            repository_rule(),
         ))
     } else {
         Unimock::new(base)
@@ -170,6 +173,18 @@ fn update_base(visibility: Visibility) -> impl Clause {
         GrantsMock::grants
             .next_call(matching!(&PROJECT))
             .returns(Ok(vec![])),
+    )
+}
+
+/// The reads of the repository access rule for the project view, after the save.
+fn repository_rule() -> impl Clause {
+    (
+        ProjectsMock::project
+            .next_call(matching!(&PROJECT))
+            .returns(Ok(Some(project()))),
+        GitHubRepositoriesMock::github_project_repository
+            .next_call(matching!(&PROJECT))
+            .returns(Ok(None)),
     )
 }
 

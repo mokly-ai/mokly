@@ -23,7 +23,7 @@
   - `startServe` returns the Node worker as `child`, at `scripts/verification/serve-process.mjs:174-175`. `serveHost` does not pass it on, so option A only needs `serveHost` to expose the worker's exit.
   - Before 2026-11-26, the test accepted each error that contained `Example Serve did not stop cleanly`. Commit `4d48e9810`, PR #552, made it require `exit code 1, signal null`. So only since then does an end by a signal fail the test.
   - Ten other test and script files call `startServe`, `spawnServe`, or `serveHost`, so they share `stop`. `tests/browser/hosts.ts` builds `serveHost` on `startServe`. `scripts/large/benchmark.ts` and `scripts/large/render_store.ts` name their own `startServe`, which uses `scripts/large/process.ts`, not this `stop`.
-  - Other callers also check the outcome of a stop. `tests/serve_process.test.ts:110`, `tests/helpers/served_design.ts:110`, and `scripts/release/smoke_example.mjs:194` expect exit code 0, and the `close` of `serveHost` throws on any other code.
+  - Other callers also check the outcome of a stop. `tests/serve_process.test.ts` and `scripts/release/smoke_example.mjs` expect exit code 0, and the `close` of `serveHost` throws on any other code.
   - In this test, `stop` can meet a Node worker that exits by itself, because the test kills the native binary and does not wait for the worker.
   - In `tests/browser_hosts.test.ts:82-99`, the worker also exits by itself. But there `stop` runs only after `listening` has seen that exit, so `stop` sends no SIGINT.
   - The failures:
@@ -93,5 +93,6 @@
 - **Related:**
   - [flaky-example-serve-stop-git-revision.md](./flaky-example-serve-stop-git-revision.md): the same `stop` in `scripts/verification/serve-process.mjs` and the same Node worker. That item records failed stops in the global teardown of the browser suite, with an unknown cause. C changes `stop` for both items. Neither item waits for the other.
   - [browser-cleanup-misses-running-setup.md](./browser-cleanup-misses-running-setup.md): the same `serveHost` in `tests/browser/hosts.ts` and the same `scripts/verification/serve-process.mjs`. That item keeps the error and the directory of a Serve fixture whose setup fails. A changes `serveHost`, and C changes `stop`, so each must keep that cleanup. Neither item waits for the other.
+  - [test-exit-checks-count-reaped-process-as-live.md](./test-exit-checks-count-reaped-process-as-live.md): the same test file. Its exit check at `tests/browser_host_parent_death.test.ts:50-54` can fail in the moment while a reaper collects a sidecar. A fix of either item edits that file.
 - **Recommendation:** A, as before the second failure. The failure of 2026-12-01 shows the same outcome, and `startServe` already returns the worker, so A stays small. In a run that nobody interrupts, only `stop` sends a SIGINT to the worker, so A also holds if the guessed timing is wrong. C best protects the codebase, because it removes the race for each user of `stop`.
 - **Action:** ask the user, because the source is a guess, and only the user can waive the reproduction that the flaky-test rule asks for before A.

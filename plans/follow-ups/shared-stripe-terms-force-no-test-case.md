@@ -1,0 +1,34 @@
+# Shared Stripe term checks force no test case
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, the wider fix of round 4 review finding 652.
+- **Location:** `crates/mkc-billing-interface/src/terms.rs:31-59` (`MeterTerms::mismatch`) and `:81-123` (`price_terms_mismatch`). The callers are `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/overage.rs:137`, `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/decision.rs:182`, and `crates/mkc-billing/src/overage_price.rs:220` and `:274`. The direct tests are in `crates/mkc-billing-stripe/src/_tests_/meter_tests.rs`.
+- **Reason:** The branch that found it added hand-written table tests for each condition, which close the gap now, and this restructure of the checks waits so that it does not grow that branch.
+
+- **Terms:**
+  - **Shared terms:** the one definition of a compatible Stripe meter and overage price in `crates/mkc-billing-interface/src/terms.rs`. Catalogue sync and the API startup check both call it.
+  - **Condition:** one `if` in a check function that compares one Stripe field with the intended value and returns the field name when they differ.
+  - **Table test:** one test that loops over literal cases. Each case changes one field of a compatible record and names the field that must fail.
+- **Background:**
+  - On 2026-12-06 the user chose one shared definition of compatible meter and price terms for agent overage, in `terms.rs`.
+  - `MeterTerms::mismatch` has seven conditions: the aggregation formula, `event_time_window`, a missing `customer_mapping`, its `type`, its payload key, a missing `value_settings`, and its payload key.
+  - `price_terms_mismatch` has ten field conditions and one rule that reads only the terms (a metered price with no known meter returns `recurring.meter`, for a sync dry run before the meter exists). The ten field conditions are: the product, `unit_amount`, the currency, a missing `recurring`, `recurring.interval`, `recurring.interval_count`, `recurring.usage_type`, `recurring.meter`, `transform_quantity`, and the tax behavior.
+  - Each function returns the name of the first field that differs. Catalogue sync calls them at `overage.rs:137` and `decision.rs:182`. The API startup check calls them at `overage_price.rs:220` and `:274`.
+  - At commit `ebccb151c` tests reached six of the seventeen conditions. `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/_tests_/terms_tests.rs` reaches the interval count, the quantity transform, `event_time_window`, and the customer payload key. `PriceScenario::InvalidMeter` in `crates/mkc-api/tests/billing/stripe_prices.rs:108-110` reaches the formula. The CLI test `a_price_tied_to_a_different_meter_is_replaced_and_keeps_its_history`, at `crates/mkc-billing-stripe/tests/cli/stripe_catalogue/sync_tests.rs:203`, reaches `recurring.meter`.
+  - The branch that added this item adds two table tests to `crates/mkc-billing-stripe/src/_tests_/meter_tests.rs`: `retrieved_meter_mismatch_names_each_changed_overage_term` and `retrieved_price_mismatch_names_each_changed_overage_term`. Each holds one hand-written case for each condition.
+- **Problem:** Nothing ties the list of conditions to the list of test cases. A new condition, for example for a Stripe setting that a later API version adds, compiles and passes with no case. A deleted case also passes.
+- **Impact if no action:** A later change can add or break a condition with no failing test. Sync then adopts, or startup then verifies, an overage price or meter that bills the wrong amount.
+- **Root question:** How does each condition of the shared terms get a test case from the moment that it exists?
+- **Options:**
+  - **A.** Change nothing more. Keep the hand-written table tests, and let a review check that each new condition gets a case. Effort: Small.
+  - **B.** Declare each shared term once as a variant of a term enum in `terms.rs`: `MeterTerm` with seven variants and `PriceTerm` with ten, while the unknown-meter rule stays a guard before the loop because it reads no field. One declarative `macro_rules!` list gives each variant its field name and builds the `ALL` array in check order, so no variant can miss the array. No workspace crate depends on `strum` directly. `Cargo.lock` holds it only as an indirect dependency, so a derive of the array would add a direct dependency. The comparison of each term is an exhaustive `match` with no wildcard arm. `mismatch` and `price_terms_mismatch` keep their signatures and return the field of the first term in `ALL` that differs. The table test loops over `ALL` and breaks a compatible record with an exhaustive `match` over the term. A new variant then does not compile until it has both a comparison and a test case. Cost: two enums, one macro, and a rewrite of the two functions and of the two table tests in `meter_tests.rs`. Effort: Medium.
+  - **C.** Run mutation testing, such as `cargo-mutants`, over `terms.rs` in the gate. It finds each condition that no test kills. Cost: a new gate rule, which needs the user, and a slow suite. Effort: Large.
+- **Left out:** One named test for each condition. It has the same gap as A, because nothing makes a new condition add its test.
+- **Wider fix:** B. The type system then rejects a term without a test case, which prevents the class instead of detecting it.
+- **Previous examples:** The test `every_immutable_field_difference_replaces_the_price` in `crates/mkc-billing-stripe/src/bin/stripe-catalogue/stripe_catalogue/_tests_/decision_price_tests.rs` is a hand-written table test of the same kind for the seat price checks.
+- **Related:**
+  - `plans/follow-ups/seat-price-checks-accept-quantity-transform.md`: the same code. Its option B sends the seat prices through `price_terms_mismatch`. The `PriceTerm` enum of option B here then serves the seat prices too. Neither item waits for the other.
+  - `plans/follow-ups/overage-price-check-defaults-interval-count.md`: the same function. Its option A changes the `recurring.interval_count` condition. Under option B here, that change edits one variant and its test case.
+- **Recommendation:** B. It makes a missing test case a compile error, in the crate that owns the shared terms, with no change of behaviour.
+- **Action:** fix after merge, apply B, because it restructures checks that the finding branch has just covered with table tests, and it changes no behaviour.

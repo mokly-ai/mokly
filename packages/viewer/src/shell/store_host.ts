@@ -1,6 +1,6 @@
 /** Embedded host selection and navigation integration for the shared shell store. */
 
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { FrameNavigation } from "@mokly/frame";
@@ -10,21 +10,29 @@ import { folderTitleLookup } from "../registry/folder_titles.js";
 
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
+import {
+  liveRouteLocation,
+  selectedEntry,
+  type LiveViewerResume,
+  type SelectedEntry,
+} from "./live_selection.js";
 import type { NavSectionNode } from "./nav_tree.js";
 import { useShellRoot } from "./root_context.js";
 import { routeFromUrl, type ShellRoute } from "./routes.js";
-import { mergeSelection, sameSelection, selectionQuery } from "./selection.js";
+import { mergeSelection, sameSelection } from "./selection.js";
 import type { ShellBrowserActions } from "./store_browser.js";
+import { sameShellRoute } from "./store_browser_routes.js";
 import { withFilterSelection } from "./store_filters.js";
 import {
   announceNavigation,
+  committedHostRoute,
   frameMissState,
   hostClick,
-  hostRoute,
-  hostSelectionRouteChanged,
   type PendingNavigation,
   withHostRoute,
 } from "./store_host_routes.js";
+import { useHostSelection, type PendingQuery } from "./store_host_selection.js";
+import { hostTabActions } from "./store_host_tabs.js";
 import { shellKeyDown } from "./store_interactions.js";
 import type { ShellState } from "./store_state.js";
 
@@ -33,6 +41,8 @@ export interface EmbeddedShellEnvironment {
   baseUrl: URL;
   controlled: boolean;
   events(): ViewerEvents;
+  live?: true;
+  retained?: LiveViewerResume | undefined;
   onNavigation(): void;
   open(url: string, target: string, features: string): unknown;
   selection: ViewerSelection;
@@ -50,11 +60,6 @@ interface HostStoreInput {
   sections: readonly NavSectionNode[];
   setState: Dispatch<SetStateAction<ShellState>>;
   state: ShellState;
-}
-
-interface PendingQuery {
-  raw: string;
-  selection: ViewerSelection;
 }
 
 /** Bind shell actions to controlled or uncontrolled public viewer props. */
@@ -76,6 +81,7 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
       selection: ViewerSelection,
       rawQuery?: string,
       pending?: PendingNavigation,
+      request?: SelectedEntry,
     ) => {
       const environment = environmentRef.current;
       if (!environment) return;
@@ -87,30 +93,22 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
         routeChanged ||
         current.selection.viewport !== selection.viewport ||
         current.selection.colorScheme !== selection.colorScheme;
-      const routeAligned = !hostSelectionRouteChanged(
+      const route = committedHostRoute(
         input.catalogue,
         current,
         selection,
-        current.route.fragment,
+        pending,
+        environment.live === true,
       );
-      const fragment =
-        pending?.fragment ??
-        (current.selection.screenPath === selection.screenPath &&
-        current.selection.snapshotId === selection.snapshotId &&
-        routeAligned
-          ? current.route.fragment
-          : undefined);
-      const displayChanged = hostSelectionRouteChanged(
-        input.catalogue,
-        current,
-        selection,
-        fragment,
-      );
+      const displayChanged = !sameShellRoute(current.route, route);
       let next = withFilterSelection(current, selection);
-      if (displayChanged) {
-        const route = hostRoute(input.catalogue, selection, fragment);
+      if (environment.live && (request || !environment.controlled))
+        next = {
+          ...next,
+          liveSelectionRequest: request ?? selectedEntry(selection),
+        };
+      if (displayChanged)
         next = withHostRoute(next, route, input.sections, input.catalogue);
-      }
       if (rawQuery !== undefined) next = { ...next, query: rawQuery };
       stateRef.current = next;
       input.setState(next);
@@ -120,7 +118,7 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
           environment,
           input.catalogue,
           selection,
-          fragment,
+          route.fragment,
           pending,
         );
       }
@@ -140,11 +138,21 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
         sectionsRef.current,
         current,
         partial,
+        environment.live,
       );
       if (sameSelection(current, next)) {
         if (
           !environment.controlled &&
-          hostSelectionRouteChanged(catalogue, stateRef.current, next)
+          !sameShellRoute(
+            stateRef.current.route,
+            committedHostRoute(
+              catalogue,
+              stateRef.current,
+              next,
+              undefined,
+              environment.live === true,
+            ),
+          )
         ) {
           commit(next, rawQuery);
           return;
@@ -199,6 +207,7 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
       const pending: PendingNavigation = {
         selection: next,
         ...(route.fragment ? { fragment: route.fragment } : {}),
+        ...(environment.live ? { location: liveRouteLocation(route) } : {}),
         ...(navigation ? { navigation } : {}),
       };
       pendingNavigation.current = pending;
@@ -212,36 +221,16 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
     [commit],
   );
 
-  useLayoutEffect(() => {
-    const environment = input.environment;
-    if (!environment?.controlled || !input.interactive) return;
-    const current = stateRef.current.selection;
-    if (sameSelection(current, environment.selection)) {
-      const rejected = pendingQuery.current;
-      if (rejected && !sameSelection(rejected.selection, current)) {
-        pendingNavigation.current = undefined;
-        pendingQuery.current = undefined;
-        input.setState((state) => ({
-          ...state,
-          query: selectionQuery(current),
-        }));
-      }
-      return;
-    }
-    const navigation = pendingNavigation.current;
-    const acceptedNavigation =
-      navigation && sameSelection(navigation.selection, environment.selection)
-        ? navigation
-        : undefined;
-    const query = pendingQuery.current;
-    const acceptedRaw =
-      query && sameSelection(query.selection, environment.selection)
-        ? query.raw
-        : undefined;
-    pendingNavigation.current = undefined;
-    pendingQuery.current = undefined;
-    commit(environment.selection, acceptedRaw, acceptedNavigation);
-  }, [commit, input.environment, input.interactive]);
+  useHostSelection({
+    catalogue: input.catalogue,
+    commit,
+    environment: input.environment,
+    interactive: input.interactive,
+    pendingNavigation,
+    pendingQuery,
+    setState: input.setState,
+    state: stateRef,
+  });
 
   return {
     navigateFrame(href, navigation) {
@@ -286,15 +275,7 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
     onShellKeyDown(event) {
       shellKeyDown(event, input.setState, stateRef.current, elements);
     },
-    openFrame(href, target) {
-      const environment = environmentRef.current;
-      if (!environment) return;
-      environment.open(
-        new URL(href, environment.baseUrl).href,
-        target,
-        "noopener",
-      );
-    },
+    ...hostTabActions(environmentRef),
     select,
   };
 }

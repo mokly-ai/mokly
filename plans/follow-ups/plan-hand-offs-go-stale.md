@@ -128,6 +128,7 @@
     the rest of the work, and this item keeps the hand-off true after that
     milestone completes. One skills branch can carry both. Neither item
     waits for the other.
+  - `plans/follow-ups/plan-template-assumes-one-pull-request.md`: a weak link, the same class: live plan text that a later change makes false. Its options D and E change the closing TODOs of the plan template, and B here extends the closing-commit rule of the same plans. One pull request to the skills repository can carry both.
 - **Recommendation:** C. A prevents most cases at the time of writing, and B
   finds the rest at each closing commit, for two sentences in one skill.
 - **Action:** ask the user, because each option changes rules of the shared

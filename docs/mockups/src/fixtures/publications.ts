@@ -48,7 +48,6 @@ export interface PublicationRef {
 export const publication = {
   branch: "calummoore/sydney-v1",
   sha: "72d6047",
-  published: "Published 15 Sep",
   time: "15 Sep, 14:20",
 } as const;
 
@@ -58,7 +57,6 @@ export const pullRequest = {
   title: "Mokly Cloud initial scope",
   author: members[1].name,
   sha: "9c2f5ae",
-  published: "Published 15 Sep, 16:04",
   view: "Changes",
   github: "https://github.com/" + sample.repository + "/pull/1",
 } as const;
@@ -99,7 +97,7 @@ const defaultBranch = "main";
 
 /**
  * Every branch, with every state among them, in no particular order. A
- * drawing reads `listedBranches`, which has the API's order. The branch Cal is
+ * drawing reads them in the API's order, as `listBranches` gives it. The branch Cal is
  * reading has a build running on a newer push, so its row reads Publishing
  * while opening it still resolves to its ready publication. Two branches with
  * nothing ready read Unable to publish: one whose newest attempt is a failed
@@ -168,16 +166,19 @@ export const branches = [
 ] as const satisfies readonly PublicationRef[];
 
 /**
- * The branches in the order that `listBranches` returns them, which the
- * switcher draws: the default branch first, then the other names in bytewise
- * ascending order.
+ * Branches in the order that `listBranches` returns them: the default branch
+ * first, then the other names in bytewise ascending order.
  */
-export const listedBranches: readonly PublicationRef[] = [
-  ...branches.filter(({ name }) => name === defaultBranch),
-  ...branches
-    .filter(({ name }) => name !== defaultBranch)
-    .toSorted((left, right) => compareBytewise(left.name, right.name)),
-];
+export function listBranches<Branch extends { name: string }>(
+  refs: readonly Branch[],
+): Branch[] {
+  return [
+    ...refs.filter(({ name }) => name === defaultBranch),
+    ...refs
+      .filter(({ name }) => name !== defaultBranch)
+      .toSorted((left, right) => compareBytewise(left.name, right.name)),
+  ];
+}
 
 /** The second pull request's first build is running, with nothing ready yet. */
 export const pullRequests = [

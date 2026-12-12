@@ -2,7 +2,10 @@ import {
   currentCatalogueEntries,
   resolveCatalogueSelection,
 } from "../catalogue/entry_selection.js";
-import type { ShellCatalogueReadModel } from "../catalogue/scoped_types.js";
+import type {
+  ShellCatalogueReadModel,
+  ShellCatalogueRoutedEntry,
+} from "../catalogue/scoped_types.js";
 import { isHistoricalSnapshotId } from "../catalogue/snapshot_identity.js";
 import type { ViewerSelection } from "../host/types.js";
 import type { FolderTitleLookup } from "../registry/folder_titles.js";
@@ -40,16 +43,8 @@ const selectionKeys = new Set([
   "search",
   "tags",
 ]);
-/** Normalize without mutating either the caller's object or tag array. */
-export function normalizeSelection(
-  model: ShellCatalogueReadModel,
-  value: ViewerSelection,
-): ViewerSelection {
-  const resolved =
-    typeof value?.screenPath === "string"
-      ? resolveCatalogueSelection(model, value.screenPath, value.snapshotId)
-      : undefined;
-  const entry = resolved?.entry;
+/** Validate the values of a selection independently of the catalogue. */
+export function readSelection(value: ViewerSelection): ViewerSelection {
   if (
     !value ||
     !Object.keys(value).every((key) => selectionKeys.has(key)) ||
@@ -58,7 +53,6 @@ export function normalizeSelection(
       value.snapshotId === undefined ||
       (isHistoricalSnapshotId(value.snapshotId) && value.screenPath !== null)
     ) ||
-    (value.snapshotId !== undefined && entry === undefined) ||
     !["all", "changes"].includes(value.view) ||
     !["mobile", "desktop", "both"].includes(value.viewport) ||
     !["light", "dark"].includes(value.colorScheme) ||
@@ -73,7 +67,7 @@ export function normalizeSelection(
   const query = parseSearchQuery(value.search);
   return {
     screenPath: value.screenPath,
-    ...(resolved?.snapshotId ? { snapshotId: resolved.snapshotId } : {}),
+    ...(value.snapshotId ? { snapshotId: value.snapshotId } : {}),
     view: value.view,
     viewport: value.viewport,
     colorScheme: value.colorScheme,
@@ -86,10 +80,38 @@ export function normalizeSelection(
     ],
   };
 }
+
+/** Normalize without mutating either the caller's object or tag array. */
+export function normalizeSelection(
+  model: ShellCatalogueReadModel,
+  value: ViewerSelection,
+): ViewerSelection {
+  const selection = readSelection(value);
+  const resolved =
+    selection.screenPath !== null
+      ? resolveCatalogueSelection(
+          model,
+          selection.screenPath,
+          selection.snapshotId,
+        )
+      : undefined;
+  if (selection.snapshotId !== undefined && !resolved)
+    throw new UnavailableSelectionError();
+  return resolved?.snapshotId
+    ? { ...selection, snapshotId: resolved.snapshotId }
+    : selection;
+}
+
+export function sameSelectedEntry(
+  a: Pick<ViewerSelection, "screenPath" | "snapshotId">,
+  b: Pick<ViewerSelection, "screenPath" | "snapshotId">,
+): boolean {
+  return a.screenPath === b.screenPath && a.snapshotId === b.snapshotId;
+}
+
 export function sameSelection(a: ViewerSelection, b: ViewerSelection): boolean {
   return (
-    a.screenPath === b.screenPath &&
-    a.snapshotId === b.snapshotId &&
+    sameSelectedEntry(a, b) &&
     a.view === b.view &&
     a.viewport === b.viewport &&
     a.colorScheme === b.colorScheme &&
@@ -103,6 +125,7 @@ export function mergeSelection(
   sections: readonly NavSectionNode[],
   current: ViewerSelection,
   partial: Partial<ViewerSelection>,
+  keepSelectedEntry = false,
 ): ViewerSelection {
   const candidate: ViewerSelection = { ...current, ...partial };
   const screenSupplied = Object.hasOwn(partial, "screenPath");
@@ -112,7 +135,10 @@ export function mergeSelection(
     (snapshotSupplied && partial.snapshotId === undefined)
   )
     delete candidate.snapshotId;
-  const next = normalizeSelection(model, candidate);
+  const next =
+    keepSelectedEntry && !screenSupplied && !snapshotSupplied
+      ? readSelection(candidate)
+      : normalizeSelection(model, candidate);
   return screenSupplied || snapshotSupplied
     ? revealSelection(model, folderTitles, sections, next)
     : next;
@@ -122,7 +148,9 @@ export function selectionQuery(value: ViewerSelection): string {
     .filter(Boolean)
     .join(" ");
 }
-export function routedEntries(model: ShellCatalogueReadModel) {
+export function routedEntries(
+  model: ShellCatalogueReadModel,
+): readonly ShellCatalogueRoutedEntry[] {
   return [
     ...currentCatalogueEntries(model),
     ...model.removedEntries.map(({ entry }) => entry),

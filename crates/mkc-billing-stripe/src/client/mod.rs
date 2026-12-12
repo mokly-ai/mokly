@@ -9,6 +9,7 @@ mod billing;
 pub(crate) mod catalogue;
 mod failure;
 pub(crate) mod form;
+mod meter;
 mod request;
 mod validation;
 

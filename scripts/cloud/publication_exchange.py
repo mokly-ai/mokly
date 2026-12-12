@@ -8,6 +8,7 @@ import re
 import urllib.parse
 import uuid
 
+from publication_artifact_versions import MARKER_VERSION
 from publication_smoke_support import archive, read_response_after_send
 
 ENVELOPE = "mokly-upload.json"
@@ -21,11 +22,11 @@ def digest(data):
 
 
 def with_marker(files):
-    """Declare every export file in a fresh schema 3 ownership marker."""
+    """Declare every export file in a fresh ownership marker of the supported version."""
     declared = [{"path": path, "sha256": digest(data), "size": len(data)}
                 for path, data in sorted(files.items()) if path != MARKER]
     owned = dict(files)
-    owned[MARKER] = (json.dumps({"schemaVersion": 3, "files": declared}, indent=2) + "\n").encode()
+    owned[MARKER] = (json.dumps({"schemaVersion": MARKER_VERSION, "files": declared}, indent=2) + "\n").encode()
     return owned
 
 

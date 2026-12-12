@@ -5,6 +5,7 @@
 - **Added:** 2026-11-24, from the post-merge tasks of the deleted Canvas
   redesign plan, on the branch `calummoore/mokly-website-redesign-plan-af84`
   (PR #488).
+  Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`: Cal chose on 2026-12-09 that the viewer also holds every canvas frame while its mount loads, in every tab.
 - **Location:** None.
 - **Reason:** The check needs the deployed site and app and real devices,
   which the browser tests do not provide.
@@ -59,13 +60,16 @@
 - **Done when:** A dated result names the deployed site and app revisions,
   the devices and browsers, and each defect found with its item or fix.
 - **Related:**
-  - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same gap of browser engines, for the hold of a loading frame in Inspect. Neither task depends on the other.
+  - `plans/follow-ups/canvas-stage-state-under-phone-sheet.md`: the same
+    cause, #488. On a phone, check whether the open panel sheet covers the
+    stage's loading or failed state.
+  - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same gap of browser engines, for the hold of a loading frame, in every tab, and of a frame in Inspect. Neither task depends on the other.
   - `plans/follow-ups/canvas-touch-pinch-over-frames.md`: the same class, a
     touch pinch in WebKit. Check it in the same iPad session.
   - `plans/follow-ups/shell-input-target-repeated.md`: how the chrome pinch
     chooses between the embedded root and the document, which the iPad and
     Mac check exercises.
-  - `plans/follow-ups/unmarked-lists-lose-list-role.md`: a shared
-    check. Its option D needs one VoiceOver check in Safari on a Mac, that each
-    list of `@mokly/ui` without markers reads as a list. Run it in the Safari
-    session of this task when both are open.
+  - `plans/follow-ups/unmarked-lists-lose-list-role.md`: a shared check. Its
+    option D needs one VoiceOver check in Safari on a Mac, that each list of
+    `@mokly/ui` without markers reads as a list. Run it in the Safari session
+    of this task when both are open.

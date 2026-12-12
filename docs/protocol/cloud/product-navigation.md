@@ -207,7 +207,7 @@ The only full pages outside the viewer are account entry and onboarding, which
 end by opening the new project's viewer with its build or publishing card until
 the first publication arrives.
 
-The package host contract, the mapping of five cloud controls into the package's
+The package host contract, the mapping of the cloud actions into the package's
 three top-bar slots, and the mockup representation are in [Viewer
 chrome](./viewer-chrome.md); the top bar's geometry is in [Viewer
 compositions](./folio-viewer.md).

@@ -115,7 +115,9 @@ test("Viewer keeps an unknown saved variant comparison ineligible", async ({
   if (!component) throw new Error("Missing Viewer component fixture");
   component.changes = { status: "ready", kind: "changed", included: true };
   const variant = catalogue.components
-    .filter((entry) => entry.variantOf === component.path)
+    .filter(
+      (entry) => "variantOf" in entry && entry.variantOf === component.path,
+    )
     .find(({ path }) => path === "pane/default");
   if (!variant) throw new Error("Missing Viewer saved variant fixture");
   variant.comparison = { status: "unavailable" };

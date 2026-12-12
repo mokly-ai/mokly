@@ -3,7 +3,8 @@
 `mokly-cli` provides the `mokly` binary and is the composition root of the
 Mokly Rust core. It owns argument parsing and terminal presentation, and it
 wires the other core crates into the `serve`, `build`, and `publish` commands.
-It also holds the hidden `connect` command, which links a checkout to a host.
+It also holds the hidden `connect` command, which links a checkout to a host,
+and the hidden `mcp` command, which serves the Mokly MCP tools.
 The npm shim in `@mokly/mokly` starts this binary with inherited streams. No
 other crate depends on it.
 
@@ -30,6 +31,8 @@ other crate depends on it.
   per command, and the render store in Serve.
 - Link a checkout to a host with the hidden `connect` command, supervise its
   serve process, and run the embedded agent runner over the link.
+- Serve the Mokly MCP tools of a running serve on standard input and output
+  with the hidden `mcp` command.
 
 ## What This Crate Does
 
@@ -60,12 +63,10 @@ operating system becomes free at once, and no partly freed 2 MiB huge page keeps
 it allocated. A valid `MIMALLOC_ALLOW_THP` value in the environment also keeps
 priority, so `1` or `2` keeps transparent huge pages on.
 
-When the binary itself turned off transparent huge pages, its sidecars with
-their esbuild, the package managers, and full-tree Git start with the host
-setting. A browser that Serve opens also starts with the host setting.
-Plain-group Git, the Git commands that start no helper, keeps the binary's
-setting. When something else turned them off first, such as a parent process or
-`MIMALLOC_ALLOW_THP=0`, every child keeps them off.
+The children of the binary get the host setting as the
+[rule of the Rust core architecture](../../docs/architecture/rust-core.md#crates)
+says, and when `MIMALLOC_ALLOW_THP=0` or a parent process turned transparent
+huge pages off first, every child keeps them off.
 
 Build and Serve share the same runtime composition. Each command owns one
 lazy sidecar pool. `--sidecars` and `MOKLY_SIDECARS` set an exact size.
@@ -323,8 +324,10 @@ Viewer modules are validated before consumer rendering. Invalid package
 scripts retain their path and parser position in a viewer-package failure.
 `mokly-static` writes the output through its exclusive output transaction. The
 [static build contract](../../docs/protocol/mokly-export.md) owns the output,
-the Changes outcomes, and recovery. Build preparation owns the single
-strict-warning check for both `build` and `publish`.
+the Changes outcomes, and recovery. For both `build` and `publish`, build
+preparation checks the validation, render, and Changes warnings for
+`--strict`, and the static build checks the assembly warnings, such as
+`detail-size`, before installation.
 
 `publish` validates credentials and the committed clean checkout before it
 calls the CLI-owned `StaticOutput` adapter. The adapter runs the same build
@@ -397,8 +400,31 @@ before Serve starts. Each error of the rule has its own detail:
 Serve gives the same `HostHeaders` to its `Application` and to the
 `GraphDocuments` of each catalogue state, also after a watched rebuild.
 `mokly-server` then adds the response headers, admits the render calls of the
-host origin, and adds the frame probe. A reserved frame probe attribute in a document reaches
-the terminal as `build-invalid`, with the detail of the static build.
+host origin, and adds the frame probe. A document that cannot take the probe,
+such as one with a reserved frame probe attribute, is a failed render. Its
+error reaches the terminal as `build-invalid`, with the detail of the static
+build, when the background pass or a request reaches the view.
+
+Serve answers its [build state](../../docs/protocol/mokly-serve-build-state.md)
+at `/mokly-viewer/build.json`. `serve_rebuild::queue` makes one
+`MemoryRebuilds` of `mokly-server`, the request channel of the rebuild loop,
+and `RebuildRequests`, the only sender of rebuild requests.
+`serve_delivery::create` gives the record to the `Application`, and
+`ManualRebuilds` writes it. The `r` shortcut and a render that found a changed
+source send each request through `RebuildRequests::request`, which counts the
+request in the record before it queues the request. A request with no rebuild
+that waits or runs starts a waiting rebuild, and a request during a rebuild
+marks the running rebuild. The rebuild loop records a rebuild as waiting when
+its batch gets an action, as running when it starts, and as finished after it
+drains the watch changes and the rebuild requests that arrived meanwhile. A
+rebuild that ends with queued work, or with a mark, hands over to the next
+rebuild in one record. `ServeLines` words each failure for the record with the same functions
+that print it: the plain errors of a failed rebuild through
+`RebuildReporter::catalogue_diagnostics` and `server_diagnostics`, and the
+plain errors of a failed render through the `FailureText` of `mokly-server`,
+which `NativeServeState` gives to each `GraphDocuments`. Each wording uses the
+error blocks of `error_blocks.rs` in plain mode, whatever the reporter mode,
+and the redactor of the terminal.
 
 The hidden `connect` command links a checkout to a host. The top-level help
 and the CLI guides do not list it. `mokly connect --help` prints its own help,
@@ -457,14 +483,20 @@ of the runner says.
 
 The runner starts helper processes of the same binary with the hidden arguments
 `connect --runner-helper mcp` and `connect --runner-helper git-credential`.
+The `gh` wrapper of a run starts the hidden `connect --runner-helper gh`,
+followed by the path of the real `gh` and the arguments of the call.
 The binary checks for these arguments before any other parsing. When the
-command starts, it opens one fixed loopback origin, which forwards each
+command finds `gh` on its `PATH`, it writes into the private folder of the run
+a `bin` folder with the `gh` wrapper, and an environment file, which the runner
+applies to each agent process, with a `PATH` that starts with that folder. When
+the command starts, it opens one fixed loopback origin, which forwards each
 request to the current serve. It registers the Mokly MCP server as
-`mokly mcp`, with that origin in `MOKLY_SERVE_ORIGIN`. The binary has no `mcp`
-command yet. The command writes each of its own warnings from one typed list,
-`ConnectWarning`, in which each case gives its fixed words and passes its
-reason to the redactor as input. A `tracing` layer writes each warning and error with a message of
-the runner crates and the Mokly crates as a redacted warning line. It skips an
+`mokly mcp`, with that origin in `MOKLY_SERVE_ORIGIN`. The command writes each
+of its own warnings from one typed list, `ConnectWarning`, in which each case
+gives its fixed words and passes its reason to the redactor as input. A
+`tracing` layer writes each warning and error with a message of the runner
+crates and the Mokly crates as a redacted warning line, as one input part. It
+skips an
 event with no message, such as the error event of
 `#[tracing::instrument(err)]`. Such an event repeats an error that its function
 returns, and the command prints that error itself. Before any thread
@@ -480,6 +512,32 @@ variable, such as `NODE_OPTIONS`. Every child process inherits the result:
 serve, the CLI probes, Git, the agent processes, and the runner helpers. So no
 child finds a program, a library, or a module in the work tree through a
 relative or empty entry of these variables.
+
+The hidden `mcp` command serves the Mokly MCP tools of the `mokly-mcp` crate on
+standard input and output. `list_entries` lists the catalogue entries.
+`render_entry` makes a PNG picture of one view. `build_errors` waits for
+serve to settle and reports rebuild and render failures. The top-level help
+and the CLI guides do not list the command. `mokly mcp --help` prints its own
+help, and a snapshot test checks it. The
+command takes no options of its own. Like `connect`, it builds only on Unix,
+and on another platform `mokly mcp` fails with `cli-invalid` as an unknown
+command. The binary starts it before `options::validate`. It reads
+`MOKLY_SERVE_ORIGIN`, `MOKLY_BROWSER`, and `PATH`, composes the server with the
+system services, and exits 0 when standard input ends. It gives the server its
+environment, of which each picture browser gets only the variables that it
+needs, and whether its effective user is root, as whom each picture browser
+starts without Chromium's sandbox. A `tracing` layer writes each warning and
+error with a message of the Mokly crates as one plain, redacted warning line
+on standard error, such as the warning that the picture browser runs without
+Chromium's sandbox. On SIGTERM, SIGINT or SIGHUP, it ends as at the end of
+standard input: it stops each running call, so each browser ends and each
+profile folder goes, and then it exits 0. Its handlers take these signals
+before it reads standard input. It exits 1 with
+one error line when its runtime, its signal handlers or its HTTP client cannot
+start, or when standard input or standard output fails. The
+[MCP server contract](../../docs/protocol/mokly-mcp.md) and the
+[MCP pictures](../../docs/protocol/mokly-mcp-pictures.md) give its
+requirements.
 
 ## Quick Start
 
@@ -601,9 +659,21 @@ changed.
   which writes the JSON state lines to stdout and sends the plain text of
   Serve to stderr when the binary selects `Reporter::Json`.
 - [`src/serve_state.rs`](./src/serve_state.rs) defines `NativeServeState`,
-  which gives the host origin to the `GraphDocuments` of each catalogue state,
-  and `serve_delivery::create` gives the same host origin to the
-  `Application`.
+  which gives the host origin and the failure text to the `GraphDocuments` of
+  each catalogue state, and `serve_delivery::create` gives the same host
+  origin to the `Application`.
+- [`src/serve_rebuild.rs`](./src/serve_rebuild.rs) defines `ManualRebuilds`,
+  the serial rebuild loop, which writes each transition to the rebuild record,
+  and `RebuildReporter`, the terminal boundary of each rebuild result, which
+  also words a failed rebuild for the record.
+  [`src/serve_rebuild_action.rs`](./src/serve_rebuild_action.rs) runs one
+  rebuild and returns its `Outcome`.
+- [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
+  printed error with its `Code`. `Style::block` renders it, and
+  `error_blocks::records` turns the blocks of the plain style into the
+  diagnostics of the build state. `build_output::failure_blocks` and
+  `serve_errors::failure_blocks` give the blocks of a failure, and
+  `serve_errors::render_failure` those of a failed render.
 - [`src/serve_services.rs`](./src/serve_services.rs) shares one pool and
   cache across Serve preparation and live views. It gives the sidecar gate
   the command's `DiagnosticLines` stream. `ServeServices::new` takes that
@@ -684,7 +754,8 @@ changed.
   output.
 - [`src/static_build.rs`](./src/static_build.rs) defines `StaticBuild`, the
   shared pipeline between rendered catalogues, static assembly, and
-  transactions.
+  transactions. It checks the assembly warnings, such as `detail-size`, for
+  `--strict` before installation.
 - [`src/one_shot/mod.rs`](./src/one_shot/mod.rs) defines `Lines`, the one
   terminal owner of `build` and `publish`.
   [`src/one_shot/phases.rs`](./src/one_shot/phases.rs) reports the phases,
@@ -856,9 +927,12 @@ changed.
   of `connect`, installs the warning layer, checks the settings, creates the
   HTTP client, prepares the run, and runs `CommandLifecycle` with
   `SystemSignals`. Its `prepare` reads the configuration, the checkout, and the
-  machine ID, and it prepares the runner inputs, before the exchange.
-  [`src/entry.rs`](./src/entry.rs) runs a runner helper through `runner_cli`
-  when `Helper::parse` matches the arguments, before any other parsing. It
+  machine ID, and it prepares the runner inputs and the `gh` wrapper, before
+  the exchange. [`src/entry.rs`](./src/entry.rs) runs a runner helper through
+  `runner_cli`, or the `gh` helper through `gh_helper::run`, when
+  `Helper::parse` matches the arguments, before any other parsing.
+  `Helper::parse` reads the arguments as the operating system gives them, so
+  the `gh` helper passes each argument of the call unchanged. It
   starts `connect` before `options::validate`, so `Settings::new` checks the
   connect values. Its `prepare_connect_environment` runs before any thread
   starts. It removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from the process
@@ -876,6 +950,18 @@ changed.
   backquote, because Bash expands the value before it reads the file. It returns
   `None` when nothing is left, and `prepare_connect_environment` then removes
   the variable.
+- [`src/entry_mcp.rs`](./src/entry_mcp.rs) runs the hidden `mcp` command. It
+  first installs the `WarningLayer` with `PlainWarnings`, which writes each
+  warning in the plain mode through the redactor to standard error. It builds
+  a runtime with two worker threads, reads the three variables, composes
+  `McpTools` with `HttpServe`, `ChromiumCapture`, and `SystemProcessGroups`, and
+  serves standard input and output with `StdioServer`. `ChromiumCapture` gets
+  a `ServerProcess` with the environment of the process and the root check of
+  `rustix::process::geteuid`. Before the serve, it takes SIGTERM, SIGINT and
+  SIGHUP with the signal handlers of Tokio, and the first of them completes
+  the stop future of the server. After the serve, it gives blocking work up to
+  two seconds, so that a read of standard input that never ends cannot hold
+  the exit.
 - [`src/connect/lifecycle.rs`](./src/connect/lifecycle.rs) defines `Lifecycle`
   and `CommandLifecycle`. `CommandLifecycle::run` opens the stop signals before
   it builds the runtime with 2 worker threads, and it runs the command in that
@@ -966,22 +1052,44 @@ changed.
   `PathClaude`, and `RunnerInputs`, the private folder of the run with the
   state and MCP paths. `PathClaude::find` finds `claude` with
   `mokly_platform::programs::find`. It builds the runner `Settings` from `Prepared`.
+  `RunnerInputs::wrap_gh` writes the `gh` wrapper into the run folder through a
+  `GhWrapper`, and it keeps the environment file for `AgentSettings.env_file`.
   `RunnerInputs::delete` removes that folder and returns the error when the
   removal fails.
+  [`gh_wrapper.rs`](./src/connect/runner/gh_wrapper.rs) defines `GhWrapper`
+  and `SystemGhWrapper`, which finds the real `gh` with
+  `mokly_platform::programs::find` and writes the wrapper script and the
+  environment file with private modes. It refuses a `PATH` or a run folder that
+  the environment file cannot hold, with a `GhWrapperError` that `prepare`
+  turns into a warning. Its `wrapper_folder` gives the folder of the wrapper in
+  the run folder.
+  [`gh_helper.rs`](./src/connect/runner/gh_helper.rs) defines `run`, which asks
+  for the token of the turn with
+  `runner_core::git_credentials::socket::request_from_environment`, and replaces
+  the process with the real `gh` through `exec`. `gh` gets the token of the turn
+  in `GH_TOKEN` when the token is usable, and else `NO_GITHUB_TOKEN`, a value
+  that is no credential. It always gets `NO_GITHUB_TOKEN` in
+  `GH_ENTERPRISE_TOKEN`. `gh` takes the credential of a call from these two
+  variables before a saved login, so a saved login is never the credential of
+  a call. `run` removes `GITHUB_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`.
   [`channel.rs`](./src/connect/runner/channel.rs) defines `ChannelSlot`, which
   holds the newest unclaimed runner channel, and `LinkConnector`, the runner's
   `Connector`. Its transport prints the `agent` line from the first `hello`.
   [`helpers.rs`](./src/connect/runner/helpers.rs) defines `helper_commands`,
-  the one `HelperCommands` value of the hidden arguments, and `Helper::parse`,
-  which accepts exactly those arguments.
+  the one `HelperCommands` value of the hidden arguments, `GH_ARGS`, the hidden
+  arguments of the `gh` helper, and `Helper::parse`, which accepts exactly those
+  arguments, with the real `gh` and the arguments of the call after `GH_ARGS`.
   [`mcp.rs`](./src/connect/runner/mcp.rs) defines `McpFile` and
   `SystemMcpFile`, which writes the `mokly` entry with `MOKLY_SERVE_ORIGIN`.
-- [`src/connect/warnings.rs`](./src/connect/warnings.rs) defines
-  `WarningLayer`, which writes each WARN and ERROR event with a message of a
-  `runner_` or `mokly_` target through the current `Reporter`, as one input
-  part. Its `WarningSink` switches to the reporter with the link token after
-  the exchange, and it also carries the warnings of the origin listener and
-  of the cleanup after the run.
+  `MOKLY_SERVER` is the name of that entry.
+- [`src/warnings.rs`](./src/warnings.rs) defines `WarningLayer`, which writes
+  each WARN and ERROR event with a message of a `runner_` or `mokly_` target
+  through a `Warnings` writer. `connect` and `mcp` install it.
+  [`src/connect/warnings.rs`](./src/connect/warnings.rs) defines the
+  `WarningSink` of `connect`, which writes each warning through the current
+  `Reporter`, as one input part, and switches to the reporter with the link
+  token after the exchange. It also carries the warnings of the origin
+  listener and of the cleanup after the run.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
   running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
@@ -1051,6 +1159,8 @@ changed.
   [upload](../../docs/protocol/mokly-upload.md).
 - [Mokly Connect](../../docs/protocol/mokly-connect.md), its
   [output](../../docs/protocol/mokly-connect-output.md), the
-  [connect link](../../docs/protocol/mokly-connect-link.md), and the
-  [connect agents](../../docs/protocol/mokly-connect-agents.md).
+  [connect link](../../docs/protocol/mokly-connect-link.md), the
+  [connect agents](../../docs/protocol/mokly-connect-agents.md), the
+  [Mokly MCP server](../../docs/protocol/mokly-mcp.md), and its
+  [pictures](../../docs/protocol/mokly-mcp-pictures.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

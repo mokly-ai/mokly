@@ -13,14 +13,14 @@ renders the same chrome, so the family reads as one application. Every viewer
 drawing draws the cloud's own chrome, panels and cards in the Canvas palette
 with Geist, and its `@mokly/ui` parts with the package's own stylesheet.
 
-| Path                          | Canonical content and action                                                     | Empty / missing data                           | Error recovery                                 |
-| ----------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
-| `product/viewer/standalone`   | A branch's ready publication on the stage                                        | No publication; Set up publishing              | Publication unavailable; choose another branch |
-| `product/viewer/pull-request` | A pull request entry with Changes preselected                                    | Pull request not published yet; switcher       | Publication unavailable; choose another branch |
-| `product/viewer/projects`     | Workspaces, their projects, Create project, Create workspace, Workspace settings | No projects in this workspace; create          | Projects couldn't load; retry                  |
-| `product/viewer/switcher`     | Branches then pull requests, each with its newest publication or build state     | No ref matches the search; clear it            | Branches couldn't load; retry                  |
-| `product/viewer/history`      | This branch's publications and builds, newest first, with each one's state       | No earlier publications; Choose another branch | History couldn't load; retry                   |
-| `product/viewer/share`        | The canonical link, its access sentence, the screen it points at and Copy link   | Nothing published to share; set it up          | Link couldn't load; retry                      |
+| Path                          | Canonical content and action                                                          | Empty / missing data                           | Error recovery                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
+| `product/viewer/standalone`   | A branch's ready publication on the stage                                             | No publication; Set up publishing              | Publication unavailable; choose another branch |
+| `product/viewer/pull-request` | A pull request entry with Changes preselected                                         | Pull request not published yet; switcher       | Publication unavailable; choose another branch |
+| `product/viewer/projects`     | Workspaces, their projects, Create project, Create workspace, Workspace settings      | No projects in this workspace; create          | Projects couldn't load; retry                  |
+| `product/viewer/switcher`     | Branches then pull requests, each with its newest publication, build or sandbox state | No ref matches the search; clear it            | Branches couldn't load; retry                  |
+| `product/viewer/history`      | This branch's publications and builds, newest first, with each one's state            | No earlier publications; Choose another branch | History couldn't load; retry                   |
+| `product/viewer/share`        | The canonical link, its access sentence, the screen it points at and Copy link        | Nothing published to share; set it up          | Link couldn't load; retry                      |
 
 `product/viewer/standalone` and `product/viewer/pull-request` carry the chrome and the stage,
 and their document heading is visually hidden in the top bar, which already
@@ -43,11 +43,15 @@ the `⌘K` hint. The cloud controls take the looks of [Viewer
 compositions](./folio-viewer.md#compositions), in the ready drawing and in the
 cloud's own bar alike: the project switcher led by its workspace in muted ink,
 the publication pill, History with its history glyph, Share, the avatar, and
-More with its chevron. The layout also holds the catalogue navigation and the
+More with its chevron. For a reader who can start a branch, the ready
+drawing's bar and the cloud's own bar both join New branch's + to the right
+of the pill, as
+[Viewer chrome: agents panel](./viewer-chrome-agent.md#new-branch) says.
+The layout also holds the catalogue navigation and the
 workspace on the canvas. A desktop drawing's canvas shows the current screen's
 section with its frames, Desktop beside Mobile and Light above Dark, the zoom
-pill, and the right panel with Browse, Inspect, and Changes. A branch drawing
-shows the Browse tab, which a
+pill, and the right panel with Browse, Inspect, Changes and, for a reader who
+has it, the Agent tab. A branch drawing shows the Browse tab, which a
 [full page load](../mokly-component-inspector-design.md#right-panel) opens. A
 phone drawing shows the compact layout: the entry bar, the one frame of the
 document's scheme and the dock. A sample screen fills each frame in the
@@ -196,3 +200,8 @@ The drawing and the app use the same version-failure card.
 
 The build drawings and the stage cards around them are in
 [Product mockups: viewer builds](./product-mockups-viewer-builds.md).
+
+## Agents Panel
+
+The drawings of the agents panel on the Agent tab of the ready viewer's right panel are in
+[Product mockups: agents panel](./product-mockups-viewer-agent.md).

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use mkc_domain::ids::UserId;
 use mkc_publications::locations::Locations;
-use mkc_publications::stored_index::StoredIndexReader;
+use mkc_publications::stored_index::{StoredIndex, StoredIndexReader};
 use mkc_store_interface::publication::PublicationState;
 use mkc_store_interface::store::Store;
 use mkc_store_interface::viewer::PublicationKey;
@@ -92,11 +92,17 @@ impl Viewer for ViewerService {
                     Read::Screens(_) => {
                         let file = row.comparison.as_ref().ok_or(Error::OperationUnavailable)?;
                         checked.push(row.context.publication.id);
-                        let index = self
+                        let index = match self
                             .indexes
                             .load(&file.key)
                             .context("read accepted catalogue index")?
-                            .ok_or_else(|| Error::internal(MissingArtifact))?;
+                        {
+                            StoredIndex::Loaded(index) => index,
+                            StoredIndex::OlderVersion(_) => {
+                                return Err(Error::OperationUnavailable);
+                            }
+                            StoredIndex::Missing => return Err(Error::internal(MissingArtifact)),
+                        };
                         let mut screens = projection::screens(index.index());
                         if let Some(Key::Screen(after)) = &query.after {
                             screens.retain(|screen| &screen.path > after);

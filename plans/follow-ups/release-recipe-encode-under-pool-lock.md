@@ -65,6 +65,8 @@
 - **Wider fix:** None. This is one place with heavy work under a lock. No other
   case is known.
 - **Previous examples:** None found.
+- **Related:**
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
 - **Recommendation:** B. It takes the encode off the lock with the same count
   and the same rules.
 - **Action:** fix after merge, apply B, because the user kept it out of the

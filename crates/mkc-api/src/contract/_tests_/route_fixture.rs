@@ -21,6 +21,7 @@ impl Route {
     pub(crate) fn uses_endpoint_action(&self) -> bool {
         let operation = self.operation_id;
         !operation.upload()
+            && !operation.agent_logins()
             && !operation.live()
             && !operation.connect_link()
             && operation != Operation::ExchangeConnectCode

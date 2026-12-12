@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::catalogue::{Product, TaxBehavior};
 use crate::error::{Error, ProviderDetail, Result};
+use crate::meter::Meter;
 use crate::objects::Price;
 
 /// Random identifier shared by all catalogue writes in one command invocation.
@@ -72,6 +73,8 @@ pub struct CreatePrice {
     pub interval: String,
     /// Recurring usage type such as `licensed`.
     pub usage_type: String,
+    /// Meter identifier when the price uses a usage meter.
+    pub meter: Option<String>,
     /// Tax treatment fixed for the price.
     pub tax_behavior: TaxBehavior,
     /// Stable Stripe lookup key transferred to this price.
@@ -100,6 +103,12 @@ pub struct UpdatePrice {
 /// Stripe product and price behavior consumed by catalogue reconciliation.
 #[unimock::unimock(api = CatalogueProviderMock)]
 pub trait CatalogueProvider: Send + Sync {
+    /// List active billing meters with bounded cursor pagination.
+    fn list_active_meters(&self) -> Result<Vec<Meter>>;
+    /// Create a meter that sums the values of its events.
+    fn create_meter(&self, run: &RunId, event_name: &str, display_name: &str) -> Result<Meter>;
+    /// Set the operator-facing display name of an existing meter.
+    fn update_meter(&self, run: &RunId, id: &str, display_name: &str) -> Result<Meter>;
     /// List active and archived products, following at most 100 pages.
     fn list_products(&self) -> Result<Vec<Product>>;
     /// List one product's active prices, following at most 100 pages.

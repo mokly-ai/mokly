@@ -64,9 +64,12 @@ for (const id of screens) {
       // backdrop, so it carries no skip link to be that link. A link of the
       // package's shell, inside its `.mbk` root, shows the focus glow of
       // decision 38: no outline and a box shadow, on the link or, for a
-      // catalogue row, on its pill. The cloud's own links keep the solid
-      // outline; a row that is a link or a choice as a whole draws it on its
-      // list item, which takes the row's corners.
+      // catalogue row, on its pill, and so does a package part that the cloud
+      // places in a host slot, which the package's reset class `mbk-reset`
+      // marks, such as a session tab of the Agent tab. The cloud's own links
+      // keep the solid outline, also inside a host slot of that root; a row
+      // that is a link or a choice as a whole draws it on its list item, which
+      // takes the row's corners.
       const overlay = await page.locator(".fo-viewer-backdrop").count();
       const links = await plainLinks(page).all();
       if (overlay === 0) expect(links.length).toBeGreaterThan(0);
@@ -85,7 +88,10 @@ for (const id of screens) {
             (node.matches(".row-link, .row-choice") && node.closest("li")) ||
               node,
           ).outlineStyle,
-          shell: node.closest(".mbk") !== null,
+          shell:
+            node.classList.contains("mbk-reset") ||
+            (node.closest(".mbk") !== null &&
+              node.closest("[data-mokly-slot]") === null),
         }));
         if (focus.shell) {
           expect(focus.outline).toBe("none");

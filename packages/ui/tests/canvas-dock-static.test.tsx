@@ -39,3 +39,21 @@ test("a static dock draws Catalogue, the current tab and Fit as pictures that ac
   for (const picture of pictures) fireEvent.click(picture);
   assert.deepEqual(pressed, []);
 });
+
+test("a static dock draws a host's tab as a picture with the host's glyph and label", () => {
+  render(
+    <CanvasDock
+      interactive={false}
+      onCatalogue={() => undefined}
+      tab={{ icon: <svg data-host-glyph="" />, label: "Agent" }}
+    />,
+  );
+  const group = screen.getByRole("group", { name: "Canvas controls" });
+  assertSameList(within(group).queryAllByRole("button"), []);
+  const agent = within(group).getByRole("img", { name: "Agent" });
+  assert.deepEqual(
+    [agent.getAttribute("title"), agent.getAttribute("data-dock-control")],
+    ["Agent", "host"],
+  );
+  assert.equal(agent.querySelectorAll("[data-host-glyph]").length, 1);
+});

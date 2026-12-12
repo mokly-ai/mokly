@@ -10,8 +10,8 @@ use super::{catalogue, dom};
 pub(crate) fn check() {
     let fixture = catalogue::shared();
     for (path, tag) in [
-        ("design/library/controls/tag-chip", "span"),
-        ("design/library/controls/tag-chip/default", "a"),
+        ("example/components/action", "button"),
+        ("example/components/action/default", "a"),
     ] {
         let (index, entry) = fixture
             .generation
@@ -45,11 +45,13 @@ pub(crate) fn check() {
         }
         for artifact in fixture.views(path) {
             let document = artifact.document.as_ref().unwrap();
-            let chips = dom::class(&document.tree, "mbk-chip");
-            assert_eq!(chips.len(), 1, "{path}");
-            assert_eq!(chips[0].name, tag, "{path} uses its own destination");
-            assert_eq!(dom::text(&chips[0].children), *label, "{path}");
-            assert_eq!(chips[0].get("href").is_some(), tag == "a", "{path}");
+            let actions = dom::class(&document.tree, "example-action");
+            assert_eq!(actions.len(), 1, "{path}");
+            let controls = dom::class(&actions[0].children, "firna-view");
+            assert_eq!(controls.len(), 1, "{path}");
+            assert_eq!(controls[0].name, tag, "{path} uses its own destination");
+            assert_eq!(dom::text(&controls[0].children), *label, "{path}");
+            assert_eq!(controls[0].get("href").is_some(), tag == "a", "{path}");
         }
     }
 }

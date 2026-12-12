@@ -1,0 +1,43 @@
+# Cloud sheets can name private package classes
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix of review finding 2739, which that branch fixed directly.
+- **Location:**
+  - `packages/app/src/_tests_/stylesheets.test.ts:143-167`, the test "no selector is declared by both the catalogue and the app".
+  - The cloud sheets: `docs/mockups/styles/`, with the refusal sheet `docs/mockups/styles/product/agents-refusals.css`, and `packages/app/public/app.css`.
+  - `docs/protocol/mokly-shell-design.md:38-40`, which says that every shell style other than five custom properties is package-owned and no compatibility surface.
+  - `docs/protocol/mokly-ui-package.md:59-64` and `:77-79`, which document the root class `mbk`, the stub's document class `mbk-document` and the reset class `mbk-reset`.
+- **Reason:** The direct defect is fixed, and the recommended wider fix adds a test for the class, which needs the user's approval.
+
+- **Terms:**
+  - **Private package class:** a class of `@mokly/ui`, such as `mbk-agent-tab-head`, that the package does not document for hosts. The documented classes are `mbk`, `mbk-document` and `mbk-reset`.
+  - **Cloud sheet:** a stylesheet of the cloud, under `docs/mockups/styles/` or in `packages/app/public/app.css`.
+- **Background:**
+  - `docs/protocol/mokly-shell-design.md:38-40` keeps every shell style package-owned and outside any compatibility surface.
+  - In the agents panel, the cloud's refusal around the branch line was styled twice, once in `app.css` and once in the drawing sheet `docs/mockups/styles/product/agents.css`. Both copies used the package's private class `mbk-agent-tab-head` (review finding 2739).
+  - The fix gave each refusal in the Agent tab's head one cloud class, `fo-agent-head-failure`, in `agents-refusals.css`. `docs/mockups/styles/product/viewer.css:19` imports that sheet, and the app loads `viewer.css` at `packages/app/public/index.html:15`, so the app and the drawings draw it from the same rules.
+  - The test at `stylesheets.test.ts:143-167` compares the selector strings of `app.css` with those of the catalogue sheets. It missed this copy, because the catalogue's selectors carry a `[data-color-scheme]` scope and the app's did not.
+  - On 2026-12-10, after the fix, no cloud sheet names an `mbk-` class other than `mbk-reset`.
+- **Problem:** No check stops a cloud sheet from naming a private package class, or from copying a catalogue rule without its scope.
+- **Impact if no action:** A change of the package's markup can break a cloud layout with no failing test, and two copies of one rule can drift.
+- **Root question:** How does the repository keep the cloud's sheets off the package's private classes, and free of copied rules?
+- **Options:**
+  - **E.** Add two checks to `stylesheets.test.ts`. Effort: Small.
+    - No cloud sheet names an `mbk-` class other than `mbk-reset` and `mbk-document`. The root class `mbk` has no hyphen, so the match leaves it out.
+    - The duplicate-selector check compares selectors after it removes the `[data-color-scheme]` scope.
+    - Before the fix of finding 2739, only the two copies of that finding failed either check. Both checks pass at the head of the branch that found this item.
+    - It is a test for the class, so it needs the user.
+  - **F.** Document a host hook on the package's parts, so a cloud sheet may name it. It changes the rule of `mokly-shell-design.md:38-40`. Effort: Medium.
+  - **G.** Add a build step to `@mokly/ui` that renames its private classes in the built output, while `mbk`, `mbk-document` and `mbk-reset` keep their names. Effort: Large.
+    - A cloud rule on a private class then matches nothing, so the app shows the miss at once.
+    - It covers only the first half of the class. A copied catalogue rule without its scope still passes.
+    - It reaches the Mokly core build, and 123 test files under `tests/`, `packages/viewer/tests`, `packages/app/src/_tests_` and `docs/mockups/src/_tests_` select a package class by name.
+- **Left out:** Inline styles in place of a cloud class, because a cloud sheet would still be free to name a private class.
+- **Wider fix:** E, because its two checks catch both halves of the class at a small cost. G is the structural fix of the first half only, at a Large cost in the Mokly core.
+- **Previous examples:** Review finding 2739 of the agents panel branch.
+- **Related:**
+  - `plans/follow-ups/evidence-type-in-package-sheet.md`, weak link, same class: `examples/basic/design-canvas-changes.css:84-112` names the private class `.mbk-comparison-evidence` from a host sheet. That item leaves out a similar lint. Neither waits for the other.
+  - `plans/follow-ups/agent-failed-read-copies-state-layout.md`, the same class: the cloud sheet `agents-waits.css` copies the layout of the package's private state part `.mbk-agent-state` under a cloud class. Option E here does not find that copy, because it names no package class. Neither waits for the other.
+- **Recommendation:** E. Two small checks catch both halves of the class with the existing stylesheet test. G is the only structural option, but it covers one half at a Large cost.
+- **Action:** decide after merge, because the recommended E is a test for the class, which the user's rules reserve for the user, and the only option that is not blocked, G, covers one half at a Large cost, so no option is clearly best.

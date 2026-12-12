@@ -32,5 +32,6 @@
 - **Related:**
   - `plans/follow-ups/one-modifier-rule-for-links-and-keys.md`: the same code. That item's shared rule waits for this item's test, which guards it. Only this test closes this item.
   - `plans/follow-ups/switcher-options-in-tab-order.md`: a weak link. Every option of it except D changes the `option` prop of `AppLink`, the component that this item's test renders. It touches the same code, and its fix does not depend on this item.
+  - `plans/follow-ups/embedded-entry-links-open-missing-page.md`: the same interaction. A modified click on an entry link of the embedded viewer opens a missing page. A test of its option B can follow the approach of this item's test.
 - **Recommendation:** A. It tests the real component at the lowest level that fails, and it does not wait for the shared rule.
 - **Action:** fix after merge, apply A, because the switcher keys change does not change the click rule of `AppLink`.

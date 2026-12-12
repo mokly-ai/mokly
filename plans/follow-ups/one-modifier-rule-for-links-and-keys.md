@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), Cal's answer to review finding 9.
-- **Location:** `rowKeyAction` at `packages/app/src/viewer/panels/active-row.ts:124-134`, the `open` function of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:158-168`, the click handler `press` of `AppLink` at `packages/app/src/components/app-link.tsx:35-55`, the modified-Enter sentences at `docs/protocol/cloud/viewer-chrome.md:196-201`, `packages/app/README.md:272` and `:273` and its `src/components/` entries, and `packages/app/src/_tests_/viewer/panels/active-row.test.ts`.
+- **Location:** `rowKeyAction` at `packages/app/src/viewer/panels/active-row.ts:124-134`, the `open` function of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:158-168`, the click handler `press` of `AppLink` at `packages/app/src/components/app-link.tsx:35-55`, the modified-Enter sentences at `docs/protocol/cloud/viewer-chrome-switcher.md:20-25`, `packages/app/README.md:274` and `:275` and its `src/components/` entries, and `packages/app/src/_tests_/viewer/panels/active-row.test.ts`.
 - **Reason:** Cal chose on 2026-12-04 to add the shared rule after the merge, and the rule waits for the rendered-link test of `plans/follow-ups/app-link-modified-clicks-untested.md`, which guards it.
 
 - **Terms:**
@@ -16,13 +16,13 @@
   - C is in force since the switcher keys change. A plain Enter opens the active row in this tab, or closes the panel on the Current row.
   - In a browser, Command or Control with Enter opens the active row in a new tab and keeps the panel open. In the desktop app it acts as a Command-click on the row's link, which the Navigation section of `docs/protocol/cloud/desktop-app.md` gives. On the Current row it does nothing.
   - Shift or Option with Enter does nothing, also with Command or Control, because those combinations are reserved.
-  - `rowKeyAction` decides each of these cases from the key press: an open in this tab, an open in a new tab, or a reserved key. The switcher's `open` acts on its answer. `viewer-chrome.md` states the same rules.
+  - `rowKeyAction` decides each of these cases from the key press: an open in this tab, an open in a new tab, or a reserved key. The switcher's `open` acts on its answer. `viewer-chrome-switcher.md` states the same rules.
   - For a new tab, the switcher's `open` calls `window.open` with `_blank` and `noopener`. The desktop shell loads such a popup to one of its own addresses in its one window, as it does for a Command-click on the row's link.
   - `AppLink` keeps its own modifier check in `press`. It leaves a click to the browser in three cases. A modifier is held, the button is not the primary one, or the default is already prevented.
   - The browser then opens a new tab, a new window or a download, as it does for any link. Every other click goes to the router.
   - So two rules in two files say what a modifier means. One is for a click on a row's link, and one is for Enter on the active row.
   - The two rules already differ by design for Shift and Option. Such a click gets the browser's new window or download, and such an Enter does nothing, by Cal's choice. One rule can name both as "nothing that the app does".
-  - `packages/app/README.md:272` and `:273` state the Enter rules of the search and of `rowKeyAction`. The new helper also needs an entry among the `src/components/` entries of that README, which has no `AppLink` entry yet.
+  - `packages/app/README.md:274` and `:275` state the Enter rules of the search and of `rowKeyAction`. The new helper also needs an entry among the `src/components/` entries of that README, which has no `AppLink` entry yet.
   - On 2026-12-04 Cal chose a listbox for how a screen reader user hears the row that Enter will open. A row that leads somewhere is then its link in the option role. So the switcher keys change gives `AppLink` an optional `option` prop, which sets the role, the id and the selection of an option, in the same file. It does not change the click rule in `press`.
   - `plans/follow-ups/app-link-modified-clicks-untested.md` holds a rendered-link test of `AppLink`. A plain primary click is default-prevented and pushes the route. A click with each modifier, or with a non-primary button, is neither. That test guards the shared rule, and it is the only evidence that closes that item.
 - **Problem:** Nothing keeps the two rules in step. The check of `press` at `app-link.tsx:37-44` leaves a click with any modifier or a non-primary button to the browser, and the Enter branch of `rowKeyAction` at `active-row.ts:127-129` opens a new tab with Meta or Control and reserves Shift and Alt. No code or test ties the two, so a change to one of them does not reach the other.
@@ -40,8 +40,8 @@
 - **Related:**
   - `plans/follow-ups/app-link-modified-clicks-untested.md`: the same code. Its rendered-link test guards this item's shared rule, so this item waits for that test.
   - `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md`: a weak link. It names `rowKeyAction` at `active-row.ts:124-134` as the earlier fix of its class, modifier keys in a search field, and option A here rewrites that function. It touches the same code, and its fix does not depend on this item.
-  - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: a weak link. It cites the same switcher paragraph of `docs/protocol/cloud/viewer-chrome.md`. Its fix does not depend on this item.
-  - `plans/follow-ups/switcher-docs-promise-desktop-tabs.md`: the same README lines, `packages/app/README.md:272` and `:273`, and the same `rowKeyAction` comment. Its D cuts those entries to entry points and gives the comment both hosts, so the README update here then adds only the new helper's entry.
+  - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: a weak link. It cites the same switcher paragraph of `docs/protocol/cloud/viewer-chrome-switcher.md`. Its fix does not depend on this item.
+  - `plans/follow-ups/switcher-docs-promise-desktop-tabs.md`: the same README lines, `packages/app/README.md:274` and `:275`, and the same `rowKeyAction` comment. Its D cuts those entries to entry points and gives the comment both hosts, so the README update here then adds only the new helper's entry.
   - `plans/follow-ups/switcher-options-in-tab-order.md`: a weak link. Every option of it except D changes the `option` prop of `AppLink`, whose click rule option A here changes. It touches the same code, and its fix does not depend on this item.
 - **Recommendation:** A. It is Cal's choice of 2026-12-04, and one rule cannot drift from itself.
 - **Action:** fix after merge, apply A once the rendered-link test of `plans/follow-ups/app-link-modified-clicks-untested.md` is in place, because Cal chose on 2026-12-04 to add the shared rule after the merge.

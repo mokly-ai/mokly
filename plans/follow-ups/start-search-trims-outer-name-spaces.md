@@ -1,0 +1,57 @@
+# Start from search trims outer name spaces
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m60-and-m61-branch-list-and-groo`, round 3 of its review, finding 2950, at commit `20c30c897`.
+- **Location:** `packages/app/src/viewer/panels/new-branch-state.ts:56` (`readBranches` trims the search text before the read) and `:77` (the dialog's `search` is `query.trim()`), `packages/app/src/viewer/panels/start-from.ts:63` and `:87` (the trims of the "This branch" rule of `startRows`), `packages/app/src/_tests_/viewer/panels/start-from.test.ts:105` (the padded `" SYDNEY "` case), `crates/mkc-store-pg/src/start_branch.sql:18` and `:31` (the exact rank and the order), `crates/mkc-domain/src/validation.rs:66-80` (the Git branch name rule), `crates/mkc-api/src/github_worker/prepare.rs:181` (the push handler stores the name as it comes), and, for option D only, the `search` rule of `docs/protocol/cloud/agent-sessions-routes.md:88-94`.
+- **Reason:** It is a product bug that needs a rare branch name, and a reader can still start from that branch when the viewer shows it, so the fix can wait.
+
+- **Terms:**
+  - **Start from list:** the branch picker of the viewer's New branch dialog, which picks the branch from which a new agent branch starts.
+  - **Start branches route:** `GET /v1/projects/{projectId}/start-branches`, which lists the branches that an agent branch can start from, with an optional `search`.
+  - **Exact name:** the non-default branch name that is the search text byte for byte, case included.
+  - **Outer white space:** white space at the start or the end of a text.
+- **Background:**
+  - The Start from list reads one page of the start branches route for each search. A page holds 50 names, the route's default limit (`crates/mkc-api/src/agent_sessions/start_branches.rs:80`), and the dialog has no control for a next page.
+  - During a search, the route lists the default branch first when its name holds the text, then the exact name, whatever its commit date, then the other matches, newest commit first, the undated ones last, then by name (`start_branch.sql:18` and `:31`). So the exact name is always one of the first two rows of a search.
+  - The design call of 2026-12-10 that defines the exact name says that a name equal to the text only when case is ignored keeps its place among the other matches. Its reason is that Git names are case-sensitive and unique in a repository, so at most one branch is exact.
+  - The dialog sends `query.trim()` as `search`. JavaScript's `trim()` removes U+00A0, the nonbreaking space, and every other Unicode space separator, not only ASCII white space.
+  - A Git name can hold a nonbreaking space. The name rule at `validation.rs:66-80` refuses only bytes up to `0x20`, DEL, and the bytes of `~^:?*[\`, and U+00A0 is the two bytes `C2 A0`. The push handler stores `name.to_owned()` with no trim. The route checks the search with `valid_branch` (`crates/mkc-api/src/viewer/input.rs:135-137`), which refuses only control characters, an empty text, and a text over 2048 bytes.
+  - The dialog's lookup of the branch that the viewer bar shows sends that name with no trim (`packages/app/src/viewer/panels/use-start-from.ts:39`). Only the typed search loses the character.
+- **Problem:** The dialog strips a nonbreaking space at the start or the end of the search text before it sends the search. For `release/2` followed by U+00A0, the route receives `release/2`. With 50 newer `release/2-fix-*` branches, the requested branch is not on the one page that the dialog reads.
+- **Screenshot:** The picture showed Start from on `main` after a paste of `release/2` with a trailing nonbreaking space, with only `release/2-fix-*` rows, and the box marked the search field and that list.
+- **Impact if no action:** A reader can paste a valid branch name and still not find it in the list. The reader must open that branch in the viewer to start from it, because the list then shows it first with "This branch".
+- **Root question:** How does the Start from search keep the outer characters of a branch name but drop stray outer white space?
+- **Options:**
+  - **A.** Trim only ASCII white space at each current trim site. Each site still needs the same rule. A stray outer nonbreaking space then makes a search that no name holds, so the list is empty, also without the "This branch" row, and the reader cannot see why. Effort: Small.
+  - **B.** Trim only ASCII white space once before the search. Use the same text for the route and for the "This branch" row. Add a regression test with a trailing nonbreaking space. It has the same cost for a stray outer nonbreaking space as A. Effort: Small.
+  - **C.** Keep `trim()` for the search that fills the list.
+    - When the text without outer ASCII white space still differs from the trimmed text, also read the first page of the search for that text.
+    - Put its exact row directly after the default branch, before the rows of the trimmed search.
+    - One helper in `start-from.ts` gives both texts. The "This branch" row keeps the trimmed text.
+    - Add unit tests for a name that ends with a nonbreaking space, and for a stray one after a normal name.
+    - Cost: a second request only for such text, and a merge rule in the dialog's state. Effort: Medium.
+  - **D.** The route owns the rule.
+    - The exact rank takes each non-default name that equals the search text when both drop outer white space, ordered by name.
+    - The SQL uses the same set of characters that JavaScript's `trim()` removes. The app keeps `trim()`.
+    - A reader who types the name as it looks then also sees the branch first.
+    - Change the exact rank at `start_branch.sql:18`.
+    - Change the keyset at `crates/mkc-store-pg/src/start_branch.sql:22-30` for more than one exact row. Today it takes the cursor row as the exact row when its name equals the search (`:26`).
+    - The store binds the cursor's `is_default`, `committed_at` and `name` at `crates/mkc-store-pg/src/start_branch.rs:39-44`.
+    - Add store tests against Postgres in `crates/mkc-store-pg/tests/agent_sessions/start_branch_tests.rs`.
+    - Change the `search` rule of `agent-sessions-routes.md`, and the OpenAPI text of the `search` parameter in `crates/mkc-api/src/contract/start_branches.rs`.
+    - It replaces the design call that at most one branch is exact.
+    - Cost: two lists of characters to keep the same, and a harder keyset. Effort: Medium.
+  - **E.** Keep `trim()` and record the limit: the dialog spec in `docs/protocol/cloud/viewer-chrome-agent.md` states that the search drops outer white space, and a reader starts from such a branch by opening it in the viewer. The defect stays for such names. Effort: Small.
+- **Left out:**
+  - Sending each keystroke as it is, with no trim. It loses today's match for a text padded with ASCII spaces, and B is better on every point. No Git name holds ASCII white space.
+  - A refusal of such names at the push handler or in `validation::branch`. GitHub keeps such a branch, so a refusal only stops each start from it.
+- **Wider fix:** D. It compares both sides without outer white space, so it covers the character in the name, in the text, or in both. B and C must know that the entered text holds the invisible character. A later branch asks Cal before it applies D, because after the merge D changes the `search` rule of `docs/protocol/cloud/agent-sessions-routes.md` on `origin/main` and the design call that at most one branch is exact.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/start-search-retries-a-refused-text.md`: the same code, the reads of the Start from search. C here keeps `trim()` and adds a second read of the entered text. B there keeps the search text and changes only the answer to a refused read, so it must then cover that second read too. Neither item waits for the other.
+  - `plans/follow-ups/start-search-reads-after-a-failed-read.md`, same code: its option B starts no search read while the start branch read stays failed. The second read of the entered text that C here adds must follow that rule too. Neither waits for the other.
+  - `plans/follow-ups/app-list-reads-drop-later-pages.md`, the same class: the Start from list shows only the first page of 50 and drops its `nextCursor` in silence (`new-branch-state.ts:115`). The problem here needs that drop. A fix of that class for this list would reach the branch, or say that the list stopped. Neither item waits for the other.
+  - `plans/follow-ups/api-byte-limits-read-as-characters.md`, a weak link: D changes the text of the `search` parameter in `crates/mkc-api/src/contract/start_branches.rs`, whose schema option B of that item changes. Neither item waits for the other.
+- **Recommendation:** C. It lists a pasted exact name with an outer nonbreaking space, keeps today's match for a stray one, and changes neither the route nor its rule. D best protects the codebase, because it covers a name that the reader types as it looks.
+- **Action:** fix after merge, apply C, because it is a product bug with the likelihood Rare that can wait, and the reader can start from that branch in the viewer.

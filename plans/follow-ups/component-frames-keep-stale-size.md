@@ -91,6 +91,10 @@
     chrome in Canvas (#488)", added the sizes of component frames from the
     content of their documents.
 - **Related:**
+  - [mcp-pictures-copy-viewer-frame-rules.md](./mcp-pictures-copy-viewer-frame-rules.md):
+    a weak link. The Mokly MCP server copies the frame size rule of a
+    component and always measures at 1280 × 800, so the answer here can change
+    a rule that the server copies.
   - [phone-variant-route-keeps-desktop-size.md](./phone-variant-route-keeps-desktop-size.md): the same code, `frameSize`, `nominalSize`, and `sizeListener`. That item asks why a frame that a route shows in the compact layout gets no measurement, while this item asks at which size a frame lays out its next document. A fix of either must keep the rule of the other.
 - **Recommendation:** C. It gives each document one size and keeps the canvas
   still at each rebuild. A is the cheapest way to one size, at the cost of

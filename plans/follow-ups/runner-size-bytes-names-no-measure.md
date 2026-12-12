@@ -1,0 +1,38 @@
+# The runner's sizeBytes names no measure
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`, a problem that the check of its review finding 3120 found outside the scope.
+- **Location:** In `Firna-AI/agent-runner` at the pin `ee58a2d` that `Cargo.toml:39-45` names: the `size_bytes` comment of `FileError::TooLarge` in `crates/runner-protocol/src/files/reads.rs:115`, and "Reads and diffs" in `docs/files-and-stats.md:158-179`. The checks that give the counts, at the same pin: the old version of a diff in `crates/runner-files/src/git/diff.rs:76-80`, the new version in `diff.rs:171-173` with `read_limited` in `crates/runner-files/src/paths.rs:183-189`, the patch in `crates/runner-files/src/git/patch.rs:49-58`, the file of a `files.read` in `crates/runner-files/src/roots.rs:71-72`, and the whole reply in `bounded_reply` of `crates/runner-core/src/runtime/file_commands.rs:204-224`. In Mokly: the reason of the `file-too-large` decision in `docs/protocol/cloud/agent-sessions-diffs.md:83-86`.
+- **Reason:** The text is in the shared agent-runner repository, and Mokly's diff read no longer forwards the counts.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **`file_too_large`:** the runner's failure of a `files.read` or a `files.diff` whose data passes a limit. It gives an error text, `sizeBytes` and `limitBytes`.
+  - **Backend:** a program that accepts runners through the `runner-receiver` crate of agent-runner, such as Mokly's API.
+  - **Mokly's diff read:** `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff`, which `docs/protocol/cloud/agent-sessions-diffs.md` defines.
+  - **Pin:** the agent-runner commit that Mokly builds. The seven runner crates of `Cargo.toml:39-45` name it, and each agent-runner link of Mokly's docs names it, as `docs/protocol/cloud/agent-sessions-sandbox.md:63-65` says.
+- **Background:**
+  - The runner checks each version of the file, the patch, and the file of a `files.read` against a content limit. The limit is 5 MiB, or 5,242,880 bytes, or a lower `maxBytes` for a read. The text of these checks is "The file exceeds the byte limit.", from `crates/runner-files/src/error.rs:46-49`.
+  - The runner also checks each read or diff reply against the 8 MiB message limit of the transports. This check gives `limitBytes` 8,388,608 and the text "The reply exceeds the transport limit.".
+  - Each check counts other data:
+    - The old version of a diff: the exact size of its blob, from the object header.
+    - The new version of a diff and the file of a `files.read`: the size from the file's metadata. A file that grows past the limit during the read gives the limit plus one, which is 5,242,881 for a diff.
+    - The patch: the limit plus one, 5,242,881, when the capture stops at the limit. Else the length of the patch text after each invalid UTF-8 sequence becomes U+FFFD. That length can pass the limit while the bytes fit.
+    - The whole reply: the length of the compact JSON of the reply, which holds both versions and the patch.
+  - Mokly's diff read answers `file-too-large` with no size since 2026-12-10, because these counts measure different data, as `agent-sessions-diffs.md` records.
+- **Problem:** The comment of `size_bytes` says only "The size of the data.", and "Reads and diffs" names the limits but not what each count measures. A backend can tell the reply check by its `limitBytes`, but a version and the patch share the 5 MiB limit. So a backend cannot tell a version count from a patch count, or an exact size from the limit plus one or a converted length.
+- **Impact if no action:** A backend that shows the counts, such as a later screen of Mokly, can show a wrong size.
+- **Root question:** How does a backend of the runner learn what each `file_too_large` count measures?
+- **Options:**
+  - **A.** In agent-runner, say in the `size_bytes` comment and in "Reads and diffs" what each check counts, as **Background** lists it. Then move the pin, so that the link of `agent-sessions-diffs.md` to "Reads and diffs" shows the new text, and replace the list of measures in that page with the link. A backend still learns the measure only from the docs, not from the failure. Effort: Small.
+  - **B.** Add optional fields to `file_too_large` that name the data that the count measures, such as `version`, `patch` or `reply`, and whether the count is exact. Document them, then move the pin. It changes the wire protocol, and each backend that shows a size must read the new fields. Effort: Medium.
+- **Left out:** A count of the whole patch after it passes the capture limit, because it adds work to a read that already has its answer. A Mokly rule that derives the measure from the numbers, because a version and the patch share the 5 MiB limit. A failure code for each check, because it breaks each backend that reads `file_too_large`, and B gives the same fact with optional fields.
+- **Wider fix:** B. A field that names the measure lets each backend read the count right, where A only documents it.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a shared fix. A and B move the pin, and its option C moves the seven pins, `Cargo.lock` and every agent-runner doc link of Mokly in one step. It lists the other items whose options move the pin, so one pin move can carry several of them.
+  - `plans/follow-ups/diff-read-of-an-older-holder-gives-internal-error.md`: a weak link. It changes the same diff read and the same page, `agent-sessions-diffs.md`, whose agent-runner links a pin move edits. Neither answer depends on the other.
+- **Recommendation:** A. It states each measure where the runner measures it, at little cost, and no Mokly answer shows a count now. B best protects the codebase, because each failure then names its own measure.
+- **Action:** fix after merge, apply A, because the text is in agent-runner and no Mokly answer shows the counts now.

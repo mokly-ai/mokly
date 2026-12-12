@@ -7,5 +7,5 @@ import type {
 export function isComponentVariant(
   entry: ShellCatalogueComponent,
 ): entry is ShellCatalogueVariant {
-  return entry.variantOf !== undefined;
+  return "variantOf" in entry && entry.variantOf !== undefined;
 }

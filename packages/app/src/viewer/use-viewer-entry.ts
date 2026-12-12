@@ -1,0 +1,149 @@
+import { useCallback, useEffect, useRef } from "react";
+
+import type { PullRequest } from "../api/types";
+import { getAgentBranch } from "../data/agent-branches";
+import { grantedDiscovery } from "../data/agent-discovery";
+import type { DiscoveryAnswer } from "../data/agent-discovery";
+import { listAgentSessions } from "../data/agent-sessions";
+import {
+  everyBranch,
+  getPublication,
+  listBranches,
+  listPullRequests,
+  newestReadyPublication,
+} from "../data/publications";
+import type { PagedItems } from "../data/publications";
+import {
+  projectResourceScope,
+  useInvalidateResources,
+} from "../data/resource-invalidation";
+import { isRefreshing, useResource } from "../data/use-resource";
+import type { Resource } from "../data/use-resource";
+import { useSettled } from "../data/use-settled";
+
+import { resolveEntry } from "./entry";
+import type { EntryReads, ViewerAddress, ViewerEntry } from "./entry";
+import { useAgentStage } from "./use-agent-stage";
+
+const apiReads: EntryReads = {
+  getAgentBranch,
+  listAgentSessions,
+  getPublication,
+  everyBranch,
+  listBranches,
+  listPullRequests,
+  newestReadyPublication,
+};
+
+/**
+ * Whether the address resolves through its branch, the one kind of address
+ * that can name an agent branch: a build or a publication that it names wins.
+ */
+function namesBranch(address: ViewerAddress): boolean {
+  return (
+    address.buildId === undefined &&
+    address.publicationId === undefined &&
+    address.ref?.kind === "branch"
+  );
+}
+
+function addressKey(
+  address: ViewerAddress,
+  discovery: DiscoveryAnswer,
+): string {
+  const plan = address.publishingAllowed ? "allowed" : "refused";
+  if (address.buildId) return "build:" + address.buildId;
+  if (address.publicationId) return "publication:" + address.publicationId;
+  if (address.ref?.kind === "branch") {
+    const agents = discovery.kind === "on" ? "|agents" : "";
+    return plan + "|branch:" + address.ref.name + agents;
+  }
+  if (address.ref?.kind === "pull-request") {
+    return plan + "|pull:" + address.ref.number;
+  }
+  return plan + "|standalone";
+}
+
+/**
+ * Resolve one viewer address with the API's reads. `discovery` is what the
+ * page's configuration answer says of agent discovery: a branch address waits
+ * while it is pending, because an agent branch keeps its address and an
+ * ordinary branch leaves it for its publication, and every other address
+ * resolves at once. `pullRequests` is the pull request list the route read for
+ * the chrome, when it read one: the entry waits for that read rather than
+ * listing the same rows again.
+ */
+export function useViewerEntry(
+  address: ViewerAddress,
+  discovery: DiscoveryAnswer,
+  pullRequests?: Resource<PagedItems<PullRequest>>,
+): {
+  entry: ViewerEntry;
+  reload: () => void;
+  onLatest?: () => void;
+} {
+  const routePulls = useSettled(pullRequests);
+  const { projectId } = address;
+  const key = projectId + "|" + addressKey(address, discovery);
+  const resource = useResource(
+    () =>
+      resolveEntry(address, apiReads, routePulls, grantedDiscovery(discovery)),
+    key,
+    !(namesBranch(address) && discovery.kind === "pending"),
+  );
+  const { reload: reloadEntry } = resource;
+  const first: ViewerEntry =
+    resource.state.status === "loading"
+      ? { kind: "loading" }
+      : resource.state.status === "error"
+        ? { kind: "error", error: resource.state.error }
+        : resource.state.value;
+  const { entry, refresh, onLatest } = useAgentStage(
+    first.kind === "agent-branch" ? first : undefined,
+    projectId,
+    address.publishingAllowed,
+    apiReads,
+  );
+  const invalidate = useInvalidateResources();
+  const latest = useRef({ address, key, pullRequests });
+  const pendingReload = useRef<
+    { key: string; previous: typeof pullRequests } | undefined
+  >(undefined);
+  useEffect(() => {
+    latest.current = { address, key, pullRequests };
+    const pending = pendingReload.current;
+    if (!pending) return;
+    if (pending.key !== key) {
+      pendingReload.current = undefined;
+      return;
+    }
+    // Invalidation renders before the route starts its refresh. Wait for a
+    // different settled resource, so that first render cannot reuse the old row.
+    if (
+      pullRequests === pending.previous ||
+      pullRequests?.status === "loading" ||
+      isRefreshing(pullRequests)
+    ) {
+      return;
+    }
+    pendingReload.current = undefined;
+    reloadEntry();
+  });
+  const reload = useCallback(() => {
+    if (refresh) {
+      refresh();
+      return;
+    }
+    const current = latest.current;
+    if (current.address.ref?.kind === "pull-request" && current.pullRequests) {
+      pendingReload.current = {
+        key: current.key,
+        previous: current.pullRequests,
+      };
+      invalidate([projectResourceScope(current.address.projectId)]);
+    } else {
+      reloadEntry();
+    }
+  }, [invalidate, refresh, reloadEntry]);
+  return { entry: entry ?? first, reload, onLatest };
+}

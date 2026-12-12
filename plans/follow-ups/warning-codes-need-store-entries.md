@@ -86,7 +86,7 @@
     stay readable. Keep a round-trip regression case. Effort: Medium.
 - **Left out:**
   - A test that compares the store list with the code table of
-    `docs/protocol/mokly-build-warnings.md`: the repository rules forbid a
+    `docs/protocol/mokly-build-warnings.md`: the `testing` skill forbids a
     test that reads the words of a protocol page.
   - Change nothing: each new code repeats the risk, and only its own test
     case catches a missing entry.
@@ -97,6 +97,13 @@
   - Commit `104123bb7`, "perf(serve): reuse rendered documents after a
     restart (#394)", added the render store and its round-trip test of
     document records.
+- **Related:**
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    the same code. Its options E and F change `StoredWarning::encode` and
+    `StoredWarning::restore`. Its recommended option D changes the subject of
+    the `Warning` literal of each producer of a warning about an entry, about
+    ten producers in three crates, whose code C here changes. The
+    change that lands second adapts. Neither item waits for the other.
 - **Recommendation:** C. One type removes the second list, and the compiler
   rejects a misspelt code. B also removes the list, but each code stays free
   text. A misspelt code then passes the compiler, the store, and the code

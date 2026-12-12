@@ -1,4 +1,10 @@
-import { fieldChromeTokens, Input, inputSizeTokens } from "@firna/ui/input";
+import {
+  fieldChromeTokens,
+  Input,
+  inputIconSize,
+  inputSizeTokens,
+} from "@firna/ui/input";
+import { Spinner } from "@firna/ui/spinner";
 import { useSharedUiTheme } from "@firna/ui/theme";
 import type { ReactNode } from "react";
 
@@ -59,7 +65,7 @@ export const inputInput = componentInput({
     properties: {
       label: { type: "string" },
       name: { type: "string" },
-      type: { enum: ["email", "text", "identifier", "password"] },
+      type: { enum: ["email", "text", "identifier", "password", "secret"] },
       value: { type: "string" },
       placeholder: { type: "string" },
       helper: { type: "string" },
@@ -77,6 +83,12 @@ export const inputInput = componentInput({
        * "Type Mokly Cloud to confirm": `label` gives the words before the
        * name, a bar `bar` wide stands in its place, and `after` follows it.
        */
+      /**
+       * The field's own read runs while the field stays editable, such as
+       * the paths found for it: the package's spinner sits in the field's
+       * trailing slot, and this name, the read's, describes the field.
+       */
+      reading: { type: "string" },
       labelWaits: {
         type: "object",
         additionalProperties: false,
@@ -101,6 +113,7 @@ export const inputInput = componentInput({
         { label: "Text", value: "text" },
         { label: "Identifier", value: "identifier" },
         { label: "Password", value: "password" },
+        { label: "Secret", value: "secret" },
       ],
     },
     waiting: { kind: "boolean" },
@@ -116,15 +129,19 @@ export const inputInput = componentInput({
       error,
       disabled,
       waiting,
+      reading,
       labelWaits,
       hold,
     },
     { viewport },
   ) => {
     const identifier = type === "identifier";
-    // A password is masked and filled by a password manager, and like an
-    // identifier it is never rewritten by the keyboard.
+    // A password is the reader's own, so it is masked and a password manager
+    // fills it. A secret is pasted from somewhere else, such as an API key, so
+    // it is masked and asks for no saved password. Like an identifier, neither
+    // is ever rewritten by the keyboard.
     const password = type === "password";
+    const masked = password || type === "secret";
     const size = viewport === "mobile" ? "lg" : "md";
     const waits = waiting === true;
     const named = waits && hold !== undefined;
@@ -148,6 +165,18 @@ export const inputInput = componentInput({
         {named ? hold : <TextBar width="40cqw" />}
       </span>
     );
+    // The trailing slot is hidden from assistive technology, so the read's
+    // name sits beside the spinner, unseen, and describes the field.
+    const reads = !waits && reading !== undefined;
+    const readingId = name + "-reading";
+    const spinner = () => (
+      <>
+        <Spinner size={inputIconSize(size)} accessibilityLabel={reading} />
+        <span className="fo-sr-only" id={readingId}>
+          {reading}
+        </span>
+      </>
+    );
     const field = (
       <Input
         nativeID={name}
@@ -159,8 +188,8 @@ export const inputInput = componentInput({
         autoComplete={
           type === "email" ? "email" : password ? "current-password" : "off"
         }
-        {...(password ? { secureTextEntry: true } : {})}
-        {...(identifier || password
+        {...(masked ? { secureTextEntry: true } : {})}
+        {...(identifier || masked
           ? {
               autoCapitalize: "none" as const,
               autoCorrect: false,
@@ -173,6 +202,9 @@ export const inputInput = componentInput({
         tabIndex={disabled || waits ? -1 : 0}
         {...(waits ? { prefixIcon: () => holding } : {})}
         {...(named ? { "aria-describedby": name + "-waiting" } : {})}
+        {...(reads
+          ? { suffixIcon: spinner, "aria-describedby": readingId }
+          : {})}
         {...(labelWaiting ? { "aria-labelledby": labelId } : {})}
         error={waits ? undefined : error}
         hint={error && !waits ? undefined : helper}

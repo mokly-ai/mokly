@@ -1,7 +1,10 @@
 import type { Viewport } from "@mokly/mokly";
 
 import type { HistoryEntry } from "../../../fixtures/build-history";
-import { referenceHistory } from "../../../fixtures/build-history";
+import {
+  olderCurrentTime,
+  referenceHistory,
+} from "../../../fixtures/build-history";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { failureReference } from "../../../fixtures/product-states";
 import { publication, publicationTones } from "../../../fixtures/publications";
@@ -56,16 +59,34 @@ const rows = referenceHistory.map((entry): PanelRow => ({
   ...destination(entry),
 }));
 
+/**
+ * History for an open publication older than every entry of its page: the
+ * page holds only newer entries, so the open publication's row stands first,
+ * pinned above a rule, and History always names the publication the stage
+ * shows.
+ */
+const olderRows: readonly PanelRow[] = [
+  ...rows.flatMap((row) =>
+    row.waiting || !row.current
+      ? []
+      : [{ ...row, title: olderCurrentTime, pinned: true }],
+  ),
+  ...rows.filter((row) => !row.current),
+];
+
 function HistoryPage({
   state,
   viewport,
+  older = false,
 }: {
   state: ScreenState;
   viewport: Viewport;
+  /** Whether the open publication is older than the page that History reads. */
+  older?: boolean;
 }) {
   return (
     <ViewerPanelScreen
-      id="product/viewer/history"
+      id={older ? "product/viewer/history/older" : "product/viewer/history"}
       state={state}
       viewport={viewport}
       title={title}
@@ -127,7 +148,7 @@ function HistoryPage({
         ) : (
           <PanelList
             label={"Publications of " + publication.branch}
-            rows={rows}
+            rows={older ? olderRows : rows}
           />
         )}
       </div>
@@ -153,4 +174,8 @@ export function ViewerHistoryLoadingScreen({
 
 export function ViewerHistoryErrorScreen({ viewport }: { viewport: Viewport }) {
   return <HistoryPage viewport={viewport} state="error" />;
+}
+
+export function ViewerHistoryOlderScreen({ viewport }: { viewport: Viewport }) {
+  return <HistoryPage viewport={viewport} state="default" older />;
 }

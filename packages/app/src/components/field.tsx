@@ -1,4 +1,10 @@
-import { fieldChromeTokens, Input, inputSizeTokens } from "@firna/ui/input";
+import {
+  fieldChromeTokens,
+  Input,
+  inputIconSize,
+  inputSizeTokens,
+} from "@firna/ui/input";
+import { Spinner } from "@firna/ui/spinner";
 import { useSharedUiTheme } from "@firna/ui/theme";
 import type { ReactNode } from "react";
 
@@ -40,10 +46,12 @@ type FieldContent =
 type FieldProps = FieldContent & {
   name: string;
   /**
-   * What the field holds: an address, a slug or another identifier, prose, or
-   * the password of an account that exists, which the field masks.
+   * What the field holds: an address, a slug or another identifier, prose,
+   * the password of an account that exists, which the field masks, or a
+   * secret pasted from somewhere else, such as an API key, which the field
+   * masks and no password manager fills.
    */
-  type?: "email" | "identifier" | "text" | "password";
+  type?: "email" | "identifier" | "text" | "password" | "secret";
   onFocus?: (value: string) => void;
   onBlur?: () => void;
   helper?: string;
@@ -57,6 +65,12 @@ type FieldProps = FieldContent & {
   readOnly?: boolean;
   autoFocus?: boolean;
   placeholder?: string;
+  /**
+   * The name of a read whose answer may change the value, while it runs. The
+   * field stays editable and draws the package spinner at its end; the name,
+   * unseen, describes the field.
+   */
+  reading?: string;
 };
 
 /**
@@ -81,6 +95,27 @@ function waitingHold(
     >
       {hold ?? <TextBar width="40cqw" />}
     </span>
+  );
+  return () => held;
+}
+
+/**
+ * What a field draws at its end while a read runs: the package spinner, at
+ * the frame's icon size. The slot is hidden from assistive technology, so the
+ * read's name sits beside it, unseen, for the field to point at by `id`.
+ */
+function readingSpinner(
+  id: string,
+  name: string,
+  size: "md" | "lg",
+): () => ReactNode {
+  const held = (
+    <>
+      <Spinner size={inputIconSize(size)} accessibilityLabel={name} />
+      <span className="fo-sr-only" id={id}>
+        {name}
+      </span>
+    </>
   );
   return () => held;
 }
@@ -134,18 +169,24 @@ export function Field(props: FieldProps) {
     readOnly,
     autoFocus,
     placeholder,
+    reading,
   } = props;
   const compact = useCompact();
   const size = compact ? "lg" : "md";
   const identifier = type === "identifier";
-  // A password is masked and filled by a password manager, and like an
-  // identifier it is never rewritten by the keyboard.
+  // A password is the reader's own, so it is masked and a password manager
+  // fills it. A secret is pasted from somewhere else, such as an API key, so
+  // it is masked and asks for no saved password. Like an identifier, neither
+  // is ever rewritten by the keyboard.
   const password = type === "password";
+  const masked = password || type === "secret";
   const waits = props.waiting === true;
   const value = props.waiting ? "" : props.value;
   const describedBy = name + "-waiting";
   const labelWaits = typeof label === "string" ? undefined : label;
   const labelId = name + "-label";
+  const readingId = name + "-reading";
+  const reads = !waits && reading !== undefined;
   const field = (
     <Input
       nativeID={name}
@@ -164,8 +205,8 @@ export function Field(props: FieldProps) {
       autoComplete={
         type === "email" ? "email" : password ? "current-password" : "off"
       }
-      {...(password ? { secureTextEntry: true } : {})}
-      {...(identifier || password
+      {...(masked ? { secureTextEntry: true } : {})}
+      {...(identifier || masked
         ? {
             autoCapitalize: "none" as const,
             autoCorrect: false,
@@ -183,6 +224,12 @@ export function Field(props: FieldProps) {
         : {})}
       {...(props.waiting && props.hold !== undefined
         ? { "aria-describedby": describedBy }
+        : {})}
+      {...(reads
+        ? {
+            suffixIcon: readingSpinner(readingId, reading, size),
+            "aria-describedby": readingId,
+          }
         : {})}
       {...(labelWaits ? { "aria-labelledby": labelId } : {})}
       error={waits ? undefined : error}

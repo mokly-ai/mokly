@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
-
 import { viteFixture } from "./fixtures/vite/support.js";
-import { json, write } from "./helpers/static_changes.js";
+import { currentDetail } from "./helpers/detail_files.js";
+import { write } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 for (const vite of [false, true]) {
@@ -74,10 +73,7 @@ for (const vite of [false, true]) {
         { NODE_ENV: nodeEnv },
       ).result;
       assert.equal(result.code, 0, result.stderr);
-      const detail = await json<EntryDetailV4>(
-        path.join(root, out),
-        "mokly-viewer/entries/consumer.json",
-      );
+      const detail = await currentDetail(path.join(root, out), "consumer");
       const usage = detail.views[0]?.usage;
       assert.equal(usage?.status, "ready");
       return {
@@ -115,22 +111,15 @@ for (const vite of [false, true]) {
         ["Pill-saved-2", { label: ["string", "Saved again"] }],
       ],
     );
-    assert.deepEqual(
-      instances.map(({ source }) => source),
-      [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((line) => ({
-        path: consumerPath,
-        line,
-        column: 11,
-      })),
-    );
+    // Each use stands on its own line of the consumer, from line 6, at column
+    // 11. A detail file carries no source, so the warning names the site.
     assert.deepEqual(
       warnings,
       [1, 3, 7, 8, 10]
         .map((index) => {
-          const { id, componentId, source } = instances[index]!;
-          assert.ok(source);
+          const { id, componentId } = instances[index]!;
           const hint = componentId === "Pill" ? "key" : "moklyInstance";
-          const site = ` at "${source.path}":${source.line}:${source.column}`;
+          const site = ` at "${consumerPath}":${index + 6}:11`;
           return `[mokly/warning] entry "consumer": component "${componentId}" instance "${id}"${site} has a numbered id; give the use a ${hint} that is unique in its input scope`;
         })
         .sort(),

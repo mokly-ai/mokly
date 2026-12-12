@@ -4,23 +4,28 @@ This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
 [Viewer host](./viewer-host.md). The account trigger, the account menu and its
 Theme choice are in
-[Viewer chrome: account menu](./viewer-chrome-account.md), and the check in the
-Changes tab in [Viewer chrome: check slot](./viewer-chrome-check.md).
+[Viewer chrome: account menu](./viewer-chrome-account.md), the check in the
+Changes tab in [Viewer chrome: check slot](./viewer-chrome-check.md), and
+the + beside the branch selector, the New branch dialog and the Agent tab of
+the right panel in [Viewer chrome: agents panel](./viewer-chrome-agent.md).
 
 ## Slot Inventory
 
 The package exposes `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`,
-`railEnd`, `changesStart`, `sidePanel`, `stageOverlay` and `emptyState`.
+`railEnd`, `changesStart`, `statusEnd`, `hostTabs`, `sidePanel`, `stageOverlay`
+and `emptyState`.
 `changesStart` is the one host slot of its Changes tab, which holds a check.
 Cloud composes its five actions into the three top-bar slots: the workspace and
-project switcher, the publication, History, Share and the account. The package
-bar draws its mark, then `topBarStart`; `topBarCenter` in the middle of the bar,
-or right after the mark while `topBarStart` is empty; then its search, its end
-control and `topBarEnd`. When the bar's own width fits all five beside the
+project switcher, the publication, History, Share and the account. The
+package bar draws its mark, then `topBarStart`; `topBarCenter` in the middle of
+the bar, or right after the mark while `topBarStart` is empty; then its search,
+its end control and `topBarEnd`. When the bar's own width fits all five beside the
 package's own controls, the project fills `topBarStart`, the publication pill
-fills `topBarCenter` with its Changes badge, its pull request on GitHub and View
-latest beside it when each applies, and history, share and account fill
-`topBarEnd`. The bar has no Settings action and no theme toggle: Settings and
+fills `topBarCenter` with the + of a [new branch](./viewer-chrome-agent.md#new-branch)
+joined to its right for a reader who can start one, and with its Changes badge,
+its pull request on GitHub and View latest beside it when each applies, and
+history, share and account fill `topBarEnd`. The bar has no Settings action
+and no theme toggle: Settings and
 Theme are rows of the [account menu](./viewer-chrome-account.md#account-menu).
 Decision: Settings and Theme sit in the account menu rather than in the bar, so
 that the bar holds only the navigation, the publication and the actions on it.
@@ -36,8 +41,9 @@ side. It does not count the preview scheme switch that the package draws for a
 catalogue with dark previews, so just above it that catalogue's search can cut
 its placeholder; the switch leaves the bar later. When
 the bar's own width is too narrow for all five, as on mobile, the publication
-stays in `topBarCenter`, right after the mark, `topBarStart` stays empty, and a
-Firna **More** menu in `topBarEnd` carries the project, history and share, then
+pill and its + stay in `topBarCenter`, right after the mark, `topBarStart`
+stays empty, and `topBarEnd` holds a Firna **More** menu, which carries the
+project, history and share, then
 the [account rows](./viewer-chrome-account.md#more). This keeps the package's
 48px top bar intact instead of adding a second row. The choice between the two
 layouts follows the bar's own width rather than the window width or a higher
@@ -52,12 +58,17 @@ package loader, the ready package shell and a change between the two layouts.
 Restoration is bounded: it ends when the reader focuses another control,
 interacts again, opens another overlay or leaves the route. The package keeps
 its own top bar and catalogue. Cloud also fills the
-Changes tab's [check slot](./viewer-chrome-check.md). It leaves `railStart`,
-`railEnd`, `sidePanel`, `stageOverlay` and `emptyState` empty, and a private
-comparison that fails shows the package's own failure state, as the [private
-artifact limit](./viewer.md#private-artifact-limit) defines. Each panel trigger opens one
-cloud overlay, the account trigger and **More** open a menu, and only one
-overlay is open at a time.
+Changes tab's [check slot](./viewer-chrome-check.md), `hostTabs` with the
+[Agent tab](./viewer-chrome-agent.md#the-agent-tab) of the right panel alone, and
+`statusEnd` and `stageOverlay` with what the
+[live stage](./viewer-chrome-live-stage.md) of an agent branch adds: Live
+after the change status, and the note over the start branch's dimmed
+screens. It leaves `railStart`, `railEnd`, `sidePanel` and `emptyState`
+empty, and a private comparison that fails shows the package's own failure
+state, as the [private artifact
+limit](./viewer.md#private-artifact-limit) defines. Each panel trigger opens one
+cloud overlay, the + of a new branch opens the New branch dialog, the account
+trigger and **More** open a menu, and only one overlay is open at a time.
 
 In the Mac desktop app, the cloud gives the package bar its window insets, so
 the package's mark starts after the window buttons that [Desktop bundle and
@@ -81,8 +92,9 @@ fallback again.
 | Slot          | Trigger                                                    | Opens                                                                                                                           |
 | ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `project`     | Workspace and project                                      | The workspaces the user can access, their projects, Create project, Create workspace, and Workspace settings for administrators |
-| `publication` | The publication pill: the branch or pull request and state | Branches with the default first, then pull requests, each row showing its publication state, time and short SHA                 |
-| `history`     | History                                                    | This branch's publications and, for members, its builds, newest first, each an immutable link                                   |
+| `publication` | The publication pill: the branch or pull request and state | Branches with the default first, then pull requests: publication state, time and short SHA, or an agent branch's sandbox state  |
+| `newBranch`   | The + joined to the publication pill                       | The New branch dialog                                                                                                           |
+| `history`     | History                                                    | This branch's publications and, for members, its builds, each an immutable link, in History's order                             |
 | `share`       | Share                                                      | The canonical publication link with the API-supported screen/view projection and Copy link                                      |
 | `account`     | The reader's avatar                                        | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
@@ -105,13 +117,13 @@ Every panel is total over the states the route can be in: a panel that needs a
 publication the address does not have says so in its own body — share offers
 Set up publishing, history offers the switcher — rather than opening over an
 empty one, and `panel=share` on a reference with nothing published is an
-invalid optional value the route corrects away. A panel whose read fails
-replaces the body of that read with the failed operation and one Try again,
-which is what a settings pane already does; the panel and the chrome stay where
-they are. A panel that makes more than one read answers for each separately and
-keeps the sections that succeeded: share reads the link and, for a publication
-with a comparison, its screens, so a failed link leaves the screen choice
-standing and a failed screen list leaves the link.
+invalid optional value the route corrects away. A panel whose read fails, except
+in the Share case below, replaces the body of that read with the failed
+operation and one Try again, which is what a settings pane already does; the
+panel and the chrome stay where they are. A panel that makes more than one read
+answers for each separately and keeps the sections that succeeded: share reads
+the link and, for a publication with a comparison, its screens, so a failed link
+leaves the screen choice standing and a failed screen list leaves the link.
 
 Share waits while the route resolves the address. When the address names a
 screen of a publication with a comparison, Share also waits for the screen
@@ -121,7 +133,13 @@ requests no link, shows **Preparing the publication link** and offers no link
 to copy. When the screen list fails, Share offers the publication-level link.
 Decision: Share waits rather than showing the publication-level link first,
 because a reader who copies at once would share the publication instead of the
-screen.
+screen. When [`listScreens`](./viewer-read-model.md#screens--listscreens)
+answers `operation-unavailable`, Share hides its Screen group, as for a
+publication without a comparison, and offers no Try again for it. Every other
+failure of the list keeps its failed state and Try again. Decision: Share hides
+the group rather than offering Try again, because this answer says that the
+publication has no screen list to offer, as a publication without a comparison
+has none.
 
 ### Workspace Role
 
@@ -165,16 +183,18 @@ every resolved alias name a publication and no reference, so only the
 publication can say which review produced it. An alias with nothing published
 has no publication to read, and keeps the name its own reference list supplied.
 An observation with no retained author login draws no author. The publication's
-head SHA and publication time stay secondary to the branch or pull request that
-produced them. Switching a branch or pull request resolves its newest ready
-publication. A branch's publication state — ready, publishing, failed or none —
-shows in the switcher rows and in history; there is no list page. History lists
-newest first with Ready and Failed labels and immutable links, and a failed row
-offers its details rather than loading an absent catalogue. For readers with
-member access, switcher rows and history also carry
-[cloud builds](./viewer-build-navigation.md#history-and-switcher) as Publishing or
-Failed, and history reads `listHistory`, which joins the reference's builds to
-its publications.
+head SHA stays secondary to the branch or pull request that produced it.
+Switching a branch or pull request resolves
+its newest ready publication. A branch's publication state — ready, publishing,
+failed or none — shows in the switcher rows and in history; there is no list
+page. An agent branch's row says the state of its sandbox instead, and
+switching to it opens its own address, as [Viewer chrome: agents
+panel](./viewer-chrome-agent.md#the-branch-selector) says. History's rows are
+immutable links, and a failed row offers its details rather than loading an
+absent catalogue; their order and words, and the
+[cloud builds](./viewer-build-navigation.md#history-and-switcher) that switcher
+rows and history carry for readers with member access, are in History And
+Switcher.
 
 The package's catalogue is not cloud navigation. Its stage takes the full
 remaining width below the bar. Back or Close dismisses an overlay without
@@ -182,28 +202,8 @@ changing the publication. The live app makes the screen behind an overlay inert,
 traps focus and returns it to the trigger. The exact geometry is the viewer top
 bar and panel compositions in [Viewer compositions](./folio-viewer.md).
 
-The switcher's search is a combobox whose popup is a listbox of the rows, named
-“Branches and pull requests”. Each group of rows in it is a group named by its
-label. Each row is an option, and a row that leads somewhere is its link. While
-the search has the focus, it names the active option as its active descendant,
-and that option alone is selected, so assistive technology announces each move.
-Decision: the rows are options, not links that a live region announces, because
-a listbox is the standard popup of a combobox. On desktop the search takes the
-focus once it can be searched. It keeps the focus while its keys work. A plain
-ArrowDown or ArrowUp moves the active row, which wraps at either end. The active
-row starts on the Current row. Each edit of the search makes the first match
-active. A plain Enter opens the active row, or closes the panel on the Current
-row. In a browser, Command or Control with Enter opens the active row in a new
-tab and keeps the panel open. In the desktop app it acts as a Command-click on
-the row's link, under the [desktop navigation
-rule](./desktop-app.md#navigation). On the Current row it does nothing. Shift or
-Option with Enter does nothing, also with Command or Control, because those
-combinations are reserved. Escape closes the panel. The search draws no focus
-ring. While it has the focus, the active row draws the [row focus
-outline](./design-tokens.md#radius-elevation-and-focus) in its place. While no
-row is listed, the text caret is its focus mark. The key strip names `↑` `↓`
-Move and `↵` Open only while the search has the focus and a row is listed, and
-`esc` Close always.
+The search, the rows and the keys of the switcher are in [Viewer chrome:
+switcher](./viewer-chrome-switcher.md).
 
 ## Mockup Representation
 

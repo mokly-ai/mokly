@@ -1,34 +1,63 @@
 # API reference
 
+Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which [the follow-up item for the Changes request](../../../../plans/follow-ups/panel-tab-changes-request-shows-browse.md) fixes.
+
 This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the props, the handle methods, and the package entry points.
 
 ## `<MoklyViewer>`
 
-| Prop                                 | Purpose                                                                                                                            |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `index`                              | The catalogue index v10 as an object, or its absolute HTTP(S) URL                                                                  |
-| `detail`                             | Function from an entry path and an optional snapshot id to one entry detail v4, its URL, or a promise of either                    |
-| `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                              |
-| `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                               |
-| `transport`                          | Optional `ViewerTransport` for element maps, comparison documents, and previous-version reads                                      |
-| `theme`                              | Interface appearance, independent of preview selection; defaults to `"auto"`                                                       |
-| `defaultSelection`                   | Partial initial selection for uncontrolled mode                                                                                    |
-| `selection`                          | Complete host-owned `ViewerSelection`                                                                                              |
-| `onSelectionChange`                  | Receives viewer selection proposals                                                                                                |
-| `slots`                              | Host content for `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`, `railEnd`, `sidePanel`, `stageOverlay`, and `emptyState` |
-| `markers`                            | Host-owned content anchored to component instances or elements                                                                     |
-| `onMarkerChange`                     | Reports each marker as visible, hidden, or unavailable                                                                             |
-| `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                      |
-| `onInstanceHover`, `onInstanceClick` | Receive `InstanceEvent` for hover and click with an `element` field                                                                |
-| `onPickStart`, `onPickEnd`           | Report the lifecycle of an instance or element pick                                                                                |
-| `onError`                            | Reports safe errors with code `catalogue`, `version`, `selection`, `frame`, `comparison`, or `markers`                             |
-| `ref`                                | Exposes the `MoklyViewerHandle` methods below                                                                                      |
+| Prop                                 | Purpose                                                                                                                                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index`                              | The catalogue index v11 as an object, or its absolute HTTP(S) URL                                                                                                           |
+| `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v5, its URL, or a promise. Required for sources without `live`         |
+| `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                                                                       |
+| `live`                               | `ViewerLiveSource` for following Serve. Requires a URL `index` on the same origin and excludes `detail`                                                                     |
+| `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                                                                        |
+| `transport`                          | Optional `ViewerTransport` for a publication or `ViewerLiveTransport` for a live source                                                                                     |
+| `theme`                              | Interface appearance, independent of preview selection; defaults to `"auto"`                                                                                                |
+| `defaultSelection`                   | Partial initial selection for uncontrolled mode                                                                                                                             |
+| `selection`                          | Complete host-owned `ViewerSelection`                                                                                                                                       |
+| `onSelectionChange`                  | Receives viewer selection proposals                                                                                                                                         |
+| `slots`                              | Host content for `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`, `railEnd`, `changesStart`, `statusEnd`, `hostTabs`, `sidePanel`, `stageOverlay`, and `emptyState` |
+| `panelTab`                           | Host-owned tab of the right panel: `"browse"`, `"inspect"`, `"changes"`, or the `id` of a host tab                                                                          |
+| `onPanelTabChange`                   | Receives each tab of the right panel that the reader chooses, and without `panelTab` each change of the tab                                                                 |
+| `markers`                            | Host-owned content anchored to component instances or elements                                                                                                              |
+| `onMarkerChange`                     | Reports each marker as visible, hidden, or unavailable                                                                                                                      |
+| `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                                                               |
+| `onInstanceHover`, `onInstanceClick` | Receive `InstanceEvent` for hover and click with an `element` field                                                                                                         |
+| `onPickStart`, `onPickEnd`           | Report the lifecycle of an instance or element pick                                                                                                                         |
+| `onError`                            | Reports safe errors with code `catalogue`, `version`, `selection`, `frame`, `comparison`, or `markers`                                                                      |
+| `ref`                                | Exposes the `MoklyViewerHandle` methods below                                                                                                                               |
 
 The top bar places `topBarStart` after the Mokly mark, `topBarCenter` in the
-middle of the bar, and `topBarEnd` after the search. `sidePanel` takes
-`{ content, width }`, and `stageOverlay` takes `{ content, pointerEvents }`,
-where the host chooses `"none"` or `"auto"`. `emptyState` replaces only the
-home body when no entry is selected.
+middle of the bar, and `topBarEnd` after the search. `changesStart` adds
+content to the right panel's Changes tab. `hostTabs` takes a list of
+`{ id, label, icon, content, width, sheetHeight }` and adds each tab to the
+right panel, after Browse, Inspect and Changes, in the list's order: its body
+holds `content`, and while it is the current tab, the compact layout's dock
+draws `icon` and `label`. Give each tab an `id` of its own. A tab whose `id`
+is `"browse"`, `"inspect"`, `"changes"` or an earlier tab's is left out, and
+the viewer writes one console warning for each such `id`. Tabs that pass the
+strip's width scroll sideways.
+While a host tab is current, the floating panel uses that tab's optional
+`width` in CSS pixels, minus `28px` below a viewport width of `73.75rem`.
+The canvas keeps clear of the floating panel, which defaults to Inspect's
+width, and the compact layout's sheet uses its own width. The optional
+`sheetHeight`, `"compact"` or `"expanded"`, sets the height of the compact
+layout's panel sheet while its tab is current: the sheet takes it when it
+opens on the tab, when the tab becomes current in it, and at each change of the
+value, and the reader's drag holds between these. Without it, the sheet opens
+at its compact height. Pass `panelTab` with
+`onPanelTabChange` to choose the shown tab, such as from a control of your
+own. A value that names no tab of the panel shows Inspect. The viewer can
+mount `content` again, for example after a screen change, so keep the tab's
+state, such as a draft or the scroll position of a list, in your own app.
+`statusEnd` follows the shown entry's change status in the head that names
+the entry: the section's head on a wide canvas, and the entry bar of the
+compact layout.
+`sidePanel` takes `{ content, width }`, and `stageOverlay` takes
+`{ content, pointerEvents }`, where the host chooses `"none"` or `"auto"`.
+`emptyState` replaces only the home body when no entry is selected.
 
 ### Types for element features
 
@@ -61,21 +90,45 @@ the requested `url`, an abort `signal`, and a `kind`. Element maps use
 `"element-map"`. Comparison documents use `"comparison"`. Previous-version
 metadata and documents use `"previous-version"`.
 
-This example sends the catalogue cookie and passes the signal to Fetch.
+A live source uses `ViewerLiveTransport` and `ViewerLiveRead`. It adds kinds
+for the index, details, deployment file, descriptor, events, render, preview
+expiry, stylesheets, and fonts. The [host transport rules](../../../../docs/protocol/mokly-shell-fences.md#host-transport)
+list their names.
+
+This example sends the catalogue cookie and passes the viewer's request
+fields to Fetch. Only a render supplies `method`, `headers`, and `body`.
+Return the event response with its body still streaming.
 
 ```ts
-import type { ViewerTransport } from "@mokly/viewer";
+import type { ViewerLiveTransport } from "@mokly/viewer";
 
-const transport: ViewerTransport = ({ url, signal }) =>
-  fetch(url, { credentials: "include", signal });
+const transport: ViewerLiveTransport = ({ url, kind: _kind, ...request }) =>
+  fetch(url, { ...request, credentials: "include" });
 ```
 
 The viewer applies the same response checks to transport reads and its own
-requests. An element map response must have the requested URL as its final
-URL, an OK status, and the `application/json` content type. The viewer checks
-the map's size limit and validates the map before use.
+requests. If a host builds a `Response`, supply its final `url`. Live JSON
+reads accept a final URL on the source origin. An element map response must
+have the requested URL as its final URL, an OK status, and the
+`application/json` content type. The viewer checks the map's size limit and
+validates the map before use.
 See the [host transport rules](../../../../docs/protocol/mokly-shell-fences.md#host-transport)
 and [Deployment and security](../deployment/README.md).
+
+## Live sources
+
+The root entry exports the `ViewerLiveSource` type. Create a live source with
+`serveLiveSource({ origin })`. It accepts an HTTP(S) origin as a string or a
+`URL` and throws `TypeError` for a path, query, fragment, userinfo, or another
+scheme.
+
+Use `MoklyLiveViewerProps` for a live mount and `MoklyViewerProps` for a
+publication. Pass a live URL index from the same origin. Live sources read
+their own details.
+An object index or an index URL on a different origin triggers the failed
+catalogue state and `onError` with code `catalogue`. When the index advertises live delivery,
+the viewer follows revisions and keeps the selection if Serve restarts.
+[Live source contract](../../../../docs/protocol/mokly-viewer-live.md)
 
 ## `MoklyViewerHandle`
 
@@ -89,6 +142,12 @@ and [Deployment and security](../deployment/README.md).
 | `scrollToElement(element)`      | Bring an exact element into view                                                 |
 | `startPick(target?)`            | Start picking on an inspectable Current view. The default target is `"instance"` |
 | `cancelPick()`                  | Idempotently cancel active or pending picking                                    |
+| `showPanel()`                   | Open the right panel's sheet on its current tab in the compact layout            |
+
+`showPanel()` opens the panel's sheet only in the compact layout while an entry
+shows, in place of an open catalogue sheet, and at the current host tab's
+`sheetHeight`. In the full layout the panel shows already, so
+the call does nothing.
 
 Highlighting, scrolling, and picking are asynchronous because preview frames
 can be loading. Await their promises and handle rejection. The
@@ -154,12 +213,12 @@ See the
 
 ## Package entry points
 
-| Import                     | Purpose                                                                                                                          |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `@mokly/viewer`            | `MoklyViewer`, its types, the frame adapters, `resolveInstance`, and the readers of the catalogue index and the entry detail     |
-| `@mokly/viewer/styles.css` | The scoped stylesheet of an embedded root; import it once                                                                        |
-| `@mokly/viewer/browser`    | Mounts the standalone Browse shell into the stub that `mokly serve` and `mokly build` deliver                                    |
-| `@mokly/viewer/data`       | Pure path functions, directory names, the path grammar, and the prop schema and props value validators, with no React dependency |
+| Import                     | Purpose                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@mokly/viewer`            | `MoklyViewer`, `serveLiveSource`, their types, the frame adapters, `resolveInstance`, the index and detail readers, and `decodeEntryDetail` |
+| `@mokly/viewer/styles.css` | The scoped stylesheet of an embedded root; import it once                                                                                   |
+| `@mokly/viewer/browser`    | Mounts the standalone Browse shell into the stub that `mokly serve` and `mokly build` deliver                                               |
+| `@mokly/viewer/data`       | Pure path functions, directory names, the path grammar, and the prop schema and props value validators, with no React dependency            |
 
 React applications need only the root entry and the stylesheet. Do not import
 `@mokly/viewer/browser` in an application-owned React root: it mounts the
@@ -176,6 +235,25 @@ The embedded viewer reports the same failure through `onError` with code
 `version`. The
 [format version inventory](../../../../docs/protocol/mokly-format-versions.md#version-inventory)
 lists every boundary.
+
+`readEntryDetail` returns the whole detail file: the family file of a parent
+entry and its variants, or the historical file of a removed entry.
+`decodeEntryDetail` returns the entries of that file in file order, the parent
+first, as `EntryDetail` values. It is not a reader. Each view holds its own
+`usage`. The decoder builds one slot and one range record for each table
+record, and one instance record for each table record and `order`. The views
+that hold the same record share that object, and each instance shares the
+`props` value of its table record.
+It throws when a view or a record of the file holds a
+[position that names no record](../../../../docs/protocol/mokly-component-usage-records.md#encoded-records),
+or when the records name each other in a cycle. A screen, a
+component parent, and a removed screen or component also hold the prop schema and the controls of their file, and their
+usage lists under the
+[usage list rule](../../../../docs/protocol/mokly-entry-details.md#usage-lists).
+A current component variant holds no prop schema, control order or usage
+lists, and uses those of its parent. It holds its own `controls` only when its
+entry in the file holds them, and then uses them in place of the controls of
+its parent.
 
 `@mokly/viewer/data` exports the path functions and the directory names
 `GENERATED_DIRECTORY` and `VIEWER_DIRECTORY` of the

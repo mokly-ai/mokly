@@ -26,7 +26,7 @@ use super::super::fixtures::Fixture;
 
 pub(super) const INDEX_BYTES: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../mkc-mokly-contract/fixtures/index-v10.json"
+    "/../mkc-mokly-contract/fixtures/index.json"
 ));
 
 pub(super) struct Upload {

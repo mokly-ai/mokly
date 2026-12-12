@@ -18,6 +18,10 @@
 - **Left out:** A clock check after each answer cannot end a read that does not answer. A time limit for each request does not bound the whole run.
 - **Wider fix:** B. Both callers, the Checkout return and the focus wait, get a real limit.
 - **Previous examples:** The Checkout return loop on `origin/main` had the same check after each answer.
-- **Related:** `plans/follow-ups/delayed-checkout-offers-upgrade-again.md`, the same Checkout return. Its fix decides what the end of the bounded wait does to the `checkout=success` parameter of the address, and B here makes that end come at 30 seconds while a read is still pending. The fixes do not conflict.
+- **Related:**
+  - `plans/follow-ups/use-resource-refresh-failure-drops-value.md`: a weak link, the same hook. Option C here adds a bounded wait to `useResource`, and option B there adds a background refresh to it. One change can carry both. Neither item waits for the other.
+  - `plans/follow-ups/read-owners-hand-write-request-sequence.md`: the same code, `useFocusReads` and `readUntilTeam` in `billing-watch.ts`. That item moves the generation counter of `useFocusReads` onto the request sequence. The fix that comes second must keep the other's check of `live`. Neither item waits for the other.
+  - `plans/follow-ups/app-reads-have-no-time-limit.md`, same cause: a pending read holds a wait that should end. Its option B, a time limit for every read of the typed client, covers this item too.
+  - `plans/follow-ups/delayed-checkout-offers-upgrade-again.md`, the same Checkout return. Its fix decides what the end of the bounded wait does to the `checkout=success` parameter of the address, and B here makes that end come at 30 seconds while a read is still pending. The fixes do not conflict.
 - **Recommendation:** B.
 - **Action:** Fix after merge, apply B.

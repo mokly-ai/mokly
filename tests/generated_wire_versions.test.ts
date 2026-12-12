@@ -10,8 +10,8 @@ import {
 import { readLiveDescriptor } from "../packages/viewer/dist/catalogue/live_reader.js";
 
 for (const [boundary, supported, read] of [
-  ["catalogue", 10, readCatalogueIndex],
-  ["detail", 4, readEntryDetail],
+  ["catalogue", 11, readCatalogueIndex],
+  ["detail", 5, readEntryDetail],
   ["live", 3, readLiveDescriptor],
 ] as const) {
   test(`${boundary} rejects unsupported versions before consuming payload fields`, () => {

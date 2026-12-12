@@ -18,5 +18,8 @@
 - **Previous examples:** `3e09c6150` tested preview recovery through the rendered viewer.
 - **Related:**
   - [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md): the same file, `canvas_live_frame.tsx`, where the Current stage frames load their documents. That item checks or binds the deployment of those loads, and it does not change the props of the frame note. Neither item waits for the other.
+  - [canvas-frame-hold-tied-to-mount.md](./canvas-frame-hold-tied-to-mount.md): its option C removes the viewer side of the hand mapping in the same three frames. The `@mokly/ui` API problem here stays.
+  - [compare-controls-cover-small-frames.md](./compare-controls-cover-small-frames.md): the same code. This item replaces the `error` and `outdated` props, which draw the frame note inside the frame clip at `packages/ui/src/canvas-frame/frame-box.tsx:47-53`. Option C of that item moves the Swipe overlay out of the same clip, at `:46`. The two fixes edit the same clip markup. Neither waits for the other.
+  - [canvas-note-frames-skip-dimming.md](./canvas-note-frames-skip-dimming.md): the same class, a `CanvasFrame` state that each caller maps by hand and can omit. That item moves the dim state of every canvas frame into the stage; this one replaces the note flags. Neither waits for the other, but both edit `CanvasFrame` callers.
 - **Recommendation:** A. The type check then rejects an unhandled status at every caller.
 - **Action:** fix after merge, apply A, because it changes the `@mokly/ui` API and every `CanvasFrame` caller, mockups included.

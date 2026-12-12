@@ -1,6 +1,6 @@
 {
   "name": "@mokly/ui",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "Presentational components and stylesheets of the Mokly Browse shell.",
   "license": "MIT",
   "type": "module",
@@ -8,6 +8,42 @@
     "*.css"
   ],
   "exports": {
+    "./agent-branch-line": {
+      "types": "./dist/agent-branch-line/agent-branch-line.d.ts",
+      "import": "./dist/agent-branch-line/agent-branch-line.js"
+    },
+    "./agent-composer": {
+      "types": "./dist/agent-composer/agent-composer.d.ts",
+      "import": "./dist/agent-composer/agent-composer.js"
+    },
+    "./agent-files": {
+      "types": "./dist/agent-files/agent-files.d.ts",
+      "import": "./dist/agent-files/agent-files.js"
+    },
+    "./agent-log": {
+      "types": "./dist/agent-log/agent-log.d.ts",
+      "import": "./dist/agent-log/agent-log.js"
+    },
+    "./agent-notices": {
+      "types": "./dist/agent-notices/agent-notices.d.ts",
+      "import": "./dist/agent-notices/agent-notices.js"
+    },
+    "./agent-session-tabs": {
+      "types": "./dist/agent-session-tabs/agent-session-tabs.d.ts",
+      "import": "./dist/agent-session-tabs/agent-session-tabs.js"
+    },
+    "./agent-start-steps": {
+      "types": "./dist/agent-start-steps/agent-start-steps.d.ts",
+      "import": "./dist/agent-start-steps/agent-start-steps.js"
+    },
+    "./agent-tab": {
+      "types": "./dist/agent-tab/agent-tab.d.ts",
+      "import": "./dist/agent-tab/agent-tab.js"
+    },
+    "./agent-work": {
+      "types": "./dist/agent-work/agent-work.d.ts",
+      "import": "./dist/agent-work/agent-work.js"
+    },
     "./appearance-selector": {
       "types": "./dist/appearance-selector/appearance-selector.d.ts",
       "import": "./dist/appearance-selector/appearance-selector.js"

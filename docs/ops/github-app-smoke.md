@@ -58,7 +58,7 @@ Register at GitHub Settings → Developer settings → GitHub Apps → New GitHu
 | Webhook URL                                    | `<api-origin>/v1/github/webhooks`                                                               |
 | Webhook content type                           | JSON                                                                                            |
 | Webhook secret                                 | Independent random secret, at least 32 bytes                                                    |
-| Repository permissions                         | Checks write; Contents read; Metadata read; Pull requests write                                 |
+| Repository permissions                         | Checks write; Contents write; Metadata read; Pull requests write                                |
 | Organization permissions                       | Members read                                                                                    |
 | Account permissions                            | Email addresses read                                                                            |
 | Events                                         | Installation; installation repositories; repository; pull request; push; check suite; check run |

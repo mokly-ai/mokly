@@ -10,7 +10,7 @@
 
 - **Terms:**
   - **CSI-mounted secret:** A Secret Manager value that the workload reads as a file through the Secrets Store CSI driver.
-- **Background:** On 2026-09-19 the first `main-preview` install crash-looped the API. The stored webhook secret had 20 bytes, and the API requires at least 32. `docs/ops/deploy.md:683-688`, item "2. **Webhook secret length.**" of [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout), records it. That incident is history, and nothing shows a bad secret value today.
+- **Background:** On 2026-09-19 the first `main-preview` install crash-looped the API. The stored webhook secret had 20 bytes, and the API requires at least 32. `docs/ops/deploy.md:734-739`, item "2. **Webhook secret length.**" of [First Main-Preview Rollout](../../docs/ops/deploy.md#first-main-preview-rollout), records it. That incident is history, and nothing shows a bad secret value today.
   - Today `rollout.sh` fetches only the origin TLS key and certificate, and checks their expiry and hosts. It checks no CSI-mounted secret before Helm runs.
   - The workload mounts the signing, Postmark and enabled GitHub values through the SecretProviderClass in `bootstrap.yaml:49-62`.
   - The deploy identity has readers for the TLS secrets and the catalogue key only, in `environments.tf:67-90`. Workload secrets are behind a different identity.
@@ -27,6 +27,8 @@
 - **Left out:** Copy the API's validation into Helm. The preflight already runs before Helm, with clearer errors.
 - **Wider fix:** B, when it reuses the runtime's own validation. A copy of three rules does not cover every secret that the runtime checks.
 - **Previous examples:** The 20-byte webhook secret of 2026-09-19.
+- **Related:**
+  - `plans/follow-ups/provider-writes-outrun-the-rollback-reader.md`, a weak link: the same script. Its option C changes the upgrade and the restore of `infra/scripts/rollout.sh`, and B here adds a step before Helm. The change that lands second keeps both. Neither item waits for the other.
 - **Recommendation:** B. A bad value then fails before Helm, with the secret's name. The user has not approved the new check, nor the identity that it runs as.
 - **Action:** ask the user, because condition 3 holds: B adds a new check that can stop a rollout.
 

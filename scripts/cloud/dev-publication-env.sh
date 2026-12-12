@@ -1,6 +1,22 @@
 #!/usr/bin/env bash
 # Shared local settings sourced by the API and catalogue launchers.
 set -euo pipefail
+
+mkc_create_local_secret() (
+  local path="$1"
+  shift
+  if [[ -f "$path" ]]; then
+    return 0
+  fi
+
+  local temporary
+  temporary=$(mktemp "$path.XXXXXX")
+  trap 'rm -- "$temporary"' EXIT
+  chmod 600 "$temporary"
+  "$@" > "$temporary"
+  ln "$temporary" "$path" 2>/dev/null || test -f "$path"
+)
+
 export MKC_ENV="${MKC_ENV:-development}"
 export MKC_DATABASE_URL="${MKC_DATABASE_URL:-postgres://postgres:postgres@localhost/mkc_test}"
 export MKC_APP_ORIGIN="${MKC_APP_ORIGIN:-http://localhost:8081}"
@@ -12,13 +28,7 @@ mkdir -p .context
 chmod 700 .context
 if [[ -z "${MKC_CATALOGUE_SIGNING_KEY:-}" ]]; then
   mkc_key_file="$PWD/.context/catalogue-signing-key"
-  if [[ ! -f "$mkc_key_file" ]]; then
-    mkc_key_temp=$(mktemp "$PWD/.context/catalogue-key.XXXXXX")
-    python3 -c 'import secrets; print(secrets.token_hex(32))' > "$mkc_key_temp"
-    chmod 600 "$mkc_key_temp"
-    ln "$mkc_key_temp" "$mkc_key_file" 2>/dev/null || test -f "$mkc_key_file"
-    rm "$mkc_key_temp"
-  fi
+  mkc_create_local_secret "$mkc_key_file" python3 -c 'import secrets; print(secrets.token_hex(32))'
   export MKC_CATALOGUE_SIGNING_KEY
   MKC_CATALOGUE_SIGNING_KEY=$(cat "$mkc_key_file")
 fi

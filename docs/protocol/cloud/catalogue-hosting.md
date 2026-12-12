@@ -3,7 +3,8 @@
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact indexed
 bytes of an authorized ready publication, except for the [frame probe](#frame-probe).
-It neither evaluates nor rewrites HTML. See the
+It neither evaluates nor rewrites HTML. The [session host](./catalogue-session-host.md)
+of an agent branch serves the answers of a sandbox's serve instead. See the
 [architecture doc](../../architecture/cloud.md).
 
 `GET /_health` is reserved for ingress/readiness probes on every host. It returns
@@ -58,6 +59,7 @@ server creation time and ID, never exported time. It returns 307 to that
 publication's host, preserving path and query, with `no-store`. Aliases serve
 no publication bytes and hold no authentication cookie. Failed uploads do not
 advance aliases; expired publications cannot be alias targets.
+[Session hosts](./catalogue-session-host.md) supply live screens through the app's [host transport](./viewer-host.md#live-screens).
 
 Application links returned for a publication use the current workspace and
 project slugs: `/:workspace/:project/publications/:publicationId`. This includes
@@ -78,7 +80,7 @@ Every stored file keeps its export-relative path from the
 | `/view/<path>/index.html`                                                      | Exact shell file, retaining extension                                   |
 | `/static/mokly-generated/**`                                                   | Current generated documents, styles and resources                       |
 | `/static/**`                                                                   | Exact indexed authored asset closure                                    |
-| `/mokly-viewer/index.json`, `/mokly-viewer/entries/**`                         | Exact indexed catalogue index and current entry details                 |
+| `/mokly-viewer/index.json`, `/mokly-viewer/entries/**`                         | Exact indexed catalogue index and current family files                  |
 | `/mokly-viewer/elements/**`                                                    | Exact indexed element maps                                              |
 | `/mokly-viewer/deployment.json`                                                | Exact indexed deployment file                                           |
 | `/mokly-viewer/client/frame-probe.js`                                          | The cloud's [frame probe](#frame-probe) when indexed                    |
@@ -101,9 +103,9 @@ the same refusal to an indexed path reached through `/__blobs/`.
 
 The entry `<path>` follows the [entry path grammar](./publication-review.md#versions-and-entry-paths).
 Do not map old `/view/screens/<id>.html` URLs to entries. A publication
-serves no live Serve route: `mokly-viewer/live.json`, `mokly-viewer/events`,
-`mokly-viewer/diffs/selection` and `mokly-viewer/components/**` are ordinary
-missing files.
+serves no live Serve route: `mokly-viewer/live.json`, `mokly-viewer/build.json`,
+`mokly-viewer/events`, `mokly-viewer/diffs/selection` and
+`mokly-viewer/components/**` are ordinary missing files.
 
 Only GET and HEAD serve files; HEAD returns identical metadata without bytes.
 Query parameters never participate in file lookup. Decode each path segment
@@ -143,22 +145,23 @@ wire version of the deploy without a republish.
 
 ## Viewer Resource Reads
 
-The app fetches `mokly-viewer/index.json` and each entry detail it needs.
-A current entry's detail is `mokly-viewer/entries/<path>.json`.
-Index 10 `comparisonUrl` is null or
+The app fetches `mokly-viewer/index.json` and each detail file it needs.
+A current family's file is `mokly-viewer/entries/<family path>.json`, where
+`<family path>` is the path of the family's parent.
+Index 11 `comparisonUrl` is null or
 `mokly-viewer/diffs/generations/<64 lowercase hex>/`, without a leading slash;
-resolve it from the catalogue origin root. A removed entry's
-detail is `entries/<path>.json` inside that generation.
-Removed screen previews and before panes read
+resolve it from the catalogue origin root. A removed entry's historical
+file is `entries/<path>.json` inside that generation.
+Removed screen previews and the before side of comparison panes read
 `snapshots/before/mokly-generated/<path>/index.<viewport>[.dark].html`
-inside that generation. After panes read the current document
-`static/mokly-generated/<path>/index.<viewport>[.dark].html` from the
-catalogue origin root. The before pane of a view with `sameDocument: true`
-reads that current document too, under the
-[pane contract](../mokly-comparison-panes.md#presentation). The before side of
-a move uses the detail's `before` path, which names the previous path.
-Removed pages and documents fetch `previews/<path>/index.json` there, with
-`schemaVersion: 3`, `baseRef`, `baseCommit` and `path`, then their historical
+inside that generation. The after side of a comparison pane reads the current
+document `static/mokly-generated/<path>/index.<viewport>[.dark].html`,
+under the [pane roots](../mokly-comparison-panes.md#pane-roots). The catalogue
+origin keeps those document bytes. With `sameDocument: true`, the before pane
+reads the current document and resolves its resources from the before side. The before side of a move uses the
+detail's `before` path, which names the previous path. Removed pages and documents
+fetch `previews/<path>/index.json` there, with `schemaVersion: 3`, `baseRef`,
+`baseCommit` and `path`, then their historical
 `snapshots/before/mokly-generated/<path>/index[.dark].html` and referenced
 resources. The package reads `mokly-viewer/elements/<document key>.json`, the
 element map of a current screen or component view, when the
@@ -210,39 +213,5 @@ store. The app offers no new-tab link. Files stay private under the
 
 ## Storage Boundary
 
-Blob identity is per project, and an object key carries the content hash and
-an incarnation that fences its lifetime, so a later reincarnation uses a new
-key and a delayed deletion cannot remove fresh content.
-[Publication storage](./persistence-publication-storage.md)
-defines the identity and the exact maintenance lookup. Object keys are
-storage names, never product URLs.
-
-A stream open returns the total length of the object and the selected range,
-or the complete object when no range was requested. A range is a pair of
-inclusive offsets validated against the total length, so an adapter never
-receives an unsatisfiable selection, and an adapter rejects an object whose
-actual length differs from the indexed length. Viewer artifact reads use the
-bounded whole-object read and verify every byte before use.
-
-A full response follows the body integrity rule of
-[catalogue delivery](./catalogue-delivery.md#headers-and-cache).
-The origin streams every stored body from storage and never buffers a whole
-representation. The [frame probe](#frame-probe) body comes from memory. A
-storage read error is logged once and ends the response body without a second
-HTTP status.
-
-Streamed GCS media uses a ten-second connect timeout, a 60-second limit on
-header receipt and a 60-second provider idle limit that counts only time
-spent waiting on the provider; time during which the client leaves the body
-unpolled never counts, so a slow reader cannot lose a healthy response by
-pausing. No deadline spans the complete response body. Buffered JSON
-operations keep finite whole-operation timeouts.
-
-The GCS bucket is private. An optional `MKC_GCS_PREFIX` scopes the physical
-name to `<prefix>/sha256/<hash>/<incarnation>` without changing logical keys
-or public URLs; see
-[object prefixes](./persistence-publication-storage.md#object-prefixes). The local
-adapter uses an exclusively owned directory and publishes immutable files
-atomically. Both verify supplied bytes before a write.
-[Retention](./retention.md) owns reference accounting, failed-attempt
-recovery and orphan cleanup.
+The blob identity, the stream reads and the storage adapters are in
+[Catalogue hosting: storage boundary](./catalogue-hosting-storage.md).

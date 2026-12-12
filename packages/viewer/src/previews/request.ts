@@ -1,11 +1,13 @@
 /** Resolve and fetch one removed entry's previous version. */
 
 import { encodeUrlPath } from "@mokly/model";
-import type { ColorScheme, EntryDetailV4, Viewport } from "@mokly/model";
+import type { ColorScheme, EntryDetail, Viewport } from "@mokly/model";
 
 import {
   readCatalogueResponse,
+  sameResponseUrl,
   type CatalogueReadEnvironment,
+  type LiveReadEnvironment,
 } from "../catalogue/catalogue_response.js";
 import { removedEntryDetailPath } from "../catalogue/delivery_paths.js";
 import { historicalSnapshotId } from "../catalogue/snapshot_identity.js";
@@ -65,6 +67,7 @@ export interface PreviewDelivery {
 /** Fetch boundary supplied by the shell that owns the preview. */
 export interface PreviewRequestEnvironment extends CatalogueReadEnvironment {
   deploymentCheck?: DeploymentCheck;
+  embeddedLive?: LiveReadEnvironment;
 }
 
 /**
@@ -96,8 +99,8 @@ function unavailable(): never {
 
 /**
  * Whether a page descriptor's base commit derives the selected snapshot id, so
- * a late response or Retry cannot replace an open historical record after the
- * baseline changes.
+ * a late response or Try again cannot replace an open historical record after
+ * the baseline changes.
  */
 function baseMatches(data: RemovedPreviewData, baseCommit: string): boolean {
   if (data.snapshotId === undefined && data.catalogueIdentity === undefined)
@@ -119,7 +122,7 @@ export async function requestPreview(
   request: PreviewRequest,
   environment: PreviewRequestEnvironment,
   signal: AbortSignal,
-  detail?: EntryDetailV4,
+  detail?: EntryDetail,
 ): Promise<LoadedPreview> {
   if (
     environment.deploymentCheck &&
@@ -164,6 +167,16 @@ export async function renewPreview(
   environment: PreviewRequestEnvironment,
   signal: AbortSignal,
 ): Promise<boolean> {
+  if (environment.embeddedLive) {
+    const url = new URL(loaded.url);
+    return readCatalogueResponse(
+      environment,
+      "previous-version",
+      url,
+      { cache: "no-store", signal },
+      (response) => response.ok && sameResponseUrl(response.url, url),
+    );
+  }
   const renewal = await environment.fetch(loaded.url, {
     cache: "no-store",
     credentials: "omit",

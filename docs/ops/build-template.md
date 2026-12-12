@@ -56,7 +56,8 @@ grants: the line `user ALL=(ALL:ALL) NOPASSWD: ALL` in `/etc/sudoers`,
 membership of the `sudo` group, and an empty password. The release script,
 `build-template.mjs`, sets the start command of the template, which E2B runs
 after `configure.sh`. The start command uses these grants one last time. It
-turns on the 4 GiB swap file `/swapfile`. It removes the `NOPASSWD` line and
+turns on the 4 GiB swap file `/swapfile`, half of the template's memory. It
+removes the `NOPASSWD` line and
 the group membership, and it locks the password. Then it remounts `/` with
 `nosuid`. So each sandbox starts with
 [swap](../protocol/cloud/cloud-build-template.md#swap) on, and its
@@ -361,7 +362,8 @@ follow the [persistence lock order](../protocol/cloud/persistence-publication-st
 
 To disable builds, stop new build requests and cancel or drain active attempts
 first. Set app-config `builds` to exactly `{ "enabled": false }` and roll the
-API. The chart removes all API build settings and the E2B mount. The API
+API. The chart removes all API build settings, and also the E2B mount when
+branch sandboxes are disabled. The API
 schedules nothing and reports builds unavailable. Prune keeps its retention
 setting. Disabling does not cancel existing database rows; without a worker,
 queued rows and expired leases wait until builds are enabled again. One-shot

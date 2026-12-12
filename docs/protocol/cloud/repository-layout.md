@@ -22,7 +22,7 @@ boundaries, and the data flows between them are in the
 | `docs/`                        | Docs index, protocol docs, mockups, and operations runbooks                                 |
 | `docs/architecture/cloud.md`   | The system architecture doc: components, their responsibilities, boundaries, and data flows |
 | `docs/protocol/cloud/`         | Protocol docs: the requirements and the decisions in force for each area                    |
-| `docs/mockups/`                | Dogfood catalogue source, styles and assets; no build output                                |
+| `docs/mockups/`                | Source, styles and assets of the cloud part of the dogfood catalogue; no build output       |
 | `docs/ops/`                    | Environment, deployment, secrets, and smoke-test runbooks                                   |
 | `docs/api/`                    | Committed `openapi.json` generated from the Rust API contract, and the API guide            |
 | `plans/`                       | Implementation plans, each with its status below its title                                  |
@@ -33,7 +33,7 @@ boundaries, and the data flows between them are in the
 | `.github/workflows/`           | CI, deploy, and preview workflows                                                           |
 | `.context/`                    | Git-ignored scratch space for agents, review output, and local build artifacts              |
 | `mokly-static/`                | Git-ignored output of `npm run mockups:build`, the static dogfood catalogue                 |
-| `mokly.config.json`            | Data-only Mokly configuration for the dogfood catalogue                                     |
+| `mokly.config.json`            | Data-only Mokly configuration of the dogfood catalogue, with one part for each product      |
 
 Build sandbox templates have a local verification suite and an opt-in live
 probe. Both verify the same environment contract through the pinned provider
@@ -109,6 +109,12 @@ Each build template base image must use
 A missing tag, a malformed or absent digest, and any other image fail, under the
 [template pin rule](./cloud-build-template.md#base-image). The
 [verification guide](../../../xtask/README.md) names the checked files and constants.
+
+The [branch sandbox](./agent-sessions-sandbox.md) template follows the same
+base image rule and the same Node version rule as the build template. Its Claude
+Code version must equal the one version that the pinned agent-runner checks,
+because the runner offers Claude only at that version. The toolchain check
+rejects any difference.
 
 ## Verification: `cargo xtask check`
 

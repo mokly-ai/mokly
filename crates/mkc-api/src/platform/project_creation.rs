@@ -24,8 +24,10 @@ impl Execution<'_> {
         workspace_id: OrganizationId,
         input: &CreateProject,
     ) -> Result<Reply> {
-        let role = self.workspace_role(queries, workspace_id)?;
-        if role < Role::Member {
+        if !self
+            .workspace_role(queries, workspace_id)?
+            .can_create_project()
+        {
             return Err(Error::Forbidden);
         }
         let (repository, link) = self.project_repository(queries, workspace_id, input)?;
@@ -96,15 +98,13 @@ impl Execution<'_> {
             .organization(workspace_id)
             .context("workspace query")?
             .ok_or(Error::NotFound)?;
-        let available = self
-            .access(queries, project.id)
-            .context("project build availability")?
-            .is_some();
+        let connected = self.repository_connected(queries, project.id)?;
         Ok(Reply::created(Payload::Project(projection::project(
             project,
             &workspace,
             Some(Role::Admin),
-            available,
+            connected,
+            self.configured(),
         ))))
     }
 

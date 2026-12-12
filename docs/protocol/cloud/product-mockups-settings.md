@@ -21,18 +21,20 @@ directory beside the screens of its folder. The
 screen root owns the document's single `main` landmark and `h1`; the page
 beneath is rendered inert with `aria-hidden` and keeps no landmark of its own.
 
-| Path                         | Canonical content and action                                                    | Empty / missing data                             | Error recovery                       |
-| ---------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
-| `product/settings/sections`  | Section list, linking every pane                                                | No workspace; create one                         | Settings couldn't load; retry        |
-| `product/settings/account`   | Name, email, GitHub connection, sign out                                        | No name set; GitHub not connected                | Save refused beside its control      |
-| `product/settings/workspace` | Name, plan, slug/address, GitHub accounts fact and projects overview            | No projects; the next setup step                 | Projects couldn't load; retry        |
-| `product/settings/github`    | Connected GitHub accounts, each row's three-dot menu, Add GitHub account        | No GitHub accounts yet; add one                  | GitHub accounts couldn't load; retry |
-| `product/settings/members`   | Members/roles, pending invitations, invite form, selected member                | No pending invitations; invite                   | Members couldn't load; retry         |
-| `product/settings/billing`   | Plan, Editors and Collaborators in use, monthly total, Manage billing           | Free plan; Upgrade to Team with prices and trial | Billing couldn't load; retry         |
-| `product/settings/project`   | Name, slug/address, repository/config, visibility, Automatic builds switch      | No editable changes                              | Save failed; retain values           |
-| `product/settings/tokens`    | Token metadata, modal create/reveal, three-dot actions menu and revoke question | No tokens; create one                            | Tokens couldn't load; retry          |
-| `product/settings/access`    | Inherited workspace access and project grants                                   | No additional project grants                     | Access couldn't load; retry          |
-| `product/settings/danger`    | Consequences, name confirmation and Delete project                              | Empty confirmation; disabled delete              | Deletion failed; retain name         |
+| Path                                | Canonical content and action                                                          | Empty / missing data                             | Error recovery                       |
+| ----------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
+| `product/settings/sections`         | Section list, linking every pane                                                      | No workspace; create one                         | Settings couldn't load; retry        |
+| `product/settings/account`          | Name, email, GitHub connection, sign out                                              | No name set; GitHub not connected                | Save refused beside its control      |
+| `product/settings/agents`           | The member's login for Claude, with its kind and row menu                             | Not connected; Connect                           | Logins couldn't load; retry          |
+| `product/settings/workspace-agents` | The workspace's login for Claude, with its kind and row menu                          | Not connected; Connect                           | Logins couldn't load; retry          |
+| `product/settings/workspace`        | Name, plan, slug/address, GitHub accounts fact and projects overview                  | No projects; the next setup step                 | Projects couldn't load; retry        |
+| `product/settings/github`           | Connected GitHub accounts, each row's three-dot menu, Add GitHub account              | No GitHub accounts yet; add one                  | GitHub accounts couldn't load; retry |
+| `product/settings/members`          | Members/roles, pending invitations, invite form, selected member                      | No pending invitations; invite                   | Members couldn't load; retry         |
+| `product/settings/billing`          | Plan, Editors and Collaborators in use, monthly total, Manage billing, the agent pool | Free plan; Upgrade to Team with prices and trial | Billing couldn't load; retry         |
+| `product/settings/project`          | Name, slug/address, repository/config, visibility, Automatic builds switch            | No editable changes                              | Save failed; retain values           |
+| `product/settings/tokens`           | Token metadata, modal create/reveal, three-dot actions menu and revoke question       | No tokens; create one                            | Tokens couldn't load; retry          |
+| `product/settings/access`           | Inherited workspace access and project grants                                         | No additional project grants                     | Access couldn't load; retry          |
+| `product/settings/danger`           | Consequences, name confirmation and Delete project                                    | Empty confirmation; disabled delete              | Deletion failed; retain name         |
 
 `product/settings/sections` is the settings index. Mobile presents it at the
 `/settings` route, and the desktop dialog shows it when no pane is named.
@@ -60,65 +62,82 @@ variant of the screen it belongs to or as a screen beside it in that pane's
 folder, as the [hierarchy rule](./product-mockups.md#hierarchy-and-composition) decides, so no screen renders more than
 five drawings:
 
-| Path                                             | Belongs to                            | Drawn as | What it draws                                                                                     |
-| ------------------------------------------------ | ------------------------------------- | -------- | ------------------------------------------------------------------------------------------------- |
-| `product/settings/account/scope-loading`         | `product/settings/account`            | Screen   | The pane asked for by address while the scope loads: the session's text, controls disabled        |
-| `product/settings/account/session-loading`       | `product/settings/account`            | Screen   | The pane asked for by address while the session loads: a bar for the email, GitHub waiting        |
-| `product/settings/account/github-connecting`     | `product/settings/account`            | Screen   | Connect GitHub busy with Connecting… until the page leaves for GitHub                             |
-| `product/settings/project/visibility`            | `product/settings/project`            | Screen   | The visibility modal in flight over the pane, independent of the name draft                       |
-| `product/settings/project/visibility/plan`       | `product/settings/project/visibility` | Variant  | The modal after a free-plan refusal, with the owner's way to Billing                              |
-| `product/settings/project/visibility/plan-admin` | `product/settings/project/visibility` | Variant  | The same modal refusal for an admin, whose way on is asking an owner                              |
-| `product/settings/project/visibility/private`    | `product/settings/project/visibility` | Variant  | The modal in flight for a public project: Making private…, with Keep public disabled              |
-| `product/settings/project/slug`                  | `product/settings/project`            | Screen   | Project slug edit with address preview, validation and suggested recovery                         |
-| `product/settings/project/no-builds`             | `product/settings/project`            | Variant  | A project that cannot build, with one sentence where the Automatic builds switch would be         |
-| `product/settings/project/builds-saving`         | `product/settings/project`            | Screen   | The Automatic builds switch saving: "Saving…" beside its label, the switch disabled               |
-| `product/settings/project/scope-loading`         | `product/settings/project`            | Screen   | The pane asked for by address while the scope loads: bars for its facts, controls waiting         |
-| `product/settings/tokens/create`                 | `product/settings/tokens`             | Screen   | Naming a token in the create modal, with its working and name-refused states                      |
-| `product/settings/tokens/create/reveal`          | `product/settings/tokens/create`      | Variant  | The one render of the new secret, in the modal that made it                                       |
-| `product/settings/tokens/create/copy`            | `product/settings/tokens/create`      | Variant  | The reveal in a browser that would not take the secret, with no reference                         |
-| `product/settings/tokens/revoke`                 | `product/settings/tokens`             | Screen   | The revoke confirmation over the row it belongs to, with its working state                        |
-| `product/settings/tokens/revoke/menu`            | `product/settings/tokens/revoke`      | Variant  | The row's three-dot menu open: an anchored popover on desktop, a bottom sheet on mobile           |
-| `product/settings/members/identity`              | `product/settings/members`            | Variant  | Managing someone whose only name is their email address, longer than the column                   |
-| `product/settings/members/scope-loading`         | `product/settings/members`            | Screen   | The pane asked for by address while the scope loads: its wait, a bar for the workspace's name     |
-| `product/settings/members/remove`                | `product/settings/members`            | Screen   | The removal confirmation over the person it concerns, with its working state                      |
-| `product/settings/members/invitation-sending`    | `product/settings/members`            | Screen   | Send invitation busy with Sending…, with the address and the role it sends disabled               |
-| `product/settings/members/invitation-revoking`   | `product/settings/members`            | Screen   | Revoke invitation busy with Revoking… on the invitation's own row                                 |
-| `product/settings/members/role-saving`           | `product/settings/members`            | Screen   | Save role busy with Saving…, with the chosen role and the removal disabled                        |
-| `product/settings/workspace/suspended`           | `product/settings/workspace`          | Screen   | The GitHub accounts fact naming its one account as suspended                                      |
-| `product/settings/workspace/absent`              | `product/settings/workspace`          | Screen   | The GitHub accounts fact reading None, before the first account and after the last is removed     |
-| `product/settings/workspace/accounts-loading`    | `product/settings/workspace`          | Screen   | The GitHub accounts fact while its installation list loads: a placeholder where the names go      |
-| `product/settings/workspace/accounts-unreadable` | `product/settings/workspace`          | Screen   | The GitHub accounts fact when that read failed: "Couldn’t load" and a quiet Try again             |
-| `product/settings/github/suspended`              | `product/settings/github`             | Screen   | The organization's installation suspended on GitHub, with Resume on GitHub on its row             |
-| `product/settings/github/member`                 | `product/settings/github`             | Screen   | The accounts read by a member, with no row menu and no Add GitHub account                         |
-| `product/settings/github/menu`                   | `product/settings/github`             | Screen   | A row's three-dot menu open: an anchored popover on desktop, a bottom sheet on mobile             |
-| `product/settings/github/remove`                 | `product/settings/github`             | Screen   | The remove confirmation over the row it belongs to, with its working state                        |
-| `product/settings/github/adding`                 | `product/settings/github`             | Screen   | Add GitHub account busy with Adding… until the page leaves for GitHub                             |
-| `product/settings/workspace/slug`                | `product/settings/workspace`          | Screen   | Workspace slug edit with address preview, validation and suggested recovery                       |
-| `product/settings/workspace/slug-recovery`       | `product/settings/workspace/slug`     | Screen   | Address conflict recovery, with its own default and error states                                  |
-| `product/settings/workspace/plan`                | `product/settings/workspace`          | Screen   | A downgraded workspace whose private project takes no new publication, with Billing for its owner |
-| `product/settings/workspace/plan-member`         | `product/settings/workspace`          | Screen   | The same consequence read by a member, with the sentence to ask an owner                          |
-| `product/settings/workspace/scope-loading`       | `product/settings/workspace`          | Screen   | The pane asked for by address while the scope loads: bars for its facts, one waiting row          |
-| `product/settings/workspace/saving`              | `product/settings/workspace`          | Screen   | Save changes busy with Saving…, with the name it sends kept in its field                          |
-| `product/settings/billing/scope-loading`         | `product/settings/billing`            | Screen   | The pane asked for by address while settings loads, as Stripe returns: every fact a bar           |
-| `product/settings/billing/route-loading`         | `product/settings/billing`            | Screen   | The same wait on its route on a wide surface until it hands over: the Project panes disabled      |
-| `product/settings/billing/confirming`            | `product/settings/billing`            | Screen   | Returned from Checkout, re-reading billing until the subscription is confirmed                    |
-| `product/settings/billing/delayed`               | `product/settings/billing`            | Screen   | The bounded confirmation ended before Team appeared, with one Check again action                  |
-| `product/settings/billing/delayed/checking`      | `product/settings/billing/delayed`    | Variant  | Check again busy with Checking… while its one fresh read runs                                     |
-| `product/settings/billing/trial`                 | `product/settings/billing`            | Screen   | Team until the trial ends, with the date                                                          |
-| `product/settings/billing/past-due`              | `product/settings/billing`            | Screen   | Payment failed, with the one action that opens the Customer Portal                                |
-| `product/settings/billing/ending`                | `product/settings/billing`            | Screen   | Team until the period end, after cancellation                                                     |
-| `product/settings/billing/admin`                 | `product/settings/billing`            | Screen   | The Team pane read by an admin, with no actions                                                   |
-| `product/settings/billing/admin-free`            | `product/settings/billing`            | Screen   | The Free pane read by an admin, with Team prices and trial copy but no Upgrade action             |
-| `product/settings/billing/unavailable`           | `product/settings/billing`            | Screen   | Billing opens soon, where a deployment has none configured                                        |
-| `product/settings/billing/unpriced`              | `product/settings/billing`            | Screen   | Team without amounts when a configured price is unverified, with the Pricing link                 |
-| `product/settings/billing/checkout-opening`      | `product/settings/billing`            | Screen   | Upgrade to Team busy with Opening… until the page leaves for Checkout                             |
-| `product/settings/billing/portal-opening`        | `product/settings/billing`            | Screen   | Manage billing busy with Opening… until the page leaves for the Customer Portal                   |
-| `product/settings/billing/repository-step`       | `product/settings/billing`            | Screen   | The step's Checkout landing, confirming over the step; on mobile, its way back is the step        |
-| `product/settings/billing/cli-form`              | `product/settings/billing`            | Screen   | The CLI form's Checkout landing, confirming over the form; on mobile, its way back is the form    |
-| `product/settings/billing/viewer`                | `product/settings/billing`            | Screen   | The free plan's pane that a branch's Team card opens; on mobile, its way back names the project   |
-| `product/settings/billing/viewer/pull-request`   | `product/settings/billing/viewer`     | Variant  | The same pane from a pull request's Team card; Close and the way back return to the pull request  |
-| `product/settings/billing/viewer/build`          | `product/settings/billing/viewer`     | Variant  | The same pane from a plan-refused build's card; Close and the way back return to the build's page |
-| `product/settings/danger/scope-loading`          | `product/settings/danger`             | Variant  | The pane asked for by address while the scope loads: bars for the project's name                  |
+| Path                                                 | Belongs to                                  | Drawn as | What it draws                                                                                     |
+| ---------------------------------------------------- | ------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `product/settings/account/scope-loading`             | `product/settings/account`                  | Screen   | The pane asked for by address while the scope loads: the session's text, controls disabled        |
+| `product/settings/account/session-loading`           | `product/settings/account`                  | Screen   | The pane asked for by address while the session loads: a bar for the email, GitHub waiting        |
+| `product/settings/account/github-connecting`         | `product/settings/account`                  | Screen   | Connect GitHub busy with Connecting… until the page leaves for GitHub                             |
+| `product/settings/project/visibility`                | `product/settings/project`                  | Screen   | The visibility modal in flight over the pane, independent of the name draft                       |
+| `product/settings/project/visibility/plan`           | `product/settings/project/visibility`       | Variant  | The modal after a free-plan refusal, with the owner's way to Billing                              |
+| `product/settings/project/visibility/plan-admin`     | `product/settings/project/visibility`       | Variant  | The same modal refusal for an admin, whose way on is asking an owner                              |
+| `product/settings/project/visibility/private`        | `product/settings/project/visibility`       | Variant  | The modal in flight for a public project: Making private…, with Keep public disabled              |
+| `product/settings/project/slug`                      | `product/settings/project`                  | Screen   | Project slug edit with address preview, validation and suggested recovery                         |
+| `product/settings/project/no-builds`                 | `product/settings/project`                  | Variant  | A project that cannot build, with one sentence where the Automatic builds switch would be         |
+| `product/settings/project/builds-saving`             | `product/settings/project`                  | Screen   | The Automatic builds switch saving: "Saving…" beside its label, the switch disabled               |
+| `product/settings/project/scope-loading`             | `product/settings/project`                  | Screen   | The pane asked for by address while the scope loads: bars for its facts, controls waiting         |
+| `product/settings/tokens/create`                     | `product/settings/tokens`                   | Screen   | Naming a token in the create modal, with its working and name-refused states                      |
+| `product/settings/tokens/create/reveal`              | `product/settings/tokens/create`            | Variant  | The one render of the new secret, in the modal that made it                                       |
+| `product/settings/tokens/create/copy`                | `product/settings/tokens/create`            | Variant  | The reveal in a browser that would not take the secret, with no reference                         |
+| `product/settings/tokens/revoke`                     | `product/settings/tokens`                   | Screen   | The revoke confirmation over the row it belongs to, with its working state                        |
+| `product/settings/tokens/revoke/menu`                | `product/settings/tokens/revoke`            | Variant  | The row's three-dot menu open: an anchored popover on desktop, a bottom sheet on mobile           |
+| `product/settings/members/identity`                  | `product/settings/members`                  | Variant  | Managing someone whose only name is their email address, longer than the column                   |
+| `product/settings/members/scope-loading`             | `product/settings/members`                  | Screen   | The pane asked for by address while the scope loads: its wait, a bar for the workspace's name     |
+| `product/settings/members/remove`                    | `product/settings/members`                  | Screen   | The removal confirmation over the person it concerns, with its working state                      |
+| `product/settings/members/invitation-sending`        | `product/settings/members`                  | Screen   | Send invitation busy with Sending…, with the address and the role it sends disabled               |
+| `product/settings/members/invitation-revoking`       | `product/settings/members`                  | Screen   | Revoke invitation busy with Revoking… on the invitation's own row                                 |
+| `product/settings/members/role-saving`               | `product/settings/members`                  | Screen   | Save role busy with Saving…, with the chosen role and the removal disabled                        |
+| `product/settings/workspace/suspended`               | `product/settings/workspace`                | Screen   | The GitHub accounts fact naming its one account as suspended                                      |
+| `product/settings/workspace/absent`                  | `product/settings/workspace`                | Screen   | The GitHub accounts fact reading None, before the first account and after the last is removed     |
+| `product/settings/workspace/accounts-loading`        | `product/settings/workspace`                | Screen   | The GitHub accounts fact while its installation list loads: a placeholder where the names go      |
+| `product/settings/workspace/accounts-unreadable`     | `product/settings/workspace`                | Screen   | The GitHub accounts fact when that read failed: "Couldn’t load" and a quiet Try again             |
+| `product/settings/github/suspended`                  | `product/settings/github`                   | Screen   | The organization's installation suspended on GitHub, with Resume on GitHub on its row             |
+| `product/settings/github/member`                     | `product/settings/github`                   | Screen   | The accounts read by a member, with no row menu and no Add GitHub account                         |
+| `product/settings/github/menu`                       | `product/settings/github`                   | Screen   | A row's three-dot menu open: an anchored popover on desktop, a bottom sheet on mobile             |
+| `product/settings/github/remove`                     | `product/settings/github`                   | Screen   | The remove confirmation over the row it belongs to, with its working state                        |
+| `product/settings/github/adding`                     | `product/settings/github`                   | Screen   | Add GitHub account busy with Adding… until the page leaves for GitHub                             |
+| `product/settings/workspace/slug`                    | `product/settings/workspace`                | Screen   | Workspace slug edit with address preview, validation and suggested recovery                       |
+| `product/settings/workspace/slug-recovery`           | `product/settings/workspace/slug`           | Screen   | Address conflict recovery, with its own default and error states                                  |
+| `product/settings/workspace/plan`                    | `product/settings/workspace`                | Screen   | A downgraded workspace whose private project takes no new publication, with Billing for its owner |
+| `product/settings/workspace/plan-member`             | `product/settings/workspace`                | Screen   | The same consequence read by a member, with the sentence to ask an owner                          |
+| `product/settings/workspace/scope-loading`           | `product/settings/workspace`                | Screen   | The pane asked for by address while the scope loads: bars for its facts, one waiting row          |
+| `product/settings/workspace/saving`                  | `product/settings/workspace`                | Screen   | Save changes busy with Saving…, with the name it sends kept in its field                          |
+| `product/settings/billing/scope-loading`             | `product/settings/billing`                  | Screen   | The pane asked for by address while settings loads, as Stripe returns: every fact a bar           |
+| `product/settings/billing/route-loading`             | `product/settings/billing`                  | Screen   | The same wait on its route on a wide surface until it hands over: the Project panes disabled      |
+| `product/settings/billing/confirming`                | `product/settings/billing`                  | Screen   | Returned from Checkout, re-reading billing until the subscription is confirmed                    |
+| `product/settings/billing/delayed`                   | `product/settings/billing`                  | Screen   | The bounded confirmation ended before Team appeared, with one Check again action                  |
+| `product/settings/billing/delayed/checking`          | `product/settings/billing/delayed`          | Variant  | Check again busy with Checking… while its one fresh read runs                                     |
+| `product/settings/billing/trial`                     | `product/settings/billing`                  | Screen   | Team until the trial ends, with the date                                                          |
+| `product/settings/billing/past-due`                  | `product/settings/billing`                  | Screen   | Payment failed, with the one action that opens the Customer Portal                                |
+| `product/settings/billing/ending`                    | `product/settings/billing`                  | Screen   | Team until the period end, after cancellation                                                     |
+| `product/settings/billing/admin`                     | `product/settings/billing`                  | Screen   | The Team pane read by an admin, with no actions                                                   |
+| `product/settings/billing/admin-free`                | `product/settings/billing`                  | Screen   | The Free pane read by an admin, with Team prices and trial copy but no Upgrade action             |
+| `product/settings/billing/unavailable`               | `product/settings/billing`                  | Screen   | Billing opens soon, where a deployment has none configured                                        |
+| `product/settings/billing/unpriced`                  | `product/settings/billing`                  | Screen   | Team without amounts when a configured price is unverified, with the Pricing link                 |
+| `product/settings/billing/checkout-opening`          | `product/settings/billing`                  | Screen   | Upgrade to Team busy with Opening… until the page leaves for Checkout                             |
+| `product/settings/billing/portal-opening`            | `product/settings/billing`                  | Screen   | Manage billing busy with Opening… until the page leaves for the Customer Portal                   |
+| `product/settings/billing/overage`                   | `product/settings/billing`                  | Screen   | A Team workspace past its Mokly credits for the month, on overage below its limit                 |
+| `product/settings/billing/overage/limit`             | `product/settings/billing/overage`          | Variant  | The same workspace with its overage at the owner's limit, which the limit field raises            |
+| `product/settings/billing/limit-saving`              | `product/settings/billing`                  | Screen   | Save limit busy with Saving…, with the typed limit kept in its disabled field                     |
+| `product/settings/billing/limit-refused`             | `product/settings/billing`                  | Screen   | Save limit refused while Mokly was busy: the write failure, with Try again                        |
+| `product/settings/agents/refused`                    | `product/settings/agents`                   | Variant  | The member's refused login: Stopped working beside Claude, Replace and the row menu               |
+| `product/settings/agents/unavailable`                | `product/settings/agents`                   | Screen   | Logins open soon, where a deployment has no key that seals logins                                 |
+| `product/settings/agents/connect`                    | `product/settings/agents`                   | Screen   | The member's Connect modal on a subscription token, with its working and refused states           |
+| `product/settings/agents/connect/api-key`            | `product/settings/agents/connect`           | Variant  | The same modal on an API key of the member's Anthropic account                                    |
+| `product/settings/agents/connect/endpoint`           | `product/settings/agents/connect`           | Variant  | The same modal on an own endpoint                                                                 |
+| `product/settings/agents/remove`                     | `product/settings/agents`                   | Screen   | The remove question over the member's login, with its working state                               |
+| `product/settings/workspace-agents/refused`          | `product/settings/workspace-agents`         | Variant  | The workspace's refused login, read by an owner: Stopped working, Replace and the row menu        |
+| `product/settings/workspace-agents/unavailable`      | `product/settings/workspace-agents`         | Screen   | The same notice over the workspace's pane, for every reader                                       |
+| `product/settings/workspace-agents/connect`          | `product/settings/workspace-agents`         | Screen   | The Connect modal for Claude over the workspace's pane, on an API key                             |
+| `product/settings/workspace-agents/connect/endpoint` | `product/settings/workspace-agents/connect` | Variant  | The same modal on an own endpoint                                                                 |
+| `product/settings/workspace-agents/remove`           | `product/settings/workspace-agents`         | Screen   | The remove question over the workspace's login, read by an owner, with its working state          |
+| `product/settings/workspace-agents/member`           | `product/settings/workspace-agents`         | Screen   | The workspace's logins read by a member or a reviewer, with no row menu and no Connect            |
+| `product/settings/workspace-agents/member/refused`   | `product/settings/workspace-agents/member`  | Variant  | Its refused login, read by a member or a reviewer: Stopped working, no Replace, no row menu       |
+| `product/settings/billing/repository-step`           | `product/settings/billing`                  | Screen   | The step's Checkout landing, confirming over the step; on mobile, its way back is the step        |
+| `product/settings/billing/cli-form`                  | `product/settings/billing`                  | Screen   | The CLI form's Checkout landing, confirming over the form; on mobile, its way back is the form    |
+| `product/settings/billing/viewer`                    | `product/settings/billing`                  | Screen   | The free plan's pane that a branch's Team card opens; on mobile, its way back names the project   |
+| `product/settings/billing/viewer/pull-request`       | `product/settings/billing/viewer`           | Variant  | The same pane from a pull request's Team card; Close and the way back return to the pull request  |
+| `product/settings/billing/viewer/build`              | `product/settings/billing/viewer`           | Variant  | The same pane from a plan-refused build's card; Close and the way back return to the build's page |
+| `product/settings/danger/scope-loading`              | `product/settings/danger`                   | Variant  | The pane asked for by address while the scope loads: bars for the project's name                  |
 
 The Account and GitHub accounts panes each carry a fourth variant, `desktop`,
 which draws their GitHub action in the desktop app's window;
@@ -143,6 +162,31 @@ the bounded confirmation period, `product/settings/billing/delayed` offers one C
 again action. On Team, `product/settings/members` names beside Invite the seat kind the
 chosen role adds and its monthly price. The read-only Access pane lists existing
 grants without pricing a write it cannot make.
+
+The two Agents panes, `product/settings/agents` in You and
+`product/settings/workspace-agents` in Workspace, draw the logins of
+[Agent logins](./agent-logins.md). Each lists Claude.
+The member's Connect modal offers a Claude subscription token, an API key or
+an own endpoint, and the workspace's an API key or an own endpoint; each opens
+over its pane with no login yet. Connect's write is drawn once, over the
+member's pane: **Connecting…** while it runs, with the pasted token, the kinds
+of login and **Cancel** disabled, and a refusal while Mokly was busy, in the
+`write-failure` fragment with **Try again**. A row menu's **Remove** opens a
+modal over the row, "Remove your Claude login?" over the member's pane and
+"Remove Mokly Team’s Claude login?" over the workspace's. It says "Turns that
+run on it stop." and offers **Remove** and **Cancel**. While its write runs,
+**Removing…** is busy, **Cancel** waits disabled, and only assistive
+technology hears "Removing Claude login". On a deployment without the key that
+seals logins, each pane says "Logins open soon." in place of its logins, with
+no **Try again**. The rail draws each
+section as a group named by the section, so the two Agents links keep their
+section in their names. Every Billing drawing that shows a plan draws the
+agent pool under it. On Team the pool shows the session minutes, the Mokly
+credits, the overage, the reset day, which is the day the billing period
+renews, and the overage limit, which an owner sets with Save limit and every
+other reader reads as a fact. On Free it shows the session minutes and the
+reset day, the first of the next calendar month. The pane's waits draw the
+pool as bars.
 
 `product/account/choose-repository` requires a project slug suggested from the
 repository and config path and previews the resulting address. Its Visibility

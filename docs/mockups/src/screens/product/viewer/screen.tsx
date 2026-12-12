@@ -12,6 +12,7 @@ import { Action } from "../page-parts";
 import type { AccountLabel } from "./account-trigger";
 import { ViewerChrome } from "./chrome";
 import type { PublishedSubject } from "./published-slots";
+import type { AgentAccess, AgentTab } from "./published-viewer";
 
 /**
  * Whether a page takes the published path, from its state and the stage body
@@ -49,6 +50,10 @@ type ViewerScreenProps = {
       heading: string;
       publishedSubject?: PublishedSubject;
       view?: "all" | "changes";
+      /** What the reader has of the agents panel, which is all by default. */
+      access?: AgentAccess;
+      /** The agents panel open on its tab of the right panel. */
+      agent?: AgentTab;
       publication?: never;
       children?: never;
       waiting?: never;
@@ -58,6 +63,8 @@ type ViewerScreenProps = {
       publication: ReactNode;
       publishedSubject?: never;
       view?: never;
+      access?: never;
+      agent?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
       /**
@@ -88,6 +95,8 @@ export function ViewerScreen({
   published,
   publishedSubject,
   view,
+  access,
+  agent,
   publication,
   waiting,
   children,
@@ -114,6 +123,8 @@ export function ViewerScreen({
           published
           publishedSubject={publishedSubject}
           view={view}
+          {...(access === undefined ? {} : { access })}
+          {...(agent === undefined ? {} : { agent })}
         />
       ) : (
         <main id="main" className="fo-viewer-main">

@@ -65,6 +65,7 @@
 - **Related:**
   - `plans/follow-ups/hidden-scroller-loses-reveal.md`: the same class, with
     the shared helper that A uses. Do this item with or after that one.
+  - `plans/follow-ups/nav-summary-refs-outlive-folders.md`: a weak link. It changes the folder reveal of the same hook, `useNavigationScroll`. Neither item waits for the other.
 - **Recommendation:** A. It reuses the helper, so the catalogue needs no rule
   of its own.
 - **Action:** fix after merge, apply A, because the bug is older than the

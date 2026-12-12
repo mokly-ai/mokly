@@ -33,6 +33,9 @@
 - **Previous examples:**
   - The navigation list rows, which ended in Open or Details until 2026-11-26.
   - The Share panel's screen rows, which ended in a quiet Select until 2026-11-27. The user then chose that each is one button over its whole frame. The app draws it as `RowContent` in `packages/app/src/components/controls.tsx`, with the `row-choice` class, and option A can use the same component.
-- **Related:** `plans/follow-ups/member-row-role-on-phones.md`: the same row and its phone grid. A change of the row's control changes that grid too, so do both in one change.
+- **Related:**
+  - `plans/follow-ups/member-row-role-on-phones.md`: the same row and its phone grid. A change of the row's control changes that grid too, so do both in one change.
+  - `plans/follow-ups/control-rows-lack-visible-word-names.md`: the same Manage control. It names the role and Manage of each member row as a group by the person's name, so that a screen reader can tell the Manage buttons apart. Under the recommended option A here, the whole row becomes one button named by the person's name, and that item then has no member row to name. Check the two fixes together.
+  - `plans/follow-ups/usage-rows-link-only-the-title.md`: the same `product-ui` rule, on a Mokly usage row.
 - **Recommendation:** A. It follows the rule, and the pane keeps its inline management.
-- **Action:** ask the user, because the decision of 2026-11-26 names only the navigation lists, and A removes a drawn and shipped control on `origin/main`.
+- **Action:** decide after merge, because A removes a drawn and shipped control on `origin/main`, and the decision of 2026-11-26 names only the navigation lists.

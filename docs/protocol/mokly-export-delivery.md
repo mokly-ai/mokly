@@ -1,6 +1,6 @@
 # Static Delivery
 
-Status: The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the [pane deployment item](../../plans/follow-ups/static-pane-deployment-mix.md) records. The frames of the Current stage can too, as the [stage frame deployment item](../../plans/follow-ups/static-stage-frame-deployment-mix.md) records.
+Status: In a build with a comparable or removed entry, writing fewer before files that no reader opens waits for the [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md). The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the [pane deployment item](../../plans/follow-ups/static-pane-deployment-mix.md) records. The frames of the Current stage can too, as the [stage frame deployment item](../../plans/follow-ups/static-stage-frame-deployment-mix.md) records.
 
 ## Hosting Contract
 
@@ -42,20 +42,20 @@ needs no rewrite rules. Every rendered file name derives from its entry's path
 under the [artifact path contract](./mokly-artifact-paths.md) and keeps the
 authored case of each segment when written into URLs.
 
-| Path                                                                        | Content                                               |
-| --------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `index.html`                                                                | the shell stub                                        |
-| `view/<path>/index.html`                                                    | the same stub, one per current and removed entry      |
-| `404.html`                                                                  | the same stub                                         |
-| `mokly-viewer/index.json`                                                   | the catalogue index                                   |
-| `mokly-viewer/deployment.json`                                              | the deployment file v1                                |
-| `mokly-viewer/entries/<entry path>.json`                                    | one entry detail per current entry                    |
-| `mokly-viewer/elements/<document key>.json`                                 | one element map per current screen and component view |
-| `mokly-viewer/diffs/generations/<generation>/**`                            | the comparison generation                             |
-| `static/mokly-generated/<route>`                                            | rendered views and documents                          |
-| `static/<closure path>`                                                     | referenced authored resources                         |
-| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | the shell bundle, the frame probe, styles, and fonts  |
-| `.mokly-export-artifact`                                                    | the [ownership marker](./mokly-export-ownership.md)   |
+| Path                                                                        | Content                                                                         |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `index.html`                                                                | the shell stub                                                                  |
+| `view/<path>/index.html`                                                    | the same stub, one per current and removed entry                                |
+| `404.html`                                                                  | the same stub                                                                   |
+| `mokly-viewer/index.json`                                                   | the catalogue index                                                             |
+| `mokly-viewer/deployment.json`                                              | the deployment file v1                                                          |
+| `mokly-viewer/entries/<family path>.json`                                   | one family file per current family                                              |
+| `mokly-viewer/elements/<document key>.json`                                 | one element map per current screen and component view, by its family file's key |
+| `mokly-viewer/diffs/generations/<generation>/**`                            | the comparison generation                                                       |
+| `static/mokly-generated/<route>`                                            | rendered views and documents                                                    |
+| `static/<closure path>`                                                     | referenced authored resources                                                   |
+| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | the shell bundle, the frame probe, styles, and fonts                            |
+| `.mokly-export-artifact`                                                    | the [ownership marker](./mokly-export-ownership.md)                             |
 
 The [format inventory](./mokly-format-versions.md) gives the version of each
 JSON file.
@@ -102,46 +102,43 @@ check, with the credentials of the
 is immutable at its content-addressed path: a host may cache its files for the
 deployment's lifetime or serve them with `Cache-Control: no-store`, and it
 must not rewrite one generation's URL to another generation.
-When a detail keeps its `detailId`, its bytes stay unchanged across deployments.
+When a detail file keeps its `detailId`, its bytes stay unchanged across deployments.
 
-For cross-origin catalogue and viewer consumers, the public fetch paths are
-`mokly-viewer/index.json`, `mokly-viewer/deployment.json`, `mokly-viewer/entries/**`,
-`mokly-viewer/elements/**`,
-`static/mokly-generated/<route>`, `static/<referenced closure path>`,
-`mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**`,
-and `mokly-viewer/diffs/generations/**`. Send correct MIME types,
-`Access-Control-Allow-Origin: <exact app origin>`, and
-`X-Content-Type-Options: nosniff`, including on GET, HEAD, and error
-responses. Use `Vary: Origin` when selecting an allowed origin dynamically. No
-wildcard CORS, cookies, authorization headers, or credentials are used; clients
-fetch with `credentials: "omit"`. A [host transport](./mokly-shell-fences.md#host-transport)
-makes its reads with the credentials that its host chooses, and that host
-serves the CORS headers that its credentials need. CORS is unnecessary for same-origin reads.
-The [shell delivery fences](./mokly-shell-delivery.md#fetch-and-fences)
-own the client side. The viewer fetches and validates the removed-preview and
-comparison HTML beneath a generation's `snapshots/before/` tree, and the
-current documents that comparison panes present. A preview or a pane never
-loads that HTML as a frame URL. That HTML needs the same CORS and `nosniff`
-headers and a `text/html` MIME type.
+A static host that serves the catalogue to another origin, for an embedded
+viewer or another catalogue consumer, serves it from a dedicated catalogue
+origin. On every response of that origin, GET, HEAD, and error responses
+included, it sends correct MIME types,
+`Access-Control-Allow-Origin: <exact app origin>`, `Vary: Origin`, and
+`X-Content-Type-Options: nosniff`. The rule names no list of paths, so a later
+public file needs no host change. No wildcard CORS, cookies, authorization
+headers, or credentials are used; clients fetch with `credentials: "omit"`.
+A [host transport](./mokly-shell-fences.md#host-transport) makes its reads
+with the credentials that its host chooses, and that host serves the CORS
+headers that its credentials need. CORS is unnecessary for same-origin reads.
+Decision: one rule for the whole dedicated catalogue origin, because the static
+output holds no file that the rule must protect. A list of public paths was
+rejected, because a host that follows an older list blocks each read that a
+later format adds. The [shell fences](./mokly-shell-fences.md#fetch-and-fences)
+own the client side. The viewer fetches and validates each removed-preview and
+comparison pane document, under the
+[pane roots](./mokly-comparison-panes.md#pane-roots), rather than loading it as
+a frame URL, and that document needs a `text/html` MIME type.
 
 ## Static Navigation
 
 The stub is identical for every route; the shell reads the route from
 `location`, fetches `mokly-viewer/index.json`, resolves the route against the
-index, and fetches the route's details under the
-[fetch rules](./mokly-shell-delivery.md#fetch-and-fences). A current component
-variant reads its Used by and Affected lists from its parent's detail. The
-shell fetches no other shell page for evidence. The first load does not request
-the deployment file. During in-shell navigation, each detail request also
-requests `mokly-viewer/deployment.json`, and the shell requests it before it
-opens a comparison or removed entry. Static mode with a missing, malformed, or
+index, and fetches the route's details and requests the deployment file under
+the [fetch rules](./mokly-shell-fences.md#fetch-and-fences). A current component
+variant reads its parent's Used by and Affected lists from its family file. The
+shell fetches no other shell page for evidence. Static mode with a missing, malformed, or
 other-version index or detail fails closed instead of requesting a development
 endpoint. A static build never falls back to a live endpoint for any request.
 
 In-shell navigation commits the destination from the index at once and fetches
-its details, including the parent's detail for a current component variant. A
-deployment file with another `deploymentId`, or a detail whose `detailId`
-differs from the index record, means another deployment replaced the files, so
+its family files. A deployment file with another `deploymentId`, or a family
+file whose `detailId` differs from its index record, means another deployment
+replaced the files, so
 the shell performs a full page load of the requested URL rather than mixing
 deployments. An open tab keeps its loaded deployment
 for the page's lifetime; reload the page to adopt a newer one. In-shell
@@ -152,8 +149,7 @@ and never invents a catch-all route.
 
 A removed entry resolves from the index's `removedEntries`; it needs no query
 when its path is unique, and a present `snapshot` must match the published
-record. The shell checks the deployment file before it opens the removed entry.
-Its detail is fetched from the generation that `comparisonUrl` names
+record. Its historical file is fetched from the generation that `comparisonUrl` names
 and accepted only under the removed-entry fence. Unknown, stale, and
 mismatched identities stay unavailable.
 
@@ -173,10 +169,10 @@ fallback.
 ## Static Comparisons
 
 Each build with Changes packages one complete comparison. Its generation
-holds the before documents and resources that the
+holds the documents and resources that the
 [before side rule](./mokly-comparison-serving.md#before-side-of-a-build)
-keeps, the removed entries' details, and the removed previews under one
-generation root:
+keeps, the removed entries' historical files, and the removed previews under
+one generation root:
 
 ```text
 mokly-viewer/diffs/generations/<generation>/
@@ -188,12 +184,15 @@ The generation keeps the before snapshot bytes and their relative paths
 unchanged. It holds no review file.
 
 The index's `comparisonUrl` names this immutable root directly. A selected
-diff loads only the documents that it shows. It resolves each before document
-against that root and each current document against the source origin root.
-The comparison's view states and evidence come from the selected entry's
-detail. An opened removed entry loads its detail and its historical
-documents from the same root. A static build needs no selection endpoint and
-requests no generation root; Serve keeps its selection endpoint.
+diff loads only the documents that it shows, under the
+[pane rules](./mokly-comparison-panes.md#pane-roots). A before snapshot
+resolves against the generation root. The after pane and a before pane
+marked with `sameDocument: true` read the current document from the source
+origin root. The comparison's view states and evidence come from the selected
+entry's detail. An opened removed entry loads its historical file and its
+historical documents from the generation root. A static build needs no
+selection endpoint and requests no generation root. Serve keeps its selection
+endpoint.
 
 Current is the default after navigation and reload. Browsing, Changes
 filtering, and scheme or viewport switches request no snapshot file. A build

@@ -22,7 +22,8 @@
   - **C.** Change nothing. Risk: local runs on a slow disk keep failing at random, and a developer can take the timeout for a defect of the change under test. Effort: Small.
 - **Left out:** A shared Postgres of the machine in place of the throwaway cluster: the test checks the role contracts of a new cluster, so a shared server fails the goal.
 - **Wider fix:** B. It removes the cause, the disk sync, instead of a larger allowance for it.
-- **Previous examples:** `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: on the same day, the same slow disk made the API start of the running-API smokes take longer than its 15-second wait.
-- **Related:** `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same cause on the same machine. The fixes are separate: that item concerns the start wait of the API smokes.
+- **Previous examples:** On 2026-12-08 the same slow disk made the API smoke migrations take 22 to 26 seconds. The smoke exceeded its 15-second start wait. It passed 10 of 10 runs with a private Postgres cluster that disabled disk sync. [API smoke start wait record](https://github.com/mokly-ai/mokly/blob/db185bc341744f56131a120904aaf064ff59484f/plans/follow-ups/preview-plan-smoke-start-wait-too-short.md?plain=1#L41)
+- **Related:**
+  - `plans/follow-ups/catalogue-role-writes-lack-a-grant-test.md`: a weak link, the same harness of `test_database_reset.py`, which its option B could extend. Neither answer depends on the other.
 - **Recommendation:** B. It keeps the timeout as a hang guard and makes the test fast on every disk.
 - **Action:** fix after merge, apply B, because the test is outside the scope of the branch that found it, and its fix needs no other change.

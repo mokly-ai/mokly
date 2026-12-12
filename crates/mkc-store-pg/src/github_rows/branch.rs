@@ -16,6 +16,7 @@ pub(crate) struct Row {
     name: String,
     head_sha: Option<String>,
     updated_at: DateTime<Utc>,
+    committed_at: Option<DateTime<Utc>>,
 }
 
 impl Row {
@@ -25,6 +26,7 @@ impl Row {
             name: self.name,
             head_sha: self.head_sha,
             updated_at: self.updated_at,
+            committed_at: self.committed_at,
         })
     }
 
@@ -34,6 +36,7 @@ impl Row {
             name: value.name.clone(),
             head_sha: value.head_sha.clone(),
             updated_at: value.updated_at,
+            committed_at: value.committed_at,
         }
     }
 }

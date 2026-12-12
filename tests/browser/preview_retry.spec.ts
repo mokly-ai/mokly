@@ -48,6 +48,10 @@ for (const [kind, route, documents, count] of [
       hasText: "This preview could not be loaded.",
     });
     await expect(line).toHaveCount(count);
+    // A Try again whose load fails again moves focus to its frame.
+    await line.first().getByRole("button", { name: "Try again" }).click();
+    await expect(frames.first()).toBeFocused();
+    await expect(line).toHaveCount(count);
     succeed();
     // The lines and the frames share their order, and each Try again focuses
     // the frame that it loads again.

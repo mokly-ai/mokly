@@ -176,7 +176,7 @@ and browser shard on each runtime that the profile selects for its suite. Every 
 provider plan only when its trusted main-push guard permits it.
 
 Static delivery is also required. It builds the example with Changes disabled
-and checks portable design journeys through static HTTP and `file://`.
+and checks its portable journeys through static HTTP and `file://`.
 Both modes require every assigned test to pass once. Empty discovery, skips,
 duplicate results, missing results, and reporter errors fail the job.
 Its reports stay separate from the viewer and browser suite aggregate.
@@ -215,12 +215,12 @@ Please.
 
 `.github/workflows/design-attribution.yml` runs the design attribution matrix on
 `ubuntu-24.04` nightly, on manual `workflow_dispatch`, and on each pull request
-that changes the design mockups, their styles and fixtures, the `@mokly/ui`
-sources, the matrix test, or this workflow. A push cancels the older run of its
-pull request. It has a 120-minute job timeout and a 90-minute test-process hang
-guard with a 30-second termination grace period. Both guards must allow at least
-three times typical duration. Each run saves its source tree ID and timed test
-log as an artifact. `Required CI` does not depend on this optional workflow.
+that changes the matrix test, an input of the matrix, or this workflow. A push
+cancels the older run of its pull request. It has a 120-minute job timeout and
+a 90-minute test-process hang guard with a 30-second termination grace period.
+Both guards must allow at least three times typical duration. Each run saves
+its source tree ID and timed test log as an artifact. `Required CI` does not
+depend on this optional workflow.
 
 ## Testbox Workflow Target
 

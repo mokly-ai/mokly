@@ -71,6 +71,7 @@ type FrameEvent =
       element?: number;
     }
   | { type: "navigation"; navigation: FrameNavigation }
+  | { type: "external-link"; url: string }
   | { type: "pick-end"; reason: "escape" }
   | { type: "geometry" }
   | CanvasInputEvent
@@ -218,6 +219,14 @@ documents bypass it.
 `postMessageAdapter` mounts a frame on a separate origin. The
 [cross-origin frame adapter](./mokly-frame-adapter-cross-origin.md) contract
 defines its state channel and links the contracts of its mount and its wire.
+
+`postMessageAdapter` mounts only current documents. An embedded viewer that
+follows a Serve on another origin, as
+[live sources](./mokly-viewer-live.md#following-serve) say, mounts each edited
+preview of the render route with the same handshake. That mount accepts only
+a document of one render bundle on Serve's origin. The viewer reads the
+render response and checks preview expiry under the
+[host transport rules](./mokly-shell-fences.md#host-transport).
 
 ## Related Docs
 

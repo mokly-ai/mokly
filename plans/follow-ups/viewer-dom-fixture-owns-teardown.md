@@ -74,6 +74,17 @@
   shared fixtures under `tests/` follow a similar rule:
   `scripts/eslint/no-late-fixture-teardown.mjs` enforces their
   `beforeRemove()` teardown.
+- **Related:**
+  - [viewer-readme-passes-300-lines.md](./viewer-readme-passes-300-lines.md):
+    the same section of `packages/viewer/README.md`. The teardown rule of
+    this item sits at lines 260-264, next to the build mechanics at lines
+    236-254 that option A there moves. A keeps the rule. B here can
+    change the rule, because `unregisterDom` then becomes private to the
+    fixture. Neither waits for the other.
+  - [dark-view-helper-copies.md](./dark-view-helper-copies.md): a weak link,
+    the same files at other lines. Its option B moves the dark-view copies
+    of `canvas_frame_fixture.tsx` and `appearance_fixture.ts`, whose
+    teardown this item changes. Neither waits for the other.
 - **Recommendation:** B. It removes the second call. C is a cheap guard if
   the user approves a new lint.
 - **Action:** fix after merge, apply B, because it changes the window setup

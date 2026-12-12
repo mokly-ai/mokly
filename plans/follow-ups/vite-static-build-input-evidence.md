@@ -11,7 +11,7 @@
 - **Location:** `packages/mokly/src/sidecar/vite-compiler.ts:82`,
   `crates/mokly-render/src/bundle_finish.rs:23`,
   `crates/mokly-cli/src/build_prepare.rs:43`,
-  `crates/mokly-cli/src/static_build.rs:235`,
+  `crates/mokly-cli/src/static_build.rs:248`,
   `crates/mokly-css/src/vite.rs:127`, and
   [Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md).
 - **Reason:** Every option except A adds a new cause of the `export-invalid`
@@ -52,7 +52,7 @@
     watch inputs only. The static capture at
     `crates/mokly-cli/src/build_prepare.rs:43` receives the source inventory
     and the compiled module digests. The final check before installation
-    runs at `crates/mokly-cli/src/static_build.rs:235`.
+    runs at `crates/mokly-cli/src/static_build.rs:248`.
   - The stylesheet path already turns each present entry of the same record
     into a late read baseline, at `crates/mokly-css/src/vite.rs:127`. That
     loop also covers the ancestor `package.json` and `tsconfig.json` files
@@ -147,7 +147,7 @@
     manifest during a build stops the build, also on the JavaScript path,
     while the esbuild path keeps the exclusion. Effort: Medium.
   - **F.** Before the final check at
-    `crates/mokly-cli/src/static_build.rs:235`, ask each sidecar that holds a
+    `crates/mokly-cli/src/static_build.rs:248`, ask each sidecar that holds a
     Vite setup to run its setup check again, at
     `packages/mokly/src/sidecar/vite-setup-snapshot.ts:154`. The check also
     compares the config lookup probes, so a new config file that Vite prefers
@@ -198,6 +198,10 @@
     option C maps each env name to its physical file for watching in
     `bundle_finish::finish`. D maps the same record for evidence in the same
     function, so one mapping can serve both.
+  - `plans/follow-ups/static-build-fails-after-an-imported-stylesheet-edit.md`:
+    the same code. Its option C changes which baseline `capture` gives a
+    stylesheet from the stored module digests, which `build_prepare.rs`
+    passes, so a fix here through option B must agree with it.
   - `plans/follow-ups/vite-setup-read-time-evidence.md`: a shared wider fix.
     Its option C adds a read-time digest to each setup input record. Deliver
     the static observations of D from that record.
@@ -226,6 +230,6 @@
   report, which C leaves out. Its filter also ends the conflict with the
   export page for the ancestor manifests. Choose E if the user wants the
   ancestor manifests checked on the Vite path.
-- **Action:** ask the user, because every option except A adds a new cause of
-  the `export-invalid` rejection, and the export page states no rule for Vite
-  inputs.
+- **Action:** decide after merge, because every option except A adds a new
+  cause of the `export-invalid` rejection, and the export page states no rule
+  for Vite inputs.

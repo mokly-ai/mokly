@@ -144,3 +144,25 @@ test("a failed same-key refresh exposes the typed error", async ({ page }) => {
     "operation-unavailable",
   );
 });
+
+test("a value set while a read runs is not replaced by that read", async ({
+  page,
+}) => {
+  await openProbe(page);
+  await page.getByRole("button", { name: "Reload", exact: true }).click();
+  await expect(page.getByLabel("Resource status")).toHaveText(
+    "ready refreshing",
+  );
+  // The screen stores a newer value, such as a write's answer, while the
+  // read it started before runs.
+  await page.getByRole("button", { name: "Set disabled state" }).click();
+  await expect(page.getByLabel("Resource value")).toHaveText("manual");
+  await page.getByRole("button", { name: "Resolve read" }).click();
+  // The count commits with whatever the hook made of the older read.
+  await expect(page.getByLabel("Reads settled")).toHaveText("2");
+  await expect(page.getByLabel("Requests", { exact: true })).toHaveText(
+    "one,one",
+  );
+  await expect(page.getByLabel("Resource status")).toHaveText("ready");
+  await expect(page.getByLabel("Resource value")).toHaveText("manual");
+});

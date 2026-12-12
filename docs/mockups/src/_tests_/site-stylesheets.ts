@@ -2,14 +2,15 @@
  * The stylesheets of the site mockups, read from the authored sources with
  * no catalogue build, so the site's own tests in `apps/site` read the same
  * list as the mockup tests. A site document links the font sheets of the
- * site rule of `mokly.config.json`, then the bundle of the CSS that its
- * entry module imports.
+ * site rule of the cloud part of `mokly.config.json`, then the bundle of the
+ * CSS that its entry module imports.
  */
 
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { relative, resolve } from "node:path";
 
+import { cloudStylesheetRules } from "./catalogue-config";
 import { importedStylesheets } from "./imported-stylesheets";
 
 /** Root of the repository that owns the mockups. */
@@ -37,37 +38,19 @@ export type SiteScreenPath = (typeof siteScreens)[number];
 /** The configuration rule that links the font sheets to every site document. */
 const siteStylesheetRule = "design/site/**/index.html";
 
-/** Whether a parsed JSON value is an object with named fields. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/** Whether a parsed JSON value is a list of strings. */
-function isStringList(value: unknown): value is string[] {
-  return (
-    Array.isArray(value) && value.every((item) => typeof item === "string")
-  );
-}
-
-/** The sheets that the site rule of `mokly.config.json` links, in link order. */
+/**
+ * The sheets that the site rule of the cloud part of `mokly.config.json`
+ * links, in link order, as repository paths.
+ */
 export function siteRuleStylesheets(): string[] {
-  const config: unknown = JSON.parse(
-    readFileSync(resolve(repositoryRoot, "mokly.config.json"), "utf8"),
+  const rule = cloudStylesheetRules().find(
+    (candidate) => candidate.match === siteStylesheetRule,
   );
-  const rules: unknown[] =
-    isRecord(config) && Array.isArray(config.stylesheets)
-      ? config.stylesheets
-      : [];
-  const rule: unknown = rules.find(
-    (candidate) =>
-      isRecord(candidate) && candidate.match === siteStylesheetRule,
-  );
-  const sheets: unknown = isRecord(rule) ? rule.stylesheets : undefined;
   assert.ok(
-    isStringList(sheets),
+    rule !== undefined,
     "mokly.config.json has no stylesheet list for " + siteStylesheetRule,
   );
-  return sheets;
+  return rule.stylesheets;
 }
 
 /**

@@ -33,17 +33,17 @@ formatting, lint and import rules.
   project installs a registry copy, and a Mokly change reaches the cloud
   without a release. The decision is in
   [Repository layout](../repository-layout.md#boundary).
-- `@mokly/viewer` is the app's only direct Mokly dependency. The app uses
-  only the package's public root entry and stylesheet, and it passes the viewer
-  the catalogue index and the entry details that it reads itself.
-  No consumer imports internals. The
+- The app depends directly on the workspace `@mokly/viewer`, `@mokly/ui` and
+  `@mokly/model`, and it uses only their public entries and stylesheets. It
+  passes the viewer the catalogue index and the entry details that it reads
+  itself. No consumer imports internals. The
   [viewer contract](./viewer.md#private-artifact-limit) records the viewer's
   private-artifact limit.
 - A cloud build of a repository that installs no Mokly package runs the
   newest npm release, `@mokly/mokly@latest`.
   [Cloud build runner](./cloud-build-runner.md) defines that fallback and the
-  runner's minimum supported version. The receiver accepts only upload
-  envelope 3, ownership marker 3 and catalogue index 10. The
+  runner's minimum supported version. The receiver accepts only the versions
+  of the [version boundary](./mokly-artifact-compatibility.md#version-boundary). The
   [verification guide](../../../xtask/README.md) documents the minimum-version
   toolchain check.
 - The shared controls use `@firna/ui` 4.0.0, the one `@firna/ui` version of

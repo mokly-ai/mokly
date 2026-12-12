@@ -4,7 +4,7 @@
  * `@mokly/ui/preview-frame` draws the `<iframe>` element.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { PreviewIframe } from "@mokly/ui/preview-frame";
@@ -17,6 +17,7 @@ import type { SnapshotPresentation } from "../previews/presentation.js";
 import { enforcePreviewReadOnly } from "../previews/read_only.js";
 
 import type { CanvasInputListener } from "./canvas_input.js";
+import { useRetryContent } from "./retry_focus.js";
 
 /** What a comparison pane adds to the shared read-only frame. */
 export interface ComparisonFrameOptions {
@@ -65,7 +66,9 @@ function useCanvasInput(
  * Render a reachable, script-disabled snapshot document from `srcdoc`. A
  * comparison pane's frame is marked as such and is never user-scrollable: its
  * document is scrolled only by the pane's shared viewport. A frame on the
- * canvas can forward the canvas input of its document to `canvasInput`.
+ * canvas can forward the canvas input of its document to `canvasInput`, and
+ * it offers itself to the recovery above, such as the previous version's
+ * Try again, as the content that takes focus.
  */
 export function SnapshotFrame(props: {
   /**
@@ -85,21 +88,31 @@ export function SnapshotFrame(props: {
   const own = useRef<HTMLIFrameElement>(null);
   const frame = props.comparison?.frame ?? own;
   const reveal = props.comparison?.reveal;
+  const [registered, setRegistered] = useState<SnapshotPresentation>();
   useEffect(
     () =>
       frame.current
-        ? enforcePreviewReadOnly(
-            frame.current,
-            props.presentation,
-            reveal ? { reveal } : {},
-          )
+        ? enforcePreviewReadOnly(frame.current, props.presentation, {
+            ...(reveal ? { reveal } : {}),
+            ...(props.presentation.fonts
+              ? {
+                  presented: () => setRegistered(props.presentation),
+                }
+              : {}),
+          })
         : undefined,
     [frame, props.presentation, reveal],
   );
   useCanvasInput(frame, props.canvasInput, props.forwardScroll ?? false);
   const comparison = props.comparison !== undefined;
+  // A comparison pane's frame follows the recovery of its comparison stage.
+  useRetryContent(comparison ? undefined : own);
   return (
     <PreviewIframe
+      busy={
+        props.presentation.fonts !== undefined &&
+        registered !== props.presentation
+      }
       data={{
         "data-mokly-comparison-frame": comparison ? "" : undefined,
         "data-mokly-preview-frame": comparison ? undefined : "",

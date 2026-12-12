@@ -7,7 +7,7 @@ import type { ScreenState } from "../../../fixtures/product-states";
 import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
-import { readyDetail } from "./pill";
+import type { AgentAccess } from "./published-viewer";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta } from "./slots";
 import { BranchSlot } from "./slots";
@@ -17,11 +17,11 @@ import { StageUnpublished } from "./unpublished-stage";
 const meta = {
   default: {
     state: "ready",
-    detail: readyDetail(publication.published),
+    detail: "Ready",
     sha: publication.sha,
   },
   empty: { state: "none", detail: "Not published" },
-  loading: { state: "none", detail: "Loading" },
+  loading: { detail: "Loading" },
   error: { state: "failed", detail: "Publication unavailable" },
 } as const satisfies Record<ScreenState, SlotMeta>;
 
@@ -52,6 +52,7 @@ export function StandalonePage({
   reference,
   unnamed = false,
   macApp,
+  access,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -88,6 +89,11 @@ export function StandalonePage({
   unnamed?: boolean;
   /** Whether the page draws the Mac app window around the viewer. */
   macApp?: boolean;
+  /**
+   * What the reader has of the agents panel, which is all by default. The
+   * cloud's own bar draws New branch's + for a reader who can start a branch.
+   */
+  access?: AgentAccess;
 }) {
   const current: SlotMeta = publicationMeta ?? meta[state];
   const name = reference ?? subject;
@@ -108,10 +114,10 @@ export function StandalonePage({
       <ViewerScreen
         {...shared}
         published
+        {...(access === undefined ? {} : { access })}
         publishedSubject={{
           label: name,
-          detail: current.detail,
-          sha: current.sha,
+          meta: current,
           kind: "branch",
           latest,
         }}
@@ -126,6 +132,7 @@ export function StandalonePage({
           name={unnamed ? undefined : name}
           meta={current}
           glyph={reference === undefined}
+          newBranch={(access ?? "start") === "start"}
         />
       }
     >

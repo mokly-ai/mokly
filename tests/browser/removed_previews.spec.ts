@@ -1,5 +1,9 @@
 import { expect, type Page, type Request } from "@playwright/test";
 
+import { encodeUrlPath } from "@mokly/model";
+
+import { snapshotDocumentPath } from "../../packages/viewer/src/navigation/routes.js";
+
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
   chooseFilter,
@@ -34,10 +38,14 @@ async function openRetiredPage(page: Page, snapshot: string): Promise<void> {
   ).toBeVisible();
 }
 
-/** The site path of the removed page's previous document. */
+/**
+ * The site path of the removed page's previous document, which resolves
+ * against the comparison generation's root.
+ */
 function retiredPageDocument(index: ComparisonIndex): string {
-  const generation = index.comparisonUrl;
-  return `/${generation}snapshots/before/mokly-generated/${comparisonPaths.removedPage}/index.html`;
+  return `/${index.comparisonUrl}${encodeUrlPath(
+    snapshotDocumentPath("before", comparisonPaths.removedPage, "light"),
+  )}`;
 }
 
 test("a previous version reads but never acts", async ({
@@ -201,7 +209,7 @@ test("a preview that cannot be loaded offers another attempt", async ({
   // The failure stands in place of the section, so the canvas has no pill.
   await expect(page.getByRole("group", { name: "Zoom" })).toHaveCount(0);
   const retry = page.locator("[data-mokly-preview-retry]");
-  await expect(retry).toHaveText("Retry");
+  await expect(retry).toHaveText("Try again");
   await chooseFilter(page, "changed");
   await expect(navRow(page, comparisonPaths.removedScreen)).toBeVisible();
   fail = false;

@@ -2,7 +2,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { sample } from "../fixtures/product";
-import { denseViewerChrome, previewPassword } from "../fixtures/product-states";
+import {
+  denseViewerChrome,
+  onboarding,
+  previewPassword,
+} from "../fixtures/product-states";
 import { publication } from "../fixtures/publications";
 
 import { ownerOf, repository } from "./app-owners";
@@ -32,6 +36,14 @@ function regionHtml(file: string, screen: ScreenId): string {
 }
 
 /**
+ * The title a state announces itself with: the catalogue's own State card, or
+ * the state part of the Agent tab, which `@mokly/ui` draws for the drawings
+ * and the application alike.
+ */
+const stateTitle =
+  /class="(?:fo-state-title|[^"]*\bmbk-agent-state-title\b[^"]*)"[^>]*>([^<]*)</g;
+
+/**
  * What the catalogue says on that page's own controls and state bodies: every
  * action's label, every option of a segmented control the reader operates,
  * every pending operation and the title a state announces itself with. Both
@@ -42,8 +54,7 @@ export function drawnLabels(file: string, screen: ScreenId): string[] {
   const found = controlLabels(html);
   for (const pending of drawnPendingLabels(file, screen))
     found.push(pending.label);
-  for (const title of html.matchAll(/class="fo-state-title"[^>]*>([^<]*)</g))
-    found.push(title[1]);
+  for (const title of html.matchAll(stateTitle)) found.push(title[1]);
   return [...new Set(found)];
 }
 
@@ -94,9 +105,10 @@ export function source(path: string): string {
 
 /**
  * Fixture values a label may carry, so the literal around them is compared.
- * The publication pill's control draws the publication's day and short SHA
- * beside the branch, and sign in's password section names the shared account
- * that the configuration answer gives.
+ * The publication pill's control draws the short SHA beside the branch,
+ * sign in's password section names the shared account that the
+ * configuration answer gives, and the repository step offers the config
+ * paths found in the chosen repository.
  */
 const interpolated = [
   "Mokly Cloud",
@@ -107,13 +119,15 @@ const interpolated = [
   "Alex",
   "jordan.mccallister@example.com",
   "calummoore/sydney-v1",
+  // The model that the composer's model menu names, which the reader picks.
+  "Opus",
   "sydney-v1",
   "GitHub Actions",
   denseViewerChrome.workspace,
   denseViewerChrome.email,
-  publication.time.split(",")[0] ?? publication.time,
   publication.sha,
   previewPassword.account,
+  ...onboarding.configPaths,
 ];
 
 /**
@@ -186,11 +200,9 @@ export function dataLabel(label: string): boolean {
 
 /** Only the titles a page's states announce themselves with. */
 export function drawnStateTitles(file: string, screen: ScreenId): string[] {
-  return [
-    ...regionHtml(file, screen).matchAll(
-      /class="fo-state-title"[^>]*>([^<]*)</g,
-    ),
-  ].map((match) => match[1]);
+  return [...regionHtml(file, screen).matchAll(stateTitle)].map(
+    (match) => match[1],
+  );
 }
 
 /**

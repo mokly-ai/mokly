@@ -1,0 +1,36 @@
+# Branch template record omits its npm tree
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), a problem that the check of review finding 2200 of round 2 found outside its scope.
+- **Location:**
+  - `docs/ops/branch-template.md`, "What The Template Holds": npm resolves the dependency ranges of Mokly at each build, so two releases of one Dockerfile can hold different packages.
+  - `docs/ops/branch-template.md`, "Build And Publish A Candidate": the list of facts that the record of each release holds, which names no npm package.
+  - `infra/e2b/branch/check-template.mjs` and `infra/e2b/tests/assert_branch_template.py`: the check and its assertion, which report the Git version and no npm tree.
+- **Reason:** The drift rule and the record list came with the first build of the template, before the review round that found this, so a later branch settles what a record holds.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Branch template:** the E2B image of the sandbox of each agent branch, built from `infra/e2b/branch/e2b.Dockerfile`.
+  - **npm tree:** the packages and versions that one global `npm install` of `@anthropic-ai/claude-code` and `@mokly/mokly` puts in `/usr/local/lib/node_modules`: about 39 packages with Mokly 0.27.0, as the record of `mokly-branch-v1` in `docs/ops/branch-template-evidence.md` says.
+- **Background:**
+  - The Dockerfile pins Claude Code and the Mokly CLI at exact versions, and npm resolves the ranges of their dependencies at each build.
+  - The release record names the base digest, each pinned version with its checksum, the advisories of the pins and the Git version that the check reports.
+  - The check runs in a fresh sandbox of the candidate as `user` and prints the assertion's line with the Git version.
+- **Problem:** No record says which versions of the unpinned npm packages a release holds, so when an npm advisory or a compromised version comes out, nobody can tell which deployed releases hold it.
+- **Impact if no action:** After a supply chain incident of an npm package, each deployed release must be checked by hand in a sandbox before the operator knows whether to roll it.
+- **Root question:** How does the record of each template release show the npm packages that the release holds?
+- **Options:**
+  - **A.** Add a runbook step: after the check, record the output of `npm ls --global --all --json` from a fresh sandbox of the candidate with the release. It needs an operator step and a manual sandbox. Effort: Small.
+  - **B.** Make the assertion print a digest of the global npm tree, and the names and versions, from `npm ls --global --all --parseable --long`, and make the runbook record it with the Git version. The check then reports the tree of each candidate. Effort: Small.
+  - **C.** Commit a lockfile of the two tools under `infra/e2b/branch/`, and install with `npm ci` into a root-owned folder, so that the tree is part of the repository and two releases of one commit hold the same tree. The release script sends only the Dockerfile, so it needs a build context. Effort: Large.
+- **Left out:** Change nothing, because an incident then needs a manual check of each deployed release.
+- **Wider fix:** C. A committed tree removes the drift that the record has to follow.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/branch-template-pins-get-no-daily-advisory-lookup.md`: the same release record. A recorded tree lets its daily lookup also cover the npm packages of each release.
+  - `plans/follow-ups/branch-template-pass-not-tied-to-deploy.md`: the same check and assertion. Its option B makes a change of the assertion, such as the tree line of B here, need a new pass record for each deployed reference.
+  - `plans/follow-ups/branch-template-check-skips-mokly-mcp.md`: the same check and assertion. Its option A adds `mokly mcp --help` to the assertion, so one change can carry both.
+- **Recommendation:** B. The check already runs in each candidate, so one more line records the tree with no new operator step.
+- **Action:** fix after merge, apply B, because the only recorded release, `mokly-branch-v1` in `docs/ops/branch-template-evidence.md`, runs in no environment yet, so no deployed release lacks its tree today. The next release, `mokly-branch-v2`, comes after the code of the agent branches reaches `main`, and its record lacks the tree unless B lands first.

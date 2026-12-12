@@ -22,6 +22,27 @@ Waiting for the `Mokly listening at` line of `mokly serve`, or for a frame's
 `ready` reply, is an expected-state wait. Its test-supplied allowance must
 allow at least 10 seconds.
 
+A test that starts a Mokly Cloud server process, the API or the catalogue
+server, waits for the process to report its address. The test waits up to the
+start allowance of 60 seconds for each start. Every test uses the same
+allowance. The wait ends at once when the process exits. A start that passes
+the allowance fails the test. The failure names the allowance and keeps the
+output of the process.
+
+Decision: one start allowance for every server start of the tests, from one
+shared value. A test starts at most three server processes, so at the full
+allowance its starts take at most 180 seconds. On 2026-12-01 a computer with
+about 7 GB of memory ran six of these tests with one test thread and a
+60-second wait. All six passed, and the slowest took 68 seconds, its starts
+included. So 180 seconds of starts and those 68 seconds stay below 250
+seconds, under the 300-second limit of the Rust test runner. At an allowance
+of 80 seconds, three starts and those 68 seconds pass 300 seconds.
+
+A deadline in each test was rejected, because a new start then copied a short
+deadline. On that computer, server starts failed with 15-second deadlines, also
+with one test thread. The test-runner limit alone was rejected, because a hung
+start then fails only at 300 seconds, with no output of the process.
+
 ## Hang Guards And Budgets
 
 A test-runner timeout is a hang guard for the whole test. It allows at least

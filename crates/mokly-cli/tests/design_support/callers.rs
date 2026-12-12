@@ -7,44 +7,50 @@ use mokly_model::review::EntryChangeReason;
 use crate::changes_support::write;
 
 use super::native::Session;
-use super::{edit, matrix};
+use super::{edit, matrix, text};
 
 const CASES: [(&str, &str, &str); 7] = [
     ("query", "QUERY_BEFORE", "QUERY_AFTER"),
     ("title", "TITLE_BEFORE", "TITLE_AFTER"),
     (
         "target",
-        "destination='design/canvas/stage/home'",
-        "destination='design/canvas/overview'",
+        "destination=\"screens/start\"",
+        "destination=\"screens/finish\"",
     ),
-    ("status", "status='unmodified'", "status='changed'"),
+    ("status", "status=\"unmodified\"", "status=\"changed\""),
     ("value", "VALUE_BEFORE", "VALUE_AFTER"),
     (
         "slot",
         "SLOT_BEFORE",
-        "<tagChip.Component moklyInstance='supplied-chip' {...tagChip.props} />",
+        "<chip.Component moklyInstance=\"supplied-chip\" label=\"Filter\" />",
     ),
-    ("order", "['first','second']", "['second','first']"),
+    (
+        "order",
+        "[\"first\", \"second\"]",
+        "[\"second\", \"first\"]",
+    ),
 ];
 
 fn file(label: &str) -> String {
-    format!("examples/basic/specs/attribution-{label}.mockup.tsx")
+    format!("specs/attribution-{label}.mockup.tsx")
 }
 
 pub fn seed(root: &Path) {
+    let screen = text(root, matrix::SCREEN_FILE);
     for (label, _, _) in CASES {
-        write(root, &file(label), matrix::SCREEN);
+        write(root, &file(label), &screen);
     }
 }
 
 pub fn run(root: &Path, session: &Session) {
     let files: Vec<_> = CASES.iter().map(|(label, _, _)| file(label)).collect();
+    let screen = text(root, matrix::SCREEN_FILE);
     let edits: Vec<_> = files
         .iter()
         .zip(CASES)
         .map(|(file, (_, before, after))| {
-            assert!(matrix::SCREEN.contains(before));
-            (file.as_str(), matrix::SCREEN.replace(before, after))
+            assert_eq!(screen.matches(before).count(), 1, "{before}");
+            (file.as_str(), screen.replace(before, after))
         })
         .collect();
     edit(root, session, "caller input matrix", &edits, &|result| {

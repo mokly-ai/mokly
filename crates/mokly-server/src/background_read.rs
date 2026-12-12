@@ -1,17 +1,15 @@
 //! Metadata-only background misses return to admission without a route lock.
 
 use std::fmt;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::background::{self, Completion};
-use mokly_graph::cache::Artifact;
-use mokly_graph::error::GraphError;
 use mokly_graph::types::RenderGeneration;
-use mokly_model::usage::CatalogueUsage;
 
 use crate::backend::GraphDocuments;
-use crate::error::{Result, ServerError};
+use crate::backend_render::{RenderSlot, Renders, background_warnings};
+use crate::error::Result;
 
 /// One completed worker read or its single-use deferred miss.
 #[derive(Debug)]
@@ -38,7 +36,9 @@ impl fmt::Debug for dyn BackgroundMiss + '_ {
 }
 
 struct Miss {
-    usage: Arc<Mutex<Option<CatalogueUsage>>>,
+    route: String,
+    slot: Arc<RenderSlot>,
+    renders: Renders,
     inner: Attempt,
 }
 
@@ -59,75 +59,60 @@ impl BackgroundMiss for Miss {
     }
 
     fn complete(self: Box<Self>, completion: Option<Arc<dyn Completion>>) -> Result<Vec<Warning>> {
-        let mut usage = self.usage.lock().unwrap_or_else(|error| error.into_inner());
-        if usage.is_some() {
+        let Self {
+            route,
+            slot,
+            renders,
+            inner,
+        } = *self;
+        let _render = slot.lock();
+        if slot.has_usage() {
             return Ok(Vec::new());
         }
-        let result = match self.inner {
+        let result = match inner {
             Attempt::Resolved(inner) => inner.complete(completion),
             Attempt::Ordinary { generation, route } => generation.render(&route),
         };
-        settle(&mut usage, result)
+        renders
+            .settle(&route, &slot, result)
+            .map(background_warnings)
     }
 }
 
 impl GraphDocuments {
     pub(crate) fn read_background(&self, route: &str) -> Result<BackgroundRead> {
-        let Some(lock) = self.locks.get(route) else {
+        let Some(slot) = self.slots.get(route) else {
             return Ok(BackgroundRead::Complete(Vec::new()));
         };
-        let mut usage = lock.lock().unwrap_or_else(|error| error.into_inner());
-        if usage.is_some() {
+        let _render = slot.lock();
+        if slot.has_usage() {
             return Ok(BackgroundRead::Complete(Vec::new()));
         }
-        match self.generation.read_background(route) {
-            Ok(Some(background::BackgroundRead::Complete(artifact))) => {
-                settle(&mut usage, Ok(artifact)).map(BackgroundRead::Complete)
-            }
+        let miss = |inner| {
+            Ok(BackgroundRead::Miss(Box::new(Miss {
+                route: route.into(),
+                slot: slot.clone(),
+                renders: self.renders.clone(),
+                inner,
+            })))
+        };
+        let result = match self.generation.read_background(route) {
+            Ok(Some(background::BackgroundRead::Complete(artifact))) => Ok(artifact),
             Ok(Some(background::BackgroundRead::Miss(inner))) => {
-                Ok(BackgroundRead::Miss(Box::new(Miss {
-                    usage: lock.clone(),
-                    inner: Attempt::Resolved(inner),
-                })))
+                return miss(Attempt::Resolved(inner));
             }
-            Ok(None) => Ok(BackgroundRead::Miss(Box::new(Miss {
-                usage: lock.clone(),
-                inner: Attempt::Ordinary {
+            Ok(None) => {
+                return miss(Attempt::Ordinary {
                     generation: self.generation.clone(),
                     route: route.into(),
-                },
-            }))),
-            Err(source) => {
-                usage.get_or_insert(CatalogueUsage::Unavailable);
-                Err(ServerError::Render { source })
+                });
             }
-        }
-    }
-}
-
-fn settle(
-    usage: &mut Option<CatalogueUsage>,
-    result: std::result::Result<Arc<Artifact>, GraphError>,
-) -> Result<Vec<Warning>> {
-    match result {
-        Ok(artifact) => {
-            *usage = Some(
-                artifact
-                    .document
-                    .as_ref()
-                    .map_or(CatalogueUsage::Unavailable, |document| {
-                        document.usage.clone()
-                    }),
-            );
-            Ok(artifact
-                .document
-                .as_ref()
-                .map_or_else(Vec::new, |document| document.warnings.clone()))
-        }
-        Err(source) => {
-            usage.get_or_insert(CatalogueUsage::Unavailable);
-            Err(ServerError::Render { source })
-        }
+            Err(source) => Err(source),
+        };
+        self.renders
+            .settle(route, slot, result)
+            .map(background_warnings)
+            .map(BackgroundRead::Complete)
     }
 }
 

@@ -6,7 +6,8 @@ import { AccountTrigger } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { HistoryTrigger, MoreTrigger, ShareTrigger } from "./bar-actions";
 import type { CheckedPullRequest } from "./check-panel";
-import type { ReferenceKind } from "./pill";
+import { JoinedPill } from "./new-branch-trigger";
+import type { PillMeta, ReferenceKind } from "./pill";
 import { ProjectTrigger } from "./project-trigger";
 import { slotBars, slotClass } from "./published-bar";
 import type { SlotBar } from "./published-bar";
@@ -15,8 +16,12 @@ import { ReferenceTrigger } from "./reference-trigger";
 /** The publication facts the cloud-owned package slots render. */
 export interface PublishedSubject {
   label: string;
-  detail: string;
-  sha?: string;
+  /**
+   * What the pill says the stage shows: the ready publication, with its SHA
+   * and author, or the live screens, the start or the pause of an agent
+   * branch's sandbox.
+   */
+  meta: PillMeta;
   /** The kind of reference the label names, which the pill's glyph shows. */
   kind: ReferenceKind;
   changes?: boolean;
@@ -90,16 +95,20 @@ export function PublishedSlotStart({
 
 /**
  * The `topBarCenter` slot: the publication pill, in the middle of the full bar
- * and right after the mark on the compact bar. The published viewer always
- * shows a ready publication. The full bar draws the publication's Changes
- * badge, GitHub and View latest beside the pill.
+ * and right after the mark on the compact bar, with New branch's + joined to
+ * its end where the reader can start a branch. The published viewer shows a
+ * ready publication, or an agent branch's live screens. The full bar draws
+ * the publication's Changes badge, GitHub and View latest beside the pill.
  */
 export function PublishedSlotCenter({
   viewport,
   subject,
+  newBranch,
 }: {
   viewport: "mobile" | "desktop";
   subject: PublishedSubject;
+  /** Whether the reader can start a branch, which draws New branch's +. */
+  newBranch: boolean;
 }) {
   return slotBars(viewport).map((bar) => (
     <div
@@ -107,12 +116,14 @@ export function PublishedSlotCenter({
       className={slotClass("fo-package-slot-center", bar)}
     >
       <span className="fo-package-publication">
-        <ReferenceTrigger
-          bar={bar}
-          kind={subject.kind}
-          reference={subject.label}
-          meta={{ state: "ready", detail: subject.detail, sha: subject.sha }}
-        />
+        <JoinedPill bar={bar} newBranch={newBranch}>
+          <ReferenceTrigger
+            bar={bar}
+            kind={subject.kind}
+            reference={subject.label}
+            meta={subject.meta}
+          />
+        </JoinedPill>
         {!bar.compact && subject.changes && (
           <span className="fo-top-badge">
             <Badge tone="neutral" size="sm">
@@ -137,8 +148,8 @@ export function PublishedSlotCenter({
 
 /**
  * One composition's end. Share takes the signal fill as the screen's one
- * primary action; under a panel or a sheet it keeps the secondary tone,
- * because the layer owns the screen's filled action.
+ * primary action; under a panel, a sheet or the Agent tab it keeps the
+ * secondary tone, because the layer or the tab owns the screen's actions.
  */
 function EndSlot({
   bar,
@@ -175,7 +186,7 @@ function EndSlot({
 
 /**
  * The `topBarEnd` slot: History, Share and the account's avatar on the full
- * bar, with History's label or its clock alone as the bar's width holds, and
+ * bar, with History's label or its glyph alone as the bar's width holds, and
  * one More menu on the compact bar.
  */
 export function PublishedSlotEnd({

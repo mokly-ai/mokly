@@ -1,0 +1,33 @@
+# Standalone rebind drops a removed record's snapshot
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium, the grade of the recommended option B; option A is Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: the check of finding 2640 of its review round 2 found it outside the scope. The same code is on `origin/main`. Updated on 2026-12-11 on the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, from finding 3852 of its review round 1: the live rebind has a third case of the class, which needs the rewrite of option B, so option B now goes with that item. The pointers of `data_commit.ts` moved to the lines at that branch's head.
+- **Location:** `reboundRoute` in `packages/viewer/src/shell/data_commit.ts:213-244`, the lookup at `:228-235`, and its caller `shellStateWithCatalogue` at `:151-157`, with the comment at `:145-150` that the fix must keep true. The path map `byPath`, which also maps the path of each removed record, at `packages/viewer/src/shell/catalogue.ts:40-43`. The detail requests of a route, `routeDetailRequests` in `packages/viewer/src/shell/data_requests.ts:44-84`. The shared resolver of a path and a snapshot, `resolveCatalogueSelection` in `packages/viewer/src/catalogue/entry_selection.ts:99-125`. The rule: `docs/protocol/mokly-viewer-selection.md:19-26`.
+- **Reason:** The code predates the branch that found it, and that branch fixed only the live path, the host rebind `reboundHostRoute` at `data_commit.ts:194-211`.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Rebind:** the step that maps the shell's current route onto a newer index when a revision arrives, without a page load.
+  - **Removed record:** an entry that the index lists under `removedEntries`, with a `snapshotId` that names its historical preview.
+  - **Standalone shell:** the viewer page that `mokly serve` and a static build serve from their own origin.
+- **Background:**
+  - When a new index arrives and the shell has no live host selection, `shellStateWithCatalogue` calls `reboundRoute` (`data_commit.ts:155-157`). Only a viewer with a live source sets `liveSelectionRequest` (`packages/viewer/src/shell/store_initial.ts:111`). So the standalone shell takes `reboundRoute`, and so does an embedded viewer without `live`. For a route that names an entry and no snapshot, `reboundRoute` takes `catalogue.byPath.get(path)`.
+  - `byPath` maps each current entry, and then the path of each removed record (`catalogue.ts:43`). So when a revision removes the current entry and lists a removed record at the same path, the lookup returns the removed record's entry. `reboundRoute` keeps the route without a `snapshot`.
+  - `routeDetailRequests` asks for a removed detail only when the route has a snapshot, and for a current detail only when the index lists a current entry at the path (`data_requests.ts:51-63`). So the shell requests no detail for that route.
+  - `docs/protocol/mokly-viewer-selection.md:21-23` says that a path-only selection of a removed record normalizes to its published identity. A page load applies it through `resolveCatalogueSelection`: the current entry when the index lists one, else the one removed record at the path with its snapshot, else nothing. When two removed records share the path, it gives nothing, while `byPath` keeps the last of them.
+  - The live path follows that rule since commit `747cb3482` of 2026-12-10: a path binding shows the removed record with its snapshot on the route.
+- **Problem:** In the standalone shell, and in an embedded viewer without `live`, a revision that removes the shown entry and lists its removed record moves the route to that record without its snapshot, so the shell requests no detail and cannot show the historical preview. Nobody recorded what the stage shows then.
+- **Impact if no action:** A reader of Serve who watches an entry while it is removed does not see its historical preview until they open another entry and come back.
+- **Root question:** How does the standalone rebind keep a removed record's snapshot on the route, as the selection rule asks?
+- **Options:**
+  - **A.** In `reboundRoute`, resolve a route without a snapshot through `resolveCatalogueSelection`, as a page load does: keep a current entry, move to the one removed record at the path with its `snapshotId` on the route, and show the missing state otherwise. Add a test of the standalone shell: a revision removes the shown entry, and the route then requests its removed detail. Effort: Small.
+  - **B.** Use one resolver for the host rebind and the standalone rebind, so that both apply the display rule of a path binding. Effort: Medium.
+- **Left out:** Fewer than three approaches, because the fix either adds the snapshot in the standalone step or shares the live step. Leaving the route without a detail fails the selection rule.
+- **Wider fix:** B, because the two rebinds then cannot drift again.
+- **Previous examples:** Finding 2640 of 2026-12-10: a live viewer kept a restored entry missing, and commit `747cb3482` fixed the host rebind. That branch commit was squashed into `22addb2c9` (#829), the commit that names it on `main`. On 2026-12-11 a review found a third case in the host rebind: an uncontrolled live viewer drops a missing frame destination at the next revision, recorded in `plans/follow-ups/live-update-drops-a-missing-destination.md`.
+- **Related:**
+  - `plans/follow-ups/live-update-drops-a-missing-destination.md`: the same split between the two rebinds. Its recommended option D replaces both rebinds with one, and it applies option B here. Take both items in one branch.
+- **Recommendation:** B, through option D of `plans/follow-ups/live-update-drops-a-missing-destination.md`, in the same branch. That item needs the rewrite of the host rebind anyway, so the risk that kept B out on 2026-12-10 no longer pays for a second rebind. A stays right only for a branch that takes this item alone and must leave the host rebind unchanged.
+- **Action:** fix after merge, apply B with `plans/follow-ups/live-update-drops-a-missing-destination.md`, because the code predates the branch that found it and the defect needs a revision that removes the shown entry.

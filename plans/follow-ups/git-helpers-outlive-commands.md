@@ -133,8 +133,9 @@
     records a flaky macOS test in which a process of the process group
     outlived a stop by more than 10 s. A change of the stop in `group.rs` for
     that item also changes the stop of Git commands.
+  - `plans/follow-ups/flaky-windows-strict-build-hang.md`: the same code. A Windows test hung for 300 s, and a descendant that keeps the output pipes open is one candidate. Its diagnostic report can confirm or refute the Windows statement here about the job object.
 - **Recommendation:** A. It makes the Git page true at Small effort, in the
   form that the runtime page already uses. C best protects the codebase,
   because one statement then covers every owned tree.
-- **Action:** ask the user, because A narrows a requirement of the Git page,
-  and no user decision covers that change.
+- **Action:** decide after merge, because A narrows a requirement of
+  `docs/protocol/mokly-git.md`, and no user decision covers that change.

@@ -4,8 +4,9 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan:
   a problem outside the scope of the F20 review of 2026-10-21.
-- **Location:** `docs/protocol/ci-test-timing.md:44-47` and
-  `docs/protocol/ci-test-timing.md:68`.
+- **Location:** `docs/protocol/ci-test-timing.md:80-83`, the Duration
+  Reporting section, and `docs/protocol/ci-test-timing.md:104`, the ESLint
+  Guard section.
 - **Reason:** The review found the problem in a protocol page that its
   change did not edit, so the fix needs a separate docs branch.
 
@@ -30,8 +31,8 @@
     function names and the fixture list left the page.
     `tests/browser/README.md:236-239` now names `fixture_timing.ts`.
 - **Problem:** The page still names the duration helper by its path twice.
-  The Duration Reporting section, at lines 44-47, names it as the only
-  module that subtracts clock reads. The ESLint Guard section, at line 68,
+  The Duration Reporting section, at lines 80-83, names it as the only
+  module that subtracts clock reads. The ESLint Guard section, at line 104,
   names it as the only file that the lint exempts.
 - **Impact if no action:** A rename of the helper makes the protocol page
   stale. The page keeps a file path that the documentation rules put
@@ -55,6 +56,8 @@
   many protocol pages. Commit `dabf30d2` removed the same class from
   `docs/protocol/mokly-html-screens.md`: the sentence "One parser and one
   renderer serve both."
+- **Related:**
+  - [ci-timing-names-a-removed-skill.md](./ci-timing-names-a-removed-skill.md): the same page. That item replaces the removed `deterministic-tests` skill name with the `testing` skill. One docs change can do both.
 - **Recommendation:** B. The path is a mechanic, and the lint
   configuration already holds it.
 - **Action:** fix after merge, apply B, because the content is

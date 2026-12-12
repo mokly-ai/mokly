@@ -73,6 +73,7 @@ impl VerifiedIdentityCommand for VerifiedUser<'_> {
                 github_user_id: self.github.id,
                 user_id: user.id,
                 login: self.github.login.clone(),
+                name: self.github.name.clone(),
                 created_at: linked.map_or(self.now, |identity| identity.created_at),
             })
             .context("persist verified GitHub identity")?;

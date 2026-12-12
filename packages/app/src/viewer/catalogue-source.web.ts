@@ -1,4 +1,8 @@
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/viewer";
+import type {
+  CatalogueReadModel,
+  EntryDetailV5,
+  ViewerLiveTransport,
+} from "@mokly/viewer";
 
 import { renewCatalogueAccess } from "./access";
 import type { SourceReads } from "./source-store";
@@ -37,7 +41,7 @@ export function catalogueArtifactOrigin(value: string): URL {
  * The index and detail paths of `docs/protocol/cloud/viewer-catalogue.md`, restated
  * here once because `@mokly/viewer/data` exports no detail path function.
  */
-function indexUrl(root: URL): URL {
+export function catalogueIndexUrl(root: URL): URL {
   return new URL("mokly-viewer/index.json", root);
 }
 
@@ -46,25 +50,22 @@ function entryFile(path: string): string {
 }
 
 /**
- * A current entry's detail, or a removed entry's detail beneath the
- * comparison generation that the index's `comparisonUrl` names.
+ * A current family file by its parent's path, or a historical file inside
+ * the comparison generation that the index's `comparisonUrl` names.
  */
 function detailUrl(
   root: URL,
-  index: CatalogueReadModel,
+  comparisonUrl: string | null,
   path: string,
   snapshotId?: string,
 ): URL {
   if (snapshotId === undefined) {
     return new URL(`mokly-viewer/entries/${entryFile(path)}`, root);
   }
-  if (index.comparisonUrl === null) {
+  if (comparisonUrl === null) {
     throw new Error("This catalogue has no previous versions.");
   }
-  return new URL(
-    `entries/${entryFile(path)}`,
-    new URL(index.comparisonUrl, root),
-  );
+  return new URL(`entries/${entryFile(path)}`, new URL(comparisonUrl, root));
 }
 
 /** A catalogue read that another origin or an unsuccessful status answered. */
@@ -112,13 +113,18 @@ async function readJson(
   return value;
 }
 
-/** Read one publication's catalogue index v10 through the public reader. */
+/** Read one publication's catalogue index v11 through the public reader. */
 export async function readIndex(
   root: URL,
   credentialed: boolean,
   transport: CatalogueTransport = browserTransport,
 ): Promise<CatalogueReadModel> {
-  const value = await readJson(indexUrl(root), root, credentialed, transport);
+  const value = await readJson(
+    catalogueIndexUrl(root),
+    root,
+    credentialed,
+    transport,
+  );
   const { readCatalogueIndex } = await viewer();
   return readCatalogueIndex(value);
 }
@@ -137,11 +143,11 @@ function unauthorized(error: unknown): boolean {
   return error instanceof CatalogueReadError && error.status === 401;
 }
 
-/** One entry's version-checked detail, as the package's `detail` source answers. */
+/** One version-checked family or historical file. */
 export type DetailRead = (
-  path: string,
+  familyOrRemovedPath: string,
   snapshotId?: string,
-) => Promise<EntryDetailV4>;
+) => Promise<EntryDetailV5>;
 
 /**
  * The package's `detail` source. A private read that answers 401 runs the
@@ -153,7 +159,12 @@ export function detailSource(reads: DetailReads): DetailRead {
   const read = (url: URL) =>
     readJson(url, reads.root, reads.credentialed, transport);
   return async (path, snapshotId) => {
-    const url = detailUrl(reads.root, reads.index, path, snapshotId);
+    const url = detailUrl(
+      reads.root,
+      reads.index.comparisonUrl,
+      path,
+      snapshotId,
+    );
     let value: unknown;
     try {
       value = await read(url);
@@ -165,6 +176,52 @@ export function detailSource(reads: DetailReads): DetailRead {
     const { readEntryDetail } = await viewer();
     return readEntryDetail(value);
   };
+}
+
+/**
+ * Carry one request with the host's cookie, and repeat it once after a
+ * renewal when it answers 401.
+ */
+function renewing(
+  renew: () => Promise<void>,
+  transport: CatalogueTransport,
+): (
+  url: URL,
+  request: RequestInit & { signal: AbortSignal },
+) => Promise<Response> {
+  return async (url, request) => {
+    const init: RequestInit = { ...request, credentials: "include" };
+    const response = await transport(url, init);
+    if (response.status !== 401) return response;
+    request.signal.throwIfAborted();
+    await renew();
+    request.signal.throwIfAborted();
+    return transport(url, init);
+  };
+}
+
+/** Carry viewer reads with the host's cookie and repeat a 401 after renewal. */
+export function viewerTransport(
+  renew: () => Promise<void>,
+  transport: CatalogueTransport = browserTransport,
+): ViewerLiveTransport {
+  const carry = renewing(renew, transport);
+  return ({ url, kind: _kind, ...request }) => carry(url, request);
+}
+
+/**
+ * A read of the host's own on a private source's origin, such as serve's
+ * build state on the live screens' origin.
+ */
+export type HostRead = (url: URL, signal: AbortSignal) => Promise<Response>;
+
+/** Carry the host's own reads as `viewerTransport` carries the viewer's. */
+export function hostRead(
+  renew: () => Promise<void>,
+  transport: CatalogueTransport = browserTransport,
+): HostRead {
+  const carry = renewing(renew, transport);
+  return (url, signal) => carry(url, { signal });
 }
 
 /** The reads of the web document's catalogue sources. */
@@ -198,15 +255,7 @@ export function catalogueReads(
       });
     },
     viewerTransport(renew) {
-      return async ({ url, signal }) => {
-        const init: RequestInit = { credentials: "include", signal };
-        const response = await transport(url, init);
-        if (response.status !== 401) return response;
-        signal.throwIfAborted();
-        await renew();
-        signal.throwIfAborted();
-        return transport(url, init);
-      };
+      return viewerTransport(renew, transport);
     },
     renew(request) {
       return renewCatalogueAccess(request.projectId, request.publicationId);

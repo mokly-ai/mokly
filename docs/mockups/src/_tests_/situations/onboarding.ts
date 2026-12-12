@@ -89,6 +89,25 @@ export const onboardingSituations = [
     sibling: true,
     states: ["default"],
   },
+  // A repository with several configurations is a screen beside the step for
+  // the same reason.
+  {
+    path: "product/account/choose-repository/config-paths",
+    family: "account",
+    screen: "choose-repository",
+    name: "config-paths",
+    sibling: true,
+    states: ["default", "loading"],
+  },
+  // After a press on another path found, the selection moves within the row.
+  {
+    path: "product/account/choose-repository/config-paths/picked",
+    family: "account",
+    screen: "choose-repository",
+    name: "picked",
+    parent: "product/account/choose-repository/config-paths",
+    states: ["default"],
+  },
   // Create project's write is a screen beside the step for the same reason.
   {
     path: "product/account/choose-repository/creating",

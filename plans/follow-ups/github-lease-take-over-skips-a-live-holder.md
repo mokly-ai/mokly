@@ -1,0 +1,57 @@
+# GitHub lease take-over skips a live holder
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from finding 1202 of the review of the branch `calummoore/agents-panel-m32-github-access-in-57bn`, option C of its check.
+- **Location:** `crates/mkc-api/src/model_gateway/token_lease.rs:37` and `:90`, `crates/mkc-store-pg/src/github_token.rs:82-105`, `crates/mkc-api/src/model_gateway/token_lock.rs:1-11`, and the test `a_lease_past_its_end_is_taken_at_the_first_take_and_its_old_holder_releases_nothing` at `crates/mkc-api/src/model_gateway/_tests_/lease_tests.rs:86`.
+- **Reason:** No deployment can meet the case yet. Two replicas must share a grant, and only a deployment with the key list keeps grants.
+
+- **Terms:**
+  - **Grant:** a member's kept GitHub App user token with its refresh token and expiry. Mokly keeps it sealed in the table `github_user_tokens`.
+  - **Rotation right:** the right of one gateway to refresh a grant. Only one gateway across all API replicas holds it at a time.
+  - **Lease:** the form of the rotation right. It is a random holder ID and an end time, kept on the grant's row.
+  - **Pending save:** the new tokens that a gateway keeps in memory after a failed save. It retries the save until the save works or is superseded.
+  - **Idle grant:** a grant that no request uses. The renewal list names each unmarked grant whose newest tokens are older than 30 days, as `RENEWAL_AGE` at `crates/mkc-api/src/model_gateway/github_logins.rs:30` says.
+- **Background:**
+  - The gateway is the `runner-sidecar` crate of `Firna-AI/agent-runner`, which `Cargo.toml:41-43` pins at `ee58a2d042b150a5a563afc177205a4cb9d68d62`. This item cites its code at commit `30e0f6be998e4d3e049f0318bc14d904916dfee2`. The quoted sentence, `retry.rs:13` and `renewal.rs:15` are the same at `ee58a2d`.
+  - The page `docs/sidecar-stores.md` of that repository says that a gateway keeps its rotation right after a failed save. It adds: "While it holds the right, no gateway refreshes again from the old refresh token."
+  - The gateway retries a pending save with a delay of at most 30 seconds between tries, as `MAX_DELAY` in `crates/runner-sidecar/src/oauth/retry.rs:13` of that repository says. It sets no end to the retries.
+  - The renewal loop of each gateway runs every 30 seconds, as `crates/runner-sidecar/src/oauth/renewal.rs:15` of that repository says.
+  - The lease ends 5 minutes after the take, as `LEASE_TERM` at `token_lease.rs:37` says. No code extends it.
+  - A take succeeds when no lease holds the grant or the lease has passed its end, as `take_github_token_lease` at `github_token.rs:82-105` does.
+  - GitHub spends the old refresh token when it answers a refresh.
+  - The module docs of `token_lease.rs` and `token_lock.rs`, and `crates/mkc-api/README.md`, now state this limit of the right.
+  - The API mounts the key list `MKC_SECRET_KEYS` only when `agentLogins.enabled` is true, as `infra/helm/mokly-cloud/templates/bootstrap.yaml:70-73` says. Without the key list, the API keeps no grant.
+  - `agentLogins.enabled` is `false` in `infra/helm/mokly-cloud/environments/main-preview.yaml:5-6` and `production.yaml:5-6`. It is `true` in `preview-pr.yaml:6-7`, but a PR preview runs one API replica, as `preview-pr.yaml:13-15` says.
+  - The stable environments run 2 to 6 API replicas, as `scaling` in `infra/helm/mokly-cloud/values.yaml:107-109` says.
+- **Problem:**
+  - Suppose that a save fails and the database stays down for more than 5 minutes. The lease then ends while the new tokens exist only in memory.
+  - Another replica can then take the lease and read the old tokens. It sends the spent refresh token, and GitHub refuses it.
+  - The store marks the grant as refused. The first replica's retry then gets a superseded answer.
+  - For an idle grant, each replica's renewal loop lists the grant every 30 seconds. So another replica needs no request of its own to meet the case.
+  - For a newer grant, which no renewal list names, the case needs a request for the grant on another replica.
+- **Impact if no action:** The member loses the kept GitHub token and must sign in with GitHub again. The sign-in notice of the Agent tab shows this state.
+- **Root question:** A save of a refresh waits for the database. How does the store then stop another replica from refreshing with the spent refresh token? It must still free the right of a holder that crashed.
+- **Options:**
+  - **A.** State the limit in the docs only. The behaviour does not change. The review of 2026-12-08 already did this. Effort: Small.
+  - **B.** Lengthen `LEASE_TERM` to 30 minutes. The window shrinks and does not close. A grant then stays blocked for up to 30 minutes after a failed release or a crash. Effort: Small.
+  - **C.** A replica that finds a lease past its end records in memory when it first saw that lease. It takes over only after a grace longer than the longest gap between save tries, for example 60 seconds. The take-over names the holder that it replaces. A crashed holder still frees its right after the grace. The test at `lease_tests.rs:86` expects a take at the first try, so it must wait past the grace. Effort: Medium.
+  - **D.** C with the start of the grace in a new column of `github_user_tokens`. Every replica then sees the same start. It changes a stored format. Effort: Medium.
+  - **E.** Seal the pending tokens into a second shared store. It is blocked, because it needs new infrastructure. Effort: Large.
+- **Left out:**
+  - A heartbeat that extends the lease, because it needs the database that is down.
+  - A save that ignores the holder and checks only the tokens. It helps only when the retry lands before the other replica reads the grant.
+  - Tokens kept in a file on the replica, because it puts a secret on disk and cannot help another replica.
+  - A refusal mark that waits, because the take-over already replaced the holder. The first replica's save is then superseded also with no mark.
+  - One gateway replica, because the stable environments run 2 to 6 API replicas, and each replica serves the gateway.
+  - A shorter retry delay, because agent-runner sets the delay, and no delay helps while the database is down.
+  - A take-over that waits for the start time of Postgres, because that time does not show whether a holder still keeps unsaved tokens.
+- **Wider fix:** C. It closes the window for each pending save, not only for a short outage.
+- **Previous examples:** None found.
+- **Recommendation:** C. A retry lands within 30 seconds after the database returns, so a grace of 60 seconds lets the holder save first.
+- **Related:**
+  - `plans/follow-ups/github-lease-has-no-model-test.md`: a model test of the same lease. Option C changes the take that the model checks, so its model must follow C.
+  - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: the same file, `github_token.rs`. Its option A writes the refusal mark that the take condition reads.
+  - `plans/follow-ups/claims-shorter-than-outside-work.md`: a shared wider fix. It asks Cal for a rule in the shared `databases` skill: a hold on a row lasts longer than the outside work under it, or its holder stops first, and each write after that work checks the hold. This lease is a case of that class. Neither item waits for the other.
+  - `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md`: the same class, the claim of the revoke loop of the scoped GitHub tokens, which can end during its pass. Its fix is separate. Neither item waits for the other.
+- **Action:** fix after merge, apply C, because the likelihood is Rare and no deployment runs agent logins yet.

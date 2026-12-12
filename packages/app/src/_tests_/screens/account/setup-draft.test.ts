@@ -32,6 +32,7 @@ test("each setup form keeps its own answers for each account in each workspace",
     keepSetupDraft(draftOf("repository", ada, acme), {
       repository: "01994f10-0000-7000-8000-0000000001aa",
       configPath: "site/mokly.config.json",
+      configPathMode: "picked",
       slug: "marketing",
       visibility: "private",
     });
@@ -55,6 +56,7 @@ test("each setup form keeps its own answers for each account in each workspace",
     assert.deepEqual(readSetupDraft(draftOf("repository", ada, acme)), {
       repository: "01994f10-0000-7000-8000-0000000001aa",
       configPath: "site/mokly.config.json",
+      configPathMode: "picked",
       slug: "marketing",
       visibility: "private",
     });

@@ -9,7 +9,8 @@ use diesel::sql_types::{self, Bool, Nullable, Text, Timestamptz};
 use mkc_db::schema::connect::{connect_links, connect_replicas};
 use mkc_store_interface::connect_link::{ServeSource, ServeState};
 use mkc_store_interface::connect_socket::{
-    ConnectSockets, FinalSocketStatus, LinkCheck, LinkRoute, SocketClaim, TokenLink,
+    ConnectSockets, FinalSocketStatus, LinkCheck, LinkRoute, SessionScreenRoute, SocketClaim,
+    TokenLink,
 };
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
@@ -27,6 +28,14 @@ diesel::define_sql_function! {
 struct ClaimRow {
     #[diesel(sql_type = Timestamptz)]
     online_changed_at: DateTime<Utc>,
+}
+
+#[derive(QueryableByName)]
+struct SessionRouteRow {
+    #[diesel(sql_type = sql_types::Uuid)]
+    link_id: Uuid,
+    #[diesel(sql_type = Text)]
+    address: String,
 }
 
 type ClaimedLink = Filter<
@@ -152,6 +161,38 @@ impl ConnectSockets for PgQueries<'_> {
             Ok(LinkRoute {
                 replica_id,
                 address,
+            })
+        })
+        .transpose()
+    }
+
+    fn find_session_screen_route(
+        &mut self,
+        branch: Uuid,
+        stale_at_or_before: DateTime<Utc>,
+    ) -> Result<Option<SessionScreenRoute>> {
+        let row = diesel::sql_query(
+            "SELECT link.id AS link_id, replica.address
+             FROM agent_branch_sandboxes AS sandbox
+             JOIN connect_links AS link
+               ON link.sandbox_id = sandbox.id AND link.project_id = sandbox.project_id
+             JOIN connect_replicas AS replica ON replica.id = link.replica_id
+             WHERE sandbox.agent_branch_id = $1 AND sandbox.unpaused_at IS NOT NULL
+               AND link.online AND link.replaced_at IS NULL AND link.ended_at IS NULL
+               AND replica.heartbeat_at > $2 AND replica.address IS NOT NULL",
+        )
+        .bind::<sql_types::Uuid, _>(branch)
+        .bind::<Timestamptz, _>(stale_at_or_before)
+        .get_result::<SessionRouteRow>(self.connection)
+        .optional()
+        .context("find session screen route")?;
+        row.map(|row| {
+            Ok(SessionScreenRoute {
+                link_id: row.link_id,
+                address: row
+                    .address
+                    .parse()
+                    .context("decode session replica address")?,
             })
         })
         .transpose()

@@ -9,7 +9,10 @@ use mkc_billing_stripe::transport::STRIPE_VERSION;
 use serde_json::{Value, json};
 use tiny_http::{Header, Response, Server, StatusCode};
 
+mod meter_routes;
+mod meter_state;
 mod models;
+mod price_routes;
 mod price_state;
 mod routes;
 mod state;
@@ -113,6 +116,20 @@ impl StripeDouble {
             .lock()
             .unwrap()
             .seed_catalogue(editor_id, editor_amount);
+    }
+
+    pub(super) fn duplicate_meter(&self) {
+        self.state.lock().unwrap().add_meter("mtr_duplicate");
+    }
+
+    pub(super) fn change_overage_meter(&self, id: &str) {
+        let mut state = self.state.lock().unwrap();
+        let price = state
+            .prices
+            .iter_mut()
+            .find(|price| price.id == "price_agent_overage")
+            .unwrap();
+        price.meter = Some(id.into());
     }
 
     pub(super) fn seed_catalogue_without_editor_tag(&self, editor_id: &str, editor_amount: i64) {

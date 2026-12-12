@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from review finding 5 of the branch `calummoore/adding-new-workspace-not-possible-8n58`.
-- **Location:** `packages/app/src/screens/account/create-workspace-screen.tsx:77` (the `BackLink` in `CreateWorkspaceLayout`), `packages/app/src/navigation/destinations.ts:52-74` (`resolveHome`), `packages/app/src/navigation/last-opened.ts:1-23`, `docs/protocol/cloud/product-accounts-and-roles.md:20-23`.
+- **Location:** `packages/app/src/screens/account/create-workspace-screen.tsx:77` (the `BackLink` in `CreateWorkspaceLayout`), `packages/app/src/navigation/destinations.ts:52-74` (`resolveHome`), `packages/app/src/navigation/last-opened.ts:1-23`, `docs/protocol/cloud/product-accounts-and-roles.md:27-30`.
 - **Reason:** That branch had used both review fix rounds when the review found this, so the fix waits for its own branch.
 - **Category:** Product bug.
 
@@ -11,7 +11,7 @@
   - **Workspace step:** the first onboarding page at `/new`, where a reader creates a workspace.
   - **Remembered project:** the project id that the viewer writes to the browser's `localStorage` key `mokly.last-project`. It belongs to the device, and sign-out keeps it.
 - **Background:** The workspace step draws Back under Create workspace when `readLastProject()` returns a value. Back opens `/dashboard`. `resolveHome` reads the remembered project first. When the API refuses it with `not-found` or `permission-denied`, it moves on to the reader's workspaces, and with no workspace it sends the reader to `/new`. On 2026-12-03 the user chose this Back: Back to `/dashboard` when the device remembers a project. The option they chose already named the shared-device loop.
-- **Problem:** When the reader cannot open the remembered project and has no workspace, Back on `/new` opens `/dashboard`, which sends them back to `/new` with an empty form, and Back shows again. A new account in a browser that another account used meets it, and so does a member removed from their only workspace. `product-accounts-and-roles.md:22-23` says a new account's step has no back link.
+- **Problem:** When the reader cannot open the remembered project and has no workspace, Back on `/new` opens `/dashboard`, which sends them back to `/new` with an empty form, and Back shows again. A new account in a browser that another account used meets it, and so does a member removed from their only workspace. `product-accounts-and-roles.md:29-30` says a new account's step has no back link.
 - **Screenshot:** None, because the loop follows from the code paths named above.
 - **Impact if no action:** These readers see a Back link that does nothing.
 - **Root question:** How does the workspace step draw Back only when Back leaves the step?

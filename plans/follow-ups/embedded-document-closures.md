@@ -16,8 +16,8 @@
   `crates/mokly-server/src/comparison_capture.rs:182`,
   `crates/mokly-server/src/comparison_files.rs:84-100`,
   `crates/mokly-static/src/comparison_embeds.rs:14`,
-  `crates/mokly-static/src/comparison_pass_files.rs:54-60` (the scan of each
-  before document in the view pass),
+  `crates/mokly-static/src/comparison_pass_files.rs:55-61` (the scan of each
+  before document in `BeforeFiles::write`),
   `crates/mokly-static/src/comparison_files.rs:48` (the scan of each copied
   public file), and `docs/protocol/mokly-public-closure.md:59-62`.
 - **Reason:** The recommended option C changes the closure rule of
@@ -42,7 +42,7 @@
 - **Background:**
   - A screen can embed another catalogue document through `iframe`,
     `object`, or `embed`. `crates/mokly-graph/tests/url_tests.rs:91` tests
-    an iframe embed. `crates/mokly-compare/src/css_documents.rs:51` treats
+    an iframe embed. `crates/mokly-compare/src/css_documents.rs:54` treats
     all three elements as embedding.
   - The closure walk skips a target that is a catalogue document, at
     `crates/mokly-graph/src/closure_walk.rs:75-79`. The rule "The walk stops
@@ -55,33 +55,51 @@
   - A request for a missing snapshot file renders it on demand only for
     the before side of a removed entry, at
     `crates/mokly-server/src/comparison_files.rs:84-100`.
+  - On 2026-12-01, on the smaller catalogue JSON branch, a static build
+    wrote every document to both sides. On 2026-11-28 the user decided to keep only the before files that
+    a reader opens. "Before Side Of A Build" of
+    `docs/protocol/mokly-comparison-serving.md` states that rule, and
+    [unread-comparison-snapshots.md](./unread-comparison-snapshots.md)
+    builds it. On 2026-12-02, #667 implemented the static embed
+    retention below, and it kept both Serve sides, which
+    [an earlier item](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/skip-equal-before-snapshots.md)
+    had proposed to change.
+  - A static build in which nothing compares and no entry is removed writes
+    no generation file, under
+    [Before Side Of A Build](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+    That rule applies first. Each retention exception in the next bullet
+    applies only in a generation that holds a file.
   - A static build writes no after snapshot. It skips the before snapshot of
     a view, page, or Markdown document whose entry has the same path and kind
     on both sides and whose before bytes equal its current page, under
     `same_document` at `crates/mokly-static/src/comparison_files.rs:68-104`.
-    A view that it skips gets the marker `sameDocument: true`. Moved,
-    case-renamed, and removed entries keep every before snapshot. It keeps
-    each document that a before
-    document or a copied public file loads in a nested frame at any depth, as
-    a browser reads that file: the `srcdoc` document, or else the `src`, of
+    An eligible equal view gets `sameDocument: true` even when a reader
+    needs its before snapshot. In a generation that holds a file, moved,
+    case-renamed, and removed entries keep every before snapshot. The build
+    also keeps each document that a before
+    document or a copied public file loads in a nested frame at any depth,
+    as a browser reads that file: the `srcdoc` document, or else the `src`, of
     an HTML `iframe`, the `src` of a `frame` or an `embed`, or the `data` of
     an `object`. It resolves each address as a browser and a static host
     do, directory indexes included. When it cannot resolve a local embed
     address or `<base href>`, or an address under `mokly-generated/` names
     no planned document and no generated resource, it keeps every before
-    snapshot. `docs/protocol/mokly-comparison-serving.md:70-82` requires
-    this.
+    snapshot. `docs/protocol/mokly-comparison-serving.md:103-104` and
+    `:112-121` require this for each document that a kept document, or a
+    public file that a kept document reaches, embeds.
   - The static build finds these documents with its own scan,
     `EmbeddedDocuments` in `crates/mokly-static/src/comparison_embeds.rs`,
     separate from the closure:
+    - From #671 on 2026-12-02 until the view pass of #734, the writer took
+      byte equality from the comparison facts and read no head document.
     - In the view pass, `ViewOutput::write` compares the before bytes and
       the current bytes of each view, at
       `crates/mokly-static/src/assembly_pass.rs:85-87`.
     - `BeforeFiles::write` scans each before document that differs, and each
       equal one with an element that can load another document or a `base`
-      element, at `crates/mokly-static/src/comparison_pass_files.rs:54-60`.
+      element, at `crates/mokly-static/src/comparison_pass_files.rs:55-61`.
     - It writes each differing document at once, and it holds the bytes of
-      each equal one until the scan ends, at lines 64-70.
+      each equal one until the scan ends, at lines 65-71.
     - `BeforeFiles::close` scans each copied public file, at
       `crates/mokly-static/src/comparison_files.rs:48`. Then it writes the
       held documents that the scan requires, at
@@ -161,7 +179,7 @@
   evidence, and the static writer for every file that the closure walks.
   The static reader stays only for the other XML types and the files of
   unknown type.
-- **Previous examples:** `crates/mokly-compare/src/css_documents.rs:51-80`
+- **Previous examples:** `crates/mokly-compare/src/css_documents.rs:54-80`
   reads `iframe[src]`, `object[data]`, `embed[src]`, and `srcdoc` itself, to
   match stylesheets in embedded documents, beside the closure.
 - **Related:**
@@ -193,7 +211,7 @@
     waits for the other.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
     the CSS evidence reads embedded documents with its own element rule, at
-    `crates/mokly-compare/src/css_documents.rs:51-67`, which leaves out
+    `crates/mokly-compare/src/css_documents.rs:54-70`, which leaves out
     `frame` and reads `srcdoc` on `object` and `embed`. The static writer
     and comparison facts share `source_attribute` in
     `crates/mokly-html/src/embeds.rs`. Its option C extends that rule to
@@ -223,9 +241,19 @@
     embeds. Its option D scans the generated documents that a view embeds
     inside the slot reads of the view pass, so one list of embeds, such as
     the edges that option C here records, can serve both.
+  - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md):
+    on 2026-12-01 this item's effort was aligned with the Large estimate of C.
+  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its skip
+    list needs the resources that each before resource reaches. The list of
+    what a pane loads, in option C here, can give them. Neither item waits
+    for the other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    a weak link, the same function. Its option B changes the usage save of
+    `BeforeFiles::write` at other lines. Neither item waits for the other.
 - **Recommendation:** C. It is the only option that fixes both Serve and
   the Changes evidence of embedded documents, although the static build
   keeps its own reader for the files that the walk does not read. B fixes
   Serve alone without a protocol change.
-- **Action:** ask the user, because option C changes the closure rule of a
-  protocol page, and the evidence change alters which views Changes lists.
+- **Action:** decide after merge, because C changes the closure rule of
+  `docs/protocol/mokly-public-closure.md:59-62`, and no recorded user decision
+  covers that change.

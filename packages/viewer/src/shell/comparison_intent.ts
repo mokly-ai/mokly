@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import type { ShellCatalogueReadModel } from "../catalogue/scoped_types.js";
 
+import type { ComparisonMode } from "./comparison_presentation.js";
 import type { DetailDelivery } from "./data_requests.js";
 import { useShellStore } from "./store_context.js";
 
@@ -37,7 +38,7 @@ export function comparisonEligibilityKnown(
 export function useComparisonIntent(
   eligible: boolean,
   eligibilityKnown: boolean,
-  select: () => void,
+  select: (mode: ComparisonMode) => void,
 ): void {
   const store = useShellStore();
   const intent = store.state.comparisonIntent
@@ -50,7 +51,7 @@ export function useComparisonIntent(
     const current = latest.current;
     current.store.settleComparisonIntent(intent);
     if (!current.eligible) return;
-    current.select();
+    current.select(current.store.state.resumedComparison ?? "side");
     current.store.setPanelTab("changes");
   }, [eligibilityKnown, intent]);
 }

@@ -105,7 +105,8 @@ build, including on the fresh runner of app shard 1. The `cloud-mockups` suite
 ties the inventory to the built catalogue: the product policy
 requires the authored product screens to equal the inventory, the responsive
 sweep opens every inventory page from disk, and the disk smoke requires all
-four views of every built entry.
+four views of each cloud screen and component. [Mockup tooling](./mockup-tooling.md#output-and-check-ownership)
+defines the scope of each check.
 
 The test fails when a case has no drawing, so a new card or body cannot
 silently escape the mapping. It also fails when a mapped path is not in the
@@ -168,9 +169,11 @@ label after a refusal.
 
 ## Disk And HTTP Smoke
 
-The disk smoke opens every light view at 390px or 1440px. A Node check compares
-each dark view with its light view at the same width. It accounts for color
-values, theme markers and verified links to the same entry and viewport.
+The disk smoke opens every light view of the cloud part at 390px or 1440px.
+[Mockup tooling](./mockup-tooling.md#output-and-check-ownership) defines the
+scope of each check. A Node check compares each dark view with its light view
+at the same width. It accounts for color values, theme markers and verified
+links to the same entry and viewport.
 Chromium opens the dark view when the markup differs or an HTML attribute
 contains `prefers-color-scheme`. It also opens the dark view when the
 stylesheets can change layout with the theme or the check cannot verify them.
@@ -195,12 +198,15 @@ on each page after its capture, so no capture shows a focus ring;
 fixtures. A target is an element that takes focus only through its `tabindex`.
 These are not targets: an element the browser focuses without one, such as a
 link, a button, a form field, a frame or a `summary`; an element Firna renders;
-and the `@mokly/ui` parts of a viewer drawing outside its host slots.
+the `@mokly/ui` parts of a viewer drawing outside its host slots; and a
+`@mokly/ui` part in a host slot, which the package's reset class `mbk-reset`
+marks.
 An inert or unrendered element takes no focus. Tab reaches each
 target in the tab order from the top of the page. For negative `tabindex`,
 transfer focus after keyboard input, as a keyboard action's focus handoff
 does. The build card's title and output region are included. Rejection fixtures fail a page without
-the shared rule and list only the targets above, and a fixture with the real
+the shared rule, also a cloud element in a host slot, and list only the
+targets above, and a fixture with the real
 `base.css` passes. The focus and shared button
 tests check their scheme-specific token values in both themes.
 Application browser tests also focus the output and prove that new output

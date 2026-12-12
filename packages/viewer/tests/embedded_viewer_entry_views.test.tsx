@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import { Window } from "happy-dom";
+
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
@@ -13,15 +15,15 @@ import { embeddedDataSource } from "../src/viewer/index_source.js";
 
 import {
   detailPairs,
-  detailFixture,
+  detailFileFixture,
   rawDetailFixtures,
   rawIndexFixture,
-} from "./catalogue_v10_fixture.js";
+  withDarkViews,
+} from "./catalogue_reader_fixture.js";
 import {
   embeddedMarkup,
   heldEmbeddedMarkup,
   offeredModeTiles,
-  withDarkViews,
 } from "./presentation_v7_helpers.js";
 
 const SECOND = "components/action/second";
@@ -93,10 +95,11 @@ test("the embedded viewer selects a component variant entry in navigation, chrom
   );
   // The preview renders once the variant's detail is held.
   const fixtures = rawDetailFixtures();
-  fixtures.current[SECOND] = {
-    ...structuredClone(fixtures.current["components/action/default"]!),
-    entry: { kind: "component", path: SECOND },
-  };
+  const family = fixtures.current["components/action"]!;
+  const original = family.entries.find(
+    ({ path }) => path === "components/action/default",
+  )!;
+  family.entries.push({ ...structuredClone(original), path: SECOND });
   assert.match(
     heldEmbeddedMarkup({
       index,
@@ -116,7 +119,7 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
     { index, root: new URL("https://catalogue.example/") },
     (path, snapshotId) => {
       calls.push(path);
-      return detailFixture({ path, ...(snapshotId ? { snapshotId } : {}) });
+      return detailFileFixture({ path, ...(snapshotId ? { snapshotId } : {}) });
     },
     { deploymentChanged() {}, detailFailed() {} },
   );
@@ -127,33 +130,46 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
     new URL("/view/components/action/default/", "https://catalogue.example"),
   );
   const requests = routeDetailRequests(index, route);
-  const details: (readonly [DetailRequest, EntryDetailV4])[] = [];
+  const details: (readonly [DetailRequest, EntryDetailV5])[] = [];
   for (const request of requests)
     details.push([
       request,
       await source.loadDetail(request, index, new AbortController().signal),
     ]);
-  assert.deepEqual(calls, ["components/action/default", "components/action"]);
+  assert.deepEqual(calls, ["components/action"]);
   const parentDetail = details.find(
     ([request]) => request.path === "components/action",
   )?.[1];
-  assert.ok(parentDetail?.workspace);
-  parentDetail.workspace = {
-    ...parentDetail.workspace,
-    usedBy: [
-      {
-        entryPath: "product/browse/home",
-        entryKind: "screen",
-        title: "Welcome",
-        viewport: "mobile",
-        colorScheme: "light",
-        instanceKey: "a".repeat(64),
-        direct: true,
-        removed: false,
-        comparisonEligible: false,
-      },
-    ],
-  };
+  assert.ok(parentDetail?.entries[0]?.workspace);
+  parentDetail.affected = [];
+  parentDetail.usedBy = [
+    {
+      entryPath: "product/browse/home",
+      entryKind: "screen",
+      title: "Welcome",
+      viewport: "mobile",
+      colorScheme: "light",
+      instanceKey: "a".repeat(64),
+      direct: true,
+      removed: false,
+      comparisonEligible: false,
+      instances: 3,
+      views: 4,
+    },
+    {
+      entryPath: "product/browse/details",
+      entryKind: "screen",
+      title: "Details",
+      viewport: "desktop",
+      colorScheme: "light",
+      instanceKey: "b".repeat(64),
+      direct: false,
+      removed: false,
+      comparisonEligible: false,
+      instances: 2,
+      views: 2,
+    },
+  ];
   const html = heldEmbeddedMarkup({
     index: rawIndex,
     details,
@@ -161,6 +177,12 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
   });
   assert.match(html, /<h3 class="mbk-reset" tabindex="-1">Used by<\/h3>/);
   assert.match(html, /data-usage-section="used-by"[\s\S]*>Welcome<\/a>/);
+  const { document } = new Window();
+  document.body.innerHTML = html;
+  const heading = document.querySelector(
+    '[data-inspect-section="usage"] > summary',
+  );
+  assert.equal(heading?.textContent, "Usage 2");
 });
 
 test("the embedded viewer resolves light fallback evidence across status, marks and comparison", () => {
@@ -247,7 +269,7 @@ test("the embedded viewer preserves comparison ineligibility while view evidence
   const component = index.components.find(
     (entry) => entry.path === "components/action",
   );
-  if (!component || component.variantOf !== undefined)
+  if (!component || "variantOf" in component)
     throw new Error("Missing component fixture");
   component.changes = { status: "ready", kind: "changed", included: true };
 

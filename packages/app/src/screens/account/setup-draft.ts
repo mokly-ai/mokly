@@ -5,6 +5,8 @@ import {
   writeTabRecord,
 } from "../../navigation/tab-storage";
 
+import type { ConfigPathMode } from "./config-path";
+
 /** The two forms of setup's third step, which each keep a draft. */
 export type SetupForm = "repository" | "cli";
 
@@ -31,6 +33,7 @@ export interface SetupDraftKey {
 export interface SetupDraft {
   repository: string;
   configPath: string;
+  configPathMode?: ConfigPathMode;
   slug?: string;
   visibility: Visibility;
 }
@@ -42,9 +45,6 @@ export interface SetupDraft {
 export interface StoredSetupDraft extends Omit<SetupDraft, "visibility"> {
   visibility?: Visibility;
 }
-
-/** The config path both forms start with. */
-export const startingConfigPath = "mokly.config.json";
 
 /** The tab's key for one draft. */
 function recordKey({ form, userId, workspaceId }: SetupDraftKey): string {
@@ -64,7 +64,7 @@ function isVisibility(value: unknown): value is Visibility {
 /** The draft a stored value describes, or nothing for a value of any other shape. */
 function parseDraft(value: unknown): StoredSetupDraft | undefined {
   if (!isFields(value)) return undefined;
-  const { repository, configPath, slug, visibility } = value;
+  const { repository, configPath, configPathMode, slug, visibility } = value;
   if (typeof repository !== "string" || typeof configPath !== "string") {
     return undefined;
   }
@@ -73,6 +73,9 @@ function parseDraft(value: unknown): StoredSetupDraft | undefined {
   return {
     repository,
     configPath,
+    ...(configPathMode === "automatic" || configPathMode === "picked"
+      ? { configPathMode }
+      : {}),
     ...(slug === undefined ? {} : { slug }),
     ...(visibility === undefined ? {} : { visibility }),
   };

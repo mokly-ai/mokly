@@ -72,7 +72,7 @@ impl StateRow {
     }
 }
 
-fn serve_state(
+pub(crate) fn serve_state(
     state: Option<&str>,
     source: Option<&str>,
     version: Option<String>,

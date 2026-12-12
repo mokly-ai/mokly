@@ -23,7 +23,21 @@ export type SentenceDeclaration =
  * or a reviewer draws no control at all, and the GitHub installation landings
  * say their outcome in a heading and a line.
  * The GitHub accounts pane read by a member draws no control either, so it is
- * compared by the heading its accounts sit under.
+ * compared by the heading its accounts sit under. History for a publication
+ * older than its page draws only rows, so it is compared by the line of the
+ * row it pins. A deployment without the key
+ * that seals logins says that logins open soon in each Agents pane, with no
+ * control, and a member reads the workspace's Agents pane with no control, so
+ * those drawings are compared by the pane's own line and the badge of a
+ * refused login. A reviewer reads an agent branch's session with no control
+ * of the Agent tab's own that carries words, also after hiding every tab and
+ * with the session history open, so those drawings are compared by the name
+ * of the tab row's session history, which the reviewer keeps. The waits and the failed reads of the Agent tab
+ * and of the New branch dialog say their messages where the label reader
+ * does not look, in a failure title, in the dialog's top row and in its
+ * Start from list, or in a refusal's cause, so each drawing declares them.
+ * The open model menu draws its groups and its choices as menu rows, which
+ * the label comparison does not read, so that drawing names each of them.
  */
 export const sentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
@@ -44,6 +58,43 @@ export const sentences: Partial<
     },
   ],
   "product/settings/billing/unavailable": ["Billing opens soon."],
+  "product/settings/agents/unavailable": ["Logins open soon."],
+  "product/settings/workspace-agents/unavailable": ["Logins open soon."],
+  "product/settings/workspace-agents/member": [
+    "Members without a login of their own use these.",
+  ],
+  "product/settings/workspace-agents/member/refused": ["Stopped working"],
+  "product/viewer/standalone/agent/reviewer": ["Session history"],
+  "product/viewer/standalone/agent/draft/model": [
+    "Model",
+    "Effort",
+    "Opus",
+    "Sonnet",
+    "Haiku",
+    "Low",
+    "Medium",
+    "High",
+    "Extra high",
+    "Max",
+  ],
+  "product/viewer/standalone/agent/reviewer/hidden": ["Session history"],
+  "product/viewer/standalone/agent/history/reviewer": ["Session history"],
+  "product/viewer/standalone/agent/unreadable": [
+    "The agent branch couldn’t load",
+  ],
+  "product/viewer/standalone/agent/new-branch/reading": [
+    "Reading the branches",
+  ],
+  "product/viewer/standalone/agent/new-branch/reading/search": [
+    "Reading the branches",
+  ],
+  "product/viewer/standalone/agent/new-branch/reading/failed": [
+    "The branches couldn’t load",
+    "Start from",
+  ],
+  "product/viewer/standalone/agent/new-branch/limit": [
+    "Two branches are running turns in this workspace. Try again when a turn ends.",
+  ],
   "product/settings/sections/mac-app": [
     "Your name, email and GitHub connection",
   ],
@@ -109,6 +160,10 @@ export const sentences: Partial<
   // The route's project read names itself in the frame's heading, for screen
   // readers, and the stage it answers for draws only placeholders.
   "product/viewer/standalone/project-loading": ["Opening your project"],
+  // History for a publication older than its page draws only rows, and no
+  // control: the pinned row's line, which names the publication the stage
+  // shows, is the page's subject.
+  "product/viewer/history/older": ["Current publication"],
 };
 
 /** What a free workspace's projects were said to be before the choice. */

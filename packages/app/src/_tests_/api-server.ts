@@ -117,6 +117,16 @@ const billingEnvironment = {
 };
 
 /**
+ * The key that seals the agent logins the specs store, in the form the API
+ * reads: an ID, then the base64url of 32 bytes. Without one, every login route
+ * answers `operation-unavailable`. It is a fixed test key that seals only this
+ * run's throwaway database.
+ */
+const loginEnvironment = {
+  MKC_SECRET_KEYS: "app-suite:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+};
+
+/**
  * Start the real API for the browser tests. Nothing here fakes a server: every
  * assertion runs against `mkc-api` with the development mailer, which is how
  * the sign-in link reaches the test. Only an unreachable database skips the
@@ -210,6 +220,7 @@ async function launchApi(
       ...process.env,
       ...environment,
       ...billingEnvironment,
+      ...loginEnvironment,
       ...(github ? githubEnvironment : {}),
       RUSTC_WRAPPER: "",
       MKC_BIND: apiBind,

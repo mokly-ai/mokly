@@ -7,7 +7,10 @@ import type { CatalogueComponent, ChangeKind } from "@mokly/model";
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
 import type { ShellCatalogueReadModel } from "../src/catalogue/scoped_types.js";
 
-import { rawIndexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
+import {
+  rawIndexFixture,
+  shellModelFixture,
+} from "./catalogue_reader_fixture.js";
 
 const READY = { status: "ready" } as const;
 
@@ -21,7 +24,8 @@ const READY = { status: "ready" } as const;
 export function movedComponentModel(): ShellCatalogueReadModel {
   const model = rawIndexFixture();
   const [parent, variant] = model.components;
-  assert.ok(parent && variant);
+  assert.ok(parent && "detailId" in parent);
+  assert.ok(variant?.variantOf !== undefined);
   const moved = (
     slug: string,
     title: string,
@@ -49,6 +53,7 @@ export function movedComponentModel(): ShellCatalogueReadModel {
   model.removedEntries.push({
     entry: {
       ...structuredClone(variant),
+      detailId: "a".repeat(64),
       path: "components/action/secondary",
       title: "Secondary",
       changes: { ...READY, included: true, kind: "removed" },

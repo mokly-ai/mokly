@@ -1,7 +1,7 @@
 # Cloud database tests migrate every scratch schema
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-11-26, from branch `calummoore/test-audit-app-and-cloud-rust-fl63`, the cloud test audit.
 - **Location:** `crates/mkc-test-pg/src/scratch_schema.rs`, `crates/mkc-db/src/migration.rs:46`, `crates/mkc-store-pg/src/_tests_/build_pg/support.rs:38`.
 - **Reason:** The user chose on 2026-11-26 to change nothing now, because the job that runs these tests is not on the critical path of CI.
@@ -25,5 +25,10 @@
 - **Left out:** One shared migrated schema with a rolled-back transaction for each test, because many tests check real concurrent transactions and need committed rows.
 - **Wider fix:** B.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/replica-claims-test-migrates-four-schemas.md`: the same cause. That build test migrates four schemas behind the migration lock, and on 2026-12-08 a loaded parallel run stopped it at the 300-second limit. Option B here also ends its four waits.
+  - [CI test timing](../../docs/protocol/ci-test-timing.md#assertion-rule): the API smoke tests allow 60 seconds for each server start. Each start runs `migrate` and waits for lock `739217004` behind these migrations. Option B here reduces the time that the other tests hold the lock.
+  - [supersession-lock-order-test-flakes.md](./supersession-lock-order-test-flakes.md): that flaky test uses the setup in the same `crates/mkc-store-pg/src/_tests_/build_pg/support.rs`, and the per-test migrations add the load under which it failed.
+  - `plans/follow-ups/library-unit-tests-use-real-io.md`: a weak link. Its option C moves the library tests over a scratch schema, among them the fixture `crates/mkc-store-pg/src/_tests_/build_pg/support.rs`, to the integration suites, so it changes the fixtures that option B here changes. Neither item waits for the other.
 - **Recommendation:** A, while the job stays off the critical path. Choose B when this job sets the CI wall time.
-- **Action:** ask the user, because the change is a speed-up of a shared test fixture with no effect on the CI wall time today. The user chose A on 2026-11-26.
+- **Action:** fix after merge, apply A, because the user chose A on 2026-11-26, so a later branch applies that answer and closes the item.

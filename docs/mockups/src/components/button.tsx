@@ -1,6 +1,7 @@
 import { Button } from "@firna/ui/button";
 import { Label } from "@firna/ui/typography";
 
+import { agentIcons } from "../screens/product/agent-icons";
 import { Icon, icons } from "../screens/product/icons";
 
 import { LeadLabel, TooltipHolder } from "./button-parts";
@@ -9,7 +10,7 @@ import { staticNoop } from "./static-controls";
 
 /**
  * Serializable glyph names an action may carry before its label, or instead
- * of it.
+ * of it: product icons, and the agents panel's own glyphs.
  */
 export const buttonIcons = [
   "github",
@@ -19,7 +20,14 @@ export const buttonIcons = [
   "signOut",
   "history",
   "settings",
+  "close",
+  "send",
+  "stop",
+  "attach",
 ] as const;
+
+/** Every glyph a Button can draw, by its serializable name. */
+const buttonGlyphs = { ...icons, ...agentIcons } as const;
 
 /** The glyph vocabulary an action is allowed to draw. */
 export type ButtonIcon = (typeof buttonIcons)[number];
@@ -71,6 +79,15 @@ export const buttonInput = componentInput({
        * It takes the place of the lead, the arrow and the chevron.
        */
       iconOnly: { type: "boolean" },
+      /**
+       * The control is a toggle that is on, such as the offered value that
+       * its field holds, or a control that shows something while it is on,
+       * such as the tab that it opens: the package Button announces
+       * `aria-pressed`, and a check before the label shows it, the mark a
+       * chosen option carries. A given `icon` takes the check's place.
+       * Without it, the Button reports no pressed state.
+       */
+      pressed: { type: "boolean" },
     },
   },
   props: { label: "Get started", tone: "primary" },
@@ -115,6 +132,7 @@ export const buttonInput = componentInput({
     },
     lead: { kind: "text", label: "Lead" },
     iconOnly: { kind: "boolean" },
+    pressed: { kind: "boolean" },
   },
   render: (
     {
@@ -131,6 +149,7 @@ export const buttonInput = componentInput({
       accessibilityLabel,
       lead,
       iconOnly,
+      pressed,
       content,
     },
     { viewport },
@@ -164,12 +183,13 @@ export const buttonInput = componentInput({
         size={size}
         block={block}
         numberOfLines={singleLine ? 1 : undefined}
-        icon={icon ? icons[icon] : undefined}
+        icon={icon ? buttonGlyphs[icon] : pressed ? icons.check : undefined}
         shape={glyph ? "square" : undefined}
         minTouchTarget={viewport === "mobile" ? touchTarget : undefined}
         hitSlop={viewport === "mobile" ? undefined : 8}
         disabled={disabled}
         busy={busy}
+        pressed={pressed}
         onPress={staticNoop}
         testID={"firna-button-" + tone}
         trailing={

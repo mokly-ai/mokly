@@ -1,0 +1,51 @@
+# Route tests replace the production token source
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from finding 1501 of the review of `calummoore/agents-panel-m34-open-pull-request-nler`, the split-off wider fix.
+- **Location:**
+  - `crates/mkc-api/src/application.rs:84-88`, the field `ConfiguredApplicationFactory::github_tokens`.
+  - `crates/mkc-api/src/application_composition.rs:174-177`, the `unwrap_or_else` arm that takes the gateway's source when no test double is set.
+  - `crates/mkc-api/src/github_token_source.rs:24`, the `unimock` attribute that makes `GitHubTokenSourceMock`.
+  - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_doubles.rs:207` (`token_source`, the double) and `crates/mkc-api/src/agent_sessions/_tests_/pull_request_support.rs:43` (`fixture`, which puts the double in place) and `:63` (`keep_grant_in`, which keeps grants that no key opens).
+  - The route tests that use the double: `crates/mkc-api/src/agent_sessions/_tests_/pull_request_answer_tests.rs:29`, `pull_request_refusal_tests.rs:42`, `pull_request_tests.rs:43`, `pull_request_found_tests.rs:15` and `:36`, and `pull_request_github_tests.rs:34`, with the helper `pressed` at `pull_request_press.rs:33`, which puts the double in place for the last three.
+  - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_tests.rs:126`, a test of the start and the branch read that does not press. Its fixture at `:128` uses `ALL`, so it also gets the double, and the removal of `token_double` reaches it.
+  - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_support.rs:73`, `keep_sealed_grant`, which keeps a grant that the API's keys seal.
+  - `crates/mkc-api/src/model_gateway/_tests_/token_endpoint.rs:42-57` and `:66-77`, the token endpoint double, and `crates/mkc-api/src/model_gateway/_tests_/mod.rs:19`, which keeps it private to the gateway tests.
+  - `crates/mkc-api/README.md:535`, which describes the field.
+- **Reason:** The fix rewrites every route test of Open pull request, and the branch already closed the gap with one route case that runs the production source.
+
+- **Terms:**
+  - **Open pull request:** the route `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request`. It opens an agent branch's pull request with the GitHub token of the member who presses it.
+  - **Kept grant:** a member's GitHub App user token and refresh token, which Mokly keeps sealed in Postgres with the key list `MKC_SECRET_KEYS`. A marked grant is one that GitHub refused to refresh, and it reads as not usable.
+  - **Gateway source:** `GatewayTokenSource` in `crates/mkc-api/src/model_gateway/token_source.rs`, the production token source. It asks the embedded `runner-sidecar` gateway, which alone refreshes a kept grant. A refresh takes a rotation lease, a value on the grant's row, so that one holder at a time refreshes a grant.
+  - **Token endpoint double:** the test server of the gateway tests that answers GitHub's OAuth token requests. The gateway refreshes against it when `GitHubSettings.web_origin` is not GitHub's own origin (`crates/mkc-api/src/model_gateway/github_logins.rs:44-49`).
+- **Background:** `ConfiguredApplicationFactory::github_tokens` lets a test put a double in place of the gateway source. Every route test of Open pull request uses that double, except one case. The case `open_pull_request_needs_the_github_settings_and_the_gateway_whose_token_it_sends` (`pull_request_answer_tests.rs:87`) leaves the field empty, keeps a grant that the fixture's keys seal with `keep_sealed_grant`, presses, and checks that GitHub received that grant's token.
+- **Problem:** The seam keeps a test-only path in the product composition. The route's cases of a usable grant after a token failure, a marked grant and a replaced grant run only against the double, not against the gateway's rotation.
+- **Impact if no action:** A change of the gateway's behaviour after a failed refresh, such as a new agent-runner pin, can change the route's answers while the double keeps those route tests green.
+- **Root question:** How do the route tests run the production token source in every case?
+- **Options:**
+  - **A.** Keep the seam and the one case that runs the gateway source. It costs nothing now, and the test-only path stays in the composition. Effort: Small.
+  - **B.** Move the seam below the source: remove `github_tokens` and the double, and give the gateway a test login store in the route tests. The cases that change the grant during the token request keep their hook in that store. It adds a seam to the composition. Effort: Medium.
+  - **C.** Remove the seam, and double GitHub's token endpoint instead.
+    - Delete `github_tokens`, its `unwrap_or_else` arm and the token source double, and change the README line.
+    - The double uses `GitHubTokenSourceMock` today, at `pull_request_doubles.rs:19` and `:210`. With the double gone, nothing uses it, so delete its `unimock` attribute too.
+    - Remove the field `token_double` of `Parts` in `pull_request_support.rs`. Each fixture that uses `ALL` then runs the gateway source, `pull_request_tests.rs:128` included.
+    - Make the token endpoint double usable from the route tests. Today it answers every request with HTTP 200 and one fixed body, it has no handler for each request and no outage status, and it is private to the gateway tests.
+    - Point the route fixture's `web_origin` at it, and keep grants that the fixture's keys seal, with `keep_sealed_grant`.
+    - Give the endpoint one handler for each case: an outage answer for a usable grant, and a handler that marks or replaces the grant before it answers for the two hook cases. The lease is a row value (`crates/mkc-api/src/model_gateway/token_lease.rs:1-15`), so a store write in a handler does not wait for the gateway.
+    - Use grants that expire soon, so that each token request shows as a refresh.
+    - Every route case then runs the gateway's rotation, so a new agent-runner pin can change these tests. Effort: Medium.
+- **Left out:**
+  - A getter that exposes the service's source for a type check, because it tests the wiring and not what a press does.
+  - A wrapper seam around the gateway source, because its production arm passes the source without a wrapper, and that arm then runs only in the one case.
+  - A scenario in the production harness under `crates/mkc-api/tests/github/`, because the in-process case above already fails on a wrong source, and the harness would need the create route that `plans/follow-ups/github-double-cannot-open-a-pull-request.md` asks for.
+- **Wider fix:** C, because it removes the seam and adds none.
+- **Previous examples:** `plans/follow-ups/api-worker-pause-wiring-untested.md` records the same class: a configured value reaches running code through a wiring that no test breaks.
+- **Related:**
+  - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: its option B gives `AgentPullRequestService` the key ring in the composition arm that option C here changes, and it makes the usable read open the sealed tokens. The route tests then need sealed grants, as option C here does.
+  - `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`: its option B drops the route's second read of the grant, which the two hook cases of C test, and it changes the same answer tests. Do B first, or both in one branch.
+  - `plans/follow-ups/github-double-cannot-open-a-pull-request.md`: a production-harness test of the route would need its option A.
+  - `plans/follow-ups/composed-workers-tested-through-copies.md`: a shared wider fix. It asks Cal for a rule in the shared `testing` skill: at least one test runs the instance that the composition root builds. Option C here follows that rule. Neither item waits for the other.
+- **Recommendation:** C. It removes the test-only path from the product composition, and every route case then meets the real rotation.
+- **Action:** fix after merge, apply C, because it rewrites every route test of Open pull request, and the late-refusal item changes the same tests.

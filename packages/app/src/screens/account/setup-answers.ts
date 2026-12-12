@@ -10,9 +10,9 @@ import {
   forgetSetupDraft,
   keepSetupDraft,
   readSetupDraft,
-  startingConfigPath,
 } from "./setup-draft";
 import type { SetupForm } from "./setup-draft";
+import { useConfigPath } from "./use-config-path";
 import { planDefault } from "./visibility-choice";
 
 /**
@@ -26,8 +26,7 @@ export type ProjectRepository =
 export interface SetupAnswers {
   repository: string;
   setRepository: (next: string) => void;
-  configPath: string;
-  setConfigPath: (next: string) => void;
+  configPath: ReturnType<typeof useConfigPath>;
   visibility: Visibility;
   chooseVisibility: (next: Visibility) => void;
   /**
@@ -71,15 +70,17 @@ export function useSetupAnswers({
   const workspaceId = workspace.id;
   const [draft] = useState(() => readSetupDraft({ form, userId, workspaceId }));
   const [repository, setRepository] = useState(draft?.repository ?? "");
-  const [configPath, setConfigPath] = useState(
-    draft?.configPath ?? startingConfigPath,
+  const configPath = useConfigPath(
+    form === "repository" ? repository : "",
+    draft,
   );
   const [visibility, chooseVisibility] = useState<Visibility>(
     () => draft?.visibility ?? planDefault(workspace.plan),
   );
 
   const name = repositoryName(repository);
-  const trimmedConfigPath = configPath.trim();
+  const { value: path, mode: configPathMode } = configPath;
+  const trimmedConfigPath = path.trim();
   const loadSuggestion = useCallback(
     () =>
       suggestProjectSlug(workspaceId, {
@@ -103,7 +104,8 @@ export function useSetupAnswers({
       { form, userId, workspaceId },
       {
         repository,
-        configPath,
+        configPath: path,
+        ...(configPathMode === undefined ? {} : { configPathMode }),
         ...(editedSlug === undefined ? {} : { slug: editedSlug }),
         visibility,
       },
@@ -113,7 +115,8 @@ export function useSetupAnswers({
     userId,
     workspaceId,
     repository,
-    configPath,
+    path,
+    configPathMode,
     editedSlug,
     visibility,
   ]);
@@ -137,7 +140,6 @@ export function useSetupAnswers({
     repository,
     setRepository,
     configPath,
-    setConfigPath,
     visibility,
     chooseVisibility,
     slug,

@@ -5,6 +5,7 @@ import { failureReference } from "../../../fixtures/product-states";
 import { Action, Pending, StateMessage } from "../page-parts";
 import type { Installation } from "../setup-destinations";
 
+import { memberHiddenPanes } from "./panes";
 import { SettingsSurface } from "./surface";
 import { WorkspaceForm } from "./workspace-form";
 import type { AccountsRead } from "./workspace-github";
@@ -66,6 +67,7 @@ function WorkspacePane({
       viewport={viewport}
       title="Workspace"
       screen={screen}
+      hidden={role === "member" ? memberHiddenPanes : []}
     >
       {state === "error" ? (
         <StateMessage

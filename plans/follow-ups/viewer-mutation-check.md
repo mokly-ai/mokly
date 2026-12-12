@@ -214,8 +214,7 @@
   - On 2026-12-08, the finding checks of review round 2 of pull request #732
     ran one-line breaks of the element pick, element highlight, and element
     map read rules of `packages/viewer`, and all 968 viewer Node tests passed
-    under each break. `plans/follow-ups/gate-test-release-order-proof.md`
-    records them.
+    under each break. The branch then added a case for each rule.
   - On 2026-12-09 review round 5 of the element inspection branch,
     `calummoore/json-data-views-mm0d`, found two more gaps. The final call of
     each finding was to add its missing case in that branch.
@@ -233,10 +232,11 @@
       that dropped the condition passed every test. A report-only run of C
       reports the dropped condition as a surviving change.
 - **Related:**
-  - `plans/follow-ups/gate-test-release-order-proof.md`: the same kind of
-    tool. Its option C proposes a mutation-testing gate, such as
-    `cargo-mutants`, for the tests of a gate, so one approval can serve both.
-    Neither item waits for the other.
+  - The deleted item `gate-test-release-order-proof.md`: the same kind of
+    tool. Its option C proposed a mutation-testing gate, such as
+    `cargo-mutants`, for the tests of a gate. Cal chose its option A on
+    2026-12-04, a rule of the shared `testing` skill, so C here needs its own
+    approval.
   - `plans/follow-ups/contract-violation-table-test.md`: the same kind of
     tool. Its option E adds a `cargo-mutants` suite for the map reader
     modules of `crates/mokly-model/src`. One approval can serve both.

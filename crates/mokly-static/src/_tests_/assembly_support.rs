@@ -101,6 +101,7 @@ pub(crate) fn request<'a>(
         config_path: "mokly.config.json".into(),
         viewer: vec![],
         publication: None,
+        warnings: &|_| {},
     }
 }
 

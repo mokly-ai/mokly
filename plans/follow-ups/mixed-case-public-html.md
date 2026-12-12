@@ -239,6 +239,17 @@
       `crates/mokly-graph/src/planning_resources.rs`.
     - [dev-preparation-partial-build.md](./dev-preparation-partial-build.md),
       in `crates/mokly-server/src/assets.rs`.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
+    option C joins the embed scan with the closure walk that this item
+    changes. Until this item lands, that walk reads only lowercase `.html`
+    and `.htm` files as HTML and decodes UTF-16 HTML as UTF-8, so C keeps
+    the scan for those files. Neither item waits for the other.
+  - [dot-route-loses-extension.md](./dot-route-loses-extension.md): the same
+    code and the same class. It names the same suffix checks in
+    `resource_edges.rs`, `resource_memo.rs` and `comparison_resources.rs`,
+    and the content type at `reserve.rs:213`. In both items a name rule
+    decides how Mokly reads or types a file. Neither item waits for the
+    other.
 - **Recommendation:** E. It makes the walk and the rule diff follow the table
   by which Serve and Mokly Cloud deliver each file, and read each file as a
   browser does, so every file that they serve as HTML or CSS gets the checks
@@ -246,6 +257,6 @@
   build. B, C, and D cost less, but they misread UTF-16 files and fail the
   build on directory and padded addresses that hosts serve, and B also
   leaves `.shtml` and `.xhtml` files unwalked.
-- **Action:** ask the user, because every option that walks these files
-  makes a broken reference in them fail the build, which is new validation
-  that only the user can add.
+- **Action:** decide after merge, because every option that walks these files
+  makes a broken reference in them fail the build, a new validation that only
+  the user adds.

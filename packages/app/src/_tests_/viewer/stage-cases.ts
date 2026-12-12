@@ -36,8 +36,11 @@ const project: Project = {
   canAdmin: true,
   publishingAllowed: true,
   automaticBuilds: true,
+  repositoryConnected: true,
   buildsAvailable: true,
   canRequestBuilds: true,
+  canStartAgents: true,
+  agentMinutesSpent: null,
   version: 1,
 };
 
@@ -107,6 +110,7 @@ export const projects: Project[] = flags.flatMap((publishingAllowed) =>
       flags.map((canAdmin) => ({
         ...project,
         publishingAllowed,
+        repositoryConnected: buildsAvailable,
         buildsAvailable,
         canRequestBuilds,
         canAdmin,

@@ -35,5 +35,7 @@
   - `plans/follow-ups/transaction-callbacks-keep-outer-state.md`: the same seam. Its option B adds the value-returning function that B here builds on. Do the two together.
   - `plans/follow-ups/rejected-plan-skips-race-retry.md`: the same reservation callback. Its option A adds a write before a rejection, which B here must pass to the store in the same way.
   - `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. Its option C would retry a deadlock error in `crates/mkc-store-pg/src/retry.rs`. A deadlock then becomes a store failure. A callback that turns it into a rejection then hides it from the retry, which is the problem here.
+  - `plans/follow-ups/store-retry-reads-only-the-returned-error.md`: the same class in the store. Its option C retries when a failed statement of a retryable kind ends in an error, whatever error the code returns. It does not cover a callback that turns a conflict into a rejection, so B here is still needed. Decide the two items together.
+  - `plans/follow-ups/build-error-static-converted-by-hand.md`: a weak link, the same kind of lint. Its option E proposes a lint against `map_err` in `mokly-cli`, and this item leaves out such a lint for store results. One answer about such lints can settle both. Neither item waits for the other.
 - **Recommendation:** B. It prevents the class and fits the seam change that the related item already plans.
 - **Action:** fix after merge, apply B, because it changes the shared transaction seam and 31 write callbacks outside the branch that found it.

@@ -29,10 +29,7 @@ export function removeQueryKeys(search: string, removed: ReadonlySet<string>) {
     .join("&");
 }
 
-/**
- * Keep only the named query pairs, byte for byte and in their order: the
- * pairs that `removeQueryKeys` removes with the same names.
- */
+/** Keep only the named query pairs, each as it was written. */
 export function keepQueryKeys(search: string, kept: ReadonlySet<string>) {
   return queryPairs(search)
     .filter((pair) => {

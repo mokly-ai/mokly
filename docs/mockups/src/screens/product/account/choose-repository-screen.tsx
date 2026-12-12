@@ -10,6 +10,7 @@ import { AccountShell } from "./account-shell";
 import { RepositoryForm } from "./choose-repository-form";
 import type { RepositoryActivity } from "./choose-repository-form";
 import { PublishWithCli } from "./cli-link";
+import type { ConfigPaths } from "./config-path-field";
 import type { Accounts } from "./repository-field";
 import type { VisibilitySetting } from "./visibility-choice";
 
@@ -28,6 +29,7 @@ export function ChooseRepositoryPage({
   accounts = "several",
   open,
   slugRefused,
+  configPaths,
   activity,
   choice,
   beneath,
@@ -38,6 +40,7 @@ export function ChooseRepositoryPage({
   accounts?: Accounts;
   open?: boolean;
   slugRefused?: boolean;
+  configPaths?: ConfigPaths;
   activity?: RepositoryActivity;
   choice?: VisibilitySetting;
   beneath?: boolean;
@@ -58,6 +61,7 @@ export function ChooseRepositoryPage({
       accounts={accounts}
       open={open}
       slugRefused={slugRefused}
+      configPaths={configPaths}
       activity={activity}
       waiting={waiting}
       choice={choice}
@@ -166,6 +170,55 @@ export function ChooseRepositoryOneAccountScreen(_props: {
       state="default"
       accounts="one"
       screen="product/account/choose-repository/one-account"
+    />
+  );
+}
+
+/**
+ * A repository with several configurations: Config path holds the first, and
+ * every path found is offered beneath it, the first pressed.
+ */
+export function ChooseRepositoryConfigPathsScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      configPaths="several"
+      screen="product/account/choose-repository/config-paths"
+    />
+  );
+}
+
+/**
+ * The chosen repository's configurations being read: Config path holds the
+ * default name, editable, with the spinner at its end, and Create project
+ * waits disabled until the read answers.
+ */
+export function ChooseRepositoryConfigPathsLoadingScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      configPaths="reading"
+      screen="product/account/choose-repository/config-paths/loading"
+    />
+  );
+}
+
+/**
+ * The reader pressed another path found: it is in the field, it is the
+ * pressed one, and the row keeps every path in its place.
+ */
+export function ChooseRepositoryConfigPathsPickedScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      configPaths="picked"
+      screen="product/account/choose-repository/config-paths/picked"
     />
   );
 }

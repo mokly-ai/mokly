@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { EntryDetailV4 } from "@mokly/model";
+import type {
+  EntryDetailV5,
+  FamilyDetailFile,
+  HistoricalDetailFile,
+} from "@mokly/model";
 
 import { detailKey, fenceDetail } from "../src/catalogue/detail_fences.js";
 import { readEntryDetail } from "../src/catalogue/detail_reader.js";
 
-import { indexFixture, rawDetailFixtures } from "./catalogue_v10_fixture.js";
+import { indexFixture, rawDetailFixtures } from "./catalogue_reader_fixture.js";
 
 const OTHER = "d".repeat(64);
 const RETIRED =
@@ -16,8 +20,8 @@ const REMOVED_PAGE =
 
 function current(
   path: string,
-  edit?: (detail: EntryDetailV4) => void,
-): EntryDetailV4 {
+  edit?: (detail: FamilyDetailFile) => void,
+): EntryDetailV5 {
   const detail = rawDetailFixtures().current[path]!;
   edit?.(detail);
   return readEntryDetail(detail);
@@ -25,8 +29,8 @@ function current(
 
 function removed(
   snapshotId: string,
-  edit?: (detail: EntryDetailV4) => void,
-): EntryDetailV4 {
+  edit?: (detail: HistoricalDetailFile) => void,
+): EntryDetailV5 {
   const detail = rawDetailFixtures().removed[snapshotId]!;
   edit?.(detail);
   return readEntryDetail(detail);
@@ -43,11 +47,8 @@ test("the fixture index accepts every fixture detail", () => {
     );
   for (const [snapshotId, detail] of Object.entries(fixtures.removed))
     assert.equal(
-      fenceDetail(
-        index,
-        { path: detail.entry.path, snapshotId },
-        removed(snapshotId),
-      ).kind,
+      fenceDetail(index, { path: detail.path, snapshotId }, removed(snapshotId))
+        .kind,
       "accepted",
       snapshotId,
     );
@@ -107,7 +108,7 @@ test("a current detail must describe the requested index entry", () => {
   );
   for (const entry of [{ path: "guide" }, { kind: "component" }]) {
     const mismatched = current("product/browse/home", (detail) => {
-      Object.assign(detail.entry, entry);
+      Object.assign(detail, entry);
     });
     assert.equal(
       fenceDetail(index, { path: "product/browse/home" }, mismatched).kind,
@@ -154,9 +155,16 @@ test("a removed detail needs the index identity, detail id and snapshot", () => 
     fenceDetail(index, { path, snapshotId: RETIRED }, current("guide")).kind,
     "rejected",
   );
+  const revised = removed(RETIRED, (detail) => {
+    Object.assign(detail, { revision: index.revision });
+  });
+  assert.equal(
+    fenceDetail(index, { path, snapshotId: RETIRED }, revised).kind,
+    "rejected",
+  );
   for (const entry of [{ path: "guide" }, { kind: "component" }]) {
     const mismatched = removed(RETIRED, (detail) => {
-      Object.assign(detail.entry, entry);
+      Object.assign(detail, entry);
     });
     assert.equal(
       fenceDetail(index, { path, snapshotId: RETIRED }, mismatched).kind,
@@ -182,31 +190,34 @@ test("a removed detail uses its published detail id", () => {
 test("delivery fences accept content without matching it to the index", () => {
   const index = indexFixture();
   const lostView = current("product/browse/home", (detail) => {
-    (detail.views as unknown[]).pop();
+    detail.entries[0]!.views.pop();
   });
   assert.equal(
     fenceDetail(index, { path: "product/browse/home" }, lostView).kind,
     "accepted",
   );
   const pending = current("components/action", (detail) => {
-    for (const view of detail.views)
+    for (const view of detail.entries[0]!.views)
       (view as { usage: unknown }).usage = { status: "pending" };
   });
   assert.equal(
     fenceDetail(index, { path: "components/action" }, pending).kind,
     "accepted",
   );
-  const variant = current("components/action/default", (detail) => {
-    const workspace = detail.workspace as unknown as Record<string, unknown>;
+  const variant = current("components/action", (detail) => {
+    const member = detail.entries.find(
+      ({ path }) => path === "components/action/default",
+    )!;
+    const workspace = member.workspace as unknown as Record<string, unknown>;
     workspace.usedBy = [];
     workspace.affected = [];
   });
   assert.equal(
-    fenceDetail(index, { path: "components/action/default" }, variant).kind,
+    fenceDetail(index, { path: "components/action" }, variant).kind,
     "accepted",
   );
   const withoutWorkspace = removed(RETIRED, (detail) => {
-    delete (detail as unknown as Record<string, unknown>).workspace;
+    delete detail.entries[0]!.workspace;
   });
   assert.equal(
     fenceDetail(

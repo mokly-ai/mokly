@@ -5,7 +5,6 @@ import type { User, Visibility, Workspace } from "../../api/types";
 import { Action } from "../../components/action";
 import { AppLink } from "../../components/app-link";
 import { ErrorDetails } from "../../components/error-details";
-import { Field } from "../../components/field";
 import { formFailure, slugFieldOwners } from "../../components/form-failure";
 import { Pending, StateMessage } from "../../components/page-parts";
 import { workspaceResourceScope } from "../../data/resource-invalidation";
@@ -18,6 +17,7 @@ import {
 import { carrySettings } from "../../settings/routes";
 
 import type { WaitingIdentity } from "./account-shell";
+import { ConfigPathField } from "./config-path-field";
 import { ExistingProject } from "./existing-project";
 import { ProjectAddress } from "./project-address";
 import { chosenRepository, loadRepositoryChoices } from "./repository-choices";
@@ -30,13 +30,6 @@ import {
 import { useRepositoryProject } from "./repository-project";
 import { useSetupAnswers } from "./setup-answers";
 import { planGates, VisibilityChoice } from "./visibility-choice";
-
-/** The config path field, named once for the form and for its wait. */
-const configPathField = {
-  label: "Config path",
-  name: "config-path",
-  type: "text",
-} as const;
 
 /**
  * The line under the panel that leads to the CLI form, for every reader who
@@ -91,7 +84,7 @@ export function ChooseRepositoryWait({
       {(name) => (
         <RepositoryForm
           repository={<RepositoryField waiting hold={name} />}
-          configPath={<Field {...configPathField} waiting />}
+          configPath={<ConfigPathField waiting />}
           address={<ProjectAddress waiting />}
           visibility={<VisibilityChoice waiting value={visibility} />}
           submit={
@@ -241,10 +234,15 @@ export function ChooseRepositoryScreen({
             />
           }
           configPath={
-            <Field
-              {...configPathField}
-              value={configPath}
-              onChange={answers.setConfigPath}
+            <ConfigPathField
+              value={configPath.value}
+              found={configPath.found}
+              selected={configPath.selected}
+              reading={configPath.reading}
+              onChange={configPath.edit}
+              onFocus={configPath.focus}
+              onBlur={configPath.blur}
+              onPick={configPath.pick}
               disabled={write.working}
             />
           }
@@ -280,8 +278,11 @@ export function ChooseRepositoryScreen({
                     block
                     write={write}
                     operation="Creating project"
+                    // Wait for the detected path without clearing a shown refusal.
                     disabled={
-                      refreshing || planGates(workspace.plan, visibility)
+                      refreshing ||
+                      configPath.reading ||
+                      planGates(workspace.plan, visibility)
                     }
                     onPress={() => void submit()}
                     testID="create-project"

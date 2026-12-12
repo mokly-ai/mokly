@@ -108,6 +108,10 @@
   `plans/follow-ups/more-sheet-tab-leaves-dialog.md` change the Tab trap of
   the same `WebModalFrame` in a `@firna/ui` 5.x release, so one release can
   carry them with C too.
+  `plans/follow-ups/firna-popups-outside-the-modal-trap.md` changes the same
+  trap and the popups' key listeners in a `@firna/ui` release, and its case
+  is the Settings row menu inside this dialog, so one release can carry it
+  with C.
 - **Recommendation:** C. It keeps the requirement in force, fixes the cause
   where it lives, and adds no second close path. A is the cheapest, and C
   best protects the codebase.

@@ -116,8 +116,8 @@ function WaitingLine({
 }
 
 /**
- * A status dot whose tone the answer supplies, at the dot's own size: a
- * waiting list row's, and the viewer bar's beside its publication.
+ * A status dot whose tone the answer supplies, at the dot's own size, as a
+ * waiting list row leads with it.
  */
 export function WaitingDot() {
   const { dot } = createStatusDotStyles(useSharedUiTheme(), "sm");
@@ -175,6 +175,22 @@ export function WaitingListRow({
           ) : undefined
         }
       />
+    </div>
+  );
+}
+
+/**
+ * A row of Firna's dropdown list while the list's read runs: the item's own
+ * frame, which `controls.css` states once, with a bar in place of the label
+ * and one in place of the secondary line. Firna's rows take their words as
+ * strings, so the list draws this row outside its own rows, inside the
+ * waiting region that holds it alone.
+ */
+export function DropdownRowPlaceholder() {
+  return (
+    <div className="fo-wait-dropdown-row" aria-hidden="true">
+      <TextBar className="fo-wait-dropdown-label" width="11em" />
+      <TextBar className="fo-wait-dropdown-secondary" width="5em" />
     </div>
   );
 }

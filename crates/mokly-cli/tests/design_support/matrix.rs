@@ -10,25 +10,9 @@ use mokly_model::data::DataValue;
 use super::native::Session;
 use super::{edit, text};
 
-pub const SCREEN_FILE: &str = "examples/basic/specs/attribution.mockup.tsx";
-pub const SCREEN: &str = r#"
-import { defineScreen } from '@mokly/mokly';
-import { topBar } from './design/library/chrome/top-bar.js';
-import { emptyState } from './design/library/preview/empty-state.js';
-import { tagChip } from './design/library/controls/tag-chip.js';
-import { changeStatusBadge } from './design/library/controls/change-status.js';
-import { propField } from './design/library/inspector/prop-field.js';
-import { metadataRow } from './design/library/inspector/metadata-row.js';
-export default defineScreen({title:'Attribution caller',description:'',relatedDocs:[],colorSchemes:['light'],render:()=> <main>
-  <topBar.Component moklyInstance='bar' {...topBar.props} query='QUERY_BEFORE' />
-  <emptyState.Component moklyInstance='guidance' {...emptyState.props} title='TITLE_BEFORE' />
-  <tagChip.Component moklyInstance='target' {...tagChip.props} destination='design/canvas/stage/home' />
-  <changeStatusBadge.Component moklyInstance='status' status='unmodified' />
-  <propField.Component moklyInstance='field' {...propField.props} control={<input defaultValue='VALUE_BEFORE' />} />
-  <metadataRow.Component moklyInstance='slot' {...metadataRow.props}>SLOT_BEFORE</metadataRow.Component>
-  {['first','second'].map(id => <tagChip.Component key={id} moklyInstance={id} {...tagChip.props} />)}
-</main>});
-"#;
+pub const SCREEN_FILE: &str = "specs/attribution.mockup.tsx";
+pub const TOP: &str = "components/search-bar";
+pub const CHIP: &str = "components/chip";
 
 pub fn changed(result: &ComparisonResult, expected: &[String]) {
     let mut actual = result.snapshot.changed_entries.clone();
@@ -68,33 +52,32 @@ pub fn affected(result: &ComparisonResult, name: &str) {
         })
         .collect();
     assert!(!records.is_empty());
-    assert!(result.review.affected.iter().all(
-        |record| record.consumer.path.starts_with("design/")
+    assert!(result.review.affected.iter().all(|record| {
+        record.consumer.path.starts_with("components/")
+            || record.consumer.path.starts_with("screens/")
             || record.consumer.path == "attribution"
             || record.consumer.path.starts_with("attribution-")
-    ));
+    }));
     insta::assert_snapshot!(name, records.into_iter().collect::<Vec<_>>().join("\n"));
 }
 
 pub fn run(root: &Path, session: &Session, baseline: &ComparisonResult) {
-    for (name, file, needle, replacement, parent) in [
+    let path = "specs/components/views.tsx";
+    for (name, needle, replacement, parent) in [
         (
             "top_bar_implementation",
-            "chrome/top-bar.view.tsx",
-            "className=\"mbk-topbar-frame\"",
-            "className=\"mbk-topbar-frame\" data-m9-implementation=\"changed\"",
-            "design/library/chrome/top-bar",
+            "className=\"fixture-search-bar\"",
+            "className=\"fixture-search-bar\" data-m9-implementation=\"changed\"",
+            TOP,
         ),
         (
             "nested_tag_chip_implementation",
-            "controls/tag-chip.view.tsx",
-            "tag={label}",
-            "tag={`${label} changed`}",
-            "design/library/controls/tag-chip",
+            "const title = label;",
+            "const title = `${label} changed`;",
+            CHIP,
         ),
     ] {
-        let path = format!("examples/basic/specs/design/library/{file}");
-        let source = text(root, &path);
+        let source = text(root, path);
         assert!(
             source.contains(needle),
             "missing source needle {needle:?} in {path}"
@@ -109,17 +92,13 @@ pub fn run(root: &Path, session: &Session, baseline: &ComparisonResult) {
             root,
             session,
             name,
-            &[(path.as_str(), source.replace(needle, replacement))],
+            &[(path, source.replace(needle, replacement))],
             &|result| {
                 changed(result, &expected);
                 no_resource_changes(result);
                 affected(result, name);
                 if name.starts_with("nested") {
-                    for consumer in [
-                        "design/library/controls/tag-picker",
-                        "design/library/chrome/top-bar",
-                        "design/canvas/search/tags",
-                    ] {
+                    for consumer in ["components/picker", TOP, "screens/start"] {
                         assert!(
                             result
                                 .review
@@ -133,7 +112,7 @@ pub fn run(root: &Path, session: &Session, baseline: &ComparisonResult) {
         );
     }
     super::callers::run(root, session);
-    let path = "examples/basic/specs/design/library/controls/tag-chip.tsx";
+    let path = "specs/components/index.mockup.tsx";
     let original = text(root, path);
     let needle = "label: \"onboarding\"";
     assert_eq!(original.matches(needle).count(), 1);
@@ -143,10 +122,7 @@ pub fn run(root: &Path, session: &Session, baseline: &ComparisonResult) {
         "variant props",
         &[(path, original.replace(needle, "label: \"changed variant\""))],
         &|result| {
-            changed(
-                result,
-                &["design/library/controls/tag-chip/inactive".into()],
-            );
+            changed(result, &["components/chip/inactive".into()]);
             assert!(result.review.affected.is_empty());
         },
     );
@@ -160,7 +136,7 @@ pub fn temporary(result: &ComparisonResult) {
         .entries
         .iter()
         .enumerate()
-        .find(|(_, entry)| entry.metadata.path == "design/library/chrome/top-bar")
+        .find(|(_, entry)| entry.metadata.path == TOP)
         .unwrap();
     let EntryContent::Component { visual, .. } = &entry.content else {
         panic!("component")

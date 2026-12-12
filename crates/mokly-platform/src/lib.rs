@@ -2,6 +2,8 @@
 
 #![warn(unreachable_pub)]
 
+#[cfg(unix)]
+pub mod descriptors;
 pub mod error;
 pub mod flush;
 pub mod huge_pages;

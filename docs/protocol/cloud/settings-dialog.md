@@ -103,21 +103,25 @@ preserves byte for byte.
 
 ## Sections And Panes
 
-| Section   | Pane        | Contents                                                                     |
-| --------- | ----------- | ---------------------------------------------------------------------------- |
-| You       | `account`   | Name, email, GitHub connection, sign out                                     |
-| Workspace | `workspace` | Name, plan, slug/address, GitHub accounts fact, projects overview            |
-| Workspace | `github`    | GitHub accounts, account actions and connection states                       |
-| Workspace | `members`   | Members and roles, pending invitations, invite form, member details          |
-| Workspace | `billing`   | Plan, seats in use, renewal and trial facts, Upgrade to Team, Manage billing |
-| Project   | `project`   | Name, slug/address, repository and config path, visibility, Automatic builds |
-| Project   | `tokens`    | Publishing tokens, a three-dot row menu, modal create/reveal/revoke          |
-| Project   | `access`    | Inherited workspace access and project grants                                |
-| Project   | `danger`    | Delete project with name confirmation                                        |
+| Section   | Pane               | Contents                                                                                     |
+| --------- | ------------------ | -------------------------------------------------------------------------------------------- |
+| You       | `account`          | Name, email, GitHub connection, sign out                                                     |
+| You       | `agents`           | The member's own Claude login                                                                |
+| Workspace | `workspace`        | Name, plan, slug/address, GitHub accounts fact, projects overview                            |
+| Workspace | `github`           | GitHub accounts, account actions and connection states                                       |
+| Workspace | `members`          | Members and roles, pending invitations, invite form, member details                          |
+| Workspace | `workspace-agents` | The workspace's Claude login                                                                 |
+| Workspace | `billing`          | Plan, seats in use, renewal and trial facts, the agent pool, Upgrade to Team, Manage billing |
+| Project   | `project`          | Name, slug/address, repository and config path, visibility, Automatic builds                 |
+| Project   | `tokens`           | Publishing tokens, a three-dot row menu, modal create/reveal/revoke                          |
+| Project   | `access`           | Inherited workspace access and project grants                                                |
+| Project   | `danger`           | Delete project with name confirmation                                                        |
 
 Repository and config path are read-only. The `project` pane's Automatic
 builds switch is defined in
 [Viewer build navigation](./viewer-build-navigation.md#project-setting-and-onboarding).
+The rail is one group for each section, named by the section, so that
+assistive technology tells the two Agents panes apart.
 
 The Workspace pane's **GitHub accounts** fact row and its administrator-only
 **Manage** action follow the rules in [GitHub accounts](./settings-dialog-github.md).
@@ -137,6 +141,11 @@ canonical slug routes, but sees no Workspace or Members pane: the
 workspace slug carried by a project is navigation data, not workspace
 access.
 
+### Agents Panes
+
+[Agents settings panes](./settings-dialog-agents.md) defines the rows, the
+writes and the states of the two Agents panes.
+
 ## URL Grammar
 
 Desktop addresses the dialog with a `settings` query parameter on any product
@@ -149,85 +158,71 @@ An empty `settings` value shows the index; an unknown value opens the first
 available pane. `returnTo` handling and authorization follow the navigation
 protocol; the parameter never carries credentials and its query is never
 decoded or serialized as part of a settings handoff.
+
+The settings address of Billing takes the optional key `settingsSection=pool`,
+in the `?settings=billing` form and in the route form. With it, the Billing
+pane scrolls the agent pool into view and moves the focus to the pool's
+heading. Other panes ignore the key, and every address without it keeps its
+meaning. Each **Open billing** of the agents panel opens this address, as
+[Agent usage: notices](./agent-usage-notices.md#the-spent-notice) says.
+Reason: an optional key changes no address that already ships.
+
 Mobile and the durable deep-link form use routes:
 
-| Route                                  | Pane           |
-| -------------------------------------- | -------------- |
-| `/settings`                            | Settings index |
-| `/settings/account`                    | `account`      |
-| `/:workspace/-/settings`               | `workspace`    |
-| `/:workspace/-/settings/github`        | `github`       |
-| `/:workspace/-/settings/members`       | `members`      |
-| `/:workspace/-/settings/billing`       | `billing`      |
-| `/:workspace/:project/settings`        | `project`      |
-| `/:workspace/:project/settings/tokens` | `tokens`       |
-| `/:workspace/:project/settings/access` | `access`       |
-| `/:workspace/:project/settings/danger` | `danger`       |
+| Route                                     | Pane               |
+| ----------------------------------------- | ------------------ |
+| `/settings`                               | Settings index     |
+| `/settings/account`                       | `account`          |
+| `/settings/agents`                        | `agents`           |
+| `/:workspace/-/settings`                  | `workspace`        |
+| `/:workspace/-/settings/github`           | `github`           |
+| `/:workspace/-/settings/members`          | `members`          |
+| `/:workspace/-/settings/workspace-agents` | `workspace-agents` |
+| `/:workspace/-/settings/billing`          | `billing`          |
+| `/:workspace/:project/settings`           | `project`          |
+| `/:workspace/:project/settings/tokens`    | `tokens`           |
+| `/:workspace/:project/settings/access`    | `access`           |
+| `/:workspace/:project/settings/danger`    | `danger`           |
 
-On desktop these routes redirect to the project's viewer (the workspace's
-last opened project for workspace routes) with `?settings=` set,
-preserving any query state. When the workspace has no project, the redirect
-targets the workspace's destination in the Navigation table with the same
-`?settings=` value, so the dialog still opens over the page the user is on. A
-Checkout landing whose Checkout record holds a page redirects to that page
-instead, as [Return to the page](./billing-subscriptions.md#return-to-the-page)
-defines. A Billing route that replaced a page on a compact surface redirects
-to that page too once the surface is wide, with the dialog's keys from its
-[opening record](#history-and-entry-points). Share and help links use the
-route form so they work on every surface; the complete table of terminal
-destinations is in [Navigation](./product-navigation.md#resolution-and-fallbacks).
-
-Decision: a widened Billing route opens the dialog over the page that it
-replaced, not over the usual redirect target, so the reader keeps that page.
+On desktop, the routes add `?settings=` to the project's viewer and preserve
+the query. Workspace routes use the last opened project or the workspace's
+[destination](./product-navigation.md#resolution-and-fallbacks) if it has no
+project. Share and help links use the routes so they work on every surface.
+A Checkout landing uses its [recorded page](./billing-subscriptions.md#return-to-the-page) when it has one.
+Decision: a widened Billing route reopens the dialog over the page it replaced
+with the dialog keys in its [opening record](#history-and-entry-points). The
+usual redirect target was rejected because it loses that page.
 
 ## History And Entry Points
 
-What the dialog costs the history stack is specified with every other
-surface's, in [Web product shell](./web-product-shell.md#settings). On the full-screen
-layer each pane is its own screen, so reaching one is a step Back takes the
-reader out of, to the index they came from. Entry points are the account
-menu's Settings, which opens the index because it names no pane, the workspace
-and project switcher's settings actions, and the token-created flow, which
-lands on its pane with the relevant row selected. The viewer bar carries no
-Settings action of its own, as [Viewer chrome](./viewer-chrome.md#slot-inventory)
-defines. Invitation acceptance opens the accepted workspace's viewer or
-project setup. External returns (GitHub installation, Stripe Checkout and the
-Customer Portal) arrive on the route form and redirect into the dialog on
-desktop. The Checkout return carries `checkout=success` or
-`checkout=cancelled`. A successful return shows the confirming state for up to
-thirty seconds, including one read at the end of that window, and the pane's
-ordinary load never races it. A Team read shows the Team facts, and every pane
-and the page beneath then show Team without a reload. A Free read after the
-bounded wait shows **Still confirming your subscription** and only
-**Check again**; that control makes one fresh read and returns to the delayed
-state while the plan remains Free. The success path never offers Upgrade to
-Team again. A failed confirmation read shows **Billing couldn’t load** with its
-reference and one **Try again**; a failed Check again read stays beside that
-control with the same failure fragment. Only a successful Free read enters the
-delayed state. The pane removes `checkout=cancelled` from the address at once,
-and `checkout=success` only when a read reports Team. Closing the dialog also
-removes it. No removal adds a history entry.
+See [Web product shell](./web-product-shell.md#settings) for the history rules.
+Each full-screen pane is its own screen. Back returns to the index when the
+index opened it. Settings in the account menu opens the index. The switchers
+open workspace or project settings. The token-created flow selects its row.
+The [viewer bar](./viewer-chrome.md#slot-inventory) has no Settings action.
+An accepted invitation opens the workspace viewer or project setup. GitHub,
+Checkout and Portal returns use the routes and redirect into the desktop dialog.
 
-Each time the `billing` pane opens over a product page, the tab records that
-page for the pane's workspace. This opening record holds the page's path, and
-its query without the dialog's keys and `checkout`. The record keeps the
-dialog's keys, such as `settingsProject`, apart from the page, because on a
-page that names no workspace, the dialog's project gives the pane its
-workspace. On a compact surface, the tab makes the record before the
-full-screen route replaces the page. A later opening record replaces an
-earlier one. A record lapses one hour after the tab makes it, which is the
-life of a stored Checkout request.
+The success landing shows confirmation for up to thirty seconds, with a
+final read at the end and no competing load. A Team read updates all panes
+and the page below without a reload. A Free result after the wait shows **Still
+confirming your subscription** with only **Check again**, which reads once
+and shows the same state while Free. The success path never offers **Upgrade
+to Team** again. A failed confirmation shows **Billing couldn’t load**, its
+reference and **Try again**. A failed check stays beside **Check again** in the
+write failure fragment. The pane clears `checkout=cancelled` at once and
+`checkout=success` on Team or when the dialog closes, without adding history.
 
-On a compact surface, the bar of a Billing route that replaced a page goes
-back to that page, not to the settings index. The opening record holds that
-page. The way back names the page by its title: the setup form's title, such
-as **Choose a repository** or **Publish with the CLI**, or the project's name
-for a viewer page. A Checkout landing whose Checkout record holds a page goes
-back to that page the same way while its confirmation waits. Every other
-visit, such as one from the settings index or the route's typed address,
-keeps the way back to the settings index, **Settings**. A visit from a page
-with no known title, such as one that a typed address opened with the
-dialog's query, keeps **Settings** too, because the bar names where it leads.
+Each Billing opening over a product page replaces the tab's opening record
+before a compact route replaces the page. The record holds the pane's workspace
+and the page path and query without the dialog keys or `checkout`. It keeps
+dialog keys such as `settingsProject` apart, because that project can give the
+pane its workspace. The record lasts one hour, the life of a Checkout request.
+
+On a compact surface the bar goes back to the recorded opening page, or the
+Checkout record's page while confirmation waits. Its label is the setup form's
+title or the viewer project's name. With no recorded page it goes to the index.
+It says **Settings** for an index return or a page with no known title.
 
 Decision: the bar goes back to the page, so one press returns the reader
 there. The browser's own Back alone was rejected, because the bar then offers

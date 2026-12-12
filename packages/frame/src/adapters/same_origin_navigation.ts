@@ -2,6 +2,7 @@
 
 import type { FrameEvent, FrameNavigation } from "../frame_adapter.js";
 import { frameLinkActivation } from "../navigation/activation.js";
+import { linkEvent } from "../navigation/external.js";
 import { logicalMarker, parseLogicalMarker } from "../navigation/logical.js";
 import { parseBrowsingTarget } from "../navigation/target.js";
 
@@ -63,7 +64,10 @@ export function classifyLocalActivation(
   });
 }
 
-/** Own navigation before the authenticated replacement finishes loading. */
+/**
+ * Own navigation and external links before the authenticated replacement
+ * finishes loading.
+ */
 export function listenForFrameActivations(
   doc: AuthenticatedDocument,
   signal: AbortSignal,
@@ -72,13 +76,10 @@ export function listenForFrameActivations(
 ): void {
   const activate = (event: MouseEvent) => {
     if (!enabled()) return;
-    const navigation = classifyLocalActivation(event);
-    if (!navigation) return;
+    const frameEvent = linkEvent(event, doc, classifyLocalActivation);
+    if (!frameEvent) return;
     event.preventDefault();
-    emit({
-      type: "navigation",
-      navigation,
-    });
+    emit(frameEvent);
   };
   doc.addEventListener("click", activate, { signal });
   doc.addEventListener("auxclick", activate, { signal });

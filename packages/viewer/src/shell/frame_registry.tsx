@@ -44,6 +44,20 @@ export interface ShellFrameIdentity {
   viewport?: "desktop" | "mobile";
 }
 
+/** Whether two identities name the same frame. */
+export function sameFrameIdentity(
+  current: ShellFrameIdentity,
+  next: ShellFrameIdentity,
+): boolean {
+  return (
+    current.colorScheme === next.colorScheme &&
+    current.entryPath === next.entryPath &&
+    current.stepIndex === next.stepIndex &&
+    current.variantPath === next.variantPath &&
+    current.viewport === next.viewport
+  );
+}
+
 /** A mounted session exposed to inspection and marker hooks. */
 export interface ShellFrameSession {
   readonly controller: AbortController;
@@ -87,6 +101,7 @@ export class ShellFrameRegistry {
     readonly adapter: FrameAdapter,
     readonly baseUrl?: string | URL,
     elementReads?: FrameElementReads,
+    readonly previewAdapter?: FrameAdapter,
   ) {
     this.geometry = new ShellFrameGeometryController(this);
     this.elementGeometry = new ShellFrameElementGeometry(this);
@@ -172,6 +187,7 @@ const FrameRegistryContext = createContext<ShellFrameRegistry | undefined>(
 export function ShellFrameRegistryProvider({
   adapter,
   baseUrl,
+  previewAdapter,
   children,
   credentials = "same-origin",
   hostListens = false,
@@ -179,6 +195,7 @@ export function ShellFrameRegistryProvider({
 }: {
   adapter?: FrameAdapter;
   baseUrl?: string | URL;
+  previewAdapter?: FrameAdapter;
   children: ReactNode;
   credentials?: FrameElementReads["credentials"];
   hostListens?: boolean;
@@ -192,8 +209,9 @@ export function ShellFrameRegistryProvider({
         selected,
         baseUrl,
         readEnvironment && { environment: readEnvironment, credentials },
+        previewAdapter,
       ),
-    [baseUrl, credentials, readEnvironment, selected],
+    [baseUrl, credentials, previewAdapter, readEnvironment, selected],
   );
   useLayoutEffect(() => () => registry.elements.reset(), [registry]);
   useLayoutEffect(() => {

@@ -108,7 +108,9 @@ test("same-origin marker states cover hidden, missing, other-screen, comparison 
   await page.evaluate((visible) => {
     const host = window.viewerHarness.get("one");
     const model = structuredClone(host.props.index) as CatalogueReadModel;
-    host.details["home"]!.views = host.details["home"]!.views.map((view) =>
+    host.details["home"]!.entries[0]!.views = host.details[
+      "home"
+    ]!.entries[0]!.views.map((view) =>
       view.viewport === "mobile" && view.colorScheme === "light"
         ? { ...view, usage: { status: "pending" as const } }
         : view,

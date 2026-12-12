@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
-
 import {
   contentCases,
   contentComponents,
@@ -10,7 +8,8 @@ import {
   contentStories,
 } from "./fixtures/sidecar/story-content-comparison.js";
 import { viteFixture } from "./fixtures/vite/support.js";
-import { build, git, json, write } from "./helpers/static_changes.js";
+import { currentDetail } from "./helpers/detail_files.js";
+import { build, git, write } from "./helpers/static_changes.js";
 
 const changed = { status: "ready", included: true, kind: "changed" };
 const unmodified = { status: "ready", included: false, kind: "unmodified" };
@@ -71,10 +70,7 @@ for (const vite of [false, true]) {
       await context.test(
         `${name} slot with unchanged input and an implementation edit`,
         async () => {
-          const detail = await json<EntryDetailV4>(
-            result.output,
-            `mokly-viewer/entries/use-${name}.json`,
-          );
+          const detail = await currentDetail(result.output, `use-${name}`);
           const usage = detail.views[0]?.usage;
           assert.equal(usage?.status, "ready");
           assert.equal(usage.slots.length, 1);

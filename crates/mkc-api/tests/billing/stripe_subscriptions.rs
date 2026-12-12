@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 
+use super::agent_usage_support::time;
 use super::stripe_double::State;
 use super::stripe_fixtures;
 
@@ -13,28 +14,25 @@ pub(super) fn subscription_body(state: &State) -> Value {
 }
 
 pub(super) fn subscription_body_for(state: &State, subscription_id: &str) -> Value {
-    let items: Vec<_> = state
-        .items
-        .iter()
-        .map(|item| {
-            (
-                item.id.as_str(),
-                item.price.as_str(),
-                item.lookup_key.as_deref(),
-                item.seat_kind.as_deref(),
-                item.quantity,
-            )
-        })
-        .collect();
+    let has_period = state.price_scenario.includes_overage_price();
+    let period = state
+        .period
+        .or_else(|| has_period.then(|| (time(1).timestamp(), time(29).timestamp())));
     let mut body = stripe_fixtures::subscription(
         CUSTOMER,
         &state.status,
         state.cancel_at_period_end,
         state.workspace.as_deref(),
-        &items,
-        PERIOD_END,
+        &state.items,
+        period.map_or(PERIOD_END, |(_, end)| end),
     );
+    if let Some((start, _)) = period {
+        for item in body["items"]["data"].as_array_mut().unwrap() {
+            item["current_period_start"] = json!(start);
+        }
+    }
     body["id"] = json!(subscription_id);
+    body["billing_mode"] = json!({"type": state.billing_mode});
     body["metadata"]["checkout_session_id"] = json!(state.checkout_session_id);
     if let Some(invoice) = &state.latest_invoice {
         body["latest_invoice"] = json!({

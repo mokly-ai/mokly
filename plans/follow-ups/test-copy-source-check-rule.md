@@ -1,0 +1,45 @@
+# No rule ties a test copy to its source
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the review of pull request #798, branch `calummoore/smaller-json-milestone-13-delete-the-hmpr`: a blocked wider fix.
+- **Location:** The `testing` skill of `Firna-AI/skills` at `dcd1662`: its rule on internal paths and file formats at `testing/SKILL.md:102-104`, and the entry on the test harness under "What never gets a test" at `testing/SKILL.md:65-66`. The cases: `crates/mokly-model/src/_tests_/fixture_entry_details.rs` and `crates/mokly-model/src/_tests_/fixture_entry_fields.rs`, `infra/tests/test_connect_probe.py:18-19`, and `crates/mkc-mokly-contract/fixtures/index-cases.json`.
+- **Reason:** The fix changes the shared skills that every repository uses, and no work of this repository waits for it.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Test copy:** values in a test, a test helper or a test fixture that repeat values of another file, such as a protocol fixture, a request or a route.
+  - **Source:** the file that holds the values that a test copy repeats.
+  - **Shared skills:** the agent rules of `Firna-AI/skills`, which `AGENTS.md` names and every repository uses.
+- **Background:**
+  - At `dcd1662`, `testing/SKILL.md:102-104` says: "Read internal paths, file names, URL patterns, and file formats through the product's readers and builders, or through one test helper. Do not copy them into the test as literals."
+  - So the rule forbids a literal copy of a path, a file name, a URL pattern or a file format in a test. It does not cover other values of another file, such as the content of a fixture or a copied id. It lets one test helper hold such values, and it does not say how the helper's values stay equal to their source.
+  - Under "What never gets a test", `testing/SKILL.md:65-66` says: "The internals of the test harness. A helper is tested through the tests that use it." A test that compares a test copy with its source runs test code against test data, so a reviewer can read it as a test of the harness, and remove it under that entry.
+  - `crates/mokly-model/src/_tests_/fixture_entry_details.rs`, with `fixture_entry_fields.rs` beside it, holds a hand copy of the eight current members of `docs/protocol/fixtures/entry-details.json`, in six families, as `EntryDetail` literals. The readers of `mokly-model` return `DetailFileRead`, not `EntryDetail`, so the tests cannot read these values from the fixture. The rule does not cover this copy, because it is fixture content in one test helper.
+  - On 2026-12-09 the branch of the **Added** line gave that copy one unit test, `fixture_literals_are_the_current_members_and_encode_to_their_published_families` at `crates/mokly-model/src/_tests_/reader_fixtures.rs:250`. The test encodes the literals with the product encoder `detail_encoding::family` and compares each result with its current family of the fixture as JSON values. It also compares each literal `detail_id` with the encoded id, and the member paths of the fixture with the literal paths.
+  - `infra/tests/test_connect_probe.py:18-19` holds its own copy of the request of `SCRIPT` in `infra/scripts/connect-probe.py`: a URL path and a request format. The rule already forbids this literal copy. On 2026-12-08 a scratch change removed the blank line that ends the request headers, in the probe and in the copy, and all 8 tests of that file still passed. `plans/follow-ups/probe-request-unchecked-against-internal-route.md` records that no test ties the request to its route.
+  - `crates/mkc-mokly-contract/fixtures/index-cases.json` copies the example index by hand, its detail ids included. Until a test fix of 2026-12-09 it held the old id `7734ac0c…` of `components/action` on 4 lines, while `docs/protocol/fixtures/entry-details.json` and `docs/protocol/fixtures/catalogue.json` gave `57311d26…`. The rule does not cover a copied id. `plans/follow-ups/index-corpus-copies-example-index.md` records it.
+- **Problem:** No rule of the shared skills says how a test copy of fixture content or ids stays equal to its source, or lets the test that checks it stay. The rule on internal paths covers only paths, names, URL patterns and formats, and a review missed the probe copy that it forbids.
+- **Impact if no action:** Each new test copy can drift from its source with no failure. A test then passes on values that the product no longer reads or writes, as the probe case showed.
+- **Root question:** How does each test copy of values from another file stay equal to its source?
+- **Options:**
+  - **A.** Change nothing. The existing rule forbids the probe copy, and reviews find the other test copies case by case, as the review of 2026-12-09 did. Cost: the three cases above each reached a branch before a review or a scratch change found them, so new copies keep drifting until such a check finds them. Effort: Small.
+  - **B.** Widen the existing rule from paths, names, URL patterns and formats to every value of another file, and forbid a copy also in the one test helper: a test reads the values from the source at run time. Cost: some copies have no reader that returns their shape, such as the `EntryDetail` literals, so the rule blocks them or forces a new product reader for tests only. Effort: Small.
+  - **C.** Add one rule to the `testing` skill, next to the rule at `testing/SKILL.md:102-104`. When a test helper holds a copy of values from another file, such as a fixture, a request or a route, one test compares the copy with its source through the product code. Or a generator under a drift check writes the copy. Also add to the harness entry at `testing/SKILL.md:65-66` that this test is not a test of the harness internals. Cost: each test copy needs one more test or a generator. Effort: Small.
+- **Left out:**
+  - A check that finds test copies by their text. Copies take many forms, such as struct literals, strings and bytes, so a text match misses most of them. It is also a new gate, which needs the user.
+  - A rule for each kind of source, such as fixtures only. C already covers every kind with one sentence, so it is better on every point.
+- **Wider fix:** C. It reaches each later test copy in every repository, and it keeps copies that have no reader, which B blocks.
+- **Previous examples:** The three cases of **Background**. `plans/follow-ups/browser-specs-type-viewer-addresses.md` records typed file addresses in browser specs under the existing rule on URL patterns.
+- **Related:**
+  - [probe-request-unchecked-against-internal-route.md](./probe-request-unchecked-against-internal-route.md): the same class. Its option A replaces the hand copy of the request with one request file, a direct fix of one case. Neither item waits for the other.
+  - [index-corpus-copies-example-index.md](./index-corpus-copies-example-index.md): the same class. Its hand copy of the example index in the index corpus is a case of a test copy with no source check, and its option C generates the corpus base. Neither item waits for the other.
+  - [historical-fixture-ids-unchecked.md](./historical-fixture-ids-unchecked.md): the same fixture. Its option B adds literals of the two historical files to `fixture_entry_details.rs`, with the source check that C here asks for. Neither item waits for the other.
+  - [browser-specs-type-viewer-addresses.md](./browser-specs-type-viewer-addresses.md): the same rule. It moves file addresses that browser specs copy as literals to the viewer's builders, under the rule at `testing/SKILL.md:102-104`. Neither item waits for the other.
+  - [corpus-fixture-unit-test-reads.md](./corpus-fixture-unit-test-reads.md): a weak link, the same class. Three tests held copies of the corpus fixture lists.
+  - `design-screen-lists-single-source.md` recorded the same duplication in the former design test runners. It closed when the design tests were removed.
+  - [test-index-edits-keep-unknown-fields.md](./test-index-edits-keep-unknown-fields.md): a weak link, the same file `crates/mkc-mokly-contract/fixtures/index-cases.json`. Its option D parses the base of that hand copy with the strict reader. Neither item waits for the other.
+  - [panel-wait-parity-test.md](./panel-wait-parity-test.md): a weak link, the same class. Each of its tests copies its expected values by hand, and no test compares the app's wait with the drawn wait. C here asks for one test that compares such a copy with its source. Neither item waits for the other.
+- **Recommendation:** C. It keeps each test copy equal to its source, also where no reader exists, at the cost of one test for each copy.
+- **Action:** decide after merge, because C changes the shared `testing` skill, content that the user merged and that every repository uses.

@@ -1,0 +1,36 @@
+# Start from searches read after a failed read
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a problem outside the scope that the check of review finding 2862 found in round 5 of part 4 of Milestone 13.
+- **Location:**
+  - `packages/app/src/viewer/panels/new-branch-state.ts:103-107`: `searched`, the read of a typed search.
+  - `packages/app/src/viewer/panels/new-branch-state.ts:124-133`: `rows`, which returns the failure of the start branch read (`from`) while that read is not ready, also when the search's read answers.
+  - `packages/app/src/viewer/panels/new-branch-state.ts:173`: `reloadRows`, which Try again calls.
+  - `docs/protocol/cloud/viewer-chrome-new-branch.md:69-77`: a typed search reads, and the list draws its placeholder row while the read runs.
+- **Reason:** It needs a failed read of the start branches, and its only cost is reads whose answer does not show. The fix changes a rule of the New branch page.
+
+- **Terms:**
+  - **Start from list:** the branch picker of the viewer's New branch dialog, with a search field over its rows.
+  - **Start branch read:** the read that finds the branch from which the new branch starts by default, the shown branch. The list's rows place that branch first.
+- **Background:**
+  - The list's rows need the start branch read, because they place the shown branch first.
+  - After a failed start branch read, the list shows the cause and Try again, and the search keeps the focus and stays usable, with Try again as the active row for Enter (`viewer-chrome-new-branch.md:72-77`). The branch control then says "Start from" until a read names the branch, also during a retry (call 2842 of 2026-12-11 in `plans/agents-panel.md`, stated at `viewer-chrome-new-branch.md:55-58`).
+- **Problem:** After a failed start branch read, each typed search sends a read, and the list shows its placeholder row while it runs. When the search's read answers, `rows` returns the old failure, so the list shows the same cause and Try again again. The search's answer never shows.
+- **Screenshot:** In New branch after a failed first read, the reader types in Start from. The box marks the placeholder row, which then turns back into the same cause and Try again.
+- **Impact if no action:** Each typed search after a failure sends a read whose answer the reader never sees, and the list flickers between its wait and the failure.
+- **Root question:** What should a typed search do while the start branch read stays failed?
+- **Options:**
+  - **A.** Change nothing. The reads are wasted, and Try again stays the way out. Effort: Small.
+  - **B.** Keep the failure in the list while the reader types: start no search read while the start branch read stays failed. Try again reads the start branch again, and the typed search reads when that read no longer fails. State it in `viewer-chrome-new-branch.md`. Test: after a failure, typing keeps the cause and Try again, with no status. Effort: Small.
+  - **C.** Let a search answer recover the list: when a search answers after a failed start branch read, show its rows without the shown branch's place, while the branch control keeps "Start from". It changes the list's rule and its drawing. Effort: Medium.
+- **Left out:** A disabled search after a failure, because the page keeps the focus in the search with Try again as the active row for Enter.
+- **Wider fix:** None. The problem is one rule of one list.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/new-branch-control-loses-focus-after-wait.md`, same code: its option C is B here, and its recommended D replaces the `retried` flag beside it. One branch can take both.
+  - `plans/follow-ups/start-search-retries-a-refused-text.md`, same code: its option B also changes `rows` in `new-branch-state.ts`. Neither waits for the other.
+  - `plans/follow-ups/start-search-trims-outer-name-spaces.md`, same code: it changes the same search read, `readBranches` and `search` in `new-branch-state.ts`. Its option C adds a second read of the entered text, which B here must also hold back while the start branch read stays failed. Neither waits for the other.
+  - `plans/follow-ups/start-from-press-drops-search-focus.md`, weak link: it changes what a press does in the same failed-read state of the list. Neither waits for the other.
+- **Recommendation:** B. The list then reads only when its answer can show, and the failure stays steady.
+- **Action:** decide after merge, because B changes the page's rule that a typed search reads, which will be on `main` after the merge, and A costs only reads.

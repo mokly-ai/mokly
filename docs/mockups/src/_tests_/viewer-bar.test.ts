@@ -69,8 +69,8 @@ function linksIn(node: Node): Element[] {
 const named = sample.workspace + " / " + sample.project;
 const menuPath = "product/viewer/standalone/account-menu";
 
-/** The ready pill's phrase: the state word and the day it was published. */
-const readyPhrase = "Ready · " + publication.time.split(",")[0];
+/** The ready pill's state in its name; the pill shows only its mark. */
+const readyPhrase = "Ready";
 
 /** The one control that fills a pill, or a failure naming the pill. */
 function pillControl(pill: Element, where: string): Element {
@@ -112,20 +112,20 @@ test("each composition's pill is one control, named by every word it can show", 
     assert.equal(attribute(pill, "title"), whole, where);
     assert.equal(byClass(control, "fo-canvas-pill-chevron").length, 1, where);
   }
-  // The full pill draws the whole branch in mono, the state's phrase and the
-  // short SHA inside its control.
+  // The full pill draws the whole branch in mono, the state's mark with no
+  // phrase, and the short SHA inside its control.
   const control = pillControl(full, "full");
   assert.equal(
     label(one(control, "fo-canvas-pill-branch")),
     publication.branch,
   );
   const state = one(control, "fo-top-state");
-  assert.equal(label(one(state, "fo-top-state-detail")), readyPhrase);
+  assert.equal(byClass(state, "fo-top-state-detail").length, 0);
   assert.equal(label(one(state, "mono-value")), publication.sha);
-  // The compact pill draws its dot and the branch's last segment in mono,
+  // The compact pill draws its mark and the branch's last segment in mono,
   // and leaves the state out.
   const short = pillControl(compact, "compact");
-  assert.equal(byClass(short, "fo-canvas-pill-dot").length, 1);
+  assert.equal(byClass(short, "fo-canvas-pill-mark").length, 1);
   assert.equal(label(one(short, "fo-canvas-pill-branch")), "sydney-v1");
   assert.equal(byClass(compact, "fo-top-state").length, 0);
 });
@@ -133,8 +133,8 @@ test("each composition's pill is one control, named by every word it can show", 
 test("a pull request's pill keeps its number in semibold before its title in sans", () => {
   const drawn = page("product/viewer/pull-request");
   const reference = pullRequest.number + " " + pullRequest.title;
-  // The day of the fixture's published line, as the pill words it.
-  const phrase = "Ready · 15 Sep";
+  // A ready pull request's pill shows its author, and its name adds Ready.
+  const phrase = "Ready";
   const [full, compact, ...more] = byClass(drawn, "fo-canvas-pill");
   assert.ok(full && compact);
   assert.equal(more.length, 0);
@@ -157,6 +157,10 @@ test("a pull request's pill keeps its number in semibold before its title in san
     );
     assert.equal(byClass(control, "fo-canvas-pill-branch").length, 0, shown);
   }
+  assert.equal(
+    label(one(pillControl(full, "full"), "fo-top-state-detail")),
+    pullRequest.author,
+  );
 });
 
 test("the avatar's control keeps the reader's whole name, and its initials stay outside it", () => {
@@ -236,12 +240,20 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
   assert.ok(project);
   assert.equal(attribute(project, "aria-label"), named);
   // History draws its label, or its glyph alone named by it, each a link,
-  // and the glyph's holder around the link gives the name as its tooltip.
-  const glyph = linksIn(bar).find((link) => label(link) === "");
-  assert.ok(glyph && glyph.parentNode && "tagName" in glyph.parentNode);
-  assert.equal(attribute(glyph.parentNode, "title"), "History");
-  // Each pill is one link, named by the branch and the state's phrase.
+  // and the glyph's holder around the link gives the name as its tooltip,
+  // as it does for New branch's +.
+  for (const name of ["History", "New branch"]) {
+    const glyph = linksIn(bar).find(
+      (link) => label(link) === "" && attribute(link, "aria-label") === name,
+    );
+    assert.ok(glyph && glyph.parentNode && "tagName" in glyph.parentNode);
+    assert.equal(attribute(glyph.parentNode, "title"), name);
+  }
+  // Each pill is one link, named by the branch and the state's phrase. For a
+  // reader who can start a branch, New branch's + follows each pill and
+  // opens the dialog's drawing, because a start needs no publication.
   const pill = publication.branch + ", Not published";
+  const plus = ["New branch", "product/viewer/standalone/agent/new-branch"];
   assert.deepEqual(
     linksIn(bar).map((link) => [
       attribute(link, "aria-label") ?? label(link),
@@ -250,7 +262,9 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
     [
       [named, "product/viewer/projects"],
       [pill, "product/viewer/switcher"],
+      plus,
       [pill, "product/viewer/switcher"],
+      plus,
       ["History", "product/viewer/history"],
       ["History", "product/viewer/history"],
       ["Share", "product/viewer/share"],

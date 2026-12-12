@@ -9,8 +9,11 @@ import { ViewerSlotSourceBoundary } from "./slot-source";
 /** One of the five cloud actions, whichever control carries it now. */
 export type ViewerAction = Exclude<ViewerSlotName, "more">;
 
-/** An action More can carry: every one but the publication, which stays. */
-export type MoreAction = Exclude<ViewerAction, "switcher">;
+/**
+ * An action More can carry: every one but the publication and New branch's +
+ * joined to it, which stay.
+ */
+export type MoreAction = Exclude<ViewerAction, "switcher" | "newBranch">;
 
 /**
  * Where one composition of the bar puts the five cloud actions. More carries
@@ -142,8 +145,9 @@ function PackageSlotEnd({ slots }: { slots: ViewerSlots }) {
 
 /**
  * Compose the cloud actions into the package's three documented top-bar
- * slots, and the Mokly check, when the publication has one, into the Changes
- * tab's `changesStart`. Without a check the package gets no `changesStart`,
+ * slots, the Mokly check, when the publication has one, into the Changes
+ * tab's `changesStart`, and the Agent tab, for a reader who has it, as the
+ * one tab of `hostTabs`. Without a check the package gets no `changesStart`,
  * so its slot takes no space.
  */
 export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
@@ -153,6 +157,12 @@ export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
     topBarCenter: <PackageSlotCenter slots={slots} />,
     topBarEnd: <PackageSlotEnd slots={slots} />,
     ...(slots.check === undefined ? {} : { changesStart: slots.check }),
+    ...(slots.agent === undefined ? {} : { hostTabs: [slots.agent] }),
+    ...(slots.tag === undefined ? {} : { statusEnd: slots.tag }),
+    // The note is passive, so the reader still pans and picks the screens.
+    ...(slots.cover === undefined
+      ? {}
+      : { stageOverlay: { content: slots.cover, pointerEvents: "none" } }),
   };
 }
 

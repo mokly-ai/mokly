@@ -1,0 +1,36 @@
+# The monthly usage comparison has no runbook
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m49-credits-under-running-holds-q7tc`, three problems outside the scope that the check of review finding 1926 found.
+- **Location:** `docs/protocol/cloud/agent-usage.md:216-217` (the monthly comparison); `docs/ops/` (no page describes it); `docs/protocol/cloud/persistence-boundaries.md:185-186` (a workspace delete removes its ledger); `crates/mkc-billing/src/agent_usage/held.rs:71-81` (the warning of an absorbed answer); `crates/mkc-api/src/model_gateway/usage_sink.rs:73-77` (the error of a failed charge); `infra/terraform/` (no resource sets a Cloud Logging retention).
+- **Reason:** The comparison and the log retention are operator work outside the diff of the branch that found them, and Mokly credits are off: `moklyCredits.enabled` is `false` in `infra/helm/mokly-cloud/environments/main-preview.yaml` and `production.yaml`.
+
+- **Terms:**
+  - **Mokly credits:** model use that Mokly's own Anthropic key pays for: a Team workspace's pool and overage room, or a Free member's trial credit.
+  - **Usage ledger:** the rows of `agent_usage_entries`: one for each charged answer, and one for each part of a sandbox interval in one pool period (`crates/mkc-billing/src/agent_usage/sandbox.rs:47-81`), each with the split of its cost over the pool, the trial credit, the overage and the part that Mokly absorbs.
+  - **Absorbed answer:** an answer whose cost no credit and no overage pays, so that Mokly pays it.
+- **Background:**
+  - "The Meter" of `agent-usage.md` says: "Each month, an operator compares the usage records with the providers' reports, because a partial record can count less than the provider bills." Today the one provider of Mokly credits is Anthropic, and its report is the usage and cost report of the Anthropic organization that pays for Mokly credits, which `docs/ops/mokly-keys.md` names; the repository names no report.
+  - No page under `docs/ops/` gives the steps of that comparison: which query sums the ledger, which report it reads, and what counts as a gap.
+  - A workspace delete removes the workspace's whole ledger. So the sum of a month misses all the charged use of each workspace deleted in that month.
+  - Since Milestone 49 of the agents panel plan, the answer of a request that runs at a workspace delete still costs Mokly: a trial hold's answer spends the payer's trial credit with no ledger entry, and Mokly absorbs a pool hold's answer and logs `absorbed a held answer of a deleted workspace` with the workspace ID and the amount.
+  - A charge that fails logs `agent usage not charged` with its cause and no amount, and Mokly absorbs that answer; a design call of Milestone 8 of the agents panel plan relies on the monthly comparison to find such a record.
+  - These log lines are the only records of such costs. No resource under `infra/terraform/` sets the retention of Cloud Logging, so the default of 30 days applies, and a line can go before a monthly comparison reads it.
+- **Problem:** No runbook tells an operator how to compare the usage records with the providers' reports, and the costs that a workspace delete or a failed charge leaves outside the ledger have no durable record for that comparison.
+- **Impact if no action:** The operators cannot run the comparison that the protocol page asks for, and a gap between Mokly's records and the provider's bill stays unexplained, or the logged costs are lost to it after 30 days.
+- **Root question:** How does an operator compare each month's Mokly credit use with the providers' reports, the costs of deleted workspaces and of failed charges included?
+- **Options:**
+  - **A.** Add a runbook section under `docs/ops/`, for example in `docs/ops/mokly-keys.md`: the query that sums the ledger by month and model, the Anthropic usage and cost report to read, the log queries for the absorbed warning and for `agent usage not charged`, and the known gaps: the whole ledger of each deleted workspace, the trial charges of deleted workspaces, the failed charges with no amount, and the 30-day log retention. Effort: Small.
+  - **B.** A, and set a Cloud Logging retention of at least 45 days for the API logs in `infra/terraform/`. It needs an infrastructure change that an operator applies. Effort: Medium.
+  - **C.** A, and keep a durable monthly record of Mokly credit use that a workspace delete does not remove, such as a table of absorbed answers or of monthly sums. It needs a migration and a retention rule, and it changes "Billing rows live as long as their workspace" of `persistence-boundaries.md`, which is on `origin/main`. Effort: Medium.
+- **Left out:** A metric of absorbed cost, because no metrics library is in `Cargo.lock` and the alerts of `infra/terraform/environment/alerts.tf` match log lines.
+- **Wider fix:** C, blocked, because it changes a rule of `persistence-boundaries.md` that is on `origin/main`, which only the user changes.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/absorbed-warning-logs-inside-a-retried-charge.md`: the warning that the comparison reads can repeat after a retried charge. Neither item waits for the other.
+  - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: its option D adds a monthly operator comparison of the overage to `docs/ops`, the same kind of step as A here, and a workspace deletion removes the records that both comparisons need. One runbook section can hold both.
+  - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: the same delete removes the ledger; its option D keeps only the minimum customer and report records past the delete, not the ledger.
+  - `plans/follow-ups/pending-work-rows-cascade-with-parent.md`, a weak link: option C here, a record that a workspace delete does not remove, follows its rule A.
+- **Recommendation:** A. The operators get the steps and the known gaps now; B needs an infrastructure change that an operator applies, and C changes a rule on `origin/main` that only the user changes, so either can follow when the comparison shows that the gaps matter.
+- **Action:** fix after merge, apply A, because the runbook is operator documentation outside the diff of the branch that found it, and Mokly credits are off.

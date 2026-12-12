@@ -10,12 +10,12 @@
   options D and E.
 - **Location:** `docs/protocol/mokly-design-component-library-canvas.md:6-8`,
   `docs/protocol/mokly-design-components.md:14-23`,
-  `examples/basic/specs/design/library/README.md:11-13`, and
-  `examples/basic/README.md:189-194`; the package
+  `docs/design/specs/library/README.md:11-13`, and
+  `docs/design/README.md:119-125`; the package
   components under `packages/ui/src`; and the library parts under
-  `examples/basic/specs/design/library/canvas/`, `panels/`, and `inspector/`;
-  the glyph module `examples/basic/specs/design/library/canvas/glyphs.tsx`
-  and the scaffold parts under `examples/basic/specs/design/canvas/parts/`
+  `docs/design/specs/library/canvas/`, `panels/`, and `inspector/`;
+  the glyph module `docs/design/specs/library/canvas/glyphs.tsx`
+  and the scaffold parts under `docs/design/specs/canvas/parts/`
   that call `CanvasGlyph`; and the package glyphs in
   `packages/ui/src/icons/canvas-icons.tsx`.
 - **Reason:** The statements are older than the branch that found them, and
@@ -24,8 +24,8 @@
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Terms:**
-  - **Design library:** the shared mockup components of the example catalogue
-    under `examples/basic/specs/design/library`, published under
+  - **Design library:** the shared mockup components of the root catalogue
+    under `docs/design/specs/library`, published under
     `design/library/`.
   - **Canvas viewer parts:** the library parts that draw the Canvas viewer:
     the `canvas` and `panels` groups, and the Frames filter, the box model,
@@ -49,9 +49,9 @@
       Examples" lists;
     - `docs/protocol/mokly-design-components.md:20-22`, about "the Canvas
       viewer parts";
-    - `examples/basic/specs/design/library/README.md:11-13`, about "the
+    - `docs/design/specs/library/README.md:11-13`, about "the
       eleven parts of the Canvas viewer" and the pointer;
-    - `examples/basic/README.md:189-194`, about "twelve shared parts", the
+    - `docs/design/README.md:119-125`, about "twelve shared parts", the
       pointer among them.
   - `packages/ui/src` exports a component for eleven of these parts. Each
     library part keeps its own markup:
@@ -72,14 +72,14 @@
     `LayersTree` of `@mokly/ui/layers-tree` on 2026-12-09. The Layers tree
     part now renders it, and its sheet imports the package stylesheet. The
     canvas page `docs/protocol/mokly-design-component-library-canvas.md:8-10`
-    and `examples/basic/specs/design/library/README.md:14-15` say that the
+    and `docs/design/specs/library/README.md:14-15` say that the
     Layers tree renders the package tree, and its row and its data item moved
     to `docs/protocol/mokly-design-component-library.md`.
   - One drift of this kind, which the check of finding 201 of review round 1
     of pull request #797 found on 2026-12-09: the mockups' panel body draws a
     thin hairline thumb, `scrollbar-color: var(--cv-line-strong) transparent`
     and `scrollbar-width: thin` at
-    `examples/basic/design-library/panels/floating-panel.css:45-46`, but the
+    `docs/design/design-library/panels/floating-panel.css:45-46`, but the
     shipped panel body at `packages/ui/src/floating-panel/floating-panel.css:84-88`
     draws the browser's scrollbar. So the mockups do not show the product's
     panel scrollbar. The same review made each scroll thumb that the shell
@@ -87,19 +87,18 @@
     and a scroller that keeps the browser's own scrollbar stays outside that
     rule. The mockups' panel body draws its thumb in its own hairline colour,
     so it also breaks that rule. Option C removes the drift.
-  - The Canvas artboards and the design tests address the parts by their own
-    classes. For example, `tests/fixtures/design/expectations.json` scopes
-    link cases to `cv-ptabs`, `cv-dock`, `cv-zoom`, and `cv-sel`.
+  - The Canvas artboards style the parts by their own classes, such as
+    `cv-ptabs`, `cv-dock`, `cv-zoom`, and `cv-sel`.
   - The sentences at `mokly-design-component-library-canvas.md:5-8` and
     `mokly-design-components.md:20-23` no longer give the totals or the
     member lists of the library, so the inventory tables are the only list.
     The change that removed the totals kept the clause on the package, which
     this item corrects.
   - The design library keeps its own copy of the Canvas glyphs: `CanvasGlyph`
-    in `examples/basic/specs/design/library/canvas/glyphs.tsx`, with 24 names
+    in `docs/design/specs/library/canvas/glyphs.tsx`, with 24 names
     and a stroke table. `@mokly/ui` draws the shipped set as `CanvasIcon` in
     `packages/ui/src/icons/canvas-icons.tsx`. 16 other files under
-    `examples/basic/specs` call `CanvasGlyph`, among them the library parts
+    `docs/design/specs` call `CanvasGlyph`, among them the library parts
     and six scaffold files of the Canvas artboards. On 2026-12-09, review
     round 5 of the element inspection branch found the `slot` glyph of that
     copy with no drawer after Milestone 19 made the Layers part render the
@@ -107,8 +106,8 @@
     deleted the glyph.
   - Scaffold calls that the element inspection branch added draw the copy of
     `CanvasIcon` glyphs, such as
-    `examples/basic/specs/design/canvas/parts/inspect_element.tsx:23-54` and
-    `examples/basic/specs/design/canvas/parts/selection.tsx:179`. The rule at
+    `docs/design/specs/canvas/parts/inspect_element.tsx:23-54` and
+    `docs/design/specs/canvas/parts/selection.tsx:179`. The rule at
     `docs/protocol/mokly-design-components.md:31-38` says that every other
     artboard part that a package component provides renders that component,
     the scaffolds included. No record says whether a glyph is such a part.
@@ -149,7 +148,7 @@
       the same.
     - `chevron-up`, `pointer`, and `refresh` move into the one part that
       draws each, each as a function. The pointer part,
-      `examples/basic/specs/design/library/canvas/pointer.view.tsx:13`, draws
+      `docs/design/specs/library/canvas/pointer.view.tsx:13`, draws
       `pointer`.
       The calls of `folder-branch`, `minus`, and `plus` take the package
       names `branch`, `zoom-out`, and `zoom-in`.
@@ -173,7 +172,7 @@
   `8eb2b9a0f` of 2026-10-30 and 2026-10-31 moved the shell chrome, the
   controls, the inspector, and the layout and theme to `@mokly/ui`. Each
   replaced the own styles of the matching library components, such as
-  `examples/basic/design-library/chrome/catalogue-navigation.css`, with
+  `docs/design/design-library/chrome/catalogue-navigation.css`, with
   imports of the package stylesheets.
 - **Related:**
   - `plans/follow-ups/canvas-glyphs-lack-shape-test.md`: the same glyph copy. Under E, the mockups draw the package strokes, so the claim of that item that most mockups draw their own copy no longer holds, and its table test covers the mockups too. Neither answer depends on the other.
@@ -186,7 +185,7 @@
     part. The answer there decides the form of those imports.
   - [hidden-labels-copy-clipping-rule.md](hidden-labels-copy-clipping-rule.md):
     the mockup copy of the clipping rule at
-    `examples/basic/design-library/canvas/canvas-frame.css:94` exists because
+    `docs/design/design-library/canvas/canvas-frame.css:94` exists because
     the canvas frame part keeps its own markup. C removes that copy.
   - [the item `nested-highlight-tags-overlap.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/nested-highlight-tags-overlap.md):
     C makes the mockups' selection part render `CanvasSelection`. Milestone
@@ -194,13 +193,14 @@
     that item on 2026-12-09 and deleted the item. Under that answer, the name
     tag and the size tag keep the places where `CanvasSelection` draws them,
     so C here moves no tag.
-  - [example-readme-passes-300-lines.md](example-readme-passes-300-lines.md):
+  - `example-readme-passes-300-lines.md`, which the one mockup catalogue change fixed,:
     its options move the lines `examples/basic/README.md:189-194` that this
     item corrects.
+  - [design-component-rule-has-two-copies.md](./design-component-rule-has-two-copies.md): the same README paragraphs. Its option A replaces the copies in `docs/design/specs/library/README.md`. The branch that lands second re-anchors the pointers.
+  - `plans/follow-ups/design-samples-offer-choices-they-lack.md`, a weak link: it cites the same design library page, `docs/protocol/mokly-design-component-library-canvas.md`, for the controls of the strip and the phone dock.
 - **Recommendation:** C, with E for the glyphs. It follows the contract's
   decision, and the shipped components and glyph strokes then serve the
   product and the mockups.
-- **Action:** ask the user, because C replaces the own markup of eleven
-  mockup parts that are on `origin/main`, and the Canvas artboards and the
-  design tests address that markup by its own classes. A replacement of
-  functionality on `origin/main` needs the user's approval.
+- **Action:** ask the user, because C replaces the markup of eleven mockup
+  parts on `origin/main`. The Canvas artboards style that markup by its own
+  classes.

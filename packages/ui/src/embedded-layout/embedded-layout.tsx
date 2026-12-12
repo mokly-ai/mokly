@@ -74,6 +74,7 @@ export function EmbeddedLayout({
   navigationWidth,
   onClick,
   onKeyDown,
+  panelWidth,
   ref,
   resizing,
   slotRef,
@@ -123,6 +124,13 @@ export function EmbeddedLayout({
   navigationWidth?: number | undefined;
   onClick?: ((event: MouseEvent<HTMLDivElement>) => void) | undefined;
   onKeyDown?: ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined;
+  /**
+   * The right panel's width in the Canvas layout, in pixels, such as a host
+   * tab's: the floating right panel takes it at and above the panel step,
+   * and 28px less below it, and the canvas's end inset follows the panel.
+   * Without it, the panel takes its own width.
+   */
+  panelWidth?: number | undefined;
   /** Receives the root. */
   ref?: Ref<HTMLDivElement> | undefined;
   /**
@@ -184,7 +192,10 @@ export function EmbeddedLayout({
   return (
     <div
       className={rootClassName("mbk mokly-viewer", { resizing })}
-      {...canvasLayoutMarks(catalogueSheet !== undefined, navigationWidth)}
+      {...canvasLayoutMarks(catalogueSheet !== undefined, {
+        navigationWidth,
+        panelWidth,
+      })}
       data-drawer={drawerOpen ? "open" : "closed"}
       data-mokly-color-scheme={colorScheme}
       data-mokly-shell=""

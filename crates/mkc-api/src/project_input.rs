@@ -27,7 +27,7 @@ pub(crate) struct InstalledProject {
     pub(crate) name: String,
     pub(crate) slug: ProjectSlug,
     /// Repository-relative config path ending in .json.
-    /// Required by the API; the app supplies mokly.config.json as its default.
+    /// Required by the API, which applies no default.
     pub(crate) config_path: String,
     /// Omit visibility to use the workspace plan's default.
     #[schema(nullable = false)]
@@ -46,7 +46,7 @@ pub(crate) struct RepositoryProject {
     pub(crate) name: String,
     pub(crate) slug: ProjectSlug,
     /// Repository-relative config path ending in .json.
-    /// Required by the API; the app supplies mokly.config.json as its default.
+    /// Required by the API, which applies no default.
     pub(crate) config_path: String,
     /// Omit visibility to use the workspace plan's default.
     #[schema(nullable = false)]

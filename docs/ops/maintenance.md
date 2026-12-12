@@ -13,7 +13,7 @@ transaction then prunes finished
 Build pruning follows the
 [build and publication lock order](../protocol/cloud/persistence-publication-storage.md#build-and-publication-lock-order).
 A separate connect step then prunes the codes, links and replica heartbeats of
-[connected machines](../protocol/cloud/connected-machines.md#retention) after
+[connected machines](../protocol/cloud/connected-machines-limits.md#retention) after
 `MKC_AUTH_LINK_RETENTION_SECONDS`. Its deletes also commit in separate batches
 of at most 1,000 rows. The connect step starts no new batch after 30 seconds.
 
@@ -71,7 +71,7 @@ API workload identity for Postgres and the environment's GCS bucket and mounts
 no secrets. It never calls GitHub. The command exhausts bounded publication and
 object-store pages: it recovers abandoned attempts after their deadline,
 prunes failed-attempt records created at least 30 days earlier, removes expired
-catalogue grants and deletes unreferenced storage after its 24-hour grace. Successful
+catalogue and screen grants and deletes unreferenced storage after its 24-hour grace. Successful
 publications and their files stay until their project or workspace is deleted.
 
 ```sh

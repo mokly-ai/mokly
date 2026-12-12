@@ -16,7 +16,7 @@
   - **Site:** the scheme and the registrable domain of a URL, without the port, so two ports of `127.0.0.1` are one site.
   - **`postMessageAdapter`:** the frame adapter that talks to a frame of another origin through `postMessage`, as Mokly Cloud mounts every frame (`packages/app/src/viewer/published.web.tsx:52`).
 - **Background:**
-  - Mokly Cloud serves the viewer from one origin and the published pages from a separate sandbox origin, which is another site (`docs/protocol/cloud/catalogue-hosting.md:44-45`).
+  - Mokly Cloud serves the viewer from one origin and the published pages from a separate sandbox origin, which is another site (`docs/protocol/cloud/catalogue-hosting.md:45-46`).
   - The browser fixtures serve the host and the frames from `127.0.0.1` on two ports. So each `postMessage` spec runs across two origins of one site.
   - A browser treats some rules by site, not by origin, such as the cookies that a frame sends, process isolation of a frame, and some storage partitioning.
 - **Problem:** No browser spec reaches a frame of another site, so a rule that differs between a cross-origin frame of the same site and one of another site has no test.
@@ -32,5 +32,6 @@
 - **Related:**
   - [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md): its test needs a frame of another site, which A here gives. Neither answer depends on the other.
   - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): another gap of the browser specs that the same review found. Neither answer depends on the other.
+  - `plans/follow-ups/live-side-by-side-lacks-gate-browser-test.md`: work that waits. Its option C needs a proxy of another site than the test page, for the partitioned cookie of a session host, which A here gives.
 - **Recommendation:** A. One host name change makes each existing spec match production.
 - **Action:** fix after merge, apply A, because the fixture predates the branch that found it, and the change touches every cross-origin spec.

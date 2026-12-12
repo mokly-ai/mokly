@@ -18,6 +18,7 @@ fn a_delayed_branch_read_returns_the_newer_stored_head() {
         name: "main".into(),
         head_sha: Some("a".repeat(40)),
         updated_at: "2026-10-10T00:00:00Z".parse().unwrap(),
+        committed_at: None,
     };
     let mut stored = observed.clone();
     stored.head_sha = Some("b".repeat(40));

@@ -4,6 +4,7 @@
  */
 
 import type { ElementBoundary, InstanceBoundary } from "../frame_adapter.js";
+import { webUrl } from "../navigation/external.js";
 
 import {
   envelope,
@@ -193,6 +194,8 @@ export const validFrameMessage = (
       );
     case "canvas-press":
       return version >= 5 && messageFields(value, 0);
+    case "external-link":
+      return version >= 6 && messageFields(value, 1) && webUrl(value.url);
     case "error":
       return (
         messageFields(value, 2) &&

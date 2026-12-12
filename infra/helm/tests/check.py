@@ -8,7 +8,10 @@ import subprocess
 import tempfile
 
 import chart_support
+from api_secrets_contract import check_api_secrets
+from branch_sandbox_contract import check_branch_sandboxes
 from build_contract import ENABLED, check_builds
+from catalogue_contract import check_catalogue_stream
 from connect_contract import check_connect_port_rejections, check_connect_workload, check_stable_connect_route
 from maintenance_contract import check_maintenance
 from namespace_contract import (
@@ -17,7 +20,9 @@ from namespace_contract import (
     check_preview_sign_in_rollout_marker,
 )
 from network_contract import check_stable_network_without_hooks, check_stable_port_collision
+from overage_writes_contract import check_overage_writes
 from runtime_settings import check_runtime_settings
+from title_key_contract import check_title_key
 
 ROOT = Path(__file__).resolve().parents[3]
 CHART = ROOT / "infra/helm/mokly-cloud"
@@ -71,15 +76,21 @@ def check(update=False):
             if environment == "preview-pr":
                 unmarked = run([
                     "helm", "template", "mokly-cloud", *options,
+                    "--set", "agentLogins.enabled=false",
                     "--show-only", "templates/workloads.yaml",
                 ])
                 check_preview_sign_in_rollout_marker(chart_support.parse_yaml(unmarked), None)
+                assert "secret-keys" not in unmarked
             options.extend(["--set-string", f"preview.signInRolloutMarker={ROLLOUT_MARKER}"])
             print(run(["helm", "lint", "--strict", *options]), end="")
             rendered = run(["helm", "template", "mokly-cloud", *options]).rstrip() + "\n"
             renders[environment] = rendered
             documents = chart_support.parse_yaml(rendered)
+            check_api_secrets(environment, options, run)
+            check_overage_writes(environment, options, run)
+            check_title_key(environment, options, run)
             check_connect_workload(documents, 8090, 14)
+            check_catalogue_stream(documents, environment, catalogue_domain)
             if environment != "preview-pr":
                 check_stable_network_without_hooks(documents)
                 print(f"PASS Helm {environment} network without hooks, builds enabled")
@@ -98,6 +109,8 @@ def check(update=False):
             if builds_disabled is not None:
                 check_stable_network_without_hooks(chart_support.parse_yaml(builds_disabled))
                 print(f"PASS Helm {environment} network without hooks, builds disabled")
+            # The main goldens keep branch sandboxes off; the settings parity reads the render with them on.
+            renders[environment] = check_branch_sandboxes(options, run, GOLDEN, environment, update) or rendered
             api = chart_support.resource(documents, "Deployment", "api")
             catalogue = chart_support.resource(documents, "Deployment", "catalogue")
             api_container = api["spec"]["template"]["spec"]["containers"][0]
@@ -206,6 +219,7 @@ def check(update=False):
                 for setting in ("MKC_GITHUB_APP_ID", "MKC_GITHUB_CLIENT_ID", "MKC_GITHUB_APP_SLUG",
                                 "github-client-secret", "github-app-key", "github-webhook-secret",
                                 "MKC_BILLING",
+                                "MKC_STRIPE_FINALIZATION_GRACE_SECONDS",
                                 "stripe-secret-key", "stripe-webhook-secret"):
                     assert setting not in rendered
             else:
@@ -214,7 +228,7 @@ def check(update=False):
                 assert "preview-sign-in" not in rendered
                 assert 'automountServiceAccountToken: true' not in rendered
                 assert 'helm.sh/hook-weight: "0"' in migration
-                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 5), ("NetworkPolicy", 4),
+                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 7), ("NetworkPolicy", 4),
                                     ("HorizontalPodAutoscaler", 3), ("PodDisruptionBudget", 3), ("Job", 1)):
                     assert rendered.count(f"\nkind: {kind}\n") == count, kind
                 assert 'securityPolicy:' in rendered
@@ -231,7 +245,8 @@ def check(update=False):
                                 "MKC_BILLING",
                                 "stripe-secret-key", "stripe-webhook-secret"):
                     assert setting in rendered
-                for name, value in (("MKC_BILLING", "stripe"),):
+                for name, value in (("MKC_BILLING", "stripe"),
+                                    ("MKC_STRIPE_FINALIZATION_GRACE_SECONDS", '"3600"')):
                     assert f"- name: {name}\n              value: {value}" in rendered
                 assert 'path: "catalogue-signing-key"' in bootstrap
                 assert 'name: MKC_TRUSTED_PROXY_HOPS' in rendered and 'value: "3"' in rendered

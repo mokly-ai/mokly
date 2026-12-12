@@ -60,6 +60,8 @@
 - **Previous examples:**
   - `crates/mokly-cli/tests/connect/signal_tests.rs:140-155` describes the same reset for a link socket that the command drops with unread host frames, and it accepts `Lost(Io { kind: ConnectionReset })`.
   - `crates/mokly-cli/tests/serve_js/lifecycle_tests.rs:28-31` accepts the same reset for Serve.
+  - The CI of pull request #855, branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, met the failure again on 2026-12-12 at commit `171ac291d`, in the job "Workspace checks (Rust)": `assertion left == right failed: API shutdown`, left `Lost(Io { kind: ConnectionReset })`, right `PeerClosed(Close { code: CloseCode(1001), reason: "" })`, at `crates/mkc-api/tests/connect/machine_fixture.rs:72`. The rerun of the failed job passed. That branch does not change the test or its fixture.
+  - `plans/follow-ups/connect-link-test-sees-a-reset-on-shutdown.md` records the same failure from the CI of pull request #796; the two items describe one problem.
 - **Related:**
   - `plans/follow-ups/connect-link-unproven-through-connect-service.md`: a weak link, the same close at shutdown. Its task deletes the pod of the holding replica and checks that the link closes with 1001. Under this race the machine can see a lost connection there too, and it still reconnects.
   - `plans/follow-ups/connect-screen-uses-previous-owner-socket.md`: the same file `crates/mokly-link/src/host/link.rs` and the same close deadline. Option B here makes a closing socket live longer in the registry of its replica, which widens the window that that item describes.

@@ -1,5 +1,7 @@
 # Entry Props And Variants
 
+Status: The `props-not-data` warning names a component entry with the `entry` subject, not the `component` subject that the warning record gives. The [warning subject item](../../plans/follow-ups/warning-subject-type-picked-by-hand.md) changes it.
+
 ## One Model
 
 Every screen and component is a render over props:
@@ -123,7 +125,8 @@ with inferred properties and `additionalProperties: false`, or `array` whose
 list, and an array that is empty in every set has no `items`. A function, a
 React element, or any other non-data value is not a prop: it is excluded from
 the schema and from the props, with the `props-not-data` warning naming the
-entry and the key. The
+key. Its subject is the entry, with the kind that the
+[warning record](./mokly-build-warnings.md#record) gives its entry type. The
 [Storybook stories contract](./mokly-storybook.md#args-and-props) says which
 args of a story are excluded without this warning. A declared `propSchema` is
 the schema, and props it rejects fail.
@@ -173,13 +176,19 @@ tags from its own story under the
 
 ## Read Model
 
-The [public catalogue read model](./mokly-catalogue.md) gives every screen
-and component the same prop fields: `propSchema`, `props`, which holds its
-complete props, and `controls`. A component
+The [entry details](./mokly-entry-details.md#files) carry the prop fields of
+screens and components: `propSchema`, `props`, which holds the complete props,
+and `controls`. The
+[family schema rule](./mokly-catalogue-serialization.md#family-schema) says
+which file holds the prop schema and the controls.
+
+In the [public catalogue read model](./mokly-catalogue.md), a component
 parent has its own `views`, rendered from its own props without caller slot
 content, and an empty `suppliedSlots`; only a variant's `slots` and a
 composing caller fill slots. `variantOf` is present exactly on the variants of
-either kind. `propSchema` is the declared or inferred schema, unchanged, as a
+either kind.
+
+`propSchema` is the declared or inferred schema, unchanged, as a
 JSON Schema object under the profile; the viewer exports its type as
 `PropSchema`. The generated
 [`PropSchema`](../../packages/model/src/generated/catalogue/PropSchema.ts)

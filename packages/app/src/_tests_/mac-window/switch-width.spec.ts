@@ -10,6 +10,7 @@ import {
   macAgent,
   openWidestCentre,
   switchWidth,
+  switchWidthWithPlus,
   widestPull,
 } from "../viewer/widest-centre";
 
@@ -151,13 +152,32 @@ test.describe("on a Mac", () => {
       // state's phrase and the short SHA, in the order the full pill shows them.
       const whole = new RegExp(
         `^#${widestPull.number} ${widestPull.title}, ${widestPull.author} · ` +
-          `Ready · [^,]+, ${head.slice(0, 7)}$`,
+          `Ready, ${head.slice(0, 7)}$`,
       );
       await expect(pill).toHaveAttribute("title", whole);
       await expect(
         viewer.getByTestId("viewer-publication"),
       ).toHaveAccessibleName(whole);
     });
+  });
+});
+
+test.describe("on a Mac, for a reader who can start a branch", () => {
+  test.use({ userAgent: macAgent });
+
+  test("at the switch width that counts New branch's +, the widest centre keeps every control whole beside the window buttons, and one pixel less draws the compact bar", async ({
+    page,
+  }) => {
+    const { viewer } = await openWidestCentre(page, "switch-width-plus-mac", {
+      newBranch: true,
+    });
+    for (const edge of ["start", "end"] as const)
+      await expectWholeBar(page, viewer, edge);
+    await page.setViewportSize({ width: switchWidthWithPlus - 1, height: 900 });
+    await expect(viewer.getByTestId("viewer-more")).toBeVisible();
+    await expect(
+      viewer.getByRole("button", { name: "New branch" }),
+    ).toBeVisible();
   });
 });
 

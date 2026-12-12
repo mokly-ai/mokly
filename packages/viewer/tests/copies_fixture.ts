@@ -1,12 +1,18 @@
 /**
  * A page whose Badge renders in two places, one copy in a Panel's slot and
- * one in a Frame's slot, with 64-hex keys and the map's real tag checksum,
- * on a registry frame whose mount records each scroll; and the same page
- * whose later copy holds no element.
+ * one in a Frame's slot, with the keys that the viewer computes when it reads
+ * a family file and the map's real tag checksum, on a registry frame whose
+ * mount records each scroll; and the same page whose later copy holds no
+ * element.
  */
 
 import type { ElementMapV1 } from "@mokly/model";
 
+import {
+  entryInstanceKey,
+  expectedSlotKey,
+  ownedInstanceKey,
+} from "./expected_keys.js";
 import {
   addFrame,
   atMapUrl,
@@ -24,21 +30,12 @@ import {
   type ReadyUsage,
 } from "./layers_fixture.js";
 
-export const [CARD, PANEL, FRAME, BADGE, PANEL_SLOT, FRAME_SLOT] = [
-  "1",
-  "2",
-  "3",
-  "4",
-  "5",
-  "6",
-].map((digit) => digit.repeat(64)) as [
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-];
+export const CARD = entryInstanceKey("main");
+export const PANEL = ownedInstanceKey(CARD, "outer");
+export const FRAME = ownedInstanceKey(CARD, "inner");
+export const PANEL_SLOT = expectedSlotKey(PANEL, "children");
+export const FRAME_SLOT = expectedSlotKey(FRAME, "children");
+export const BADGE = entryInstanceKey("new", PANEL_SLOT);
 
 export function checkedCopiesPage(): { usage: ReadyUsage; map: ElementMapV1 } {
   const pageRanges = ranges(

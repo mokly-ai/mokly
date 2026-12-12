@@ -9,7 +9,7 @@
   - The one current row of `MenuBody` at `packages/app/src/viewer/menu-list.tsx:96`, and the rows' roving `tabIndex` at `:163-169`.
   - Firna's focusable selector and Tab trap in the installed 4.0.0: `node_modules/@firna/ui/dist/modal/WebModalFrame.web.js:13-21` and `:213-248`. The same selector in the source repository `futex-ai/ui` at 5.3.0: `src/modal/webModalFocusTrap.ts:4-12`.
   - The four pins: `package.json:71`, `packages/app/package.json:21`, `apps/mockups/package.json:25` and `packages/tokens/package.json:29`. The recorded release: `docs/protocol/cloud/shared-controls.md:10`.
-  - The rules: `docs/protocol/cloud/viewer-chrome-account.md:90-93`, `docs/protocol/cloud/viewer-chrome.md:181-182` and `docs/protocol/cloud/shared-controls.md:76-79`.
+  - The rules: `docs/protocol/cloud/viewer-chrome-account.md:90-93`, `docs/protocol/cloud/viewer-chrome.md:202-203` and `docs/protocol/cloud/shared-controls.md:76-79`.
 - **Reason:** The More sheet, its rows and Firna's trap are on `origin/main`, and the switcher keys change that found it did not touch them.
 
 - **Terms:**
@@ -21,7 +21,7 @@
   - `useViewerMenus` opens More as a sheet while the window is narrower than 768px (`menus.ts:34`). `MoreSheet` draws it in a `ViewerPanel` (`more-menu.tsx:167-185`): the bar with Close, then the body.
   - The body holds More's own menu, then who is signed in with the Theme choice, then the account menu (`more-menu.tsx:82-103` and `account-menu.tsx:120-136`). The account menu ends with Sign out.
   - `MenuBody` keeps one current row for all its menus (`menu-list.tsx:96`), and a row takes `tabIndex` 0 only while it is the current row (`:166`). The Theme choice is Firna's segmented control, whose checked option alone takes `tabIndex` 0 (`node_modules/@firna/ui/dist/segmented/SegmentedControl.js:47-49`). So the sheet's Tab stops are Close, the current row and the checked Theme option.
-  - `viewer-chrome-account.md:90-93` opens the More sheet over the inert viewer exactly as a panel opens, and `viewer-chrome.md:181-182` says that the live app traps focus in an overlay. `shared-controls.md:76-79` gives the rows one keyboard model: the arrows move between them, and Tab moves between the Theme choice and the menus.
+  - `viewer-chrome-account.md:90-93` opens the More sheet over the inert viewer exactly as a panel opens, and `viewer-chrome.md:202-203` says that the live app traps focus in an overlay. `shared-controls.md:76-79` gives the rows one keyboard model: the arrows move between them, and Tab moves between the Theme choice and the menus.
   - The modal trap's focusable selector at `WebModalFrame.web.js:13-21` lists every `a[href]` and every enabled `button`, whatever its `tabindex`. `trapWebModalFocus` at `:213-237` wraps only from the first or the last element of that list, and leaves every other Tab to the browser.
   - So the trap's last element is Sign out, which is a Tab stop only while it is the current row. A Tab from the sheet's last Tab stop, such as the checked Theme option while the current row is in More's own menu, is a press that the trap leaves to the browser.
   - `plans/follow-ups/switcher-options-in-tab-order.md` records the same selector in the switcher, where links that leave the Tab sequence still count for the trap.
@@ -44,7 +44,8 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/switcher-options-in-tab-order.md`: the same cause and the same fix. Its option C is A here, so one release fixes both.
+  - `plans/follow-ups/firna-popups-outside-the-modal-trap.md`: the same trap misses the controls of a popup that a modal opens. Its option C ships in the same release as A here.
   - `plans/follow-ups/more-menus-share-one-tab-stop.md`: the same sheet and the same Tab path. No one fix serves both. Its A gives the account menu a Tab stop of its own, and A here keeps Tab inside the sheet. With both, Tab in the sheet goes from Close to More's row, the Theme choice and the account row, and wraps.
   - `plans/follow-ups/escape-closes-overlays-during-composition.md`, `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md`, `plans/follow-ups/settings-dialog-ignores-escape-before-it-takes-keys.md`, `plans/follow-ups/menu-rows-take-no-link.md`, `plans/follow-ups/modal-backdrop-misses-canvas-scrim.md`, `plans/follow-ups/firna-neutral-hover-uses-muted-surface.md` and `plans/follow-ups/viewer-more-menu-targets-below-required-size.md` also wait for a `@firna/ui` release and a move of the four pins. One release can carry A with them. `menu-rows-take-no-link.md` and `viewer-more-menu-targets-below-required-size.md` also change More's rows, in `menu-list.tsx` and `more-menu.tsx`.
 - **Recommendation:** A. It fixes the cause in the shared trap for every modal, with the release that the switcher's item needs too. B is the stopgap if the sheet must change before that release.
-- **Action:** ask the user, because A moves the four pins from 4.0.0 to a new 5.x release, which changes the one release that `docs/protocol/cloud/shared-controls.md:10` records as a decision in force and every Firna control that the cloud uses.
+- **Action:** decide after merge, because A moves the four Firna pins to a new 5.x release, which changes the release that `docs/protocol/cloud/shared-controls.md:10` records as a decision in force.

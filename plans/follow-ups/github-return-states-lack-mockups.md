@@ -28,7 +28,9 @@
 - **Left out:** Draw states with invented names. The protocol doc forbids names that the contract does not have.
 - **Wider fix:** None. The parity suite does not compare these titles today.
 - **Previous examples:** The three installation landings that PRs #69 and #77 drew.
-- **Related:** `plans/follow-ups/configuration-answer-for-github-and-billing.md`, the same mockup work. Its option A draws the install landing in its "opens soon" state at rest, and B here draws "GitHub installation opens soon" on that landing after a refusal. One branch can draw them together.
+- **Related:**
+  - `plans/follow-ups/configuration-answer-for-github-and-billing.md`: the same states. Its option B lets the GitHub screens learn from the configuration answer that GitHub is off before a press, which changes when the "opens soon" states of the sign-in callback and the install landing show, so the drawings of B here follow its answer.
+  - `plans/follow-ups/one-reason-branch-tests-lack-a-contrast.md`: a weak link, the same states. Its option B moves the tests of the "opens soon" branches at `github-callback-screen.tsx:99` and `github-install-screen.tsx:26` to a helper that also sends two contrast failures, and B here draws the same two states. No option conflicts.
 - **Recommendation:** B. Each return state is a screen that readers see.
 - **Action:** ask the user, because B changes the callback folder inventory that `docs/protocol/cloud/product-mockups-account.md` fixes, and no recorded user decision covers that change.
 

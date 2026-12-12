@@ -7,7 +7,7 @@ import type { ScreenState } from "../../../fixtures/product-states";
 import { pullRequest } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
-import { readyDetail } from "./pill";
+import type { AgentAccess } from "./published-viewer";
 import { StageUnpublishedPullRequest } from "./pull-request-stage";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta, SlotPullRequest } from "./slots";
@@ -17,11 +17,11 @@ import { stageBody } from "./stage";
 const meta = {
   default: {
     state: "ready",
-    detail: readyDetail(pullRequest.published),
+    detail: "Ready",
     sha: pullRequest.sha,
   },
   empty: { state: "none", detail: "Not published" },
-  loading: { state: "none", detail: "Loading" },
+  loading: { detail: "Loading" },
   error: { state: "failed", detail: "Publication unavailable" },
 } as const satisfies Record<ScreenState, SlotMeta>;
 
@@ -37,6 +37,7 @@ export function PullRequestPage({
   screen,
   stage,
   account,
+  access,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -48,8 +49,15 @@ export function PullRequestPage({
   stage?: ReactNode;
   /** Who the bar calls the reader, when it is not Cal. */
   account?: AccountLabel;
+  /**
+   * What the reader has of the agents panel, which is all by default. Both
+   * bars draw New branch's + for a reader who can start a branch.
+   */
+  access?: AgentAccess;
 }) {
   const title = pull.number + " " + pull.title;
+  // A pull request's publication is also somebody's, so its author leads.
+  const status = { ...current, author: pull.author };
   const body = stage ?? stageBody(state, <StageUnpublishedPullRequest />);
   const shared = {
     id: "product/viewer/pull-request",
@@ -64,11 +72,11 @@ export function PullRequestPage({
       <ViewerScreen
         {...shared}
         published
+        {...(access === undefined ? {} : { access })}
         view="changes"
         publishedSubject={{
           label: title,
-          detail: pull.author + " · " + current.detail,
-          sha: current.sha,
+          meta: status,
           kind: "pullRequest",
           changes: true,
           github: true,
@@ -80,7 +88,12 @@ export function PullRequestPage({
     <ViewerScreen
       {...shared}
       publication={
-        <PullRequestSlot viewport={viewport} pull={pull} meta={current} />
+        <PullRequestSlot
+          viewport={viewport}
+          pull={pull}
+          meta={status}
+          newBranch={(access ?? "start") === "start"}
+        />
       }
     >
       {body}

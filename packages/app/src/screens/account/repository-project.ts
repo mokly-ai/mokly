@@ -31,7 +31,7 @@ export function useRepositoryProject(
   const write = useWrite(
     openSetup,
     chosen !== undefined &&
-      configPath.trim().length > 0 &&
+      configPath.value.trim().length > 0 &&
       slugValue.length > 0,
   );
   useEffect(() => {

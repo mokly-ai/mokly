@@ -8,15 +8,32 @@ transaction boundary, the lock orders and the object prefixes.
 
 ## Atomic Work
 
-A write that must be atomic runs as one serializable transaction. The callback
-holds queries and typed policy decisions only: it sends no mail, starts no
-task and performs no external call, and it may run more than once.
-Identifiers, secrets and ordinary event times are generated before the
-callback, and mail is sent only after commit. A serialization or uniqueness conflict retries the
+A write that must be atomic runs as one serializable transaction, except the
+writes of the runner store below. The callback holds queries and typed policy
+decisions only: it sends no mail, starts no task and performs no external
+call, and it may run more than once. A value that the callback makes, such as
+an identifier, a secret, a nonce or an event time, does not leave the database
+before the write commits: no provider call, response, mail or log names it
+until then. So a retry may make a new value. Decision: a value may change on a
+retry, rather than stay fixed from before the first attempt, because no one
+outside the database sees a value of an attempt that does not commit. Mail is
+sent only after commit. A serialization or uniqueness conflict retries the
 whole transaction, at most eight times, so the policy checks observe the
 committed duplicate and return the documented domain error. A policy rollback
 does not retry. Exhausted conflicts are internal failures and return 500
 `internal-error` with the source chain in diagnostics.
+
+The runner store keeps the checkpoints and receipts of each runner in an
+agent branch sandbox. Each of its writes, a checkpoint, a receipt or a command
+delete, runs as one READ COMMITTED transaction under a lock on the runner's
+state row, so two writers of one runner wait for each other rather than fail.
+Decision: READ COMMITTED under a row lock on the API's shared pool, rather
+than serializable writes, because a serializable write fails after the lock
+wait on its older snapshot, and Postgres session locks on a pool of their own
+break the [connection budget](../../ops/environment.md#workload-settings) of
+at most eight connections for each API pod. The runner store paragraph of the
+[Postgres store guide](../../../crates/mkc-store-pg/README.md#what-this-crate-does)
+gives the fence rule for the serializable writes that read these rows.
 
 Build lease ownership uses the shared injected clock guard instead of a
 captured event time. Claims, renewal and upload-grant consumption read it
@@ -87,7 +104,7 @@ chunks and check outboxes, with the failed publication attempts that name
 them.
 
 After the build cleanup, `mkc-api prune` runs a separate connect step for the
-records of [connected machines](./connected-machines.md#retention). The step
+records of [connected machines](./connected-machines-limits.md#retention). The step
 reads the clock once when it starts. Its cutoff is that time minus
 `MKC_AUTH_LINK_RETENTION_SECONDS`, the window of magic links and desktop
 grants. The step deletes connect codes that expired at or before the cutoff,

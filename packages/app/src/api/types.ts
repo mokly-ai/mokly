@@ -12,6 +12,8 @@ export type Workspace = Schemas["Workspace"];
 export type Plan = Schemas["Plan"];
 /** One workspace's plan, seat usage and subscription facts. */
 export type Billing = Schemas["Billing"];
+/** The agent pool of the current period, its overage and the owner's limit. */
+export type AgentPool = Schemas["AgentPool"];
 /** One seat kind's count in use and its verified monthly unit amount. */
 export type SeatUsage = Schemas["SeatUsage"];
 /** The kind of seat a role occupies. */
@@ -40,6 +42,8 @@ export type TokenCreated = Schemas["TokenCreated"];
 export type Repository = Schemas["Repository"];
 /** A GitHub App installation on one account. */
 export type Installation = Schemas["Installation"];
+/** The Mokly configurations found on an installed repository's default branch. */
+export type ConfigPaths = Schemas["ConfigPaths"];
 /** A branch of the project's repository, with its newest ready publication. */
 export type Branch = Schemas["Branch"];
 /** A pull request of the bound repository, with its newest ready publication. */
@@ -98,6 +102,19 @@ export type DesktopGrantCallback = Schemas["DesktopGrantCallback"];
 export type PreviewSignIn = Schemas["PreviewSignIn"];
 /** Which optional configuration the API has, such as the shared account. */
 export type Configuration = Schemas["Configuration"];
+/** One stored agent login: its agent, its kind and its state, never its secret. */
+export type AgentLogin = Schemas["AgentLogin"];
+/** A subscription token, an API key or an own endpoint. */
+export type AgentLoginKind = Schemas["AgentLoginKind"];
+/** `ready`, or `refused` once Mokly marked the login until its owner acts. */
+export type AgentLoginState = Schemas["AgentLoginState"];
+export type AgentBranch = Schemas["AgentBranch"];
+export type AgentSessionPage = Schemas["Page_AgentSession"];
+export type ScreenGrant = Schemas["ScreenGrant"];
+/** What connects or replaces a member's own login, a subscription included. */
+export type SetAgentLogin = Schemas["SetAgentLogin"];
+/** What connects or replaces a workspace's login, which is never a subscription. */
+export type SetWorkspaceAgentLogin = Schemas["SetWorkspaceAgentLogin"];
 
 /** Workspace roles, strongest first. */
 export type Role = Workspace["role"];
@@ -105,3 +122,7 @@ export type Role = Workspace["role"];
 export type GrantRole = ProjectGrant["role"];
 /** Whether publications are readable by anyone with a link. */
 export type Visibility = Project["visibility"];
+/** The agent a login connects, as the login routes name it. */
+export type LoginAgent = AgentLogin["agent"];
+/** The kinds of login a workspace holds. */
+export type WorkspaceLoginKind = SetWorkspaceAgentLogin["kind"];

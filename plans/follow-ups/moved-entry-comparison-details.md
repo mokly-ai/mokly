@@ -7,7 +7,7 @@
 - **Location:** `packages/viewer/src/shell/workspace_evidence_data.ts:58-62`,
   `packages/viewer/src/shell/workspace_evidence.tsx:121` and `:94-100`,
   `packages/viewer/src/shell/entry_wording.ts:85` and `:101`, and the design
-  artboard `examples/basic/specs/design/canvas/outcomes/moved.tsx`.
+  artboard `docs/design/specs/canvas/outcomes/moved.tsx`.
 - **Reason:** On 2026-10-21 the user chose option B as work after the
   merge, not in the rebuild pull request.
 
@@ -55,9 +55,19 @@
 - **Wider fix:** B. The design gives the state one positive explanation.
 - **Previous examples:** The user's wording choice of 2026-10-21 already
   made the shared-component sentence follow the entry's kind.
-- **Related:** [affected-component-artboards.md](affected-component-artboards.md)
-  adds other missing shared-impact artboards in the same design area. One
-  mockup branch can draw both states, but each item has its own state.
+- **Related:**
+  - [affected-component-artboards.md](affected-component-artboards.md)
+    adds other missing shared-impact artboards in the same design area. One
+    mockup branch can draw both states, but each item has its own state.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md):
+    the same note. `relatedComponents` is the list of the changed components
+    that affect an entry, in its entry detail. For an entry outside Changes,
+    a list that is not empty is one of the conditions that show the
+    shared-component sentence, at `workspace_evidence_data.ts:58-62`. Its
+    options B, C and D limit `relatedComponents` to the entry's own uses, so
+    they change which entries show the sentence. B here changes when the
+    sentence shows for a pure move. The branch that lands second keeps the
+    fix of the first. Neither item waits for the other.
 - **Recommendation:** B. It keeps the comparison details and the compare
   modes consistent.
 - **Action:** fix after merge, apply B, because the user chose B on

@@ -213,3 +213,35 @@ test("a version 5 probe keeps component inspection and canvas scroll and press",
   fake.raw(encodeMessage(nonce, press));
   assert.deepEqual(events, [click, hover, exit, press, scroll]);
 });
+
+test("a page whose probe answers the version 5 handshake runs a version 5 session that keeps the page's external links", async (t) => {
+  const { fake, promise, nonce } = mount(true);
+  fake.raw(encodeMessage(nonce, { type: "ready" }, 5));
+  const mounted = await promise;
+  t.after(mounted.dispose);
+  const events: FrameEvent[] = [];
+  mounted.subscribe((event) => events.push(event));
+  const request = JSON.parse(fake.posts.at(-1)!.data) as {
+    version: number;
+    events: string[];
+  };
+  assert.equal(request.version, 5);
+  assert.deepEqual(request.events, [
+    "hover",
+    "click",
+    "navigation",
+    "pick-end",
+    "geometry",
+    "canvas-wheel",
+    "canvas-pinch",
+    "canvas-key",
+    "canvas-focus",
+    "canvas-blur",
+    "canvas-scroll",
+    "canvas-press",
+  ]);
+  const link = { type: "external-link", url: "https://example.com/" } as const;
+  fake.raw(encodeMessage(nonce, link, 5));
+  fake.raw(encodeMessage(nonce, { type: "canvas-press" }, 5));
+  assert.deepEqual(events, [{ type: "canvas-press" }]);
+});

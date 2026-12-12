@@ -1,0 +1,39 @@
+# The site guide still describes "Also found:"
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/determining-mock-path-mfid`, round 3 review, finding 15, "The site guide still describes "Also found:"". Its finding check added option B and kept the recommendation A, written with the label "Found:".
+- **Location:** `apps/site/src/content/docs/cloud/connect-a-repository.md:53-56`, section "Choose the repository and the config path".
+- **Reason:** The review of the branch used both of its fix rounds, and the user has not approved a third.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Repository step:** the **Choose a repository** step of cloud onboarding. It reads the paths of the files named `mokly.config.json` in the chosen repository and fills Config path with the first one.
+  - **Found row:** the muted line "Found:" under Config path and the group of small buttons under it, one for each found path.
+- **Background:**
+  - The public guide `connect-a-repository.md` describes the repository step. Every push to `main` deploys it.
+  - On 2026-12-09 Cal chose that the row keeps every found path, and that the path that the field holds shows as selected. The row's line changed from "Also found:" to "Found:".
+  - The rule in force, at `docs/protocol/cloud/product-accounts-and-roles.md:102-105`: "With two or more paths, a line under the field reads "Found:" and names a group that holds every found path, in the order of the result. The path that the field holds is selected. One press puts a path in the field, and its control stays on the page."
+  - The guide names `docs/protocol/cloud/product-accounts-and-roles.md` as its source in a comment under its frontmatter, and that doc says "Found:". The guide quotes other visible labels too.
+  - The guide carries `status: "ahead"`. The "Ahead-Of-Release Pages" section of `docs/protocol/cloud/site.md` says that a page keeps that status until its routes, fields, labels and behaviour match the shipped product.
+- **Problem:** The guide says at `:54-55`: "When it finds more than one, the others follow "Also found:" under the field." The step shows "Found:" and every path, with the field's path selected.
+- **Screenshot:** The picture showed the site page "Connect a repository". The box marked this sentence.
+- **Impact if no action:** Readers look for a line that the step does not show.
+- **Root question:** How does the guide describe the row that the step shows?
+- **Options:**
+  - **A.** Rewrite the sentence with the label and the current row rule: "When it finds more than one, every path shows under "Found:", with the path in Config path selected. Choose another to use it." Effort: Small.
+  - **B.** Rewrite the sentence without the label, for example: "When it finds more than one, every path shows under the field, with the path in Config path selected. Choose another to use it." A later rename of the label then does not make the guide wrong, but the reader does not get the word to look for. Effort: Small.
+- **Left out:**
+  - Delete the sentence. The reader then does not learn that they can choose between found paths.
+  - Change the app back to "Also found:". It reverses Cal's answer of 2026-12-09.
+  - A test that a site page changes when its cited protocol paragraph changes. It must read docs or the Git diff, and the `testing` skill does not allow that.
+  - So only two approaches are real.
+- **Wider fix:** None. The `documentation` skill and the go-live alignment pass in `plans/follow-ups/site-pages-still-marked-ahead.md` already cover a site sentence that a behaviour change leaves stale.
+- **Previous examples:** `plans/follow-ups/site-pages-still-marked-ahead.md`. Commit `d6ef67066` of the same branch corrected a doc claim about Config path and the found paths: the docs said "read only" where the field and the paths are disabled.
+- **Related:**
+  - `plans/follow-ups/one-found-path-hidden-beside-typed-path.md`: work that waits for that answer. Its options show the row in more cases than two or more paths. Under its option B, A here becomes incomplete. Write the sentence with the row rule that it settles, or check the sentence again when it is applied.
+  - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: the same cause. Commit `f038aed20` renamed the row, and neither the guide nor those items followed. One commit can fix both.
+  - `plans/follow-ups/site-pages-still-marked-ahead.md`: the guide is one of its ahead pages, which the go-live pass compares with the product.
+- **Recommendation:** A. The guide quotes other visible labels, its source doc says "Found:", and its labels must match the product before it can lose `status: "ahead"`.
+- **Action:** fix after merge, apply A, because the review of the branch used both of its fix rounds and the user has not approved a third.

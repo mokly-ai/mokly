@@ -1,4 +1,5 @@
 import type { Billing } from "../../api/types";
+import { emptyAgentPool } from "../agent-pool-fixture";
 
 /**
  * The stand-in of `checkout-upgrade.test.ts`, which resolves each import of
@@ -40,6 +41,7 @@ export function readBilling(): Promise<Billing> {
     plan,
     seats: [],
     subscription: null,
+    agentPool: emptyAgentPool(plan, 0),
     manageable: true,
     checkoutAvailable: plan === "free",
   });

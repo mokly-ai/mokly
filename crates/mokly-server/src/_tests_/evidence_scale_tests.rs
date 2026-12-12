@@ -27,12 +27,12 @@ fn publication_reads_and_encodes_each_changed_detail_once_at_one_to_four_scale()
                     }
                 })),
             DetailEncoderMock::encode
-                .each_call(matching!(_))
+                .each_call(matching!(_, _))
                 .answers_arc(Arc::new({
                     let encodes = encodes.clone();
-                    move |_, detail| {
+                    move |_, members, documents| {
                         encodes.fetch_add(1, Ordering::SeqCst);
-                        EncodedDetails.encode(detail)
+                        EncodedDetails.encode(members, documents)
                     }
                 })),
         ));

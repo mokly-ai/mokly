@@ -119,7 +119,7 @@ export function CliFormScreen({
   });
   const { repository, configPath, visibility, create } = answers;
   const trimmedRepository = repository.trim();
-  const trimmedConfigPath = configPath.trim();
+  const trimmedConfigPath = configPath.value.trim();
   const suggestion = whileTyping(answers.slug);
   const slug = suggestion.value;
   // The project the setup step is addressed by, which only the answer knows.
@@ -174,8 +174,8 @@ export function CliFormScreen({
         configPath={
           <Field
             {...configPathField}
-            value={configPath}
-            onChange={answers.setConfigPath}
+            value={configPath.value}
+            onChange={configPath.edit}
             disabled={write.working}
           />
         }

@@ -90,6 +90,7 @@ test("removed component variants keep catalogue-wide Dark available", () => {
   assert.ok(variant && "variantOf" in variant);
   const historical = {
     ...variant,
+    detailId: "a".repeat(64),
     colorSchemes: ["light" as const, "dark" as const],
     changes: {
       status: "ready" as const,
@@ -183,6 +184,7 @@ test("standalone store actions preserve every sequential search byte", () => {
       onShellClick() {},
       onShellKeyDown() {},
       openFrame() {},
+      openExternal() {},
     },
     propose() {},
     sections: catalogueNavSections(catalogue),

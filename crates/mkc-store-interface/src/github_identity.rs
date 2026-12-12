@@ -13,8 +13,10 @@ pub struct GitHubIdentity {
     pub github_user_id: i64,
     /// Mokly user whose verified identity owns the link.
     pub user_id: UserId,
-    /// Current GitHub display/login name.
+    /// Current GitHub login.
     pub login: String,
+    /// Current GitHub display name, absent when the account has none.
+    pub name: Option<String>,
     /// Initial link creation time.
     pub created_at: DateTime<Utc>,
 }
@@ -44,7 +46,10 @@ pub struct OAuthFlow {
     pub used_at: Option<DateTime<Utc>>,
 }
 
-/// GitHub identity and OAuth queries; secrets never enter the database.
+/// GitHub identity and OAuth flow queries.
+///
+/// A flow keeps only digests of its state and verifier. The sealed user
+/// tokens of a member live in the grants of [`crate::github_token`].
 #[unimock::unimock(api = GitHubIdentitiesMock)]
 pub trait GitHubIdentities {
     /// Find a stable GitHub identity.

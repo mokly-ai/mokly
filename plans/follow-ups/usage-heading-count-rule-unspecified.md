@@ -1,0 +1,40 @@
+# No rule says what the Usage heading counts
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from the review of the branch `calummoore/smaller-json-milestone-6-usage-rows-ateo`: the finding check of finding 1 listed the two problems below outside the scope.
+- **Location:** `packages/viewer/src/shell/workspace_panel.tsx:123-129`, `docs/protocol/mokly-component-inspector-design.md:84-86`, `docs/design/specs/canvas/components/parts/inspect_states.tsx:95-97`, `docs/design/specs/canvas/components/parts/inspect_default.tsx:133-141` and `packages/viewer/tests/embedded_viewer_entry_views.test.tsx:113-186`.
+- **Reason:** The product count and the mockups disagree on `main` too, and no work of the smaller catalogue JSON change waits for the rule.
+
+- **Terms:**
+  - **Usage heading:** the head of the folded Usage section in the Inspect panel of a component. It shows the word Usage and a count.
+  - **Usage row:** one group of uses of a component by one consuming screen or component. The Usage section lists the Used by rows and the Affected rows.
+- **Background:**
+  - The viewer computes the count in `usageCount` at `packages/viewer/src/shell/workspace_panel.tsx:123-129`: the number of Used by rows plus the number of Affected rows. It gives no count while the detail loads, after the detail failed, when usage is not checked (`usageComplete === false`), or when both lists are empty, at lines 125-128.
+  - #488 added `usageCount` on 2026-11-24. Before the usage rows of the plan for smaller catalogue JSON, the viewer grouped the links into rows itself and counted the rows of both sections in the same way, so the rule is older than that change.
+  - `docs/protocol/mokly-component-inspector-design.md:84-86` says that the head of each folded section names the section and "its count where one is known". It does not say what the Usage count counts. Lines 50-55 of the same page define the Variants and Frames counts.
+  - Two design mockups count only the Used by rows:
+    - The removed variant, `docs/design/specs/canvas/components/parts/inspect_states.tsx:95-97`, sets the Usage count to `actionUsedBy().length`, which is 3. Its Usage list holds three Used by rows and one Affected row, so the product shows 4 for the same rows.
+    - The Action's default variant, `docs/design/specs/canvas/components/parts/inspect_default.tsx:133-141`, also sets the count to `actionUsedBy().length`, which is 3. Its list holds the same three Used by rows and two Affected rows from `affectedScreens()` at lines 36-50, so the product shows 5.
+  - Both mockups draw the fold with the copied `InspectFold` of `docs/design/specs/canvas/parts/inspect.tsx:89`, not with a part of the design library or of `@mokly/ui`.
+  - `usageCount` repeats the readiness checks that `WorkspaceUsage` makes in `packages/viewer/src/shell/workspace_usage.tsx:51-61`. `InspectVariants` in `packages/ui/src/inspect-panel/inspect-variants.tsx:117-133` counts the list that it renders itself.
+  - The viewer test "the embedded viewer requests a variant parent and shows its usage", at `packages/viewer/tests/embedded_viewer_entry_views.test.tsx:113`, asserts the count for Used by rows only. It sets `parentDetail.affected = []` at line 144 and expects "Usage 2" at line 185, so it holds under either rule.
+  - On 2026-12-08, the large catalogue check of the smaller catalogue JSON change met the difference in conductive, a large Mokly catalogue. In a publication with no earlier version to compare, the entry detail file of `components/common/icon-button` held 1,005 Used by rows and 0 Affected rows, and the heading read "Usage 1005". In the publication of a pull request, where every view changed, the detail file held the same 1,005 Used by rows and 1,014 Affected rows, and the heading read "Usage 2019".
+- **Problem:** No page says whether the Usage count includes the Affected rows, and the product and two design mockups disagree.
+- **Impact if no action:** A reader of a removed or changed component sees one count in the product and another in the design, and a later change can follow either side.
+- **Root question:** What count does the Usage heading show?
+- **Options:**
+  - **A.** Keep the product rule: the count of every row that the section lists, Used by and Affected. Write it as one sentence in `docs/protocol/mokly-component-inspector-design.md:84-86`. Set the count of both mockups to the length of both lists, at `inspect_states.tsx:95` and `inspect_default.tsx:134`. Extend the viewer test at `embedded_viewer_entry_views.test.tsx:113` with an Affected row. The product does not change. Risk: `usageCount` keeps its own copy of the readiness checks of `WorkspaceUsage`, so the count and the list can still drift apart. Effort: Small.
+  - **B.** Count only the Used by rows, as the mockups do. Change `usageCount`, write the rule in the same page, and keep the mockups. Cost: the product count changes for each component with Affected rows, and the count then leaves out rows that the reader can open in the same section. The same drift risk as A stays. Effort: Small.
+  - **C.** After A or B, add a Usage fold to `@mokly/ui/usage-list` that renders `InspectFold` with the number of rows that it lists, as `InspectVariants` does. Remove `usageCount` and its copy of the readiness checks, and test the count once in `packages/ui/tests/usage-list.test.tsx`. The design mockups keep their copied fold at `docs/design/specs/canvas/parts/inspect.tsx:89` until `plans/follow-ups/design-copies-of-package-parts.md` replaces it with the package fold. Cost: a new part of `@mokly/ui` with its test, and a change of the viewer container that renders it. Until that other item lands, the mockups still compute their own count. Effort: Medium.
+- **Left out:** A count field in the entry detail: it repeats the list lengths in the details that the plan for smaller catalogue JSON makes smaller.
+- **Wider fix:** C. The fold then counts the rows that it lists, so the count cannot drift from the list.
+- **Previous examples:** `design-view-headings-untested.md` recorded that a former mockup test checked the row contents and missed the rendered headings.
+- **Related:**
+  - `plans/follow-ups/design-copies-of-package-parts.md`: the same code. That item replaces the copied `InspectFold` that both mockups use with the package part. With C here, the mockups then show the count of the package fold.
+  - `plans/follow-ups/affected-component-artboards.md`: the same section. That item adds new Affected lists to Usage in the design, and their heading count depends on the answer here.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): the same class of drift. It names this item as one whose pointers a file split moved on 2026-12-08, and it asks how such pointers are found at the change that moves them.
+  - `plans/follow-ups/usage-rows-link-only-the-title.md`: the same file. That item changes the usage rows in `packages/ui/src/usage-list/usage-list.tsx` and their test in `packages/ui/tests/usage-list.test.tsx`, where option C here adds a Usage fold and a test.
+  - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md): the same code. Its option B rewrites the delivery mapping of `WorkspaceUsage` at `packages/viewer/src/shell/workspace_usage.tsx:51-61`, whose readiness checks `usageCount` repeats. Neither item waits for the other.
+- **Recommendation:** A. The Usage section holds both lists under one head, so its count names everything that the reader can open, and the product already shows it.
+- **Action:** decide after merge, because A decides which side of the mismatch between the mockups and the product is right, and no protocol page states the rule.

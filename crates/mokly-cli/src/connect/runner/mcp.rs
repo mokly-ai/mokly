@@ -12,8 +12,8 @@ use thiserror::Error;
 use crate::fixed;
 use crate::redaction::Message;
 
-/// Entry name read by the agent runner.
-pub(super) const MOKLY_SERVER: &str = "mokly";
+/// The name of the Mokly entry of the MCP file, which the agent runner reads.
+pub const MOKLY_SERVER: &str = "mokly";
 
 /// Prepare the agent runner's MCP registration before the first turn.
 pub trait McpFile: Send + Sync {

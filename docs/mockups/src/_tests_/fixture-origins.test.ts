@@ -102,12 +102,11 @@ test("generated documents contain no mokly.ai subdomain", async () => {
   const documents = await filesUnder(
     path.resolve(outputRoot, currentDocumentPath("")),
   );
+  const families = new Set(catalogueEntries().map(entryDetailPath));
   for (const file of [
     ...documents.filter((document) => document.endsWith(".html")),
     path.resolve(outputRoot, indexPath),
-    ...catalogueEntries().map((entry) =>
-      path.resolve(outputRoot, entryDetailPath(entry.path)),
-    ),
+    ...[...families].map((file) => path.resolve(outputRoot, file)),
   ])
     await assertNoMoklySubdomain(file);
 });

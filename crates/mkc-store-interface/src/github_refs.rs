@@ -47,6 +47,10 @@ pub struct Branch {
     pub head_sha: Option<String>,
     /// Reconciliation observation time.
     pub updated_at: DateTime<Utc>,
+    /// Committer date of the head commit from the same read; absent for a
+    /// deleted branch, a read that gave no date, or a row saved before the
+    /// API kept the date.
+    pub committed_at: Option<DateTime<Utc>>,
 }
 
 /// Persisted branch and PR queries for later publication association.

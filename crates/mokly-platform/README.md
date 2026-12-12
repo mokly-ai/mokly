@@ -4,12 +4,13 @@
 Use its traits for output transactions, cache locks, child-tree ownership, and
 local volume enumeration, and its `programs` module to find a program that
 Mokly starts by name.
-`mokly-git`, `mokly-sidecar`, and `mokly-compare` own child processes through
-it. They and `mokly-cli` find each program that they start by name through
-it. `mokly-static` moves output with its exclusive rename. `mokly-sidecar`
-lists the local volumes for its capture hint through it. `mokly-cli` turns off
-transparent huge pages for its process through it. It depends on no other
-workspace crate.
+`mokly-git`, `mokly-sidecar`, `mokly-compare`, `mokly-cli`, and `mokly-mcp`
+own child processes through it. `mokly-git`, `mokly-sidecar`,
+`mokly-compare`, and `mokly-cli` find each program that they start by name
+through it. `mokly-static` moves output with its exclusive rename.
+`mokly-sidecar` lists the local volumes for its capture hint through it.
+`mokly-cli` turns off transparent huge pages for its process through it. It
+depends on no other workspace crate.
 
 ## Responsibilities
 
@@ -23,6 +24,8 @@ workspace crate.
   forms.
 - Turn off Linux transparent huge pages for the process, and give a child the
   host setting back when the process turned them off itself.
+- Give a Unix child inherited descriptors at fixed numbers, such as the
+  DevTools pipes of a browser.
 - Flush cache data with a filesystem barrier or plain file synchronization.
 - List the local APFS and HFS+ volumes of macOS and the fixed NTFS and ReFS
   volumes of Windows, at most 64, without a write.
@@ -112,6 +115,16 @@ host. `keep_host_setting` adds the same reset to a command outside the process
 groups, such as a browser. `configure_plain` adds no hook, so a plain-group
 child keeps the flag. On other platforms, these functions change nothing.
 
+`descriptors::pass_descriptors` gives a Unix child each descriptor at its
+target number, such as the read end of a pipe at 3 and the write end of another
+at 4. It first moves each source to a number above every target, with
+close-on-exec set, and closes the source. Its `pre_exec` hook then duplicates
+each moved copy onto its target. So no duplication replaces a source that a
+later one still reads, and a source that already holds its target number still
+loses close-on-exec in the child. It refuses a negative or a shared target. The
+command owns the moved copies, so the caller drops the command right after the
+spawn. The parent then holds no copy of the child's ends, and it reads the end
+of a pipe that the child writes when the child exits.
 `programs::find` returns the first program of a name on an absolute entry of a
 search path, in the order of the entries. It skips each relative or empty
 entry, because such an entry resolves in the current folder of the process or
@@ -141,9 +154,9 @@ mount roots. On Linux, the list is empty, because the sidecar classifies Linux
 volumes itself. A failed call leaves a volume out and never fails a compile.
 
 The FFI is isolated in the Unix modules, the Windows module, the flush module,
-the huge page module, and the volume modules. The program lookup uses no
-`unsafe`. Each unsafe call documents its
-pointer, handle, process-identity, or thread requirements.
+the huge page module, the descriptor module, and the volume modules. The
+program lookup uses no `unsafe`. Each unsafe call documents its pointer,
+handle, process-identity, or thread requirements.
 
 ## Quick Start
 
@@ -181,6 +194,15 @@ the root stays unreaped through `wait` and `kill`, and that the drop reaps it.
 The `AttachFailure` tests check that `stop` calls `kill_unattached` once and
 nothing else, and that the host stop ends a running child before `stop` gives
 it back.
+`tests/descriptor_tests.rs` passes two pipes to a real `bash` child at two
+target numbers. It holds the sources above both targets, on their own
+targets, and on each other's target, with close-on-exec set as the standard
+library sets it. The test takes each target number from the kernel with one
+`fcntl(F_DUPFD_CLOEXEC, 3)` call and then holds it, because a test process can
+hold a low number that it did not open. So the targets are 3 and 4 in a
+process with only its standard descriptors, and higher in another one, which
+`bash` can name. The file has one test, because the test places descriptors
+on low numbers of its own process.
 `tests/programs_tests.rs` checks the program lookup against real files in
 temporary folders, with relative and empty entries in the search path.
 Consumers enable the `mock` feature to use every public trait with unimock.
@@ -214,6 +236,10 @@ dev-dependency on the crate itself.
   whether its call set the flag. Its `keep_host_setting` adds the child reset
   to a command, and the crate-private `reset_in_child` clears that flag in a
   child before `exec`.
+- [`src/descriptors.rs`](./src/descriptors.rs) defines `pass_descriptors`,
+  which moves each source above every target and adds the hook that duplicates
+  it onto its target in the child. Its two FFI calls are `fcntl` with
+  `F_DUPFD_CLOEXEC` and `dup2`.
 - [`src/flush.rs`](./src/flush.rs) defines `Flush` and `SystemFlush`, which
   flush a filesystem, a file, or a directory before a cache entry is published.
 - [`src/volumes/mod.rs`](./src/volumes/mod.rs) defines `CaptureVolumes`,

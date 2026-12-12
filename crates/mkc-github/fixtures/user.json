@@ -13,6 +13,7 @@
     "id": 1,
     "login": "octocat",
     "type": "User",
-    "node_id": "MDQ6VXNlcjE="
+    "node_id": "MDQ6VXNlcjE=",
+    "name": "monalisa octocat"
   }
 }

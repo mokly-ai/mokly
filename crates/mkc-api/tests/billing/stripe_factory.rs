@@ -28,6 +28,10 @@ impl BillingProviderFactory for RecordedBillingFactory {
             .context("build recorded Stripe verification transport")?;
         Ok(BillingProviders {
             provider: Arc::new(StripeClient {
+                http: http.clone(),
+                key: Secret::new(settings.secret_key.clone()),
+            }),
+            overage_provider: Arc::new(StripeClient {
                 http,
                 key: Secret::new(settings.secret_key.clone()),
             }),

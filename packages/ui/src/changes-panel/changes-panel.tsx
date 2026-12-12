@@ -9,17 +9,7 @@
 
 import type { ReactNode, Ref } from "react";
 
-import { HostSlot } from "../embedded-layout/host-slot.js";
-
-/** Whether a part draws something: React renders nothing for the others. */
-function present(part: ReactNode): boolean {
-  return (
-    part !== undefined &&
-    part !== null &&
-    typeof part !== "boolean" &&
-    part !== ""
-  );
-}
+import { HostSlot, present } from "../embedded-layout/host-slot.js";
 
 /** A part of the panel under its heading. */
 function PanelSection({

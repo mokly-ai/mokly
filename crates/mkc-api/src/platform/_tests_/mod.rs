@@ -15,6 +15,7 @@ mod project_creation_tests;
 mod project_fixture;
 mod projection_tests;
 mod query_fixture;
+mod repository_connection_tests;
 mod slug_tests;
 mod support;
 mod transaction_tests;

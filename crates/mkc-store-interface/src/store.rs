@@ -4,6 +4,18 @@ use std::result;
 
 use internal_error::ErrorContract;
 
+use crate::agent_credit_holds::AgentCreditHolds;
+use crate::agent_logins::AgentLogins;
+use crate::agent_overage_delivery::AgentOverageDelivery;
+use crate::agent_receipt_projection::AgentReceiptProjection;
+use crate::agent_runner_commands::AgentRunnerCommands;
+use crate::agent_sandbox_intervals::AgentSandboxIntervals;
+use crate::agent_sandbox_jobs::AgentSandboxJobs;
+use crate::agent_sandboxes::AgentSandboxes;
+use crate::agent_session_messages::AgentSessionMessages;
+use crate::agent_sessions::AgentSessions;
+use crate::agent_turns::AgentTurns;
+use crate::agent_usage::AgentUsageQueries;
 use crate::billing_checkout::BillingCheckoutSessions;
 use crate::billing_customer::BillingCustomers;
 use crate::billing_delivery::BillingDeliveries;
@@ -29,6 +41,7 @@ use crate::github_installation::GitHubInstallations;
 use crate::github_refs::GitHubRefs;
 use crate::github_repository::GitHubRepositories;
 use crate::github_retention::GitHubRetention;
+use crate::github_token::GitHubTokens;
 use crate::grant::Grants;
 use crate::integration::Integrations;
 use crate::magic_link::MagicLinks;
@@ -39,10 +52,16 @@ use crate::publication::Publications;
 use crate::publication_event::PublicationEvents;
 use crate::publication_screens::PublicationScreens;
 use crate::rate_limit::RateLimits;
+use crate::scoped_tokens::ScopedTokens;
+use crate::screen_grants::ScreenGrants;
 use crate::session::Sessions;
+use crate::start_branch::StartBranches;
 use crate::token::Tokens;
 use crate::user::Users;
 use crate::viewer::ViewerReads;
+
+/// Maximum attempts in a serializable write, including the first attempt.
+pub const TRANSACTION_ATTEMPTS: usize = 8;
 
 /// All queries available inside one transaction.
 pub trait Queries:
@@ -74,6 +93,7 @@ pub trait Queries:
     + GitHubRefs
     + GitHubRepositories
     + GitHubRetention
+    + GitHubTokens
     + Publications
     + Blobs
     + Builds
@@ -84,10 +104,38 @@ pub trait Queries:
     + PublicationEvents
     + ViewerReads
     + PublicationScreens
+    + AgentSessions
+    + AgentSessionMessages
+    + AgentSandboxes
+    + AgentSandboxJobs
+    + AgentSandboxIntervals
+    + AgentRunnerCommands
+    + AgentReceiptProjection
+    + AgentUsageQueries
+    + AgentCreditHolds
+    + AgentOverageDelivery
+    + AgentTurns
+    + ScopedTokens
+    + ScreenGrants
+    + AgentLogins
+    + StartBranches
 {
+    /// Run work under a savepoint on this transaction. Return a rolled-back work error inside
+    /// the result. A transaction failure, such as a stale snapshot, is an outer error.
+    fn savepoint(
+        &mut self,
+        work: &mut dyn FnMut(&mut dyn Queries) -> Result<()>,
+    ) -> Result<Result<()>>;
 }
 
-impl Queries for unimock::Unimock {}
+impl Queries for unimock::Unimock {
+    fn savepoint(
+        &mut self,
+        work: &mut dyn FnMut(&mut dyn Queries) -> Result<()>,
+    ) -> Result<Result<()>> {
+        Ok(work(self))
+    }
+}
 
 /// Explicit outcome of query-only work; policy errors remain with the caller.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -170,6 +218,11 @@ impl<T, E: TransactionError> Transaction for PolicyCallback<'_, T, E> {
 struct MissingOutcome;
 
 /// A transactional store. Callbacks must perform database work only.
+///
+/// A callback may run more than once. A value that it makes, such as an ID, a
+/// time or a nonce, must not leave the database before the write commits: no
+/// provider call, response or log may name it until then. So a retry may make
+/// a new value.
 #[unimock::unimock(api = StoreMock)]
 pub trait Store: Send + Sync {
     /// Run atomically, retrying serialization conflicts up to eight attempts.

@@ -8,15 +8,28 @@ use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock};
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::catalogue::{EntryContent, VisualEntry};
 use mokly_model::prop_schema::{JsonType, PropSchema, Types};
+use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::routes;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::changes::Accepted;
+use crate::changes::{Accepted, ChangeToken};
+use crate::changes_install::MetadataInstallation;
+use crate::comparison_metadata;
+use crate::comparison_store::ComparisonsMock;
 use crate::comparison_support;
-use crate::snapshot::{Projector, SnapshotInput};
+use crate::error::Result;
+use crate::publication::{Publications, SharedPublication};
+use crate::snapshot::{Projector, Snapshot, SnapshotInput};
 
 pub(super) fn generation(count: usize, edit: usize) -> Arc<dyn RenderGeneration> {
-    graph(count, edit, None, ColorScheme::Light)
+    generation_in_scheme(count, edit, ColorScheme::Light)
+}
+
+pub(super) fn generation_with_changed_documents(
+    count: usize,
+    edit: usize,
+) -> Arc<dyn RenderGeneration> {
+    graph(count, edit, edit, None, ColorScheme::Light, None)
 }
 
 pub(super) fn generation_in_scheme(
@@ -24,14 +37,16 @@ pub(super) fn generation_in_scheme(
     edit: usize,
     scheme: ColorScheme,
 ) -> Arc<dyn RenderGeneration> {
-    graph(count, edit, None, scheme)
+    graph(count, edit, 0, None, scheme, None)
 }
 
-fn graph(
+pub(super) fn graph(
     count: usize,
     edit: usize,
+    document_edit: usize,
     comparison: Option<bool>,
     scheme: ColorScheme,
+    variant_edit: Option<usize>,
 ) -> Arc<dyn RenderGeneration> {
     let (mut catalogue, _) = comparison_support::historical_inputs();
     catalogue.model.color_schemes = vec![scheme];
@@ -63,15 +78,33 @@ fn graph(
             entry
         })
         .collect();
-    let plans = (0..count)
-        .flat_map(|entry| {
+    if let Some(variant_edit) = variant_edit {
+        let paths = ["screen-0/z-variant", "screen-0/a-variant"];
+        for (index, path) in paths.into_iter().enumerate() {
+            let mut variant = catalogue.model.entries[0].clone();
+            variant.metadata.path = path.into();
+            variant.metadata.variant_of = Some("screen-0".into());
+            variant.metadata.description = if index == 0 {
+                format!("Variant edit {variant_edit}")
+            } else {
+                "Other variant".into()
+            };
+            catalogue.model.entries.insert(index + 1, variant);
+        }
+    }
+    let plans = catalogue
+        .model
+        .entries
+        .iter()
+        .enumerate()
+        .flat_map(|(entry, model)| {
             [Viewport::Mobile, Viewport::Desktop].map(|viewport| {
-                let route = routes::view(&format!("screen-{entry}"), viewport, scheme);
+                let route = routes::view(&model.metadata.path, viewport, scheme);
                 (
                     route.clone(),
                     DocumentPlan {
                         route,
-                        key: NodeKey(format!("{edit:064x}")),
+                        key: NodeKey(format!("{:064x}", document_edit * count + entry)),
                         resource_key: "resources".into(),
                         entry,
                         viewport: Some(viewport),
@@ -128,7 +161,7 @@ pub(super) fn input(revision: u64) -> SnapshotInput {
 }
 
 pub(super) fn accepted(count: usize, edit: usize, settled: bool) -> Arc<Accepted> {
-    let graph = graph(count, edit, Some(settled), ColorScheme::Light);
+    let graph = graph(count, edit, edit, Some(settled), ColorScheme::Light, None);
     let mut accepted = comparison_support::accepted(graph.clone(), graph);
     let result = &mut Arc::get_mut(&mut accepted).unwrap().result;
     let classification = result.entries[0].clone();
@@ -161,4 +194,30 @@ pub(super) fn accepted(count: usize, edit: usize, settled: bool) -> Arc<Accepted
         .map(|entry| entry.path.clone())
         .collect();
     accepted
+}
+
+/// Publish the ready Changes of `accepted` through `shared`, with the product's installation of
+/// the metadata that `comparison_metadata::prepare` encodes, into a store that takes it once.
+pub(super) fn ready_changes(
+    shared: &SharedPublication,
+    current: &Snapshot,
+    accepted: &Arc<Accepted>,
+) -> Result<bool> {
+    let metadata = comparison_metadata::prepare(accepted, current)?;
+    let store = Unimock::new(
+        ComparisonsMock::install
+            .some_call(matching!(_, _))
+            .returns(Ok(())),
+    );
+    let ready = MetadataInstallation {
+        store: &store,
+        accepted,
+        metadata: &metadata,
+    };
+    shared.changes(
+        current,
+        ChangesStatus::Ready,
+        Some(&ready),
+        &ChangeToken::default(),
+    )
 }

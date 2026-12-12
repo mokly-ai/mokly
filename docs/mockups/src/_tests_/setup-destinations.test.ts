@@ -8,6 +8,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { onboarding } from "../fixtures/product-states";
 import {
   cliForm,
   projectCreated,
@@ -15,7 +16,7 @@ import {
 } from "../screens/product/setup-destinations";
 import type { Installation } from "../screens/product/setup-destinations";
 
-import { destination, drawnPage, links, stepsDone } from "./drawn-page";
+import { destination, drawnPage, facts, links, stepsDone } from "./drawn-page";
 import { inventoryPages } from "./product-inventory";
 
 const installations: readonly Installation[] = [
@@ -110,4 +111,22 @@ test("each creation link lands on the finished project its build context draws",
       [projectCreated("unavailable", "private")],
     );
   }
+});
+
+test("each finished project holds the config path its form sent", () => {
+  // The repository step sends the path found in the repository, and the CLI
+  // form sends the default name; the project's pages say the same.
+  const sent = [
+    [projectCreated("available", "public"), onboarding.configPaths[0]],
+    ["product/settings/project", onboarding.configPaths[0]],
+    [projectCreated("unavailable", "public"), onboarding.config],
+    ["product/settings/project/no-builds", onboarding.config],
+  ] as const;
+  for (const viewport of ["desktop", "mobile"] as const)
+    for (const [id, config] of sent)
+      assert.deepEqual(
+        facts(drawnPage(id, viewport)).filter(([term]) => term === "Config"),
+        [["Config", config]],
+        id + " " + viewport,
+      );
 });

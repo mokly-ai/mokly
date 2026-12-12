@@ -1,0 +1,90 @@
+# Nothing stops new one-way Related links
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, split from `item-fields-after-added-facts.md` by the fresh item check after the merge of `main` at `c11dea03e` into `calummoore/json-optimisation-plan-4bg8`. That item held these options as F, G, H, I, K and L. The review of pull request #798, branch `calummoore/smaller-json-milestone-13-delete-the-hmpr`, added F to K on 2026-12-09. L moved there from `follow-up-text-errors-2026-12-02.md` on the same day.
+- **Location:** In the `Firna-AI/skills` repository at commit `dcd1662`:
+  - `skills/plans/references/follow-up-items.md`: the two-sided rule of "Writing an item" at lines 63-65, the prompt of "Checking new items" at lines 69-91, its fix step at line 92, and the section "Working on an item" at lines 176-199.
+  - `skills/plans/scripts/follow-ups.sh` and its test `tests/follow_ups_test.sh`, for the options that change them.
+- **Reason:** No branch waits for a class fix of one-way links, and each option except A changes the shared `plans` skill and reopens the user's choice of 2026-12-03.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Follow-up item:** one Markdown file under `plans/follow-ups/` that holds every fact of work that waits until after a merge.
+  - **Related slot:** the slot of a follow-up item that names each linked item and the meaning of the link.
+  - **One-way link:** a **Related** entry in item X that names item Y, when the **Related** slot of Y does not name X.
+  - **Fresh item check:** the read-only check of new or rewritten items that "Checking new items" of the `plans` skill asks for before a commit.
+- **Background:**
+  - "Writing an item" of the shared `plans` skill says at `skills/plans/references/follow-up-items.md:63-65`: "When two linked items stay apart, give each a **Related** line."
+  - The fourth question of the fresh item check asks for items that share a cause, a file, or a fix with the checked item and have no **Related** link.
+  - The fix step of the check, at `skills/plans/references/follow-up-items.md:92`, says: "Fix each problem that the check reports, in the item."
+  - So a report about the other side of a link has no fix step.
+  - On 2026-12-03 Cal, the maintainer of Mokly, chose A, change nothing, for the question "How does a change that adds facts to a follow-up item keep every field, cause, and link of that item true?".
+  - That question had an option C: "Do B. Also extend point 4 of the item check, so that it reports each link that only one of the two **Related** fields holds."
+  - Since that answer, the pairing rule of "Writing an item" is the only rule for this class, as `related-links-lack-return-entries.md` records.
+  - `related-links-lack-return-entries.md` adds the missing return entries by hand, and it changes no rule.
+- **Problem:** No step of the shared skills finds or prevents a **Related** link with no return entry. On 2026-12-09 pull request #798 added 60 one-way links, and its fresh item check found none of them.
+- **Impact if no action:** A reader of the named item does not learn of the linked item, so a fix can miss its work or its answer. Each review and each scan by hand finds the same gap again.
+- **Root question:** How does each **Related** link between two items keep a return entry, also when a later change adds the link?
+- **Options:** Each option except A reopens Cal's choice of 2026-12-03 to change nothing in the shared skills for links. That choice declined the earlier option C, "extend point 4 of the item check, so that it reports each link that only one of the two **Related** fields holds". Each option states its own part of that reopening.
+  - **A.** Change nothing. The pairing rule stays, and `related-links-lack-return-entries.md` pairs the links by hand. This keeps the choice of 2026-12-03. Cost: the gaps come back with each change, as the 60 links of pull request #798 show. Effort: Small.
+  - **B.** Formerly option F. Add one question to the prompt of "Checking new items": each linked item that does not link back, and each statement in other items about the checked item. It detects the case, and the writer fixes it. A report about another item needs C. This reopens the choice of 2026-12-03, because it is the step of the earlier option C. Cost: it detects and does not prevent. Effort: Small.
+  - **C.** Formerly option G. Change the fix step of "Checking new items", at `skills/plans/references/follow-up-items.md:92`. A fix that adds a **Related** entry in the checked item also adds the reverse entry in the other item, with what the link means, in the same commit. This holds also when the other item is outside the diff. This reopens the choice of 2026-12-03, because it adds a step of the item check for links. Cost: a fix round then edits items outside the diff. Effort: Small.
+  - **D.** Formerly option H. Add one step to "Working on an item", at `skills/plans/references/follow-up-items.md:176-199`. Effort: Small.
+    - Before the work, the branch searches the items for the file name of its item, for example with `rg -n '{name}' plans/follow-ups`.
+    - It reads each entry that names the item: a Markdown link, a code-span path, a statement under **Previous examples**, and an entry of an inventory item.
+    - This reopens the choice of 2026-12-03, because it adds a step for links to the shared skills.
+    - Cost: the two-sided rule stays, so a missing reverse link stays a defect that reviews report. A stale fact in the item itself still needs the re-check of option B of `item-fields-after-added-facts.md`.
+  - **E.** Formerly option I. Keep each link in one item only, and let `skills/plans/scripts/follow-ups.sh` print the items that link to each item. A missing reverse link then cannot occur. Effort: Medium.
+    - The script must find the file name of each item anywhere in the other items, not only Markdown links in **Related** slots.
+    - The **Related** slot of `vite-replaced-settings-act-as-inputs.md` names items in code spans, and `upgrade-steps-name-no-removed-fields.md` names `config-keys-hash-written-values.md` under **Previous examples**.
+    - E needs the step of D: the branch that takes an item reads the list for that item.
+    - This reopens the choice of 2026-12-03, because it replaces the pairing rule that the choice kept as the only rule.
+    - Cost: it replaces the two-sided rule at `skills/plans/references/follow-up-items.md:63-65`, and it changes the script and its test. It conflicts with option B of `item-fields-after-added-facts.md`, which gives both linked items a **Related** line. It does not correct a stale fact in another item.
+  - **F.** Formerly option L. Add a report to `skills/plans/scripts/follow-ups.sh`, with its test `tests/follow_ups_test.sh`, that lists each one-way **Related** link of the plans directory. Effort: Medium.
+    - The report reads every item each time it runs, so it finds a one-way link whatever step leaves it.
+    - It would have listed the 60 one-way links of pull request #798 and the four later one-way links of 2026-12-09 that **Previous examples** gives.
+    - Unlike G, it writes no line and adds no gate. The writer adds each reverse line by hand, with what the link means.
+    - This reopens the choice of 2026-12-03, because it reports the same links as the earlier option C.
+    - Cost: a report that lists defects is a new check, which needs the user. It detects and does not prevent. The script needs a parser for each link shape, as G does. Under E each link lives in one item only, so the report of F would list every link. So E and F conflict.
+  - **G.** Formerly option K. Add a script to the shared `plans` skill that writes the reverse **Related** entry of each link between two items, with the meaning copied from the source entry. Add a drift check to the repository gate that fails when an item lacks an entry that the script writes. Effort: Large.
+    - The reverse side then cannot go missing, and each item still shows its links.
+    - This reopens the choice of 2026-12-03, because it adds a script and a gate for links.
+    - Cost: a new gate, which needs the user. Generated lines in hand-written items conflict when parallel branches link the same item.
+    - The script needs a parser for each link shape, such as the code spans in the **Related** slot of the Vite item, and its first run edits each item with a one-sided link.
+- **Left out:** A test of item text, because the `testing` skill says that plans never get a test apart from the link check. G stays an option, because its drift check compares the items with the output of a script, as the check of other generated output does.
+- **Wider fix:** E. Each link then lives in one item only, so a missing reverse link cannot occur. F and B only detect the case.
+- **Previous examples:**
+  - On 2026-12-02 the branch `calummoore/element-inspection-answered-follow-ups-b9o4` added seven **Related** links without a return entry. Its review found them.
+  - Neither of the two item checks of that branch found all seven.
+  - A scan of 2026-12-02 found 139 one-way **Related** links among the open items, the seven included.
+  - On 2026-12-09 pull request #798 added 60 **Related** links into 51 other items. None of the 51 had a reverse link.
+  - For example, `plans/follow-ups/vite-replaced-settings-act-as-inputs.md` did not name the rule item `rust-full-field-pattern-rule.md`, which lists option F of the Vite item as work that waits for its answer.
+  - The fix rounds of pull request #798 added seven reverse links: the two that could change the work of a later branch, and five that the fresh item check found.
+  - The branch `calummoore/smaller-json-final-review-fixes-3eob` added five more of the other 53 on 2026-12-09.
+  - The reverse-link group of `follow-up-text-errors-2026-12-08.md` records the last 48.
+  - The fresh item check of pull request #798 found none of the 60.
+  - On 2026-12-09 the new item `site-readme-guide-count.md` named `xtask-readme-browser-sidecar-count.md` and `docs-copy-ci-shard-totals.md` only under **Previous examples**. Each of those two items had a **Related** line that named the new item.
+  - The fresh item check of that branch did not report the gap. The same branch then added the two **Related** lines to the new item.
+  - On 2026-12-09 the fix of a fresh item check on the branch `calummoore/smaller-json-final-review-fixes-3eob`, pull request #800, added a **Related** line that names `index-carries-unused-order-fields.md` to `index-types-allow-mixed-records.md` and to `test-index-edits-keep-unknown-fields.md`. The user answered the first two items on 2026-12-09, and the branch that built the answers deleted both.
+  - The order fields item named neither. The same branch then added the two reverse lines to it.
+  - On 2026-12-08 a scan at the base `798503991` of pull request #787 found 279 one-way links in 191 items, as `follow-up-text-errors-2026-12-08-pr-787.md` records.
+  - Until 2026-12-09 the report of option F here was option B of `follow-up-text-errors-2026-12-02.md`. That item applies its option A after the merge, and the branch that applies A deletes the item. So the report moved to `item-fields-after-added-facts.md` and then here.
+  - On 2026-12-11 review round 2 of the branch `calummoore/agents-panel-m22-first-pull-request-into-m898` found 132 one-way **Related** links that the branch added against `origin/main`. Its round 1 fix commit `56ad276e2` added 52 of them, and it added 23 return entries by script. Its earlier milestone commits added the other 80. The round 2 fix added the return entries of the 48 links of `56ad276e2` that stayed after it merged two items, and of the links that the round itself added. `related-links-lack-return-entries.md` holds the 80.
+- **Related:**
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same source item, split on 2026-12-09. Its option B gives both linked items a **Related** line when a change adds a fact, which E here would replace. Neither item waits for the other.
+  - [added-waits-keep-stale-outcomes.md](./added-waits-keep-stale-outcomes.md): the same source item, split on 2026-12-09. Its option C changes `scripts/follow-ups.sh`, which E and F here change. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [related-links-lack-return-entries.md](./related-links-lack-return-entries.md): the same class and the same answer of 2026-12-03. F here reports the links that A there pairs by hand. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): the same class. Its option B held the report of F here until 2026-12-09, and its **Wider fix** names F here for the one-way links. Neither item waits for the other.
+  - [experiment-records-related-lines.md](./experiment-records-related-lines.md): an earlier case of the missing **Related** lines.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): a weak link, the same page `skills/plans/references/follow-up-items.md`. B and C here change the prompt and the fix step of "Checking new items", which options B and F there also change. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): a weak link, the same page and the same script. Its option B adds five points to "Checking new items", where B and C here change the prompt and the fix step. Its option D adds two warnings to `scripts/follow-ups.sh`, which E and F here change. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md) and [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): a weak link, the same script. Option B of each prints the outcome of each **Action** in `scripts/follow-ups.sh`, and F here adds a report to the same script. One pull request to the skills repository can carry them. Neither item waits for the other.
+  - A weak link, the same script `scripts/follow-ups.sh`, which E and F here change: option C of [follow-up-recommendations-without-reason.md](./follow-up-recommendations-without-reason.md), option B of [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) and option C of [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md). One pull request to the skills repository can carry them. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): a case of this class. That item lists one-way **Related** links in other items and adds their reverse side by hand, which the options here stop at the source. Neither item waits for the other.
+  - [answered-item-deletion-drops-alternatives.md](./answered-item-deletion-drops-alternatives.md): a weak link, the same section. Its option B changes the step of "Working on an item" in `skills/plans/references/follow-up-items.md` that deletes an answered item, and D here adds a step to the same section. One pull request to the skills repository can carry both. Neither item waits for the other.
+- **Recommendation:** E. It removes the case, because each link then lives in one item and the script shows its other side to every reader.
+- **Action:** decide after merge, because E replaces the pairing rule of the shared `plans` skill that the user merged, and it reopens the user's choice of 2026-12-03 to change nothing in the shared skills for links.
+
+The answered question of 2026-12-03: [item-fields-after-added-facts.md at `b99d4b84f`](https://github.com/mokly-ai/mokly/blob/b99d4b84f9e007b97fca0934b2e998dafd6b102a/plans/follow-ups/item-fields-after-added-facts.md).

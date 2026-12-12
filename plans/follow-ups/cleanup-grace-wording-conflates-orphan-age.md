@@ -64,6 +64,11 @@ Changing the cleanup clock is included as C rather than assumed necessary.
 
 **Related:** The disabled-GitHub wording item also changes the environment
 guide, in a separate paragraph. The edits can share a documentation change.
+[workspace-deletion-has-no-settings-control.md](./workspace-deletion-has-no-settings-control.md) comes from the same plan and changes the legal pages too. It is a
+weak link, and neither item waits for the other.
+[legal-pages-omit-two-providers.md](./legal-pages-omit-two-providers.md) changes
+`privacy.md` too, and its text needs the same approval of the legal text, so
+one review can take both. Neither item waits for the other.
 
 **Action:** Fix after merge in separate work requested by the user. Confirm
 the approach when that work starts. Do not change the guide or cleanup

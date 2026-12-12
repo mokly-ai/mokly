@@ -30,8 +30,25 @@ card, as [Viewer builds](./viewer-builds.md#references-without-a-ready-publicati
 orders them; a project that
 cannot build keeps Set up publishing. An alias that shows its running build
 resolves again once that build has published, which replaces it with the new
-publication like any alias that gains a ready target. A current or retired
-slug is only a lookup key; authorization still uses the resolved UUID project.
+publication like any alias that gains a ready target. An agent branch alias
+stays on the branch and follows [The live stage](./viewer-chrome-agent.md#the-live-stage)
+when the session list names an agent branch for the reader. The list requires
+[member access](./agent-sessions.md#roles). Otherwise the ordinary branch alias
+rules apply. If the list names an agent branch and its branch read fails, the
+app shows the error at the branch address. Authorization uses the resolved
+project UUID for both current and retired slugs.
+
+The app reads the session list of a branch alias only where the
+[configuration answer](./rest-api-surface.md#configuration-answer) says
+`branchSandboxes: true`. The app reads that answer once per page load, beside
+the session read, and gives it to every surface that uses it, Sign in
+included. While the last read of the answer failed, a surface that uses it
+reads it again when it mounts. While the answer is pending, a branch alias
+waits, because the alias of an agent branch must not be replaced. Where the
+answer says false, has no such field, or its read failed, the branch alias
+makes only the reads of the ordinary rules. Reason: ordinary branch
+navigation then depends on no agent read in a deployment that runs no branch
+sandboxes.
 
 Build details are `/:workspaceSlug/:projectSlug/builds/:buildId`; that
 address names no publication and carries no viewer selection keys: the route
@@ -40,11 +57,13 @@ viewer route. Reference rows' `newestBuild` supplies the build state without a
 read per row.
 
 Reference rows carry `newestPublication` with the newest attempt's state,
-admission time and head SHA. The switcher follows both paginated reference
-lists through `nextCursor`, at most 20 pages of 50 rows. A capped list says
+admission time and head SHA. The switcher follows each paginated list that it
+reads, the agent branches included, through `nextCursor`, at most 20 pages of
+50 rows. A capped list says
 how many rows it read and offers both ways on. Standalone entry follows the
 same complete branch traversal when the default branch has no ready target.
-History reads one page.
+History reads one page, as
+[History And Switcher](./viewer-build-navigation.md#history-and-switcher) says.
 
 ## Selection Mapping
 
@@ -135,7 +154,7 @@ other failures all preserve the complete package selection. A selected
 component variant or previous version stays intact even when it does not
 appear in a successful screen list.
 
-The Share panel alone consumes `listScreens` and reports its read failure.
+The Share panel alone consumes `listScreens`.
 Cloud never derives entry or snapshot metadata from paths or filenames. An
 unknown entry is the package's not-found view, with its navigation. An unknown
 or stale snapshot is the package's unavailable state and one `selection` error;

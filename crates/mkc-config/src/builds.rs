@@ -5,11 +5,12 @@ use std::sync::Arc;
 
 use ipnet::IpNet;
 
+use crate::e2b::{required_api_key, valid_deployment_id};
 use crate::settings::{Environment, Error, Result};
 
 /// Build settings used only at the API composition root; never serialized or logged.
 pub struct BuildSettings {
-    /// Worker-only E2B API credential.
+    /// Worker-only E2B API credential, shared with branch sandboxes.
     pub api_key: String,
     /// Released build template ID.
     pub template: String,
@@ -23,8 +24,10 @@ pub struct BuildSettings {
 
 /// Build configuration boundary independent of serving dependencies.
 pub trait BuildConfigProvider {
-    /// Require a complete GitHub group whenever builds are enabled.
-    fn load(&self, github_configured: bool) -> Result<Option<BuildSettings>>;
+    /// Turn builds on by their own settings, which then require `api_key`, the E2B key that
+    /// the settings load reads once for both E2B groups, and a complete GitHub group.
+    fn load(&self, github_configured: bool, api_key: Option<&str>)
+    -> Result<Option<BuildSettings>>;
 }
 
 /// Validate build settings through the shared environment seam.
@@ -34,12 +37,12 @@ pub struct BuildEnvironmentConfig {
 }
 
 impl BuildConfigProvider for BuildEnvironmentConfig {
-    fn load(&self, github_configured: bool) -> Result<Option<BuildSettings>> {
-        let keys = [
-            "MKC_E2B_API_KEY",
-            "MKC_E2B_BUILD_TEMPLATE",
-            "MKC_E2B_DEPLOYMENT_ID",
-        ];
+    fn load(
+        &self,
+        github_configured: bool,
+        api_key: Option<&str>,
+    ) -> Result<Option<BuildSettings>> {
+        let keys = ["MKC_E2B_BUILD_TEMPLATE", "MKC_E2B_DEPLOYMENT_ID"];
         let values: Vec<_> = keys.iter().map(|key| self.environment.get(key)).collect();
         let ceiling = self.environment.get("MKC_BUILDS_PER_PROCESS");
         let denied = self.environment.get("MKC_E2B_DENIED_DESTINATIONS");
@@ -52,18 +55,14 @@ impl BuildConfigProvider for BuildEnvironmentConfig {
                 .filter(|value| !value.is_empty() && value.trim() == value)
                 .ok_or(Error::Invalid(keys[index]))
         };
-        let api_key = get(0)?;
-        let template = get(1)?;
-        let deployment_id = get(2)?;
+        let api_key = required_api_key(api_key)?;
+        let template = get(0)?;
+        let deployment_id = get(1)?;
         if !github_configured {
             return Err(Error::Invalid("MKC_GITHUB_APP_ID"));
         }
-        if !(1..=63).contains(&deployment_id.len())
-            || !deployment_id
-                .bytes()
-                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
-        {
-            return Err(Error::Invalid(keys[2]));
+        if !valid_deployment_id(&deployment_id) {
+            return Err(Error::Invalid(keys[1]));
         }
         let per_process = match ceiling {
             None => 4,

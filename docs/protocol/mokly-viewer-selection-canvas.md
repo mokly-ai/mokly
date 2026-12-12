@@ -118,7 +118,21 @@ mount that starts with the state of the mount that it replaces; and a
 replacement that loads in a second, hidden frame element, which holds two
 documents in each handoff.
 
-A Try again whose content is a frame that this rule keeps from input moves
+In every tab, the viewer also keeps the page of each frame on the canvas from
+taking input while the frame's mount loads, also when Try again loads it
+again. Over a loading frame, the wheel pans the canvas and a pinch zooms it,
+under the
+[active frame contract](./mokly-shell-canvas-active-frame.md#page-without-input).
+So in the Browse tab, a click, a key, or a scroll in a page that shows but
+still loads does nothing.
+
+Decision by Cal on 2026-12-09: the viewer holds a loading frame in every tab,
+because before its mount is ready the frame forwards no pinch, and the browser
+then zooms the whole page. A frame that catches the pinch from the start of
+its page was rejected: it leaves a blank or slow frame open to the page zoom,
+and catalogues that are already published keep the problem.
+
+A Try again whose content is a frame that these rules keep from input moves
 focus to that frame once its page takes input, while focus is still on
 nothing, under the [recovery rule](./mokly-viewer.md#package-and-props).
 Decision of the element inspection orchestrator on 2026-12-08: the routed
@@ -144,6 +158,16 @@ orchestrator on 2026-12-02: the Browse tab and Inspect show the current frames,
 not the chosen compare mode, because only Changes compares, a click in Inspect
 selects in a current frame, and comparison documents have no inspection.
 
+While any [host tab](./mokly-viewer-api.md#host-tab) is the selected tab, the
+canvas follows the rules of Inspect where the entry has Inspect, and a click
+on a frame selects as in Inspect while that host tab stays the selected tab.
+Inspect shows that selection when the reader opens it. For an entry without
+Inspect, the canvas follows the rules of the Browse tab. Every host tab of a
+host follows these same rules. Decision: a click selects as in Inspect and
+keeps the host tab, rather than selecting nothing as in Changes, switching to
+Inspect, or following a rule that each host tab chooses, so that the reader
+keeps the host's panel in view and still selects on the canvas.
+
 In every tab:
 
 - A press in a frame makes it the
@@ -164,7 +188,8 @@ In every tab:
   on the canvas does.
 - At most one frame, instance, or element is selected at a time.
 - A component or element selection made in Inspect stays while the Browse tab
-  or Changes shows, and only Inspect draws it. A route change clears it.
+  or Changes shows, and only Inspect, or a host tab that follows its rules,
+  draws it. A route change clears it.
 
 Decision of the element inspection orchestrator on 2026-12-02: in Inspect too,
 a modified or a middle click on a marked link selects nothing and follows the

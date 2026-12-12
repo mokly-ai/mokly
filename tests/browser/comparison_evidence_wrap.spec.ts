@@ -108,7 +108,7 @@ test("a narrow comparison file card wraps at part boundaries and keeps long text
     layout.folder.parts,
     "folder parts stay on one line each",
   ).toMatchObject([
-    { text: "shared-design-library/", lineCount: 1 },
+    { text: "sample-layout-library/", lineCount: 1 },
     { text: "ui-component-styles/", lineCount: 1 },
     { text: "catalogue-view-samples/", lineCount: 1 },
   ]);

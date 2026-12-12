@@ -6,10 +6,10 @@ Run commands from the repository root.
 Changes integration tests isolate cache directories for each child process.
 They check exact entry names through the native build composition, including
 HTML, React, and stylesheet edits.
-The design attribution matrix copies the example sources, with the `@mokly/ui`
-sources that the design library imports by repository path, into temporary Git
-fixtures with fully registered base and head commits. It pins stylesheet links,
-rule and resource records, changed entries, and affected consumers. Independent
+The attribution matrix copies the [attribution fixture](../../../tests/fixtures/attribution/)
+to a temporary Git repository with registered base and head commits. Its
+search bar contains a picker that contains a chip. The matrix checks stylesheet
+links, rule and resource records, changed entries, and affected consumers. Independent
 head edits reuse the pinned base generation. Four distinct CSS delivery rules
 share one registered base and one head. Excluded, unresolved, and matched
 shared rules use separate selectors in one head, with exact per-rule evidence.
@@ -19,17 +19,12 @@ runs it nightly, on manual dispatch, and on the pull requests that the
 names, with the runner and hang guards of that contract. The default workspace
 tests and required verification gate exclude this target.
 
-The design behaviour target checks parents' own-props views and the stacked
-frames of the Canvas comparisons in the default workspace suite. It renders an
-isolated copy of the example catalogue and of those `@mokly/ui` sources.
-Set `MOKLY_TEST_DESIGN_MUTATION` to inject one defect into that copy. Each
-value must fail its corresponding behaviour check:
-
-| Value        | Injected defect                                    |
-| ------------ | -------------------------------------------------- |
-| `own-props`  | Replace a parent's own destination prop.           |
-| `stack`      | Mark the Current layer as a Before layer.          |
-| `stack-swap` | Swap Before and Current content in stacked frames. |
+`design_behaviour_tests` renders the Action component's own props and its
+first saved variant through an isolated copy of the demo catalogue. The copy
+gives the saved variant a destination. Set
+`MOKLY_TEST_DESIGN_MUTATION=own-props` to give the parent the variant's
+destination. The own-props check must then fail. The [browser component tests](../../../tests/browser/README.md#package-components-on-a-bare-page)
+check the comparison stacks.
 
 The Serve terminal regression in
 [`serve_terminal_tests.rs`](./serve_terminal_tests.rs) is a Rust process test.
@@ -46,6 +41,22 @@ another build. Unit tests in
 every platform that closed or failed input ends the key reader and does not
 stop Serve.
 
+The `mokly mcp` cases in [`command_tests.rs`](./command_tests.rs) run only on
+Unix and start the crate's binary directly, with the helpers of
+[`mcp_command/mod.rs`](./mcp_command/mod.rs). One case points `HTTP_PROXY` at
+a local listener that answers 502 and serve at one that answers 503, so the
+503 text shows that the server uses no proxy. It then closes the only reader
+of standard output, sends `ping`, and expects exit 1 with one error line. A
+second case gives a folder as standard input, so its first read fails, and
+expects exit 1 with one error line. The third case sends SIGTERM, SIGINT and
+SIGHUP, each to its own server after a `ping` answer, with standard input
+still open, and expects exit 0. The fourth case serves the index fixture of
+`mokly-mcp` from a local listener and points `MOKLY_BROWSER` at a fake
+browser that stops in Chromium's sandbox and answers without it. It expects
+the tool error of the picture, exit 0, and the warning that the browser runs
+without the sandbox as the only line on standard error. Each exit has a hang
+guard of 10 seconds.
+
 Each process test that starts Serve gives its child a temporary home through
 `Cache` in [`process_support/cache.rs`](./process_support/cache.rs). It sets
 `HOME`, `XDG_CACHE_HOME`, and `LOCALAPPDATA` on the child command only, outside
@@ -59,6 +70,16 @@ fixture writes and the complete native-process shutdown.
 
 [`serve_process/json_tests.rs`](./serve_process/json_tests.rs) checks Serve's
 JSON state lines, program exit status, and plain diagnostics on stderr.
+[`serve_build_state_tests.rs`](./serve_build_state_tests.rs) runs watched JSON
+Serve and reads its build state after a good rebuild, a failed rebuild, and a
+repair, and checks each failure's text against the line on stderr. A second
+test sets a long `watch.debounceMs`. It checks the waiting state on the route
+and the rebuild line from `list_entries`.
+The [MCP test](./serve_build_state/mcp_tests.rs) starts `mokly mcp` against
+watched Serve. It calls `build_errors` before an edit, after a failed rebuild,
+and after the repair. It checks that the diagnostic matches the line that
+Serve printed and that `list_entries` ends with the rebuild line for the
+failure.
 [`serve_process/program_lookup_tests.rs`](./serve_process/program_lookup_tests.rs)
 checks that Serve starts no `git` that only an empty `PATH` entry reaches.
 
@@ -150,10 +171,43 @@ relative and empty entries in `PATH`, `LD_LIBRARY_PATH`, and `PYTHONPATH`. The
 test reads the environment of the serve child. It checks that the child gets
 only their absolute entries, and no connect code or endpoint.
 [`connect/process_runner.rs`](./connect/process_runner.rs) then runs one turn.
-The stub of that turn calls both helpers of the real binary. It also records
-the fixed origin from the `mokly` server entry. The test checks that serve
-answers on that origin, and that serve refuses a `Host` that is not a loopback
-name. The test then stops the binary with `SIGTERM`.
+The stub of that turn calls both helpers of the real binary, and `gh` by name
+with two arguments. A fake real `gh` sits in the stub folder. It comes from
+[`connect/gh.rs`](./connect/gh.rs) and
+[`connect/fixtures/gh.py`](./connect/fixtures/gh.py), and it prints its
+arguments and its `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` and
+`GITHUB_ENTERPRISE_TOKEN`. The test checks that Claude finds the wrapper
+folder of the run folder first on its `PATH`, and then the filtered `PATH`. It
+checks that `gh` gets the arguments unchanged, the token of the turn in
+`GH_TOKEN`, and `NO_GITHUB_TOKEN`, a value that is no credential, in
+`GH_ENTERPRISE_TOKEN`. It checks that the fake gateway gets one request from
+Git and one from `gh`, each with the turn token, and that no file of the run
+folder holds the GitHub token. The stub also records the fixed origin from the
+`mokly` server entry. The test checks that serve answers on that origin, and
+that serve refuses a `Host` that is not a loopback name. The test then stops
+the binary with `SIGTERM`.
+[`connect/gh_helper_tests.rs`](./connect/gh_helper_tests.rs) runs the `gh`
+helper of the real binary outside a turn, with the four GitHub login variables
+set and no runner variables. It checks that the fake `gh` gets
+`NO_GITHUB_TOKEN` in `GH_TOKEN` and `GH_ENTERPRISE_TOKEN`, none of the
+inherited values, and the arguments unchanged. It checks that the helper exits
+with the status of the fake `gh`. It also checks that the helper prints one
+error line and exits with status 1 when the real `gh` cannot start.
+[`connect/process_gh_warning_tests.rs`](./connect/process_gh_warning_tests.rs)
+runs the real binary with an absolute `PATH` entry that holds a line feed,
+which the environment file of the wrapper cannot hold. It checks that the run
+folder stays, that a turn finishes, that Claude gets the `PATH` of the command
+with no wrapper folder, and that stderr holds the `gh helper` warning once.
+
+[`connect/gh_wrapper_tests.rs`](./connect/gh_wrapper_tests.rs) writes the
+`gh` wrapper into a temporary run folder through `SystemGhWrapper`. It checks
+the exact wrapper script and `PATH` line, the private modes, and that the
+writer writes nothing with no real `gh`. It also checks that the writer
+refuses a `PATH` or a run folder that the environment file cannot hold.
+[`connect/mcp_entry_tests.rs`](./connect/mcp_entry_tests.rs) writes the MCP
+file through `SystemMcpFile`. It checks that each entry names the given
+executable, and that its arguments parse, with the grammar of the binary, as
+the `mcp` command.
 
 [`connect/process_shutdown_tests.rs`](./connect/process_shutdown_tests.rs)
 runs the real binary while a Claude stub that ignores `SIGTERM` holds a turn

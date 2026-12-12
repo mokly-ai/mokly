@@ -51,7 +51,7 @@
   `plans/follow-ups/capture-totals-use-extra-handoff.md:6`,
   `plans/follow-ups/default-sidecar-count.md:9`, lines 24, 221, and 246,
   `plans/follow-ups/sidecar-limit-named-core-count.md:11`, lines 21, 38, and
-  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:72` and line 73,
+  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:71` and line 72,
   `plans/follow-ups/rich-width-source-stream.md:9` and line 26,
   `plans/follow-ups/compact-payload-doubled-blocks.md:14`,
   `plans/follow-ups/core-rss-retained-free-pages.md:8`,
@@ -260,7 +260,7 @@
     branch head:
     - `default-sidecar-count.md` lines 9, 24, 221, and 246,
       `sidecar-limit-named-core-count.md` lines 11, 21, 38, and 47, and
-      `follow-up-text-errors-2026-12-03.md` line 73 cite line 77 for
+      `follow-up-text-errors-2026-12-03.md` line 72 cite line 77 for
       `Environment.cores`, which `std::thread::available_parallelism()`
       sets. Line 77 held a closing brace. The field was set at line 100 at
       that branch head. The lifeline change of 2026-12-08 moved it to
@@ -428,14 +428,16 @@
   in 40 items stayed wrong. Twenty of the pointers of the second widening
   cite a protocol page or a crate README. On 2026-12-09 the rewrite of
   `esbuild-memory-after-bundle.md` resolved its 2 pointers, so 102 pointers
-  in 39 items stay wrong.
+  in 39 items stayed wrong. On the same day the branch of pull request #798
+  corrected the pointer of `vite-replaced-settings-act-as-inputs.md`, so 101
+  pointers in 38 items stay wrong.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 39 items get true source pointers again
+- **Root question:** How do these 38 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 102 pointers that are still wrong
+  - **A.** In a later branch, re-anchor the 101 pointers that are still wrong
     at that branch's commit. Cost: the next move can break them again.
     Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
@@ -446,15 +448,22 @@
 - **Left out:**
   - A proposal to the shared skills repository, such as anchors on a file
     and a symbol: `follow-up-code-pointer-symbols.md` asks the user for that
-    rule, and `follow-up-protocol-pointers-by-section.md` asks for the class
-    rule, its option G, so this item does not ask it a second time.
+    rule, `follow-up-protocol-pointers-by-section.md` asks for the class
+    rule, its option G, and `plans/follow-ups/follow-up-code-pointers-go-stale.md`
+    asks for that rule for pointers into code, so this item does not ask it
+    a second time.
   - A repository check that resolves each line pointer under `plans/`: it is
     a new gate, so it needs the user. It also cannot tell a moved target from
     a line that still exists.
 - **Wider fix:** None in this item. The wider fix of this class is option B
   of `follow-up-code-pointer-symbols.md`, a rule of the shared skills that
-  needs the user's answer. `follow-up-protocol-pointers-by-section.md` also
-  asks the user for the class rule, its option G.
+  needs the user's answer. A report of moved pointers waits for the user in
+  `moved-code-pointers-have-no-report.md`. `follow-up-protocol-pointers-by-section.md`
+  also asks the user for the class rule, its option G, and the open decision of
+  `plans/follow-ups/follow-up-code-pointers-go-stale.md` holds the rule for
+  pointers into code, because the `documentation` skill covers only a name
+  that a change removes or renames, not a pointer whose target only moved by
+  lines.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
     [`plans/follow-ups/nested-own-preview-matches.md`](https://github.com/mokly-ai/mokly/blob/6e02b32ddb88f3db6bf0ae1b9da44cba2a11e038/plans/follow-ups/nested-own-preview-matches.md)
@@ -468,7 +477,7 @@
     each.
 - **Related:**
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same kind of
-    fix: it re-anchors the line pointers that later changes moved in eight
+    fix: it re-anchors the line pointers that later changes moved in five
     open items. Its **Left out** and **Previous examples** rely on this item.
   - `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`, same kind
     of fix: it re-anchors moved line pointers in other open items. The cost of
@@ -488,8 +497,9 @@
     the rule. That item now also holds G for code pointers: an item names code
     by path and symbol with no line number, which conflicts with B here. This
     item proposes no rule for code pointers, because
-    `follow-up-code-pointer-symbols.md` asks for it. One branch can fix the
-    code pointers here and
+    `follow-up-code-pointer-symbols.md` asks for it, and
+    `moved-code-pointers-have-no-report.md` asks the user for a report of
+    moved pointers. One branch can fix the code pointers here and
     the protocol pointers of the same items under that answer. Neither item
     waits for the other. The widening of 2026-12-08 adds pointers into
     protocol pages and crate READMEs, and that item covers those doc
@@ -500,6 +510,20 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
+  - `plans/follow-ups/follow-up-code-pointers-go-stale.md`: the rule for this class. Its options B and C make each change that moves lines of code re-anchor the item pointers into them, so new pointers stay true, and this item re-anchors the old ones.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same class. It asks the user how a change finds the code pointers
+    that it moves. Its option B names this item as the inventory of moved
+    pointers, and its option C lists them at the change that moves them. It
+    does not change the 101 pointers here. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its option C lets each code pointer name its function or test, with a line
+    only in **Location**, so that fewer pointers go stale when lines move.
+    Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class, stale line pointers in other items, and neither item waits
+    for the other.
+  - [vite-replaced-settings-act-as-inputs.md](./vite-replaced-settings-act-as-inputs.md): this item lists its pointer to `entry_serve.rs:42`, at its line 110. On 2026-12-09 the branch of pull request #798 corrected that pointer to `crates/mokly-cli/src/entry_serve.rs:46`, so that entry is done. Neither item waits for the other.
   - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
     the same class and the same fix, for the pointers that other branches
     moved. Two items hold pointers of both items, at different lines:
@@ -508,7 +532,7 @@
     lines 11, 12, 50, and 55 here. One branch can fix both items and read
     each of these two items once. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same pointers. Its lines 72 and 73 cite `render_runtime.rs:138-140`
+    the same pointers. Its lines 71 and 72 cite `render_runtime.rs:138-140`
     and `entry.rs:77`, which the **Location** here holds, and its option B
     also corrects those pointers. One branch can fix both.
   - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
@@ -519,7 +543,9 @@
     in an item carries a symbol beside its line, as a rule of the shared
     `plans` skill. Option B here is that form for the pointers of this
     item. Neither item waits for the other.
-- **Recommendation:** B. It fixes the 102 remaining pointers and keeps them
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-sidecar/src/pool_releases.rs` out of the product code. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same cause, moved line pointers. It records other stale pointers of some of the items that this item names, so one branch can fix both. Neither item waits for the other.
+- **Recommendation:** B. It fixes the 101 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

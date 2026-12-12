@@ -10,15 +10,17 @@ lists nine of the family's fifteen folders: the `Canvas viewer` folder and its
 Canvas stage, Browse, Browse and Inspect, Layers, Element selection, Changes,
 Change outcomes, and Use cases folders. The
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
-lists the Loading and recovery, Search, and Comparison evidence folders. The
+lists the Loading and recovery, Search, and Comparison evidence folders, and it
+holds the rules of the use case and the removed entries. The
 [component design inventory](./mokly-component-design-inventory.md) lists the
 Component explorer, Props and controls, and Storybook stories folders. The
 family rules below apply to every entry of the three pages.
 
 ## Inventory
 
-The screens are authored in `examples/basic/specs/design/canvas/` and rendered
-as each entry's path-derived `index.<viewport>.html` views under the
+The screens are the `design/canvas` entries of the
+[design mockups](./repository-layout.md#mockup-catalogues), rendered as each
+entry's path-derived `index.<viewport>.html` views under the
 [artifact path contract](./mokly-artifact-paths.md). The Entry column names
 each entry by its complete path under the [path contract](./mokly-paths.md).
 The Folder column is the resolved title of the entry's folder: the
@@ -30,94 +32,104 @@ sheet, the panel sheet at its Browse, Inspect, or Changes tab, or the tag
 picker's sheet. None means that no sheet opens. A panel sheet opens at its
 compact height unless the column says expanded.
 
-| Entry                                                        | Folder                       | State                                                                  | Tab     | Phone sheet       |
-| ------------------------------------------------------------ | ---------------------------- | ---------------------------------------------------------------------- | ------- | ----------------- |
-| `design/canvas/overview`                                     | Canvas viewer                | Welcome as four frames, nothing selected                               | Browse  | None              |
-| `design/canvas/stage/zoomed`                                 | Canvas stage                 | Welcome at 100%, panned onto Desktop · Light                           | Browse  | None              |
-| `design/canvas/stage/component-set`                          | Canvas stage                 | The Action opened as its variant set                                   | Browse  | None              |
-| `design/canvas/stage/component-set/inspect`                  | Canvas stage (variant)       | The Action's set with nothing selected: Props asks for a variant       | Inspect | Inspect           |
-| `design/canvas/stage/component-set/default`                  | Canvas stage (variant)       | Default chosen in Variants: its Light frame selected                   | Browse  | Browse            |
-| `design/canvas/stage/component-set/disabled`                 | Canvas stage (variant)       | Disabled chosen in Variants: its Light frame selected                  | Browse  | Browse            |
-| `design/canvas/stage/component-set/disabled-inspect`         | Canvas stage (variant)       | Disabled's frame selected: Props edits the Disabled variant            | Inspect | Inspect           |
-| `design/canvas/stage/component-set/toolbar`                  | Canvas stage (variant)       | The Toolbar's variant set, with Highlight components available         | Browse  | None              |
-| `design/canvas/stage/component-set/toolbar-inspect`          | Canvas stage (variant)       | The Toolbar's set: the Layers tree open down to its two Actions        | Inspect | Inspect           |
-| `design/canvas/stage/component-set/toolbar-primary`          | Canvas stage (variant)       | The Toolbar's first Action selected on Toolbar · Light                 | Inspect | None              |
-| `design/canvas/stage/component-set/toolbar-secondary`        | Canvas stage (variant)       | The Toolbar's second Action selected on Toolbar · Light                | Inspect | None              |
-| `design/canvas/stage/component-set/toolbar-browse`           | Canvas stage (variant)       | The Toolbar's first Action stays selected, and no selection draws      | Browse  | Browse            |
-| `design/canvas/stage/component-set/toolbar-secondary-browse` | Canvas stage (variant)       | The Toolbar's second Action stays selected, and no selection draws     | Browse  | Browse            |
-| `design/canvas/stage/document`                               | Canvas stage                 | Payment terms as one reading frame                                     | Browse  | None              |
-| `design/canvas/stage/document/light-only`                    | Canvas stage (variant)       | Payment terms without a dark page: Light only under Dark               | Browse  | None              |
-| `design/canvas/stage/catalogue`                              | Canvas stage                 | The catalogue in the Changes filter, naming its base                   | Browse  | Catalogue         |
-| `design/canvas/stage/home`                                   | Canvas stage                 | Home guidance on the canvas, no right panel                            | None    | Catalogue         |
-| `design/canvas/browse/link`                                  | Browse                       | Welcome with the pointer on a link: no outline, and the link follows   | Browse  | None              |
-| `design/canvas/browse/highlight`                             | Browse                       | Highlight components at 100%: masks and labels draw, links follow      | Browse  | None              |
-| `design/canvas/browse/variant`                               | Browse                       | The Toolbar's set with Default chosen in Variants                      | Browse  | Browse            |
-| `design/canvas/browse/page`                                  | Browse                       | The Getting started page, whose panel has the Browse tab alone         | Browse  | Browse            |
-| `design/canvas/browse/selection`                             | Browse                       | Welcome's View details Action stays selected, and no outline draws     | Browse  | None              |
-| `design/canvas/inspect/unchanged`                            | Browse and Inspect           | Light-only Profile: the Browse and Inspect tabs, no Changes tab        | Browse  | Browse            |
-| `design/canvas/inspect/selection`                            | Browse and Inspect           | Welcome's View details Action selected on Mobile · Light               | Inspect | None              |
-| `design/canvas/inspect/selection/toolbar`                    | Browse and Inspect (variant) | Welcome's Toolbar selected, padded on four sides                       | Inspect | None              |
-| `design/canvas/inspect/selection/primary`                    | Browse and Inspect (variant) | The Toolbar's first Action selected                                    | Inspect | None              |
-| `design/canvas/inspect/selection/secondary`                  | Browse and Inspect (variant) | The Toolbar's second Action selected                                   | Inspect | None              |
-| `design/canvas/inspect/sections`                             | Browse and Inspect           | Usage unfolded below the selected View details Action                  | Inspect | Inspect           |
-| `design/canvas/inspect/props`                                | Browse and Inspect           | Props unfolded with Welcome's one prop, below the Layers tree          | Inspect | Inspect           |
-| `design/canvas/inspect/frames`                               | Browse and Inspect           | Frames filter with Dark off and the highlight on                       | Browse  | None              |
-| `design/canvas/layers/default`                               | Layers                       | Nothing selected: the Layers tree at its default depth                 | Inspect | Inspect, expanded |
-| `design/canvas/layers/default/closed`                        | Layers (variant)             | Nothing selected, with the phone's Inspect sheet closed                | Inspect | None              |
-| `design/canvas/layers/default/highlight`                     | Layers (variant)             | Highlight components on, and nothing selected                          | Inspect | Inspect           |
-| `design/canvas/layers/default/highlight-nested`              | Layers (variant)             | The Toolbar's first Action selected at the highlight's nested depth    | Inspect | Inspect           |
-| `design/canvas/layers/default/highlight-nested-closed`       | Layers (variant)             | The same nested Action, with the phone's Inspect sheet closed          | Inspect | None              |
-| `design/canvas/layers/default/loading`                       | Layers (variant)             | Nothing selected while element details load: component rows alone      | Inspect | Inspect           |
-| `design/canvas/layers/default/loading-selected`              | Layers (variant)             | The View details Action selected while element details load            | Inspect | Inspect           |
-| `design/canvas/layers/element`                               | Layers                       | The View details Action's link selected, its path open in the tree     | Inspect | None              |
-| `design/canvas/layers/element/hover`                         | Layers (variant)             | The navigation's row under the pointer, its outline on the canvas      | Inspect | Inspect           |
-| `design/canvas/layers/slot`                                  | Layers                       | Welcome's paragraph in the Toolbar's slot: `children · from Welcome`   | Inspect | None              |
-| `design/canvas/layers/components`                            | Layers                       | No element details: component rows alone, as the usage ranges nest     | Inspect | Inspect           |
-| `design/canvas/layers/sheet`                                 | Layers                       | The Toolbar's second Action selected, and the separator dragged down   | Inspect | Inspect           |
-| `design/canvas/elements/selected`                            | Element selection            | The first Action's button selected in Welcome's Toolbar                | Inspect | None              |
-| `design/canvas/elements/hover`                               | Element selection            | The first Action selected, and its button outlined for the next click  | Inspect | Inspect           |
-| `design/canvas/elements/hover/nested`                        | Element selection (variant)  | The Toolbar selected, and its first Action outlined for the next click | Inspect | Inspect           |
-| `design/canvas/elements/outside`                             | Element selection            | Welcome's heading, selected by a first click                           | Inspect | None              |
-| `design/canvas/elements/outside/invoice`                     | Element selection (variant)  | Invoice's pay button, in a screen without components                   | Inspect | None              |
-| `design/canvas/elements/path`                                | Element selection            | The Toolbar's top element, selected from its row in the Layers tree    | Inspect | Inspect           |
-| `design/canvas/elements/path/actions`                        | Element selection (variant)  | One step down: the Toolbar's row of Actions                            | Inspect | Inspect           |
-| `design/canvas/elements/unavailable`                         | Element selection            | No element details; the Toolbar stays selected                         | Inspect | Inspect           |
-| `design/canvas/changes/current`                              | Changes                      | Welcome's Changes tab in Current                                       | Changes | Changes           |
-| `design/canvas/changes/side-by-side`                         | Changes                      | Side by side on Desktop · Light                                        | Changes | None              |
-| `design/canvas/changes/overlay`                              | Changes                      | Overlay on every frame                                                 | Changes | None              |
-| `design/canvas/changes/difference`                           | Changes                      | Difference on every frame                                              | Changes | None              |
-| `design/canvas/changes/swipe`                                | Changes                      | Swipe's divider on every frame                                         | Changes | None              |
-| `design/canvas/outcomes/added`                               | Change outcomes              | Added Details, with the Browse, Inspect, and Changes tabs              | Browse  | None              |
-| `design/canvas/outcomes/added/changes`                       | Change outcomes (variant)    | Added Details' Changes tab, with Current alone                         | Changes | Changes           |
-| `design/canvas/outcomes/added/inspect`                       | Change outcomes (variant)    | Details with nothing selected, with the phone's Inspect sheet closed   | Inspect | None              |
-| `design/canvas/outcomes/added/inspect-sheet`                 | Change outcomes (variant)    | The same state with the phone's Inspect sheet open                     | Inspect | Inspect           |
-| `design/canvas/outcomes/added/welcome`                       | Change outcomes (variant)    | Details' own Action selected from its Layers tree                      | Inspect | None              |
-| `design/canvas/outcomes/added/toolbar`                       | Change outcomes (variant)    | Details' Toolbar selected                                              | Inspect | None              |
-| `design/canvas/outcomes/added/primary`                       | Change outcomes (variant)    | The first Action of Details' Toolbar selected                          | Inspect | None              |
-| `design/canvas/outcomes/added/secondary`                     | Change outcomes (variant)    | The second Action of Details' Toolbar selected                         | Inspect | None              |
-| `design/canvas/outcomes/moved`                               | Change outcomes              | Invoice · Moved in Overlay on its Light frames                         | Changes | None              |
-| `design/canvas/outcomes/moved/inspect`                       | Change outcomes (variant)    | Invoice's head, with its Moved from row                                | Browse  | Browse            |
-| `design/canvas/outcomes/removed`                             | Change outcomes              | Removed Farewell's previous version, on its Changes tab                | Changes | None              |
-| `design/canvas/outcomes/removed/inspect`                     | Change outcomes (variant)    | Farewell's head, which keeps the base commit's record                  | Browse  | Browse            |
-| `design/canvas/outcomes/removed/long`                        | Change outcomes (variant)    | The Survey, a long screen, scrolls inside each frame                   | Changes | None              |
-| `design/canvas/outcomes/removed/loading`                     | Change outcomes (variant)    | Invite's previous version loads: no section, no zoom pill              | Changes | None              |
-| `design/canvas/outcomes/removed/unavailable`                 | Change outcomes (variant)    | Archive's previous version failed, with Retry                          | Changes | None              |
-| `design/canvas/outcomes/removed/no-view`                     | Change outcomes (variant)    | Timeline: a note in place of its Mobile frame                          | Browse  | None              |
-| `design/canvas/outcomes/removed-document`                    | Change outcomes              | The removed Getting started page as one reading frame                  | Changes | None              |
-| `design/canvas/outcomes/removed-document/long`               | Change outcomes (variant)    | The Field guide, a long page, scrolls inside its frame                 | Changes | None              |
-| `design/canvas/outcomes/removed-document/loading`            | Change outcomes (variant)    | Printing tips' previous version loads                                  | Changes | None              |
-| `design/canvas/outcomes/removed-document/unavailable`        | Change outcomes (variant)    | Style notes' previous version failed, with Retry                       | Changes | None              |
-| `design/canvas/outcomes/removed-document/light-only`         | Change outcomes (variant)    | Payment terms: a light-only previous version                           | Browse  | None              |
-| `design/canvas/outcomes/removed-variant`                     | Change outcomes              | Welcome's removed Save failed as four frames                           | Changes | Changes           |
-| `design/canvas/outcomes/removed-variant/inspect`             | Change outcomes (variant)    | Save failed in Variants, after Welcome's current variants              | Browse  | Browse            |
-| `design/canvas/flows/tour`                                   | Use cases                    | The Example tour: one Desktop · Light frame for each step              | Browse  | None              |
-| `design/canvas/flows/tour/changes`                           | Use cases (variant)          | The tour's Changes tab: changed steps, no compare mode                 | Changes | Changes           |
-| `design/canvas/flows/tour/mobile`                            | Use cases (variant)          | The Frames filter chooses Mobile                                       | Browse  | Browse            |
-| `design/canvas/flows/tour/dark`                              | Use cases (variant)          | The Frames filter chooses Dark                                         | Browse  | None              |
-| `design/canvas/flows/tour/second-step`                       | Use cases (variant)          | The phone's frame picker on step 2, Details                            | Browse  | None              |
+| Entry                                                         | Folder                       | State                                                                  | Tab     | Phone sheet       |
+| ------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------- | ------- | ----------------- |
+| `design/canvas/overview`                                      | Canvas viewer                | Welcome as four frames, nothing selected                               | Browse  | None              |
+| `design/canvas/stage/zoomed`                                  | Canvas stage                 | Welcome at 100%, panned onto Desktop · Light                           | Browse  | None              |
+| `design/canvas/stage/component-set`                           | Canvas stage                 | The Action opened as its variant set                                   | Browse  | None              |
+| `design/canvas/stage/component-set/inspect`                   | Canvas stage (variant)       | The Action's set with nothing selected: Props asks for a variant       | Inspect | Inspect           |
+| `design/canvas/stage/component-set/default`                   | Canvas stage (variant)       | Default chosen in Variants: its Light frame selected                   | Browse  | Browse            |
+| `design/canvas/stage/component-set/disabled`                  | Canvas stage (variant)       | Disabled chosen in Variants: its Light frame selected                  | Browse  | Browse            |
+| `design/canvas/stage/component-set/disabled-inspect`          | Canvas stage (variant)       | Disabled's frame selected: Props edits the Disabled variant            | Inspect | Inspect           |
+| `design/canvas/stage/component-set/toolbar`                   | Canvas stage (variant)       | The Toolbar's variant set, with Highlight components available         | Browse  | None              |
+| `design/canvas/stage/component-set/toolbar-inspect`           | Canvas stage (variant)       | The Toolbar's set: the Layers tree open down to its two Actions        | Inspect | Inspect           |
+| `design/canvas/stage/component-set/toolbar-primary`           | Canvas stage (variant)       | The Toolbar's first Action selected on Toolbar · Light                 | Inspect | None              |
+| `design/canvas/stage/component-set/toolbar-secondary`         | Canvas stage (variant)       | The Toolbar's second Action selected on Toolbar · Light                | Inspect | None              |
+| `design/canvas/stage/component-set/toolbar-browse`            | Canvas stage (variant)       | The Toolbar's first Action stays selected, and no selection draws      | Browse  | Browse            |
+| `design/canvas/stage/component-set/toolbar-secondary-browse`  | Canvas stage (variant)       | The Toolbar's second Action stays selected, and no selection draws     | Browse  | Browse            |
+| `design/canvas/stage/document`                                | Canvas stage                 | Payment terms as one reading frame                                     | Browse  | None              |
+| `design/canvas/stage/document/light-only`                     | Canvas stage (variant)       | Payment terms without a dark page: Light only under Dark               | Browse  | None              |
+| `design/canvas/stage/document/loading`                        | Canvas stage (variant)       | Payment terms while its detail loads: the head waits                   | Browse  | Browse            |
+| `design/canvas/stage/document/failed`                         | Canvas stage (variant)       | Payment terms' detail failed, with Try again                           | Browse  | Browse            |
+| `design/canvas/stage/catalogue`                               | Canvas stage                 | The catalogue in the Changes filter, naming its base                   | Browse  | Catalogue         |
+| `design/canvas/stage/home`                                    | Canvas stage                 | Home guidance on the canvas, no right panel                            | None    | Catalogue         |
+| `design/canvas/browse/link`                                   | Browse                       | Welcome with the pointer on a link: no outline, and the link follows   | Browse  | None              |
+| `design/canvas/browse/highlight`                              | Browse                       | Highlight components at 100%: masks and labels draw, links follow      | Browse  | None              |
+| `design/canvas/browse/variant`                                | Browse                       | The Toolbar's set with Default chosen in Variants                      | Browse  | Browse            |
+| `design/canvas/browse/page`                                   | Browse                       | The Getting started page, whose panel has the Browse tab alone         | Browse  | Browse            |
+| `design/canvas/browse/selection`                              | Browse                       | Welcome's View details Action stays selected, and no outline draws     | Browse  | None              |
+| `design/canvas/inspect/unchanged`                             | Browse and Inspect           | Light-only Profile: the Browse and Inspect tabs, no Changes tab        | Browse  | Browse            |
+| `design/canvas/inspect/selection`                             | Browse and Inspect           | Welcome's View details Action selected on Mobile · Light               | Inspect | None              |
+| `design/canvas/inspect/selection/toolbar`                     | Browse and Inspect (variant) | Welcome's Toolbar selected, padded on four sides                       | Inspect | None              |
+| `design/canvas/inspect/selection/primary`                     | Browse and Inspect (variant) | The Toolbar's first Action selected                                    | Inspect | None              |
+| `design/canvas/inspect/selection/secondary`                   | Browse and Inspect (variant) | The Toolbar's second Action selected                                   | Inspect | None              |
+| `design/canvas/inspect/sections`                              | Browse and Inspect           | Usage unfolded below the selected View details Action                  | Inspect | Inspect           |
+| `design/canvas/inspect/props`                                 | Browse and Inspect           | Props unfolded with Welcome's one prop, below the Layers tree          | Inspect | Inspect           |
+| `design/canvas/inspect/frames`                                | Browse and Inspect           | Frames filter with Dark off and the highlight on                       | Browse  | None              |
+| `design/canvas/layers/default`                                | Layers                       | Nothing selected: the Layers tree at its default depth                 | Inspect | Inspect, expanded |
+| `design/canvas/layers/default/closed`                         | Layers (variant)             | Nothing selected, with the phone's Inspect sheet closed                | Inspect | None              |
+| `design/canvas/layers/default/highlight`                      | Layers (variant)             | Highlight components on, and nothing selected                          | Inspect | Inspect           |
+| `design/canvas/layers/default/highlight-nested`               | Layers (variant)             | The Toolbar's first Action selected at the highlight's nested depth    | Inspect | Inspect           |
+| `design/canvas/layers/default/highlight-nested-closed`        | Layers (variant)             | The same nested Action, with the phone's Inspect sheet closed          | Inspect | None              |
+| `design/canvas/layers/default/loading`                        | Layers (variant)             | Nothing selected while element details load: component rows alone      | Inspect | Inspect           |
+| `design/canvas/layers/default/loading-selected`               | Layers (variant)             | The View details Action selected while element details load            | Inspect | Inspect           |
+| `design/canvas/layers/element`                                | Layers                       | The View details Action's link selected, its path open in the tree     | Inspect | None              |
+| `design/canvas/layers/element/hover`                          | Layers (variant)             | The navigation's row under the pointer, its outline on the canvas      | Inspect | Inspect           |
+| `design/canvas/layers/slot`                                   | Layers                       | Welcome's paragraph in the Toolbar's slot: `children · from Welcome`   | Inspect | None              |
+| `design/canvas/layers/components`                             | Layers                       | No element details: component rows alone, as the usage ranges nest     | Inspect | Inspect           |
+| `design/canvas/layers/sheet`                                  | Layers                       | The Toolbar's second Action selected, and the separator dragged down   | Inspect | Inspect           |
+| `design/canvas/elements/selected`                             | Element selection            | The first Action's button selected in Welcome's Toolbar                | Inspect | None              |
+| `design/canvas/elements/hover`                                | Element selection            | The first Action selected, and its button outlined for the next click  | Inspect | Inspect           |
+| `design/canvas/elements/hover/nested`                         | Element selection (variant)  | The Toolbar selected, and its first Action outlined for the next click | Inspect | Inspect           |
+| `design/canvas/elements/outside`                              | Element selection            | Welcome's heading, selected by a first click                           | Inspect | None              |
+| `design/canvas/elements/outside/invoice`                      | Element selection (variant)  | Invoice's pay button, in a screen without components                   | Inspect | None              |
+| `design/canvas/elements/path`                                 | Element selection            | The Toolbar's top element, selected from its row in the Layers tree    | Inspect | Inspect           |
+| `design/canvas/elements/path/actions`                         | Element selection (variant)  | One step down: the Toolbar's row of Actions                            | Inspect | Inspect           |
+| `design/canvas/elements/unavailable`                          | Element selection            | No element details; the Toolbar stays selected                         | Inspect | Inspect           |
+| `design/canvas/changes/current`                               | Changes                      | Welcome's Changes tab in Current                                       | Changes | Changes           |
+| `design/canvas/changes/side-by-side`                          | Changes                      | Side by side on Desktop · Light                                        | Changes | None              |
+| `design/canvas/changes/overlay`                               | Changes                      | Overlay on every frame                                                 | Changes | None              |
+| `design/canvas/changes/difference`                            | Changes                      | Difference on every frame                                              | Changes | None              |
+| `design/canvas/changes/swipe`                                 | Changes                      | Swipe's divider on every frame                                         | Changes | None              |
+| `design/canvas/outcomes/added`                                | Change outcomes              | Added Details, with the Browse, Inspect, and Changes tabs              | Browse  | None              |
+| `design/canvas/outcomes/added/changes`                        | Change outcomes (variant)    | Added Details' Changes tab, with Current alone                         | Changes | Changes           |
+| `design/canvas/outcomes/added/inspect`                        | Change outcomes (variant)    | Details with nothing selected, with the phone's Inspect sheet closed   | Inspect | None              |
+| `design/canvas/outcomes/added/inspect-sheet`                  | Change outcomes (variant)    | The same state with the phone's Inspect sheet open                     | Inspect | Inspect           |
+| `design/canvas/outcomes/added/welcome`                        | Change outcomes (variant)    | Details' own Action selected from its Layers tree                      | Inspect | None              |
+| `design/canvas/outcomes/added/toolbar`                        | Change outcomes (variant)    | Details' Toolbar selected                                              | Inspect | None              |
+| `design/canvas/outcomes/added/primary`                        | Change outcomes (variant)    | The first Action of Details' Toolbar selected                          | Inspect | None              |
+| `design/canvas/outcomes/added/secondary`                      | Change outcomes (variant)    | The second Action of Details' Toolbar selected                         | Inspect | None              |
+| `design/canvas/outcomes/moved`                                | Change outcomes              | Invoice · Moved in Overlay on its Light frames                         | Changes | None              |
+| `design/canvas/outcomes/moved/inspect`                        | Change outcomes (variant)    | Invoice's head, with its Moved from row                                | Browse  | Browse            |
+| `design/canvas/outcomes/removed`                              | Change outcomes              | Removed Farewell's previous version, on its Changes tab                | Changes | None              |
+| `design/canvas/outcomes/removed/inspect`                      | Change outcomes (variant)    | Farewell's head, which keeps the base commit's record                  | Browse  | Browse            |
+| `design/canvas/outcomes/removed/long`                         | Change outcomes (variant)    | The Survey, a long screen, scrolls inside each frame                   | Changes | None              |
+| `design/canvas/outcomes/removed/loading`                      | Change outcomes (variant)    | Invite's previous version loads: no section, no zoom pill              | Changes | None              |
+| `design/canvas/outcomes/removed/unavailable`                  | Change outcomes (variant)    | Archive's previous version failed, with Try again                      | Changes | None              |
+| `design/canvas/outcomes/removed/no-view`                      | Change outcomes (variant)    | Timeline: a note in place of its Mobile frame                          | Browse  | None              |
+| `design/canvas/outcomes/removed/inspect-loading`              | Change outcomes (variant)    | Farewell's head while its previous version loads                       | Browse  | Browse            |
+| `design/canvas/outcomes/removed/inspect-unavailable`          | Change outcomes (variant)    | Farewell's head after its previous version failed                      | Browse  | Browse            |
+| `design/canvas/outcomes/removed-document`                     | Change outcomes              | The removed Getting started page as one reading frame                  | Changes | None              |
+| `design/canvas/outcomes/removed-document/long`                | Change outcomes (variant)    | The Field guide, a long page, scrolls inside its frame                 | Changes | None              |
+| `design/canvas/outcomes/removed-document/loading`             | Change outcomes (variant)    | Printing tips' previous version loads                                  | Changes | None              |
+| `design/canvas/outcomes/removed-document/unavailable`         | Change outcomes (variant)    | Style notes' previous version failed, with Try again                   | Changes | None              |
+| `design/canvas/outcomes/removed-document/light-only`          | Change outcomes (variant)    | Payment terms: a light-only previous version                           | Browse  | None              |
+| `design/canvas/outcomes/removed-document/inspect-loading`     | Change outcomes (variant)    | Payment terms' head waits for its detail; its frame shows              | Browse  | Browse            |
+| `design/canvas/outcomes/removed-document/inspect-unavailable` | Change outcomes (variant)    | Payment terms' detail failed: the head offers Try again                | Browse  | Browse            |
+| `design/canvas/outcomes/removed-variant`                      | Change outcomes              | Welcome's removed Save failed as four frames                           | Changes | Changes           |
+| `design/canvas/outcomes/removed-variant/inspect`              | Change outcomes (variant)    | Save failed in Variants, after Welcome's current variants              | Browse  | Browse            |
+| `design/canvas/outcomes/removed-variant/inspect-loading`      | Change outcomes (variant)    | Save failed in Variants while its previous version loads               | Browse  | Browse            |
+| `design/canvas/outcomes/removed-variant/inspect-unavailable`  | Change outcomes (variant)    | Save failed in Variants after its previous version failed              | Browse  | Browse            |
+| `design/canvas/flows/tour`                                    | Use cases                    | The Example tour: one Desktop · Light frame for each step              | Browse  | None              |
+| `design/canvas/flows/tour/changes`                            | Use cases (variant)          | The tour's Changes tab: changed steps, no compare mode                 | Changes | Changes           |
+| `design/canvas/flows/tour/mobile`                             | Use cases (variant)          | The Frames filter chooses Mobile                                       | Browse  | Browse            |
+| `design/canvas/flows/tour/dark`                               | Use cases (variant)          | The Frames filter chooses Dark                                         | Browse  | None              |
+| `design/canvas/flows/tour/second-step`                        | Use cases (variant)          | The phone's frame picker on step 2, Details                            | Browse  | None              |
+| `design/canvas/flows/tour/loading`                            | Use cases (variant)          | The tour while its details load: the head waits                        | Browse  | Browse            |
+| `design/canvas/flows/tour/failed`                             | Use cases (variant)          | The tour's details failed, with Try again                              | Browse  | Browse            |
 
 The entries marked as variants stay under their parent screen in authored
-order rather than becoming folder members. The family holds 58 screens and 97
+order rather than becoming folder members. The family holds 58 screens and 109
 saved variants. `design/canvas/overview` is the family's canonical screen,
 and each folder holds at most five screens.
 
@@ -147,6 +159,10 @@ and each folder holds at most five screens.
   [compact layout](./mokly-shell-device-chrome.md#compact-layout) gives it,
   the dock, and only the sheet that the Phone sheet column names. The dock
   holds Fit only while the canvas holds a section.
+- While the selected entry's detail loads, or after it failed, the Browse
+  tab's head waits for it as the
+  [inspector design](./mokly-component-inspector-design.md#browse) says. A
+  mobile render of such a state on the Browse tab opens the Browse sheet.
 - Each Canvas screen browses the
   [depicted catalogue](./mokly-shell-design-catalogue.md#canvas-states) on the
   canonical branch or on one of the Canvas branches that the depicted
@@ -211,27 +227,6 @@ and each folder holds at most five screens.
   `design/canvas/props/read-only/no-props` and of
   `design/canvas/outcomes/added/inspect-sheet` opens
   `design/canvas/outcomes/added/inspect`.
-
-## Use Case And Removed Entries
-
-- `design/canvas/flows/tour` depicts the Example tour of the canonical branch
-  as one section of two step frames, Welcome and then Details, under the
-  [use case](./mokly-shell-canvas-use-case.md) rules. The branch
-  changed both step screens, so Changes lists the tour. Its saved variants
-  open its Changes tab from the Changes filter, choose Mobile and Dark in the
-  Frames filter, and pick the second step in the phone's frame picker.
-- The removed outcomes depict a removed entry's previous version under the
-  [removed previews](./mokly-removed-previews.md#behavior) rules. Their
-  `long`, `loading`, `unavailable` and `no-view` states show other removed
-  entries of the parent's Changes list, each selected the way a reader
-  selects it. The
-  [depicted catalogue](./mokly-shell-design-catalogue.md#depicted-branches)
-  names their branches.
-- While a previous version loads, or after it failed, the canvas holds that
-  state in place of the section, so the artboard draws no zoom pill and no
-  dock Fit.
-- Served and built previews are identical, so no static-delivery state is
-  designed.
 
 ## Related Docs
 

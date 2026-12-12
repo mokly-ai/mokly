@@ -17,7 +17,6 @@ fn deep_navigation_clones_formats_and_drops_on_an_ordinary_thread() {
                 title: "Folder".into(),
                 index: None,
                 hidden: None,
-                order: None,
                 children: vec![node],
             };
         }

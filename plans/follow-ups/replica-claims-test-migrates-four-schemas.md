@@ -1,0 +1,32 @@
+# Replica claims test migrates four schemas
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, seen in a local test run on the branch `calummoore/agents-panel-m35-session-tabs-crsp`, which does not touch this test or the build store.
+- **Location:** `crates/mkc-store-pg/src/_tests_/build_pg/rerequest_replica_tests.rs:8-14`, `crates/mkc-store-pg/src/_tests_/build_pg/support.rs:38-40`, `crates/mkc-db/src/migration.rs:49-52`, `.config/nextest.toml:17-21`.
+- **Reason:** The branch that saw the failure changes no build store code and no test fixture.
+
+- **Terms:**
+  - **Scratch schema:** a fresh Postgres schema that one test creates through `ScratchSchema::create` of `mkc-test-pg`, migrates and drops, so that tests share no data.
+  - **Migration lock:** the database-wide Postgres advisory lock `739217004` that `DieselMigrations.migrate` takes before it reads the pending migrations, so only one migration runs at a time in the whole test database.
+  - **Runner limit:** the hang guard of `.config/nextest.toml`, which reports a test as slow after each 60 seconds and stops and fails it at 300 seconds.
+- **Background:**
+  - The test `two_replicas_share_parent_claims_for_both_check_owners` checks that a second replica skips a parent that a first replica holds, for each of the four pairs of the check prefixes `mokly-build:` and `mokly-publication:`.
+  - Its loop calls `fixture()` once for each pair. Each call creates a scratch schema and runs every migration with `DieselMigrations.migrate`, so one run of the test waits four times for the migration lock and migrates four schemas.
+  - A fresh migration of every migration took 23.8 seconds on a machine with 4 CPUs at a load average of 6 to 8.
+  - On 2026-12-08, on that machine, the local Postgres stopped at 05:57:57 after a storage fault ("Transport endpoint is not connected") and was restarted. A rerun of the 165 tests of `cargo nextest run -p mkc-api -p mkc-store-pg -p mkc-db --no-fail-fast` that had run after the fault, with `MKC_TEST_DATABASE_URL` set, reported this test as slow at 60, 120, 180 and 240 seconds and then stopped it: `TIMEOUT [ 300.007s] ( 16/165) mkc-store-pg build_pg_tests::rerequest_replica_tests::two_replicas_share_parent_claims_for_both_check_owners`. Many database tests of that rerun migrated their own schemas at the same time.
+  - The test passed alone right after, in 40.4 seconds.
+- **Problem:** The test spends most of its time waiting for the migration lock and migrating four schemas, so a parallel run on a loaded machine can push it past the runner limit with no defect in the code.
+- **Impact if no action:** A loaded local run or CI run of the `cloud-rust` suite can fail at this test, and the run must be repeated.
+- **Root question:** How does this test check all four prefix pairs while it stays well inside the runner limit on a loaded machine?
+- **Options:**
+  - **A.** Build one fixture and check the four prefix pairs inside it, with marks and builds of distinct IDs for each pair, so the test waits for the migration lock once and migrates one schema. Effort: Small.
+  - **B.** Give each pair its own test function, so that each test migrates one schema and has the whole runner limit. Their four migrations still queue on the migration lock, so the total time stays the same. Effort: Small.
+- **Left out:** A migrated template that every fixture copies, because `plans/follow-ups/cloud-database-tests-migrate-every-scratch-schema.md` holds that fix, and the user chose on 2026-11-26 to change nothing there while its job stays off the CI critical path. A higher runner limit, because `docs/protocol/ci-test-timing.md` lines 32-34 decide one limit for every Rust test. Only two distinct approaches remain for this one test.
+- **Wider fix:** The migrated template of `plans/follow-ups/cloud-database-tests-migrate-every-scratch-schema.md`, which waits for the user's choice there. It removes the four migrations of this test and of every other fixture.
+- **Previous examples:** `plans/follow-ups/cloud-database-tests-migrate-every-scratch-schema.md`, which measured the cost of the migrated fixture of each build test.
+- **Related:**
+  - `plans/follow-ups/cloud-database-tests-migrate-every-scratch-schema.md`: the same file, the same cause and the wider fix. Every fixture migrates, one at a time behind the migration lock. Its option B, a migrated template database, also ends this test's four waits.
+  - [CI test timing](../../docs/protocol/ci-test-timing.md#assertion-rule): the same cause. The API smoke tests allow 60 seconds for each server start, and each start also waits for the migration lock `739217004` behind every other test's migration.
+- **Recommendation:** A. It removes three of the four waits of this test with a small change, and the wider fix stays with the user's choice in the other item.
+- **Action:** fix after merge, apply A, because the test and its fixture are outside the scope of the branch that saw the failure.

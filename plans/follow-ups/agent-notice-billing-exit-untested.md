@@ -1,0 +1,47 @@
+# No test ties Open billing to the pool
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes, because each new agent notice with Open billing copies the optional section argument that C removes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, review round 2, finding 4057 and its check: option C with the two details of the check, and its option D.
+- **Location:**
+  - The four presses of **Open billing**: `packages/app/src/viewer/agent/foot.tsx:194` and `:204`, `packages/app/src/viewer/agent-panel.tsx:145`, and `packages/app/src/screens/viewer/new-branch-host.tsx:143-146`. The exit type with its optional section: `openBilling: (section?: SettingsSection) => void` at `foot.tsx:38`. The New branch dialog's exits at `packages/app/src/viewer/panels/new-branch.tsx:45`, `:53`, `:166`, `:179` and `:227`.
+  - The two layers between the presses and the address: `packages/app/src/viewer/agent/use-viewer-agent.tsx:258-264`, which forwards `section`, and `openSettings` at `packages/app/src/screens/viewer/viewer-screen.tsx:146-153`, which hands it to `paneQuery`.
+  - The press path of `Action`: `packages/app/src/components/action.tsx:190-196`, which calls `onPress()` with no argument.
+  - The tests: the pool address case at `packages/app/src/_tests_/billing.spec.ts:218-228`, the browser spec `packages/app/src/_tests_/viewer/agent-no-login.spec.ts` with its helper `agentsPaneOpens` at `:30-34`, the screen-level DOM test `packages/app/src/_tests_/viewer/agent-view-latest.test.ts:33`, and the dialog test `packages/app/src/_tests_/viewer/panels/new-branch.test.ts`.
+  - The rules: `docs/protocol/cloud/settings-dialog.md:160-166` and `docs/protocol/cloud/agent-usage-notices.md:109-116`.
+- **Reason:** The agent notices stay off in both stable environments until the agents launch, so no reader meets a regression before a later branch.
+
+- **Terms:**
+  - **Agent pool:** the Billing section that shows the workspace's agent use and the overage limit.
+  - **Open billing:** the owner action of an agent notice that takes the reader to the agent pool.
+  - **Pool address:** the Billing settings address with `settingsSection=pool`, which scrolls the pane to the pool and focuses its heading.
+  - **Settings exit:** the function that an agent surface calls to open Settings, which writes the settings address into the page's query.
+  - **Agent switches:** the chart values `agentLogins`, `moklyCredits` and `branchSandboxes`, off in the two stable environments, `main-preview` and production, at the first merge of the agents work into `main`. PR previews turn `agentLogins` on by design, in `infra/helm/mokly-cloud/environments/preview-pr.yaml`.
+  - **Dark release:** the first merge of the agents work into `main`, with the agent switches off in `main-preview` and production.
+- **Background:**
+  - Decision 61 B of 2026-12-03, by Cal: when the pool and the overage limit are spent, owners also get Open billing, which opens Billing at the pool. `settings-dialog.md:160-166` says that each Open billing of the agents panel opens the pool address.
+  - The agents panel has four presses of Open billing: the spent notice and the no-login notice in the Agent tab's foot (`foot.tsx:194`, `:204`), the Team card of the Agent tab (`agent-panel.tsx:145`), and the New branch dialog (`new-branch-host.tsx:143-146`). Each passes the section `"pool"` to its exit.
+  - The press writes the address through `openSettings` (`viewer-screen.tsx:146-153`), not through the router, so that the opener gets the focus back. `openSettings` closes the menus, records the opener, and writes the settings address into the page's query. An `href` would go through the router and skip the opener (`action.tsx:123-127`).
+  - A fix of 2026-12-11 added the case at `billing.spec.ts:218-228`. It builds the pool address itself with `paneQuery`, and checks the focus and the scroll at that address.
+  - The two tests of `agent-no-login.spec.ts` sign in an owner on Team, press Connect Claude in the Agent tab and in the New branch dialog, and check the address with `agentsPaneOpens`.
+  - Decision 3400 A of 2026-12-11, by Cal: the first pull request of the agents panel merges as a dark release, with every agent switch off in both stable environments.
+- **Problem:** The Billing test builds the pool address itself, and the notice tests check only that the action is offered. A change that drops the `"pool"` argument at any of the four presses, or drops `section` in either layer between them and the address, still passes every test. `Action` calls `onPress()` with no argument, so the short form `onOpenBilling={exits.openBilling}`, which `new-branch.tsx:166` and `:179` already use for the dialog's own exits, would drop the pool at `foot.tsx:194` with no type error.
+- **Impact if no action:** A regression can take owners to the top of Billing and leave them to find the pool, while the focus and scroll checks still pass.
+- **Root question:** How can the app keep each owner's Open billing action and the agent pool address connected?
+- **Options:**
+  - **A.** At component level, press each affected action and check the section that the Settings exit gets. This checks the four presses without a browser. The dialog can use the harness of `packages/app/src/_tests_/viewer/panels/new-branch.test.ts`, which mounts `NewBranchDialog` with its two reads answered and an `exits` double. Cost: it records the section at an exit double, so it does not reach the two layers between the presses and the address. Effort: Small.
+  - **B.** Add a browser step that opens Billing from an owner notice and checks the destination, the focus and the scroll. It covers the whole path for that notice. Effort: Medium.
+  - **C.** Give the agent surfaces one shared Billing exit that always opens the pool. Build it once beside `openSettings` in `viewer-screen.tsx`. Give both hosts, the Agent tab and the New branch dialog, that exit and an Agents exit in place of the generic `openSettings`. Then no agent component can open Billing without the pool, and the forwarded `section` of `use-viewer-agent.tsx:258-264` goes. Exercise the exit through one pressed owner notice in each host, because each host wires the exit to its own notices. Put the browser step in `agent-no-login.spec.ts`: a refusal `agent-login-required` whose Team data says that the credits are spent and names the renewal day gives the signed-in owner Open billing beside Connect Claude. A `toHaveURL` check that reads the section through `addressedSection` is enough, because `billing.spec.ts:218-228` already checks the focus and the scroll at the pool address. Effort: Medium.
+  - **D.** Add a screen-level DOM test beside `agent-view-latest.test.ts`. Mount the real `ViewerScreen` for an owner whose project read carries the Team spent fact. Open the Agent tab, press Open billing, and assert that `window.location.search` names `settings=billing` and, through `addressedSection`, the pool. Do the same from the New branch dialog. It reaches both layers without a browser and runs faster than B. Cost: new fixture work, because no Node test opens the Agent tab of the real `ViewerScreen`. The two reads that the dialog makes when it opens (`packages/app/src/viewer/panels/new-branch-state.ts:95-103`) have answers in `new-branch.test.ts`, but only for the dialog alone. happy-dom does not scroll, so the focus and the scroll stay with `billing.spec.ts`. Effort: Medium.
+- **Left out:**
+  - Another test that opens the pool by its URL: it misses the press that builds the address.
+  - Change nothing: it fails the goal. Decision 61 B is a requirement, and the `testing` skill gives each requirement a test.
+  - A required `section` parameter on `openBilling`: C is better on every point. C leaves the notices no section to pass, and a required parameter still lets a press pass a wrong section once a second section exists.
+  - A destination in the notice words of `spent.ts` and `no-login.ts`, tested in `notices.test.ts`: each view must still forward it to the exit, so a dropped forward passes those tests. C is better on every point.
+  - A Billing pane that infers the pool from the opener: it breaks the requirement that the address names the section (`settings-dialog.md:160-166`). A copied address would then open at the plan.
+- **Wider fix:** C. One exit makes the pool part of every agent notice's Billing exit, and it needs no knowledge of the press that fails.
+- **Previous examples:** `plans/follow-ups/publication-view-latest-press-untested.md`: a test checks that View latest is offered, and no test presses it.
+- **Related:**
+  - `plans/follow-ups/phone-drafts-lost-in-settings.md`: the same code. That item keeps the drafts when a notice exit opens Settings on a phone. C here replaces the dialog's Billing exit at `new-branch-host.tsx:143-146`, which also keeps the draft with `keep(draft)`, so C must keep that call. Neither item waits for the other.
+- **Recommendation:** C. It removes the optional section from the notice handlers and verifies the user path in the browser.
+- **Action:** fix after merge, apply C, because the agent notices stay off in both stable environments, so no reader meets a regression before a later branch.

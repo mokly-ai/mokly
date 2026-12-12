@@ -1,0 +1,8 @@
+DROP TRIGGER agent_session_events_live_notice_insert ON agent_session_events;
+DROP TRIGGER agent_sessions_live_notice_update ON agent_sessions;
+DROP TRIGGER agent_sessions_live_notice_insert ON agent_sessions;
+DROP TRIGGER agent_branches_live_notice_update ON agent_branches;
+DROP TRIGGER agent_branches_live_notice_insert ON agent_branches;
+DROP FUNCTION mkc_agent_event_live_notice();
+DROP FUNCTION mkc_agent_session_live_notice();
+DROP FUNCTION mkc_agent_branch_live_notice();

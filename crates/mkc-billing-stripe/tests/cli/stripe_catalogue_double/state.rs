@@ -23,6 +23,7 @@ pub(crate) struct Call {
 pub(super) struct State {
     products: Vec<Product>,
     pub(super) prices: Vec<Price>,
+    pub(super) meters: Vec<Value>,
     next_product: usize,
     next_price: usize,
     next_price_created: Option<i64>,
@@ -45,6 +46,7 @@ impl State {
                 created,
             ),
         ];
+        self.seed_overage(created);
     }
 
     pub(super) fn seed_catalogue_without_editor_tag(
@@ -160,14 +162,17 @@ impl State {
         list(self.products.iter().map(product_json).collect())
     }
 
-    pub(super) fn lookup_prices_body(&self) -> Result<Value, String> {
+    pub(super) fn lookup_prices_body(&self, overage: bool) -> Result<Value, String> {
         let mut data = Vec::new();
         for price in self.prices.iter().filter(|price| {
             price.active
-                && price
-                    .lookup_key
-                    .as_deref()
-                    .is_some_and(|key| CATALOGUE.seats.iter().any(|seat| seat.lookup_key == key))
+                && price.lookup_key.as_deref().is_some_and(|key| {
+                    if overage {
+                        key == CATALOGUE.overage.lookup_key
+                    } else {
+                        CATALOGUE.seats.iter().any(|seat| seat.lookup_key == key)
+                    }
+                })
         }) {
             data.push(self.price_json(price, true)?);
         }
@@ -237,6 +242,7 @@ impl State {
             currency: input.currency,
             interval: input.interval,
             usage_type: input.usage_type,
+            meter: input.meter,
             active: true,
             lookup_key: Some(input.lookup_key),
             nickname: input.nickname,
@@ -268,7 +274,7 @@ impl State {
             "product": product,
             "unit_amount": price.unit_amount,
             "currency": price.currency,
-            "recurring": {"interval": price.interval, "usage_type": price.usage_type},
+            "recurring": {"interval": price.interval, "usage_type": price.usage_type, "meter": price.meter},
             "active": price.active,
             "lookup_key": price.lookup_key,
             "nickname": price.nickname,

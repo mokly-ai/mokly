@@ -12,6 +12,9 @@ use crate::paths::{self, Namespace};
 /// The marker path, owned by the export and never listed in its own inventory.
 pub const MARKER_PATH: &str = ".mokly-export-artifact";
 
+/// The ownership marker schema accepted by the receiver.
+pub const MARKER_VERSION: u64 = 3;
+
 /// One owned regular file and the identity a receiver verifies before storing it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InventoryFile {
@@ -58,7 +61,7 @@ impl Inventory {
     /// grammar in source order. Namespace collisions are checked after all entries.
     pub fn parse(bytes: &[u8], limits: Limits) -> Result<Self> {
         limits.check_file(bytes.len() as u64, Some(ArtifactKind::Inventory))?;
-        match json::schema_version(bytes, 3)? {
+        match json::schema_version(bytes, MARKER_VERSION)? {
             SchemaVersion::Missing => return Err(invalid(Rejection::Inventory)),
             SchemaVersion::Unsupported(version) => {
                 return Err(Error::UnsupportedVersion {

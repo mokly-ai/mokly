@@ -60,15 +60,15 @@ The viewer route, the cloud chrome, the catalogue reads and the managed
 screen frames work in the shell. The viewer's `postMessageAdapter` and the
 frame probe accept the desktop origin as the host origin, under the
 [frame probe handshake](../mokly-frame-probe-wire.md#cross-origin-mount-and-handshake).
-The catalogue server serves the probe of its own deploy to every publication,
-as [catalogue hosting](./catalogue-hosting.md#frame-probe) says. So a
-publication that any admitted CLI made reaches the shell with no republish.
-The shell adds no viewer code or package workaround.
+The catalogue server serves its deployed probe to every publication, as
+[catalogue hosting](./catalogue-hosting.md#frame-probe) says. A frame-only
+upgrade needs no republication. An unsupported catalogue index still causes
+the [version failure](./viewer-host.md#version-failure) before any frame
+mounts. The shell adds no viewer code or package workaround.
 
-The shell bundles its adapter at release time. When the cloud's probe moves to
-a wire version that the adapter does not speak, each frame shows the frame
-error until the shell updates. Decision (2026-12-02, user): accept this while
-the product is not live.
+The shell bundles its adapter at release time. If the probe uses a wire
+version the adapter cannot speak, each frame shows the frame error until the
+shell updates. The user accepted this on 2026-12-02 while the product is not live.
 
 ## API And Catalogue Admission
 

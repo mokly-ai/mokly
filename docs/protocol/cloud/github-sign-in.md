@@ -15,8 +15,8 @@ signs in through the browser and opens GitHub setup on the web, as
 [Desktop application](./desktop-app.md#sign-in) defines.
 Generate independent 256-bit state and verifier values. Persist only their
 SHA-256 digests, the validated destination, purpose, optional initiating user
-and session hashes, and ten-minute expiry. Do not store an OAuth
-code, user access/refresh token or plaintext verifier. The browser keeps state
+and session hashes, and ten-minute expiry. The stored flow holds no OAuth
+code, user token, refresh token or plaintext verifier. The browser keeps state
 and verifier in session storage for that tab and removes them after exchange.
 Persistent admission is limited to 20 starts per socket peer per minute.
 A generated state-hash collision aborts issuance as `internal-error` with a typed
@@ -42,14 +42,43 @@ and exact redirect URI; request JSON. Fetch `/user` and `/user/emails` using
 the resulting short-lived user token. Use only an email whose `primary` and
 `verified` fields are both true; profile `email` and GitHub login are not
 verification evidence. Missing proof returns `github-email-unverified`.
-Normalize with the same email validation as magic links. Discard all provider
-credentials after the callback, including refresh tokens.
+Normalize with the same email validation as magic links.
+
+Mokly keeps the user token for two uses. It makes the GitHub token of each
+agent turn of that user from it, as
+[GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+says. It also opens a pull request with it, as
+[Open pull request](./github-app-requests.md#open-pull-request) says. The
+rules of the kept token:
+
+- GitHub sign-in and `POST /v1/github/connection` keep the user token, its
+  refresh token and its expiry, encrypted. The installation flow keeps no
+  token.
+- Mokly keeps the tokens only when GitHub answers with a refresh token and an
+  expiry.
+- Mokly keeps the tokens only in a deployment that has the key that seals
+  [agent logins](./agent-logins.md#where-logins-live).
+- Otherwise the sign-in or the connection succeeds and keeps no token.
+- A later sign-in or connection that keeps a token replaces the earlier
+  token.
+- Mokly refreshes an expiring user token before each use.
+- Mokly renews a kept token before its refresh token expires, also when no
+  turn uses the token.
+- When GitHub refuses to refresh a kept token, Mokly can no longer use the
+  token. The member then signs in with GitHub again, as
+  [Roles](./agent-sessions.md#roles) says.
+- Mokly discards every other provider credential after the callback.
+
+Decision: Mokly keeps the user token, rather than discarding it after the
+callback, because `git` and `gh` in an agent turn push with a token that
+Mokly makes from the user token of the turn's starter.
 
 ## Identity And Session Transaction
 
 The stable numeric GitHub user ID is unique, and each Mokly user may link one
 GitHub identity. For a returning identity, keep its existing Mokly user even
-if GitHub email or login changes; update the displayed GitHub login only.
+if GitHub email or login changes. Update only the displayed GitHub login and
+the GitHub display name.
 For an unlinked identity signing in without an authenticated actor, match the
 verified primary normalized email to the existing magic-link user or create
 that user. Email uniqueness, identity insert and session issue commit
@@ -76,7 +105,8 @@ installation also rotate the session. No provider credential appears in a
 resource DTO or cookie.
 
 `DELETE /v1/github/connection` requires session, Origin and CSRF. It removes
-the identity and user integration; email sign-in stays usable and workspace
+the identity, the user integration and the kept user token and its refresh
+token; email sign-in stays usable and workspace
 installations stay independently authorized. Subsequent GitHub sign-in must
 prove its current verified primary email again. It never transfers an identity
 or changes the Mokly account's email address.

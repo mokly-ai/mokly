@@ -75,6 +75,7 @@ pub(crate) fn branch() -> Branch {
         name: "main".into(),
         head_sha: Some("a".repeat(40)),
         updated_at: now(),
+        committed_at: None,
     }
 }
 

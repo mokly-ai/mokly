@@ -19,5 +19,6 @@
 - **Left out:** Make the app draw two primaries. It breaks the one-primary rule.
 - **Wider fix:** None. A check for one primary per drawing would be a new lint, which needs the user's approval.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/name-save-drawings-keep-the-stored-name.md`: a weak link, the same Account drawing. That item changes the name field of its write drawings, not the tone of Connect GitHub. Neither item waits for the other.
 - **Recommendation:** A. The rule settles the tone, and the app already follows it.
 - **Action:** ask the user, because A changes a drawing on `origin/main` and decides which side of a mockup and app difference is right.

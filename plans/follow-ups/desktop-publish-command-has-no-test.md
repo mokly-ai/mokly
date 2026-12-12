@@ -25,5 +25,8 @@
   - Run the promotion command test from a temporary copy of the promotion scripts with no `node_modules`.
   - Set `GH_TOKEN` in the build test, so its check can fail.
 - **Impact if no action:** A regression in the publish command can upload changed files that a later rerun rejects, or fail every release after the uploads.
-- **Related:** On 2026-11-24 the owner declined a coverage floor for the release scripts. The `testing` skill rule and the review stay the guard for this class.
+- **Related:**
+  - On 2026-11-24 the owner declined a coverage floor for the release scripts. The `testing` skill rule and the review stay the guard for this class.
+  - `plans/follow-ups/desktop-first-latest-release-not-proven.md`: a weaker link, the same build record. Its digest check compares the assets of a real release with the build record that the publish command here compares the kept build with.
+  - `plans/follow-ups/desktop-release-skips-the-production-api-check.md`: a weak link, the same release workflow and release shell. Its option A adds a check of production before the `promote` job makes the draft the latest release, so the tests of the publish and promote commands here meet that check too. Neither item waits for the other.
 - **Done when:** A test runs `release-publish` and fails when its hash comparison is removed, and the workflow test reads no step label.

@@ -1,6 +1,6 @@
 /**
  * The expected copy of the pricing page for `design-site-pricing.test.ts`:
- * the plans, the comparison's groups and Team column, and the resolved
+ * the plans, the comparison's groups and Free and Team columns, and the resolved
  * threads. The facts come from `docs/protocol/cloud/billing.md` and
  * `docs/protocol/cloud/billing-plan-gates.md`, in the words of the Canvas
  * prototype.
@@ -58,8 +58,42 @@ export const groups = [
     "Publish to a private project",
     "Cloud builds",
   ],
+  [
+    "Agents",
+    "Agent sessions",
+    "Session minutes",
+    "Mokly credits",
+    "Overage",
+    "Your own model logins",
+  ],
   ["People", "Seats", "Invitations and project grants"],
   ["Billing", "Price", "Trial", "Currency and tax", "Annual price"],
+];
+
+/**
+ * What Free holds for each property of the comparison, as it is read. Free
+ * permits no private project, so its Private projects, Publish to a private
+ * project, Cloud builds and Agent sessions cells name public projects only.
+ */
+export const free = [
+  "Included",
+  "Included",
+  "Unlimited",
+  "Not included",
+  "public",
+  "Not included",
+  "Public only",
+  "Public projects",
+  "300 a month",
+  "$5 trial credit for each new account",
+  "Not included",
+  "Included",
+  "Unlimited",
+  "Not limited",
+  "$0",
+  "Not included",
+  "Not included",
+  "Not included",
 ];
 
 /** What Team holds for each property of the comparison, as it is read. */
@@ -71,6 +105,11 @@ export const team = [
   "private",
   "Included",
   "Every project",
+  "Every project",
+  "1,200 a month per Editor",
+  "$8 a month per Editor",
+  "List price, up to a limit you set",
+  "Included",
   "Billed per seat",
   "Not limited",
   "Editor $20 Collaborator $5 a month",

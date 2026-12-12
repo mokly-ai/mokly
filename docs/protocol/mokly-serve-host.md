@@ -115,29 +115,29 @@ scheme only, and the owner of a host origin also controls its secure form.
 ## Frame Probe
 
 With a host origin, Serve injects the frame probe and its map into each
-current document that it serves. It also injects them into the HTML document
-of each preview of the
-[render route](./mokly-component-controls.md#rendering-boundary). The probe,
-the map, and their limits follow the
+current document and into the HTML document of each
+[render route](./mokly-component-controls.md#rendering-boundary) preview. The
+probe, the map, and their limits follow the
 [publication boundary](./mokly-frame-probe.md#publication-boundary) of the
 static build. The host mounts each document with the cross-origin adapter of
-the [frame probe wire protocol](./mokly-frame-probe-wire.md), with the host
+the [frame probe wire protocol](./mokly-frame-probe-wire.md) and the host
 origin as its app origin.
 
 Decision: previews get the probe, because a host that edits props mounts the
-preview frame through the cross-origin adapter, which waits for the probe.
-Serve's own shell keeps its preview frames script-disabled, so the script
-stays inert there.
+preview through the cross-origin adapter, which waits for the probe. Serve's
+own shell disables scripts in its preview frames, so the probe stays inert.
 
 Comparison snapshots, [removed previews](./mokly-removed-previews.md),
 authored files, and resources stay byte-unmodified.
 
-Serve rejects consumer markup that holds a reserved frame probe attribute, as
-the static build does under the publication boundary. A current document with
-such markup answers as a
-[failed render](./mokly-on-demand.md#foreground-documents). A preview with
-such markup answers as a failed render of the
+Serve refuses a document that cannot take the probe, such as consumer markup
+with a reserved frame probe attribute, as the static build does. A refusal
+is a [failed render](./mokly-on-demand.md#foreground-documents) of its view,
+in the background pass and on each request for its document or its element
+map. A preview with such markup answers as a failed render of the
 [render route](./mokly-component-controls.md#request-and-lifecycle-rules).
+Decision: a refusal fails the render, not only the delivery, so that no usage
+or build state shows a view that does not load as rendered.
 
 Without a host origin, served documents stay byte-unmodified, as the
 [delivery constraints](./mokly-frame-probe.md#delivery-constraints) say.

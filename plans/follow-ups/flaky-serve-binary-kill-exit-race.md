@@ -38,6 +38,8 @@
 - **Left out:** A longer wait before `close()`: it only makes the race rarer and adds time.
 - **Wider fix:** None. `plans/follow-ups/flaky-example-serve-stop-git-revision.md` tracks a related Serve stop failure in the browser shards.
 - **Previous examples:** `plans/follow-ups/flaky-example-serve-stop-git-revision.md`.
-- **Related:** `plans/follow-ups/flaky-example-serve-stop-git-revision.md`: another Serve stop failure with the same "did not stop cleanly" text, from the global browser teardown. The causes differ.
+- **Related:**
+  - `plans/follow-ups/flaky-example-serve-stop-git-revision.md`: another Serve stop failure with the same "did not stop cleanly" text, from the global browser teardown. The causes differ.
+  - `plans/follow-ups/test-exit-checks-count-reaped-process-as-live.md`: the same test. Its exit check at `tests/browser_host_parent_death.test.ts:50-54` counts a process in the dead state `X` as running, so it can fail in the moment while a reaper collects a sidecar. Option A here adds a process-state check, which needs the exit rule of that item.
 - **Recommendation:** A. The test then checks the shim's real exit code with no race.
 - **Action:** fix after merge, apply A, because the test is outside this branch, as the `testing` skill says for unrelated flaky tests.

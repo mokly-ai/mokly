@@ -123,6 +123,7 @@ fn provider_subscription(id: &str) -> Subscription {
         id: id.into(),
         customer: "cus_fixture".into(),
         status: SubscriptionStatus::Active,
+        billing_mode: None,
         items: List {
             object: "list".into(),
             data: Vec::new(),
@@ -146,6 +147,8 @@ fn bound_subscription(now: chrono::DateTime<Utc>) -> BillingSubscription {
         organization_id: organization(),
         provider_subscription_id: "sub_bound".into(),
         status: StoredSubscriptionStatus::Active,
+        overage_item: None,
+        current_period_start: Some(now),
         current_period_end: Some(now + Duration::days(30)),
         trial_end: None,
         cancel_at_period_end: false,

@@ -197,7 +197,7 @@ fn update_workspace() {}
     operation_id = "deleteWorkspace",
     tag = "Workspace",
     summary = "Delete a workspace after name confirmation.",
-    description = "A live subscription is canceled before deletion. Unconfigured billing returns `operation-unavailable`; a provider outage returns `unavailable` and leaves the workspace unchanged.",
+    description = "Mokly closes overage before canceling a live subscription with a final invoice. Unconfigured billing returns `operation-unavailable`. An active overage delivery attempt or provider outage returns `unavailable` so deletion can be retried.",
     params(
         ("workspaceId" = String, Path, format = "uuid"),
         Csrf,

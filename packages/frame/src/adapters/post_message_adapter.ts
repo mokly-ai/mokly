@@ -19,13 +19,20 @@ import { elementPickState, messageElements } from "./message_elements.js";
 import { messageInspection } from "./message_inspection.js";
 import { messageStateChannel } from "./message_state_channel.js";
 import { messageTransport } from "./message_transport.js";
-import { probeFrameEvent } from "./probe_events.js";
+import { deliveredFrameEvent } from "./probe_events.js";
 
 /** Explicit opt-in for a separately hosted, nonopaque consumer document. */
 export function postMessageAdapter(options: {
   frameOrigin: string;
 }): FrameAdapter {
-  const frameOrigin = options.frameOrigin;
+  return createPostMessageAdapter(options.frameOrigin, frameUrl);
+}
+
+/** The cross-origin adapter that mounts the address `resolveUrl` gives. */
+export function createPostMessageAdapter(
+  frameOrigin: string,
+  resolveUrl: typeof frameUrl,
+): FrameAdapter {
   if (!origin(frameOrigin)) throw new FrameError("origin");
   return {
     async mount(frame, view) {
@@ -37,12 +44,13 @@ export function postMessageAdapter(options: {
         frameOrigin === win.location.origin
       )
         throw new FrameError("origin");
-      const url = frameUrl(frame, view, frameOrigin);
+      const url = resolveUrl(frame, view, frameOrigin);
       let usage = frameUsage(view.usage);
       const { canvasInput } = view;
       let canvasScroll = view.canvasScroll;
       // The events that the mount asks for, of those that the session's
-      // wire version knows. A version 4 page keeps its own scroll.
+      // wire version knows. A version 4 page keeps its own scroll, and a
+      // page of version 5 or 4 keeps its own external links.
       const permitted = () =>
         wireEvents(
           frameEvents(usage, canvasInput, canvasScroll),
@@ -240,20 +248,12 @@ export function postMessageAdapter(options: {
           elementPick.ended();
         if (message.type === "error" && message.requestId === null)
           notify({ type: "error", code: message.code });
-        if (
-          !listeners.size ||
-          !allowedEvents.some((type) => type === message.type)
-        )
-          return;
-        if (
-          (message.type === "hover" || message.type === "click") &&
-          message.key !== null &&
-          !knownKey(usage, message.key)
-        ) {
-          notify({ type: "error", code: "invalid-message" });
-          return;
-        }
-        const frameEvent = probeFrameEvent(message);
+        const frameEvent = deliveredFrameEvent(message, {
+          listening: listeners.size > 0,
+          allowed: allowedEvents,
+          usage,
+          frameOrigin,
+        });
         if (frameEvent) notify(frameEvent);
       };
       const load = () => {

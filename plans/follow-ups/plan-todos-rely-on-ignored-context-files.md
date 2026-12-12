@@ -1,0 +1,34 @@
+# Plan TODOs can rely on ignored context files
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/agents-panel-m17-live-proof-preparation-9apm`, review round 1, the blocked wider fix E of finding 3406.
+- **Location:** In the shared skills repository `Firna-AI/skills`, at its commit `434e9f0`: the section "Evidence" of `skills/plans/SKILL.md`, lines 231-243.
+- **Reason:** The fix is a new rule in the shared skills, which every repository that uses them follows, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.
+
+- **Terms:**
+  - **`.context/`:** the git-ignored folder of each workspace for scratch output: review reports, evidence, measurements and logs. It goes when its workspace is archived.
+  - **Cal:** the maintainer of Mokly, who answers the decisions of the project.
+  - **Open TODO:** an unchecked TODO of an active plan under `plans/`. Agents and operators act on it.
+- **Background:**
+  - "Evidence" of the `plans` skill says that a plan holds no evidence logs. The logs go under `.context/{plan name}/`, and the plan adds one line under the milestone that names the file.
+  - The section does not say what a plan line that names a `.context/` file may stand for. So a plan can send a reader to a `.context/` file for the steps of an open TODO, or for its pass results.
+  - On 2026-12-11, in the branch that added this item, the live proof milestone of `plans/agents-panel.md` named a runbook under `.context/agents-panel/m17/` as the place of the proof steps. The runbook still offered the older branch template `mokly-branch-v1`, described the release step as conditional, and said that `gh` gets no token in a turn. The plan had replaced each of these choices.
+  - The review of that branch found it as finding 3406, Medium. The branch then put the exact pass results into the TODOs and called the runbook a dated draft.
+  - The proof runs after the merge into `main`, so the workspace of the runbook can be archived before then.
+- **Problem:** No rule stops an open TODO from relying on a `.context/` file for its steps or its pass results. That file is in no commit, no review reads it, and it goes with its workspace.
+- **Impact if no action:** An operator or an agent can act on steps that are lost or stale, such as a superseded template or a wrong expected result, and no review sees the file.
+- **Root question:** Where do the steps and the pass results of an open TODO live, so that every reader of the plan can read them and every review checks them?
+- **Options:**
+  - **A.** Change nothing. Each review finds such a line by hand. Effort: Small.
+  - **B.** Add a rule to "Evidence" of the shared `plans` skill: a plan line names a `.context/` file only for evidence or history. The steps and the pass results of an open TODO live in the TODO or in a tracked doc. Effort: Small.
+  - **C.** Add the rule of B to the repository `AGENTS.md` only. Other repositories that use the shared skills keep the gap. Effort: Small.
+- **Left out:** A check over plan text, because the `testing` skill gives plans no test apart from the link check, and a new gate needs the user. A tracked copy of each runbook beside the plan, because B already requires a tracked home for the steps that matter.
+- **Wider fix:** B. It closes the class for every plan in every repository that uses the shared skills.
+- **Previous examples:** The runbook of the live proof of `plans/agents-panel.md`, found by finding 3406 on 2026-12-11 and fixed in the same branch.
+- **Related:**
+  - `plans/follow-ups/replaced-choices-stay-in-live-plan-text.md`: the same cause of stale steps. That item asks for a search of live passages that still state a replaced choice. A `.context/` file is outside its search, so B here and its option C can go in one pull request to the skills repository. Neither item waits for the other.
+  - `plans/follow-ups/options-check-judgments-miss-plan-decisions.md`: the same cause. A git-ignored report holds facts that a reader of the committed plan needs. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-template-workspace-rule.md`: a weak link, the same class for follow-up items. An item must not depend on `.context/`, a chat or another workspace. The body placeholder of the template already names `.context/`, and it lacks only "a chat or another workspace".
+- **Recommendation:** B. A tracked home for the steps and the pass results of an open TODO outlives the workspace, and every review reads it.
+- **Action:** decide after merge, because it changes the shared skills, which the user decides: Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.

@@ -1,10 +1,14 @@
-//! Entry detail v4 and live descriptor v3 public contracts.
+//! In-memory entry details, their public parts, and the live descriptor v3 contract.
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::axes::{ColorScheme, EntryKind, Viewport};
+use crate::controls::ComponentControl;
 use crate::evidence::ViewEvidence;
+use crate::prop_schema::PropSchema;
 use crate::public_index::True;
 use crate::public_metadata::CatalogueIdentity;
 use crate::review::{EntryChangeReason, ReviewEntryAddress, ReviewState};
@@ -12,7 +16,7 @@ use crate::usage::CatalogueUsage;
 use crate::wire_props::ComponentWireProps;
 
 /// Entry identity repeated by its detail.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct DetailEntry {
     /// Complete entry path.
@@ -25,14 +29,40 @@ pub struct DetailEntry {
     pub snapshot_id: Option<String>,
 }
 
-/// One view's usage and public comparison evidence.
+/// Display text for one entry.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct DetailMetadata {
+    /// Description text.
+    pub description: String,
+    /// Optional rationale.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub rationale: Option<String>,
+    /// Validated document references or display labels.
+    pub related_docs: Vec<String>,
+}
+
+/// Document input hash for one scheme.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct DocumentKey {
+    /// Color scheme axis.
+    pub color_scheme: ColorScheme,
+    /// Render graph document input hash.
+    pub document_key: String,
+}
+
+/// One view's usage and public comparison evidence.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct DetailView {
     /// Viewport axis.
     pub viewport: Viewport,
     /// Color scheme axis.
     pub color_scheme: ColorScheme,
+    /// Render graph document input hash.
+    pub document_key: String,
     /// Usage readiness, never absent.
     pub usage: CatalogueUsage,
     /// Review state of the view, present exactly with `resource_evidence`.
@@ -53,32 +83,36 @@ pub struct DetailView {
     pub same_document: Option<True>,
 }
 
-/// One current or affected component use.
+/// One group of current or affected uses of a component.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct UsageLink {
+pub struct UsageRow {
     /// Consuming screen or component entry path.
     pub entry_path: String,
     /// Consuming kind.
     pub entry_kind: VisualKind,
     /// Consuming entry title.
     pub title: String,
-    /// Viewport axis.
+    /// Viewport of the first use.
     pub viewport: Viewport,
-    /// Scheme axis.
+    /// Color scheme of the first use.
     pub color_scheme: ColorScheme,
-    /// Scoped instance key.
+    /// Scoped instance key of the first use.
     pub instance_key: String,
-    /// Whether the use is direct.
+    /// Whether any use is direct.
     pub direct: bool,
-    /// Whether this is a historical use.
+    /// Whether the consumer is historical.
     pub removed: bool,
-    /// Whether the use can be compared.
+    /// Whether the row opens a consumer that can be compared.
     pub comparison_eligible: bool,
+    /// Number of distinct instance keys in the group.
+    pub instances: u32,
+    /// Number of distinct viewport and color scheme pairs in the group.
+    pub views: u32,
 }
 
 /// Kinds with component usage and viewport views.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Deserialize, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum VisualKind {
     /// Screen entry.
@@ -110,19 +144,19 @@ pub struct InputChange {
 }
 
 /// Comparison and component workspace lists.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Workspace {
     /// Whether this entry has an eligible comparison.
     pub comparison_eligible: bool,
-    /// Current consuming uses.
+    /// Current consumer rows.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub used_by: Option<Vec<UsageLink>>,
-    /// Affected consumers.
+    pub used_by: Option<Vec<UsageRow>>,
+    /// Affected consumer rows.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub affected: Option<Vec<UsageLink>>,
+    pub affected: Option<Vec<UsageRow>>,
     /// Changed components affecting this entry.
     pub related_components: Vec<RelatedComponent>,
     /// Instances with changed data props.
@@ -139,12 +173,13 @@ pub struct RelatedComponent {
     pub title: String,
 }
 
-/// One public entry detail, current or historical.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+/// The in-memory detail of one entry, current or historical, that the producers build and the
+/// encoder writes.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct EntryDetailV4 {
-    /// Must equal 4; readers gate it first.
-    #[ts(type = "4")]
+pub struct EntryDetail {
+    /// Must equal 5. Readers gate it first.
+    #[ts(type = "5")]
     pub schema_version: u32,
     /// Catalogue identity equal to the installed index.
     pub identity: CatalogueIdentity,
@@ -156,6 +191,8 @@ pub struct EntryDetailV4 {
     pub revision: Option<u64>,
     /// Entry identity and optional historical snapshot.
     pub entry: DetailEntry,
+    /// Display text for this entry.
+    pub details: DetailMetadata,
     /// Direct reasons in the review v8 shape, present for ready included entries of every kind.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -166,10 +203,31 @@ pub struct EntryDetailV4 {
     pub before: Option<ReviewEntryAddress>,
     /// Empty for pages, documents, and use cases.
     pub views: Vec<DetailView>,
-    /// Every editable key in declaration order; present only on screens and components.
+    /// Complete tagged props for each visual entry, including variants.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub props: Option<ComponentWireProps>,
+    /// Schema owned by a screen, component parent, or historical visual entry.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub prop_schema: Option<PropSchema>,
+    /// Editable controls of the entry that carries the schema, or a current component
+    /// variant's own controls when they differ from its parent's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub controls: Option<BTreeMap<String, ComponentControl>>,
+    /// Every editable key in declaration order, with its controls.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub control_order: Option<Vec<String>>,
+    /// A page's one document input hash.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub document_key: Option<String>,
+    /// A Markdown document's input hash for each scheme.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub document_keys: Option<Vec<DocumentKey>>,
     /// Page evidence, present when ready.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

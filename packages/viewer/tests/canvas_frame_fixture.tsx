@@ -24,8 +24,9 @@ import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
+import type { EmbeddedShellEnvironment } from "../src/shell/store_host.js";
 
-import { indexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
+import { indexFixture, shellModelFixture } from "./catalogue_reader_fixture.js";
 import { FakeDataSource } from "./data_fakes.js";
 import { unregisterDom } from "./dom_teardown.js";
 
@@ -115,7 +116,8 @@ export function fakeAdapter(measure?: () => Promise<Box | null>) {
 
 /**
  * Render a node in a live shell on `path` with the query `search`, whose
- * frames mount through `adapter` and read through `environment`, if given.
+ * frames mount through `adapter` and read through `environment`, if given. An
+ * `embeddedHost` makes the shell the embedded viewer's.
  */
 export function renderInShell(
   adapter: FrameAdapter,
@@ -123,12 +125,14 @@ export function renderInShell(
   node: ReactNode,
   search = "",
   environment?: ComparisonEnvironment,
+  embeddedHost?: EmbeddedShellEnvironment,
 ) {
   const url = `${ORIGIN}/view/${path}/${search}`;
   const shell = (child: ReactNode) => (
     <ShellStoreProvider
       {...(environment ? { comparisonEnvironment: environment } : {})}
       context={{ embedded: true }}
+      {...(embeddedHost ? { embeddedHost } : {})}
       frameAdapter={adapter}
       frameBaseUrl={ORIGIN}
       index={indexFixture()}

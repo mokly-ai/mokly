@@ -28,6 +28,7 @@
 - **Wider fix:** B. It removes the wrong case at every call site, now and later, with no test for the class.
 - **Previous examples:** None found. Every call site uses `?` today.
 - **Related:**
+  - `plans/follow-ups/branch-clone-provider-failure-ends-start.md`: the same kind of problem in the branch sandbox crate, where `process::run` lets a provider failure become a check out outcome. Its option D and B here give the two crates the same shape.
   - `plans/follow-ups/log-text-states-unsettled-outcome.md` comes from the same review round of the swap branch, but it changes a shared log-text rule, not the driver.
   - `plans/follow-ups/runner-reports-missing-native-package-as-old-mokly.md` (its option C) and `plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md` (its option B) fall back when the repository's CLI cannot start. That makes the `--version` probe in `publish.rs` a call site that ignores a nonzero exit, the case that this item guards. B here protects that new fallback too.
 - **Recommendation:** B. It is the only option that makes a dropped error harmless at every call site.

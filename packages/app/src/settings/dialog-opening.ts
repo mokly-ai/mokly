@@ -15,6 +15,7 @@ import {
 import { availablePanes, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
 import { paneQuery, paneRoute, queryWithoutSettings } from "./routes";
+import type { SettingsSection } from "./routes";
 import { scopeSlugs } from "./scope";
 import type { SettingsScope } from "./scope";
 
@@ -27,9 +28,10 @@ import type { SettingsScope } from "./scope";
 export function openSettingsOver(
   pane: SurfaceId,
   page: { pathname: string; search: string; title: string },
+  section?: SettingsSection,
 ): void {
   namePage(page.pathname, page.title);
-  writeAddress(paneQuery(page.pathname, pane, page.search), false);
+  writeAddress(paneQuery(page.pathname, pane, page.search, section), false);
 }
 
 /**

@@ -51,7 +51,7 @@ function SetupLanding({
       viewport={viewport}
       title="Billing"
       screen={setupBilling(form)}
-      absent={projectPanes}
+      hidden={projectPanes}
       beneath={<Beneath />}
       close={setupBillingClose(form)}
       back={setupBillingBack(form)}

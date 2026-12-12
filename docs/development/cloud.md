@@ -274,6 +274,8 @@ directories and the [architecture doc](../architecture/cloud.md) the components.
 | [mkc-live-pg](../../crates/mkc-live-pg/README.md)                                 | The Postgres relay for live notices and client events                                                      |
 | [mkc-build-interface](../../crates/mkc-build-interface/README.md)                 | The contracts for one cloud build attempt: runner, steps, outcomes, redacted output                        |
 | [mkc-build-sandbox](../../crates/mkc-build-sandbox/README.md)                     | The runner that executes one build in a one-shot sandbox                                                   |
+| [mkc-branch-sandbox](../../crates/mkc-branch-sandbox/README.md)                   | The provider steps of one agent branch sandbox: create, clone, `mokly connect`, install, pause, resume     |
+| [mkc-agent-sandboxes](../../crates/mkc-agent-sandboxes/README.md)                 | The worker of the agent branch sandboxes: jobs, minute passes, the meter and the reconciler                |
 | [mkc-mokly-contract](../../crates/mkc-mokly-contract/README.md)                   | Validation of the Mokly upload artifacts within fixed limits                                               |
 | [mkc-billing](../../crates/mkc-billing/README.md)                                 | Billing policy, plan gates, and the Stripe webhook and seat workers                                        |
 | [mkc-billing-interface](../../crates/mkc-billing-interface/README.md)             | The typed billing-provider traits that the services depend on                                              |
@@ -291,8 +293,9 @@ directories and the [architecture doc](../architecture/cloud.md) the components.
 | [mkc-email-interface](../../crates/mkc-email-interface/README.md)                 | The single-recipient mail boundary that the services send through                                          |
 | [mkc-email-postmark](../../crates/mkc-email-postmark/README.md)                   | The Postmark and development-log mailers                                                                   |
 | [mkc-email-templates](../../crates/mkc-email-templates/README.md)                 | The committed sign-in and invitation templates generated from the mockups                                  |
+| [mkc-title-model](../../crates/mkc-title-model/README.md)                         | The session title model contract, its Anthropic Messages API adapter and the title text rules              |
 | [mkc-test-pg](../../crates/mkc-test-pg/README.md)                                 | Disposable Postgres schemas for integration tests                                                          |
-| [mkc-test-support](../../crates/mkc-test-support/README.md)                       | Pure fixture builders shared by tests                                                                      |
+| [mkc-test-support](../../crates/mkc-test-support/README.md)                       | Pure fixture builders and the server start allowance shared by tests                                       |
 | [xtask](../../xtask/README.md)                                                    | The verification binary behind `cargo xtask check`, `cargo xtask openapi` and the Stripe catalogue command |
 
 ### TypeScript, Mockups And Infrastructure
@@ -318,9 +321,9 @@ projects of the root npm workspace and their shared scripts.
 - [Protocol docs](../protocol/cloud/README.md) — the requirements and the
   decisions in force that the code must meet.
 - [Docs index](../README.md) — the doc areas and where content lives.
-- [Plans](../../plans/README.md) — the index of plan files; each plan holds the
-  design and the dated history of its change and records its status below its
-  title.
+- Plans — each file under `plans/` holds the design and the dated history of
+  one change and records its status below its title. The items under
+  `plans/follow-ups/` hold the work that waits until after a merge.
 - [Operations runbooks](../ops/README.md) — environments, deployment,
   previews, secrets and recovery.
 - [Product direction](../product-direction.md) — the phases beyond the

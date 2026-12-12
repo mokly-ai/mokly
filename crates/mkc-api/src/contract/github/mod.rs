@@ -17,6 +17,7 @@ mod webhooks;
     installations::list_installations,
     installations::install_github_app,
     installations::list_repositories,
+    installations::list_config_paths,
     webhooks::receive_github_webhook,
 ))]
 pub(super) struct Doc;

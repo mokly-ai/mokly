@@ -10,8 +10,10 @@ cursors, following, and live selections on top of the [live channel](../docs/pro
 these features send is stored.
 
 The change does not build comments or agent sessions. Agents join presence
-later with the `agent` participant kind. Where an agent session runs is the
-follow-up item [agent-session-runtime](./follow-ups/agent-session-runtime.md).
+later with the `agent` participant kind. Where an agent session runs is
+decided: the runner runs in the branch sandbox and dials out to the API, as
+[Agent sessions](../docs/architecture/cloud-agents.md#agent-branches-and-sandboxes)
+says.
 
 ## Decisions
 
@@ -117,7 +119,7 @@ reconnect, and a touch screen.
 - [ ] Draw the readers of each catalogue row.
 - [ ] Draw remote cursors with name tags and remote selection boxes on the
       canvas stage, over a frame and between frames, in the design mockups
-      under `examples/basic/specs/design`.
+      under `docs/design/specs`.
 - [ ] Run the mockup checks named in `AGENTS.md` and in
       `docs/mockups/README.md`. Smoke-test the changed pages.
 - [ ] Update the design and the TODOs of this plan for each problem that the

@@ -28,6 +28,7 @@ const session: Session = {
     name: "person@example.com",
     email: "person@example.com",
     githubConnected: false,
+    githubTokenUsable: false,
   },
   csrfToken: "csrf",
   workspaceIds: [workspace.id],

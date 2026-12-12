@@ -3,7 +3,7 @@
 import type {
   CatalogueReadModel,
   DeploymentFileV1,
-  EntryDetailV4,
+  EntryDetailV5,
   LiveDescriptorV3,
 } from "@mokly/model";
 
@@ -17,19 +17,18 @@ import type {
 export interface ShellDataSource {
   /** Request the index again; an object source answers with its one object. */
   loadIndex(signal: AbortSignal): Promise<CatalogueReadModel>;
-  /** Request one entry's detail for the installed index. */
+  /** Request one family or historical file for the installed index. */
   loadDetail(
     request: DetailRequest,
     index: CatalogueReadModel,
     signal: AbortSignal,
-  ): Promise<EntryDetailV4>;
+  ): Promise<EntryDetailV5>;
   /** Request the optional static deployment file. */
   loadDeployment?(signal: AbortSignal): Promise<DeploymentFileV1 | undefined>;
   /**
-   * Another deployment replaced the files or another server process answers.
-   * The standalone shell performs a full page load; an embedded host is told
-   * once, keeps its state, and supplies newer data by replacing `index`. The
-   * stage keeps loading until the new data arrives.
+   * Handle replacement detected by a delivery fence, or by the standalone
+   * event stream. The standalone shell reloads the page. The embedded source
+   * reports the fence to its host while the stage waits for a new index.
    */
   deploymentChanged(): void;
   /**
@@ -49,7 +48,7 @@ export interface LiveListener {
   unavailable(): void;
 }
 
-/** The private Serve routes that only the standalone shell reaches. */
+/** The descriptor, events, and temporary renders of a live Serve. */
 export interface ShellLiveSource {
   loadDescriptor(signal: AbortSignal): Promise<LiveDescriptorV3>;
   subscribe(listener: LiveListener): () => void;

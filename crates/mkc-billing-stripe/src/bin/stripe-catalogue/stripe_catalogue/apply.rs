@@ -94,7 +94,7 @@ impl ProviderCatalogueSync {
         Ok(())
     }
 
-    fn reconcile_price(
+    pub(super) fn reconcile_price(
         &self,
         key: &str,
         product_id: &str,

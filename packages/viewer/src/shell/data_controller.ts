@@ -19,9 +19,11 @@ import type { ShellDataHost } from "./data_controller_host.js";
 import { LiveDescriptor, type LiveEditingStatus } from "./data_descriptor.js";
 import { DetailLoader } from "./data_detail_loader.js";
 import { staleAwareLiveSource } from "./data_live_transport.js";
+import type { DetailOutcome } from "./data_loading.js";
 import { PublicationRefresh } from "./data_refresh.js";
-import { routeDetailRequests, type DetailOutcome } from "./data_requests.js";
+import { routeDetailRequests } from "./data_requests.js";
 import type { ShellDataSource, ShellLiveSource } from "./data_source.js";
+import type { ShellRoute } from "./routes.js";
 
 /** Fetch details under their fences and follow the publications of Serve. */
 export class ShellDataController {
@@ -50,8 +52,9 @@ export class ShellDataController {
     this.#host = host;
     this.#details = new DetailLoader(source, {
       snapshot: () => this.#snapshot,
+      route: () => host.route(),
       inactive: () => this.#replaced || this.#failure !== undefined,
-      adopt: (request, outcome) => this.#adopt(request, outcome),
+      adopt: (outcome) => this.#adopt(outcome),
       catalogueError: (error) => this.#fail(error),
       replace: () => this.#replace(),
       changed: () => this.#changed(),
@@ -68,7 +71,7 @@ export class ShellDataController {
       warn: (message, cause) => host.warn(message, cause),
     });
     this.#refresh = new PublicationRefresh(source, {
-      index: () => this.#snapshot.index,
+      snapshot: () => this.#snapshot,
       route: () => host.route(),
       adopt: (index, details) =>
         this.#prepare(() => withIndex(this.#snapshot, index, details)),
@@ -133,6 +136,14 @@ export class ShellDataController {
     this.#details.request(requests);
   }
 
+  /** Whether the route's held screen must wait for a deployment check. */
+  waitsForScreenDeployment(
+    route: ShellRoute,
+    requests: readonly DetailRequest[],
+  ): boolean {
+    return this.#details.heldScreenToCheck(route, requests) !== undefined;
+  }
+
   /** Forget the failures of these keys and load the wanted details again. */
   retry(keys: readonly string[]): void {
     this.#details.retry(keys);
@@ -142,11 +153,9 @@ export class ShellDataController {
   reload(requests: readonly DetailRequest[]): void {
     if (this.#replaced || this.#failure || !this.#source) return;
     const wanted = new Set(
-      routeDetailRequests(
-        this.#snapshot.index,
-        this.#host.route(),
-        this.#snapshot.catalogue,
-      ).map(detailKey),
+      routeDetailRequests(this.#snapshot.index, this.#host.route()).map(
+        detailKey,
+      ),
     );
     const keys = requests.map(detailKey).filter((key) => wanted.has(key));
     if (!keys.length) return;
@@ -202,18 +211,15 @@ export class ShellDataController {
     this.#details.abort();
   }
 
-  #adopt(
-    request: DetailRequest,
-    outcome: Exclude<DetailOutcome, { kind: "failed" }>,
-  ): void {
+  #adopt(outcome: Exclude<DetailOutcome, { kind: "failed" }>): void {
     if (outcome.kind === "version")
       return this.#host.versionError(outcome.error);
     if (outcome.kind === "deployment") return this.#replace();
     const current = this.#snapshot;
     this.#prepare(() =>
       outcome.index === current.index
-        ? withDetails(current, [[request, outcome.detail]])
-        : withIndex(current, outcome.index, [[request, outcome.detail]]),
+        ? withDetails(current, [outcome.detail])
+        : withIndex(current, outcome.index, [outcome.detail]),
     );
   }
 
@@ -241,16 +247,16 @@ export class ShellDataController {
 
   /**
    * Another deployment answered. Stop every load, end the live connection as
-   * a disconnect does, and tell the source once; a full page load or the
-   * host's new index brings the new data, and a route that still waits for a
-   * detail shows the catalogue replaced until then.
+   * a disconnect does, and notify the source or the live remount callback.
+   * A route that still waits for a detail keeps loading until new data comes.
    */
   #replace(): void {
     if (this.#replaced) return;
     this.#replaced = true;
     this.abortLoads();
     this.#disconnect();
-    this.#source?.deploymentChanged();
+    if (this.#host.liveDeploymentChanged) this.#host.liveDeploymentChanged();
+    else this.#source?.deploymentChanged();
     this.#changed();
   }
 

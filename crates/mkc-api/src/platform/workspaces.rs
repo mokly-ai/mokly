@@ -45,11 +45,17 @@ impl Execution<'_> {
                     .ok_or(Error::Unauthenticated)?;
                 user.name = validation::name(&input.name).ok_or(Error::InvalidInput)?;
                 queries.save_user(&user).context("save user query")?;
+                let integration = queries
+                    .integration(IntegrationSubject::User(actor))
+                    .context("integration query")?;
+                let github_token_usable = queries
+                    .usable_github_token(actor)
+                    .context("GitHub grant query")?
+                    .is_some();
                 Ok(Reply::ok(Payload::User(projection::user(
                     user,
-                    queries
-                        .integration(IntegrationSubject::User(actor))
-                        .context("integration query")?,
+                    integration,
+                    github_token_usable,
                 ))))
             }
             Action::Workspaces => {

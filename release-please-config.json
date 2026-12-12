@@ -248,12 +248,32 @@
         {
           "type": "json",
           "path": "/packages/app/package.json",
+          "jsonpath": "$['dependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/app']['dependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/app/package.json",
           "jsonpath": "$['dependencies']['@mokly/viewer']"
         },
         {
           "type": "json",
           "path": "/package-lock.json",
           "jsonpath": "$['packages']['packages/app']['dependencies']['@mokly/viewer']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/app/package.json",
+          "jsonpath": "$['dependencies']['@mokly/model']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/app']['dependencies']['@mokly/model']"
         },
         {
           "type": "json",
@@ -319,11 +339,13 @@
       "package-name": "@mokly/mokly",
       "exclude-paths": [
         "apps",
+        "crates/mkc-agent-sandboxes",
         "crates/mkc-api",
         "crates/mkc-auth",
         "crates/mkc-billing",
         "crates/mkc-billing-interface",
         "crates/mkc-billing-stripe",
+        "crates/mkc-branch-sandbox",
         "crates/mkc-build-interface",
         "crates/mkc-build-sandbox",
         "crates/mkc-catalogue-server",
@@ -344,10 +366,12 @@
         "crates/mkc-live-pg",
         "crates/mkc-mokly-contract",
         "crates/mkc-publications",
+        "crates/mkc-session-host",
         "crates/mkc-store-interface",
         "crates/mkc-store-pg",
         "crates/mkc-test-pg",
         "crates/mkc-test-support",
+        "crates/mkc-title-model",
         "crates/mkc-upload-memory",
         "crates/mkc-upload-memory-interface",
         "packages/app",

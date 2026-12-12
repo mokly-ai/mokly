@@ -1,6 +1,6 @@
 # Mokly Connect
 
-Status: No program that starts `connect` applies the start rules of [Secrets](#secrets) yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) applies them in the branch sandbox template. The [member link item](../../plans/follow-ups/connect-member-link.md) applies them to the command of members.
+Status: The command of members does not follow the start rules of [Secrets](#secrets) yet. The [member link item](../../plans/follow-ups/connect-member-link.md) applies them to that command.
 
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the

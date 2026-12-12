@@ -46,7 +46,7 @@
   - **D.** Generate the counts at the five places from the shard file, the delivery modes of `.github/workflows/ci.yml`, and `xtask/src/remote/plan.rs`, and add a drift check of the generated text to the gate. The docs keep the numbers. This adds a generator and a new check, and a new check needs the user. Effort: Medium.
 - **Left out:**
   - Deleting the item alone. The copies would stay with no record.
-  - A test that compares the doc words with the shard file. The repository rules let no test assert the words of a protocol page, and D is the drift check that the `testing` skill allows.
+  - A test that compares the doc words with the shard file. The `testing` skill gives a protocol page no test, and D is the drift check that the `testing` skill allows.
 - **Wider fix:** None. The `documentation` skill already says that each fact lives in one place and that other docs link to it. C applies that rule here.
 - **Previous examples:**
   - The review of pull request #547 found "12 now" in the Testbox doc while the totals gave 17.
@@ -55,6 +55,9 @@
 - **Related:**
   - [flaky-example-serve-stop-git-revision.md](./flaky-example-serve-stop-git-revision.md): both items copy the browser total of `scripts/verification/ci-shards.json`. Its option A, at line 79, says that CI has run nine browser shards since pull request #594. A change of the browser total makes that sentence wrong, and C does not reach it. Neither item waits for the other.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same class in follow-up items. The earlier text of this item went wrong when the totals changed. Neither item waits for the other.
+  - [site-readme-guide-count.md](./site-readme-guide-count.md): the same class. `apps/site/README.md` copies the guide count of the site test by hand, and the copy went wrong. Neither item waits for the other.
   - `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md`: the same lines. It lists `docs/protocol/remote-verification-testbox.md` and `docs/protocol/ci-verification.md` among the pages that pass their 250-line cap only through long lines, and line 86 of the Testbox page is its longest prose line.
+  - [viewer-browser-job-budgets-above-shard-rule.md](./viewer-browser-job-budgets-above-shard-rule.md): a weak link, work that this item makes cheaper. Under its options D and F, the CI timing report tells the reader to raise a shard total of `scripts/verification/ci-shards.json`. Until C here lands, each such raise also needs the hand edits of the five places in the **Location**. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records the stale line number in the **Related** entry on `flaky-example-serve-stop-git-revision.md` here, which a later branch fixes. Neither item waits for the other.
 - **Recommendation:** C. It keeps one source for the totals with a Small edit and no new tool, and it also removes the wrong release job count. D also keeps the numbers right, but it needs a generator and a new check.
 - **Action:** fix after merge, apply C, because the task of pull request #700 allowed only the changes that its new viewer total needs.

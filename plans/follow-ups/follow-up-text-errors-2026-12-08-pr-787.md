@@ -1,0 +1,53 @@
+# Four follow-up items hold three text errors
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/element-inspection-answers-of-2026-12-08-pzhv`, pull request #787: three problems outside the scope that the plans reviewer and the checks of findings 61 and 64 found. Updated on 2026-12-09 from round 2 of the same review: a fourth problem outside the scope, which the check of finding 86 found. Narrowed on 2026-12-11 by fix round 2 of the branch `calummoore/agents-panel-m22-first-pull-request-into-m898`, which ran the scan of `related-links-lack-return-entries.md` again and updated its counts, its examples, the size of its option A and its effort. Before that, on 2026-12-08, the check of finding 64 had run that scan at the base `798503991` of this item's branch and found 279 one-way links in 191 items.
+- **Location:** These items under `plans/follow-ups/`, in these slots:
+  - `element-highlight-returns-after-pending-call.md` and `element-highlight-measures-twice.md`: the **Related** slot of each.
+  - `pick-end-callback-runs-inside-viewer-work.md:27`: the last part of the **Background** bullet on the evidence callback.
+  - `moved-findings-leave-pages-without-status-lines.md`: **Background**, **Problem**, option A, and **Recommendation**.
+- **Reason:** Each error was in the items before the branch that found it, and the fix round of that branch applied only the findings of its own changes.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Related line:** the slot of a follow-up item that names each linked item and the meaning of the link, which the other item names back.
+  - **One-way link:** a **Related** entry whose target item does not name the item that holds the entry.
+  - **Status line:** one line below the title of a protocol page that names its behaviour that is not built yet, and links the work that builds it.
+- **Background:**
+  - `element-highlight-returns-after-pending-call.md` and `element-highlight-measures-twice.md` both cite the clear of an element highlight in `packages/viewer/src/viewer/host_bridge.tsx:161-174`.
+    - The first item names `clearElementHighlight` at lines 161-167.
+    - The second item names `reportFrameError`, which calls it, so a failed second read clears the highlight.
+    - Neither item names the other in its **Related** line, before or after that branch.
+  - The **Background** bullet at line 27 of `pick-end-callback-runs-inside-viewer-work.md` says that the evidence callback of `useViewerEvidenceRestoration` ends a pick inside the registry listener of a usage update.
+    - The bullet lists the end of a pick whose restore fails "in the catch at lines 147-154".
+    - That end runs later, in the `.catch` of the restore's promise at `packages/viewer/src/viewer/host_bridge_evidence.ts:147-154`, not inside the registry listener.
+    - A value that `onPickEnd` throws there becomes an unhandled rejection, not a viewer failure of the listener.
+    - The other two ends of that bullet do run inside the listener.
+  - The **Background** of `moved-findings-leave-pages-without-status-lines.md` says that no rule makes the move of a finding add a status line.
+    - It names step 4 of "After the review" of the `implementation-review` skill and the section "Adding an item" of `references/follow-up-items.md` of the `plans` skill.
+    - Its **Problem** says that no rule tells an agent that moves a finding to add or widen the status line of each page that states the moved behaviour.
+    - Commit `0b9140a` of the shared skills repository `Firna-AI/skills` (#119), Cal's choice of 2026-12-06, added that rule after the item was written.
+    - The section "Adding an item" now says: "An item can build behaviour that a protocol doc states and the code lacks. Then give that doc a status line that links the item, as the `documentation` skill says."
+    - The section "Status lines" of the `documentation` skill now says that the commit that adds a follow-up item to build behaviour that the doc states adds the line.
+    - So its option A is largely built.
+    - Step 4 of "After the review" of the `implementation-review` skill still names no status line.
+    - The point of the item check of option B and the closing-commit rule of option C are not built.
+- **Problem:** Two items that share a clear path have no link, one bullet puts the end of a failed restore in the wrong place, and one open item asks the user for a rule that the shared skills already hold.
+- **Impact if no action:** A fixer of either highlight item can miss the other, and a fixer of the pick-end item can test the failed restore's end in the wrong place. The user can answer the status line item for a rule that Cal already chose on 2026-12-06.
+- **Root question:** How do these four items give true facts and links again?
+- **Options:**
+  - **A.** Correct all three: add a **Related** entry to each highlight item that names the other, "the same clear path", with what it means for a fix. Rewrite the end of the bullet at line 27 so that the failed restore ends in the `.catch` of the restore's promise, where a thrown host value becomes an unhandled rejection. In `moved-findings-leave-pages-without-status-lines.md`, record the rule of skills commit `0b9140a` as a fact in **Background**, narrow **Problem** to step 4 of the `implementation-review` skill, the item check, and the closing commit, narrow option A to the rule of step 4, and check **Recommendation** again. That item waits for the user, so give it to the user in full. Effort: Small.
+- **Left out:** Change nothing: each item keeps a false fact or a missing link. Fewer than three approaches are real, because each error is a plain text fix that a branch makes now or later. Option B left the counts of `related-links-lack-return-entries.md` to the branch that works on that item, but fix round 2 of the agents panel branch updated them on 2026-12-11, so B no longer differs from A.
+- **Wider fix:** None in this item. The class fixes wait for the user in `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`, whose options D and E find the items that a change makes stale. For one-way links, `related-links-lack-return-entries.md` holds Cal's answer of 2026-12-03 to change nothing in the shared skills, and `one-way-related-links-recur.md` holds the open options for links with no reverse side, which reopen that answer. Those options read the changes of this repository, so they do not reach the error of `moved-findings-leave-pages-without-status-lines.md`, which a later change of the shared skills, commit `0b9140a`, made stale.
+- **Previous examples:** [follow-up-text-errors-2026-12-07.md](./follow-up-text-errors-2026-12-07.md), [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md), and [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md) hold earlier sets of errors in follow-up items.
+- **Related:**
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same class. Its options D and E are the class fix of the stale facts here. Neither item waits for the other.
+  - [moved-findings-leave-pages-without-status-lines.md](./moved-findings-leave-pages-without-status-lines.md): the same item. Option A here records the rule of skills commit `0b9140a` in it and narrows its option A. Do it before the user answers that item, or with the answer.
+  - [element-highlight-returns-after-pending-call.md](./element-highlight-returns-after-pending-call.md): the same item. Option A here adds its **Related** entry for `element-highlight-measures-twice.md`.
+  - [element-highlight-measures-twice.md](./element-highlight-measures-twice.md): the same item. Option A here adds its **Related** entry for `element-highlight-returns-after-pending-call.md`.
+  - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same item. Option A here rewrites the end of its **Background** bullet on the evidence callback. Do it before that item's own fix, or in the same branch.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, from a later item check of other items. Neither item waits for the other.
+- **Recommendation:** A. One pass corrects each fact with no answer needed.
+- **Action:** fix after merge, apply A, because the errors were in the items before the branch that found them, and their fix needs no decision.

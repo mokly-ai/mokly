@@ -1,0 +1,32 @@
+# HEAD requests reach the GET handlers
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the branch `calummoore/agents-panel-m6-agent-logins-muqf`, review finding 409.
+- **Location:** `crates/mkc-api/src/router.rs:60-61` (the `on(route.filter, …)` call), `:62-171` (its handler closure), and `:159` (`mutating: parts.method != Method::GET`), `crates/mkc-api/src/route_contract.rs:19` (`Route` keeps only `filter: MethodFilter`) and `:95`, `crates/mkc-api/src/_tests_/router_inventory_tests.rs:67`, and `docs/protocol/cloud/rest-api.md:18` and `:96`.
+- **Reason:** Every option changes the answer of `HEAD` on paths that answer it today, and the recommended one adds a rejection, which the always-on rules reserve for the user. Re-triaged on 2026-12-12: it changes a shared skill, a gate, a test policy, or behaviour that `origin/main` ships, so Cal decides it after the first merge of the agents work into `main`.
+
+- **Terms:**
+  - **OpenAPI document:** `docs/api/openapi.json`, which Rust generates. `docs/protocol/cloud/rest-api.md:18` says that the running router serves exactly the document's methods, paths and operation IDs.
+  - **Write flag:** the `mutating` field of each request in `router.rs`. A request with the flag set must pass the CSRF check, which needs the `Origin` header and the `x-csrf-token` header.
+- **Background:**
+  - The `method-not-allowed` row of the reason catalogue, `docs/protocol/cloud/rest-api.md:96`, says that an HTTP method that a registered path does not support answers 400 `method-not-allowed`.
+  - The OpenAPI document declares 36 `GET` paths and no `HEAD` operation. Axum 0.8.9 sends a `HEAD` request to the `GET` handler of a path and drops the body of the answer.
+  - The router sets the write flag for every method other than `GET`, so a `HEAD` request runs the CSRF check. With a valid session and no CSRF headers it answers 403. An anonymous `HEAD /v1/projects/{projectId}` answers 401. `HEAD /v1/health` and an anonymous `HEAD /v1/configuration` answer 200, because the dispatcher answers them before authentication. The four deferred `GET` operations, `listThreads`, `getThread`, `getReview` and `listReviewAudit`, answer 503 `operation-unavailable`.
+  - The agent login lists `/v1/account/agent-logins` and `/v1/workspaces/{workspaceId}/agent-logins`, added on 2026-12-04, are two of the 36 paths. The write flag rule dates to commit `5cba4dc4b`, which had 29 `GET` paths. `/v1/configuration` came in `895ad2d1c`, and the four agent session reads came in `a3a711ef6`.
+  - The route inventory test picks an unsupported method from a list that omits `HEAD`. No probe of the repository sends `HEAD` to the API. The API liveness probe is a TCP probe (`infra/helm/mokly-cloud/templates/workloads.yaml:81-82`), `infra/scripts/smoke.py:139` uses `GET`, and the viewer sends `HEAD` only to catalogue and preview URLs.
+- **Problem:** The API answers a method that the OpenAPI document does not declare, with a status that depends on the path, the session and the CSRF headers, where the protocol asks for 400 `method-not-allowed`.
+- **Impact if no action:** A client or a monitor that probes a path with `HEAD` gets 200, 401, 403 or 503, not the documented answer.
+- **Root question:** How should the router answer a method that the OpenAPI document does not declare on a path, `HEAD` included?
+- **Options:**
+  - **A.** Send `HEAD` on the two agent login list paths to the unsupported-method handler, and add a route test. The other 34 paths keep today's answers, so the login lists become the only `GET` paths that refuse `HEAD`. Effort: Small.
+  - **B.** Declare `HEAD` on the two login list paths and handle it as a read. Each `HEAD` operation needs its own operation ID and `Operation` variant, because operation IDs are unique and `route_contract.rs:95` turns each ID into one operation. Effort: Medium.
+  - **C.** Build each route's Axum method router from the declared methods only, so that Axum itself answers an undeclared method. The fallback must then answer 400 `method-not-allowed` in the `rpc-error` envelope, which changes how every path builds its router. Effort: Large.
+  - **D.** Keep the declared method in each `Route` beside its filter. In the handler closure of `router.rs`, answer 400 `method-not-allowed` before dispatch when the request method differs. Send `HEAD` to every path in `router_inventory_tests.rs`, and check only the status and the headers. `HEAD /v1/health` and anonymous `HEAD /v1/configuration` change from 200 to 400. Effort: Small.
+  - **E.** Serve `HEAD` as a read on every `GET` path. Keep the declared method in each `Route`, set the write flag from it, add a rule to `rest-api.md` that every `GET` operation also answers `HEAD` with the same status and no body, and test it in the inventory test. A `HEAD` error carries no reason, because it has no body. Effort: Small.
+- **Left out:** Adding CSRF headers to client probes, because the server still serves an undeclared method. A layer that refuses every `HEAD` before routing, because it turns the 404 of an unknown path into 400 and blocks a `HEAD` operation that the document may declare later, so D is better on every point.
+- **Wider fix:** D. It does not need to know about `HEAD` or about one path, and it stops every method that the document does not declare. C gets the same result at a larger cost.
+- **Previous examples:** None found.
+- **Related:** `plans/follow-ups/billing-routing-split-across-three-places.md`, `plans/follow-ups/api-operations-share-one-blocking-pool.md` and `plans/follow-ups/auth-admission-keys-full-ipv6-address.md` change the same handler closure of `router.rs`. They share only the file, so do them in any order.
+- **Recommendation:** D. It costs about as much as A and fixes all 36 paths. Choose E instead when `HEAD` support is needed, for example for uptime monitors.
+- **Action:** decide after merge, because D adds a rejection on paths that answer `HEAD` on `origin/main` today, and E changes a requirement of `rest-api.md` on `origin/main`.

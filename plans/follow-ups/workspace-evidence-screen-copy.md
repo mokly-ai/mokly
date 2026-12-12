@@ -7,7 +7,7 @@
   `packages/viewer/src/shell/workspace_evidence.tsx:17` imports,
   `packages/viewer/src/shell/entry_wording.ts:1`,
   `docs/protocol/mokly-component-workspace-design.md:243`, and
-  `examples/basic/specs/design/parts/reason_sentences.tsx:22`.
+  `docs/design/specs/parts/reason_sentences.tsx:22`.
 - **Reason:** A viewer review found the wording in a file that its change
   did not touch, and a protocol page states the sentence, so the change
   waits for the user's choice.
@@ -26,7 +26,7 @@
   components, and pages.
   - `docs/protocol/mokly-component-workspace-design.md:243` states this exact
     sentence for the `metadata` reason. The design mockup
-    `examples/basic/specs/design/parts/reason_sentences.tsx:22` shows it.
+    `docs/design/specs/parts/reason_sentences.tsx:22` shows it.
     `tests/helpers/reason_sentences.ts:11` and
     `packages/viewer/tests/details_reasons_presentation.test.tsx:52` pin it.
   - On 2026-10-21 the user chose to put the nouns of each entry kind in one

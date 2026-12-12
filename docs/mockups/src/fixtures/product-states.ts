@@ -27,6 +27,16 @@ export const onboarding = {
   workspaceSlugSuggestion: workspace.slug + "-2",
   githubAccount: "mokly-ai",
   config: sample.config,
+  /**
+   * The paths of the configurations found in the chosen repository, shallowest
+   * first, as the repository step reads them: the step fills Config path with
+   * the first and offers the others when there are several.
+   */
+  configPaths: [
+    "apps/web/mokly.config.json",
+    "packages/emails/mokly.config.json",
+    "packages/ui/mokly.config.json",
+  ],
   projectSlug: project.slug,
   projectSlugSuggestion: project.slug + "-2",
   /**
@@ -36,6 +46,15 @@ export const onboarding = {
   cliRepository: "gitlab.com/mokly-ai/web/site",
   cliProjectSlug: "site",
 } as const;
+
+/**
+ * The config path a project was created with. A project made on the repository
+ * step can build and holds the path found in its repository; one made with the
+ * CLI form cannot build and holds the default name that form keeps.
+ */
+export function projectConfig(builds: boolean): string {
+  return builds ? onboarding.configPaths[0] : onboarding.config;
+}
 
 /**
  * Someone who has not set a name is listed and managed by their address, which
@@ -173,7 +192,7 @@ export const seatAmounts = { editor: 2000, collaborator: 500 } as const;
 export const trialDays = 7;
 
 /** One amount as a pane shows it, from the cents Mokly answers with. */
-function money(cents: number): string {
+export function money(cents: number): string {
   return "$" + (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2);
 }
 
@@ -188,7 +207,7 @@ function seatKind(role: string): "editor" | "collaborator" {
  * which the access pane lists: a grant occupies a seat exactly as a membership
  * does. The pending invitation occupies none.
  */
-const editorsInUse = membership.active.filter(
+export const editorsInUse = membership.active.filter(
   (person) => seatKind(person.role) === "editor",
 ).length;
 const collaboratorsInUse = 1;
@@ -212,6 +231,10 @@ export const billing = {
     /** The refused private-visibility modal says this above its confirmation. */
     privateVisibility: causes.planRequired,
     privateUpload: "Publishing to private projects is on Team.",
+    /** The agents panel's card where a private project on Free starts no session. */
+    privateSession: "Agent sessions on private projects are on Team",
+    /** What screen readers hear while the agent pool's Save limit runs. */
+    savingLimit: "Saving the overage limit",
     /** Everyone who cannot start Checkout gets the one action they can take. */
     askOwner: "Ask an owner to upgrade to Team.",
     /** An admin may read billing facts but cannot open Stripe's surfaces. */

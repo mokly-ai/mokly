@@ -149,8 +149,7 @@ registered `switch` draws the project pane's Automatic builds setting.
 
 ## Flows
 
-Product owns four journeys; the site's separate tour belongs to Design at
-`design/site/tour`.
+Product owns five journeys. The site tour is `design/site/tour`.
 
 - `flows/product-onboarding`: product/account/sign-up → product/account/magic-link →
   design/email/sign-in → product/account/create-workspace → product/account/install-app →
@@ -158,25 +157,27 @@ Product owns four journeys; the site's separate tour belongs to Design at
   product/viewer/standalone/publish/publishing.
 - `flows/product-browse`: product/viewer/standalone → product/viewer/switcher →
   product/viewer/pull-request → product/viewer/history → product/viewer/share.
-
 - `flows/product-invitation`: product/settings/members → design/email/invitation →
   product/account/sign-in → product/account/invitation-accept.
 - `flows/product-private-project`: product/account/choose-repository →
   product/account/choose-repository/private → product/account/choose-repository/private/opening →
   product/settings/billing/repository-step → product/account/choose-repository/private/team →
   product/account/project-created/private → product/viewer/standalone/publish/publishing.
+- `flows/product-agent`: product/viewer/standalone →
+  product/viewer/standalone/agent/new-branch → product/viewer/standalone/agent/loading →
+  product/viewer/standalone/agent/working → product/viewer/standalone/agent.
 
 The two email steps use the Design screens in [Email](./email.md). A journey
 may include a Design screen when that document is what the reader sees next.
 
-Onboarding ends inside the new project's viewer, where its Open project action
-reaches the default branch's first build running in the stage; a journey may
-land on a named state entry when that state is where the scenario ends, and the
-entry is still the owning screen for it. Browse follows Cal from the branch he is reading, through the switcher
-into a pull request, then its history and its link. The private project
-journey follows Cal, an owner on the free plan, from Private through
-Upgrade's write and the Checkout landing to the repository step on Team, and
-ends where onboarding ends. No step draws Stripe's own Checkout page.
+Onboarding ends at the default branch's first build in the viewer. A journey
+uses a named state entry when that entry owns a step. Browse follows Cal from
+his branch through the switcher to a pull request, its history and its link.
+Agent follows Cal from his branch through the + and New branch dialog, the
+sandbox start and a working turn, to a finished turn. The private project
+journey follows Cal, a Free owner, through Upgrade and the Checkout landing
+to the repository step on Team. It ends at the same viewer stage as onboarding.
+The steps omit Stripe's Checkout page.
 
 UseCaseStep has no viewport selector. Serve shows each journey under the
 package's [use-case rule](../mokly-shell-canvas-stage.md#use-case), unchanged.

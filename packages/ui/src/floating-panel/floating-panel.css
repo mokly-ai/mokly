@@ -2,10 +2,12 @@
    outer edge of the area that holds it: the surface with a 12px radius, a
    hairline ring and the Canvas design's second shadow, which follows the
    colour scheme that the shell root states for its appearance. The catalogue
-   takes the reader's width, 252px by default, and the right panel 312px;
-   below the 73.75rem panel step they are 224px and 284px. The panel draws no
-   clip of its own, so the catalogue's resize separator can straddle its
-   edge; a body that scrolls clips to the radius. */
+   takes the reader's width, 252px by default, and the right panel the width
+   that the root gives it, such as a host tab's, 312px by default; below the
+   73.75rem panel step the catalogue's default is 224px, and the right panel
+   is 28px narrower, 284px by default. The panel draws no clip of its own, so
+   the catalogue's resize separator can straddle its edge; a body that
+   scrolls clips to the radius. */
 .mbk-float {
   --mbk-float-lift:
     0 1px 1px
@@ -61,7 +63,7 @@
 
 .mbk-float[data-floating-panel="right"] {
   right: 8px;
-  width: 312px;
+  width: var(--mbk-panel-width, 312px);
 }
 
 .mbk-float-head {
@@ -99,7 +101,7 @@
   }
 
   .mbk-float[data-floating-panel="right"] {
-    width: 284px;
+    width: calc(var(--mbk-panel-width, 312px) - 28px);
   }
 }
 
