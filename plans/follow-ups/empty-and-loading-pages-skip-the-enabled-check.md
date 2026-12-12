@@ -1,0 +1,64 @@
+# Empty and loading pages skip the enabled check
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from the finding check of finding 17 of the round 2 review of `calummoore/public-private-choice-95pl`. That finding narrowed the plan-gated allowance of the setup forms to **Create project**. The check named this problem outside the scope of the finding, and said that the finding's option C covers it. Option C here is that option C. Option D here is the check's option E.
+- **Location:** `disabledStates` and `disabledByDesign` in `docs/mockups/src/_tests_/disk.spec.ts:39-43` and `:51-58`, which give each page its allowance. `DisabledControls` and `controlDocumentViolations` in `docs/mockups/src/_tests_/controls-document-policy.ts:8` and `:31-112`, which report "enabled action rendered disabled" for a button that the allowance does not cover. `pendingSituationPaths` and `gatedControls` in `docs/mockups/src/_tests_/product-situations.ts:84-86` and `:94-103`, and the `gated` labels in `docs/mockups/src/_tests_/situations/billing.ts:124` and `:132` and `docs/mockups/src/_tests_/situations/onboarding.ts:27` and `:36`. `inventoryPages` in `docs/mockups/src/_tests_/product-inventory.ts:128-160`, which gives each product page its state. The example is the `empty` variant in `docs/mockups/src/entries/product/settings/billing/index.mockup.tsx:42-49`, which draws `FreePlan` of `docs/mockups/src/screens/product/settings/billing-plans.tsx:180`.
+- **Reason:** The allowance is on `origin/main` and covers 70 product pages, most of them outside the purpose of the branch that found it, so a separate branch applies the answer of Cal, the maintainer of Mokly.
+- **Category:** Test.
+
+- **Terms:**
+  - **Disk sweep:** the Playwright test in `docs/mockups/src/_tests_/disk.spec.ts` that opens each built catalogue page from disk and runs each page policy on it.
+  - **Allowance:** the controls that a page may draw disabled, a `DisabledControls` value: `"all"`, or a list of button labels.
+  - **Inventory page:** a product screen or variant that `inventoryPages` declares, with the state that it draws, such as `empty` or `loading`.
+- **Background:**
+  - The disk sweep runs `controlDocumentViolations` on each page, with the allowance that `disabledByDesign` gives the page. It reports "enabled action rendered disabled" for each Firna button with `aria-disabled="true"`, unless the allowance is `"all"` or lists the label of the button.
+  - `disabledByDesign` gives `"all"` to each inventory page whose state is `empty` or `loading`, and to each pending situation, which draws a write in flight or a read's wait. It also gives `"all"` to the disabled variant of a design component.
+  - A situation with a `gated` label, such as `gated: "Create project"`, gets only that label, through `gatedControls`. The branch `calummoore/public-private-choice-95pl` added this in its review fix of 2026-12-04, for the setup-form pages where the plan keeps **Create project** disabled. Before that fix, those pages got `"all"` too.
+  - `inventoryPages` declares 70 empty or loading pages: 34 `empty` pages and 36 `loading` pages. The count is from 2026-12-04.
+  - In the catalogue builds of the branch on 2026-12-03 and 2026-12-04, 59 of the 70 pages draw at least one enabled Firna button. Only 22 of them draw a disabled button: 13 `empty` pages and 9 `loading` pages. The other 48 pages do not need the allowance.
+  - `product/settings/billing/empty` is the `empty` variant of the Billing pane. It draws the free plan, with **Upgrade to Team** enabled for an owner, and no disabled button.
+  - The 22 pages and the labels of their disabled buttons, on 2026-12-04. Each path starts with `product/`.
+    - **Create project:** `account/choose-repository/empty`, `account/choose-repository/slug-taken/empty`, `account/choose-repository/cli/empty` and `account/choose-repository/loading`.
+    - **Create workspace:** `account/create-workspace/empty`, `account/create-workspace/slug/empty` and `account/create-workspace/loading`.
+    - **Create project** and **Create workspace:** `viewer/projects/loading`.
+    - **Send sign-in link:** `account/magic-link/empty`.
+    - **Continue with email:** `account/sign-in/empty` and `account/sign-up/empty`.
+    - **Continue as preview@mokly.ai** and **Continue with email:** `account/sign-in/preview-password/empty`.
+    - **Delete project:** `settings/danger/empty`.
+    - **Save changes:** `settings/project/empty`, `settings/project/slug/empty` and `settings/workspace/slug/empty`.
+    - **Manage members:** `settings/access/loading`.
+    - **Cancel:** `settings/github/remove/loading`.
+    - **Manage** and **Send invitation:** `settings/members/loading`.
+    - **Keep access:** `settings/members/remove/loading`.
+    - **Keep token:** `settings/tokens/revoke/loading`.
+    - **Copy link:** `viewer/share/loading`.
+  - `pendingSituationPaths` lists 33 situation pages. In the build of 2026-12-04, 11 of them draw a disabled button. Each path starts with `product/`.
+    - **Create project:** `account/choose-repository/cli/workspace-loading` and `settings/workspace/scope-loading`.
+    - **Open Mokly** and **Use another account:** `account/connect-desktop/session-loading`.
+    - **Save changes**, **Disconnect GitHub** and **Sign out:** `settings/account/scope-loading`.
+    - **Save changes** and **Sign out:** `settings/account/session-loading`.
+    - **Manage** and **Send invitation:** `settings/members/scope-loading`.
+    - **Remove Sam:** `settings/members/role-saving`.
+    - **Keep private:** `settings/project/visibility`.
+    - **Keep public:** `settings/project/visibility/private`.
+    - **Delete project** and **Keep project:** `settings/danger/scope-loading`.
+    - **History**, **Share**, **Cal**, **More**, and an icon-only button whose `aria-label` is "History": `viewer/standalone/project-loading`.
+  - `controlDocumentViolations` compares the text of a button with the labels of the allowance. An icon-only button has no text.
+- **Problem:** The allowance exempts every button of an empty or loading page, not only the controls that its state draws disabled. A change that draws **Upgrade to Team** disabled on `product/settings/billing/empty` passes the disk sweep.
+- **Impact if no action:** The mockup check can pass while an empty or loading drawing shows an action disabled that the product offers, such as an owner with no way to start Checkout.
+- **Root question:** How does the mockup check accept only the controls that a page draws disabled on purpose, and check every other control as enabled?
+- **Options:**
+  - **A.** Assert in a focused test that `product/settings/billing/empty` draws **Upgrade to Team** enabled at both widths. It covers only the page found, and the controls of the other 69 pages stay unchecked. Effort: Small.
+  - **B.** Give `"all"` only to the 22 inventory pages and the 11 pending pages that draw a disabled button, and no allowance to the others. The other controls of those 33 pages stay unchecked. Effort: Small.
+  - **C.** Replace `"all"` with a list of labels for each empty or loading page and each pending situation, as a `gated` situation names **Create project** through `gatedControls`. Keep the lists in `docs/mockups/src/_tests_/product-situations.ts` beside `gatedControls`: a label list for each of the 22 inventory pages and the 11 pending pages above, and no allowance for the other pages. The policy must also compare the `aria-label` of a button that has no text. Each later state that draws a disabled control needs its own list, and a changed label in a drawing needs a change of its list. Effort: Medium.
+  - **D.** Let the drawing mark each control that it draws disabled on purpose, for example with a data attribute that the mockup `Action` sets. The policy exempts only marked buttons, and the page lists go. The same edit that disables a control by mistake can add the mark, so the check then depends on the drawing that it checks. Effort: Medium.
+- **Left out:** Change nothing. It fails the goal, because the check keeps passing a disabled action on 59 pages.
+- **Wider fix:** C. Named labels make each allowance exact, and the test, not the drawing, names each control that may be disabled.
+- **Previous examples:** The review of `calummoore/public-private-choice-95pl` on 2026-12-04 found the same page-wide allowance on the plan-gated setup-form pages. Its fix, commit `fc86bccfa`, narrowed that allowance to **Create project**.
+- **Related:**
+  - `plans/follow-ups/configuration-answer-for-github-and-billing.md`, work that meets this rule. Its option C draws a control disabled at rest, which needs a change of the allowance. With C here, that change is one more list of labels.
+  - `plans/follow-ups/account-pane-github-note-differs.md`, work that meets this rule. Its option A can draw **Disconnect GitHub** disabled on the default Account pane, which needs an allowance there. With C here, that is one more list of labels.
+- **Recommendation:** C. It checks each control that a page does not name, and it extends the rule that the plan-gated pages follow since 2026-12-04.
+- **Answer:** C, chosen by Cal on 2026-12-08.
+- **Action:** fix after merge, apply C: list for each empty, loading and pending page the labels of the buttons that it draws disabled on purpose, beside `gatedControls`. Cal chose it on 2026-12-08. A branch apart from the visibility choice applies it, because the code is already on `main`.

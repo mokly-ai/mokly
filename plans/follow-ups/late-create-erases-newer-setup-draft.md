@@ -1,0 +1,39 @@
+# A late create can erase a newer draft
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from finding 6 of the round 1 review of `calummoore/public-private-choice-95pl` and its finding check. The check lowered the severity from High to Medium and changed the recommendation from a draft revision to a comparison. Its shared-hook option is in force since that branch, and its option E is option D here. The check also found a reload case. `plans/follow-ups/reload-keeps-a-created-projects-draft.md` holds it with the check's option F, because the fix here does not cover it.
+- **Location:** `forgetSetupDraft` in `packages/app/src/screens/account/setup-draft.ts`, the one forget operation, and `useSetupAnswers` in `packages/app/src/screens/account/setup-answers.ts`, the shared hook that creates the project and then calls it for both forms. The writes that run the create are `submit` in `packages/app/src/screens/account/repository-project.ts` and in `packages/app/src/screens/account/cli-form-screen.tsx`. The rule is `docs/protocol/cloud/product-accounts-and-roles.md:131-137`.
+- **Reason:** The fix rule defers a Medium product bug that needs a rare timing: a slow create, and a reader who leaves the form and comes back before its answer.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Setup forms:** step 3 of project setup. The repository step at `/{workspace}/-/new` links an installed repository. The CLI form at `/{workspace}/-/new/cli` names a repository for the Mokly CLI.
+  - **Draft:** the answers of one setup form that the tab keeps in session storage. Its key names the form, the workspace and the signed-in account.
+  - **Forget:** the removal of a draft after its form created the project, through `forgetSetupDraft`.
+- **Background:**
+  - The protocol rule says that each form keeps the reader's answers for its workspace in the tab and restores them when it opens again. Creating the project forgets them.
+  - A draft holds the repository, the config path, a slug that the reader edited, and the visibility that the form shows.
+  - Each form saves its draft when it opens and each time an answer changes.
+  - Since 2026-12-03, both forms keep their draft through one shared hook, `useSetupAnswers`. It also sends `createProject` and, after the answer, calls `forgetSetupDraft`. So the forget has one place. It still removes whatever draft the key holds when the answer arrives.
+  - Each form runs that create inside its write, through `useWrite` of `packages/app/src/settings/write.ts`. The write's `done`, `openSetup`, then replaces the route with the new project's setup page.
+  - The API refuses a create whose repository and config path already have a project. The refusal is `duplicate-project` with the existing project's ID, and it comes before the visibility and slug checks, in `crates/mkc-api/src/platform/project_creation.rs:36-46`.
+- **Problem:** A reader presses **Create project**, leaves the form during a slow request, opens the same form again and enters new answers. The first answer's forget then removes those newer answers.
+- **Screenshot:** None, because the review and its check were read-only, and nobody reproduced the timing in a browser. A picture would mark the blank fields of the form that the reader opened again.
+- **Impact if no action:** The reader must type the repository, the config path, the slug and the visibility of the second project again.
+- **Root question:** How does a completed create forget only the draft that it submitted?
+- **Options:**
+  - **A.** Read the stored draft before the request, and give it to the one forget. The forget removes the draft only while the tab still holds those answers. A newer draft with the same answers goes too. That is right, because it names the created project, and the API refuses it with `duplicate-project`. Effort: Small.
+  - **B.** Give each saved draft a revision, and let both forms give the submitted revision to one conditional forget. Each form saves its draft when it opens, which changes the revision. So a form that opens again without new answers keeps the created project's draft. Effort: Medium.
+  - **C.** Keep each submitted draft apart from the active draft until the answer arrives. It adds recovery rules for a failed request. Effort: Medium.
+  - **D.** Keep a pending create in the tab, outside the screen, so a form that opens again knows that its answers are being created. It changes what a reopened form shows, which no protocol rule covers, so it needs Cal. Effort: Medium.
+- **Left out:** Block Back while the request runs. It changes navigation, and the forget stays unconditional.
+- **Wider fix:** A. The comparison lives in the one forget that both forms use through the shared hook, so no form can forget newer answers.
+- **Previous examples:** A GitHub trip stores its tab record only while the screen that asked is shown, so a late answer of an abandoned screen cannot replace a newer record, in `packages/app/src/navigation/leave-page.ts:30-31` and `:76-79`.
+- **Related:**
+  - `plans/follow-ups/reload-keeps-a-created-projects-draft.md`, the same code. A reads the stored draft before the request, and that item's fix marks the same draft as sent at that moment, so one branch can do both.
+  - `plans/follow-ups/write-done-runs-after-unmount.md`, the same late answer. The late create also runs the write's `done`, which replaces the route while the reader is on another screen. Its fix does not fix this item, because the forget runs in the write's work, not in `done`.
+  - `plans/follow-ups/downgrade-leaves-private-create-enabled.md`, the same code. Its fix turns a `plan-required` refusal of the create in `useSetupAnswers` into a read again of the workspace. A refused create runs no forget, so neither fix changes the other, and one branch can do both.
+  - `plans/follow-ups/tab-records-serve-another-account.md`, the same code. Its option B moves the setup draft onto an owner in `tab-storage.ts`, which changes how `setup-draft.ts` reads, keeps and forgets a draft, and the draft key that `useSetupAnswers` builds. The fixes do not conflict, and the later branch adapts.
+- **Recommendation:** A. One comparison in the one forget protects newer answers, at Small effort.
+- **Action:** fix after merge, apply A, because the fix rule defers a Medium product bug that needs a rare timing.

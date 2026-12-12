@@ -203,11 +203,13 @@ Change a doc only when a requirement or a decision changes.
 - [Approvals](./approvals.md) — review-phase draft: identity, staleness, optional gate and audit.
 - [Product mockups](./product-mockups.md) — complete screen/state inventory and journeys.
 - Product inventories: [account](./product-mockups-account.md) with its
-  [desktop app](./product-mockups-account-desktop.md) drawings,
+  [desktop app](./product-mockups-account-desktop.md) and
+  [invitation](./product-mockups-account-invitation.md) drawings,
   [settings](./product-mockups-settings.md), [viewer](./product-mockups-viewer.md)
-  with its [builds](./product-mockups-viewer-builds.md) and its
-  [agents panel](./product-mockups-viewer-agent.md), and
-  [Mac app](./product-mockups-mac-app.md).
+  with its [builds](./product-mockups-viewer-builds.md) and
+  [agents panel](./product-mockups-viewer-agent.md),
+  [Mac app](./product-mockups-mac-app.md), and
+  [recovery](./product-mockups-recovery.md).
 - [Product API](../../api/README.md) — the OpenAPI document generated from the
   Rust contract, and its conventions.
 

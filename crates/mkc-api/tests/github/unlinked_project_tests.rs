@@ -55,6 +55,10 @@ fn cli_projects_publish_from_another_host_and_keep_cloud_builds_off() {
             .unwrap()
             .into();
         app.queries(&mut |queries| {
+            assert_eq!(
+                queries.project(project)?.unwrap().visibility.as_str(),
+                visibility
+            );
             assert!(queries.github_project_repository(project)?.is_none());
             Ok(())
         });

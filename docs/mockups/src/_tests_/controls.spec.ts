@@ -202,7 +202,7 @@ const headDamage = [
 test("rendered controls reject absent styles, disabled actions and broken field associations", async ({
   page,
 }) => {
-  const input = controlPolicyInput(false);
+  const input = controlPolicyInput();
   const inputUrl = variantUrl("input", "invalid");
   for (const [damage, problem] of headDamage) {
     await page.goto(inputUrl);

@@ -18,3 +18,12 @@ export type Host = "browser" | "window";
 export function setupGlyph(host: Host, own: ButtonIcon): ButtonIcon {
   return host === "window" ? "external" : own;
 }
+
+/**
+ * The glyph of an action that opens Stripe's own pages: none in a browser tab,
+ * which leaves for them, and the external glyph in the desktop app's window,
+ * which opens them in the browser.
+ */
+export function stripeGlyph(host: Host): "external" | undefined {
+  return host === "window" ? "external" : undefined;
+}

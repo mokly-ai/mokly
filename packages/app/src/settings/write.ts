@@ -51,8 +51,10 @@ export interface Write {
    *
    * GitHub takes its purpose and API answer together, so the shown check also
    * protects the tab's flow record. Other hosted pages take their URL alone.
+   * Answers whether the tab left, so a caller can keep a record of the trip
+   * in the same step.
    */
-  leave: (...trip: PageTrip) => void;
+  leave: (...trip: PageTrip) => boolean;
   /** Forget a refusal after the input that produced it changes. */
   clearError: () => void;
   /**
@@ -216,7 +218,9 @@ export function useWrite(
   }, []);
   const leave = useCallback(
     (...trip: PageTrip) => {
-      if (leavePage(...trip)) leaving.current = true;
+      const left = leavePage(...trip);
+      if (left) leaving.current = true;
+      return left;
     },
     [leavePage],
   );

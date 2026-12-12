@@ -62,7 +62,13 @@ async function glyph(
   answers.set("billing:", billing);
   try {
     // The settings host's record of drafts, which the pool's limit field holds.
-    const pane = createElement(BillingPane, { workspace });
+    const pane = createElement(BillingPane, {
+      workspace,
+      checkout: {
+        openedOver: () => undefined,
+        landingCleared: () => undefined,
+      },
+    });
     const drawn = draw(
       recordingPage(location).page,
       createElement(DirtyProvider, null, pane),
@@ -84,10 +90,18 @@ test("each Stripe action carries the external glyph in the window only", async (
   }
 });
 
-/** A write that records each trip it is asked to leave by. */
-function recordingWrite(): { write: Write; trips: PageTrip[] } {
+/**
+ * A write that records each trip it is asked to leave by, and answers that
+ * the tab left, or that it stayed because the screen that asked had gone.
+ */
+function recordingWrite(left = true): { write: Write; trips: PageTrip[] } {
   const trips: PageTrip[] = [];
-  const write = { leave: (...trip: PageTrip) => trips.push(trip) };
+  const write = {
+    leave: (...trip: PageTrip) => {
+      trips.push(trip);
+      return left;
+    },
+  };
   return { write: write as unknown as Write, trips };
 }
 
@@ -97,14 +111,23 @@ test("the window opens a Stripe page in the browser and a tab leaves for it", as
 
   const shell = recordingPage(shellPage());
   const inShell = recordingWrite();
-  withWindow(shell.page, () => openStripe(inShell.write, address));
+  let went: boolean | undefined;
+  withWindow(shell.page, () => (went = openStripe(inShell.write, address)));
   assert.deepEqual(shell.opened, [[address, "_blank", "noopener,noreferrer"]]);
   assert.deepEqual(inShell.trips, []);
   assert.deepEqual(shell.assigned, []);
+  assert.equal(went, true);
 
   const tab = recordingPage(tabAt());
   const inTab = recordingWrite();
-  withWindow(tab.page, () => openStripe(inTab.write, address));
+  withWindow(tab.page, () => (went = openStripe(inTab.write, address)));
   assert.deepEqual(tab.opened, []);
   assert.deepEqual(inTab.trips, [[address]]);
+  assert.equal(went, true);
+
+  // A tab whose screen went before the address came stays, and says so.
+  const gone = recordingWrite(false);
+  withWindow(tab.page, () => (went = openStripe(gone.write, address)));
+  assert.deepEqual(gone.trips, [[address]]);
+  assert.equal(went, false);
 });

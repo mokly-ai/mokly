@@ -815,13 +815,13 @@
     "oldId": "account-project-created",
     "path": "product/account/project-created",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/account/project-created.mockup.tsx"
+    "module": "docs/mockups/src/entries/product/account/project-created/index.mockup.tsx"
   },
   {
     "oldId": "account-project-created-empty",
     "path": "product/account/project-created/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/account/project-created.mockup.tsx",
+    "module": "docs/mockups/src/entries/product/account/project-created/index.mockup.tsx",
     "parent": "product/account/project-created",
     "slug": "empty"
   },
@@ -829,7 +829,7 @@
     "oldId": "account-project-created-loading",
     "path": "product/account/project-created/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/account/project-created.mockup.tsx",
+    "module": "docs/mockups/src/entries/product/account/project-created/index.mockup.tsx",
     "parent": "product/account/project-created",
     "slug": "loading"
   },
@@ -837,7 +837,7 @@
     "oldId": "account-project-created-error",
     "path": "product/account/project-created/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/product/account/project-created.mockup.tsx",
+    "module": "docs/mockups/src/entries/product/account/project-created/index.mockup.tsx",
     "parent": "product/account/project-created",
     "slug": "error"
   },

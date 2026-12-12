@@ -1,5 +1,7 @@
 # Settings Dialog
 
+Status: The Billing pane still removes `checkout=success` from the address after a failed confirmation read or when the bounded wait ends, so a later opening of the pane can offer **Upgrade to Team** again, and closing the dialog still keeps the value. [The delayed Checkout item](../../../plans/follow-ups/delayed-checkout-offers-upgrade-again.md) keeps it until a read reports Team, and makes Close remove it.
+
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never
@@ -182,42 +184,53 @@ Mobile and the durable deep-link form use routes:
 | `/:workspace/:project/settings/access`    | `access`           |
 | `/:workspace/:project/settings/danger`    | `danger`           |
 
-On desktop these routes redirect to the project's viewer (the workspace's
-last opened project for workspace routes) with `?settings=` set,
-preserving any query state. When the workspace has no project, the redirect
-targets the workspace's destination in the Navigation table with the same
-`?settings=` value, so the dialog still opens over the page the user is on. Share and help links use the
-route form so they work on every surface; the complete table of terminal
-destinations is in
-[Navigation](./product-navigation.md#resolution-and-fallbacks).
+On desktop, the routes add `?settings=` to the project's viewer and preserve
+the query. Workspace routes use the last opened project or the workspace's
+[destination](./product-navigation.md#resolution-and-fallbacks) if it has no
+project. Share and help links use the routes so they work on every surface.
+A Checkout landing uses its [recorded page](./billing-subscriptions.md#return-to-the-page) when it has one.
+Decision: a widened Billing route reopens the dialog over the page it replaced
+with the dialog keys in its [opening record](#history-and-entry-points). The
+usual redirect target was rejected because it loses that page.
 
 ## History And Entry Points
 
-What the dialog costs the history stack is specified with every other
-surface's, in [Web product shell](./web-product-shell.md#settings). On the full-screen
-layer each pane is its own screen, so reaching one is a step Back takes the
-reader out of, to the index they came from. Entry points are the account
-menu's Settings, which opens the index because it names no pane, the workspace
-and project switcher's settings actions, and the token-created flow, which
-lands on its pane with the relevant row selected. The viewer bar carries no
-Settings action of its own, as [Viewer chrome](./viewer-chrome.md#slot-inventory)
-defines. Invitation acceptance opens the accepted workspace's viewer or
-project setup.
-External returns (GitHub installation, Stripe Checkout
-and the Customer Portal) arrive on the route form and redirect into the dialog
-on desktop. The Checkout return carries `checkout=success` or
-`checkout=cancelled`. A successful return shows the confirming state for up to
-thirty seconds, including one read at the end of that window, and the pane's
-ordinary load never races it. A Team read shows the Team facts, and every pane
-and the page beneath then show Team without a reload. A Free read after the
-bounded wait shows **Still confirming your subscription** and only
-**Check again**; that control makes one fresh read and returns to the delayed
-state while the plan remains Free. The success path never offers Upgrade to
-Team again. A failed confirmation read shows **Billing couldn’t load** with its
-reference and one **Try again**; a failed Check again read stays beside that
-control with the same failure fragment. Only a successful Free read enters the
-delayed state. Either return value is removed from the address without adding
-a history entry.
+See [Web product shell](./web-product-shell.md#settings) for the history rules.
+Each full-screen pane is its own screen. Back returns to the index when the
+index opened it. Settings in the account menu opens the index. The switchers
+open workspace or project settings. The token-created flow selects its row.
+The [viewer bar](./viewer-chrome.md#slot-inventory) has no Settings action.
+An accepted invitation opens the workspace viewer or project setup. GitHub,
+Checkout and Portal returns use the routes and redirect into the desktop dialog.
+
+The success landing shows confirmation for up to thirty seconds, with a
+final read at the end and no competing load. A Team read updates all panes
+and the page below without a reload. A Free result after the wait shows **Still
+confirming your subscription** with only **Check again**, which reads once
+and shows the same state while Free. The success path never offers **Upgrade
+to Team** again. A failed confirmation shows **Billing couldn’t load**, its
+reference and **Try again**. A failed check stays beside **Check again** in the
+write failure fragment. The pane clears `checkout=cancelled` at once and
+`checkout=success` on Team or when the dialog closes, without adding history.
+
+Each Billing opening over a product page replaces the tab's opening record
+before a compact route replaces the page. The record holds the pane's workspace
+and the page path and query without the dialog keys or `checkout`. It keeps
+dialog keys such as `settingsProject` apart, because that project can give the
+pane its workspace. The record lasts one hour, the life of a Checkout request.
+
+On a compact surface the bar goes back to the recorded opening page, or the
+Checkout record's page while confirmation waits. Its label is the setup form's
+title or the viewer project's name. With no recorded page it goes to the index.
+It says **Settings** for an index return or a page with no known title.
+
+Decision: the bar goes back to the page, so one press returns the reader
+there. The browser's own Back alone was rejected, because the bar then offers
+no way to the page. A compact layer over the page, with no change of address,
+was rejected, because it changes how settings work on every compact screen.
+
+A Checkout landing returns to the page where its Checkout started, as
+[Return to the page](./billing-subscriptions.md#return-to-the-page) defines.
 
 ## States
 

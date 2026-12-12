@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { installApp } from "./github-installation";
 import { expect, freshEmail, signIn, test } from "./harness";
 import { repositoryField } from "./project-setup";
-import { expectCompletedSteps } from "./setup-walks";
+import { expectCompletedSteps, visibilityOption } from "./setup-walks";
 
 /**
  * Every setup step draws its own layout while a read it needs runs: the
@@ -97,6 +97,8 @@ test("every setup step waits in its own layout", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Create project" }),
   ).toBeDisabled();
+  await expect(visibilityOption(page, "Public")).toBeChecked();
+  await expect(visibilityOption(page, "Public")).toBeDisabled();
   await expect(page.getByRole("link", { name: "Back" })).toBeVisible();
   form.release();
   await expect(repository).toBeEditable();
@@ -149,6 +151,8 @@ test("every setup step waits in its own layout", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Create project" }),
   ).toBeDisabled();
+  await expect(visibilityOption(page, "Public")).toBeChecked();
+  await expect(visibilityOption(page, "Public")).toBeDisabled();
   await expect(page.getByText(cliLine)).toBeVisible();
   await expect(page.getByRole("link", { name: cliLine })).toHaveCount(0);
   repositories.release();

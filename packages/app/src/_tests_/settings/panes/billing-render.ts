@@ -73,7 +73,13 @@ export async function pane(read: Billing | PreviousBilling | ApiError) {
       createElement(
         DirtyProvider,
         null,
-        createElement(BillingPane, { workspace }),
+        createElement(BillingPane, {
+          workspace,
+          checkout: {
+            openedOver: () => undefined,
+            landingCleared: () => undefined,
+          },
+        }),
       ),
     );
     return { html, testIDs: buttons.map((button) => button.testID) };

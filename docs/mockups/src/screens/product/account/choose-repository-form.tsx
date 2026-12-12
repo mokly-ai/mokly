@@ -5,11 +5,11 @@ import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import { addresses } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
-  billing,
   failureReference,
   onboarding,
   slugRefusals,
 } from "../../../fixtures/product-states";
+import type { Host } from "../host";
 import { Action, AddressPreview, Pending, StateMessage } from "../page-parts";
 import { TextBar } from "../placeholders";
 import { projectCreated } from "../setup-destinations";
@@ -18,6 +18,8 @@ import { ConfigPathField } from "./config-path-field";
 import type { ConfigPaths } from "./config-path-field";
 import { RepositoryField } from "./repository-field";
 import type { Accounts } from "./repository-field";
+import { freeDefault, planGates, VisibilityChoice } from "./visibility-choice";
+import type { VisibilitySetting } from "./visibility-choice";
 
 /**
  * What the step runs beside its four states: Create project's write, and the
@@ -29,15 +31,18 @@ export type RepositoryActivity =
 /**
  * The third setup step's body: one field over the repositories the
  * workspace's installations return, whatever their count, then the config
- * path found in the chosen repository, the project slug with the address it
- * gives, and the one action that creates the project. A list that could not be read says so and offers the
- * request again. With nothing to choose, no address can be suggested, so the
- * slug waits empty. While the workspace and its repositories are read,
- * `waiting` is the read's name: the Repository field holds it, every other
- * part draws its waiting form, and Create project's label is known, so it
- * draws itself, disabled. While Create project's write runs, the control
- * carries the wait, the fields hold what was sent, and the form inserts
- * nothing; while the address suggestion loads, the address line names it.
+ * path found in the chosen repository, the project slug with the address it gives, the project's visibility,
+ * and the one action that creates the project. A list that could not be read
+ * says so and offers the request again. With nothing to choose, no address can
+ * be suggested, so the slug waits empty. Private chosen on the free plan keeps
+ * Create project disabled until the plan is Team. While the workspace and its
+ * repositories are read, `waiting` is the read's name: the Repository field
+ * holds it, every other part draws its waiting form, and Create project's
+ * label is known, so it draws itself, disabled. While Create project's write
+ * runs, the control carries the wait, the fields and the choice hold what was
+ * sent, and the form inserts nothing; while the address suggestion loads, the
+ * address line names it. `host` is where the step runs, which only the owner's
+ * Upgrade draws differently.
  */
 export function RepositoryForm({
   state,
@@ -47,6 +52,8 @@ export function RepositoryForm({
   configPaths = "one",
   activity,
   waiting,
+  choice = freeDefault,
+  host = "browser",
 }: {
   state: ScreenState;
   accounts: Accounts;
@@ -55,6 +62,8 @@ export function RepositoryForm({
   configPaths?: ConfigPaths;
   activity?: RepositoryActivity;
   waiting?: ReactNode;
+  choice?: VisibilitySetting;
+  host?: Host;
 }) {
   if (state === "error")
     return (
@@ -93,6 +102,7 @@ export function RepositoryForm({
         ? onboarding.configPaths[2]
         : onboarding.configPaths[0];
   const slug = empty || suggestionError ? "" : onboarding.projectSlug;
+  const gated = planGates(choice.plan, choice.visibility);
   const create = creating ? (
     <Action label="Creating…" tone="primary" block busy="Creating project" />
   ) : (
@@ -101,11 +111,11 @@ export function RepositoryForm({
       to={
         slugRefused || suggestionError || waits || reading
           ? undefined
-          : projectCreated("available")
+          : projectCreated("available", choice.visibility)
       }
       tone="primary"
       block
-      disabled={empty || suggestionError || waits || reading}
+      disabled={empty || suggestionError || waits || reading || gated}
     />
   );
   return (
@@ -159,7 +169,12 @@ export function RepositoryForm({
           action={<Action label="Try again" tone="primary" icon="retry" />}
         />
       )}
-      <p className="fo-copy">{billing.publicProjects}</p>
+      <VisibilityChoice
+        setting={choice}
+        form="repository"
+        disabled={waits || creating}
+        host={host}
+      />
       <div className="fo-account-actions">
         {slugRefused ? (
           <WriteFailure

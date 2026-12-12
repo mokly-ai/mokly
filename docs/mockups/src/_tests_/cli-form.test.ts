@@ -75,3 +75,23 @@ test("the CLI form names a repository from any host and is refused with the way 
     assert.ok(refused.html.includes("<summary>Details</summary>"));
   }
 });
+
+test("the CLI form's Private on the free plan is the same form, waiting on Team", () => {
+  for (const viewport of viewports) {
+    const chosen = drawnPage(
+      "product/account/choose-repository/cli/private",
+      viewport,
+    );
+    assert.ok(chosen.html.includes("<h1>Publish with the CLI</h1>"));
+    assert.ok(chosen.html.includes('value="' + onboarding.cliRepository + '"'));
+    // The owner's way to Team comes before the control it unblocks.
+    assert.deepEqual(actions(chosen), [
+      ["secondary", "Upgrade"],
+      ["primary", "Create project"],
+    ]);
+    assert.deepEqual(links(chosen, "Back").map(destination), [
+      "product/account/choose-repository",
+    ]);
+    assert.equal(stepsDone(chosen), 2);
+  }
+});

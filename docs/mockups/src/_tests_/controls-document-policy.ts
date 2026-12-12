@@ -1,16 +1,25 @@
 import { domBackendCss } from "@firna/ui";
 
+/**
+ * The controls a page draws disabled on purpose: all of them, as an empty or
+ * a loading state does, or only the ones with these labels, as the plan keeps
+ * Create project disabled. Every other action is drawn enabled.
+ */
+export type DisabledControls = "all" | readonly string[];
+
 /** What the control policy reads besides the page itself. */
 export interface ControlPolicyInput {
-  /** Whether the page draws a disabled control on purpose. */
-  allowDisabled: boolean;
+  /** The controls the page draws disabled on purpose. */
+  disabled: DisabledControls;
   /** Firna's public DOM backend stylesheet, which the head must hold. */
   firnaCss: string;
 }
 
 /** The policy input of one page, with Firna's real stylesheet. */
-export function controlPolicyInput(allowDisabled = false): ControlPolicyInput {
-  return { allowDisabled, firnaCss: domBackendCss };
+export function controlPolicyInput(
+  disabled: DisabledControls = [],
+): ControlPolicyInput {
+  return { disabled, firnaCss: domBackendCss };
 }
 
 /**
@@ -20,7 +29,7 @@ export function controlPolicyInput(allowDisabled = false): ControlPolicyInput {
  * groups with a `[stylesheet-group]` marker rule, which finds them.
  */
 export function controlDocumentViolations({
-  allowDisabled,
+  disabled,
   firnaCss,
 }: ControlPolicyInput): string[] {
   const problems: string[] = [];
@@ -45,7 +54,11 @@ export function controlDocumentViolations({
   for (const button of document.querySelectorAll<HTMLElement>(
     '[data-testid^="firna-button-"]',
   )) {
-    if (!allowDisabled && button.getAttribute("aria-disabled") === "true")
+    if (
+      button.getAttribute("aria-disabled") === "true" &&
+      disabled !== "all" &&
+      !disabled.includes(button.textContent?.trim() ?? "")
+    )
       problems.push("enabled action rendered disabled");
     // An icon-only Button draws its glyph alone: it is named by its
     // accessible name, which an element around it gives as its tooltip.

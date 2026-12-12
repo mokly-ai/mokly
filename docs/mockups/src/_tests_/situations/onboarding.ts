@@ -1,6 +1,12 @@
 import { productStates } from "../product-families";
 import type { ProductSituation } from "../product-situation";
 
+import {
+  privateChoice,
+  privateChoiceBeside,
+  repositoryStep,
+} from "./private-choice";
+
 export const onboardingSituations = [
   {
     path: "product/account/invitation-accept/expired",
@@ -112,6 +118,8 @@ export const onboardingSituations = [
     states: ["default"],
     pending: true,
   },
+  ...privateChoice(repositoryStep),
+  ...privateChoiceBeside,
   {
     path: "product/account/choose-repository/cli",
     family: "account",
@@ -129,6 +137,27 @@ export const onboardingSituations = [
     parent: "product/account/choose-repository/cli",
     states: ["default"],
     pending: true,
+  },
+  ...privateChoice("product/account/choose-repository/cli"),
+  // The private project that the repository step creates on Team: the
+  // finished project's fifth drawing.
+  {
+    path: "product/account/project-created/private",
+    family: "account",
+    screen: "project-created",
+    name: "private",
+    states: ["default"],
+  },
+  // The private project that the CLI form creates on Team, which cannot build.
+  // The finished project's page already draws five, so it is a screen beside
+  // it.
+  {
+    path: "product/account/project-created/private-cli",
+    family: "account",
+    screen: "project-created",
+    name: "private-cli",
+    sibling: true,
+    states: ["default"],
   },
   {
     path: "product/account/install-app/member",

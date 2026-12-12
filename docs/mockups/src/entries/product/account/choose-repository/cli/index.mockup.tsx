@@ -6,7 +6,7 @@ import {
   CliFormLoadingScreen,
   CliFormScreen,
   CliFormWorkspaceLoadingScreen,
-} from "../../../../screens/product/account/cli-form-screen";
+} from "../../../../../screens/product/account/cli-form-screen";
 
 /** The named screen component that each state draws. */
 const screens = {
@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Publish with the CLI",
   description:
-    "The CLI form at /:workspace/-/new/cli: the repository as the Mokly CLI identifies it, here from a host other than github.com, the config path, the project slug with its address and Create project. Back returns to the repository step, because this workspace has connected accounts. Static controls depict the documented action; no live writes occur.",
+    "The CLI form at /:workspace/-/new/cli: the repository as the Mokly CLI identifies it, here from a host other than github.com, the config path, the project slug with its address, the Visibility choice at the free plan's Public with its line, and Create project. Back returns to the repository step, because this workspace has connected accounts. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/product-navigation.md",
@@ -72,7 +72,7 @@ export default defineScreen({
       slug: "workspace-loading",
       title: "Publish with the CLI · Loading your workspace",
       description:
-        "The workspace read: the form in waiting form, with the address line saying Loading your workspace…, Create project disabled, Back and the strip at step 3. Static controls depict the documented action; no live writes occur.",
+        "The workspace read: the form in waiting form, with the address line saying Loading your workspace…, the Visibility choice disabled at the free plan's Public, Create project disabled, Back and the strip at step 3. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "loading"],
       props: { state: "workspace-loading" },
     },

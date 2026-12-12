@@ -53,6 +53,13 @@ type ShellFrame = {
   below?: ReactNode;
   /** Whether the page draws the Mac app window around the account canvas. */
   macApp?: boolean;
+  /**
+   * The page lies beneath an open layer, as a setup form lies beneath the
+   * settings dialog of the Checkout landing that its Upgrade returns to. The
+   * layer holds the document's one landmark, heading and screen, so the page
+   * keeps none of its own and draws its title as text.
+   */
+  beneath?: boolean;
 };
 
 /**
@@ -78,8 +85,21 @@ type ShellContent =
  * never shifts under them.
  */
 export function AccountShell(props: ShellFrame & ShellContent) {
-  const { id, title, identity, step, complete, below, macApp = false } = props;
+  const {
+    id,
+    title,
+    identity,
+    step,
+    complete,
+    below,
+    macApp = false,
+    beneath = false,
+  } = props;
   const signedIn = identity.kind === "signed-in" || identity.kind === "waiting";
+  // Beneath a layer, the page's landmarks are plain boxes in the same places.
+  const Header = beneath ? "div" : "header";
+  const Main = beneath ? "div" : "main";
+  const Footer = beneath ? "div" : "footer";
   // A heading that the answer decides is the one place that names the read,
   // for screen readers only, so no other part of the panel holds the name.
   const headed = typeof title !== "string";
@@ -90,7 +110,11 @@ export function AccountShell(props: ShellFrame & ShellContent) {
     return (
       <>
         <div className="fo-account-heading">
-          <AccountHeading title={title} name={headed ? name : undefined} />
+          {beneath && typeof title === "string" ? (
+            <p>{title}</p>
+          ) : (
+            <AccountHeading title={title} name={headed ? name : undefined} />
+          )}
           {typeof props.detail === "function" ? (
             // A name or a bar is no paragraph's content, so its line is a div.
             <div className="fo-account-detail">{props.detail(held)}</div>
@@ -110,19 +134,21 @@ export function AccountShell(props: ShellFrame & ShellContent) {
   return (
     <div
       className={"folio-root fo-account" + (macApp ? " " + macWindowClass : "")}
-      data-mkc-screen={id}
+      data-mkc-screen={beneath ? undefined : id}
     >
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <header className="fo-account-header">
+      {!beneath && (
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+      )}
+      <Header className="fo-account-header">
         {identity.kind === "signed-in" && <Account person={identity.person} />}
         {identity.kind === "waiting" && <AccountPlaceholder />}
         {identity.kind === "link" && (
           <MockLink to={identity.to}>{identity.label}</MockLink>
         )}
-      </header>
-      <main id="main" className="fo-account-main">
+      </Header>
+      <Main id={beneath ? undefined : "main"} className="fo-account-main">
         <div className="fo-account-panel">
           <div className="fo-account-content">
             <div className="fo-account-mark">
@@ -144,11 +170,11 @@ export function AccountShell(props: ShellFrame & ShellContent) {
           </div>
           {step && <SetupProgress step={step} complete={complete} />}
         </div>
-      </main>
-      <footer className="fo-account-footer">
+      </Main>
+      <Footer className="fo-account-footer">
         <a href={site.terms}>Terms</a>
         <a href={site.privacy}>Privacy</a>
-      </footer>
+      </Footer>
       {macApp && <MacWindowControls />}
     </div>
   );

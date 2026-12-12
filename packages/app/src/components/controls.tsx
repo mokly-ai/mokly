@@ -223,24 +223,34 @@ export function ContentList({
   );
 }
 
-/** A choice between named roles or modes. */
-export function Choice({
+/**
+ * A choice between named roles or modes. As a field of a form, the package
+ * draws `label` above the control, as the field's label; otherwise the label
+ * only names the choice for assistive technology. `hint` is the line the
+ * package draws under the control, which describes it.
+ */
+export function Choice<Value extends string>({
   label,
   value,
   options,
   onChange,
   disabled,
+  field = false,
+  hint,
 }: {
   label: string;
-  value: string;
-  options: readonly { label: string; value: string }[];
-  onChange: (next: string) => void;
+  value: Value;
+  options: readonly { label: string; value: Value }[];
+  onChange: (next: Value) => void;
   disabled?: boolean;
+  field?: boolean;
+  hint?: string;
 }) {
   const compact = useCompact();
   return (
     <SegmentedControl
-      accessibilityLabel={label}
+      {...(field ? { label } : { accessibilityLabel: label })}
+      hint={hint}
       options={[...options]}
       value={value}
       disabled={disabled}

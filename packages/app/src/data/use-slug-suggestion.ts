@@ -68,10 +68,13 @@ export function useSlugSuggestion(
  * Focus snapshots the DOM value into a separate state layer. A suggestion that
  * was already queued before focus may still commit, but remains hidden behind
  * that snapshot and cannot reset the selection before the input event arrives.
+ * `restored` is a value the reader edited earlier, which the field opens with
+ * as the reader's own.
  */
 export function useSuggestedSlug(
   source: string,
   load: () => Promise<string>,
+  restored?: string,
 ): {
   value: string;
   edit: (value: string) => void;
@@ -82,7 +85,12 @@ export function useSuggestedSlug(
   reload: () => void;
 } {
   const suggestion = useSlugSuggestion(source, load);
-  const [values, setValues] = useState<SuggestedValue>(createSuggestedValue);
+  const [values, setValues] = useState<SuggestedValue>(() => {
+    const initial = createSuggestedValue();
+    return restored === undefined
+      ? initial
+      : editSuggestedValue(initial, restored);
+  });
 
   useEffect(() => {
     const state = suggestion.state;

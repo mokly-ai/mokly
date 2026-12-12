@@ -23,6 +23,7 @@
 - **Left out:** Option C was not recorded in the source.
 - **Wider fix:** D. The check stops the class in every mockup.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/cli-finish-mockups-show-another-project.md`, options that meet. Its fix gives `product/account/project-created/empty` the facts of the project that the CLI form creates. Until A or E here lands, **Set up publishing** in the stage and the switcher then opens that CLI project's finish from the viewer of another project.
 - **Recommendation:** A, with D. The review recommended both. D adds a new check, so it waits for the user too.
 - **Action:** ask the user, because condition 3 holds: A removes link targets that exist on `origin/main`, and D adds a new check.
 

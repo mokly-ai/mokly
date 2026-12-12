@@ -36,6 +36,7 @@ fn create() -> Action {
             name: "Project".into(),
             slug: "project".parse().unwrap(),
             config_path: "mokly.config.json".into(),
+            visibility: None,
         }),
     )
 }

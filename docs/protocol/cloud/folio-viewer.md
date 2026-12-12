@@ -222,7 +222,7 @@ opens a third layer. The dialog sits centered over the stage behind the scrim.
 
 **Layer**. The mobile presentation of the same pane: a full-height `surface`
 column under a sticky 20px-gutter bar on the same surface with a hairline. The
-bar's leading control returns to the settings index from a pane, or closes
-settings from the index, with the wordmark trailing. The body stacks the
-pane's `h1` in the 15px `uiTitle` size and its content with 20px gutters and
-24px between sections.
+bar's leading control returns from a pane to the settings index, or to the page
+that a Billing route replaced, and closes settings from the index, with the
+wordmark trailing. The body stacks the pane's `h1` in the 15px `uiTitle` size
+and its content with 20px gutters and 24px between sections.

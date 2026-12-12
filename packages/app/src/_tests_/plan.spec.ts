@@ -27,6 +27,8 @@ import { makePrivate } from "./visibility";
 /** How the plan reads everywhere in the product outside the Billing pane. */
 
 const publicOnFree = "Projects are public on the free plan.";
+const anyoneWithTheLink =
+  "Anyone with the link will be able to open this project’s publications.";
 const publishingOnTeam = "Publishing to private projects is on Team";
 const askAnOwner = "Ask an owner to upgrade to Team.";
 
@@ -49,7 +51,11 @@ test("free onboarding states the public outcome before project creation", async 
   await page.getByRole("button", { name: "Create workspace" }).click();
   await page.waitForURL((url) => url.pathname === "/install");
   await installApp(page);
-  await expect(page.getByText(publicOnFree)).toBeVisible();
+  // The choice starts at the free plan's Public and says who can open it, in
+  // place of the sentence the Workspace pane keeps.
+  await expect(page.getByRole("radio", { name: "Public" })).toBeChecked();
+  await expect(page.getByText(anyoneWithTheLink)).toBeVisible();
+  await expect(page.getByText(publicOnFree)).toHaveCount(0);
   await chooseRepository(page);
   await page.getByRole("button", { name: "Create project" }).click();
   await page.waitForURL((url) => /^\/[^/]+\/[^/]+\/setup$/.test(url.pathname));

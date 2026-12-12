@@ -15,6 +15,10 @@
   flex: 1;
   min-height: 0;
 }
+/* An account page beneath keeps its own height, which the backdrop clips. */
+.fo-settings-backdrop > .fo-account {
+  flex: none;
+}
 .fo-settings-surface {
   position: relative;
   z-index: 1;

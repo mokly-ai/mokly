@@ -1,12 +1,14 @@
 import { SegmentedControl } from "@firna/ui/segmented";
 
+import { visibilityLines } from "../fixtures/product-states";
+
 import { componentInput, componentMetadata } from "./metadata";
 import { staticNoop } from "./static-controls";
 
 export const segmentedInput = componentInput({
   ...componentMetadata(
     "Segmented control",
-    "A labelled choice with one selected value.",
+    "A labelled choice with one selected value, alone or as a form field.",
   ),
   propSchema: {
     type: "object",
@@ -28,6 +30,14 @@ export const segmentedInput = componentInput({
         },
       },
       disabled: { type: "boolean" },
+      /**
+       * The choice is a field of a form: the package draws `label` above the
+       * control, as a field's label, and it names the choice. Otherwise the
+       * label only names it for assistive technology.
+       */
+      field: { type: "boolean" },
+      /** The line the package draws under the control, which describes it. */
+      helper: { type: "string" },
     },
   },
   props: {
@@ -38,10 +48,19 @@ export const segmentedInput = componentInput({
       { label: "Pull requests", value: "pull-requests" },
     ],
   },
-  controls: { label: { kind: "text" }, disabled: { kind: "boolean" } },
-  render: ({ label, options, value, disabled }, { viewport }) => (
+  controls: {
+    label: { kind: "text" },
+    disabled: { kind: "boolean" },
+    field: { kind: "boolean" },
+    helper: { kind: "text" },
+  },
+  render: (
+    { label, options, value, disabled, field, helper },
+    { viewport },
+  ) => (
     <SegmentedControl
-      accessibilityLabel={label}
+      {...(field === true ? { label } : { accessibilityLabel: label })}
+      hint={helper}
       options={options}
       value={value}
       disabled={disabled}
@@ -75,6 +94,20 @@ export const segmentedInput = componentInput({
           { label: "Branches", value: "branches" },
           { label: "Pull requests", value: "pull-requests" },
         ],
+      },
+    },
+    {
+      slug: "field",
+      title: "Field",
+      props: {
+        label: "Visibility",
+        value: "public",
+        options: [
+          { label: "Public", value: "public" },
+          { label: "Private", value: "private" },
+        ],
+        field: true,
+        helper: visibilityLines.public,
       },
     },
   ],

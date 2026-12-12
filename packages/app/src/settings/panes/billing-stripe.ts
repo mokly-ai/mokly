@@ -31,12 +31,14 @@ export function opensStripeOutside(): boolean {
 }
 
 /**
- * Hand the reader to a Stripe-hosted page. A browser tab leaves for it
- * through the write, which stays busy until the page goes. The desktop app's
- * window opens it as a popup, which the shell opens in the system browser, so
- * the write comes back to rest.
+ * Hand the reader to a Stripe-hosted page, and answer whether the reader
+ * went. A browser tab leaves for it through the write, which stays busy until
+ * the page goes, and only while the screen that asked is still shown. The
+ * desktop app's window opens it as a popup, which the shell opens in the
+ * system browser, so the write comes back to rest.
  */
-export function openStripe(write: Write, address: string): void {
-  if (opensStripeOutside()) openBeside(address);
-  else write.leave(address);
+export function openStripe(write: Write, address: string): boolean {
+  if (!opensStripeOutside()) return write.leave(address);
+  openBeside(address);
+  return true;
 }

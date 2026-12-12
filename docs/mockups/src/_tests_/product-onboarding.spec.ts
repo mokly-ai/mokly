@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 import { addresses, workspace, sample } from "../fixtures/product";
-import { billing, onboarding } from "../fixtures/product-states";
+import {
+  billing,
+  onboarding,
+  visibilityLines,
+} from "../fixtures/product-states";
 
 import { productRun, productSchemes, productViewports } from "./product-runs";
 
@@ -123,15 +127,24 @@ for (const viewport of productViewports)
         ).toHaveValue(onboarding.configPaths[0]);
         await expect(page.getByText("Found:")).toHaveCount(0);
         // The project's address follows the repository: the slug suggested
-        // for it, the address that slug gives, and what a project created on
-        // the free plan will be.
+        // for it and the address that slug gives. Who can open the project's
+        // publications is chosen beneath, at the free plan's Public, and the
+        // choice says it in place of the free plan's sentence.
         await expect(
           page.getByRole("textbox", { name: "Project slug" }),
         ).toHaveValue(onboarding.projectSlug);
         await expect(page.locator(".fo-address-preview code")).toHaveText(
           addresses.project,
         );
-        await expect(page.getByText(billing.publicProjects)).toBeVisible();
+        const visibility = page.getByRole("radiogroup", { name: "Visibility" });
+        await expect(
+          visibility.getByRole("radio", { name: "Public" }),
+        ).toBeChecked();
+        await expect(
+          visibility.getByRole("radio", { name: "Private" }),
+        ).not.toBeChecked();
+        await expect(page.getByText(visibilityLines.public)).toBeVisible();
+        await expect(page.getByText(billing.publicProjects)).toHaveCount(0);
         const create = page.getByTestId("firna-button-primary");
         await expect(create).toHaveCount(1);
         await expect(create).toHaveText("Create project");

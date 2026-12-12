@@ -71,7 +71,10 @@ export default defineScreen({
       description:
         "Standalone — a new project's default branch, whose first build runs in the stage until its publication is ready. Onboarding's Open project arrives here.",
       tags: ["product", "canvas", "viewer", "publishing"],
-      useCasePaths: ["flows/product-onboarding"],
+      useCasePaths: [
+        "flows/product-onboarding",
+        "flows/product-private-project",
+      ],
       props: { state: "publishing" },
     },
     {

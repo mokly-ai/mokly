@@ -9,7 +9,10 @@ const accountScreens = [
     path: "product/account/sign-up",
     folder: ["Product", "Account", "Sign up"],
   },
-  { path: "product/account/project-created", folder: ["Product", "Account"] },
+  {
+    path: "product/account/project-created",
+    folder: ["Product", "Account", "Project created"],
+  },
   { path: "product/settings/sections", folder: ["Product", "Settings"] },
   {
     path: "product/settings/project",

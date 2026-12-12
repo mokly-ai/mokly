@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { PaneError } from "../components/resource-state";
 import { useCompact } from "../layout/viewport";
@@ -12,11 +12,12 @@ import { signInHref } from "../navigation/destinations";
 import { dashboardPath } from "../navigation/paths";
 import { useSession } from "../session/context";
 
-import { useBackGuard } from "./back-guard";
+import { useBillingVisit } from "./billing-visit";
 import { SettingsProvider } from "./context";
 import { useDirtyState } from "./dirty";
 import { DiscardConfirmation } from "./discard";
 import { useLayerAddress } from "./layer-address";
+import { useLayerExits } from "./layer-exits";
 import { PaneView, paneTitle } from "./pane-view";
 import { availablePanes, resolvePane } from "./panes";
 import type { SurfaceId } from "./panes";
@@ -25,15 +26,6 @@ import { paneRoute } from "./routes";
 import { scopeSlugs, useSettingsScope } from "./scope";
 import { ScopeWait, scopePanes } from "./scope-wait";
 import { SettingsLayer } from "./surface";
-
-/**
- * How the reader asked to leave: a back gesture the browser is already making,
- * or an on-screen affordance that names where it goes.
- */
-type Exit =
-  | { kind: "gesture" }
-  | { kind: "go"; href: string; replace: boolean }
-  | { kind: "do"; go: () => void };
 
 /**
  * The durable settings routes. On a compact surface they are the full-screen
@@ -60,7 +52,6 @@ export function SettingsRoute({
   const search = useAddressSearch();
   const { state } = useSession();
   const drafts = useDirtyState();
-  const [confirming, setConfirming] = useState<Exit | undefined>(undefined);
   const [paneView, setPaneView] = useState<
     | {
         id: "slug";
@@ -69,8 +60,6 @@ export function SettingsRoute({
       }
     | undefined
   >(undefined);
-  const asking = useRef(false);
-  asking.current = confirming !== undefined;
   // The settings index names no project, so it resolves the reader's own one;
   // every other route already carries the scope it manages.
   const scope = useSettingsScope({
@@ -88,6 +77,13 @@ export function SettingsRoute({
     replaceAddress(router, signInHref(pathname + search));
   }, [pathname, router, search, state.status]);
 
+  const visit = useBillingVisit({
+    requested,
+    workspaceSlug,
+    scope: scope.state,
+    pathname,
+    search,
+  });
   useLayerAddress({
     compact,
     requested,
@@ -95,65 +91,11 @@ export function SettingsRoute({
     signedIn: state.status === "signed-in",
     pathname,
     search,
+    visit,
   });
 
-  const gesture = useBackGuard({
-    armed: compact,
-    drafts,
-    isAsking: () => asking.current,
-    onBlocked: () => setConfirming({ kind: "gesture" }),
-  });
-
-  // A deliberate exit is never interrogated again, and a gesture is finished by
-  // letting the gesture itself through, so the device's back button lands where
-  // the browser was already going rather than somewhere this screen chose.
-  const leave = useCallback(
-    (exit: Exit) => {
-      drafts.clear();
-      setConfirming(undefined);
-      if (exit.kind === "gesture") {
-        gesture.release();
-        return;
-      }
-      if (exit.kind === "do") {
-        exit.go();
-        return;
-      }
-      if (exit.replace) router.replace(exit.href);
-      else router.push(exit.href);
-    },
-    [gesture, drafts, router],
-  );
-
-  /** Every way out of a pane asks the same question first. */
-  const ask = useCallback(
-    (exit: Exit) => {
-      if (drafts.isDirty()) {
-        setConfirming(exit);
-        return;
-      }
-      leave(exit);
-    },
-    [drafts, leave],
-  );
-
-  const guard = useCallback(
-    (target: string) => ask({ kind: "go", href: target, replace: true }),
-    [ask],
-  );
-  const close = useCallback(() => guard(dashboardPath), [guard]);
-  const leaveTo = useCallback(
-    (href: string) => ask({ kind: "go", href, replace: false }),
-    [ask],
-  );
-  const leaveBy = useCallback(
-    (go: () => void) => ask({ kind: "do", go }),
-    [ask],
-  );
-  const leaveConfirmed = useCallback(
-    (href: string) => leave({ kind: "go", href, replace: true }),
-    [leave],
-  );
+  const exits = useLayerExits(compact, drafts);
+  const { confirming } = exits;
   const replaceRoute = useCallback(
     (href: string) => {
       router.replace(href);
@@ -166,8 +108,8 @@ export function SettingsRoute({
   const session = state.status === "signed-in" ? state.session : undefined;
   const discard = confirming && (
     <DiscardConfirmation
-      onDiscard={() => leave(confirming)}
-      onCancel={() => setConfirming(undefined)}
+      onDiscard={() => exits.leave(confirming)}
+      onCancel={exits.stay}
     />
   );
   if (!compact) {
@@ -183,7 +125,7 @@ export function SettingsRoute({
         scope={scope.state}
         onRetry={scope.reload}
         onRoute={(href) => replaceAddress(router, href)}
-        onClose={close}
+        onClose={exits.close}
         discard={discard}
       />
     );
@@ -231,7 +173,9 @@ export function SettingsRoute({
     setPaneView(undefined);
     router.push(address);
   };
-  // A nested view's way back is its pane, which this route draws.
+  // A nested view's way back is its pane, which this route draws. Billing
+  // goes back to the page that its visit came from, when it came from one.
+  const wayBack = pane === "billing" ? visit.wayBack : undefined;
   const back = nestedView
     ? {
         label: paneTitle(pane),
@@ -240,14 +184,20 @@ export function SettingsRoute({
       }
     : pane === "sections"
       ? { label: "Close", href: dashboardPath }
-      : { label: "Settings", href: "/settings" };
+      : wayBack
+        ? {
+            label: wayBack.title,
+            href: wayBack.page,
+            onPress: () => exits.ask({ kind: "do", go: wayBack.go }),
+          }
+        : { label: "Settings", href: "/settings" };
   return (
     <SettingsLayer
       pane={pane}
       title={nestedView?.title ?? paneTitle(pane)}
       back={{
         ...back,
-        onPress: back.onPress ?? (() => guard(back.href)),
+        onPress: back.onPress ?? (() => exits.guard(back.href)),
       }}
     >
       {session === undefined || scope.state.status === "loading" ? (
@@ -270,12 +220,17 @@ export function SettingsRoute({
             replaceRoute,
             openPaneView: setPaneView,
             closePaneView: () => setPaneView(undefined),
-            close,
-            leaveTo,
-            leaveBy,
-            leaveConfirmed,
+            close: exits.close,
+            leaveTo: exits.leaveTo,
+            leaveBy: exits.leaveBy,
+            leaveConfirmed: exits.leaveConfirmed,
             href,
             goToPane,
+            checkout: {
+              openedOver: visit.openedOver,
+              // The layer's return ends when it returns to the page.
+              landingCleared: () => undefined,
+            },
           }}
         >
           {discard}

@@ -16,6 +16,9 @@ import {
 } from "./stripe-state";
 import type { Item, SubscriptionState } from "./stripe-state";
 
+/** The origin of the hosted Checkout pages that the provider answers with. */
+export const checkoutOrigin = "https://checkout.stripe.test";
+
 /**
  * What Stripe answered the first time a write carried each idempotency key.
  * A repeated key replays that answer without acting again, which is the
@@ -108,7 +111,7 @@ function act(
         object: "checkout.session",
         mode: "subscription",
         status: "open",
-        url: "https://checkout.stripe.test/c/pay/" + id,
+        url: `${checkoutOrigin}/c/pay/${id}`,
       },
     };
   }

@@ -10,7 +10,11 @@ component rendered inside the registered dialog frame on desktop, over the same
 viewer stage placeholder the Viewer family uses, and inside the registered
 full-screen settings layer on mobile. The stage keeps its slots blank under the
 dialog: it names nothing, draws no control and carries no landmark, because the
-dialog is the subject of those entries. Screen modules live under
+dialog is the subject of those entries. The two exceptions are
+`product/settings/billing/repository-step` and
+`product/settings/billing/cli-form`, the Checkout landings whose desktop
+dialogs open over the setup form whose **Upgrade** started Checkout. Screen
+modules live under
 `src/screens/product/settings/`; a pane's entry is
 `src/entries/product/settings/<pane>.mockup.tsx`, or sits in a `<pane>/`
 directory beside the screens of its folder. The
@@ -128,6 +132,11 @@ five drawings:
 | `product/settings/workspace-agents/remove`           | `product/settings/workspace-agents`         | Screen   | The remove question over the workspace's login, read by an owner, with its working state          |
 | `product/settings/workspace-agents/member`           | `product/settings/workspace-agents`         | Screen   | The workspace's logins read by a member or a reviewer, with no row menu and no Connect            |
 | `product/settings/workspace-agents/member/refused`   | `product/settings/workspace-agents/member`  | Variant  | Its refused login, read by a member or a reviewer: Stopped working, no Replace, no row menu       |
+| `product/settings/billing/repository-step`           | `product/settings/billing`                  | Screen   | The step's Checkout landing, confirming over the step; on mobile, its way back is the step        |
+| `product/settings/billing/cli-form`                  | `product/settings/billing`                  | Screen   | The CLI form's Checkout landing, confirming over the form; on mobile, its way back is the form    |
+| `product/settings/billing/viewer`                    | `product/settings/billing`                  | Screen   | The free plan's pane that a branch's Team card opens; on mobile, its way back names the project   |
+| `product/settings/billing/viewer/pull-request`       | `product/settings/billing/viewer`           | Variant  | The same pane from a pull request's Team card; Close and the way back return to the pull request  |
+| `product/settings/billing/viewer/build`              | `product/settings/billing/viewer`           | Variant  | The same pane from a plan-refused build's card; Close and the way back return to the build's page |
 | `product/settings/danger/scope-loading`              | `product/settings/danger`                   | Variant  | The pane asked for by address while the scope loads: bars for the project's name                  |
 
 The Account and GitHub accounts panes each carry a fourth variant, `desktop`,
@@ -180,18 +189,27 @@ reset day, the first of the next calendar month. The pane's waits draw the
 pool as bars.
 
 `product/account/choose-repository` requires a project slug suggested from the
-repository and config path and previews the resulting address. It says that a
-free workspace's project is public and a Team workspace's project is
-private; the Workspace pane's own empty state carries the
-free-plan consequence too. The created-project screen carries the project's
-resulting visibility fact once.
+repository and config path and previews the resulting address. Its Visibility
+choice starts at Public on the free plan and at Private on Team. On the free
+plan, Private draws the plan consequence, whose Upgrade for an owner starts
+Checkout and leads to `product/settings/billing/repository-step`, the Checkout
+landing over the step. The CLI form's Upgrade leads to
+`product/settings/billing/cli-form`. On mobile, each landing's Billing route
+goes back to its form and names the form's title. The Workspace pane's own
+empty state says that projects are public on the free plan. The
+created-project screen carries the project's resulting visibility fact once.
 
 `product/viewer/standalone/plan` draws, as a screen beside `product/viewer/standalone`, the
 private project on the free plan whose stage card offers an owner Open billing
 beside the switcher; `product/viewer/standalone/plan-reader` is the same card read by
 everyone else, with one sentence to ask an owner in place of the action, as
 `product/viewer/standalone/reader` is for the unpublished branch. Values and copy come
-from [Billing](./billing.md).
+from [Billing](./billing.md). The owner's Open billing opens
+`product/settings/billing/viewer`. The same card on
+`product/viewer/pull-request/plan`, and the plan-refused build's card on
+`product/viewer/standalone/build/failed/plan`, open its `pull-request` and
+`build` variants. On mobile, each Billing route goes back to the page of its
+card and names the project.
 
 The Workspace pane draws one fact for GitHub, **GitHub accounts**. Its value
 names the connected accounts, joined by ", ". A suspended account reads

@@ -111,6 +111,54 @@ export const billingSituations = [
     states: ["default"],
     pending: true,
   },
+  // The Checkout landing that each setup form's Upgrade returns to, the pane
+  // confirming the plan: the dialog over that form, whose Create project the
+  // free plan keeps disabled beneath it until a read reports Team, and on a
+  // compact surface the full-screen route in its place, whose way back
+  // returns to the form.
+  {
+    path: "product/settings/billing/repository-step",
+    family: "settings",
+    screen: "billing",
+    name: "repository-step",
+    states: ["default"],
+    gated: "Create project",
+  },
+  {
+    path: "product/settings/billing/cli-form",
+    family: "settings",
+    screen: "billing",
+    name: "cli-form",
+    states: ["default"],
+    gated: "Create project",
+  },
+  // The pane as an owner's Open billing opens it over a viewer page of a
+  // private project on the free plan: a branch's Team card, a pull request's
+  // and a refused build's. Each page has its own drawing, whose Close and
+  // compact way back return to that page.
+  {
+    path: "product/settings/billing/viewer",
+    family: "settings",
+    screen: "billing",
+    name: "viewer",
+    states: ["default"],
+  },
+  {
+    path: "product/settings/billing/viewer/pull-request",
+    family: "settings",
+    screen: "billing",
+    name: "pull-request",
+    parent: "product/settings/billing/viewer",
+    states: ["default"],
+  },
+  {
+    path: "product/settings/billing/viewer/build",
+    family: "settings",
+    screen: "billing",
+    name: "build",
+    parent: "product/settings/billing/viewer",
+    states: ["default"],
+  },
   // The pane in the desktop app's window, whose Stripe actions open the
   // browser: Upgrade to Team on the free plan, and Manage billing on Team.
   {

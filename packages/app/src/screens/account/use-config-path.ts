@@ -6,6 +6,7 @@ import { useResource } from "../../data/use-resource";
 import {
   blurConfigPath,
   chooseConfigRepository,
+  configPathMode,
   configPathValue,
   detectedConfigPaths,
   editConfigPath,
@@ -27,8 +28,11 @@ import {
  * while the reader is in the field. The read has no invalidation scope: a settings
  * write that reads the workspace again must not fill the field a second time.
  */
-export function useConfigPath(chosen: string) {
-  const [state, setState] = useState(initialConfigPath);
+export function useConfigPath(
+  chosen: string,
+  draft?: Parameters<typeof initialConfigPath>[1],
+) {
+  const [state, setState] = useState(() => initialConfigPath(chosen, draft));
   // A new choice adjusts the state during this render, so an unedited field
   // goes back to the default before the screen can send it with the new
   // repository. React renders again at once with the adjusted state; the
@@ -68,6 +72,7 @@ export function useConfigPath(chosen: string) {
   );
   return {
     value: configPathValue(state),
+    mode: configPathMode(state),
     found: foundConfigPaths(state),
     selected: selectedConfigPath(state),
     reading: readingConfigPaths(state),

@@ -1,21 +1,42 @@
-# The settings session error's Try again reads nothing
+# Settings routes cannot retry a failed session read
 
-- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-11-06, from the check of finding 82 of the round 1 review of `calummoore/skeleton-sizing-mismatch`.
-- **Location:** `packages/app/src/settings/layer-screen.tsx:175`.
-- **Reason:** The lines are the same on `origin/main`, so the fix belongs to a separate branch.
+- **Added:** 2026-11-06, from the check of finding 82 of the round 1 review of `calummoore/skeleton-sizing-mismatch`. On 2026-12-08 the wide case of its **Checked** line became option B, and a fresh check of the item added option C.
+- **Location:** `packages/app/src/settings/layer-screen.tsx:143`, the compact Try again, and `:116`, where the wide route draws nothing. `SettingsRoute` takes only `state` from `useSession()` at `:53`, and it reads its scope only for a signed-in reader, at `:71`. The session provider is `SessionProvider` in `packages/app/src/session/context.tsx:43-86`, and its reads are in `packages/app/src/session/read-owner.ts:31-49`. The wide route's wait is `SettingsRouteWait` in `packages/app/src/settings/route-wait.tsx`. The requirement is `docs/protocol/cloud/settings-dialog-states.md:14`.
+- **Reason:** The code is the same on `origin/main`, so the fix belongs to a separate branch.
 - **Checked:** 2026-11-06, after the fix of review finding 82: on a wide surface, a failed session read on a durable settings route still draws nothing, the same as on `origin/main`.
 - **Category:** Product bug.
 
-- **Background:** When the session read fails, the compact settings route draws an error with Try again.
-- **Problem:** Try again only calls `router.replace("/settings")`. The session provider reads the session only at mount and through `reload`, so the reader stays on the error and loses the pane's address.
-- **Impact if no action:** A reader cannot recover from a failed session read without reloading the page.
-- **Root question:** What does Try again do after a failed session read in settings?
+- **Terms:**
+  - **Durable settings route:** a settings address in route form, such as `/{workspace}/-/settings/billing`, which `SettingsRoute` in `layer-screen.tsx` draws.
+  - **Compact layer:** the full-screen settings screen that a durable settings route draws below the breakpoint of `useCompact` in `packages/app/src/layout/viewport.ts`.
+  - **Wide surface:** a window at least as wide as that breakpoint, where settings is a dialog over a page.
+  - **The dialog's wait:** `SettingsRouteWait`, the settings dialog in its waiting form, which a durable settings route draws on a wide surface until it replaces itself with the dialog over a page.
+- **Background:**
+  - `SessionProvider` reads the session at mount and through `reload`, which `useSession()` gives at `packages/app/src/session/context.tsx:79-81`. In the desktop app's window, it also reads the session through `refresh` each time the window gets focus, at `:77`.
+  - `reload` turns a failed read into the error state. `refresh`, at `packages/app/src/session/read-owner.ts:49`, calls `afterRefresh` at `:42-44`. On a success, `afterRefresh` replaces the error state with the session, at `packages/app/src/session/refresh.ts:23-27`.
+  - The session guard, `RequireSession` in `packages/app/src/session/guard.tsx`, draws "Mokly couldn’t load" with a Try again that calls `reload`, at `:55` and `:77`. The durable settings routes do not use the guard, so `SettingsRoute` draws each session state itself.
+  - `docs/protocol/cloud/settings-dialog-states.md:14` says that a pane that fails to load says so where the pane would be, with one retry. `docs/protocol/cloud/product-mockups-settings.md:25` gives the settings index the error state "Settings couldn't load; retry".
+  - When the session read fails, the compact layer draws "Settings couldn’t load" with Try again, at `layer-screen.tsx:133-147`.
+  - The dialog's wait takes its failure only from `scope`, at `route-wait.tsx:60`, and draws it at `:94-99`. While the session read fails, the scope read is off, at `layer-screen.tsx:71`, so the scope stays loading, at `packages/app/src/data/use-resource.ts:74` and `:106`.
+- **Problem:** The compact Try again only calls `router.replace("/settings")`, which reads nothing. So in a browser tab the reader stays on the error and loses the pane's address. On a wide surface, a failed session read draws a blank page with no Try again at all.
+- **Screenshot:** None, because nobody reproduced a failed session read in a browser. A picture would show the compact layer's error at `/settings` after Try again, and the blank page of a wide durable route.
+- **Impact if no action:** In a browser tab, a reader cannot recover from a failed session read without reloading the page. On a wide surface, nothing says what failed.
+- **Root question:** How does a reader recover from a failed session read on a durable settings route, at each width?
 - **Options:**
-  - **A.** Call the session's `reload` and keep the pane's address. Effort: Small.
-- **Left out:** Reload the whole page. It loses unsaved drafts that the settings guard protects.
-- **Wider fix:** None.
-- **Previous examples:** `packages/app/src/session/guard.tsx`, whose Try again calls `reload`.
-- **Recommendation:** A.
-- **Action:** fix after merge, apply A, because the lines are outside the change that found it.
+  - **A.** Make the compact Try again call the session's `reload`, which `SettingsRoute` takes from `useSession()` beside `state`, and keep the pane's address. The wide route still draws nothing. Effort: Small.
+  - **B.** A, and draw a failed session read on a wide surface in the dialog's wait: "Settings couldn’t load" with a Try again that calls `reload`. Removing `return null` at `:116` alone draws the waiting form for ever, because the scope stays loading. So B gives `SettingsRouteWait` a failure input of its own, and that Try again calls `reload`, not `scope.reload` as at `layer-screen.tsx:126`. Effort: Small.
+    - Regression tests: answer `GET /v1/session`, which `packages/app/src/session/context.tsx:48-50` sends, with a 503. Copy `packages/app/src/_tests_/settings/panes.spec.ts:101-127` for a wide surface and `packages/app/src/_tests_/settings-mobile.spec.ts:82-106` for a compact one. Expect "Settings couldn’t load" with one Try again, and the pane after Try again once the session answers.
+  - **C.** B through one failure input in `SettingsRoute`, which the session read, the scope read and the home read feed, each with the retry that reads it again. The compact layer and the dialog's wait draw only that input, so no read of the route can fail without "Settings couldn’t load" and one Try again. The home read is the subject of `plans/follow-ups/settings-layer-retries-without-limit.md`. Use the regression tests of B, and the home read test of that item. Effort: Medium.
+- **Left out:**
+  - Reload the whole page. It loses unsaved drafts that the settings guard protects.
+  - Wrap the durable settings routes in `RequireSession`. B is better on every point: the guard draws its account frame in place of the settings layer and the dialog, and it takes over the route's own signed-out redirect.
+- **Wider fix:** C. One failure input serves every read of the route, so a later read cannot fail without an error and a working Try again. `plans/follow-ups/settings-layer-retries-without-limit.md` names the same option.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/settings-layer-retries-without-limit.md`, the same class, the same review check and the same wider fix: a failed read of a durable settings route gives the reader no working Try again. Both fixes change `SettingsRoute` in `layer-screen.tsx` and draw their failure in the dialog's wait, so one branch can apply C for both.
+  - `plans/follow-ups/route-wait-rail-scope.md`, the same file. B and C give `SettingsRouteWait` a failure input, and that item changes the rail of the same wait. The two fixes do not conflict.
+  - `plans/follow-ups/widened-billing-wait-leaves-the-page.md`, the same `SettingsRoute` and the same wait. Its option B changes where the wait's Close and rail lead for a Billing visit that came from a page, and B and C here add a failure that the wait draws. The two fixes do not conflict.
+- **Recommendation:** C. It gives both widths one Try again that reads the session again, it also fixes the home read of the linked item, and a later read of the route reports its failure in the same way.
+- **Action:** fix after merge, apply C, because the code is outside the change that found it, and one branch can apply it for both linked items.

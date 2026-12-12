@@ -2,7 +2,7 @@ import type { Viewport } from "@mokly/mokly";
 
 import { builds } from "../../../fixtures/builds";
 import { addresses, sample } from "../../../fixtures/product";
-import type { ScreenState } from "../../../fixtures/product-states";
+import type { ScreenState, Visibility } from "../../../fixtures/product-states";
 import {
   billing,
   failureReference,
@@ -19,11 +19,18 @@ import { AccountShell } from "./account-shell";
 const defaultBranch = builds.setup.reference.name;
 
 /**
- * The facts the finished project is set up from, or their waiting form. A
- * project that `builds` came from the repository step, and one that cannot
- * came from the CLI form.
+ * The facts established in setup, or their waiting form. The source form
+ * determines the config path, and the reader chooses the visibility.
  */
-function ProjectFacts({ waits, builds }: { waits: boolean; builds: boolean }) {
+function ProjectFacts({
+  waits,
+  builds,
+  visibility,
+}: {
+  waits: boolean;
+  builds: boolean;
+  visibility: Visibility;
+}) {
   return (
     <Facts
       ruled
@@ -39,7 +46,12 @@ function ProjectFacts({ waits, builds }: { waits: boolean; builds: boolean }) {
               ["Address", addresses.project],
               ["Repository", sample.repository],
               ["Config", <code key="config">{projectConfig(builds)}</code>],
-              ["Visibility", billing.publicVisibility],
+              [
+                "Visibility",
+                visibility === "private"
+                  ? sample.visibility
+                  : billing.publicVisibility,
+              ],
             ]
       }
     />
@@ -55,7 +67,13 @@ function ProjectFacts({ waits, builds }: { waits: boolean; builds: boolean }) {
  * project and its branch are read, the facts wait and the branch decides which
  * controls there are, so two placeholders hold their boxes.
  */
-function ProjectCreatedBody({ state }: { state: ScreenState }) {
+function ProjectCreatedBody({
+  state,
+  visibility,
+}: {
+  state: ScreenState;
+  visibility: Visibility;
+}) {
   if (state === "error")
     return (
       <>
@@ -77,7 +95,11 @@ function ProjectCreatedBody({ state }: { state: ScreenState }) {
     );
   return (
     <>
-      <ProjectFacts waits={state === "loading"} builds={state !== "empty"} />
+      <ProjectFacts
+        waits={state === "loading"}
+        builds={state !== "empty"}
+        visibility={visibility}
+      />
       {state === "loading" ? (
         <div className="fo-account-actions">
           <ControlPlaceholder />
@@ -116,12 +138,24 @@ function ProjectCreatedBody({ state }: { state: ScreenState }) {
 /**
  * The finished project's panel. While the project is read, its title is the
  * project's name, which the answer decides, so the heading holds a bar of its
- * line height, and screen readers hear the heading name the read.
+ * line height, and screen readers hear the heading name the read. The free
+ * plan's projects are public, so every drawing is a public project but the
+ * two that the setup forms create on Team: the repository step's, whose
+ * build runs, and the CLI form's, which cannot build.
  */
-function ProjectCreatedPage({ state }: { state: ScreenState }) {
+function ProjectCreatedPage({
+  state,
+  visibility = "public",
+  screen,
+}: {
+  state: ScreenState;
+  visibility?: Visibility;
+  /** A drawing of one of the screen's own situations names that entry. */
+  screen?: string;
+}) {
   return (
     <AccountShell
-      id={stateScreenPath("product/account/project-created", state)}
+      id={screen ?? stateScreenPath("product/account/project-created", state)}
       title={
         state === "loading"
           ? { bar: "min(10em, 100%)" }
@@ -144,7 +178,7 @@ function ProjectCreatedPage({ state }: { state: ScreenState }) {
         ) : undefined
       }
     >
-      <ProjectCreatedBody state={state} />
+      <ProjectCreatedBody state={state} visibility={visibility} />
     </AccountShell>
   );
 }
@@ -164,4 +198,35 @@ export function ProjectCreatedLoadingScreen(_props: { viewport: Viewport }) {
 
 export function ProjectCreatedErrorScreen(_props: { viewport: Viewport }) {
   return <ProjectCreatedPage state="error" />;
+}
+
+/**
+ * A private project, which the repository step creates on Team: its default
+ * branch's first build runs, as for any project made from an installed
+ * repository, and its visibility reads Private.
+ */
+export function ProjectCreatedPrivateScreen(_props: { viewport: Viewport }) {
+  return (
+    <ProjectCreatedPage
+      state="default"
+      visibility="private"
+      screen="product/account/project-created/private"
+    />
+  );
+}
+
+/**
+ * A private project, which the CLI form creates on Team: it has no repository
+ * link and cannot build, so nothing is publishing and the CI setup guide
+ * leads, as for any project made with the CLI, and its visibility reads
+ * Private.
+ */
+export function ProjectCreatedPrivateCliScreen(_props: { viewport: Viewport }) {
+  return (
+    <ProjectCreatedPage
+      state="empty"
+      visibility="private"
+      screen="product/account/project-created/private-cli"
+    />
+  );
 }

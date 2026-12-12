@@ -3,6 +3,7 @@ import {
   blurSuggestedValue,
   createSuggestedValue,
   editSuggestedValue,
+  editedSuggestedValue,
   focusSuggestedValue,
   shownSuggestedValue,
   updateAutomaticValue,
@@ -12,6 +13,9 @@ import type { Resource } from "../../data/use-resource";
 
 /** What the field holds when the chosen repository names no configuration. */
 export const defaultConfigPath = "mokly.config.json";
+
+/** How the config path field got its saved value. */
+export type ConfigPathMode = "automatic" | "picked" | "manual";
 
 /**
  * The Config path field of the repository step and what fills it. A fill is
@@ -25,6 +29,7 @@ export interface ConfigPathState {
   field: SuggestedValue;
   /** The chosen repository, the only one whose result may fill the field. */
   repositoryId: string;
+  picked: boolean;
   /**
    * The chosen repository's detected paths once its read has settled. A
    * failed read settles with none.
@@ -32,14 +37,32 @@ export interface ConfigPathState {
   found?: readonly string[];
 }
 
-/** The field before any repository is chosen: the default, untouched. */
-export function initialConfigPath(): ConfigPathState {
-  return { field: createSuggestedValue(defaultConfigPath), repositoryId: "" };
+/** Start with the default or restore the draft for the chosen repository. */
+export function initialConfigPath(
+  repositoryId = "",
+  draft?: { configPath: string; configPathMode?: ConfigPathMode },
+): ConfigPathState {
+  const value = draft?.configPath ?? defaultConfigPath;
+  // Older drafts saved the default as soon as the form opened.
+  const legacyMode = value === defaultConfigPath ? "automatic" : "manual";
+  const mode = draft?.configPathMode ?? legacyMode;
+  const field = createSuggestedValue(value);
+  return {
+    field: mode === "manual" ? editSuggestedValue(field, value) : field,
+    repositoryId,
+    picked: mode === "picked",
+  };
 }
 
 /** What the field shows. */
 export function configPathValue(state: ConfigPathState): string {
   return shownSuggestedValue(state.field);
+}
+
+/** Keep the source when a draft restores the field. */
+export function configPathMode(state: ConfigPathState): ConfigPathMode {
+  if (editedSuggestedValue(state.field)) return "manual";
+  return state.picked ? "picked" : "automatic";
 }
 
 /**
@@ -56,6 +79,7 @@ export function chooseConfigRepository(
   return {
     field: updateAutomaticValue(state.field, defaultConfigPath),
     repositoryId,
+    picked: false,
   };
 }
 
@@ -76,7 +100,9 @@ export function settleConfigPaths(
   return {
     ...state,
     found: paths,
-    field: updateAutomaticValue(state.field, paths[0] ?? defaultConfigPath),
+    field: state.picked
+      ? state.field
+      : updateAutomaticValue(state.field, paths[0] ?? defaultConfigPath),
   };
 }
 
@@ -85,7 +111,11 @@ export function editConfigPath(
   state: ConfigPathState,
   value: string,
 ): ConfigPathState {
-  return { ...state, field: editSuggestedValue(state.field, value) };
+  return {
+    ...state,
+    field: editSuggestedValue(state.field, value),
+    picked: false,
+  };
 }
 
 /** The reader entered the field, which showed `shown`. */
@@ -111,7 +141,7 @@ export function pickConfigPath(
   path: string,
 ): ConfigPathState {
   if (path === selectedConfigPath(state)) return state;
-  return { ...state, field: createSuggestedValue(path) };
+  return { ...state, field: createSuggestedValue(path), picked: true };
 }
 
 /**

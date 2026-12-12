@@ -2532,6 +2532,8 @@ export interface components {
              *     Required by the API, which applies no default.
              */
             configPath: string;
+            /** @description Omit visibility to use the workspace plan's default. */
+            visibility?: components["schemas"]["Visibility"];
         };
         InviteMember: {
             /** Format: email */
@@ -2947,6 +2949,8 @@ export interface components {
              *     Required by the API, which applies no default.
              */
             configPath: string;
+            /** @description Omit visibility to use the workspace plan's default. */
+            visibility?: components["schemas"]["Visibility"];
         };
         RequestBuild: {
             /** @description Nonempty branch name with no control characters and at most 255 UTF-8 bytes. */
@@ -3283,6 +3287,11 @@ export interface components {
              */
             currentVersion: number;
         };
+        /**
+         * @description Whether anonymous reads are permitted.
+         * @enum {string}
+         */
+        Visibility: "private" | "public";
         Workspace: {
             /**
              * Format: uuid

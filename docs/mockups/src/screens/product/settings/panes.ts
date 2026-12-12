@@ -89,6 +89,11 @@ export const panes = [
 
 export type PaneId = (typeof panes)[number]["id"];
 
+/** The panes that need a project, which some pages do not name. */
+export const projectPanes: readonly PaneId[] = panes
+  .filter((pane) => pane.section === "Project")
+  .map((pane) => pane.id);
+
 /**
  * The panes that a member or a reviewer does not see: Billing, which only
  * owners and admins read. The rail of a drawing that such a reader reads

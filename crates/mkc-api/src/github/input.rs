@@ -1,8 +1,10 @@
 //! Strict GitHub route input shapes.
 
 use mkc_domain::ids::OrganizationId;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use utoipa::ToSchema;
+
+use crate::input::deserialize_present;
 
 #[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -18,7 +20,7 @@ pub(crate) struct Install {
     pub(crate) workspace_id: OrganizationId,
     /// Candidate provider installation from a GitHub return without a live flow.
     #[schema(nullable = false, minimum = 1, format = Int64)]
-    #[serde(default, deserialize_with = "candidate_installation")]
+    #[serde(default, deserialize_with = "deserialize_present")]
     pub(crate) installation_id: Option<i64>,
     #[schema(nullable = false)]
     pub(crate) return_to: Option<String>,
@@ -51,10 +53,4 @@ pub(crate) struct IncomingDelivery {
     pub(crate) event: String,
     pub(crate) signature: String,
     pub(crate) body: Vec<u8>,
-}
-
-fn candidate_installation<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<i64>, D::Error> {
-    Ok(Some(i64::deserialize(deserializer)?))
 }

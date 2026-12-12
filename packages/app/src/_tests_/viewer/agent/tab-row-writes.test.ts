@@ -109,7 +109,7 @@ function tabState(): AgentTabState {
       sendable: true,
       working: false,
       run: async () => undefined,
-      leave: nothing,
+      leave: () => false,
       clearError: nothing,
       label: (resting) => resting,
       around: (control) => control,

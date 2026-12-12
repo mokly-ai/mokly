@@ -1,0 +1,35 @@
+# A reload keeps a created project's draft
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from the finding check of finding 6 of the round 1 review of `calummoore/public-private-choice-95pl`, which found this case. The fresh check of the new items moved it out of `plans/follow-ups/late-create-erases-newer-setup-draft.md`, because the fix of that item does not cover it. Option C is the finding check's option F.
+- **Location:** `useSetupAnswers` in `packages/app/src/screens/account/setup-answers.ts`, which restores a draft when a form opens, creates the project, and then calls `forgetSetupDraft` in `packages/app/src/screens/account/setup-draft.ts`. The API's duplicate check is `crates/mkc-api/src/platform/project_creation.rs:36-46`. The rule is `docs/protocol/cloud/product-accounts-and-roles.md:131-137`.
+- **Reason:** The fix rule defers a Low product bug that needs a reload in the short time between the create's commit and its answer.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Setup forms:** step 3 of project setup. The repository step at `/{workspace}/-/new` links an installed repository. The CLI form at `/{workspace}/-/new/cli` names a repository for the Mokly CLI.
+  - **Draft:** the answers of one setup form that the tab keeps in session storage. Its key names the form, the workspace and the signed-in account.
+  - **Forget:** the removal of a draft after its form created the project, through `forgetSetupDraft`.
+- **Background:**
+  - The protocol rule says that each form keeps the reader's answers for its workspace in the tab and restores them when it opens again. Creating the project forgets them.
+  - `useSetupAnswers` sends `createProject`, and it calls `forgetSetupDraft` only after the answer arrives. Session storage outlives a reload of the tab.
+  - The API refuses a create whose repository and config path already have a project. The refusal is `duplicate-project` with the existing project's ID, and it comes before the visibility and slug checks.
+  - Both forms show that refusal as "This repository already has a project. Open it." with a link to the project, from `packages/app/src/screens/account/existing-project.tsx`.
+- **Problem:** When the tab reloads after the API committed the create but before the answer arrived, no forget runs. The next open restores the answers of a project that exists, and **Create project** gets the `duplicate-project` refusal with its link.
+- **Screenshot:** None, because the finding check was read-only, and nobody reproduced the timing in a browser. A picture would mark the restored answers and the refusal on the form that opened after the reload.
+- **Impact if no action:** Each time the form opens in that tab, it offers a project that already exists, until the reader changes the answers. The refusal's link leads the reader to the project.
+- **Root question:** How does the tab forget a draft whose create the API committed while the tab reloaded?
+- **Options:**
+  - **A.** Forget the draft when **Create project** gets `duplicate-project`. The restored answers show once more, and the refusal leads to the project. It also forgets a draft that the reader typed for a repository that already has a project. The rule says that the form restores such a draft, so A needs Cal. Effort: Small.
+  - **B.** Mark the draft as sent before the request, and clear the mark when the answer arrives. When a form opens with a sent draft, it first reads the workspace's projects, and it forgets the draft when the draft's repository and config path have a project. Only a draft whose answer never arrived costs a read. Effort: Medium.
+  - **C.** Each time a form opens, read the workspace's projects, and drop a draft whose repository and config path already have a project. Each open of a form waits for one more read. It also drops a draft for a project that another member created, which the rule says the form restores, so C needs Cal. Effort: Medium.
+- **Left out:** Change nothing. It breaks the rule that creating the project forgets the reader's answers.
+- **Wider fix:** C. Every open drops a draft whose project exists, however the project came to exist. It needs Cal.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/late-create-erases-newer-setup-draft.md`, the same code. Its fix reads the stored draft before the request, and B marks the same draft as sent at that moment, so one branch can do both.
+  - `plans/follow-ups/downgrade-leaves-private-create-enabled.md`, the same code. Its fix turns a `plan-required` refusal of the create in `useSetupAnswers` into a read again of the workspace. B marks the draft as sent before the request, and clears the mark when the answer arrives. So both fixes change the same function, and one branch can do both.
+  - `plans/follow-ups/tab-records-serve-another-account.md`, the same code. Its option B moves the setup draft onto an owner in `tab-storage.ts`, which changes how `setup-draft.ts` reads, keeps and forgets a draft, and the draft key that `useSetupAnswers` builds. The fixes do not conflict, and the later branch adapts.
+- **Recommendation:** B. It forgets exactly the drafts whose create this tab sent, as the rule asks, and it reads only after a lost answer. C best protects the forms, but it needs Cal.
+- **Action:** fix after merge, apply B, because the fix rule defers a Low product bug that needs a rare timing.

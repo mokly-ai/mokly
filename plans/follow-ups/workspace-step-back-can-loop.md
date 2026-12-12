@@ -30,5 +30,6 @@
   - `plans/follow-ups/account-inventory-row-misplaces-back.md`: its sentence copies this Back's condition, so D or E here changes it.
   - `plans/follow-ups/dashboard-rows-overlap-for-guests.md`: the same code path, `resolveHome`.
   - `plans/follow-ups/app-device-storage-guards-repeat.md`: the same file. It rewrites the storage guard in `last-opened.ts`, where A adds `forgetLastProject()`; its list of callers also misses `create-workspace-screen.tsx:77`.
+  - `plans/follow-ups/tab-records-serve-another-account.md`: the same cause in the tab's session storage. Its Billing records name no account, and sign-out keeps them. Its options name the account in each record, as B here can for `mokly.last-project` when it stores the user id with the project id. They reach only tab records, so they do not cover this key.
 - **Recommendation:** A. One small change covers an account switch, a removed member and a revoked grant, and it keeps every part of the chosen Back; F costs a read and a new drawing for a problem that occurs at one place today.
 - **Action:** fix after merge, apply A, because the review found it after both fix rounds of that branch, and it is a Rare Low product bug.

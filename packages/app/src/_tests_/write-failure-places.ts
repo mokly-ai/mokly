@@ -82,6 +82,7 @@ async function inSettings(pane: ReactElement): Promise<ReactElement> {
     leaveConfirmed: () => undefined,
     href: () => "",
     goToPane: () => undefined,
+    checkout: { openedOver: () => undefined, landingCleared: () => undefined },
   };
   const settings = createElement(SettingsProvider, { value, children: pane });
   return createElement(DirtyProvider, null, settings);
@@ -91,7 +92,15 @@ async function inSettings(pane: ReactElement): Promise<ReactElement> {
 async function billingPane(billing: Billing): Promise<ReactElement> {
   const { BillingPane } = await import("../settings/panes/billing-pane");
   answers.set("billing:", billing);
-  return inSettings(createElement(BillingPane, { workspace }));
+  return inSettings(
+    createElement(BillingPane, {
+      workspace,
+      checkout: {
+        openedOver: () => undefined,
+        landingCleared: () => undefined,
+      },
+    }),
+  );
 }
 
 /** A build card for one build of a project that builds, read by its owner. */
@@ -196,6 +205,22 @@ export const places: Place[] = [
       });
     },
     controls: { "open-mokly": "Try again", "use-another-account": "Try again" },
+  },
+  {
+    // Private on the free plan, read by an owner, as both setup forms draw it.
+    name: "Setup form, Private on Free: Upgrade (checkout)",
+    screen: async () => {
+      const { VisibilityChoice } =
+        await import("../screens/account/visibility-choice");
+      return createElement(VisibilityChoice, {
+        value: "private",
+        onChange: () => undefined,
+        workspace,
+        disabled: false,
+        formTitle: "Choose a repository",
+      });
+    },
+    controls: { "setup-upgrade": "Try again" },
   },
   {
     // The first render has no repository yet, so the control also refuses a

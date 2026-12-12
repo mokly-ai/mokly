@@ -108,10 +108,11 @@ and do not see the Billing pane.
 | Billing read failed        | "Billing couldn’t load" with its reference · **Try again**                                                                                                            |
 | Payment failed             | "Payment failed" · **Update payment method** (opens the Portal)                                                                                                       |
 | Ending                     | "Team ends <date>" · **Manage billing**                                                                                                                               |
-| Billing unavailable        | "Billing opens soon"                                                                                                                                                  |
+| Billing unavailable        | "Billing opens soon"; a setup form shows it above a disabled **Upgrade**                                                                                              |
 | Unverified price           | Team section without amounts · **Upgrade to Team** · **Pricing** link                                                                                                 |
 | Admin reads                | "An owner manages billing." beside the facts, with no action                                                                                                          |
 | Private visibility on free | "Private projects are on Team" · owner: **Open billing**; others: "Ask an owner to upgrade to Team."                                                                  |
+| Private at setup on free   | "Private projects are on Team" · owner: **Upgrade**; others: "Ask an owner to upgrade to Team."                                                                       |
 | Private upload on free     | "Publishing to private projects is on Team" · owner: **Open billing**; others: "Ask an owner to upgrade to Team."                                                     |
 | Delete workspace on Team   | Confirmation adds "Team ends now. There is no refund for the remaining days. Your final invoice includes this period’s seat changes and the overage Stripe received." |
 | Agent pool on Team         | **Agents**: Session minutes, Mokly credits, Overage, and Resets on the day the period renews                                                                          |

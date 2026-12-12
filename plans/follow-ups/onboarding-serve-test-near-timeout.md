@@ -15,7 +15,7 @@
   - **Hang guard:** A test-runner timeout that only stops a hung test. The "Allowed clock uses" in `references/deterministic-tests.md` of the `testing` skill keep it at least three times the typical duration.
   - **Polling deadline:** The time that a web-first assertion, such as `toHaveAttribute`, retries until its expected state appears. The same "Allowed clock uses" ask for at least 10 seconds.
 - **Background:** The list below gives the facts.
-  - The product flow test runs once for each of the onboarding, browse and invitation flows.
+  - The product flow test runs once for each of the onboarding, browse, invitation and private-project flows. The private-project flow was added on 2026-12-11; its served walk took 4.9 to 11.2 seconds in ten runs.
   - Each run visits every screen of its flow in both color schemes. The eight onboarding screens make 16 captures.
   - Each screen needs one load of its Browse page, which shows its Light and Dark Mobile frames at once. Each capture needs one load of the screen's own fragment page. So the onboarding run makes 24 page loads.
   - It checks that each owning mobile screen opens with no page error and no failed request.

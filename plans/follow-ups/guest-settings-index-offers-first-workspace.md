@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-27, from a finding check of the review of the branch `calummoore/adding-new-workspace-not-possible-8n58`.
-- **Location:** `packages/app/src/settings/panes/sections-pane.tsx:49-65`, `packages/app/src/settings/dialog-host.tsx:198-247`, `packages/app/src/settings/scope.ts:104`, `docs/mockups/src/screens/product/settings/sections-pane.tsx:86-100`, `docs/protocol/cloud/settings-dialog.md:133-136`, `docs/protocol/cloud/platform-model.md:63-64`.
+- **Location:** `packages/app/src/settings/panes/sections-pane.tsx:49-65`, the compact hand-over of the dialog host in `useDialogOpening` at `packages/app/src/settings/dialog-opening.ts:81-88`, the panes of the dialog's rail at `packages/app/src/settings/dialog-host.tsx:219-228`, `packages/app/src/settings/scope.ts:104`, `docs/mockups/src/screens/product/settings/sections-pane.tsx:86-100`, `docs/protocol/cloud/settings-dialog.md:135-138`, `docs/protocol/cloud/platform-model.md:63-64`.
 - **Reason:** The problem is on `origin/main` before that branch, so it needs its own branch.
 - **Category:** Product bug.
 
@@ -24,5 +24,6 @@
 - **Related:**
   - `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md`: the same reader, in the viewer with no workspace. Its option A sends that reader to `/new`, which this item calls the defect.
   - `plans/follow-ups/phone-drafts-lost-in-settings.md`, same code: its option C opens phone settings over the mounted viewer. That removes the compact hand-over in `dialog-host.tsx`, which A here changes to keep the project. Whichever branch comes second checks a guest's compact Settings again.
+  - `plans/follow-ups/widened-billing-close-loses-focus.md`, the same `dialog-opening.ts`. A here makes the compact hand-over in `useDialogOpening` keep the project, and that item's option D makes `openSettingsOver` keep the opener. The fixes do not conflict.
 - **Recommendation:** A. It gives the guest the section that the protocol promises, on every screen size.
 - **Action:** fix after merge, apply A, because it is a separate defect on `origin/main` that needs its own branch.

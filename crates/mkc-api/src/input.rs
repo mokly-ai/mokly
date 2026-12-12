@@ -81,7 +81,7 @@ pub(crate) struct RoleUpdate {
 pub(crate) struct UpdateProject {
     /// Optional; absent preserves the stored setting. Enabling requires builds to be available.
     #[schema(nullable = false)]
-    #[serde(default, deserialize_with = "present_boolean")]
+    #[serde(default, deserialize_with = "deserialize_present")]
     pub(crate) automatic_builds: Option<bool>,
     pub(crate) name: String,
     pub(crate) slug: ProjectSlug,
@@ -149,6 +149,11 @@ impl Debug for PreviewCredential {
     }
 }
 
-fn present_boolean<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<bool>, D::Error> {
-    Ok(Some(bool::deserialize(deserializer)?))
+/// Decode a supplied field as its inner type. Use `serde(default)` for omission.
+pub(crate) fn deserialize_present<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    T::deserialize(deserializer).map(Some)
 }

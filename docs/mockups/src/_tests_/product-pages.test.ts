@@ -110,6 +110,11 @@ test("the account family leaves for the public site only where the contract allo
     "product/account/install-app/error",
     "product/account/choose-repository/one-account",
   ]);
+  // The private project that the CLI form creates cannot build, so it draws
+  // nothing publishing, as the finished project's empty state does.
+  const nothingPublishing = new Set([
+    "product/account/project-created/private-cli",
+  ]);
   const loggedOut = new Set(["sign-in", "sign-up", "magic-link", "callback"]);
   // A variant is a situation of the screen it hangs under, so whether the
   // wordmark leaves for the site is the owning screen's answer and not the
@@ -166,15 +171,18 @@ test("the account family leaves for the public site only where the contract allo
         );
         // The finished project's one documentation link is the CI setup
         // guide: secondary while the default branch is publishing, and the
-        // leading action once nothing is.
+        // leading action once nothing is. The private projects that the two
+        // forms create on Team are the finished project too.
         assert.equal(
           html.includes('href="' + site.publishFromCi + '"'),
-          screen === "project-created" && state === "default",
+          owner === "project-created" &&
+            state === "default" &&
+            !nothingPublishing.has(entry),
           id + " CI setup guide link",
         );
         assert.equal(
           html.includes(">Publish from CI<"),
-          screen === "project-created" &&
+          owner === "project-created" &&
             (state === "default" || state === "empty"),
           id + " CI setup guide",
         );

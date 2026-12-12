@@ -68,6 +68,7 @@ impl SeedService {
                     slug: PROJECT_SLUG.parse().context("parse seed project slug")?,
                     repository: REPOSITORY.to_owned(),
                     config_path: CONFIG_PATH.to_owned(),
+                    visibility: None,
                 });
                 let created = match self.execute(actor, Action::CreateProject(workspace_id, input))
                 {

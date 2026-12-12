@@ -8,7 +8,6 @@ import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import { addresses } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
-  billing,
   causes,
   failureReference,
   onboarding,
@@ -21,6 +20,8 @@ import type { Installation } from "../setup-destinations";
 
 import { AccountShell } from "./account-shell";
 import type { SetupStep } from "./setup-progress";
+import { freeDefault, planGates, VisibilityChoice } from "./visibility-choice";
+import type { VisibilitySetting } from "./visibility-choice";
 
 /**
  * A project with no repository the App reads. The reader names the repository
@@ -43,13 +44,27 @@ import type { SetupStep } from "./setup-progress";
  * screen readers hear the operation, so nothing is said twice and nothing is
  * inserted. While the workspace is read, the form draws its waiting form, and
  * the address, which the workspace decides, names the read.
+ *
+ * The project's visibility is chosen as on the repository step, with the same
+ * control and the same plan consequence: Private chosen on the free plan keeps
+ * Create project disabled until the plan is Team. Beneath the settings dialog
+ * of the Checkout landing that its Upgrade returns to, the form keeps the
+ * answers the reader gave. `cli-form-private.tsx` draws the form with Private
+ * chosen.
  */
-function CliFormPage({
+export function CliFormPage({
   state,
   installation,
+  choice = freeDefault,
+  beneath,
+  screen,
 }: {
   state: ScreenState | "workspace-loading";
   installation: Installation;
+  choice?: VisibilitySetting;
+  beneath?: boolean;
+  /** A drawing of one of the form's own situations names that entry itself. */
+  screen?: string;
 }) {
   const untouched = state === "empty";
   const creating = state === "loading";
@@ -59,10 +74,18 @@ function CliFormPage({
   ) : (
     <Action
       label="Create project"
-      to={state === "default" ? projectCreated("unavailable") : undefined}
+      to={
+        state === "default"
+          ? projectCreated("unavailable", choice.visibility)
+          : undefined
+      }
       tone="primary"
       block
-      disabled={untouched || state === "workspace-loading"}
+      disabled={
+        untouched ||
+        state === "workspace-loading" ||
+        planGates(choice.plan, choice.visibility)
+      }
     />
   );
   const form = (waiting?: ReactNode) => {
@@ -104,7 +127,12 @@ function CliFormPage({
             }
           />
         )}
-        <p className="fo-copy">{billing.publicProjects}</p>
+        <VisibilityChoice
+          setting={choice}
+          form="cli"
+          host="browser"
+          disabled={waits || creating}
+        />
         {state === "error" && (
           <p className="fo-copy" role="alert">
             {causes.duplicate}{" "}
@@ -129,11 +157,13 @@ function CliFormPage({
   const complete: readonly SetupStep[] =
     installation === "connected" ? [1, 2] : [1];
   const frame = {
-    id: stateScreenPath("product/account/choose-repository/cli", state),
+    id:
+      screen ?? stateScreenPath("product/account/choose-repository/cli", state),
     title: "Publish with the CLI",
     identity: { kind: "signed-in" },
     step: 3,
     complete,
+    beneath,
   } as const;
   return state === "workspace-loading" ? (
     <AccountShell {...frame} wait="Loading your workspace">

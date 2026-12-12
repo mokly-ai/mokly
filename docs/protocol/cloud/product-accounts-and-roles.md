@@ -88,51 +88,84 @@ it is "Don’t see it? Manage repository access". With one bound account, the
 link opens that installation's manage page on GitHub in a new tab. With several
 bound accounts, it opens the `github` settings pane.
 
-Config path and the project slug with its address preview follow the select.
+Config path, the project address and **Visibility** follow the select.
 Choosing a repository reads its [config paths](./rest-api-config-paths.md#config-paths).
-While the read runs, Config path stays editable and shows a loader named
-"Finding config files", and **Create project** is disabled. A press that
-waits for the answer was rejected, because the reader must see the path before
-the step sends it. A result fills the field with its
-first path only when the reader has not edited the field since the last fill.
-A later repository change fills the field again under the same rule. An
-answer that comes while the field has focus waits. It fills the field when
-focus leaves it, if the reader did not type, and it is dropped if the reader
-typed, on the focus rule of the slug fields above. The row under the field
-does not change shape when that fill lands. With two or more paths, a line
-under the field reads "Found:" and names a group that holds every found path,
-in the order of the result. The path that the field holds is selected. One
-press puts a path in the field, and its control stays on the page. No path,
-an incomplete empty result or a failed read keeps `mokly.config.json`,
-enables **Create project** and shows no message, because the repository may
-get its configuration later. While the write of **Create project** runs,
-Config path and the found paths are disabled. **Create project** submits the
-selected repository's API identifier. Below the
-select, **Publish with the CLI instead** opens `/:workspace/-/new/cli` for
-owners, admins and members. Reviewers get no link. An empty list shows the
-disabled select over "No repositories yet". The manage sentence and CLI link
-remain available to their authorized roles. A failed read offers **Try again**.
-The select contains only repositories the App can read.
+While reading, Config path stays editable and shows "Finding config files".
+**Create project** stays disabled so the reader sees the path before sending it.
+The first path fills the field on each repository choice if the reader has
+not edited it. While the field has focus, the fill waits for blur or is dropped
+if the reader types, as for slug fields. The row keeps its shape. With two or
+more paths, "Found:" names a group that lists every path in result order.
+The shown path is selected. Pressing another path fills the field and keeps
+its control on the page. An empty or failed read keeps `mokly.config.json`
+as the default and shows no message. The repository can get a config later.
+**Create project** sends the repository's API identifier, the path shown, and
+the chosen visibility. Config path and the found paths are disabled during
+the write. **Publish with the CLI instead** opens `/:workspace/-/new/cli` for
+owners, admins and members. Reviewers get no link. The select lists only
+repositories the App can read. An empty list shows the disabled select over
+"No repositories yet". Authorized roles keep the manage link and the CLI
+link. A failed list read offers **Try again**.
 
 The CLI form is `/:workspace/-/new/cli`, step 3 of the setup strip. Its title is
-**Publish with the CLI**. It asks for **Repository**, Config path and the
-project slug with its address preview, then offers **Create project**. Repository
-accepts the [CLI identity grammar](./platform-model.md#projects-and-visibility).
+**Publish with the CLI**. It asks for **Repository**, Config path, the project
+slug with its address preview and **Visibility**, then offers **Create
+project**. Repository accepts the
+[CLI identity grammar](./platform-model.md#projects-and-visibility).
 The back link opens the repository step when the workspace has a connected
 installation. Otherwise it opens `/install?workspaceId=W`. The form creates a
 project without a repository link, which publishes with the CLI by hand or from
 CI through a project token.
 
+Both forms draw **Visibility** as a choice of **Public** or **Private** above
+**Create project**. It starts at the plan's default that
+[Billing plan gates](./billing-plan-gates.md#plan-gated-writes) defines. The
+line under it says who can open the project's publications: “Anyone with the
+link will be able to open this project’s publications.” for Public, and “Only
+project members will be able to open this project’s publications.” for
+Private.
+
+On Free, choosing Private adds “Private projects are on Team” under that line.
+An owner gets **Upgrade**, and everyone else gets “Ask an owner to upgrade to
+Team.” **Upgrade** starts Stripe Checkout in one press, as the Billing pane's
+**Upgrade to Team** does, and the tab leaves for Checkout. A refused start
+shows its cause above **Upgrade**, which reads **Try again** where the same
+start can succeed. Where billing is not configured, the start is refused with
+`operation-unavailable`. The form then shows “Billing opens soon.” in place of
+a cause, with no retry, and **Upgrade** stays disabled. In the desktop app's
+window, **Upgrade** carries the external glyph and opens Checkout in the
+system browser. The form then reads the plan again when the window gets focus,
+with the bounded wait of
+[Checkout and Portal](./billing-subscriptions.md#checkout-and-portal) after
+Checkout. **Create project** stays disabled while Private is chosen on Free.
+Once the workspace reads Team, the form removes the plan line, and **Create
+project** creates the project private.
+
+Decision: the owner's **Upgrade** starts Checkout from the form in one press.
+**Open billing**, which opens the Billing pane over the form first, was
+rejected, because the owner must then press **Upgrade to Team** as a second
+step before Checkout.
+
+Decision: the form names the plan when the reader chooses Private, because it
+already knows the plan, and it creates nothing until the reader presses
+**Create project**. Opening the Billing pane on that choice, and creating the
+project without a second press once the plan reads Team, were rejected,
+because each surprises the reader.
+
+Each form keeps the reader's answers for its workspace in the browser tab: the
+repository, the config path, a slug the reader edited, and the visibility.
+The form restores them after a reload or Checkout. A picked path stays with
+its repository. Creating the project forgets the answers. Checkout returns to
+the form that started it. See [Billing subscriptions](./billing-subscriptions.md#return-to-the-page).
+
 A project belongs to one workspace and has one repository identity and config
 path. It can also link an installed repository chosen by its API identifier.
 Its required slug is suggested from the repository and config path, remains
-editable, and previews the resulting address. A free workspace's project is
-created public and the repository step and the finished project both say so,
-while a Team workspace's projects stay private by default (see
-[Billing plan gates](./billing-plan-gates.md)). The CLI form fills the config
-path with `mokly.config.json`, and the repository step fills it as above. It
-accepts a
-repository-relative path that ends in `.json` and rejects absolute paths, `..`
+editable, and previews the resulting address. The project takes the
+visibility that its form chose, and the finished project shows it. The CLI
+form fills the config path with `mokly.config.json`. The repository step fills
+it from the selected repository. Both forms accept a
+repository-relative path that ends in `.json` and reject absolute paths, `..`
 segments and every other extension, as
 [Platform model](./platform-model.md#projects-and-visibility) defines.
 Repository names are API

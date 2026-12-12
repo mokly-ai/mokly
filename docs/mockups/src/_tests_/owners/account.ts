@@ -16,12 +16,6 @@ const passwordSection = {
   ],
 } as const satisfies Owner;
 
-/** The repository step's drawings that its own module answers for. */
-const repositoryStep = {
-  region: "panelled",
-  files: ["screens/account/choose-repository-screen.tsx"],
-} as const satisfies Owner;
-
 export const accountOwners = {
   "product/account/sign-in": {
     region: "panelled",
@@ -232,47 +226,22 @@ export const accountOwners = {
     region: "panelled",
     files: ["screens/account/connect-screen.tsx"],
   },
-  "product/account/choose-repository": repositoryStep,
-  // The select open over its sections, and the flat select of a workspace
-  // with one account: the step's own drawings, so its own module answers.
-  "product/account/choose-repository/open": repositoryStep,
-  "product/account/choose-repository/one-account": repositoryStep,
-  // The offered paths are the repository's own data, so their module,
-  // `config-path-field.tsx`, writes no label to credit.
-  "product/account/choose-repository/config-paths": repositoryStep,
-  "product/account/choose-repository/config-paths/picked": repositoryStep,
-  "product/account/choose-repository/creating": repositoryStep,
-  // The CLI form is a route of its own, `/:workspace/-/new/cli`.
-  "product/account/choose-repository/cli": {
-    region: "panelled",
-    files: ["screens/account/cli-form-screen.tsx"],
-  },
-  "product/account/choose-repository/cli/workspace-loading": {
-    region: "panelled",
-    files: ["screens/account/cli-form-screen.tsx"],
-  },
-  // The project's address is drawn by the part both project forms share: the
-  // slug, its preview and the suggestion's own pending and failed states.
-  "product/account/choose-repository/slug-taken": {
-    region: "panelled",
-    files: [
-      "screens/account/choose-repository-screen.tsx",
-      "screens/account/project-address.tsx",
-    ],
-  },
-  "product/account/choose-repository/suggestion-loading": {
-    region: "panelled",
-    files: [
-      "screens/account/choose-repository-screen.tsx",
-      "screens/account/project-address.tsx",
-    ],
-  },
   "product/account/project-created": {
     region: "panelled",
     files: [
       "screens/account/project-created-screen.tsx",
       "screens/app/project-route.tsx",
     ],
+  },
+  // The private projects the two setup forms create on Team: the screen's own
+  // drawings, whose controls its own module writes.
+  "product/account/project-created/private": {
+    region: "panelled",
+    files: ["screens/account/project-created-screen.tsx"],
+  },
+  "product/account/project-created/private-cli": {
+    region: "panelled",
+    files: ["screens/account/project-created-screen.tsx"],
   },
   "product/account/invitation-accept": {
     region: "panelled",

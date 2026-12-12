@@ -19,5 +19,9 @@
 - **Left out:** Drop the undo and always replace on close. That breaks the depth contract of `docs/protocol/cloud/web-product-shell.md`.
 - **Wider fix:** B, because each entry then says whose it is, and no count can drift.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/same-page-writes-rebuild-the-whole-query.md`, the same code. Its fix changes what `writeAddress` takes, so the branch that does it must keep the `pushed` count right.
+  - `plans/follow-ups/app-writes-query-history-itself.md`, the same code. Its option B moves the query-only writes to the router, which would replace the `pushed` count.
+  - `plans/follow-ups/widened-billing-wait-leaves-the-page.md`, the same `undoAddress`. Its option B adds a Close and a rail entry that trust the count: in the wait of the wide Billing route, each undoes the entry that **Open billing** pushed while the count says that this document pushed it. B here would make that check exact.
 - **Recommendation:** A. A reproduction decides first, and the reset is one line.
 - **Action:** fix after merge, apply A, because no reproduction shows the defect yet.

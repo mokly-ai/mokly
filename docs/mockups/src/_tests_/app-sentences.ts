@@ -8,19 +8,20 @@ export type SentenceDeclaration =
  * Exact sentences whose parity matters beyond controls, options and titles.
  *
  * The label comparison reads buttons, segmented options and state titles, and
- * three of the Billing pane's pages draw none of them: the landing Checkout
- * returns to says only what it is doing, the admin's reading answers with a
- * sentence rather than an action, and a deployment with no billing configured
- * says the one thing it knows. A page with nothing to compare is a gap rather
- * than a pass, so each names the sentences it draws instead, and the suite
- * holds both the drawn page and the owning source to them. A page may also
- * name essential prose beside a title, as the admin's Free plan, the
- * unsupported-lockfile build's line, the plan refusal's line for everyone but
- * an owner, a reviewer's queued build's line and the fork card's line do. It
- * may also name the heading of an account panel, which no control, option or
- * state title carries. The install step read by a member or a reviewer draws
- * no control at all, and the GitHub installation landings say their outcome in
- * a heading and a line.
+ * three kinds of the Billing pane's pages draw none of them: the landing
+ * Checkout returns to, over the blank stage or over the setup form whose
+ * Upgrade left for it, says only what it is doing, the admin's reading
+ * answers with a sentence rather than an action, and a deployment with no
+ * billing configured says the one thing it knows. A page with nothing to
+ * compare is a gap rather than a pass, so each names the sentences it draws
+ * instead, and the suite holds both the drawn page and the owning source to
+ * them. A page may also name essential prose beside a title, as the admin's
+ * Free plan, the unsupported-lockfile build's line, the plan refusal's line
+ * for everyone but an owner, a reviewer's queued build's line and the fork
+ * card's line do. It may also name the heading of an account panel, which no
+ * control, option or state title carries. The install step read by a member
+ * or a reviewer draws no control at all, and the GitHub installation landings
+ * say their outcome in a heading and a line.
  * The GitHub accounts pane read by a member draws no control either, so it is
  * compared by the heading its accounts sit under. History for a publication
  * older than its page draws only rows, so it is compared by the line of the
@@ -42,6 +43,8 @@ export const sentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
 > = {
   "product/settings/billing/confirming": ["Confirming your subscription"],
+  "product/settings/billing/repository-step": ["Confirming your subscription"],
+  "product/settings/billing/cli-form": ["Confirming your subscription"],
   "product/settings/billing/admin": [
     {
       sentence: "An owner manages billing.",
@@ -126,6 +129,11 @@ export const sentences: Partial<
     "No projects yet",
     "Ask an owner or admin to create the first project.",
   ],
+  // Upgrade refused for a deployment with no billing: the notice in place of
+  // a refusal's cause is the page's subject, and no label carries it.
+  "product/account/choose-repository/private/opens-soon": [
+    "Billing opens soon.",
+  ],
   "product/account/choose-repository/open": ["Publish with the CLI instead"],
   "product/account/choose-repository/one-account": [
     "Publish with the CLI instead",
@@ -158,19 +166,24 @@ export const sentences: Partial<
   "product/viewer/history/older": ["Current publication"],
 };
 
+/** What a free workspace's projects were said to be before the choice. */
+const publicOnFree = {
+  sentence: "Projects are public on the free plan.",
+  constant: { file: "api/labels.ts", name: "publicOnFree" },
+} as const;
+
 /**
  * Sentences deliberately removed from a drawing. Each must stay out of both the
  * generated page and the source that owns the running screen, whether that
  * source writes the sentence or reaches for the constant that holds it. A
- * sentence with no shared home is declared as itself.
+ * sentence with no shared home is declared as itself. The two setup forms
+ * draw the visibility choice in place of the free plan's sentence, which only
+ * the Workspace pane keeps.
  */
 export const droppedSentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
 > = {
-  "product/account/project-created": [
-    {
-      sentence: "Projects are public on the free plan.",
-      constant: { file: "api/labels.ts", name: "publicOnFree" },
-    },
-  ],
+  "product/account/project-created": [publicOnFree],
+  "product/account/choose-repository": [publicOnFree],
+  "product/account/choose-repository/cli": [publicOnFree],
 };

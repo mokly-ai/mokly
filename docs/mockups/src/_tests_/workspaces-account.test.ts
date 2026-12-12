@@ -72,6 +72,14 @@ test("every reader who can create a project is offered the CLI form their worksp
     "product/account/choose-repository/config-paths": connected,
     "product/account/choose-repository/config-paths/loading": connected,
     "product/account/choose-repository/config-paths/picked": connected,
+    "product/account/choose-repository/private": connected,
+    "product/account/choose-repository/private/opening": connected,
+    "product/account/choose-repository/private/refused": connected,
+    "product/account/choose-repository/private/opens-soon": connected,
+    "product/account/choose-repository/private/desktop": connected,
+    "product/account/choose-repository/private/desktop/team": connected,
+    "product/account/choose-repository/private/member": connected,
+    "product/account/choose-repository/private/team": connected,
   };
   for (const [id, form] of Object.entries(offered))
     for (const viewport of viewports)
@@ -190,6 +198,14 @@ test("the repository step sends its manage line to where the accounts are kept",
       "product/account/choose-repository/suggestion-loading",
       "product/account/choose-repository/open",
       "product/account/choose-repository/slug-taken",
+      "product/account/choose-repository/private",
+      "product/account/choose-repository/private/opening",
+      "product/account/choose-repository/private/refused",
+      "product/account/choose-repository/private/opens-soon",
+      "product/account/choose-repository/private/desktop",
+      "product/account/choose-repository/private/desktop/team",
+      "product/account/choose-repository/private/member",
+      "product/account/choose-repository/private/team",
     ]) {
       const [manage, ...more] = links(
         drawnPage(id, viewport),

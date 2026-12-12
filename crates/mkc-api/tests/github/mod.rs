@@ -12,6 +12,7 @@ mod installation_tests;
 mod installation_workflow;
 mod lifecycle_tests;
 mod ordering_tests;
+mod project_visibility_tests;
 mod queue_tests;
 mod replica;
 mod repository_created_tests;

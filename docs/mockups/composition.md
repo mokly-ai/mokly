@@ -85,8 +85,19 @@ Create workspace's write, the workspace and project address editors,
 the install step's member, reviewer and connect drawings, its write and its
 suspension while its link is read or after that read failed, in the
 `product/account/install-app` folder, the repository step's open select, its
-one-account select, its write and its CLI form with its wait for the
-workspace, the project pane's Automatic builds switch while it saves, the
+one-account select, its write, its Private choice on the free plan for an
+owner, with the write of the owner's Upgrade, its refusal, a member's choice
+and the choice on Team as its variants, and Upgrade refused for a deployment
+with no billing and the choice in the desktop app's window as screens beside
+it, and its CLI form with its wait for the workspace and its own Private choice
+with the same variants, the Checkout
+landing over the repository step and over the CLI form, where the Billing pane
+confirms the plan, the Billing pane that a branch's Team card opens over the
+viewer, with
+the pull request's and the refused build's as its variants, the finished
+project's private drawings, the repository step's as a
+variant and the CLI form's beside it, the project pane's Automatic builds
+switch while it saves, the
 Account, Workspace, Members, Project, Delete project and Billing panes asked
 for by their address while the settings scope loads, the Account pane while
 the session loads, the Billing pane's durable route on a wide surface until it
@@ -127,11 +138,13 @@ product data. `src/_tests_/product-situations.ts` declares every one of them,
 the count live there and in no prose. Each source module default-exports one
 screen, whose one render draws a named screen component. A screen with
 variants selects each state's component from the `state` prop that the
-variant sets. The three product flows
+variant sets. The four product flows
 reuse these owning screens. Onboarding includes the sign-in email and ends on
 the new project's viewer while its default branch's first build runs. The
 invitation flow starts at the members pane and includes the invitation email,
-sign-in and acceptance handoff. Fixture lifecycle snapshots and the
+sign-in and acceptance handoff. The private project flow starts at the
+repository step on the free plan, passes Upgrade and the Checkout landing over
+the step, and ends where onboarding ends. Fixture lifecycle snapshots and the
 nonfunctional token example are documented in
 [Fixtures](./src/fixtures/README.md).
 

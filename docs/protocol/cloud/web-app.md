@@ -1,5 +1,11 @@
 # Web Application
 
+Status: A successful Checkout return can still fall through to a second
+Upgrade offer when its confirmation is delayed and the reader reloads or
+resizes the window.
+[The delayed Checkout item](../../../plans/follow-ups/delayed-checkout-offers-upgrade-again.md)
+keeps the return until a billing read reports Team.
+
 `packages/app` is the Expo application that serves Mokly Cloud's account entry and
 its logged-in product. It targets the web. The account and settings surfaces
 are DOM compositions over `@firna/ui` controls, so they render in a browser and

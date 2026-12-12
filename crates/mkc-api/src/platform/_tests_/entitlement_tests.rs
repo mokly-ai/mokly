@@ -37,6 +37,7 @@ fn project_creation_uses_each_plans_default_visibility() {
                 name: "Catalogue".into(),
                 slug: "catalogue".parse().unwrap(),
                 config_path: "mokly.config.json".into(),
+                visibility: None,
             }),
         );
         let reply = execution_with_entitlements(&action, &DatabaseEntitlements::default())

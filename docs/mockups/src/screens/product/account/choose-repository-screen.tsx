@@ -4,6 +4,7 @@ import type { Viewport } from "@mokly/mokly";
 
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
+import type { Host } from "../host";
 
 import { AccountShell } from "./account-shell";
 import { RepositoryForm } from "./choose-repository-form";
@@ -11,22 +12,29 @@ import type { RepositoryActivity } from "./choose-repository-form";
 import { PublishWithCli } from "./cli-link";
 import type { ConfigPaths } from "./config-path-field";
 import type { Accounts } from "./repository-field";
+import type { VisibilitySetting } from "./visibility-choice";
 
 /**
  * The step for a workspace with two connected accounts unless a drawing says
  * otherwise. The route draws it only for a connected workspace, which is the
  * CLI form it offers, and a project made from an installed repository builds.
  * While the step reads, where the line to the CLI form leads is not known yet,
- * so the line draws its words as text.
+ * so the line draws its words as text. Beneath the settings dialog of the
+ * Checkout landing that its Upgrade returns to, the step keeps the answers
+ * the reader gave. `choose-repository-private.tsx` draws the step with
+ * Private chosen.
  */
-function ChooseRepositoryPage({
+export function ChooseRepositoryPage({
   state,
   accounts = "several",
   open,
   slugRefused,
   configPaths,
   activity,
+  choice,
+  beneath,
   screen,
+  host,
 }: {
   state: ScreenState;
   accounts?: Accounts;
@@ -34,13 +42,18 @@ function ChooseRepositoryPage({
   slugRefused?: boolean;
   configPaths?: ConfigPaths;
   activity?: RepositoryActivity;
+  choice?: VisibilitySetting;
+  beneath?: boolean;
   screen?: string;
+  /** Where the step runs: a browser tab or the desktop app's window. */
+  host?: Host;
 }) {
   const frame = {
     id: screen ?? stateScreenPath("product/account/choose-repository", state),
     title: "Choose a repository",
     identity: { kind: "signed-in" },
     step: 3,
+    beneath,
   } as const;
   const body = (waiting?: ReactNode) => (
     <RepositoryForm
@@ -51,6 +64,8 @@ function ChooseRepositoryPage({
       configPaths={configPaths}
       activity={activity}
       waiting={waiting}
+      choice={choice}
+      host={host}
     />
   );
   return state === "loading" ? (

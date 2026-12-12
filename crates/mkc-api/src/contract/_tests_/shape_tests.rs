@@ -4,6 +4,7 @@
 
 use mkc_domain::ids::{GrantId, UserId};
 use mkc_domain::values::Role;
+use serde_json::error::Category;
 use serde_json::{Value, json, to_value};
 use utoipa::{PartialSchema, ToSchema};
 use uuid::Uuid;
@@ -82,6 +83,26 @@ fn create_project_requires_exactly_one_repository_source() {
     assert!(serde_json::from_value::<CreateProject>(named).is_err());
     installed["repositoryId"] = Value::Null;
     assert!(!validator.is_valid(&installed));
+}
+
+#[test]
+fn create_project_visibility_rejects_null_and_allows_omission() {
+    let validator = validator::<CreateProject>();
+    for (field, value) in [
+        ("repositoryId", json!(Uuid::nil())),
+        ("repository", json!("gitlab.com/team/docs.git")),
+    ] {
+        let mut input = json!({"name":"Docs", "slug":"docs", "configPath":"mokly.config.json"});
+        input[field] = value;
+        assert!(validator.is_valid(&input), "{field}");
+        let decoded = serde_json::from_value::<CreateProject>(input.clone()).unwrap();
+        assert_eq!(decoded.visibility(), None, "{field}");
+
+        input["visibility"] = Value::Null;
+        assert!(!validator.is_valid(&input), "{field}");
+        let error = serde_json::from_value::<CreateProject>(input).unwrap_err();
+        assert_eq!(error.classify(), Category::Data, "{field}");
+    }
 }
 
 #[test]

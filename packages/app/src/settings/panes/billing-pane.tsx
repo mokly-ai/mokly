@@ -16,6 +16,8 @@ import {
   useAddressSearch,
   writeAddress,
 } from "../../navigation/address";
+import { recordCheckout } from "../checkout-record";
+import type { CheckoutHost } from "../context";
 import { addressedSection } from "../routes";
 import { alwaysSendable, nothingToDo, useWrite } from "../write";
 
@@ -45,19 +47,27 @@ type Confirmation = { workspaceId: string } & (
  * A deployment with no billing configured answers `operation-unavailable`,
  * which is not a failure of this pane — nothing was pressed and nothing was
  * refused — so it says the one thing it knows where its facts would be.
+ *
+ * `checkout` is the surface's: the page a Checkout started now returns to,
+ * which the pane records in the same step as it sends the reader to
+ * Checkout, and what taking a landing off the address means for its return.
  */
 export function BillingPane({
   workspace,
   project,
+  checkout: host,
 }: {
   workspace: Workspace;
   project?: Project;
+  checkout: CheckoutHost;
 }) {
   const pathname = useAddressPathname();
   const search = useAddressSearch();
   const landing = landingOf(search);
   const address = useRef({ pathname, search });
   address.current = { pathname, search };
+  const surface = useRef(host);
+  surface.current = host;
   // A success landing owns this pane's reads for its whole lifetime. Keeping
   // the ordinary resource lazy prevents it racing the bounded confirmation.
   const confirmationRead = useRef(
@@ -96,7 +106,8 @@ export function BillingPane({
     const now = address.current;
     if (landingOf(now.search) === undefined) return;
     writeAddress(withoutCheckout(now.pathname, now.search), true);
-  }, []);
+    surface.current.landingCleared(workspace.id);
+  }, [workspace.id]);
 
   // The return from Checkout never writes the plan — only the webhook does —
   // so the pane says what it is doing and asks again until the subscription is
@@ -179,13 +190,22 @@ export function BillingPane({
   );
   const checkout = useWrite(nothingToDo, alwaysSendable);
   const portal = useWrite(nothingToDo, alwaysSendable);
+  // Each Checkout keeps the page of this visit, in the step that sends the
+  // reader to it, so a press whose screen has gone records nothing.
+  const { id: workspaceId, slug: workspaceSlug } = workspace;
   const upgrade = useCallback(
     () =>
       void checkout.run(async () => {
-        openStripe(checkout, await startCheckout(workspace.id));
+        if (openStripe(checkout, await startCheckout(workspaceId))) {
+          recordCheckout(
+            { id: workspaceId, slug: workspaceSlug },
+            surface.current.openedOver(),
+            Date.now(),
+          );
+        }
         if (external) watchCheckout();
       }),
-    [checkout, external, watchCheckout, workspace.id],
+    [checkout, external, watchCheckout, workspaceId, workspaceSlug],
   );
   const manage = useCallback(
     () =>
@@ -249,10 +269,7 @@ export function BillingPane({
     );
   }
   const value = billing.state.value;
-  // An API of the previous release, during a rollout or after a rollback,
-  // answers with the plan and no pool, although the type requires one. The
-  // pane then draws the plan and its actions alone, with no pool figure that
-  // the API did not send.
+  // An older API can still send the plan without its agent pool.
   const pool = value.agentPool ? (
     <AgentPool
       workspaceId={workspace.id}

@@ -4,8 +4,12 @@ import { createWorkspacePath, installPath } from "../navigation/paths";
 
 import { workspaceSettingsPathFor } from "./addresses";
 import { secondInstallation } from "./database-fixture";
-import { answerGitHubPages, startGitHubFlow } from "./github-installation";
-import { expect, open, ready } from "./harness";
+import {
+  answerGitHubPages,
+  installApp,
+  startGitHubFlow,
+} from "./github-installation";
+import { expect, freshEmail, open, ready, signIn } from "./harness";
 
 /**
  * GitHub's setup return with no flow behind it, as Redirect on update sends it
@@ -51,6 +55,34 @@ export async function atConnectSituation(
 export async function atRepositoryStep(page: Page): Promise<void> {
   await page.waitForURL((url) => /^\/[^/]+\/-\/new$/.test(url.pathname));
   await ready(page);
+}
+
+/**
+ * Sign a new owner in and walk a new workspace through the install step to
+ * its repository step, as onboarding does, and answer the workspace and the
+ * step's path. `beforeInstall` runs once the workspace exists, for a fact the
+ * step then reads, such as its plan.
+ */
+export async function walkToRepositoryStep(
+  page: Page,
+  label: string,
+  beforeInstall?: (workspaceId: string) => void,
+): Promise<{ workspaceId: string; step: string }> {
+  await signIn(page, freshEmail(label));
+  const workspaceId = await createWorkspace(page, `${label} Org`);
+  beforeInstall?.(workspaceId);
+  await installApp(page);
+  return { workspaceId, step: new URL(page.url()).pathname };
+}
+
+/** One option of the setup forms' Visibility choice. */
+export function visibilityOption(page: Page, option: "Public" | "Private") {
+  return page.getByRole("radio", { name: option });
+}
+
+/** An owner's Upgrade on a setup form, with Private chosen on the free plan. */
+export function setupUpgrade(page: Page) {
+  return page.getByRole("button", { name: "Upgrade", exact: true });
 }
 
 /** Wait for the setup strip and the steps the reader is credited with. */

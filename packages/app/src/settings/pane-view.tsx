@@ -28,7 +28,7 @@ export function paneTitle(pane: SurfaceId): string {
  * inside the pane rather than closing the surface the reader opened.
  */
 export function PaneView({ pane }: { pane: SurfaceId }) {
-  const { session, workspace, project, paneView } = useSettings();
+  const { session, workspace, project, paneView, checkout } = useSettings();
   useDocumentTitle(paneView?.title ?? paneTitle(pane));
   if (pane === "sections") return <SectionsPane />;
   if (pane === "account") return <AccountPane />;
@@ -57,7 +57,11 @@ export function PaneView({ pane }: { pane: SurfaceId }) {
     return pane === "members" ? (
       <MembersPane workspace={workspace} />
     ) : (
-      <BillingPane workspace={workspace} project={project} />
+      <BillingPane
+        workspace={workspace}
+        project={project}
+        checkout={checkout}
+      />
     );
   }
   if (!project) {
