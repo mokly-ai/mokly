@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.7.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.6.0...desktop-v0.7.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **agents:** code that covers every host slot name, or that implements the viewer handle itself, needs a change before it compiles.
+    - `HostSlotName` of `@mokly/ui/embedded-layout` names two new host
+      slots. Handle the new values `"hostTab"` and `"statusEnd"` in each
+      `switch` or `Record` that covers every slot.
+    - `MoklyViewerHandle` of `@mokly/viewer` has a new method. Add
+      `showPanel()` to each object that you write as a `MoklyViewerHandle`,
+      such as a test double or a proxy.
+* **frame:** the frame probe wire version moves from 5 to 6. A custom frame adapter that sends wire messages must use version 6. `FrameEvent` has the new `external-link` member.
+
+### Features
+
+* **agents:** add the agents panel with every agent switch off ([#855](https://github.com/mokly-ai/mokly/issues/855)) ([51f6b6d](https://github.com/mokly-ai/mokly/commit/51f6b6d9bcbbec754efdf65da153ef833d01ba99))
+* **app:** show only a state mark for a ready publication pill ([#840](https://github.com/mokly-ai/mokly/issues/840)) ([da948d3](https://github.com/mokly-ai/mokly/commit/da948d3dcd9af4502f1c488ef071f7bf39fab1d2))
+* **cloud:** detect the config path of the chosen repository ([#839](https://github.com/mokly-ai/mokly/issues/839)) ([8f9b729](https://github.com/mokly-ai/mokly/commit/8f9b729579bb4c2f8a350242019968f06db397a6))
+* **frame:** open external links of a frame in a new tab ([#838](https://github.com/mokly-ai/mokly/issues/838)) ([4f7d664](https://github.com/mokly-ai/mokly/commit/4f7d66430ad0bc9818c46c6fb4b589fa07716708))
+
+
+### Bug Fixes
+
+* **viewer:** hold a loading canvas frame so a pinch zooms the canvas ([#826](https://github.com/mokly-ai/mokly/issues/826)) ([e7888fb](https://github.com/mokly-ai/mokly/commit/e7888fb0b3d9618245c789b7a33c49ba134ffde1))
+
 ## [0.6.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.5.0...desktop-v0.6.0) (2026-12-10)
 
 
