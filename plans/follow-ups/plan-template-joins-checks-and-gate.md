@@ -1,0 +1,37 @@
+# Plan template joins checks and the gate
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-12, from the branch `calummoore/agents-panel-after-the-first-merge-oion`, the blocked wider fix E of review finding 4311.
+- **Location:** `skills/plans/templates/plan.md:67` of the shared skills repository `Firna-AI/skills`, the TODO "Run the targeted tests and the complete gate named in `AGENTS.md`." For option B, the section "TODOs" of `skills/plans/SKILL.md`. Open copies in this repository: `plans/agents-panel.md:9893`, `:9970`, `:9993` and `:11243-11244`, `plans/live-presence-cursors.md:201` and `plans/desktop-download-page.md:179`.
+- **Reason:** The fix lands in `Firna-AI/skills`, and the branch of the **Added** line already split its own ticked copy, so no work here waits for it.
+
+- **Terms:**
+  - **Complete gate:** the full verification of a repository, `cargo xtask check` here, run locally or by the CI of a pull request that is already open.
+  - **Targeted tests:** the tests and checks that cover the change, which the `finish-work` skill asks for during development.
+- **Background:**
+  - The shared plan template gives one TODO for the targeted tests and the complete gate. Plans copy it before each pull request.
+  - The `finish-work` skill runs the gate locally once by default, and never opens a pull request only to run it. It lets the CI of a pull request be the gate only when that pull request is already open. So the joined TODO fails when CI runs the gate: the targeted tests finish before the push, and the gate finishes after the pull request opens.
+  - On 2026-12-12 the gate of both values pull requests of `plans/agents-panel.md` went to CI, because Cal's message of that day limited the local checks. For `main-preview`, the local repository suite also stopped twice on a full disk.
+  - `plans/commit-ordered-catalogue.md:635` and `:637` already split the two checks.
+  - The plan of a change is deleted before its last pull request opens, so a gate TODO of the last pull request cannot hold a CI result in the plan.
+- **Problem:** One checkbox holds two results. When CI runs the gate, the plan shows the gate as done when only the targeted tests passed, or it shows neither. On 2026-12-12 the verification sub-TODO of the production values TODO of `plans/agents-panel.md` was ticked after only the Helm and Markdown checks, and the review found no CI run of that commit. Six open copies keep the joined form.
+- **Impact if no action:** A reader can treat the gate as passed before it has a result.
+- **Root question:** How does a plan show the result of the targeted tests and of the complete gate, each when it is known?
+- **Options:**
+  - **A.** Split the TODO in the shared template into "Run the targeted tests named in `AGENTS.md`" and "Run the complete gate named in `AGENTS.md`: locally, or in the CI of a pull request that is already open, or name the blocker", the wording of the `finish-work` checklist. Split the open copies in this repository, which needs no approval, because a plan change needs none. For the last pull request of a plan, the gate result goes to the pull request description. Cost: a change of a shared skill, and one more line in each plan. Effort: Small.
+  - **B.** Keep one TODO in the template, and add a rule to the section "TODOs" of the `plans` skill that a joined TODO is ticked only when both results are known. Cost: the TODO then shows nothing between the two results. Effort: Small.
+- **Left out:**
+  - A check that reads plan checkboxes, because the `testing` skill gives plans no test apart from the link check.
+  - Change nothing, because it fails the goal when CI runs the gate, as on 2026-12-12.
+  - One `finish-work` TODO in place of the closing TODOs, option E of `plans/follow-ups/plan-template-assumes-one-pull-request.md`, because the plan then shows neither result.
+- **Wider fix:** A. It removes the joined form that causes the class.
+- **Previous examples:**
+  - `plans/agents-panel.md:10048`: the `main-preview` copy, ticked on 2026-12-12 with "The CI of the pull request runs the complete gate."
+  - `plans/agents-panel.md:11444`: the production copy, ticked the same day after only the Helm and Markdown checks, then split.
+- **Related:**
+  - `plans/follow-ups/plan-template-assumes-one-pull-request.md`: the same TODO, and options that conflict. Its option D puts the joined TODO into each pull request milestone, and its option E replaces the closing TODOs. One skills pull request can carry both answers. Neither item waits for the other.
+  - `plans/follow-ups/plan-template-lacks-status-line-slot.md`, a weak link: the same template file. One skills pull request can carry both. Neither item waits for the other.
+  - `plans/follow-ups/partial-milestone-status-lines-unsearched.md`, `plans/follow-ups/moved-findings-leave-pages-without-status-lines.md` and `plans/follow-ups/plan-hand-offs-go-stale.md`, weak links through B only: each adds a rule to the section "TODOs" of the `plans` skill. Neither side waits for the other.
+- **Recommendation:** A. Each result gets its own checkbox, and the split is already in use here.
+- **Action:** decide after merge, because A and B change the shared `plans` skill, and Cal's standing rule of 2026-12-08, decision 185 of `plans/agents-panel.md`, says that he answers each change of the shared skills.

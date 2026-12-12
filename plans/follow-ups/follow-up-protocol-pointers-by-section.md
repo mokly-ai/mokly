@@ -555,7 +555,17 @@
     `e2b-groups-infer-presence-from-values.md:14` and `:35`,
     `hot-cache-may-not-pay-for-memory.md:6` and
     `portal-ending-date-ignores-cancel-at.md:6` and `:30`. Each needs the
-    same read of its target text.
+    same read of its target text. The re-review of its second pull
+    request (finding 4312) found that a one-line rewrap of
+    `docs/ops/billing-smoke.md` had moved 24 live pointers in 8 items and in
+    3 decision records of `plans/agents-panel.md`. The fix restored the line
+    count of that paragraph. Its finding check also found two pointers that
+    were already wrong on `origin/main`:
+    `agent-shortened-messages-cannot-be-read.md:9` cites
+    `plans/agents-panel.md:3738-3742` for "A message line has Conductive's
+    message glyph", and `branch-clone-provider-failure-ends-start.md:27` and
+    `:48` cite `plans/agents-panel.md:4513-4521` for "A create job resumes
+    the provider sandbox at each claim".
 - **Related:**
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): its option C extends `follow-ups.sh`, beside which H here adds a script. Neither answer depends on the other.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):

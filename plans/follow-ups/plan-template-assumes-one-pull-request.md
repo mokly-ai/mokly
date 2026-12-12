@@ -32,6 +32,7 @@
   - The milestone of the first pull request of the agents panel plan, which the first review of 2026-12-11 found, described above.
   - The last pull request milestone of the same plan at `56ad276e2`, with no verification TODO, which the second review of 2026-12-11 found, described above.
 - **Related:**
+  - `plans/follow-ups/plan-template-joins-checks-and-gate.md`: the same TODO of the template, and options that conflict. Its option A splits the targeted tests from the complete gate, and D and E here move or replace that TODO. One skills pull request can carry both answers. Neither item waits for the other.
   - `plans/follow-ups/plan-template-lacks-status-line-slot.md`: the same template file. One skills pull request can carry both.
   - `plans/follow-ups/plan-hand-offs-go-stale.md`: a weak link, live plan text that a later change makes false.
   - `plans/follow-ups/status-lines-link-primary-branch-urls.md`: a weak link, the same section "Status lines" of the shared `documentation` skill. Its option C changes that section, which gives no link target for the post-merge work that the **Background** here names. Neither item waits for the other.

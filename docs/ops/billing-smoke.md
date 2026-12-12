@@ -20,7 +20,8 @@ billing disabled. The release renderer reads this switch from the environment's
 
 The chart value `api.billingOverageWrites` renders `MKC_BILLING_OVERAGE_WRITES`
 for a billing-enabled API. It is `false` in `values.yaml`, and both stable
-overlays set it to `true`. [Billing subscriptions](../protocol/cloud/billing-subscriptions.md#configuration)
+overlays set it to `true`.
+[Billing subscriptions](../protocol/cloud/billing-subscriptions.md#configuration)
 says what the value turns on, and
 [Deployment](./deploy.md#images-migration-and-rollout) says when a reviewed
 values change turns it on.

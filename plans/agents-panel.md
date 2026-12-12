@@ -9987,6 +9987,9 @@ the proof.
   - [ ] Search `docs/`, the live parts of `plans/` and every `README.md`
         for each switch that the pull request changes. Update each passage
         that states the old value of an overlay (review finding 4310).
+        After the last doc edit, also find each line pointer in `plans/`
+        into each page that the pull request edits, and correct it by its
+        target text (review finding 4312).
   - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
   - [ ] Commit with Conventional Commits and push the branch.
   - [ ] Review the complete local diff against `origin/main` with the
@@ -11405,7 +11408,9 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         opens, search `docs/`, the live
         parts of `plans/` and every `README.md` for each switch that it
         changes, and update each passage that states the old value of an
-        overlay (review finding 4310). Open it after the secrets and the
+        overlay (review finding 4310). After the last doc edit, find each
+        line pointer in `plans/` into each page that it edits, and correct
+        it by its target text (review finding 4312). Open it after the secrets and the
         variable, because a CSI mount of a secret with no
         version stops the API pods. Merge it only after the live check of
         the legal pull request above, as the switches pull request of
@@ -11436,10 +11441,12 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         contain the merge of Milestone 22.
         Verify, commit and review it, then open and merge it. Branch:
         `calummoore/agents-panel-after-the-first-merge-oion`.
-    - [x] Run the targeted tests and the complete gate named in
-          `AGENTS.md`.
+    - [x] Run the targeted tests named in `AGENTS.md`.
       - Result of 2026-12-12: the Helm check and the Markdown checks
-        passed. The CI of the pull request runs the complete gate.
+        passed.
+    - [ ] Run the complete gate. Cal's message of 2026-12-12 limited the
+          local checks to those that the change touches, so the CI of the
+          pull request runs the gate. Tick this TODO when that CI passes.
     - [x] Commit with Conventional Commits and push the branch.
     - [x] Review the complete local diff against `origin/main` with the
           `implementation-review` skill after the push. Report the findings,
@@ -11450,7 +11457,17 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         of 4308 removed it, because the check before the merge is the step
         above. The check of 4309 chose no change, because the `DEFAULTS`
         entry of each stable render already fails on a wrong default. 4310
-        is fixed.
+        is fixed. The re-review, round 4, gave findings 4311 and 4312, and
+        both are fixed.
+    - [ ] Just before the merge, run the check of `docs/ops/deploy.md` for
+          production.
+      - Partial result of 2026-12-12, from the session without cluster
+        access: Deploy run 48952597405 of `a8474de77` passed every job, no
+        Deploy run is in progress, and `GET /v1/health` on
+        `https://api.mokly.ai` gives `a8474de77`, which contains the reader
+        commit `51f6b6d9b`. Step 4, the read of the deployed Helm revision
+        in `mkc-production`, needs cluster access.
+    - [ ] Open and merge the pull request.
     - [ ] After its Deploy run passes, check that the API log of production
           has `billing overage verified`, and that each live Team
           subscription of production, when one exists, gains the metered
