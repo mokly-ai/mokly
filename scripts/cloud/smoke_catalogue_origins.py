@@ -36,13 +36,14 @@ def check_rollout_admission(server, enabled):
     expected = [admission.frame_ancestors(app, enabled)]
     assert actual == expected, (enabled, actual, expected)
     admission.catalogue_headers(response.headers, app, enabled)
-    admission.cors(client, url, app, enabled, "Catalogue", 404)
+    admission.cors(client, url, app, enabled, "Catalogue", 404, desktop_credentials=True)
 
     assertions = TestCase()
     with assertions.assertRaisesRegex(ValueError, "frame-ancestors mismatch.*MKC_DESKTOP_CLIENT"):
         admission.catalogue_headers(response.headers, app, not enabled)
     with assertions.assertRaisesRegex(ValueError, "CORS mismatch.*MKC_DESKTOP_CLIENT"):
-        admission.cors(client, url, app, not enabled, "Catalogue", 404)
+        admission.cors(client, url, app, not enabled, "Catalogue", 404,
+                       desktop_credentials=True)
 
 
 def smoke(executable, enabled):
