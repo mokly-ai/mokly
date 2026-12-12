@@ -14,29 +14,6 @@ fn render_capability_import_and_viewer_directory_type_stay_paired() {
     assert!(capability.contains("url: `/${typeof VIEWER_DIRECTORY}/components/render`"));
 }
 
-#[test]
-fn element_map_arrays_and_tuples_are_readonly_with_their_type_imports() {
-    let modules = typescript::catalogue_modules();
-    let map = &modules["ElementMapV1.ts"];
-    assert!(map.contains("strings: ReadonlyArray<string>"));
-    assert!(map.contains("regions: ReadonlyArray<ElementRegion>"));
-    assert!(map.contains("rows: ReadonlyArray<ElementRow>"));
-    for (module, label) in [
-        ("ElementPlace.ts", "parent"),
-        ("ElementRegion.ts", "kind"),
-        ("ElementRow.ts", "tag"),
-        ("ElementSource.ts", "path"),
-    ] {
-        assert!(
-            modules[module].contains(&format!("readonly [{label}: ")),
-            "{module}"
-        );
-    }
-    assert!(modules["ElementRow.ts"].contains("import type { ElementSource }"));
-    assert!(modules["ElementRegion.ts"].contains("import type { ElementPlace }"));
-    assert!(modules["ElementRegion.ts"].contains("import type { ElementRegionKind }"));
-}
-
 #[derive(TS)]
 #[expect(dead_code, reason = "type-only code generation fixture")]
 struct LargeFields {

@@ -7,13 +7,9 @@ use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_html::composition::Composed;
 use mokly_html::markdown::LinkResolver;
 use mokly_html::tree::{self, Node};
-use mokly_html::{
-    controls, element_map, links, markdown, normalization, safety, serialize, url_safety,
-};
+use mokly_html::{controls, links, markdown, normalization, safety, serialize, url_safety};
 use mokly_model::axes::Viewport;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
-use mokly_model::element_map::MAX_ELEMENTS;
-use mokly_model::output::validation::FILE_LIMIT;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::cache::Artifact;
@@ -68,30 +64,12 @@ pub(crate) fn finish(
         });
     }
     let bytes = serialize::html(&document.tree).into_bytes();
-    let elements = if matches!(
-        entry.content,
-        EntryContent::Screen { .. } | EntryContent::Component { .. }
-    ) {
-        encode_elements(&document, MAX_ELEMENTS, FILE_LIMIT)
-    } else {
-        None
-    };
     Ok(Arc::new(Artifact {
         bytes,
-        elements,
         document: Some(document),
         fragment: None,
         content_type: "text/html; charset=utf-8".into(),
     }))
-}
-
-/// Encode a complete map only when it fits both limits.
-pub(crate) fn encode_elements(
-    document: &Composed,
-    element_limit: usize,
-    byte_limit: usize,
-) -> Option<Arc<[u8]>> {
-    element_map::build(document, element_limit)?.encode_canonical(byte_limit)
 }
 
 fn check_anchors(nodes: &[Node], anchors: &BTreeSet<String>, route: &str) -> Result<()> {

@@ -21,7 +21,7 @@
     story component. Its name comes from its prop and its key or position.
   - **Release window:** the changes between two Mokly releases. Before
     1.0.0, a format takes at most one new number in one window, as
-    `docs/protocol/mokly-format-versions.md:30-34` says.
+    `docs/protocol/mokly-format-versions.md:29-33` says.
 - **Background:**
   - On 2026-11-30 the user deferred the open Storybook items until after
     the Storybook branch merged. It merged into `main` on 2026-12-03 as
@@ -65,7 +65,7 @@
     `usage_references.rs:100` and `usage_context.rs:130-132`. The lenient
     readers of v0.22.0 ignore the `story` field. Its strict readers reject
     an unknown field with `UnknownField`, at
-    `v0.22.0:crates/mokly-model/src/readers.rs:156-159`.
+    `v0.22.0:crates/mokly-model/src/readers.rs:150-153`.
   - On 2026-11-26 the user chose that every prop value of a story component
     use records without a failure. The section
     "Value Forms" of `docs/protocol/mokly-story-component-recorded-props.md`

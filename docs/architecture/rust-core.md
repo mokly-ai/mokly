@@ -59,7 +59,6 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 | `mokly-watch`            | Watch rules, invalidation, and rebuild requests.                                                                          | `catalogue`, `css`, `source-interface`                                                                                                                                     |
 | `mokly-static`           | The static output of `build` and its output transaction.                                                                  | `model`, `compare`, `platform`, `catalogue`, `graph`, `html`, `source-interface`                                                                                           |
 | `mokly-publish`          | The upload exchange with a catalogue service.                                                                             | `git`, `model`                                                                                                                                                             |
-| `mokly-element-match`    | The alignment of two element maps, which follows an element reference into a later build. No command runs it.             | `model`                                                                                                                                                                    |
 | `mokly-link`             | The connect link: exchange and status wire types, the WebSocket byte stream, and the machine and host HTTP/2 roles.       | `model`                                                                                                                                                                    |
 | `mokly-mcp`              | The Mokly MCP server: the stdio protocol, the entry list and the pictures of a running serve, through a headless browser. | `model`, `platform`                                                                                                                                                        |
 | `mokly-cli`              | The `mokly` binary: the command grammar, terminal output, and the composition of the other crates for each command.       | `compare`, `watch`, `render`, `sidecar`, `server`, `html`, `css`, `graph`, `catalogue`, `source-interface`, `model`, `publish`, `git`, `platform`, `static`, `mcp`, `link` |
@@ -117,7 +116,7 @@ catalogue model: paths, folders, variants, props, the component registry
 render graph: one node per output, keyed by the hash of its inputs
         |
         v
-composed documents and element maps, one per view, kept in the render cache
+composed documents, one per view, kept in the render cache
         |
         +---- serve:   documents on request, live updates on change
         +---- build:   every view rendered and written into `--out`
@@ -151,12 +150,6 @@ composed documents and element maps, one per view, kept in the render cache
    document leaves the render cache. The
    [comparison contract](../protocol/mokly-comparison.md) reads the ownership
    tree that composition keeps with each document.
-5. For each screen and component view, the core numbers the elements of the
-   composed tree into the view's
-   [element map](../protocol/mokly-element-map.md) and keeps the map with the
-   document. Serve and `build` deliver the map beside the document. A host
-   that follows an element reference into a later build aligns two maps with
-   `mokly-element-match`, outside every Mokly command.
 
 ## Render Graph
 
@@ -213,15 +206,16 @@ processes while Serve is idle. `build` and `publish` render without the store.
 
 The Browse shell is a browser application. Serve and `build` deliver one
 identical stub page per shell route, the catalogue index, one detail file for
-each current family, and element maps for screen and component views. A
+each current family. A
 comparison generation holds one historical detail file for each removed entry.
 `mokly-model` encodes both detail shapes with their content ids for Serve and
 `build`. Serve adds the live descriptor, the update event stream, and its build
 state, which reports its rebuilds and failed renders. On navigation, the shell
 fetches the routed entry's family, the families of a use case's step screens,
 or the removed entry's historical file. It reloads only the frames whose
-document key changed. It reads the element map of a frame at the moments of
-the [map rules](../protocol/mokly-viewer-element-selection.md#maps). The shell
+document key changed. The element data of a frame comes from the frame's
+[element layers](../protocol/mokly-frame-elements.md#element-layers), not from
+the core. The shell
 renders only in the browser, so a catalogue that needs no JavaScript starts no
 sidecar. The [shell delivery contract](../protocol/mokly-shell-delivery.md) and
 the [entry details contract](../protocol/mokly-entry-details.md) own the
@@ -257,4 +251,4 @@ format.
 - [Comparison](../protocol/mokly-comparison.md)
 - [Shell delivery](../protocol/mokly-shell-delivery.md)
 - [Format inventory](../protocol/mokly-format-versions.md)
-- [Element map](../protocol/mokly-element-map.md)
+- [Frame elements](../protocol/mokly-frame-elements.md)

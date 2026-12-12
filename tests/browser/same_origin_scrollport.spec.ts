@@ -6,7 +6,7 @@ import {
   type FrameTestWindow,
 } from "./frame_adapter_fixture.js";
 import { mountLocalFrame } from "./frame_adapter_local_fixture.js";
-import { builtMap, numberFor } from "./same_origin_element_map.js";
+import { listedIds } from "./frame_layer_ids.js";
 
 let fixture: Awaited<ReturnType<typeof crossOriginFixture>>;
 test.beforeAll(async () => {
@@ -25,20 +25,17 @@ test.afterAll(async () => fixture?.close());
 
 test("a scaled scroller clips at its border and reveals the first box for both requests", async ({
   page,
-  request,
 }) => {
-  const map = await builtMap(request, fixture);
-  const { count, tagChecksum } = map;
   const key = fixture.usage.instances.find(({ id }) => id === "target")!.key;
   await mountLocalFrame(page, fixture);
+  const element = (await listedIds(page))("target");
   // The host measures and scrolls the same target through both frame methods.
   const result = await page.evaluate(
-    async ({ check, element, key }) => {
+    async ({ element, key }) => {
       const { mounted } = window as unknown as FrameTestWindow;
       const scroller = document
         .querySelector<HTMLIFrameElement>("#frame")!
         .contentDocument!.getElementById("scroller")!;
-      await mounted.checkElements!(check);
       async function measure() {
         const [boundary] = await mounted.listElementBoundaries!([element]);
         const instance = (await mounted.listInstanceBoundaries()).find(
@@ -63,7 +60,7 @@ test("a scaled scroller clips at its border and reveals the first box for both r
       };
       return { before, afterElement, afterInstance };
     },
-    { check: { count, tagChecksum }, element: numberFor(map, "target"), key },
+    { element, key },
   );
 
   const visible = [{ x: 20, y: 120, width: 120, height: 20 }];
@@ -80,27 +77,21 @@ test("a scaled scroller clips at its border and reveals the first box for both r
 
 test("visible text keeps its full box inside an inline overflow span", async ({
   page,
-  request,
 }) => {
-  const map = await builtMap(request, fixture);
-  const { count, tagChecksum } = map;
   await mountLocalFrame(page, fixture);
   await expect(
     page.frameLocator("#frame").getByText("Visible text"),
   ).toBeVisible();
+  const element = (await listedIds(page))("inline-text");
   // The host compares the visible box with the element's full border box.
-  const { boxes, model } = await page.evaluate(
-    async ({ check, element }) => {
-      const { mounted } = window as unknown as FrameTestWindow;
-      await mounted.checkElements!(check);
-      const [boundary] = await mounted.listElementBoundaries!([element]);
-      return {
-        boxes: boundary!.boxes,
-        model: await mounted.elementBoxModel!(element),
-      };
-    },
-    { check: { count, tagChecksum }, element: numberFor(map, "inline-text") },
-  );
+  const { boxes, model } = await page.evaluate(async (element) => {
+    const { mounted } = window as unknown as FrameTestWindow;
+    const [boundary] = await mounted.listElementBoundaries!([element]);
+    return {
+      boxes: boundary!.boxes,
+      model: await mounted.elementBoxModel!(element),
+    };
+  }, element);
   expect(model?.box).toMatchObject({ width: 60, height: 30 });
   expect(boxes).toEqual([model!.box]);
 });

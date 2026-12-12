@@ -164,7 +164,7 @@ test("contentBox sends exact requests without ready usage and returns a box or n
     const result = fake.mounted.contentBox!();
     assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
       channel: "mokly-frame-probe",
-      version: 6,
+      version: 7,
       nonce: fake.sessionNonce,
       type: "measure-content",
       requestId,

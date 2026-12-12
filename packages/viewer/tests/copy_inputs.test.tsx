@@ -1,7 +1,7 @@
 /**
- * The chosen copy from each input that gives one, in a viewer with a map
- * read: a frame click, the host's `scrollToInstance`, a press on a
- * highlight label, and a press on a row of the Layers tree. Each test reads
+ * The chosen copy from each input that gives one, in a viewer whose frame
+ * lists its layers: a frame click, the host's `scrollToInstance`, a press on
+ * a highlight label, and a press on a row of the Layers tree. Each test reads
  * the outline that the canvas draws for the chosen copy. The Badge renders
  * in a Panel's slot as copy `r-3` and in a Frame's slot as copy `r-6`.
  */
@@ -11,13 +11,13 @@ import { test } from "node:test";
 
 import { act, fireEvent } from "@testing-library/react";
 
-import type { Box, InstanceBoundary } from "@mokly/frame";
+import type { Box, ElementLayers, InstanceBoundary } from "@mokly/frame";
 
 import {
   BADGE,
   CARD,
-  checkedCopiesPage,
   FRAME,
+  listedCopiesPage,
   PANEL,
   textCopyPage,
 } from "./copies_fixture.js";
@@ -53,24 +53,24 @@ function boundaries(first: boolean, later: boolean): InstanceBoundary[] {
 
 /**
  * A viewer of the page in Inspect, whose desktop frame lists `list()`. The
- * frame's runtime check answers `check()`, and its scroll to a key records
- * the key and answers `scrollTo(key)`.
+ * frame's list of its layers answers `layers()`, and its scroll to a key
+ * records the key and answers `scrollTo(key)`.
  */
 async function copiesHost(
   t: Parameters<typeof elementHost>[0],
   list: () => readonly InstanceBoundary[],
   {
-    check = async () => undefined,
-    page = checkedCopiesPage(),
+    page = listedCopiesPage(),
+    layers = async () => page.list,
     scrollTo = async () => undefined,
   }: {
-    check?: () => Promise<void>;
-    page?: ReturnType<typeof checkedCopiesPage>;
+    page?: ReturnType<typeof listedCopiesPage>;
+    layers?: () => Promise<ElementLayers>;
     scrollTo?: (key: string) => Promise<void>;
   } = {},
 ) {
   const scrolls: (string | number)[] = [];
-  const mounted = elementMount(check);
+  const mounted = elementMount(layers);
   mounted.listInstanceBoundaries = async () => list();
   mounted.scrollTo = async (key) => {
     scrolls.push(key);
@@ -103,18 +103,24 @@ async function copiesHost(
   return { ...host, click, outline, scrolls };
 }
 
-test("a frame click gives the first copy before the runtime check passes, and the copy that holds the clicked element after it", async (t) => {
-  const check = deferred<void>();
+test("a frame click gives the first copy before the first list settles, and the copy that holds the clicked element after it", async (t) => {
+  const page = listedCopiesPage();
+  const listed = deferred<void>();
   const host = await copiesHost(t, () => boundaries(true, true), {
-    check: () => check.promise,
+    page,
+    layers: async () => {
+      await listed.promise;
+      return page.list;
+    },
   });
-  await host.click(4);
+  // The later copy's `b` has the session id 5.
+  await host.click(5);
   assert.deepEqual(host.outline(), FIRST);
-  check.resolve();
+  listed.resolve();
   await act(flush);
   // The click names the later copy, which holds the clicked element, so the
   // selection moves to that copy.
-  await host.click(4);
+  await host.click(5);
   assert.deepEqual(host.outline(), LATER);
 });
 
@@ -130,7 +136,8 @@ test("the host's scrollToInstance on the selected instance moves the chosen copy
       later = true;
     },
   });
-  await host.click(2);
+  // The first copy's `b` has the session id 3.
+  await host.click(3);
   assert.deepEqual(host.outline(), FIRST);
   const scroll = host
     .handle()
@@ -157,7 +164,7 @@ test("a host scrollToInstance that fails rejects and leaves the chosen copy as i
       throw new Error("The frame is gone.");
     },
   });
-  await host.click(4);
+  await host.click(5);
   assert.deepEqual(host.outline(), LATER);
   await act(() =>
     assert.rejects(
@@ -197,8 +204,8 @@ test("a press on the Layers row of a later copy that holds no element selects th
     rendered.getByRole("treeitem", { selected: true }).textContent,
     "components/badge · new",
   );
-  // The `i` that the Frame's slot holds after the copy, element 4.
-  assert.deepEqual(host.scrolls, [4]);
+  // The `i` that the Frame's slot holds after the copy, session id 5.
+  assert.deepEqual(host.scrolls, [5]);
   assert.deepEqual(host.outline(), LATER);
 });
 

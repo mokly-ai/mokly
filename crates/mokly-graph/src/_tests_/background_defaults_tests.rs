@@ -18,7 +18,6 @@ fn custom_generation_declines_lookup_without_rendering_or_completion_admission()
                 move |_, _| {
                     calls.lock().unwrap().push("render");
                     Ok(Arc::new(Artifact {
-                        elements: None,
                         bytes: vec![],
                         document: None,
                         fragment: None,

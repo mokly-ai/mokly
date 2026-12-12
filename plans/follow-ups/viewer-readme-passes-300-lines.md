@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from the branch `calummoore/json-optimisation-plan-4bg8`, while it recorded the follow-up items of the review of its change to one file for each family: a problem outside the scope.
-- **Location:** `packages/viewer/README.md:247-265`, the build mechanics of the Development section, `packages/viewer/README.md:140-176`, the cross-origin sample of the Quick Start, and `packages/viewer/code.md:93-97`.
+- **Location:** `packages/viewer/README.md:246-264`, the build mechanics of the Development section, `packages/viewer/README.md:139-175`, the cross-origin sample of the Quick Start, and `packages/viewer/code.md:93-97`.
 - **Reason:** The README passed 300 lines on `main` before the smaller catalogue JSON work, which added three lines, so a separate docs branch splits it.
 
 - **Source:** Implementation.
@@ -22,7 +22,7 @@
   - Lines 266-269 give the test commands. Lines 271-275 give the teardown rule for a viewer test that registers a happy-dom window.
   - The `documentation` skill puts mechanics in the code and its doc comments. It keeps the developer commands, the rules for work on the package and Key Code in the README.
   - The README has a status line at line 26, below its title block, that links `plans/follow-ups/host-content-cleanup-errors.md`. A split keeps it there.
-  - PR #829 fixed the credential wording and deleted the follow-up item. `packages/viewer/README.md:256-260` says that the viewer reads no cookies, the standalone shell sends `same-origin`, and an embedded viewer uses `omit` on reads it makes itself. A split keeps these rules and their link to the protocol.
+  - PR #829 fixed the credential wording and deleted the follow-up item. `packages/viewer/README.md:255-259` says that the viewer reads no cookies, the standalone shell sends `same-origin`, and an embedded viewer uses `omit` on reads it makes itself. A split keeps these rules and their link to the protocol.
 - **Problem:** `packages/viewer/README.md` has 323 lines on 2026-12-09, past the 300-line split limit of the always-on rules. Its Development section holds build mechanics whose home is the code.
 - **Impact if no action:** Each change to the viewer adds to a README that the rules already ask to split. The npm page of the package also shows build details that hosts do not need.
 - **Root question:** How does the viewer README fall below the split limit and keep each fact in its home?
@@ -48,7 +48,7 @@
   - [shell-readme-length.md](./shell-readme-length.md): the same class, the same package and the same shared wider fix. It moves the mechanics of `packages/viewer/src/shell/README.md` into module doc comments. Each item edits its own README, so neither waits for the other.
   - [operator-docs-pass-300-lines.md](./operator-docs-pass-300-lines.md): the same class and the same shared wider fix, for three runbooks under `docs/ops/`, `infra/terraform/README.md`, `xtask/README.md` and the root `README.md`. Each item splits its own files, so neither waits for the other.
   - The deleted item `viewer-credential-rule.md`: the same file. PR #829 rewrote the credential sentences of `packages/viewer/README.md`, now at lines 256-260.
-  - [viewer-dom-fixture-owns-teardown.md](./viewer-dom-fixture-owns-teardown.md): the same section. Its rule for viewer tests sits at `packages/viewer/README.md:271-275`, next to the lines that A moves, and A and C keep it. Its recommended option can change that rule. Neither waits for the other.
+  - [viewer-dom-fixture-owns-teardown.md](./viewer-dom-fixture-owns-teardown.md): the same section. Its rule for viewer tests sits at `packages/viewer/README.md:270-274`, next to the lines that A moves, and A and C keep it. Its recommended option can change that rule. Neither waits for the other.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
   - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`, which has 1,508 lines. Each item splits its own README, so neither waits for the other.
   - [code-maps-outside-readme-rules.md](./code-maps-outside-readme-rules.md): the same page. A here can move build mechanics to `packages/viewer/code.md`, and option D of that item moves the page to `packages/viewer/src/README.md`. The change that lands second uses the new place. Neither item waits for the other.

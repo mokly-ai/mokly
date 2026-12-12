@@ -69,24 +69,24 @@ names the versions that the app and the receiver read. The
 each format and its version. Every other stored publication shows the
 [version failure card](../protocol/cloud/viewer-host.md#version-failure).
 
-Element inspection still needs a publication with element maps. A catalogue
-on another host uses the probe of the CLI that built it and follows the
+Element inspection needs no new publication, because the catalogue server
+serves the probe of its own deploy, and that probe reports the element layers
+of each page. A catalogue on another host uses the probe of the CLI that built
+it and follows the
 [earlier probe rules](../protocol/mokly-frame-probe-wire.md#earlier-probes).
 
-A stored publication that shows the card, or that has no element maps, needs
-a new publication. These recovery rules apply:
+A stored publication that shows the card needs a new publication. These recovery rules apply:
 
 - A stored publication keeps its bytes and its address, under the
   [publication policy](../protocol/cloud/retention.md#publication-policy).
-  So its address still shows the card, or still has no element inspection,
-  also after **Reload**.
+  So its address still shows the card, also after **Reload**.
 - Only a commit with no ready publication for the same project and config
   path gives a new publication, under the
   [idempotency rules](../protocol/cloud/publication-ingest.md#idempotency-and-concurrent-uploads).
   A run for a commit that has one prints
   `Mokly catalogue already published for this commit` and returns the old
-  publication. When the old publication still shows the card or has no
-  element maps, publish a new commit of the same branch.
+  publication. When the old publication still shows the card, publish a
+  new commit of the same branch.
 - The new publication moves the branch address and the pull request address
   to it, under
   [entry and resolution](../protocol/cloud/viewer-address-state.md#entry-and-resolution).

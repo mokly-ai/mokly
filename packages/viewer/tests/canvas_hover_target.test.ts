@@ -13,13 +13,15 @@ import { test } from "node:test";
 import { canvasHoverTarget } from "../src/shell/canvas_hover.js";
 import type { CanvasSelected } from "../src/shell/canvas_selection.js";
 
-import { checkedPage } from "./layers_fixture.js";
+import { listedPage, pageLayers } from "./layers_fixture.js";
 import { GALLERY } from "./layers_pages_fixture.js";
 
-// A Toolbar whose slot holds an Action that the entry writes: `main` (0),
-// the Toolbar's `div.toolbar` (1), the slot's `p` (2), and the Action's
-// `button.action` (3).
-const { map, usage } = checkedPage();
+// A Toolbar whose slot holds an Action that the entry writes, with the
+// session ids `main` (1), the Toolbar's `div.toolbar` (2), the slot's `p`
+// (3), and the Action's `button.action` (4).
+const { list, usage } = listedPage();
+const layers = pageLayers(usage, list);
+const galleryLayers = pageLayers(GALLERY.usage, GALLERY.list);
 const [toolbar, action] = usage.instances.map(({ key }) => key) as [
   string,
   string,
@@ -28,7 +30,7 @@ const frame = "desktop-light";
 const base = {
   frame,
   selected: undefined as CanvasSelected | undefined,
-  map,
+  layers,
   ranges: usage.ranges,
   mode: "inspect" as const,
   wide: true,
@@ -49,21 +51,21 @@ test("in Inspect the outline shows what a click would select: the component unde
     number: number | undefined,
     selected?: CanvasSelected,
   ) => canvasHoverTarget({ ...base, key, element: number, selected });
-  assert.deepEqual(hover(toolbar, 1), toolbarCopy);
+  assert.deepEqual(hover(toolbar, 2), toolbarCopy);
   const selected = toolbarCopy as CanvasSelected;
-  assert.deepEqual(hover(toolbar, 1, selected), element(1));
-  assert.deepEqual(hover(action, 3, selected), actionCopy);
+  assert.deepEqual(hover(toolbar, 2, selected), element(2));
+  assert.deepEqual(hover(action, 4, selected), actionCopy);
   // The Toolbar's own text stands in `main`, which the Toolbar does not
   // hold, so a click there keeps the selection.
-  assert.equal(hover(toolbar, 0, selected), undefined);
+  assert.equal(hover(toolbar, 1, selected), undefined);
   // A click on what is selected already changes nothing.
-  assert.equal(hover(toolbar, 1, element(1) as CanvasSelected), undefined);
+  assert.equal(hover(toolbar, 2, element(2) as CanvasSelected), undefined);
   // The paragraph in the Toolbar's slot belongs to the Toolbar.
-  assert.deepEqual(hover(toolbar, 2, selected), element(2));
-  assert.deepEqual(hover(null, 0), element(0));
-  // Without a checked map, a click outside every component selects nothing.
+  assert.deepEqual(hover(toolbar, 3, selected), element(3));
+  assert.deepEqual(hover(null, 1), element(1));
+  // Without listed layers, a click outside every component selects nothing.
   assert.equal(
-    canvasHoverTarget({ ...base, key: null, element: 0, map: undefined }),
+    canvasHoverTarget({ ...base, key: null, element: 1, layers: undefined }),
     undefined,
   );
 });
@@ -78,24 +80,24 @@ test("over another copy of the selected instance the outline shows that copy, an
   ) =>
     canvasHoverTarget({
       ...base,
-      map: GALLERY.map,
+      layers: galleryLayers,
       ranges: GALLERY.usage.ranges,
       key: "badge",
       element: number,
       selected,
       claim,
     });
-  // The Badge's first copy holds element 2, and its later copy element 4.
-  assert.deepEqual(hover(badge("r-3"), 4), badge("r-6"));
-  assert.deepEqual(hover(badge("r-6"), 4), element(4));
+  // The Badge's first copy holds the session id 3, and its later copy 5.
+  assert.deepEqual(hover(badge("r-3"), 5), badge("r-6"));
+  assert.deepEqual(hover(badge("r-6"), 5), element(5));
   // Under Highlight components, the outline over the selected copy shows
   // none, and over the other copy that copy.
-  assert.equal(hover(badge("r-6"), 4, "workspace"), undefined);
-  assert.deepEqual(hover(badge("r-6"), 2, "workspace"), badge("r-3"));
+  assert.equal(hover(badge("r-6"), 5, "workspace"), undefined);
+  assert.deepEqual(hover(badge("r-6"), 3, "workspace"), badge("r-3"));
 });
 
 test("a selection on another frame is no selection for the outline: over the same copy of the same key it shows that copy on the hover's frame", () => {
-  // The Badge's first copy holds element 2 on each frame.
+  // The Badge's first copy holds the session id 3 on each frame.
   const mobile: CanvasSelected = {
     kind: "instance",
     frame: "mobile-light",
@@ -105,10 +107,10 @@ test("a selection on another frame is no selection for the outline: over the sam
   assert.deepEqual(
     canvasHoverTarget({
       ...base,
-      map: GALLERY.map,
+      layers: galleryLayers,
       ranges: GALLERY.usage.ranges,
       key: "badge",
-      element: 2,
+      element: 3,
       selected: mobile,
     }),
     { kind: "instance", frame, key: "badge", copy: "r-3" },
@@ -116,7 +118,7 @@ test("a selection on another frame is no selection for the outline: over the sam
 });
 
 test("no outline shows outside Inspect or in the compact layout, under Highlight components it shows the highlighted component under the pointer, never an element, and a host's instance highlight keeps the outline of Inspect", () => {
-  const over = { ...base, key: toolbar, element: 1 };
+  const over = { ...base, key: toolbar, element: 2 };
   for (const mode of ["browse", "changes"] as const)
     assert.equal(canvasHoverTarget({ ...over, mode }), undefined, mode);
   assert.equal(canvasHoverTarget({ ...over, wide: false }), undefined);
@@ -128,11 +130,11 @@ test("no outline shows outside Inspect or in the compact layout, under Highlight
       claim: "highlight",
       selected: toolbarCopy as CanvasSelected,
     }),
-    element(1),
+    element(2),
   );
   const highlight = { ...over, claim: "workspace" as const };
   assert.deepEqual(
-    canvasHoverTarget({ ...highlight, selected: element(1) as CanvasSelected }),
+    canvasHoverTarget({ ...highlight, selected: element(2) as CanvasSelected }),
     toolbarCopy,
   );
   assert.equal(
@@ -143,7 +145,7 @@ test("no outline shows outside Inspect or in the compact layout, under Highlight
     undefined,
   );
   assert.equal(
-    canvasHoverTarget({ ...highlight, key: null, element: 0 }),
+    canvasHoverTarget({ ...highlight, key: null, element: 1 }),
     undefined,
   );
 });
@@ -152,15 +154,15 @@ test("during a host pick only an element pick shows an outline: the element unde
   const pick = {
     ...base,
     key: toolbar,
-    element: 1,
+    element: 2,
     claim: "pick" as const,
     elementPick: true,
   };
   for (const mode of ["browse", "inspect", "changes"] as const)
-    assert.deepEqual(canvasHoverTarget({ ...pick, mode }), element(1), mode);
+    assert.deepEqual(canvasHoverTarget({ ...pick, mode }), element(2), mode);
   assert.deepEqual(
-    canvasHoverTarget({ ...pick, selected: element(1) as CanvasSelected }),
-    element(1),
+    canvasHoverTarget({ ...pick, selected: element(2) as CanvasSelected }),
+    element(2),
   );
   assert.equal(canvasHoverTarget({ ...pick, element: undefined }), undefined);
   assert.equal(canvasHoverTarget({ ...pick, element: 9 }), undefined);

@@ -69,25 +69,30 @@ test("an authenticated Escape ends a pick before the next usage update", async (
   assert.equal(fake.posts.length, before + 2);
 });
 
-test("a marker error from an instance list ends a pick before the next explicit stop", async (t) => {
-  const fake = await mounted();
-  t.after(fake.mounted.dispose);
-  const picking = fake.mounted.pickElements!(true);
-  fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
-  await picking;
+for (const request of ["instance list", "element list"] as const) {
+  test(`a marker error from an ${request} ends a pick before the next explicit stop`, async (t) => {
+    const fake = await mounted();
+    t.after(fake.mounted.dispose);
+    const picking = fake.mounted.pickElements!(true);
+    fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
+    await picking;
 
-  const listed = assert.rejects(fake.mounted.listInstanceBoundaries(), {
-    code: "invalid-boundary",
+    const listed = assert.rejects(
+      request === "instance list"
+        ? fake.mounted.listInstanceBoundaries()
+        : fake.mounted.listElementBoundaries!([1]),
+      { code: "invalid-boundary" },
+    );
+    fake.send(
+      { type: "error", requestId: 2, code: "invalid-boundary" },
+      fake.sessionNonce,
+    );
+    await listed;
+
+    const before = fake.posts.length;
+    const stopping = outcome(fake.mounted.pickElements!(false));
+    fake.expire();
+    assert.equal(await stopping, "resolved");
+    assert.equal(fake.posts.length, before);
   });
-  fake.send(
-    { type: "error", requestId: 2, code: "invalid-boundary" },
-    fake.sessionNonce,
-  );
-  await listed;
-
-  const before = fake.posts.length;
-  const stopping = outcome(fake.mounted.pickElements!(false));
-  fake.expire();
-  assert.equal(await stopping, "resolved");
-  assert.equal(fake.posts.length, before);
-});
+}

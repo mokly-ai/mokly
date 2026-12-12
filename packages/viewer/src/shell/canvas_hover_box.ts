@@ -14,8 +14,8 @@ import type { Box, FrameEvent } from "@mokly/frame";
 import type { CatalogueUsage } from "@mokly/model";
 
 import type { CanvasHoverTarget } from "./canvas_hover.js";
-import type { CheckedElements } from "./frame_element_details.js";
-import { elementName } from "./frame_element_targets.js";
+import type { ListedElements } from "./frame_element_details.js";
+import { layerName, layerOf } from "./frame_layers.js";
 import type { ShellFrameSession } from "./frame_registry.js";
 import {
   boundaryBox,
@@ -33,7 +33,7 @@ export interface HoverEvidence {
   /** The session's usage revision when the target was found. */
   revision: number;
   usage: ReadyUsage;
-  checked: CheckedElements | undefined;
+  listed: ListedElements | undefined;
   titles: ReadonlyMap<string, string>;
 }
 
@@ -41,15 +41,16 @@ export interface HoverEvidence {
 export async function hoverBox(
   target: CanvasHoverTarget,
   mounted: NonNullable<ShellFrameSession["mounted"]>,
-  { checked, hover, revision, titles, usage }: HoverEvidence,
+  { hover, listed, revision, titles, usage }: HoverEvidence,
 ): Promise<{ box: Box | undefined; name: string }> {
   if (target.kind === "element") {
     const { element } = target;
-    if (!checked) return { box: undefined, name: "" };
-    const boundaries = await checked.mounted.listElementBoundaries([element]);
+    const layer = listed && layerOf(listed.layers, element);
+    if (!listed || !layer) return { box: undefined, name: "" };
+    const boundaries = await listed.mounted.listElementBoundaries([element]);
     return {
       box: elementBoundaryBox(boundaries, element),
-      name: elementName(checked.map, element),
+      name: layerName(layer),
     };
   }
   const { copy, key } = target;

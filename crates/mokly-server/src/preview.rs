@@ -6,7 +6,6 @@ use std::sync::{Arc, Mutex};
 
 use axum::body::Bytes;
 use hmac::{Hmac, KeyInit, Mac};
-use mokly_content_types::delivered_content_type;
 use mokly_model::canonical;
 use mokly_model::data::Props;
 use mokly_model::namespace::VIEWER_DIRECTORY;
@@ -20,8 +19,6 @@ use crate::backend::PreviewDocument;
 use crate::clock::Clock;
 use crate::error::{InternalError, Result, ServerError};
 use crate::render_request::Rejection;
-
-const ELEMENT_MAP_PATH: &str = "elements.json";
 
 /// Canonical metadata of a successful render.
 #[derive(Serialize)]
@@ -151,7 +148,7 @@ impl MemoryPreviews {
 impl PreviewStore for MemoryPreviews {
     fn prepare(
         &self,
-        mut preview: PreviewDocument,
+        preview: PreviewDocument,
         props: &Props,
         revision: u64,
     ) -> Result<PreparedPreview> {
@@ -175,30 +172,12 @@ impl PreviewStore for MemoryPreviews {
                 .into());
             }
         };
-        let mut bytes = preview
+        let bytes = preview
             .files
             .iter()
             .fold(response.len(), |sum, (path, file)| {
                 sum.saturating_add(file_byte_cost(path, file.bytes.len(), &file.content_type))
             });
-        if let Some(elements) = preview.elements {
-            let content_type = delivered_content_type(ELEMENT_MAP_PATH);
-            let with_map = bytes.saturating_add(file_byte_cost(
-                ELEMENT_MAP_PATH,
-                elements.len(),
-                &content_type,
-            ));
-            if with_map <= self.max_bytes {
-                preview.files.insert(
-                    ELEMENT_MAP_PATH.into(),
-                    File {
-                        bytes: Bytes::from_owner(elements),
-                        content_type,
-                    },
-                );
-                bytes = with_map;
-            }
-        }
         Ok(PreparedPreview {
             id,
             files: preview.files,

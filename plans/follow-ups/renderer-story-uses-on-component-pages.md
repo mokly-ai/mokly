@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 43, with the problem outside the scope that its check found.
-- **Location:** `packages/mokly/src/sidecar/component-output.ts:14-44`, the `componentOutput` and `ensureComponentOutput` functions, `packages/mokly/src/sidecar/render-markup.ts:67`, in the `renderMarkup` function, `packages/mokly/src/authoring/usage.ts:31-55`, the `instancePlacement` function, `packages/mokly/src/authoring/components.ts:51`, in the `Component` function of `componentWrapper`, `crates/mokly-html/src/component_root.rs:49-62`, in the `check` function, `crates/mokly-model/src/usage_references.rs:156-161` and `:163-165`, in the `validate` function, `packages/frame/src/probe/ranges.ts:31-36`, in the `documentRanges` function, and `docs/protocol/mokly-component-usage-records.md`, section "Root Output Boundary".
+- **Location:** `packages/mokly/src/sidecar/component-output.ts:14-44`, the `componentOutput` and `ensureComponentOutput` functions, `packages/mokly/src/sidecar/render-markup.ts:67`, in the `renderMarkup` function, `packages/mokly/src/authoring/usage.ts:31-55`, the `instancePlacement` function, `packages/mokly/src/authoring/components.ts:51`, in the `Component` function of `componentWrapper`, `crates/mokly-html/src/component_root.rs:49-62`, in the `check` function, `crates/mokly-model/src/usage_references.rs:156-161` and `:163-165`, in the `validate` function, `packages/frame/src/probe/ranges.ts:78-83`, in the `documentRanges` function, and `docs/protocol/mokly-component-usage-records.md`, section "Root Output Boundary".
 - **Reason:** The recommended option changes the protocol rule that the uses in a configured renderer record, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -33,7 +33,7 @@
     - the Rust usage reader, at
       `crates/mokly-model/src/usage_references.rs:156-161` and `:163-165`, in the
       `validate` function.
-    - the frame probe of Browse, at `packages/frame/src/probe/ranges.ts:31-36`,
+    - the frame probe of Browse, at `packages/frame/src/probe/ranges.ts:78-83`,
       in the `documentRanges` function.
   - A render can drop the output placement, such as when Suspense shows a
     fallback. The sidecar then puts an empty root at the start of the HTML.
@@ -120,7 +120,12 @@
     here tests. The branch that lands second runs the fallback test again.
     Neither item waits for the other.
   - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): the same function. That item changes the slot name check of `usage_references::validate` at `crates/mokly-model/src/usage_references.rs:100`, and this item changes lines 156-161 and 163-165 of the same function. The branch that lands second adapts. Neither item waits for the other.
-  - [tree-order-check-has-two-copies.md](./tree-order-check-has-two-copies.md): the same check. Its option A shares the range stack of the usage reader with the map reader, and it keeps the root check at the bottom of that stack (`crates/mokly-model/src/usage_references.rs:156-165`), which options B, C, and D here change. Whichever item lands second adapts the shared validator to the root rule in force.
+  - `plans/follow-ups/hidden-regions-disable-element-inspection.md`: the same
+    `documentRanges`. Its option A accepts regions that the browser hides as a
+    whole. Build one rewrite of the check if both are chosen.
+  - `plans/follow-ups/copied-template-markers-break-order.md`: the same order
+    rule of `documentRanges`. Its option A drops the range order. Build one
+    rewrite of the check if both are chosen.
 - **Recommendation:** E. It keeps every root and range rule, covers all four
   cases, and changes no format. Its cost: renderer content on a component
   page records no use, as before track I.

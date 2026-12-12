@@ -5,7 +5,7 @@
 - **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 2, finding 207, with the new problem of its check.
 - **Location:**
   - `packages/viewer/src/shell/workspace_inspect.tsx:70-76`, the served count `revealed` and the effect of `WorkspaceInspect` that scrolls Selection when the reveal count rises above it (the test at line 73).
-  - `packages/viewer/src/shell/canvas_selection.ts:201-202`, the reducer action `restore`, which replaces the whole selection state.
+  - `packages/viewer/src/shell/canvas_selection.ts:204-205`, the reducer action `restore`, which replaces the whole selection state.
   - `packages/viewer/src/shell/use_canvas_clicks.ts:48-81`, the frame event listener of `useCanvasClicks` with its `click` record (the clicks and navigations of a frame).
   - `packages/viewer/src/shell/workspace_picks.ts:28`, `useWorkspacePicks`, which joins the selection to the canvas and which option C changes.
   - `packages/viewer/tests/workspace_inspect_reveal.test.tsx`, the unit test of the deferred scroll of `WorkspaceInspect`.
@@ -27,7 +27,7 @@
   - Path 2, a stale flag, no longer exists. Before 2026-12-08, a click that selected nothing kept the `clicked` flag of an earlier instance click, so a later modified click on a marked link outside every instance restored the selection from before the earlier click. Since 2026-12-08, `useCanvasClicks` starts its `click` record again at each click, so a navigation restores only the selection before the latest click, when that click selected.
   - The race path also needs Highlight components off: in `pick` mode the probe stops a modified click on an instance.
   - In the usual order, the click and its navigation land in one render, so the count ends where it started and nothing scrolls. A change that keeps the raised count after a restore would scroll Inspect after every modified click on a link inside an instance, though that click selects nothing (`docs/guides/catalogue/details.md`, "Select on a frame").
-- **Problem:** After a restore lowers the reveal count, the next selection can raise it only to a count that Inspect already served, so Inspect skips the scroll to Selection. The effect returns while `reveal <= revealed.current` (`workspace_inspect.tsx:73`), and `restore` returns the old state with its lower count (`canvas_selection.ts:202`). The race path was traced in the code, and nobody reproduced it.
+- **Problem:** After a restore lowers the reveal count, the next selection can raise it only to a count that Inspect already served, so Inspect skips the scroll to Selection. The effect returns while `reveal <= revealed.current` (`workspace_inspect.tsx:73`), and `restore` returns the old state with its lower count (`canvas_selection.ts:205`). The race path was traced in the code, and nobody reproduced it.
 - **Impact if no action:** One scroll of Inspect to Selection is lost on a rare sequence, and the reader must scroll up to see the new selection.
 - **Root question:** How does each selection that stays scroll Inspect to Selection once, while a click that its link takes back scrolls nothing, in any order of frame events and renders?
 - **Options:**

@@ -52,8 +52,7 @@ content of a document of a supported version, except that a detail file with a
 [position that names no record](./mokly-component-usage-records.md#encoded-records)
 or a cycle of positions fails as a fetch fails. It reads that content as the
 [read model](./mokly-catalogue.md) and the [entry details](./mokly-entry-details.md).
-It checks each element map under the
-[map rules](./mokly-element-map-validity.md#rules). Decision: a
+Decision: a
 receiver checks the read model once, when it accepts an upload under the
 [upload check](./mokly-upload-validation.md#catalogue-content), and no viewer
 checks it. A check in every viewer either ships the core's readers, which add
@@ -209,7 +208,7 @@ defines the shell tree and its state.
 ## Host Independence
 
 The viewer fetches only the index, the details, documents, removed previews,
-comparison generation files, and element maps of its artifact origin root.
+and comparison generation files of its artifact origin root.
 With a [live source](./mokly-viewer-live.md), it also reads the live descriptor,
 event stream, render route, preview expiry, and the stylesheets and fonts of
 comparison panes and historical previews. The

@@ -16,7 +16,7 @@
     the Changes publication and of usage completion.
   - `crates/mokly-cli/src/serve_warnings.rs:75-88`: `begin`, which clears the
     seen set after a successful attempt.
-  - `crates/mokly-server/src/backend.rs:58`: the doc comment of
+  - `crates/mokly-server/src/backend.rs:53`: the doc comment of
     `Documents::report`, which starts at line 59.
   - `docs/protocol/mokly-build-warnings.md:87-88` and
     `crates/mokly-server/family-files.md:45-46`: the text that names the encoder as
@@ -49,7 +49,7 @@
     next attempt after a successful repair starts with an empty seen set.
     `docs/protocol/mokly-terminal-output.md:123-125` also says that Serve
     reports each state's build warnings immediately before `Catalogue ready`.
-  - `docs/protocol/mokly-shell-delivery.md:146-147` requires that a family
+  - `docs/protocol/mokly-shell-delivery.md:145-146` requires that a family
     whose content does not change keeps the `detailId` and the bytes of its
     file. The family files page of the Serve README says at `crates/mokly-server/family-files.md:7-17` that
     Serve decides this before it encodes a file.
@@ -73,7 +73,7 @@
     attempt failed. `take_new` removes a repeat within one attempt, at
     `:171-176`.
   - The doc comment of `Documents::report` at
-    `crates/mokly-server/src/backend.rs:58` says "Deliver a background
+    `crates/mokly-server/src/backend.rs:53` says "Deliver a background
     render's warnings to the attempt that owns this backend." The family
     encoder also sends the `detail-size` warning through it. The Serve README
     says so at `crates/mokly-server/family-files.md:45-46`.

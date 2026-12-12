@@ -94,7 +94,8 @@ The Canvas states of the canonical branch depict these entries:
   tab. Its panel shows the Browse tab alone.
 - Invoice, which moved with edits, compares in Overlay on its Light frames
   with the version at its previous path. It is an HTML screen without
-  components, so an element selected on it shows its own template line.
+  components, so an element selected on it shows Invoice's source file
+  without a line.
 - The Action and the Toolbar, two unmodified components, open as their variant
   sets, and the Props states edit and show the Action's saved variants.
 - The Example tour, a use case whose steps are Welcome and Details, opens as

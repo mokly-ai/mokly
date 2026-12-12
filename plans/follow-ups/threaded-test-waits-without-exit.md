@@ -9,10 +9,10 @@
   - `skills/testing/references/deterministic-tests.md:42` and `:68` in the
     shared skills repository `Firna-AI/skills`, checked at commit `7e6c9c8`.
   - The render writer waits at
-    `crates/mokly-compare/src/_tests_/render_writer_tests.rs:88`,
-    `crates/mokly-compare/src/_tests_/render_writer_startup_tests.rs:98`,
+    `crates/mokly-compare/src/_tests_/render_writer_tests.rs:87`,
+    `crates/mokly-compare/src/_tests_/render_writer_startup_tests.rs:97`,
     `:101`, and `:118`, and
-    `crates/mokly-compare/src/_tests_/render_writer_state_tests.rs:114`,
+    `crates/mokly-compare/src/_tests_/render_writer_state_tests.rs:113`,
     `:124`, `:132`, and `:134`.
   - `Closes` at `crates/mokly-static/src/_tests_/comparison_details_bases.rs:49`.
   - The barrier wait at
@@ -44,7 +44,7 @@
   - Recorded case: the eight render writer waits of
     `plans/follow-ups/render-writer-test-waits-without-exit.md`. Each sender
     lives in a double that the store keeps. The wait at
-    `render_writer_state_tests.rs:132` waits for a contention thread that the
+    `render_writer_state_tests.rs:131` waits for a contention thread that the
     test starts. When a regression makes its offer block on a lock, no thread
     ends, so nothing breaks the wait. Commit `b343edfbc` (#543) moved the
     first-offer wait of two of those tests to `IdleWriter`

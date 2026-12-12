@@ -10,23 +10,26 @@ import { act, fireEvent } from "@testing-library/react";
 import type { MoklyViewerHandle } from "../src/host/types.js";
 
 import { flush } from "./data_fakes.js";
-import { elementHost, visibleBox } from "./frame_element_host_fixture.js";
-import { elementMount } from "./frame_elements_fixture.js";
+import {
+  elementHost,
+  hostMount,
+  visibleBox,
+} from "./frame_element_host_fixture.js";
 import { instanceKey } from "./frame_inspection_fixture.js";
 
 type Host = Awaited<ReturnType<typeof elementHost>>;
 
 /** A desktop mount whose instance and element lists answer with a box. */
 function listedMount() {
-  const mounted = elementMount();
+  const mounted = hostMount();
   mounted.listInstanceBoundaries = async () => [
     {
       key: instanceKey("action"),
       ranges: [{ id: "r-0", boxes: [visibleBox] }],
     },
   ];
-  mounted.listElementBoundaries = async (numbers) =>
-    numbers.map((element) => ({ element, boxes: [visibleBox] }));
+  mounted.listElementBoundaries = async (elements) =>
+    elements.map((element) => ({ element, boxes: [visibleBox] }));
   return mounted;
 }
 

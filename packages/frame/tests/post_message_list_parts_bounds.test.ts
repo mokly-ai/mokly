@@ -11,26 +11,26 @@ import {
   range,
 } from "./post_message_list_parts_fixture.js";
 
-const numbers = Array.from({ length: 1024 }, (_, number) => number);
+const ids = Array.from({ length: 1024 }, (_, index) => index + 1);
 const keys = Array.from({ length: 1025 }, (_, number) =>
   number.toString(16).padStart(64, "0"),
 );
 
 for (const scenario of [
   {
-    name: "1,024 element numbers",
+    name: "1,024 session ids",
     type: "element-boundaries",
-    requested: numbers,
-    parts: [numbers.map((number) => element(number)), [element(1024)]],
+    requested: ids,
+    parts: [ids.map((id) => element(id)), [element(1025)]],
   },
   {
     name: "8,192 element boxes",
     type: "element-boundaries",
-    requested: Array.from({ length: 129 }, (_, number) => number),
+    requested: Array.from({ length: 129 }, (_, index) => index + 1),
     parts: [
-      Array.from({ length: 64 }, (_, number) => element(number, 64)),
-      Array.from({ length: 64 }, (_, number) => element(number + 64, 64)),
-      [element(128, 1)],
+      Array.from({ length: 64 }, (_, index) => element(index + 1, 64)),
+      Array.from({ length: 64 }, (_, index) => element(index + 65, 64)),
+      [element(129, 1)],
     ],
   },
   {

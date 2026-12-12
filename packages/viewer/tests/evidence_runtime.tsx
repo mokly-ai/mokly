@@ -27,7 +27,6 @@ import type {
   EvidenceViewport,
 } from "./evidence_harness.js";
 import { RegistryHarnessFrame } from "./frame_registry_harness.js";
-import { heldDocumentKey } from "./held_document_key.js";
 
 export function EvidenceRuntime({
   home,
@@ -88,16 +87,6 @@ export function EvidenceRuntime({
       setUsages((current) => ({ ...current, [viewport]: usage })),
     );
   const selected = views.filter((view) => view.colorScheme === "light");
-  // One identity for each view, because a new one mounts its frame again.
-  const [identities] = useState(
-    () =>
-      new Map(
-        selected.map((view) => [
-          view.viewport,
-          { kind: "document", documentKey: heldDocumentKey(view) } as const,
-        ]),
-      ),
-  );
   return (
     <div
       className="mokly-viewer"
@@ -122,7 +111,6 @@ export function EvidenceRuntime({
             style={{ display: "inline-block", height: 300, width: 390 }}
           >
             <RegistryHarnessFrame
-              elementMapIdentity={identities.get(view.viewport)}
               entry={home}
               onEvent={() => undefined}
               usage={usages[view.viewport]}

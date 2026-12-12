@@ -119,7 +119,6 @@ fn decode_error() -> CodecError {
 
 fn generation(source: Unimock, restorer: Unimock) -> CapturedGeneration {
     let artifact = Artifact {
-        elements: None,
         bytes: b"captured document".to_vec(),
         content_type: "text/html".into(),
         fragment: None,

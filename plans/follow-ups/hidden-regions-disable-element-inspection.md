@@ -1,0 +1,39 @@
+# Hidden regions still disable element inspection
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: the wider fix, option D of the check, of finding 10 of review round 2. The branch applied the direct fix, option E of the check, in commit `6fbff149e`. Option A here is that option D.
+- **Location:** `packages/frame/src/probe/ranges.ts:20-47` (`documentMarkers`, which reads the light tree and then the content of each `template`) and lines 56-96 (`documentRanges`, which rejects a missing region at the order check of line 79, or at line 94 when only the last regions are missing). `packages/frame/src/probe/layer_walk.ts:110-116` (the markers of the layer walk) and lines 161-176 (the places, with the template places at lines 166-171). `packages/frame/src/probe/inspection.ts:22` (both adapters call `documentRanges` through the probe runtime). `crates/mokly-html/src/serialize.rs:163-174` and lines 92-101 (the core writes the start and the end marker of each region, also inside `noscript` and inside a `template`). `packages/frame/src/probe/inspection.ts:44-49` and `packages/frame/src/probe/layer_walk.ts:174` (two readers that assume each region has a range and a start). `docs/protocol/mokly-frame-probe.md:42-61` (section "Range Markers"). `docs/protocol/mokly-frame-elements.md:69-80` and lines 92-98 (the layers and the places).
+- **Reason:** The fix changes the range marker rules of `docs/protocol/mokly-frame-probe.md` and the place rules of `docs/protocol/mokly-frame-elements.md`, which is a change of a requirement for the user, and only a page with such markup meets the problem. Severity is Medium, not High: such a view keeps its preview and loses inspection only, and component inspection of these views already failed on `origin/main`.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Region markers:** the two HTML comments `mokly-instance` or `mokly-slot`, start and end, that the core writes around each component region. The frame checks them against the region records of the page.
+  - **Light tree:** the nodes of the document that a tree walker of the document reaches. It does not hold the content of a `template` or of a shadow root.
+  - **Declarative shadow root:** a `template` with the attribute `shadowrootmode`. The browser's parser attaches its content as a shadow root of the parent element and keeps no `template` element.
+- **Background:**
+  - The frame finds each region from its markers. A marker that is missing, out of order, or not equal to its record makes the whole check fail with `invalid-boundary`, and then component and element inspection are unavailable for the view (`docs/protocol/mokly-frame-probe.md:44-53`).
+  - Since commit `6fbff149e`, a region whose markers the light tree lacks takes them from the content of a `template`, at the place of the template, with an empty range (`ranges.ts:13-47`, `mokly-frame-probe.md:55-61`).
+  - The core writes region markers for a composed component also inside a `template` and inside `noscript` (`crates/mokly-html/src/serialize.rs:163-174` for the start, lines 92-101 for the end).
+- **Problem:** Two kinds of markup still put markers where the frame cannot read them, so the check fails for the whole view. A read of the code shows both. Nobody ran them in a browser.
+  - A declarative shadow root: the parser moves its content into a shadow root and drops the `template`, so neither the light tree nor a template content holds the markers.
+  - `noscript` content in a page that runs scripts: the parser keeps that content as raw text, so its markers are text, not comments. The probe needs scripts, so a cross-origin frame always runs them.
+- **Impact if no action:** A component inside a declarative shadow root, or inside `noscript`, makes component and element inspection unavailable for the whole view.
+- **Root question:** How does a view stay inspectable when the browser keeps a region's markers out of the light tree?
+- **Options:**
+  - **A.** Accept a region whose start and end markers are both missing from the light tree and from every template content, and every region inside it. Report such a region with no layer, no place, and no range. A region with only one of its markers still fails. Two readers must then accept a region without a range or a start: the instance list reads `ranges[index]!` (`inspection.ts:44-49`), and the place list spreads `starts[index]!` (`layer_walk.ts:174`). The range marker rules and the place rule change. Effort: Medium.
+  - **B.** Read the markers where the browser keeps them: walk open shadow roots, and parse the raw text of `noscript` for markers. Give each such region the place of its host element or of its `noscript`. A closed shadow root stays unreadable, so it still fails. Effort: Large.
+  - **C.** Let the core write no region markers and no region records inside a declarative shadow root or `noscript`. The regions then do not exist for the frame. It changes the core output and the usage records, and a page script that moves markers still fails. Effort: Medium.
+  - **D.** Change nothing. Such views keep inspection unavailable. Effort: Small.
+- **Left out:** Accept any missing marker, because a forged or broken page would then pass the check with regions at wrong places.
+- **Wider fix:** A. The frame then accepts every region that the browser hides as a whole, whatever markup hides it.
+- **Previous examples:** Components inside an ordinary `template` failed in the same way until commit `6fbff149e`.
+- **Related:**
+  - `plans/follow-ups/copied-template-markers-break-order.md`: the same check in `ranges.ts`. That item accepts markers out of order. A rewrite of the check can serve both. Neither answer depends on the other.
+  - `plans/follow-ups/shadow-template-moves-in-final-reparse.md`: the same markup. That item keeps the declarative shadow root that the core serves. Neither answer depends on the other.
+  - `plans/follow-ups/private-comments-force-noscript-replacement.md`: the same markup, `noscript` in the core output. Neither answer depends on the other.
+  - `plans/follow-ups/renderer-story-uses-on-component-pages.md`: the same `documentRanges` (`ranges.ts:78-83`). Its options B and D loosen the order and parent rules of the same check. Build one rewrite of the check if both are chosen.
+  - `plans/follow-ups/probe-nested-range-candidate-search.md`: the same file. Its option E repeats the marker checks of `ranges.ts`, which A here changes. Neither item waits for the other.
+- **Recommendation:** A. It keeps every other region inspectable with one rule, and it keeps the check strict for regions that the light tree shows.
+- **Action:** decide after merge, because the fix changes the range marker rules of the frame probe page and the place rules of the frame elements page. The severity is High, but both failures are on `origin/main` too, where the same marker check disables component inspection, and the branch already fixed the ordinary `template` case that it found.

@@ -20,7 +20,7 @@
   - A failed refresh, at `packages/viewer/src/shell/data_refresh.ts:83-86`, marks the route as failed and calls no `detailFailed`.
   - The other failed outcomes of the route delivery, such as a failed fetch, also carry no cause, at `loadTransport` in `packages/viewer/src/shell/data_loading.ts:192-205`.
   - The data controller already has a warning channel with a cause: `warn` at `packages/viewer/src/shell/data_store.ts:86` calls `console.warn`. The live descriptor uses it at `packages/viewer/src/shell/data_descriptor.ts:93` when live prop editing cannot start. `packages/viewer/src/shell/data_controller.ts:71` passes `warn` only to the host of the live descriptor, so the detail loader and the refresh have no `warn` today.
-  - The `details` field of `ViewerError` at `packages/viewer/src/host/types.ts:69-70` holds the diagnostics of a version failure only.
+  - The `details` field of `ViewerError` at `packages/viewer/src/host/types.ts:90-91` holds the diagnostics of a version failure only.
 - **Problem:** The message that names the bad position or the cycle reaches no log and no `onError`. A developer sees only that the route is unavailable.
 - **Impact if no action:** A developer or a host who meets a damaged detail file cannot tell which position or cycle broke it without decoding the file again by hand.
 - **Root question:** How does a developer or a host learn why one route of the viewer failed?

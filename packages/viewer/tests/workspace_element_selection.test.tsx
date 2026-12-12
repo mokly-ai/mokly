@@ -4,7 +4,8 @@
  * outline stands on the frame under the pointer, Inspect's Selection section
  * shows the element with the chip of its holding component, which selects
  * that component, and the compact layout's pill names the element in
- * Inspect only.
+ * Inspect only. The page's elements are `main` (1), `div.toolbar` (2), `p`
+ * (3), and `button.action` (4), by session id.
  */
 
 import assert from "node:assert/strict";
@@ -65,8 +66,8 @@ test("an element selected in Inspect draws an instance's marks on its frame, nam
   const workspace = await renderElementWorkspace(t, { shape: measured });
   const { container, emit, registry, session } = workspace;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  emit(click(ACTION, 3));
-  emit(click(ACTION, 3));
+  emit(click(ACTION, 4));
+  emit(click(ACTION, 4));
   await act(flush);
   const selection = within(container).getByRole("img", {
     name: "button.action selected, 100 by 40",
@@ -88,7 +89,7 @@ test("the hover outline stands on the frame under the pointer: the instance that
   const workspace = await renderElementWorkspace(t, { shape: measured });
   const { container, emit, plan, registry, seen, session } = workspace;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  emit(hover(ACTION, 3, [ACTION_BOX]));
+  emit(hover(ACTION, 4, [ACTION_BOX]));
   await act(flush);
   const outline = () =>
     container.querySelector<HTMLElement>("[data-canvas-hover]");
@@ -98,11 +99,11 @@ test("the hover outline stands on the frame under the pointer: the instance that
     outline()?.style.getPropertyValue("--mbk-selection-width"),
     "70",
   );
-  emit(click(ACTION, 3));
+  emit(click(ACTION, 4));
   await act(flush);
   assert.equal(outline()?.dataset.canvasHover, "element");
   assert.equal(outline()?.textContent, "button.action");
-  assert.equal(outline()?.style.getPropertyValue("--mbk-selection-x"), "3");
+  assert.equal(outline()?.style.getPropertyValue("--mbk-selection-x"), "4");
   // Another frame of the canvas draws neither the outline nor the selection.
   const elsewhere = { ...plan, key: `${plan.key}:elsewhere` };
   assert.equal(seen.views?.canvas.overlay?.(elsewhere, FRAME_SIZE), undefined);
@@ -112,8 +113,8 @@ test("Selection shows a selected element's holding component, frame, tag, classe
   const workspace = await renderElementWorkspace(t, { shape: measured });
   const { emit, registry, seen, session } = workspace;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  emit(click(ACTION, 3));
-  emit(click(ACTION, 3));
+  emit(click(ACTION, 4));
+  emit(click(ACTION, 4));
   await act(flush);
   assert.deepEqual(seen.views?.details, {
     kind: "element",
@@ -125,7 +126,7 @@ test("Selection shows a selected element's holding component, frame, tag, classe
     source: { kind: "use", path: ACTION_USE.path, line: ACTION_USE.line },
     tag: "button",
   });
-  emit(click(null, 0));
+  emit(click(null, 1));
   await act(flush);
   const details = seen.views?.details;
   assert.equal(details?.kind, "element");
@@ -140,7 +141,7 @@ test("on the frame of another row of the variant set, an element outside every c
   });
   const { emit, registry, seen, session } = workspace;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  emit(click(null, 0));
+  emit(click(null, 1));
   await act(flush);
   const details = seen.views?.details;
   assert.equal(details?.kind, "element");
@@ -158,13 +159,13 @@ test("the chip of an element's holding component selects the copy of that compon
   const { container, emit, plan, registry, seen, session } = workspace;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
   // The paragraph that the entry passes into the Toolbar's slot.
-  emit(click(TOOLBAR, 2));
-  emit(click(TOOLBAR, 2));
+  emit(click(TOOLBAR, 3));
+  emit(click(TOOLBAR, 3));
   await act(flush);
   assert.deepEqual(workspace.selected(), {
     kind: "element",
     frame: plan.key,
-    element: 2,
+    element: 3,
   });
   const reveal = seen.picks?.state.reveal ?? 0;
   const section = within(container).getByRole("region", { name: "Selection" });
@@ -189,8 +190,8 @@ test("on a phone, the pill names the selected element, its holder, and its left 
   });
   const { container, emit, plan, registry, seen, session } = workspace;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  emit(click(ACTION, 3));
-  emit(click(ACTION, 3));
+  emit(click(ACTION, 4));
+  emit(click(ACTION, 4));
   await act(flush);
   fireEvent.click(
     within(container).getByRole("button", {
@@ -223,8 +224,8 @@ test("on a phone, the pill of an element that Inspect selected shows in Inspect 
   });
   const { container, emit, plan, registry, seen, session } = workspace;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  emit(click(ACTION, 3));
-  emit(click(ACTION, 3));
+  emit(click(ACTION, 4));
+  emit(click(ACTION, 4));
   await act(flush);
   // The checks compare the pill's text and whether the views give a pill,
   // not the pill's element: a failure message that inspects a rendered
@@ -239,7 +240,7 @@ test("on a phone, the pill of an element that Inspect selected shows in Inspect 
     assert.equal(seen.views?.pill === null, true, tab);
     assert.deepEqual(
       workspace.selected(),
-      { kind: "element", frame: plan.key, element: 3 },
+      { kind: "element", frame: plan.key, element: 4 },
       tab,
     );
   }

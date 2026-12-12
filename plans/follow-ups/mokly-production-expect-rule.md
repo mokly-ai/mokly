@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-server/src/revision_file.rs:21-22`
   (`RevisionFile::new`) and `crates/mokly-server/src/snapshot.rs:245-247`
   (`encode`), the two calls that the review found.
-  `crates/mokly-model/src/readers.rs:182` and
+  `crates/mokly-model/src/readers.rs:176` and
   `crates/mokly-model/src/material.rs:42`, `:53`, `:60`, `:74` and `:81`,
   six calls that a later review named. `Cargo.toml:83-90`, the
   workspace lint tables. `xtask/src/check/rust_commands.rs:167-174`, the
@@ -45,7 +45,7 @@
     `encode` expects only Mokly JSON shapes with string map keys. #284
     replaced its `Result` with `InternalError::Model` by this call.
     Since the merge of `main` at `c11dea03e`, `encode` no longer writes the
-    HTTP body of a preview render: `crates/mokly-server/src/preview.rs:169`
+    HTTP body of a preview render: `crates/mokly-server/src/preview.rs:166`
     encodes it with `canonical::to_string` and returns
     `InternalError::Provider` on a failure.
   - `RevisionFile::new` searches the encoded index for its `revision`. The
@@ -83,14 +83,14 @@
     `calummoore/smaller-json-milestone-8-records-by-qmnl`, on 2026-12-08.
     The review named six production `expect` calls of `mokly-model` of the
     same kind. It found no input that makes them fail:
-    - `crates/mokly-model/src/readers.rs:182`: "the four public reader types
+    - `crates/mokly-model/src/readers.rs:176`: "the four public reader types
       contain only JSON data and string map keys".
     - `crates/mokly-model/src/material.rs:42`, `:53`, `:60`, `:74` and
       `:81`: the encoding of the tagged props and of the instance, slot,
       historical snapshot and catalogue key preimages, whose messages say
       that these values hold only strings or JSON data.
     - All six are on `main` at `0a83e6a0a` before that branch. There the
-      call of `readers.rs` is at line 155.
+      call of `readers.rs` is at line 149.
     - Each of the six guards a `serde_json` encode of a value that holds
       only JSON data or strings, not an invariant of a Serve index. Under
       option B, each needs a type whose encode cannot fail. Under option C,

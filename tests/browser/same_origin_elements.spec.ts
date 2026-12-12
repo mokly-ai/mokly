@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import {
@@ -7,7 +7,7 @@ import {
   type FrameTestWindow,
 } from "./frame_adapter_fixture.js";
 import { mountLocalFrame } from "./frame_adapter_local_fixture.js";
-import { builtMap, numberFor } from "./same_origin_element_map.js";
+import { listedIds } from "./frame_layer_ids.js";
 
 let fixture: Awaited<ReturnType<typeof crossOriginFixture>>;
 test.beforeAll(async () => {
@@ -46,22 +46,19 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => fixture?.close());
 
-test("a same-origin mount checks a built map, measures its elements, and rejects a changed tag order", async ({
+test("a same-origin mount lists its layers, measures its elements, and keeps their ids after a move", async ({
   page,
-  request,
 }) => {
-  const map = await builtMap(request, fixture);
-  const { count, tagChecksum } = map;
-  const clipped = numberFor(map, "clipped");
-  const wrapped = numberFor(map, "wrapped");
-  const hidden = numberFor(map, "hidden");
-  const link = numberFor(map, "link");
   await mountLocalFrame(page, fixture);
+  const idOf = await listedIds(page);
+  const clipped = idOf("clipped");
+  const wrapped = idOf("wrapped");
+  const hidden = idOf("hidden");
+  const link = idOf("link");
   // The test host calls the adapter without drawing measurements in the frame.
   const measured = await page.evaluate(
-    async ({ count, tagChecksum, clipped, wrapped, hidden }) => {
+    async ({ clipped, wrapped, hidden }) => {
       const { mounted } = window as unknown as FrameTestWindow;
-      await mounted.checkElements!({ count, tagChecksum });
       return {
         listed: await mounted.listElementBoundaries!([
           hidden,
@@ -72,7 +69,7 @@ test("a same-origin mount checks a built map, measures its elements, and rejects
         hidden: await mounted.elementBoxModel!(hidden),
       };
     },
-    { count, tagChecksum, clipped, wrapped, hidden },
+    { clipped, wrapped, hidden },
   );
   expect(measured.clipped).toMatchObject({
     box: { width: 160, height: 40 },
@@ -109,37 +106,28 @@ test("a same-origin mount checks a built map, measures its elements, and rejects
     const doc =
       document.querySelector<HTMLIFrameElement>("#frame")!.contentDocument!;
     doc.body.prepend(doc.getElementById("outside")!);
-    const failure = await mounted.listElementBoundaries!([clipped]).then(
-      () => null,
-      (error: { code: string }) => error.code,
-    );
+    const listed = await mounted.listElementBoundaries!([clipped]);
     return {
-      failure,
+      listed: listed.map(({ element }) => element),
       instances: (await mounted.listInstanceBoundaries()).length,
     };
   }, clipped);
-  expect(changed).toEqual({ failure: "invalid-boundary", instances: 1 });
+  expect(changed).toEqual({ listed: [clipped], instances: 1 });
 });
 
 test("a local element pick follows the activated target, consumes links, and ends on Escape", async ({
   page,
-  request,
 }) => {
-  const map = await builtMap(request, fixture);
-  const { count, tagChecksum } = map;
-  const keyboard = numberFor(map, "keyboard");
-  const link = numberFor(map, "link");
   const key = fixture.usage.instances.find(({ id }) => id === "keyboard")!.key;
   await mountLocalFrame(page, fixture, undefined, undefined, true);
+  const idOf = await listedIds(page);
+  const keyboard = idOf("keyboard");
+  const link = idOf("link");
   // The adapter is the host for this test, so set the pick and read its events directly.
-  await page.evaluate(
-    async (check) => {
-      const { mounted } = window as unknown as FrameTestWindow;
-      await mounted.checkElements!(check);
-      await mounted.pickElements!(true);
-    },
-    { count, tagChecksum },
-  );
+  await page.evaluate(async () => {
+    const { mounted } = window as unknown as FrameTestWindow;
+    await mounted.pickElements!(true);
+  });
   const frame = page.frameLocator("#frame");
   const button = frame.getByRole("button", { name: "Keyboard target" });
   await button.click({ button: "right" });
@@ -185,26 +173,20 @@ test("a local element pick follows the activated target, consumes links, and end
   expect(pickEnds).toBe(1);
 });
 
-async function boxesFor(page: Page, request: APIRequestContext, id: string) {
-  const map = await builtMap(request, fixture);
-  const { count, tagChecksum } = map;
+async function boxesFor(page: Page, id: string) {
   await mountLocalFrame(page, fixture);
-  return page.evaluate(
-    async ({ check, element }) => {
-      const { mounted } = window as unknown as FrameTestWindow;
-      await mounted.checkElements!(check);
-      const [boundary] = await mounted.listElementBoundaries!([element]);
-      return boundary!.boxes;
-    },
-    { check: { count, tagChecksum }, element: numberFor(map, id) },
-  );
+  const element = (await listedIds(page))(id);
+  return page.evaluate(async (element) => {
+    const { mounted } = window as unknown as FrameTestWindow;
+    const [boundary] = await mounted.listElementBoundaries!([element]);
+    return boundary!.boxes;
+  }, element);
 }
 
 test("an overflow-clipped cover leaves both visible strips of the target", async ({
   page,
-  request,
 }) => {
-  expect(await boxesFor(page, request, "partial-cover-target")).toEqual([
+  expect(await boxesFor(page, "partial-cover-target")).toEqual([
     { x: 260, y: 24, width: 50, height: 20 },
     { x: 340, y: 24, width: 20, height: 20 },
   ]);
@@ -212,9 +194,8 @@ test("an overflow-clipped cover leaves both visible strips of the target", async
 
 test("transparent covers leave the target's whole visible box", async ({
   page,
-  request,
 }) => {
-  expect(await boxesFor(page, request, "transparent-cover-target")).toEqual([
+  expect(await boxesFor(page, "transparent-cover-target")).toEqual([
     { x: 260, y: 54, width: 100, height: 20 },
   ]);
 });

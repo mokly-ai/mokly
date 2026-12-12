@@ -99,7 +99,7 @@ frame package owns the frame adapter interface, the built-in adapters with
 their one event runtime, and both ends of the frame probe protocol, including
 the frame probe script that runs inside published pages. The model package
 owns the catalogue rules and types that the frame package and the viewer
-share: the path and link grammar, the delivery paths, the element map rules
+share: the path and link grammar, the delivery paths, the region key form
 that the frame probe and the viewer both check, and the generated types of the
 Rust model crate. The frame package depends on the exact version of the
 model package. Neither package imports the viewer, the CLI, or consumer code.

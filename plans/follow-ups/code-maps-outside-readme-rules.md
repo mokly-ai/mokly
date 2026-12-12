@@ -5,8 +5,8 @@
 - **Added:** 2026-12-08, from the branch `calummoore/smaller-json-milestones-12-and-4-removed-0l99`, review round 2 of pull request #767, finding 204: the wider fix D, which the branch split off after it applied the direct fix A.
 - **Location:**
   - The three code maps: `packages/viewer/code.md`, `crates/mokly-graph/code.md` and `crates/mokly-server/code.md`.
-  - The stale entry: `packages/viewer/code.md:66-72`, whose sentence at `:67-68` names `frames.tsx`.
-  - The links to the code maps: `packages/viewer/README.md:327`, `crates/mokly-graph/README.md:148` and `crates/mokly-server/README.md:213`, each at the end of the section `### Key Code` of its README.
+  - The stale reference to `frames.tsx` at `packages/viewer/code.md:72`.
+  - The links to the code maps at the end of the `### Key Code` sections of `packages/viewer/README.md`, `crates/mokly-graph/README.md`, and `crates/mokly-server/README.md`.
   - The files that the link check reads: `tests/markdown_links.test.ts:22-30`.
 - **Reason:** D moves the pages of `crates/mokly-graph` and `crates/mokly-server`, which the branch that found the problem does not change.
 
@@ -17,7 +17,7 @@
   - **README rules:** the rules that read every `README.md`. The `documentation` and `git-commit` skills say that a change that removes or renames anything searches `docs/`, `plans/` and every `README.md` for its name.
   - **Link check:** `tests/markdown_links.test.ts`, which checks the local links and anchors of `AGENTS.md`, `docs/`, `plans/`, every `README.md` and the Markdown files under the cloud paths.
 - **Background:**
-  - Three code maps describe the source files of the viewer, the render graph and Serve. Each README ends its section `### Key Code` with a link to its code map, such as `See [viewer modules](./code.md) for more entry points.` at `packages/viewer/README.md:327`.
+  - Three code maps describe the source files of the viewer, the render graph and Serve. Each README ends its section `### Key Code` with a link to its code map, such as `See [viewer modules](./code.md) for more entry points.` in `packages/viewer/README.md`.
   - The code maps are named `code.md`, not `README.md`, and they are not under `docs/` or a cloud path. So the README rules do not search them, and the link check at `tests/markdown_links.test.ts:22-30` does not read them.
   - Most links of each code map point under the `src/` directory beside it. On 2026-12-08 a count of the local links found 62 of 66 in `packages/viewer/code.md`, 44 of 45 in `crates/mokly-graph/code.md` and 31 of 37 in `crates/mokly-server/code.md`. On 2026-12-09, after the change that added the entry of `src/catalogue/detail_positions.ts`, `packages/viewer/code.md` has 68 of 73. On the same day, after #750, commit `50a48cbc5` on `main`, `crates/mokly-server/code.md` has 33 of 39.
   - `crates/mokly-graph` and `crates/mokly-server` also keep guide pages beside their READMEs: `cache.md`, `delivery.md`, `rendering.md` and `workers.md` in the graph crate, and `background.md` and `delivery.md` in the Serve crate. The README rules and the link check do not read them either.

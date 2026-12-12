@@ -50,7 +50,7 @@
 
 The fixes, most misleading first. Each line gives the current place and the smallest fix:
 
-1. **D4, package boundary.** `docs/development/cloud.md:46-53` now names the workspace packages, the documented exports and the documented file artifacts. It still omits the shipped guides and protocol documents that `apps/site` publishes. `docs/protocol/cloud/mokly-artifact-compatibility.md:10` allows documented exports, `packages/app/src/viewer/published.web.tsx:3` imports `MoklyViewer`, and `apps/site` publishes the package's guides. Name the shipped guides and protocol documents there too. The cloud now uses the workspace packages, not exact pins on published releases, as `docs/protocol/repository-layout.md` says, so the fix no longer names exact pins.
+1. **D4, package boundary.** `docs/development/cloud.md:46-53` now names the workspace packages, the documented exports and the documented file artifacts. It still omits the shipped guides and protocol documents that `apps/site` publishes. `docs/protocol/cloud/mokly-artifact-compatibility.md:9` allows documented exports, `packages/app/src/viewer/published.web.tsx:3` imports `MoklyViewer`, and `apps/site` publishes the package's guides. Name the shipped guides and protocol documents there too. The cloud now uses the workspace packages, not exact pins on published releases, as `docs/protocol/repository-layout.md` says, so the fix no longer names exact pins.
 2. **D4 and L1, landmark rule.** `docs/protocol/cloud/web-app.md:146` and `docs/protocol/cloud/product-navigation.md:219-220` say that every screen owns one `main` landmark, one `h1` and a skip link. `docs/protocol/cloud/web-product-shell.md:179-181` records two nested `main` landmarks and two skip links in the ready viewer. Add one sentence to each rule that names this exception and links `web-product-shell.md#viewer`.
 3. **P3, runbooks.** The list below gives the two edits.
    - "Interactive Local Procedure" in `docs/ops/publish-smoke.md`: add "Run the pinned command above from the temporary fixture checkout that step 9 prepares." Step 9 is the step of the same runbook at `docs/ops/publish-smoke.md:90`, which copies the authored fixture into an isolated Git repository.
@@ -69,7 +69,7 @@ The fixes, most misleading first. Each line gives the current place and the smal
      for `mokly-viewer/navigation/**` to the path table of
      `docs/protocol/cloud/mokly-artifact-compatibility.md`. A 0.18.0 build
      writes no such directory, and the route table of the released
-     `mokly-shell-delivery.md` lists none. The rewritten table at lines 124-135
+     `mokly-shell-delivery.md` lists none. The rewritten table at lines 123-134
      listed the 0.18.0 paths. The current table at lines 140-151 omits it. The
      historical 0.14.0 fixture inventory still declares those modules.
      [0.14.0 fixture inventory](https://github.com/mokly-ai/mokly-cloud/blob/7c8b0075b6c3a310e9db42d013898bf1f1847145/crates/mkc-mokly-contract/fixtures/inventory.json#L265-L280)
@@ -89,7 +89,7 @@ The fixes, most misleading first. Each line gives the current place and the smal
    - Done by the Mokly 0.18.0 docs: `docs/protocol/cloud/mockup-verification.md:218` now only links Mockup baselines.
    - Done by the Mokly 0.18.0 docs: `docs/protocol/cloud/preview-capture.md:123-142` now links Mockup baselines for the base render, and keeps only the capture rules and the capture consequences.
    - `docs/protocol/cloud/preview-seed-local.md:24-26` links the comparison base section of `preview-capture.md`, not Mockup baselines, and restates the base render in one sentence.
-   - "Stored And Served Paths" in `docs/protocol/cloud/mokly-artifact-compatibility.md`, at lines 164-168, restates two base rules and links Mockups and Mockup tooling, not Mockup baselines. The section "Mokly Changes" of the same page holds no base rule.
+   - "Stored And Served Paths" in `docs/protocol/cloud/mokly-artifact-compatibility.md`, at lines 158-162, restates two base rules and links Mockups and Mockup tooling, not Mockup baselines. The section "Mokly Changes" of the same page holds no base rule.
    - The copies agree today.
 10. **D7, change wording.** Done on 2026-11-18. Commit `a81cf356` rewrote the sentence. `docs/product-direction.md:63-64` now says that the cloud hosts the workspace packages, which is the steady state. No edit remains.
 11. **D6, owner of the signed-out defect.** Done on 2026-10-30. The plans migration deleted the plan whose [status paragraph](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-dependencies-upgrade.md?plain=1#L1-L12) named no owner. `plans/follow-ups/shared-link-loses-screen-through-sign-in.md` now owns the defect and the open decision on PR #37.

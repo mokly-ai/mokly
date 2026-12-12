@@ -12,8 +12,7 @@ import { inspectionLabels } from "../src/viewer/inspection_labels.js";
 
 import { registerDom } from "./canvas_frame_fixture.js";
 import { flush } from "./data_fakes.js";
-import { elementHost } from "./frame_element_host_fixture.js";
-import { elementMount } from "./frame_elements_fixture.js";
+import { elementHost, hostMount } from "./frame_element_host_fixture.js";
 import { adapter } from "./frame_inspection_fixture.js";
 import {
   ELEMENT_HIGHLIGHT,
@@ -168,12 +167,12 @@ test("a host's element label gives way at its drawn width, where the name tag co
 const NEAR_TOP: Box = { x: 20, y: 10, width: 40, height: 20 };
 
 test("no clamp holds a label of the viewer's layer at its top edge: an instance's and an element's label stand 22px above a box that starts 10px below it", async (t) => {
-  const mounted = elementMount();
+  const mounted = hostMount();
   mounted.listInstanceBoundaries = async () => [
     { key: host.instance.key, ranges: [{ id: "r-0", boxes: [NEAR_TOP] }] },
   ];
-  mounted.listElementBoundaries = async (numbers) =>
-    numbers.map((element) => ({ element, boxes: [NEAR_TOP] }));
+  mounted.listElementBoundaries = async (elements) =>
+    elements.map((element) => ({ element, boxes: [NEAR_TOP] }));
   const host = await elementHost(t, { mounted });
   const label = (text: string) => {
     const layer = host.rendered.container.querySelector<HTMLElement>(

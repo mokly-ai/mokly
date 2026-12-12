@@ -5,8 +5,8 @@
 - **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-31-answers-of-2026-12-05): a problem outside the scope of Cal's answer to item 149, older than that change. Option E of item 149 was its fix, and Cal did not choose it on 2026-12-05. Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`, finding 9 of its review: the same window also breaks the canvas input rules in every tab.
 - **Location:**
   - `packages/frame/src/adapters/same_origin_mount.ts`: `watchReplacementDocument` (line 124), its stop when the mount accepts a document (line 208), its only start when the mount starts (line 267), and the `load` listener that adopts a reloaded document (line 253).
-  - `packages/frame/src/adapters/same_origin_adapter.ts:51` (each new runtime takes the mount's Inspect state) and lines 78-81 (`inspect`, which applies the state to the current runtime).
-  - `packages/frame/src/probe/runtime.ts:258` (the runtime ends at the `pagehide` of its document).
+  - `packages/frame/src/adapters/same_origin_adapter.ts:56` (each new runtime takes the mount's Inspect state) and lines 84-87 (`inspect`, which applies the state to the current runtime).
+  - `packages/frame/src/probe/runtime.ts:262` (the runtime ends at the `pagehide` of its document).
   - `docs/protocol/mokly-frame-adapter-same-origin.md`, section "Document Authentication": the early authentication of a new document and the readiness rule.
   - `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab": the hold in Inspect, and the hold of a loading frame in every tab, which Cal chose on 2026-12-09.
   - `docs/protocol/mokly-shell-canvas-stage.md`, section "Pan, Zoom And Fit" (the pinch and the wheel over a frame), and `docs/protocol/mokly-shell-canvas-active-frame.md`, section "Which Frame Is Active" (a press makes a frame active). The status lines of both pages name this window and link this item.

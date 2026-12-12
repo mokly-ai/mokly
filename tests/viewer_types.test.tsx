@@ -17,14 +17,12 @@ import {
 
 const origin = "https://catalogue.example";
 const access: Record<ViewerRead["kind"], RequestCredentials> = {
-  "element-map": "include",
   comparison: "include",
   "previous-version": "include",
 };
 
 const transport: ViewerTransport = async (read) => {
   switch (read.kind) {
-    case "element-map":
     case "comparison":
     case "previous-version":
       return fetch(read.url, {
@@ -45,7 +43,7 @@ function _publication(
   source: SourceProps,
   hostRead: (read: {
     url: URL;
-    kind: "element-map" | "comparison" | "previous-version";
+    kind: "comparison" | "previous-version";
     signal: AbortSignal;
   }) => Promise<Response>,
 ) {

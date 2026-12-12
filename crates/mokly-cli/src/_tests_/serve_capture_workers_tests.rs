@@ -96,7 +96,6 @@ fn a_base_capture_at_admission_does_not_take_the_foreground_render_worker() {
                         MethodResult::Empty
                     ));
                     Ok(Arc::new(Artifact {
-                        elements: None,
                         bytes: b"foreground".to_vec(),
                         document: None,
                         fragment: None,

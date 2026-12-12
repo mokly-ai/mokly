@@ -22,7 +22,6 @@ pub struct PackedView {
     payload: ExactBytes,
     bytes_len: usize,
     tree_len: usize,
-    elements_len: usize,
     record_count: usize,
     content_type: Box<str>,
     document: Option<PackedDocument>,
@@ -48,7 +47,6 @@ impl PackedView {
             payload,
             bytes_len,
             tree_len,
-            elements_len,
             record_count,
             metadata:
                 Metadata {
@@ -62,14 +60,13 @@ impl PackedView {
             payload: ExactBytes::copy_from(payload.as_ref()),
             bytes_len,
             tree_len,
-            elements_len,
             record_count,
             content_type: Box::from(content_type.as_str()),
             document,
         })
     }
 
-    /// Length of the compressed document, tree, and map payload.
+    /// Length of the compressed document and tree payload.
     pub fn bytes(&self) -> usize {
         self.payload.len()
     }
@@ -83,18 +80,13 @@ impl PackedView {
         Ok(Some(facts.usage.into()))
     }
 
-    /// Restore exact bytes, tree annotations, the optional map, and document metadata.
+    /// Restore exact bytes, tree annotations, and document metadata.
     pub fn restore(&self) -> Result<Artifact> {
-        let RestoredPayload {
-            bytes,
-            tree,
-            elements,
-        } = restore_payload(
+        let RestoredPayload { bytes, tree } = restore_payload(
             self.payload.as_ref(),
             self.bytes_len,
             self.tree_len,
             self.record_count,
-            self.elements_len,
         )?;
         let document = if let Some(document) = &self.document {
             let DocumentFacts {
@@ -116,7 +108,6 @@ impl PackedView {
         };
         Ok(Artifact {
             bytes,
-            elements,
             content_type: self.content_type.to_string(),
             fragment: None,
             document,

@@ -89,7 +89,6 @@ fn kept_reader_survives_origin_replacement_and_later_captures_after_one_running_
                         })
                     })?;
                     Ok(Arc::new(Artifact {
-                        elements: None,
                         bytes,
                         document: None,
                         fragment: None,

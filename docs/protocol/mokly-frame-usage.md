@@ -37,8 +37,8 @@ referenced key must remain in ready usage; otherwise clear all current
 presentation and end an active pick once with the viewer's `evidence` reason.
 An active element pick follows the
 [element pick rules](./mokly-viewer-element-host-features.md#element-pick): it
-starts again when the new usage is ready and valid and the new runtime check
-passes, and it ends once with `evidence` otherwise.
+starts again when the new usage is ready and valid and the frame lists its
+element layers for that usage, and it ends once with `evidence` otherwise.
 Pending pick activation is cancelled with `disposed` and no start/end event; a
 fresh activation waits for the updated sessions. Unrelated updates do not
 cancel or redraw inspection. Updates are ordered per session; superseded

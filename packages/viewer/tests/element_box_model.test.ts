@@ -3,6 +3,8 @@
  * "Selected Element": its border box and box model from the frame's
  * `elementBoxModel`, else the smallest rectangle of its boxes, measured again
  * after each `geometry` event and fenced to the session revision that asked.
+ * The elements of `listedPage` are `main` (1), `div.toolbar` (2), `p` (3),
+ * and `button.action` (4), by session id.
  */
 
 import assert from "node:assert/strict";
@@ -19,21 +21,20 @@ import { flush } from "./data_fakes.js";
 import { ACTION, renderElementCanvas } from "./element_canvas_fixture.js";
 import {
   addFrame,
-  atMapUrl,
   elementMount,
   elementRegistry,
 } from "./frame_elements_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
 import { model } from "./instance_box_model_fixture.js";
-import { checkedPage } from "./layers_fixture.js";
+import { listedPage } from "./layers_fixture.js";
 
 /**
- * A reader of a frame of `checkedPage`, whose mount holds each request for
- * the box model of an element and each request for an element's boxes
- * until the test answers it.
+ * A reader of a frame of `listedPage`, whose mount lists the page's layers
+ * and holds each request for the box model of an element and each request
+ * for an element's boxes until the test answers it.
  */
 function elementReaderFixture(t: TestContext) {
-  const page = checkedPage();
+  const page = listedPage();
   const models: {
     element: number;
     result: ReturnType<typeof deferred<InstanceBoxModel | null>>;
@@ -42,7 +43,7 @@ function elementReaderFixture(t: TestContext) {
     elements: readonly number[];
     result: ReturnType<typeof deferred<readonly ElementBoundary[]>>;
   }[] = [];
-  const mounted = elementMount();
+  const mounted = elementMount(async () => page.list);
   mounted.elementBoxModel = (element) => {
     const result = deferred<InstanceBoxModel | null>();
     models.push({ element, result });
@@ -53,7 +54,7 @@ function elementReaderFixture(t: TestContext) {
     lists.push({ elements, result });
     return result.promise;
   };
-  const { registry } = elementRegistry((url) => atMapUrl(url, page.map));
+  const { registry } = elementRegistry();
   const { session } = addFrame(registry, { mounted, usage: page.usage });
   const reader = new ElementBoxModelReader(registry);
   t.after(reader.connect());
@@ -71,14 +72,14 @@ const SIZES = {
 test("a selected element takes the border box and the box model of its frame's elementBoxModel, again after each geometry event of its frame", async (t) => {
   const { models, reader, registry, session } = elementReaderFixture(t);
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  reader.select(session, 3);
+  reader.select(session, 4);
   assert.deepEqual(
     models.map(({ element }) => element),
-    [3],
+    [4],
   );
   models[0]!.result.resolve(model);
   await setImmediate();
-  assert.deepEqual(reader.read(session, 3), {
+  assert.deepEqual(reader.read(session, 4), {
     box: model.box,
     model,
     sizes: SIZES,
@@ -91,26 +92,26 @@ test("a selected element takes the border box and the box model of its frame's e
   const moved = { ...model, box: { ...model.box, y: 80 } };
   models[1]!.result.resolve(moved);
   await setImmediate();
-  assert.deepEqual(reader.read(session, 3)?.box, moved.box);
+  assert.deepEqual(reader.read(session, 4)?.box, moved.box);
 });
 
 test("an element without a box model takes the smallest rectangle that holds its boxes", async (t) => {
   const { lists, models, reader, registry, session } = elementReaderFixture(t);
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  reader.select(session, 2);
+  reader.select(session, 3);
   assert.deepEqual(
     models.map(({ element }) => element),
-    [2],
+    [3],
   );
   models[0]!.result.resolve(null);
   await setImmediate();
   assert.deepEqual(
     lists.map(({ elements }) => elements),
-    [[2]],
+    [[3]],
   );
   lists[0]!.result.resolve([
     {
-      element: 2,
+      element: 3,
       boxes: [
         { x: 10, y: 30, width: 40, height: 10 },
         { x: 20, y: 20, width: 50, height: 5 },
@@ -118,7 +119,7 @@ test("an element without a box model takes the smallest rectangle that holds its
     },
   ]);
   await setImmediate();
-  assert.deepEqual(reader.read(session, 2), {
+  assert.deepEqual(reader.read(session, 3), {
     box: { x: 10, y: 20, width: 60, height: 20 },
   });
 });
@@ -130,15 +131,15 @@ test("the selection's box follows its kind: a click that selects an element read
     shape: (mounted) => {
       mounted.boxModel = async () => model;
       mounted.elementBoxModel = async (element) =>
-        element === 3 ? elementModel : null;
+        element === 4 ? elementModel : null;
     },
   });
   const { emit, registry, seen, session } = canvas;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  emit({ type: "click", key: ACTION, boxes: [], element: 3 });
+  emit({ type: "click", key: ACTION, boxes: [], element: 4 });
   await act(flush);
   assert.deepEqual(seen.reading?.box, model.box);
-  emit({ type: "click", key: ACTION, boxes: [], element: 3 });
+  emit({ type: "click", key: ACTION, boxes: [], element: 4 });
   await act(flush);
   assert.deepEqual(seen.reading, {
     box: elementModel.box,
@@ -147,24 +148,24 @@ test("the selection's box follows its kind: a click that selects an element read
   });
 });
 
-test("an element measures once its frame's check passes, and a late result after a usage revision or another selection changes nothing", async (t) => {
+test("an element measures once its frame's first list settles with layers, and a late result after a usage revision or another selection changes nothing", async (t) => {
   const { models, reader, registry, session } = elementReaderFixture(t);
-  // Before the frame's runtime check passes, no element request goes out.
-  reader.select(session, 3);
+  // Before the frame lists its layers, no element request goes out.
+  reader.select(session, 4);
   assert.equal(models.length, 0);
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
   assert.deepEqual(
     models.map(({ element }) => element),
-    [3],
+    [4],
   );
-  reader.select(session, 1);
+  reader.select(session, 2);
   models[0]!.result.resolve(model);
   await setImmediate();
-  assert.equal(reader.read(session, 1), undefined);
-  assert.equal(reader.read(session, 3), undefined);
+  assert.equal(reader.read(session, 2), undefined);
+  assert.equal(reader.read(session, 4), undefined);
   session.usageRevision += 1;
   registry.changed();
   models[1]!.result.resolve(model);
   await setImmediate();
-  assert.equal(reader.read(session, 1), undefined);
+  assert.equal(reader.read(session, 2), undefined);
 });

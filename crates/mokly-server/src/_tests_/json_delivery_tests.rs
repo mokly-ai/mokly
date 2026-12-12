@@ -240,7 +240,6 @@ async fn preview_json_get_and_head_negotiate_gzip() {
     let preview = previews
         .prepare(
             PreviewDocument {
-                elements: None,
                 files: [(path.into(), encode(&["preview"]))].into(),
                 document: "document.html".into(),
                 usage: crate::publication_support::ready(),

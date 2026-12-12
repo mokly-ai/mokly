@@ -44,7 +44,7 @@
        - `docs/development/cloud.md:30` and `docs/ops/build-template.md:287` link `MIN_MOKLY_VERSION` and give no number, so they stay.
      - Change the tests that name the floor: `crates/mkc-build-sandbox/src/_tests_/runner/publish_tests.rs` at lines 18, 59-63, 186 and 219, `crates/mkc-publications/src/_tests_/build_checks/summary_tests.rs:64`, `docs/mockups/src/_tests_/builds.test.ts:37`, `packages/app/src/_tests_/build-cards.spec.ts:19` and `packages/app/src/_tests_/viewer/build-copy.test.ts:29`.
      - Change the sample builds at `docs/mockups/src/fixtures/builds.ts:66`, `:96` and `:205`. Each shows a repository CLI of 0.25.0 that passes the version probe. The sample at `:134` shows 0.12.0 in a failed build of `unsupported-mokly-version`, and it stays.
-     - Add the new release to the list of releases and their indexes at `docs/protocol/cloud/mokly-artifact-compatibility.md:125-128`.
+     - Add the new release to the list of releases and their indexes at `docs/protocol/cloud/mokly-artifact-compatibility.md:120-123`.
      - Search `git grep -n "0\.25\.0"` for other copies. The tests of the rule in `xtask/src/policy/_tests_/build_pins_tests.rs` use fixed versions, and they stay.
      - The test repository `mokly-ai/mokly-build-smoke` must use the floor or later, as `docs/ops/build-template.md:281-289` says. Update its `@mokly/mokly` pin and its lockfile to the new release.
      - Run `cargo xtask check --suite cloud-toolchain-pins`, which runs `toolchain-pins`, and the tests of `mkc-build-sandbox`, `mkc-publications`, the app and the cloud mockups.

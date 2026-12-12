@@ -1,27 +1,74 @@
-import { MARKER } from "./markers.js";
+import {
+  contentMarkers,
+  isTemplate,
+  MARKER,
+  markerOf,
+  type MarkerComment,
+} from "./markers.js";
 import type { ProbeMetadata } from "./metadata.js";
+
+/** A marker, and the `template` whose content holds it. */
+type Marker = readonly [...MarkerComment, HTMLTemplateElement?];
+
+/**
+ * The markers of a document in tree order. The light tree gives the markers
+ * of each region that it holds. The content of a `template` gives the
+ * markers of each region that the light tree lacks, at the place of the
+ * template, so a copy that a script stamps from a template wins over the
+ * template's content. The region ids run from `first` to `regions` - 1.
+ */
+const documentMarkers = (
+  doc: Document,
+  first: number,
+  regions: number,
+): readonly Marker[] => {
+  const light: MarkerComment[] = [];
+  const ids = new Set<string | undefined>();
+  const walker = doc.createTreeWalker(doc, 128);
+  for (let node: Node | null; (node = walker.nextNode());) {
+    const match = MARKER.exec((node as Comment).data);
+    if (!match) continue;
+    light.push([match, node as Comment]);
+    ids.add(match[3]);
+  }
+  let lacks = false;
+  for (let id = first; id < regions; id++) lacks ||= !ids.has(`${id}`);
+  if (!lacks) return light;
+  const markers: Marker[] = [];
+  const nodes = doc.createTreeWalker(doc, 129);
+  for (let node: Node | null; (node = nodes.nextNode());) {
+    if (isTemplate(node))
+      for (const [match, comment] of contentMarkers(node))
+        if (!ids.has(match[3])) markers.push([match, comment, node]);
+    const marker = markerOf(node);
+    if (marker) markers.push(marker);
+  }
+  return markers;
+};
+
 /**
  * Authenticate the complete ordered marker forest, including otherwise
  * invisible slots. A component page's root region, the tuple `[null, null]`
  * at index 0, has no marker: it is the body's content, and every marked
- * region nests in it.
+ * region nests in it. A region whose markers only the content of a
+ * `template` holds gets an empty range at the template.
  */
 export const documentRanges = (
   doc: Document,
   metadata: ProbeMetadata,
 ): Range[] => {
   if (metadata.error) throw metadata.error;
-  const walker = doc.createTreeWalker(doc, 128),
-    stack: number[] = [],
+  const stack: number[] = [],
     ranges: Range[] = [],
     root = metadata.ranges[0]?.join() === "," ? 0 : null;
-  let next = 0,
-    node: Node | null;
+  let next = 0;
   if (root === 0)
     (ranges[next++] = doc.createRange()).selectNodeContents(doc.body);
-  while ((node = walker.nextNode())) {
-    const match = MARKER.exec((node as Comment).data);
-    if (!match) continue;
+  for (const [match, node, template] of documentMarkers(
+    doc,
+    next,
+    metadata.ranges.length,
+  )) {
     const id = Number(match[3]),
       record = metadata.ranges[id],
       key = record?.[0];
@@ -35,12 +82,13 @@ export const documentRanges = (
       )
         throw "invalid-boundary";
       const range = doc.createRange();
-      range.setStartAfter(node);
+      if (template) range.setStartBefore(template);
+      else range.setStartAfter(node);
       ranges[id] = range;
       stack.push(id);
     } else {
       if (match[4] || stack.pop() !== id) throw "invalid-boundary";
-      ranges[id]!.setEndBefore(node);
+      if (!template) ranges[id]!.setEndBefore(node);
     }
   }
   if (stack.length || next !== metadata.ranges.length) throw "invalid-boundary";

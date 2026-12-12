@@ -9,7 +9,7 @@
 - **Terms:**
   - **Sample project:** the project `Mokly Cloud`, slug `mokly`, repository `mokly-ai/mokly`, that the preview seed creates with the pull request's mockups. It is in the workspace `Mokly` (`mokly-ai`) of the shared preview account `preview@mokly.ai`.
   - **Preview password:** one shared password that signs in the shared preview account on Sign in of every preview. Each preview holds only a scrypt verifier of it. `docs/protocol/cloud/preview-sign-in.md` defines it.
-  - **Host transport:** an optional function that a host gives `@mokly/viewer`. The viewer passes its own reads of element maps, comparison documents, and previous versions to it. For a private catalogue, Mokly Cloud's app sends the catalogue cookie through it. `docs/protocol/mokly-shell-fences.md`, section "Host Transport", and `docs/protocol/cloud/viewer-host.md`, section "Sources", define it.
+  - **Host transport:** an optional function that a host gives `@mokly/viewer`. The viewer passes its own reads of comparison documents and previous versions to it. For a private catalogue, Mokly Cloud's app sends the catalogue cookie through it. `docs/protocol/mokly-shell-fences.md`, section "Host Transport", and `docs/protocol/cloud/viewer-host.md`, section "Sources", define it.
   - **Private artifact limit:** the reads of a private catalogue that the embedded viewer cannot authenticate. Since 2026-12-01 it holds only the web fonts that comparison and previous-version documents load. `docs/protocol/cloud/viewer.md`, section "Private Artifact Limit", defines it.
 - **Background:**
   - On 2026-11-20 Mokly Cloud moved into this public repository, `mokly-ai/mokly`, in `5cba4dc4b` (#350). Its previews deploy one namespace for each pull request with the `preview` label.

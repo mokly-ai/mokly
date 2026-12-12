@@ -12,6 +12,7 @@ import { HighlightMask } from "@mokly/ui/highlight-mask";
 
 import type { FrameElementHighlight } from "../shell/frame_element_inspection.js";
 import { frameHighlightMask } from "../shell/frame_inspection_mask.js";
+import type { FrameLayers } from "../shell/frame_layers.js";
 import type { ShellFrameRegistry } from "../shell/frame_registry.js";
 import { useShellRoot } from "../shell/root_context.js";
 import { useLabelMeasures } from "../shell/use_label_measures.js";
@@ -26,11 +27,13 @@ import { elementLabels } from "./inspection_labels.js";
 export function ViewerElementHighlight({
   frames,
   onError,
+  onRelisted,
   onUnavailable,
   registry,
 }: {
   frames: readonly FrameElementHighlight[];
   onError(error: unknown): void;
+  onRelisted(): void;
   onUnavailable(): void;
   registry: ShellFrameRegistry;
 }) {
@@ -66,34 +69,56 @@ export function ViewerElementHighlight({
     },
     () => false,
   );
-  const failedCheck = useSyncExternalStore(
+  // A failed list ends the highlight. Each new list matches it again, and so
+  // does each new presentation whose frames another list already replaced.
+  const listed = useSyncExternalStore(
     registry.elements.subscribe,
-    () =>
-      frames.some(({ session }) => {
-        const state = registry.elements.getState(session);
-        return state.kind === "unavailable" && state.reason === "check";
-      }),
-    () => false,
-  );
-  const demand = useMemo(
-    () => new Map(frames.map(({ session, numbers }) => [session, numbers])),
-    [frames],
+    () => newLayers(registry, frames),
+    () => undefined,
   );
   useEffect(() => {
+    if (listed && listed !== "failed") onRelisted();
+  }, [frames, listed, onRelisted]);
+  const lost = listed === "failed";
+  const demand = useMemo(
+    () => new Map(frames.map(({ session, elements }) => [session, elements])),
+    [frames],
+  );
+  const latestDemand = useRef(demand);
+  latestDemand.current = demand;
+  useEffect(() => {
     if (!root) return;
-    const release = geometry.acquireElements(owner.current, root, () => demand);
+    const release = geometry.acquireElements(
+      owner.current,
+      root,
+      () => latestDemand.current,
+    );
     const unsubscribe = geometry.subscribe(setCycle);
-    // The highlight empties its frames' shared measurements before it shows.
-    // Joining a scheduler that a marker already holds starts no read, so the
-    // layer reads its frames again, which also gives such a marker its boxes.
-    void geometry.refresh([...demand.keys()]).catch(() => undefined);
     return () => {
       unsubscribe();
       release();
     };
-  }, [demand, geometry, root]);
+  }, [geometry, root]);
+  // The publisher empties the shared measurements of each frame whose match
+  // is new before the highlight shows. Joining a scheduler that a marker
+  // already holds starts no read, so the layer reads those frames again,
+  // which also gives such a marker its boxes. A frame that kept its match
+  // keeps its measurements.
+  const read = useRef<{
+    frames: readonly FrameElementHighlight[];
+    root?: HTMLElement;
+  }>({ frames: [] });
   useEffect(() => {
-    if (!mounted || failedCheck) {
+    if (!root) return;
+    const kept = read.current.root === root ? read.current.frames : [];
+    read.current = { frames, root };
+    const matched = frames.flatMap((frame) =>
+      kept.includes(frame) ? [] : [frame.session],
+    );
+    if (matched.length) void geometry.refresh(matched).catch(() => undefined);
+  }, [frames, geometry, root]);
+  useEffect(() => {
+    if (!mounted || lost) {
       onUnavailable();
       return;
     }
@@ -107,22 +132,23 @@ export function ViewerElementHighlight({
     }
   });
 
-  const origin =
-    mounted && !failedCheck ? layer?.getBoundingClientRect() : undefined;
+  const origin = mounted && !lost ? layer?.getBoundingClientRect() : undefined;
   // Each frame draws the scheduler's boxes once they hold every element of
   // the highlight, and the highlight's own boxes until then.
   const measured = origin
-    ? frames.map(({ session, map, numbers, boundaries }) => {
+    ? frames.map(({ session, layers, elements, boundaries }) => {
         const result = geometry.snapshot(session).result;
         return {
           boundaries:
             result?.kind === "ready" &&
-            [...numbers].every((number) =>
-              result.boundaries.some(({ element }) => element === number),
+            [...elements].every((element) =>
+              result.boundaries.some(
+                (boundary) => boundary.element === element,
+              ),
             )
-              ? result.boundaries.filter(({ element }) => numbers.has(element))
+              ? result.boundaries.filter(({ element }) => elements.has(element))
               : boundaries,
-          map,
+          layers,
           session,
         };
       })
@@ -153,4 +179,24 @@ export function ViewerElementHighlight({
       ))}
     </>
   );
+}
+
+/**
+ * `failed` when a frame of the highlight failed its last list, else the
+ * layers of the first frame that listed other layers than the highlight
+ * matched, else none. Each new list gives a new value.
+ */
+function newLayers(
+  registry: ShellFrameRegistry,
+  frames: readonly FrameElementHighlight[],
+): "failed" | FrameLayers | undefined {
+  let listed: FrameLayers | undefined;
+  for (const { session, layers } of frames) {
+    const state = registry.elements.getState(session);
+    if (state.kind === "unavailable" && state.reason === "list")
+      return "failed";
+    if (state.kind === "ready" && state.layers !== layers)
+      listed ??= state.layers;
+  }
+  return listed;
 }

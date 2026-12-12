@@ -7,7 +7,7 @@
 - **Reason:** The page states the right wire version since the merge of 2026-12-09, so the link only prevents a later drift and needs no change before the merge.
 
 - **Terms:**
-  - **Frame probe wire version:** the version of the messages between the viewer and the frame probe script, `WIRE_VERSION` at `packages/frame/src/probe/schema.ts:122`, now 6.
+  - **Frame probe wire version:** the version of the messages between the viewer and the frame probe script, `WIRE_VERSION` at `packages/frame/src/probe/schema.ts:148`, now 6.
   - **Version inventory:** the table of the section Version Inventory of `docs/protocol/mokly-format-versions.md`, the one home of each Mokly format version.
 - **Background:**
   - The version inventory gives frame probe wire version 6, and `WIRE_VERSION` is 6.

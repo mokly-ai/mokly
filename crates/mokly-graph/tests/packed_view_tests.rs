@@ -15,8 +15,6 @@ use mokly_model::wire_props::{
     ArrayTag, BooleanTag, ComponentWireValue, NullTag, NumberTag, ObjectTag, StringTag,
 };
 
-const ELEMENT_MAP: &[u8] = br#"{"count":0,"regions":[],"rows":[],"schemaVersion":1,"strings":[],"tagChecksum":2166136261}"#;
-
 #[test]
 fn packed_views_restore_exact_artifacts_and_each_usage_state() {
     for usage in [
@@ -24,21 +22,16 @@ fn packed_views_restore_exact_artifacts_and_each_usage_state() {
         CatalogueUsage::Unavailable,
         ready_usage(),
     ] {
-        let mut input = artifact(Some(usage));
-        input.elements = Some(ELEMENT_MAP.into());
-        let encoded = EncodedView::encode(&input).unwrap();
+        let encoded = EncodedView::encode(&artifact(Some(usage))).unwrap();
         let before = encoded.restore().unwrap();
         let payload_len = encoded.bytes();
         let packed = PackedView::pack(encoded).unwrap();
         let before_document = before.document.unwrap();
         assert_eq!(packed.usage().unwrap(), Some(before_document.usage.clone()));
-        let after = packed
-            .restore()
-            .expect("restore a kept view with an element map");
+        let after = packed.restore().unwrap();
 
         assert_eq!(packed.bytes(), payload_len);
         assert_eq!(after.bytes, before.bytes);
-        assert_eq!(after.elements.as_deref(), Some(ELEMENT_MAP));
         assert_eq!(after.content_type, before.content_type);
         assert!(after.fragment.is_none());
         let after_document = after.document.unwrap();
@@ -61,7 +54,6 @@ fn packed_views_restore_artifacts_without_a_composed_document() {
     assert_eq!(after.content_type, before.content_type);
     assert_eq!(after.bytes, before.bytes);
     assert_eq!(packed.usage().unwrap(), None);
-    assert!(after.elements.is_none());
     assert!(after.document.is_none());
     assert!(after.fragment.is_none());
 }
@@ -83,7 +75,6 @@ fn link_fields(document: &Composed) -> Vec<(&str, &str, Option<&str>)> {
 fn artifact(usage: Option<CatalogueUsage>) -> Artifact {
     Artifact {
         bytes: b"exact\0raw\xffbytes".to_vec(),
-        elements: None,
         content_type: "text/html; charset=utf-8".into(),
         fragment: None,
         document: usage.map(|usage| Composed {

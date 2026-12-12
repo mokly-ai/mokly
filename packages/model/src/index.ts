@@ -6,13 +6,7 @@ export {
   RENDER_ID,
   RENDERS_PATH,
 } from "./catalogue/delivery_paths.js";
-export {
-  extendTagChecksum,
-  FNV1A_OFFSET_BASIS,
-  isRegionKey,
-  MAX_ELEMENT_COUNT,
-  tagDigest,
-} from "./catalogue/element_map.js";
+export { isRegionKey } from "./catalogue/region_key.js";
 export { showsStorybookLink } from "./catalogue/storybook_link.js";
 export { encodeUrlPath, isSafeCatalogueRoute } from "./data/paths.js";
 export {
@@ -99,12 +93,6 @@ export type { RangePosition } from "./generated/catalogue/RangePosition.js";
 export type { SlotPosition } from "./generated/catalogue/SlotPosition.js";
 export type { DetailView } from "./generated/catalogue/DetailView.js";
 export type { DocumentKey } from "./generated/catalogue/DocumentKey.js";
-export type { ElementMapV1 } from "./generated/catalogue/ElementMapV1.js";
-export type { ElementPlace } from "./generated/catalogue/ElementPlace.js";
-export type { ElementRegion } from "./generated/catalogue/ElementRegion.js";
-export type { ElementRegionKind } from "./generated/catalogue/ElementRegionKind.js";
-export type { ElementRow } from "./generated/catalogue/ElementRow.js";
-export type { ElementSource } from "./generated/catalogue/ElementSource.js";
 export type { EntryChangeReason } from "./generated/catalogue/EntryChangeReason.js";
 export type { EntryContent } from "./generated/catalogue/EntryContent.js";
 export type { EntryDetail } from "./generated/catalogue/EntryDetail.js";

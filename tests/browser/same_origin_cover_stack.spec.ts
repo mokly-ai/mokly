@@ -6,7 +6,7 @@ import {
   type FrameTestWindow,
 } from "./frame_adapter_fixture.js";
 import { mountLocalFrame } from "./frame_adapter_local_fixture.js";
-import { builtMap, numberFor } from "./same_origin_element_map.js";
+import { listedIds } from "./frame_layer_ids.js";
 
 let fixture: Awaited<ReturnType<typeof crossOriginFixture>>;
 test.beforeAll(async () => {
@@ -56,18 +56,16 @@ for (const { name, id, visible } of [
     ],
   },
 ]) {
-  test(name, async ({ page, request }) => {
-    const map = await builtMap(request, fixture);
-    const { count, tagChecksum } = map;
+  test(name, async ({ page }) => {
     const key = fixture.usage.instances.find(
       (instance) => instance.id === id,
     )!.key;
     await mountLocalFrame(page, fixture);
+    const element = (await listedIds(page))(id);
     // Read the boxes the adapter sends to a host for the same target.
     const boxes = await page.evaluate(
-      async ({ mapCheck, element, key }) => {
+      async ({ element, key }) => {
         const { mounted } = window as unknown as FrameTestWindow;
-        await mounted.checkElements!(mapCheck);
         const [boundary] = await mounted.listElementBoundaries!([element]);
         const instance = (await mounted.listInstanceBoundaries()).find(
           (boundary) => boundary.key === key,
@@ -77,7 +75,7 @@ for (const { name, id, visible } of [
           instance: instance.ranges.flatMap(({ boxes }) => boxes),
         };
       },
-      { mapCheck: { count, tagChecksum }, element: numberFor(map, id), key },
+      { element, key },
     );
     expect(boxes).toEqual({ element: visible, instance: visible });
   });

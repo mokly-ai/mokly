@@ -5,16 +5,17 @@
  * the one copy of the key that lies directly in that element, whose nearest
  * enclosing element it is. Otherwise the copy is a fallback: the first of
  * several copies that lie directly in the clicked element, else the first
- * copy, as for a click without an element or on a frame without a checked
- * map. A key with one copy gives that copy. `canvasClickSelection` gives this
+ * copy, as for a click without an element or on a frame without listed
+ * layers. A key with one copy gives that copy. `canvasClickSelection` gives this
  * copy to the instance that a click selects, and only a copy that the click
  * names moves the selection to another copy of its instance, so the hover
  * outline shows the copy that a click at that point would give.
  */
 
-import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
+import type { ComponentRangeRecord } from "@mokly/model";
 
 import { copyParent, regionElements } from "./copy_elements.js";
+import { ownerRegion, type FrameLayers } from "./frame_layers.js";
 import { holdingRanges, rangeIndex } from "./holding_component.js";
 import { copiesOf } from "./instance_copies.js";
 
@@ -34,28 +35,31 @@ export interface ClickCopy {
 export function clickCopy({
   element,
   key,
-  map,
+  layers,
   ranges,
 }: {
-  /** The clicked element: the click event's `element`. */
+  /** The clicked element: the click event's `element`, a session id. */
   element: number | undefined;
   key: string;
-  /** The frame's checked map, while it has element details. */
-  map: ElementMapV1 | undefined;
+  /** The frame's listed layers, while it has element details. */
+  layers: FrameLayers | undefined;
   ranges: readonly ComponentRangeRecord[];
 }): ClickCopy {
   const copies = copiesOf(ranges, key);
-  // A key with one copy gives that copy, so a hover reads no map for it.
+  // A key with one copy gives that copy, so a hover reads no layers for it.
   if (copies.length < 2) return { copy: copies[0], named: copies.length === 1 };
-  const region = element === undefined ? undefined : map?.rows[element]?.[3];
-  if (!map || element === undefined || region === undefined)
+  const position =
+    element === undefined ? undefined : layers?.positions.get(element);
+  if (!layers || element === undefined || position === undefined)
     return { copy: copies[0], named: false };
-  for (const holder of holdingRanges(ranges, region ?? undefined))
+  for (const holder of holdingRanges(ranges, ownerRegion(layers, element)))
     if (holder.key === key) return { copy: holder.id, named: true };
-  const elements = regionElements(map, ranges);
+  const elements = regionElements(layers, ranges);
   const direct = copies.filter((copy) => {
     const index = rangeIndex(copy);
-    return index !== undefined && copyParent(map, elements, index) === element;
+    return (
+      index !== undefined && copyParent(layers, elements, index) === position
+    );
   });
   return direct.length === 1
     ? { copy: direct[0], named: true }

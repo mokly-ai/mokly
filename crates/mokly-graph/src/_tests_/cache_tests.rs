@@ -13,7 +13,6 @@ use crate::key::{NodeKey, NodeKind, key};
 
 fn artifact(text: &str) -> Arc<Artifact> {
     Arc::new(Artifact {
-        elements: None,
         bytes: text.as_bytes().to_vec(),
         document: None,
         fragment: None,
@@ -102,7 +101,6 @@ fn equal_keys_with_different_allocations_keep_exact_charges_on_access_and_replac
 fn retained_logical_links_cannot_exceed_the_artifact_budget() {
     let cache: &dyn RenderCache = &MemoryCache::new(32 * 1024, 0);
     let value = Arc::new(Artifact {
-        elements: None,
         bytes: Vec::new(),
         fragment: None,
         content_type: "text/html".into(),
@@ -138,7 +136,6 @@ fn retained_sidecar_style_owners_count_toward_the_document_budget() {
     };
     element.style_owners = Some(vec!["x".repeat(1024 * 1024)]);
     let value = Arc::new(Artifact {
-        elements: None,
         bytes: Vec::new(),
         fragment: None,
         content_type: "text/html".into(),
@@ -164,7 +161,6 @@ fn retained_sidecar_style_owners_count_toward_the_document_budget() {
 fn registry_rule_metadata_counts_toward_fragment_cache_bound() {
     let cache: &dyn RenderCache = &MemoryCache::new(32 * 1024, 0);
     let value = Arc::new(Artifact {
-        elements: None,
         bytes: vec![],
         document: None,
         content_type: "text/html".into(),

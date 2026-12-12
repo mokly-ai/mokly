@@ -7,10 +7,10 @@ import {
 } from "./layers.js";
 
 /*
- * The Layers trees of component frames, from the element maps and the usage
- * records of the example's static build. A component's own page has no row
- * for the component itself: its root region holds its top elements, and each
- * nested instance has its row.
+ * The Layers trees of component frames, from the element layers and the
+ * usage records of the example's static build. A component's own page has no
+ * row for the component itself: its root region holds its top elements, and
+ * each nested instance has its row.
  */
 
 /** The renderer's two wrappers around a component page's top element. */

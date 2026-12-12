@@ -8,42 +8,41 @@ import { FrameError } from "@mokly/frame/internal";
 import type { ViewerMarker } from "../src/host/types.js";
 
 import { flush } from "./data_fakes.js";
-import { elementHost, visibleBox } from "./frame_element_host_fixture.js";
+import {
+  elementHost,
+  fixtureLayers,
+  hostMount,
+  visibleBox,
+} from "./frame_element_host_fixture.js";
 import { elementMount } from "./frame_elements_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
 
 test("element markers measure the visible union and report hidden or unavailable targets", async (t) => {
-  const mounted = elementMount();
+  const mounted = hostMount();
   let measured = [visibleBox, { x: 36, y: 40, width: 44, height: 30 }];
   const reads: number[][] = [];
-  mounted.listElementBoundaries = async (numbers) => {
-    reads.push([...numbers]);
-    return [{ element: 0, boxes: measured }];
+  mounted.listElementBoundaries = async (elements) => {
+    reads.push([...elements]);
+    return [{ element: 1, boxes: measured }];
   };
   const host = await elementHost(t, { mounted });
   const element = host.element;
   const markers: readonly ViewerMarker[] = [
     { id: "present", element, content: <span>Comment</span> },
-    {
-      id: "wrong-document",
-      element: { ...element, documentKey: "c".repeat(64) },
-      content: null,
-    },
     { id: "wrong-scope", element: { ...element, stepIndex: 0 }, content: null },
-    { id: "out-of-range", element: { ...element, element: 1 }, content: null },
+    { id: "unmatched", element: { ...element, tag: "aside" }, content: null },
   ];
   const states = [
-    { id: "present", status: "visible" },
-    { id: "wrong-document", status: "unavailable" },
+    { id: "present", status: "visible", match: "exact" },
     { id: "wrong-scope", status: "unavailable" },
-    { id: "out-of-range", status: "unavailable" },
+    { id: "unmatched", status: "unavailable" },
   ];
   host.update(markers);
   await settleGeometry();
   assert.deepEqual(host.markerStates.at(-1), states);
   assert.deepEqual(
-    new Set(reads.map((numbers) => numbers.join(","))),
-    new Set(["0"]),
+    new Set(reads.map((elements) => elements.join(","))),
+    new Set(["1"]),
   );
   const container = host.rendered.getByText("Comment").parentElement;
   assert.deepEqual(
@@ -66,26 +65,24 @@ test("element markers measure the visible union and report hidden or unavailable
   host.emit({ type: "geometry" });
   await settleGeometry();
   assert.deepEqual(host.markerStates.at(-1), [
-    { id: "present", status: "hidden" },
+    { id: "present", status: "hidden", match: "exact" },
     ...states.slice(1),
   ]);
   assert.equal(host.rendered.queryByText("Comment"), null);
   assert.deepEqual(host.errors, []);
 });
 
-test("a retargeted element marker is unavailable while its new check is held", async (t) => {
+test("a retargeted element marker is unavailable while its new list is held", async (t) => {
   const entered = deferred<void>();
   const release = deferred<void>();
-  let desktopChecks = 0;
   const desktop = elementMount(async () => {
-    if (++desktopChecks > 0) {
-      entered.resolve();
-      await release.promise;
-    }
+    entered.resolve();
+    await release.promise;
+    return fixtureLayers;
   });
-  const mobile = elementMount();
+  const mobile = hostMount();
   mobile.listElementBoundaries = async () => [
-    { element: 0, boxes: [visibleBox] },
+    { element: 1, boxes: [visibleBox] },
   ];
   const host = await elementHost(t, {
     mounted: desktop,
@@ -101,7 +98,7 @@ test("a retargeted element marker is unavailable while its new check is held", a
   ]);
   await settleGeometry();
   assert.deepEqual(host.markerStates.at(-1), [
-    { id: "comment", status: "visible" },
+    { id: "comment", status: "visible", match: "exact" },
   ]);
 
   host.update([
@@ -117,20 +114,18 @@ test("a retargeted element marker is unavailable while its new check is held", a
   await settleGeometry();
 });
 
-test("an unchanged element marker keeps updating while another check is held", async (t) => {
+test("an unchanged element marker keeps updating while another list is held", async (t) => {
   const entered = deferred<void>();
   const release = deferred<void>();
-  let desktopChecks = 0;
   const desktop = elementMount(async () => {
-    if (++desktopChecks > 0) {
-      entered.resolve();
-      await release.promise;
-    }
+    entered.resolve();
+    await release.promise;
+    return fixtureLayers;
   });
   let mobileX = visibleBox.x;
-  const mobile = elementMount();
+  const mobile = hostMount();
   mobile.listElementBoundaries = async () => [
-    { element: 0, boxes: [{ ...visibleBox, x: mobileX }] },
+    { element: 1, boxes: [{ ...visibleBox, x: mobileX }] },
   ];
   const host = await elementHost(t, {
     mounted: desktop,
@@ -156,7 +151,7 @@ test("an unchanged element marker keeps updating while another check is held", a
   await settleGeometry();
   assert.deepEqual(host.markerStates.at(-1), [
     { id: "first", status: "unavailable" },
-    { id: "second", status: "visible" },
+    { id: "second", status: "visible", match: "exact" },
   ]);
   assert.equal(
     host.rendered.getByText("second").parentElement?.style.left,
@@ -166,71 +161,62 @@ test("an unchanged element marker keeps updating while another check is held", a
   await settleGeometry();
 });
 
-for (const kind of ["map", "check"] as const) {
-  test(`element features report a failed ${kind} without measuring or scrolling`, async (t) => {
-    const mounted = elementMount(async () => {
-      if (kind === "check") throw new FrameError("invalid-boundary");
-    });
-    const measures = t.mock.method(mounted, "listElementBoundaries");
-    const scroll = t.mock.fn(async () => {});
-    mounted.scrollToElement = scroll;
-    const host = await elementHost(t, {
-      mounted,
-      mapStatus: kind === "map" ? 404 : 200,
-    });
-    host.update([{ id: "comment", element: host.element, content: null }]);
-    await settleGeometry();
-    assert.deepEqual(host.markerStates.at(-1), [
-      { id: "comment", status: "unavailable" },
-    ]);
-    const code = kind === "map" ? "unavailable" : "invalid-boundary";
-    await act(async () => {
-      await assert.rejects(host.handle().highlightElements([host.element]), {
-        code,
-      });
-      await assert.rejects(host.handle().scrollToElement(host.element), {
-        code,
-      });
-    });
-    assert.equal(measures.mock.callCount(), 0);
-    assert.equal(scroll.mock.callCount(), 0);
+test("element features report a failed list without measuring or scrolling", async (t) => {
+  const mounted = elementMount(async () => {
+    throw new FrameError("invalid-message");
   });
-}
+  const measures = t.mock.method(mounted, "listElementBoundaries");
+  const scroll = t.mock.fn(async () => {});
+  mounted.scrollToElement = scroll;
+  const host = await elementHost(t, { mounted });
+  host.update([{ id: "comment", element: host.element, content: null }]);
+  await settleGeometry();
+  assert.deepEqual(host.markerStates.at(-1), [
+    { id: "comment", status: "unavailable" },
+  ]);
+  await act(async () => {
+    await assert.rejects(host.handle().highlightElements([host.element]), {
+      code: "unavailable",
+    });
+    await assert.rejects(host.handle().scrollToElement(host.element), {
+      code: "unavailable",
+    });
+  });
+  assert.equal(measures.mock.callCount(), 0);
+  assert.equal(scroll.mock.callCount(), 0);
+});
 
-test("scroll and highlight require the exact mounted document and number", async (t) => {
-  const mounted = elementMount();
+test("scroll and highlight require a frame of the description's scope and an element that it matches", async (t) => {
+  let lists = 0;
+  const mounted = elementMount(async () => {
+    lists++;
+    return fixtureLayers;
+  });
   const calls: number[] = [];
   mounted.scrollToElement = async (element) => {
     calls.push(element);
   };
   const host = await elementHost(t, { mounted });
   const handle = host.handle();
-  assert.equal(host.reads.includes(host.mapPath), false);
-  for (const reference of [
-    { ...host.element, documentKey: "f".repeat(64) },
-    { ...host.element, viewport: "mobile" as const },
-  ]) {
-    await assert.rejects(handle.scrollToElement(reference), {
-      code: "missing-instance",
-    });
-    await assert.rejects(handle.highlightElements([reference]), {
-      code: "missing-instance",
-    });
-  }
-  assert.equal(host.reads.includes(host.mapPath), false);
-  const outOfRange = { ...host.element, element: 1 };
-  await assert.rejects(handle.scrollToElement(outOfRange), {
+  assert.equal(lists, 0);
+  const mobile = { ...host.element, viewport: "mobile" as const };
+  await assert.rejects(handle.scrollToElement(mobile), {
     code: "missing-instance",
   });
-  await assert.rejects(handle.highlightElements([outOfRange]), {
+  await assert.rejects(handle.highlightElements([mobile]), {
+    code: "missing-instance",
+  });
+  assert.equal(lists, 0);
+  const unmatched = { ...host.element, tag: "aside" };
+  await assert.rejects(handle.scrollToElement(unmatched), {
+    code: "missing-instance",
+  });
+  await assert.rejects(handle.highlightElements([unmatched]), {
     code: "missing-instance",
   });
   await handle.scrollToElement(host.element);
-  assert.deepEqual(calls, [0]);
-  assert.deepEqual(
-    host.reads.filter((path) => path === host.mapPath),
-    [host.mapPath],
-  );
+  assert.deepEqual(calls, [1]);
+  assert.equal(lists, 1);
 });
 
 async function settleGeometry(): Promise<void> {

@@ -62,7 +62,6 @@ fn serve_head_retirement_keeps_exact_css_after_an_artifact_cache_miss() {
             cache.insert(
                 NodeKey(format!("retirement-filler-{index}")),
                 Arc::new(Artifact {
-                    elements: None,
                     bytes: vec![0; 1024],
                     document: None,
                     fragment: None,

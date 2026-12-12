@@ -1,11 +1,11 @@
 /**
  * Element selection in an embedded viewer whose frames are cross-origin and
  * talk to it through `postMessageAdapter`, under the element selection and
- * element host feature contracts. In Inspect, once a frame's runtime check
- * over messages passes, a second click on an Action selects its element. A
- * host's element pick draws the hover outline over the element under the
- * pointer, in the Browse tab too, until the pick ends. The harness's
- * selection shows the Mobile frames of the fixture's Home screen.
+ * element host feature contracts. In Inspect, once the frame's first list of
+ * its layers over messages settles, a second click on an Action selects its
+ * element. A host's element pick draws the hover outline over the element
+ * under the pointer, in the Browse tab too, until the pick ends. The
+ * harness's selection shows the Mobile frames of the fixture's Home screen.
  */
 
 import { expect, type Page } from "@playwright/test";
@@ -42,7 +42,7 @@ const visible = (page: Page) =>
     .frameLocator(`#one ${canvasFrame("mobile")}`)
     .getByRole("button", { name: "Visible" });
 
-test("in Inspect, once a cross-origin frame's runtime check passes, a second click on an Action selects its element", async ({
+test("in Inspect, once a cross-origin frame lists its layers, a second click on an Action selects its element", async ({
   page,
 }) => {
   const viewer = page.locator("#one");

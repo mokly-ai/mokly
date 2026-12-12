@@ -23,5 +23,7 @@ export type ProbeRuntimeCallback = (event: ProbeRuntimeEvent) => void;
 export type ProbeSubscription = Exclude<ProbeRuntimeEvent["type"], "error">;
 export interface ProbeRuntimeOptions {
   elements?: ReturnType<typeof elementInspection>;
+  /** Start with a `layers` event, as the runtime of a mount's later document. */
+  layersChanged?: boolean;
   onDispose?: () => void;
 }

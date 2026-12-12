@@ -42,7 +42,6 @@ const FACES: [(&str, &str, &str); 2] = [
 
 fn graph(document: &'static [u8], stylesheet: &'static [u8]) -> Arc<dyn RenderGeneration> {
     let artifact = Arc::new(Artifact {
-        elements: None,
         bytes: document.into(),
         content_type: "text/html".into(),
         document: None,

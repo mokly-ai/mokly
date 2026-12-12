@@ -27,7 +27,7 @@
   - **D.** Renew before the cookie expires. The source records when the cookie was set, and a private read that finds it older than four minutes first joins one shared renewal. The renewal after a 401 stays for an unexpected refusal. It adds a renewal rule at the boundary, so `viewer-host.md` gains a requirement and the user decides. The app restates the 300-second lifetime, and the tests need an injected clock. Effort: Medium.
   - **E.** Keep the code, and narrow the rule at `docs/protocol/cloud/viewer-host.md:73` to reads that share an exchange in flight. It changes a requirement, so the user decides. The rare second exchange and its wait stay. Effort: Small.
 - **Left out:** Reuse of the last exchange without C's count cannot tell a read that started after the exchange from one that started before. A time window after the last exchange has the same gap, and C's count is exact. The catalogue server cannot stop the app from starting a second exchange. The viewer package cannot renew, because only the host can renew its own access.
-- **Wider fix:** C. Every private read records one count at the source, which still holds when element map reads join the transport or the access becomes a token.
+- **Wider fix:** C. Every private read records one count at the source, which still holds when a new read kind joins the transport or the access becomes a token.
 - **Previous examples:** Commit `d148edc50` fixed a similar overlap in Serve, where requests that waited for a worker could start a second asset check.
 - **Related:**
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same code: its background describes the 401 renewal that this item changes.

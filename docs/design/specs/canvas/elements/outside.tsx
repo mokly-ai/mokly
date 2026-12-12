@@ -48,10 +48,11 @@ function Heading({ viewport }: { viewport: ArtboardViewport }) {
 
 /**
  * Invoice, an HTML screen that renders no component, at 100% on Mobile ·
- * Light, with its pay button selected by a first click on Inspect. Its
- * template authors the button, so the source gives the button's own line,
- * and the Layers tree lists element rows alone. The catalogue keeps the
- * Changes filter, which opened the moved Invoice.
+ * Light, with its pay button selected by a first click on Inspect. No
+ * component holds the button, so the chip names Invoice, the source is
+ * Invoice's file without a line, and the Layers tree lists element rows
+ * alone. The catalogue keeps the Changes filter, which opened the moved
+ * Invoice.
  */
 function InvoiceButton({ viewport }: { viewport: ArtboardViewport }) {
   return (
@@ -100,7 +101,7 @@ export const elementOutsideScreen = defineScreen({
       {
         colorSchemes: elementDesignMetadata.colorSchemes,
         description:
-          "Invoice, an HTML screen without components, with its pay button selected by a first click: the Layers tree lists element rows alone, and Inspect gives the button's tag, id, and class, and its own line in Invoice's template.",
+          "Invoice, an HTML screen without components, with its pay button selected by a first click: the Layers tree lists element rows alone, and Inspect gives the button's tag, id, and class, and Invoice's source file without a line.",
         desktop: <InvoiceButton viewport="desktop" />,
         mobile: <InvoiceButton viewport="mobile" />,
         slug: "invoice",

@@ -5,13 +5,15 @@
 - **Added:** 2026-12-08, from the branch
   `calummoore/element-inspection-element-selection-ui-2bh9`, review round 2:
   option E of the check of finding 206, the wider fix that the fix round
-  split off.
+  split off. Facts updated on 2026-12-11 on the branch
+  `calummoore/pr-add-new-index-export-json-files-fi1o`, when the frame's
+  element layers replaced the element maps.
 - **Location:**
   - `packages/viewer/src/shell/canvas_hover_targets.ts:87-137`,
     `CanvasHoverTargets.find`: the key `from` at lines 104-114, the compare at
     lines 117-119, and the call of the rule at lines 120-133. The file header
     at lines 1-11 describes the cache.
-  - `packages/viewer/src/shell/canvas_hover.ts:50-95`, `canvasHoverTarget`,
+  - `packages/viewer/src/shell/canvas_hover.ts:51-99`, `canvasHoverTarget`,
     the rule whose argument the cache would keep.
   - `packages/viewer/src/shell/canvas_hover_targets.ts:204-218`,
     `sameFoundTarget`, which compares the evidence of two found targets.
@@ -33,7 +35,7 @@
 - **Background:**
   - The rule of the hover outline is `canvasHoverTarget` in
     `canvas_hover.ts`. It reads only its argument: the frame, the key and the
-    element of the `hover` event, the selection, the checked element map, the
+    element of the `hover` event, the selection, the frame's listed layers, the
     usage ranges, the canvas mode of the shown tab, the wide layout, the
     claim, and whether a host's element pick runs on the frame.
   - `CanvasHoverReader` in `canvas_hover_reader.ts` calls
@@ -48,11 +50,12 @@
     the selection, and the layout. When each value is the same by `===`, it
     returns the kept target with the newest event. Otherwise it runs the rule
     again.
-  - The cache exists because, for a key with copies, `clickCopy` walks the
-    element map of the frame (`canvas_click_copy.ts:55`), and the pointer's
+  - The cache exists because, for a key with copies, `clickCopy` reads the
+    owner region of the element in the frame's listed layers and walks the
+    ranges that hold it (`canvas_click_copy.ts:52-55`), and the pointer's
     moves over one element send many `hover` events.
-  - The evidence is the session's usage and checked map, which `evidenceOf`
-    keeps (lines 177-200) with its own hand-listed key, because the session
+  - The evidence is the session's usage and listed layers, which
+    `evidenceOf` keeps (lines 178-199) with its own hand-listed key, because the session
     changes in place.
   - On 2026-12-08 a reviewer of the branch above changed one line at a time
     in a scratch copy at commit `9d6b9f536`. With the claim left out of
@@ -89,7 +92,8 @@
     slow. The change keeps the behaviour, so it adds no test. Effort: Small.
   - **B.** Delete the target cache, and keep the evidence cache. No key can
     then leave out an input. Cost: the rule runs again at each `hover` event,
-    so for a key with copies `clickCopy` walks the map at each pointer move.
+    so for a key with copies `clickCopy` walks the holding ranges at each
+    pointer move.
     The sentence of the file header on the pointer's moves goes. Effort:
     Small.
   - **C.** Write the class test of the tab and claim rules that
@@ -131,7 +135,7 @@
   - `plans/follow-ups/element-state-readers-take-checked-map.md`: the same
     code. Its options B and C change what `registry.elements.getState`
     returns. `evidenceOf` keeps its evidence on that state (line 186) and
-    calls `checkedElements` at line 197, so a fix there changes the evidence
+    calls `listedElements` at line 197, so a fix there changes the evidence
     of the key. Neither item waits for the other.
   - `plans/follow-ups/valid-frame-usage-throws.md`: a weak link. `evidenceOf`
     reads the usage guard at line 189, and that item changes `frameUsage`

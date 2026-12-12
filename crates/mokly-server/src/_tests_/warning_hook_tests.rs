@@ -46,7 +46,6 @@ fn plans() -> BTreeMap<String, DocumentPlan> {
 
 fn artifact() -> Arc<Artifact> {
     Arc::new(Artifact {
-        elements: None,
         bytes: b"<h1>Home</h1>".to_vec(),
         content_type: "text/html".into(),
         fragment: None,

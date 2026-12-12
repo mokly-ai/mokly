@@ -1,0 +1,45 @@
+# The element highlight stores matches, not descriptions
+
+- **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-11, from the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: the wider fix, option D of the check, of finding 8 of review round 2. The branch applied the direct fix, option E of the check, in commit `6fbff149e`.
+- **Location:** `packages/viewer/src/viewer/host_bridge_element_highlight.ts:41-148` (`highlightElements`, which publishes `{ kind: "elements", elements, frames }` at line 105). `packages/viewer/src/shell/frame_element_inspection.ts:35-42` (`FrameElementHighlight`, the stored match of one frame), lines 85-130 (`latestFrames`), and lines 171-200 (`publishElementHighlight`, the publication step). `packages/viewer/src/viewer/host_bridge_element_rematch.ts:34-99` (the new match after a list). `packages/viewer/src/viewer/host_bridge_evidence.ts:115-126` (the new match after a usage update). `packages/viewer/src/viewer/inspection_element_highlight.tsx:72-81` (the second guard, which matches again at each new presentation that a later list already replaced) and lines 111-119 (the layer's read of each frame with a new match). `packages/viewer/src/shell/frame_marker_elements.ts:66-81` (`markerPlan`, the plan of each marker for each layer list), lines 89-112 (`markerElementDemand`, the session ids that markers ask the scheduler to read), and lines 122-151 (`elementMarkerMeasurement`, which matches at each read). `packages/viewer/src/shell/frame_geometry_controller.ts:83-98` (`sync`). `docs/protocol/mokly-element-references.md:98-106`.
+- **Reason:** The fix rewrites the element highlight presentation and its three publish paths, and it overlaps `plans/follow-ups/element-highlight-measures-twice.md`, so it waits for its own change.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Description:** an `ElementRef`, the record of an element that a host keeps and passes to `highlightElements`.
+  - **Presentation:** the state of the shown highlight in the viewer bridge. For an element highlight it holds the descriptions and, for each frame, the matched session ids, the layer list of the match, and the boxes.
+  - **Publication step:** `publishElementHighlight`, which brings the match of each frame to its latest list and publishes in the same task as its last check.
+  - **Element geometry scheduler:** `ShellFrameElementGeometry`, which reads the boxes of the elements of every marker and highlight of a frame.
+- **Background:**
+  - The matching rules say that a match is stale when its frame lists again, and that the viewer uses only a match from each frame's latest list (`docs/protocol/mokly-element-references.md:98-106`).
+  - The presentation stores each frame's match. Three paths change it: a host's call, the new match after a list, and the new match after a usage update. Each goes through the publication step, which matches again each frame whose list changed and keeps the others.
+  - The highlight layer has a second guard. It also matches again at each new presentation whose frames a later list already replaced (`inspection_element_highlight.tsx:72-81`).
+  - Element markers store no match. They keep one plan of each description for each layer list (`frame_marker_elements.ts:66-81`). They give the scheduler the session ids that their plans need (lines 89-112). They match their description against the latest list at each read (lines 122-151).
+- **Problem:**
+  - The stored matches turn stale at each list, so every path must check freshness before it publishes. Review round 2 found two bugs of this class: a host's call published a match from an old list after its frames turned their highlight modes off, and a new list of one frame measured the unchanged other frame again. Round 1 found a third: a second list during a new match cleared both frames' highlights.
+  - The branch fixed each one in the publication step and added the second guard. The class stays open for each new path.
+  - After a usage update of a frame of a shown highlight, that frame can still get three boundary reads: the read of `FrameGeometryController.sync` (`frame_geometry_controller.ts:95-97`), the measured read of the publication step (`host_bridge_evidence.ts:117`, through `matchFrameElements` with `measured` true), and the layer's read after `supersede` (`host_bridge_element_rematch.ts:49-53` and `inspection_element_highlight.tsx:111-119`). A read of the code shows this. Nobody ran it.
+- **Impact if no action:** Each new path that changes an element highlight must repeat the freshness check, or it can show a mask over a replaced element. An updated frame keeps its extra boundary reads.
+- **Root question:** How does a shown element highlight always draw the match of each frame's latest list, with no check on each publish path?
+- **Options:**
+  - **A.** Change nothing. The publication step and the second guard stay, and each new path must use the step. Effort: Small.
+  - **B.** Store the descriptions, not the matches, in the presentation. The layer matches each description against its frame's latest list at each read of the element geometry scheduler, and draws the scheduler's boxes. It reuses the three parts of the marker model: the plan of each description for each list, the demand of the session ids, and the match at each read. A host's call keeps its check before it changes the presentation, so a rejected call still changes nothing. The publication step, the rematch hook, and the second guard go away, and so does the measured read of the restore after a usage update. Effort: Large.
+  - **C.** One owner of element inspection in the frame registry holds the reads in flight, the matches, and every later element operation. It gives the widest ownership, and it changes more code than B. Effort: Large.
+- **Left out:** Hold back new lists while a highlight call runs, because the page can still change during the wait.
+- **Wider fix:** B. A highlight then holds no value that a list can make stale.
+- **Previous examples:** Element markers already store descriptions and match at each read (`frame_marker_elements.ts:122-151`). The three findings above are this class.
+- **Related:**
+  - `plans/follow-ups/element-highlight-measures-twice.md`: the same code and the same extra reads. That item gives the first draw of a highlight one boundary read. B here removes the publication step that holds the measured read of the restore after a usage update. If both are chosen, build them as one change of the highlight layer and the scheduler.
+  - `plans/follow-ups/element-highlight-returns-after-pending-call.md`: the same clear path. That item clears a stale presentation while a call is pending. Under B here, the layer clears when its descriptions match nothing in the latest list. Neither answer depends on the other.
+  - `plans/follow-ups/element-highlight-clears-at-measurement-error.md`: the same layer. That item sets what a read error clears. Neither answer depends on the other.
+  - `plans/follow-ups/frame-mode-clears-lack-one-owner.md`: the same owner question. Option C here and option B there both add an inspection owner. If both are chosen, build one owner.
+  - `plans/follow-ups/element-features-lack-usage-update-tests.md`: the same restore (`host_bridge_evidence.ts:115-126`). Its harness drives the path whose measured read B here removes. Neither item waits for the other.
+  - `plans/follow-ups/element-limit-failure-spreads-to-shared-reads.md`: the same scheduler. Under B here, the highlight draws the joined read that that item splits by element. Neither answer depends on the other.
+  - `plans/follow-ups/element-state-readers-take-checked-map.md`: the same readers. `newLayers` of the second guard is one of its raw readers, and B here removes that guard. Neither item waits for the other.
+  - `plans/follow-ups/failed-lists-leave-element-markers.md`: the same scheduler. Its option D refreshes the scheduler at a failed list, which under B here also clears the masks. Neither answer depends on the other.
+  - `plans/follow-ups/element-position-changes-with-scroll.md`: the same guess. Under B here, highlight guesses read the scheduler's boxes, which its option E makes unneeded for guesses. Neither answer depends on the other.
+- **Recommendation:** B. It ends the class with the model that element markers already use, and it removes the extra read after a usage update.
+- **Action:** fix after merge, apply B, because it rewrites the presentation and overlaps `plans/follow-ups/element-highlight-measures-twice.md`, and the branch that found it applied the direct fix.

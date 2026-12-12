@@ -10,7 +10,7 @@ use crate::bundle_cache_types::BundleInput;
 
 pub(crate) const MAX_BYTES: usize = 2 * 1024 * 1024;
 /// Version of the render store entry envelope and its document records.
-pub(crate) const FORMAT_VERSION: u8 = 2;
+pub(crate) const FORMAT_VERSION: u8 = 3;
 const MAX_HEADER: usize = 32 * 1024;
 pub(crate) const MAX_DOCUMENTS: usize = 64;
 const PREFIX: usize = 12;

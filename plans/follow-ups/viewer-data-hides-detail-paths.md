@@ -3,27 +3,23 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-17, from the gap list `plans/follow-ups/mokly-upstream-gaps-to-file.md`, which the Mokly 0.18.0 upgrade of the cloud wrote on 2026-11-02 on the branch `calummoore/mokly-cli-upgrade`. The move of Mokly Cloud into this repository split that list into items.
-- **Location:** `packages/viewer/src/data.ts:19-22`, `packages/viewer/src/catalogue/delivery_paths.ts:31-45`, and the copy in `packages/app/src/viewer/catalogue-source.web.ts:40-69`, with `detailUrl` at `:56-69`.
+- **Location:** `packages/viewer/src/data.ts:19-22`, `packages/viewer/src/catalogue/delivery_paths.ts:30-44`, and the copy in `packages/app/src/viewer/catalogue-source.web.ts:40-69`, with `detailUrl` at `:56-69`.
 - **Reason:** Option B only adds exports to `@mokly/viewer/data` and removes none, so it costs the same after a later merge as now. The user decides the new public exports.
 
 - **Source:** Design.
 - **Category:** Code structure.
 - **Terms:**
   - **`detail` source:** the prop of `MoklyViewer` through which a host without a live source supplies each entry detail, as an object or a URL on the artifact origin.
-  - **Artifact origin:** the origin that serves a catalogue's files, such as a publication host of Mokly Cloud.
+  - **Artifact origin:** the origin that serves a catalogue's files and supplies the root for its paths.
   - **Live source:** the `live` prop of `MoklyViewer`, with which the viewer follows a Serve and reads its own details.
-  - **Host transport:** the optional `transport` prop of `MoklyViewer`, which carries the reads that `docs/protocol/mokly-shell-fences.md`, section "Host Transport", lists.
-- **Terms:**
-  - **`detail` source:** the host callback of the embedded `@mokly/viewer`, `(entryPath, snapshotId?)`, that supplies the detail files. The viewer passes the `snapshotId` only for a removed entry.
   - **`comparisonUrl`:** the index field that names the root of the comparison generation, `mokly-viewer/diffs/generations/{generation}/`.
-  - **Artifact origin:** the origin that serves the catalogue files. The viewer resolves every path against its root.
   - **Family:** a parent entry and its variants. An entry without variants is a family of one.
 - **Background:**
-  - An embedded viewer without a live source takes each entry detail from the `detail` source of its host (`packages/viewer/src/host/types.ts:182-183`). A host that reads the details from the artifact origin needs the detail path rules.
-  - `familyDetailPath` and `removedEntryDetailPath` in `packages/viewer/src/catalogue/delivery_paths.ts:31-45` hold the rules. `familyDetailPath(parentPath)`, at `:31-34`, puts the family file of a current entry at `mokly-viewer/entries/{parent path}.json`. `removedEntryDetailPath(comparisonUrl, path)`, at `:36-45`, puts the historical file of a removed entry at `entries/{path}.json` beneath the `comparisonUrl` of the index.
+  - An embedded viewer without a live source calls the host's `detail(entryPath, snapshotId?)` callback for each entry detail (`packages/viewer/src/host/types.ts:203-204`). The viewer passes the `snapshotId` only for a removed entry. A host that reads the details from the artifact origin needs the detail path rules.
+  - `familyDetailPath` and `removedEntryDetailPath` in `packages/viewer/src/catalogue/delivery_paths.ts:30-44` hold the rules. `familyDetailPath(parentPath)`, at `:31-34`, puts the family file of a current entry at `mokly-viewer/entries/{parent path}.json`. `removedEntryDetailPath(comparisonUrl, path)`, at `:36-45`, puts the historical file of a removed entry at `entries/{path}.json` beneath the `comparisonUrl` of the index.
   - On 2026-11-30 the user chose one detail file for each family. The change of pull request #649, dated 2026-12-01, built it: entry detail version 5, at `packages/viewer/src/catalogue/detail_reader.ts:39`, and catalogue index version 11, at `packages/viewer/src/catalogue/index_reader.ts:11`, are in force. Before it, in release `v0.23.0`, a current detail was at `mokly-viewer/entries/{path}.json` for each entry. `docs/protocol/mokly-entry-details.md`, section Files, states the rules.
   - `@mokly/viewer/data`, in `packages/viewer/src/data.ts`, exports `generatedResourcePath` and `generatedResourceRoute` from that module, but not the two detail path functions.
-  - So the Mokly Cloud app restates both rules in `packages/app/src/viewer/catalogue-source.web.ts:40-69`, and its comment says why. It encodes each path segment with `encodeURIComponent`, while the viewer uses `encodeUrlPath`, which it imports from `@mokly/model` at `packages/viewer/src/catalogue/delivery_paths.ts:5`, and which `@mokly/model` exports publicly at `packages/model/src/index.ts:17`. `packages/app` does not depend on `@mokly/model`.
+  - So the Mokly Cloud app restates both rules in `packages/app/src/viewer/catalogue-source.web.ts:40-69`, and its comment says why. It encodes each path segment with `encodeURIComponent`, while the viewer uses `encodeUrlPath`, which it imports from `@mokly/model` at `packages/viewer/src/catalogue/delivery_paths.ts:4`, and which `@mokly/model` exports publicly at `packages/model/src/index.ts:11`.
 - **Problem:** A host restates the detail path rules of the viewer, and its copy can drift from them.
 - **Impact if no action:** A change of the detail layout or of the path encoding breaks the detail reads of the cloud, and no type check finds it.
 - **Root question:** How does a host get the detail path rules of the viewer?
@@ -31,8 +27,8 @@
   - **A.** Keep the restated rules in each host. Cost: the cloud copy can drift from the viewer, and each new host restates the rules again. Effort: Small.
   - **B.** Export `familyDetailPath` and `removedEntryDetailPath` from `@mokly/viewer/data`, document them in the section "Shared Functions" of `docs/protocol/mokly-artifact-paths.md`, and move the cloud app to them. Cost: both functions become public API, so a later change of their signatures breaks each host that imports them. Effort: Small.
 - **Left out:**
-  - Return a URL from the `detail` source and let the viewer fetch it. Without a live source, the viewer fetches a detail URL itself, not through the host transport, under the fetch rules that `docs/protocol/mokly-viewer.md`, section "Package And Props", links, and the section "Host Transport" of `docs/protocol/mokly-shell-fences.md` lists the reads that a transport carries. So a private catalogue cannot send its cookie with that read, and the host would still build that URL with its own copy of the rule.
-  - Export the rules from `@mokly/model`, which already exports `encodeUrlPath`, because the rules are the viewer's delivery paths, and `packages/app` would gain a direct dependency for two functions.
+  - Return a URL from the `detail` source and let the viewer fetch it. A viewer without a live source fetches detail URLs with its own fetch. It uses the optional `transport` prop for the reads in the "Host Transport" section of `docs/protocol/mokly-shell-fences.md`. The detail URL fetch omits the catalogue cookie. The host would still build that URL with its own copy of the rule.
+  - Export the rules from `@mokly/model`, which already exports `encodeUrlPath`, because the rules are the viewer's delivery paths.
 - **Wider fix:** B. One module then owns each path rule.
 - **Previous examples:** `plans/follow-ups/workspace-presentation-rule-not-exported.md`: a consumer restates the workspace presentation rule of the viewer, because no export gives it.
 - **Related:**

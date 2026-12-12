@@ -1,0 +1,51 @@
+# A scroll changes the stored element position
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: finding 1 of review round 1, with the options D, E, and F and the recommendation of its check.
+- **Location:** `packages/viewer/src/shell/frame_element_descriptions.ts:65-109` (`describeFrameElement` and `measurePlace`, which measure the position of a new description). `packages/viewer/src/shell/frame_element_descriptions.ts:119-154` (`matchFrameElements`, whose guesses read the measured boxes at lines 145-149). `packages/viewer/src/shell/frame_marker_elements.ts:122-151` (`elementMarkerMeasurement`, whose guesses read the boxes of the element geometry scheduler at lines 131-139). `packages/viewer/src/shell/element_description.ts:200-219` (`placeInOwner`). `packages/viewer/src/shell/element_match.ts:27-39` (the weights) and lines 161-172 (`positionPoints`) and 215-251 (the guess that measures). `packages/frame/src/probe/geometry.ts:156-168` (`elementGeometry`, the clipped boxes of one element). `packages/viewer/src/host/types.ts:55` (the `position` field). `docs/protocol/mokly-element-references.md:31-32` and lines 56-59 (the position rule) and lines 88-92 (the guess).
+- **Reason:** The fix waits for the user's choice between a scroll-safe position and no position, and this item keeps the question whole if the branch merges before the answer.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Description:** an `ElementRef`, the record that a host keeps of an element: its owner region, its child-index path, its tag, `id`, `class`, own-text digest, and `position`. The page `docs/protocol/mokly-element-references.md` states it.
+  - **Owner box:** the smallest rectangle that holds the border boxes of the top elements of the element's owner region.
+  - **Guess:** a match that the viewer finds by points when the path does not end on an equal element. A place near the stored `position` adds points.
+  - **Visible boxes:** the boxes of `listElementBoundaries`. The frame clips them at the viewport and at clipping ancestors, and cuts them where other content covers the element (`docs/protocol/mokly-frame-adapter.md:123-124`, `docs/protocol/mokly-frame-elements.md:194-198`).
+  - **Marker:** host content that the viewer places over a described element, such as a comment pin.
+- **Background:**
+  - `position` is the top-left corner of the element's first box minus the top-left corner of the owner box, in CSS pixels. The references page defines the owner box from border boxes (`docs/protocol/mokly-element-references.md:56-59`).
+  - The viewer measures `position` when it makes a description at a hover, a click, or a pick. It sends one `listElementBoundaries` request for the element and its owner's top elements, and gives the boxes to `placeInOwner` (`frame_element_descriptions.ts:88-109`).
+  - A guess scores the place of each close candidate with the same request and the same function (`element_match.ts:224-250`). A place within 4 pixels on both axes gives 2 points, and within 32 pixels 1 point. A guess needs 7 points and a lead of 2 (`element_match.ts:28-37`).
+  - The frame gives visible boxes only. `elementGeometry` cuts each box at the viewport, at clipping scroll containers, and at covering content (`packages/frame/src/probe/geometry.ts:21-25`, lines 55-60, and lines 156-168).
+  - Decision 1 of the plan "Element data from the page", chosen by Cal on 2026-12-11, says that the viewer matches the description against the layers and asks the frame for the element's position. The fields of the description were a design call of the same day.
+- **Problem:** The viewer uses the visible boxes both to draw and to compute `position`. When a scroll clips 100 pixels from the top of an owner, a visible row 120 pixels below the owner's top scores at 20 pixels. A row fully outside the viewport has no box after the viewport clip, so its `position` is null. A read of the code shows this path.
+- **Screenshot:** None, because the review read the code and ran no browser. A picture would show the embedded viewer after a scroll moved the owner's top out of view and the marked row's text changed: the row's comment marker is gone.
+- **Impact if no action:** A scroll can make the same description miss its element or favour a different candidate. A host can save a wrong `position`, and the wrong records stay in its store.
+- **Root question:** What must a description hold so that a scroll or a cover does not change the element that it finds?
+- **Shared assumptions:**
+  - A guess uses points and the fixed minimum and lead. Source: the references page, lines 88-96. It stays.
+  - Markers and highlights draw the visible boxes. Source: `docs/protocol/mokly-viewer-element-host-features.md:111-116`. It stays.
+- **Options:**
+  - **A.** Add the raw first-fragment position and the raw minimum coordinates to the version 7 boundary reply. Each reply that uses `ElementBoundary` grows. Effort: Medium.
+  - **B.** Add a batch request for unclipped element positions in viewport coordinates. Use it for descriptions and guesses, and keep the visible boxes for drawing. A scroll of an inner container that holds the element but not the owner's top elements still changes the offset. It adds a frame request and adapter support. Effort: Medium.
+  - **C.** Let the frame measure the offsets of requested element and owner groups, and keep the scores in the viewer. The request needs a format for the groups. Effort: Large.
+  - **D.** Add a batch request that gives scroll-safe positions. The frame measures the unclipped first border box of each element and adds the scroll offsets of each scroll container on its chain. No scroll of the page or of an inner container then changes an offset. It adds a frame request and adapter support. Effort: Medium.
+  - **E.** Remove `position` from `ElementRef`. The viewer then measures nothing to make a description, and a guess scores only the layer details and the path. The weights, the minimum, and the lead change, and the references page, the public type, and the tests change. A row whose own text changed has no text points, so a guess among equal siblings can become `unavailable`. This reverses the description field that Cal's decision 1 implies. Effort: Medium.
+  - **F.** Use the existing `elementBoxModel` request for the element and each owner top element. It changes no contract, but it needs one request for each element, and its box is the rectangle around all fragments, so a wrapped inline element gets a wrong origin. Effort: Medium.
+- **Left out:** Change nothing, because the goal fails: a scroll keeps changing the match.
+- **Wider fix:** E. No stored value then depends on layout, so the class goes. D only makes the stored value scroll-safe, and a later layout change of the owner still moves it.
+- **Previous examples:** Visible frame boxes also change with clipping and transforms: `plans/follow-ups/frame-clip-ignores-transforms.md`.
+- **Related:**
+  - `plans/follow-ups/obsolete-hover-blocks-host-events.md`: work that waits for the answer. Its wait exists only because a hover measures `position`. Under E here, that wait goes away.
+  - `plans/follow-ups/frame-clip-ignores-transforms.md`: the same visible boxes. That item corrects the clip. This item stops the stored offset from depending on the clip. Neither answer depends on the other.
+  - `plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`, `plans/follow-ups/frame-clip-ignores-clip-path.md`, `plans/follow-ups/frame-clip-edges-follow-containing-blocks.md`, and `plans/follow-ups/frame-paint-rule-misses-css-cases.md`: the same visible boxes. Each corrects a cut or a clip that changes a stored `position` today. Neither answer depends on the other.
+  - `plans/follow-ups/element-highlight-measures-twice.md`: the same check read of `matchFrameElements` (`frame_element_descriptions.ts:139-149`). Under E here, that read holds no candidates of a guess. Neither answer depends on the other.
+  - `plans/follow-ups/element-highlight-stores-matches.md`: the same `elementMarkerMeasurement`. Its option B moves the guesses of highlights onto the scheduler's boxes, which E here makes unneeded for guesses. Neither answer depends on the other.
+  - `plans/follow-ups/pending-marker-keeps-old-target-placement.md`: the same marker evaluation. A guess by position holds its marker pending at `frame_marker_elements.ts:138`, and E here removes that hold. Neither answer depends on the other.
+  - `plans/follow-ups/element-state-readers-take-checked-map.md`: the same readers. `describeFrameElement` and `elementMarkerMeasurement` read the raw element state that that item checks. Neither item waits for the other.
+  - `plans/follow-ups/element-limit-failure-spreads-to-shared-reads.md`: the same guess. A guess that measures reads the boxes of the element geometry scheduler (`frame_marker_elements.ts:131-139`), whose limit that item changes. Under E here, a guess measures nothing. Neither item waits for the other.
+- **Recommendation:** E. It removes the measurement and the class of layout-dependent records with the least new contract. If the position stays, D, because it alone keeps the offset through every scroll.
+- **Action:** ask the user, because the severity is High, so the item needs action now, and D and E have real trade-offs: E drops the place points that tell equal siblings apart after a text edit, and D adds a frame request to the version 7 contract. E also reverses the `position` field that decision 1 of Cal implies.
+- **Done when:** A scroll or a cover no longer changes the element that a description finds, and the status line of `docs/protocol/mokly-element-references.md` no longer names the position.

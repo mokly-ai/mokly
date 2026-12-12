@@ -7,11 +7,11 @@
  *   the line counts the instance records and their distinct components, so
  *   an instance with several copies counts once.
  * - While the usage is ready, the element-details line of
- *   `frame_element_details.ts` is loading until the frame has its checked
- *   map, unavailable when the frame has no element details, and absent when
- *   it has them. Inspect's Selection section takes the same line.
- * - While the usage is ready, the tree has an element row for each map row,
- *   a component row for each instance range, and a slot row for each slot
+ *   `frame_element_details.ts` is loading until the frame has its listed
+ *   layers, unavailable when the frame has no element details, and absent
+ *   when it has them. Inspect's Selection section takes the same line.
+ * - While the usage is ready, the tree has an element row for each layer, a
+ *   component row for each instance range, and a slot row for each slot
  *   range when the frame has element details, and its component rows alone
  *   without them.
  * - A frame without a mounted session waits while its plan holds a page,
@@ -25,21 +25,18 @@ import type {
   CatalogueUsage,
   ComponentInstanceRecord,
   ComponentSlotRecord,
-  ElementMapV1,
 } from "@mokly/model";
 import type { LayersTreeHead, LayersUsageLine } from "@mokly/ui/layers-tree";
 
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import { frameSessions } from "./canvas_selection_frames.js";
-import {
-  checkedElements,
-  elementDetailsLine,
-} from "./frame_element_details.js";
+import { elementDetailsLine, listedElements } from "./frame_element_details.js";
 import {
   FRAME_USAGE_UNAVAILABLE,
   type FrameElementState,
 } from "./frame_element_session.js";
 import { frameUsageState } from "./frame_instances.js";
+import type { FrameLayers } from "./frame_layers.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -65,8 +62,8 @@ export interface LayersInput {
 /** The rows of a frame's tree, and what their names read. */
 export interface LayersTreeModel {
   links: LayersLinks;
-  /** The checked map, while the frame has element details. */
-  map: ElementMapV1 | undefined;
+  /** The listed layers, while the frame has element details. */
+  layers: FrameLayers | undefined;
   usage: ReadyUsage;
   entryTitle: string;
   titles: ReadonlyMap<string, string>;
@@ -94,18 +91,18 @@ export function layersModel({
       },
       tree: undefined,
     };
-  // A map of another usage revision waits for the read of the current one.
-  const map = checkedElements(usage, elements)?.map;
+  // Layers of usage that names other regions wait for a list of this usage.
+  const layers = listedElements(usage, elements)?.layers;
   return {
     head: {
       usage: usageLine(usage),
       elementDetails: elementDetailsLine(usage, elements),
     },
     tree: {
-      links: map
-        ? elementLinks(map, usage.ranges)
+      links: layers
+        ? elementLinks(layers, usage.ranges)
         : componentLinks(usage.ranges),
-      map,
+      layers,
       usage,
       entryTitle,
       titles,

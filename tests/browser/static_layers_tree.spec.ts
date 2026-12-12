@@ -1,6 +1,6 @@
 /**
  * Inspect's Layers tree in a static build, under the Layers tree contract:
- * the shell reads the element maps that the build writes, so on the copied
+ * the shell lists the element layers of each frame, so on the copied
  * example's Welcome screen the tree lists the element rows, and a press on
  * an element row selects the element, which the canvas and Selection show.
  * `layers_tree.spec.ts` holds the rest of the journey in Serve.
@@ -17,7 +17,7 @@ import {
 import { chooseLayer, layersHead } from "./layers_actions.js";
 import { test } from "./static_test.js";
 
-test("in a static build a press on an element row selects the element, from the build's element maps", async ({
+test("in a static build a press on an element row selects the element, from the frame's layers", async ({
   page,
 }) => {
   await openWelcome(page);

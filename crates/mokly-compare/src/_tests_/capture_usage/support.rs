@@ -48,7 +48,6 @@ pub(super) fn captured(
             .into_iter()
             .map(|(route, usage)| {
                 let artifact = Artifact {
-                    elements: None,
                     bytes: b"captured document".to_vec(),
                     content_type: "text/html".into(),
                     fragment: None,

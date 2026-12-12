@@ -14,6 +14,7 @@ use mokly_sidecar::bundle_store::RecordToken;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle_cache_types::{Mutation, RawEntry, RawRead};
+use crate::render_segment::FORMAT_VERSION;
 use crate::render_segment_buffer::{Append, SegmentBuffer};
 use crate::render_store::{CachedDocuments, DocumentBackend, SegmentCacheMock};
 
@@ -36,7 +37,6 @@ pub(super) fn encode(records: &[Record], version: &str) -> Option<Vec<u8>> {
 
 pub(super) fn records(count: usize) -> Vec<Record> {
     let artifact = Artifact {
-        elements: None,
         bytes: b"complete".to_vec(),
         content_type: "text/html".into(),
         fragment: None,
@@ -251,7 +251,10 @@ fn a_foreign_segment_is_rejected_before_its_payload_is_read() {
     bytes.truncate(12 + u32::from_le_bytes(length) as usize);
     let header = String::from_utf8(bytes[12..].to_vec())
         .unwrap()
-        .replace("\"formatVersion\":2", "\"formatVersion\":1")
+        .replace(
+            &format!("\"formatVersion\":{FORMAT_VERSION}"),
+            &format!("\"formatVersion\":{}", FORMAT_VERSION - 1),
+        )
         .into_bytes();
     let mut prefix = bytes[..12].to_vec();
     prefix.extend_from_slice(&header);

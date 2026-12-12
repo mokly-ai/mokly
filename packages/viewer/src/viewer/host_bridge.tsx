@@ -18,6 +18,7 @@ import { useShellStore } from "../shell/store_context.js";
 
 import { useHostBridgeElementHighlight } from "./host_bridge_element_highlight.js";
 import { ViewerElementPick } from "./host_bridge_element_pick.js";
+import { useElementHighlightRematch } from "./host_bridge_element_rematch.js";
 import { useHostBridgeEvents } from "./host_bridge_events.js";
 import { useViewerEvidenceRestoration } from "./host_bridge_evidence.js";
 import { registerHostBridgeFailureBarrier } from "./host_bridge_failure.js";
@@ -173,7 +174,17 @@ export function ViewerHostBridge({
     [clearElementHighlight, report],
   );
 
+  const rematchElementHighlight = useElementHighlightRematch({
+    active,
+    clearElementHighlight,
+    inspection,
+    presentation: presentationRef,
+    publish: publishPresentation,
+    registry,
+  });
+
   const { receive, receiveInstance } = useHostBridgeEvents({
+    active,
     callbacks,
     clearInspection,
     elementPick,
@@ -273,6 +284,7 @@ export function ViewerHostBridge({
     <ViewerInspectionLayer
       model={store.catalogue.publicModel}
       onError={reportFrameError}
+      onRelisted={rematchElementHighlight}
       onUnavailable={clearElementHighlight}
       onSelect={(session, key, boxes) =>
         receiveInstance(session, key, boxes, "click")

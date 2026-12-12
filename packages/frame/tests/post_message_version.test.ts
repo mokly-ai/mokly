@@ -14,9 +14,10 @@ import { encodeMessage, type MessageBody } from "../dist/probe/schema.js";
 const earlier = (nonce: string, type: string) =>
   JSON.stringify({ channel: "mokly-frame-probe", version: 3, nonce, type });
 
-function assertNoVersion6Methods(mounted: object) {
+/** The methods of versions 6 and 7, which versions 5 and 4 lack. */
+function assertNoNewerMethods(mounted: object) {
   for (const method of [
-    "checkElements",
+    "listElements",
     "listElementBoundaries",
     "elementBoxModel",
     "scrollToElement",
@@ -45,6 +46,10 @@ test("a page whose probe answers only the version 3 handshake rejects the mount 
   assert.deepEqual(
     fake.posts.map(({ data, origin }) => [JSON.parse(data), origin]),
     [
+      [
+        { channel: "mokly-frame-probe", version: 7, nonce, type: "hello" },
+        "https://frames.test",
+      ],
       [
         { channel: "mokly-frame-probe", version: 6, nonce, type: "hello" },
         "https://frames.test",
@@ -97,7 +102,7 @@ test("a page whose probe answers the version 4 handshake runs a version 4 sessio
   fake.raw(encodeMessage(nonce, { type: "ready" }, 4));
   const mounted = await promise;
   t.after(mounted.dispose);
-  assertNoVersion6Methods(mounted);
+  assertNoNewerMethods(mounted);
   const events: FrameEvent[] = [];
   mounted.subscribe((event) => events.push(event));
   const request = JSON.parse(fake.posts.at(-1)!.data) as {
@@ -134,10 +139,10 @@ test("a page whose probe answers the version 4 handshake runs a version 4 sessio
   for (const body of [
     click,
     hover,
-    { ...click, element: 0 },
-    { ...hover, element: 0 },
+    { ...click, element: 1 },
+    { ...hover, element: 1 },
     { ...click, key: null },
-    { ...click, key: null, element: 0 },
+    { ...click, key: null, element: 1 },
   ] as const)
     fake.raw(encodeMessage(nonce, body, 4));
   assert.deepEqual(events, [{ type: "canvas-blur" }, click, hover]);
@@ -149,7 +154,7 @@ test("a version 5 probe keeps component inspection and canvas scroll and press",
   send({ type: "ready" });
   const mounted = await promise;
   t.after(mounted.dispose);
-  assertNoVersion6Methods(mounted);
+  assertNoNewerMethods(mounted);
 
   const events: FrameEvent[] = [];
   mounted.subscribe((event) => events.push(event));
@@ -204,9 +209,9 @@ test("a version 5 probe keeps component inspection and canvas scroll and press",
     exit,
     press,
     scroll,
-    { ...click, element: 0 },
-    { ...hover, element: 0 },
-    { ...click, key: null, element: 0 },
+    { ...click, element: 1 },
+    { ...hover, element: 1 },
+    { ...click, key: null, element: 1 },
     { ...click, key: null },
   ])
     send(body);

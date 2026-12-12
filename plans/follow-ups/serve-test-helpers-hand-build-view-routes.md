@@ -18,6 +18,6 @@
   - **A.** Build each route with `routes::view(path, Viewport::Mobile, ColorScheme::Light)` in the five helpers, and let the tests read the route from the helper instead of repeating the literal. The change touches the 28 files above. Effort: Medium.
 - **Left out:** Fewer than three approaches are real: the product already owns one builder for the rule, and a second helper would copy it.
 - **Wider fix:** None. The `testing` skill already holds the rule.
-- **Previous examples:** The review of the same branch found the same literal in its new element map route tests and fixed it there: `crates/mokly-server/src/_tests_/element_delivery/route_tests.rs` and `preview_tests.rs` now use `routes::view`.
+- **Previous examples:** The review of the same branch found the same literal in its new element map route tests and fixed it there, with `routes::view`. The map route tests went on 2026-12-11 with the element maps. The preview tests moved to `crates/mokly-server/src/_tests_/control_render/bundle_tests.rs`, which still uses `routes::view` at lines 30 and 73.
 - **Recommendation:** A. It removes the copied pattern with no behaviour change.
 - **Action:** fix after merge, apply A, because the helpers are older than the branch and serve many tests outside its change.

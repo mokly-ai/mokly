@@ -6,7 +6,6 @@ use std::sync::atomic::Ordering;
 use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
-use axum::body::Bytes;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_model::data::Props;
 use mokly_model::usage::CatalogueUsage;
@@ -204,10 +203,6 @@ impl Documents for DocumentsWithBlockedDrop {
 
     fn generated(&self, route: &str) -> Result<Option<File>> {
         self.documents.generated(route)
-    }
-
-    fn element_map(&self, route: &str) -> Result<Option<Bytes>> {
-        self.documents.element_map(route)
     }
 
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>> {

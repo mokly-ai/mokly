@@ -31,16 +31,8 @@ impl EncodedView {
     }
 }
 
-pub(crate) const ELEMENT_MAP: &[u8] = concat!(
-    r#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,2166136261]],"#,
-    r#""schemaVersion":1,"strings":["p"],"tagChecksum":3868978380}"#,
-    "\n",
-)
-.as_bytes();
-
 pub(super) fn artifact(tree: Vec<Node>) -> Artifact {
     Artifact {
-        elements: None,
         bytes: b"exact\0raw\xffbytes".to_vec(),
         content_type: "text/html; charset=utf-8".into(),
         fragment: None,

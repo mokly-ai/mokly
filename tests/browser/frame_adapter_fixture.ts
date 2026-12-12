@@ -73,16 +73,22 @@ export async function waitForFrameEvent<T>(
     }
   }
 }
+/**
+ * Mount the fixture's page through `postMessageAdapter`. With ready usage,
+ * the mount lists the instance boundaries before it resolves, unless
+ * `listOnMount` is false.
+ */
 export async function mountCrossFrame(
   page: Page,
   fixture: Awaited<ReturnType<typeof crossOriginFixture>>,
   path = "/static/mokly-generated/home/index.mobile.html",
   usage: CatalogueUsage = fixture.usage,
   canvasInput = false,
+  listOnMount = true,
 ) {
   await page.goto(fixture.host.url);
   await page.evaluate(
-    async ({ origin, usageJson, path, canvasInput }) => {
+    async ({ origin, usageJson, path, canvasInput, listOnMount }) => {
       const usage = JSON.parse(usageJson) as CatalogueUsage;
       const state = window as unknown as FrameTestWindow;
       const { postMessageAdapter } = (await import(
@@ -108,7 +114,7 @@ export async function mountCrossFrame(
       state.unsubscribe = state.mounted.subscribe((event) =>
         state.frameEvents.push(event),
       );
-      if (usage.status === "ready")
+      if (listOnMount && usage.status === "ready")
         await state.mounted.listInstanceBoundaries();
     },
     {
@@ -116,6 +122,7 @@ export async function mountCrossFrame(
       usageJson: JSON.stringify(usage),
       path,
       canvasInput,
+      listOnMount,
     },
   );
 }

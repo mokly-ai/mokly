@@ -1,10 +1,11 @@
 /**
  * A page with element details on a canvas frame in a live shell. By default
- * the page is `checkedPage`: a Toolbar whose slot holds an Action that the
- * entry writes, with the elements `main` (0), `div.toolbar` (1), `p` (2), and
- * `button.action` (3). The frame mounts with element methods and records
- * each choice of its wheel, the shell reads the page's map, and the canvas
- * selection follows the frame under the rules of a tab that the test gives.
+ * the page is `listedPage`: a Toolbar whose slot holds an Action that the
+ * entry writes, with the elements `main` (1), `div.toolbar` (2), `p` (3), and
+ * `button.action` (4), by session id. The frame mounts with element methods,
+ * lists the page's layers, and records each choice of its wheel, and the
+ * canvas selection follows the frame under the rules of a tab that the test
+ * gives.
  * The test can render the canvas again under the rules of another tab. The
  * frame stands on a canvas whose Escape steps the selection up, as the canvas
  * stage asks the workspace. The test reads the box of the selection and the
@@ -21,8 +22,12 @@ import type { TestContext } from "node:test";
 import { act } from "@testing-library/react";
 import { useMemo, type ReactNode } from "react";
 
-import type { FrameAdapter, FrameEvent, FrameMount } from "@mokly/frame";
-import type { ElementMapV1 } from "@mokly/model";
+import type {
+  ElementLayers,
+  FrameAdapter,
+  FrameEvent,
+  FrameMount,
+} from "@mokly/frame";
 
 import {
   CanvasActiveFrameContext,
@@ -50,19 +55,18 @@ import {
 
 import {
   canvasPlans,
-  ORIGIN,
   registerDom,
   renderInShell,
 } from "./canvas_frame_fixture.js";
 import { flush } from "./data_fakes.js";
-import { atMapUrl, elementMount } from "./frame_elements_fixture.js";
-import { checkedPage, type ReadyUsage } from "./layers_fixture.js";
-import { TITLES } from "./layers_pages_fixture.js";
+import { elementMount } from "./frame_elements_fixture.js";
+import { listedPage, type ReadyUsage } from "./layers_fixture.js";
+import { TITLES, type LayersPage } from "./layers_pages_fixture.js";
 
 /** The variant set whose canvas frames the page stands on, and its route. */
 const SET = "components/action";
 
-export const PAGE = checkedPage();
+export const PAGE = listedPage();
 export const [TOOLBAR, ACTION] = PAGE.usage.instances.map(({ key }) => key) as [
   string,
   string,
@@ -160,31 +164,33 @@ export function layout(t: TestContext): void {
   }));
 }
 
-/** The page of a shell's frame, its runtime check, and its mount's shape. */
+/** The page of a shell's frame, the lists of its layers, and its mount's shape. */
 export interface ElementShellOptions {
-  check?: () => Promise<void>;
+  /** Answers each list of the frame's layers; the page's list by default. */
+  list?: () => Promise<ElementLayers>;
   /** The label of the set's frame that the page stands on. */
   frame?: string;
   /** Whether the shell is narrower than the layout breakpoint, as a phone. */
   narrow?: boolean;
-  page?: { usage: ReadyUsage; map: ElementMapV1 };
+  page?: LayersPage;
   shape?: (mounted: ReturnType<typeof elementMount>) => void;
 }
 
 /**
- * Render `body` around the frame of `page` in a live shell, whose runtime
- * check answers `check`, and whose mount `shape` can change, such as to
- * answer its measurements. The body records the shell's registry in `seen`.
+ * Render `body` around the frame of `page` in a live shell, whose lists of
+ * the frame's layers `list` answers, and whose mount `shape` can change, such
+ * as to answer its measurements. The body records the shell's registry in
+ * `seen`.
  * `scrolls` records each later choice of whether the frame forwards its
  * wheel: false once the frame is active, true once it is not.
  */
 export async function renderElementShell<S extends Seen>(
   t: TestContext,
   {
-    check = async () => undefined,
     frame = "Action · Light",
     narrow = false,
     page = PAGE,
+    list = async () => page.list,
     shape = () => undefined,
   }: ElementShellOptions,
   seen: S,
@@ -206,7 +212,7 @@ export async function renderElementShell<S extends Seen>(
   const adapter: FrameAdapter = {
     async mount(_frame, view) {
       mount = view;
-      const mounted = elementMount(check);
+      const mounted = elementMount(list);
       mounted.canvasScroll = async (forward) => {
         scrolls.push(forward);
       };
@@ -214,13 +220,7 @@ export async function renderElementShell<S extends Seen>(
       return mounted;
     },
   };
-  const environment = {
-    baseUrl: ORIGIN,
-    fetch: async (input: RequestInfo | URL) =>
-      atMapUrl(String(input), page.map),
-    delivery: () => ({ kind: "live" }) as const,
-  };
-  const view = renderInShell(adapter, SET, body(plan), "", environment);
+  const view = renderInShell(adapter, SET, body(plan));
   unmount = view.unmount;
   await act(flush);
   const registry = seen.registry;

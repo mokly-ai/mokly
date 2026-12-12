@@ -7,7 +7,6 @@ use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_html::parse;
 use mokly_html::tree::{self, Node};
 use mokly_model::namespace::{generated, viewer};
-use mokly_model::routes::element_map;
 use mokly_model::usage::CatalogueUsage;
 use reqwest::Response;
 use serde_json::{Value, json};
@@ -197,10 +196,9 @@ async fn assert_refused_document(harness: &Harness) {
 }
 
 #[tokio::test]
-async fn a_hosted_map_request_rejects_a_refused_view_and_keeps_its_failure() {
+async fn each_hosted_request_of_a_refused_view_fails_and_keeps_its_failure() {
     let harness = hosted(add_reserved_attribute).await;
-    let map = element_map(&harness.snapshot.document_keys[DOCUMENT]);
-    let paths = [map.clone(), generated(DOCUMENT), map];
+    let paths = [generated(DOCUMENT), generated(DOCUMENT)];
     for path in &paths {
         let response = get(&harness, path).await;
         assert_eq!(response.status(), 500, "{path}");

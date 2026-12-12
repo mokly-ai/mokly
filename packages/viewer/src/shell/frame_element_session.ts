@@ -1,18 +1,13 @@
-import type { MountedFrame } from "@mokly/frame";
-import type { ElementMapV1 } from "@mokly/model";
+import type { ElementLayers, MountedFrame } from "@mokly/frame";
+import type { CatalogueUsage } from "@mokly/model";
 
-import { elementMapMatchesUsage } from "../catalogue/element_map_usage.js";
-
-import type {
-  FrameElementMapCache,
-  FrameElementMapIdentity,
-} from "./frame_element_cache.js";
 import { validFrameUsage } from "./frame_instances.js";
+import { frameLayers, type FrameLayers } from "./frame_layers.js";
 import type { ShellFrameSession } from "./frame_registry.js";
 import { InspectionWork } from "./inspection_work.js";
 
 type ElementMethods =
-  | "checkElements"
+  | "listElements"
   | "listElementBoundaries"
   | "elementBoxModel"
   | "scrollToElement"
@@ -21,36 +16,35 @@ type ElementMethods =
 export type ElementMountedFrame = MountedFrame &
   Required<Pick<MountedFrame, ElementMethods>>;
 
+type ReadyUsage = Extract<CatalogueUsage, { status: "ready" }>;
+
 export type FrameElementState =
   | { kind: "idle" }
   | { kind: "unsupported" }
   | { kind: "pending" }
-  | { kind: "ready"; map: ElementMapV1; mounted: ElementMountedFrame }
-  | { kind: "unavailable"; reason: "usage" | "map" | "check" };
+  | {
+      kind: "ready";
+      layers: FrameLayers;
+      /** The usage that the frame listed the layers for. */
+      usage: ReadyUsage;
+      mounted: ElementMountedFrame;
+    }
+  | { kind: "unavailable"; reason: "usage" | "list" };
 
 const IDLE: FrameElementState = { kind: "idle" };
 const UNSUPPORTED: FrameElementState = { kind: "unsupported" };
 const PENDING: FrameElementState = { kind: "pending" };
-const MAP_UNAVAILABLE: FrameElementState = {
-  kind: "unavailable",
-  reason: "map",
-};
-const CHECK_FAILED: FrameElementState = {
-  kind: "unavailable",
-  reason: "check",
-};
+const LIST_FAILED: FrameElementState = { kind: "unavailable", reason: "list" };
 export const FRAME_USAGE_UNAVAILABLE: FrameElementState = {
   kind: "unavailable",
   reason: "usage",
 };
 
-type ElementEvidence = Extract<FrameElementState, { kind: "ready" }>;
-
 function supportsElements(
   mounted: MountedFrame,
 ): mounted is ElementMountedFrame {
   return (
-    typeof mounted.checkElements === "function" &&
+    typeof mounted.listElements === "function" &&
     typeof mounted.listElementBoundaries === "function" &&
     typeof mounted.elementBoxModel === "function" &&
     typeof mounted.scrollToElement === "function" &&
@@ -65,18 +59,26 @@ function initialState(session: ShellFrameSession): FrameElementState {
     : FRAME_USAGE_UNAVAILABLE;
 }
 
-/** Load and check the map against one mounted frame's usage revision. */
+/** Whether a frame's last list of its layers failed. */
+export const listFailed = (state: FrameElementState): boolean =>
+  state.kind === "unavailable" && state.reason === "list";
+
+/**
+ * List the element layers of one mounted frame for one usage revision, under
+ * the [layer reads](../../../../docs/protocol/mokly-viewer-element-selection.md#layer-reads).
+ * The first list, and a list after a failed one, show the pending state. A
+ * list while the session holds layers keeps them until it settles. At most
+ * one list runs, and a change that arrives during it lists once more after
+ * it.
+ */
 export class FrameElementSession {
   private readonly cancellation = new AbortController();
   private readonly work: InspectionWork;
   private readonly usageRevision: number;
   private readonly errored: boolean;
-  private evidence: ElementEvidence | undefined;
-  private reading: Promise<FrameElementState> | undefined;
+  private listing: Promise<FrameElementState> | undefined;
   private attempted = false;
-  private checking: Promise<FrameElementState> | undefined;
-  private geometryChanged = false;
-  private checkAgain = false;
+  private listAgain = false;
   private state: FrameElementState;
   inspect = false;
   host = false;
@@ -84,7 +86,9 @@ export class FrameElementSession {
   constructor(
     readonly session: ShellFrameSession,
     private readonly changed: () => void,
-    private readonly captureFailedCheck: () => (() => void) | undefined,
+    private readonly captureFailedList: () => (() => void) | undefined,
+    /** Hears each list that settles with layers. */
+    private readonly listed: () => void = () => {},
   ) {
     this.usageRevision = session.usageRevision;
     this.errored = session.status === "error";
@@ -109,51 +113,69 @@ export class FrameElementSession {
     return this.state;
   }
 
-  syncIdle(hasMapSource: boolean): void {
-    if (this.attempted || this.reading) return;
-    const beforeRead = initialState(this.session);
-    if (beforeRead.kind !== "idle") this.publish(beforeRead);
-    else if (!hasMapSource) this.publish(this.inspect ? MAP_UNAVAILABLE : IDLE);
+  /** Before the first list, publish whether the frame can list at all. */
+  syncIdle(): void {
+    if (this.attempted || this.listing) return;
+    this.publish(initialState(this.session));
   }
 
-  prepare(cache: FrameElementMapCache | undefined): Promise<FrameElementState> {
-    if (this.reading) return this.reading;
-    if (this.checking) return this.checking;
-    const { elementMapIdentity, mounted, usage } = this.session;
+  /**
+   * List the layers at a moment of the layer reads: the first time, and
+   * again after a failed list. A list that runs is shared, and held layers
+   * stay until a `layers` event lists them again.
+   */
+  prepare(): Promise<FrameElementState> {
+    if (this.listing) return this.listing;
+    const { mounted, usage } = this.session;
     if (
-      !cache ||
-      !elementMapIdentity ||
-      this.attempted ||
+      (this.attempted && !listFailed(this.state)) ||
       !this.work.current() ||
       usage.status !== "ready" ||
       (mounted && !supportsElements(mounted))
     )
       return Promise.resolve(this.state);
-
-    this.attempted = true;
-    this.reading = this.load(cache, elementMapIdentity).finally(() => {
-      this.reading = undefined;
-    });
-    this.publish(PENDING);
-    return this.reading;
+    return this.list();
   }
 
-  geometry(checkNow: boolean): void {
-    this.geometryChanged = true;
-    if (!checkNow) return;
-    if (!this.evidence || !this.work.current()) return;
-    // One more check covers events that arrive during the current check.
-    if (this.checking) this.checkAgain = true;
-    else this.check(this.evidence);
+  /**
+   * The frame's layers changed: list them again while the session holds
+   * them, or after a failed list. A list that runs lists once more after it.
+   */
+  layersChanged(): void {
+    if (this.listing) this.listAgain = true;
+    else if (this.state.kind === "ready" || listFailed(this.state))
+      void this.list();
+  }
+
+  /** An event named an element: list again when the held layers lack it. */
+  named(element: number): void {
+    if (
+      this.state.kind === "ready" &&
+      !this.state.layers.positions.has(element)
+    )
+      this.layersChanged();
   }
 
   dispose(): void {
     this.cancellation.abort();
   }
 
+  private list(): Promise<FrameElementState> {
+    this.attempted = true;
+    if (this.state.kind !== "ready") this.publish(PENDING);
+    const failure = this.captureFailedList();
+    const listing = this.load(failure).finally(() => {
+      this.listing = undefined;
+      if (!this.listAgain) return;
+      this.listAgain = false;
+      if (this.work.current()) this.layersChanged();
+    });
+    this.listing = listing;
+    return listing;
+  }
+
   private async load(
-    cache: FrameElementMapCache,
-    identity: FrameElementMapIdentity,
+    failure: (() => void) | undefined,
   ): Promise<FrameElementState> {
     try {
       return await this.work.run(async () => {
@@ -170,64 +192,26 @@ export class FrameElementSession {
         )
           return this.publish(FRAME_USAGE_UNAVAILABLE);
 
-        const result = await cache.read(identity);
+        let list: ElementLayers | undefined;
+        try {
+          list = await mounted.listElements();
+        } catch {
+          list = undefined;
+        }
         this.work.check();
-        if (result.kind === "retry") this.attempted = false;
-        if (result.kind !== "map" || !elementMapMatchesUsage(result.map, usage))
-          return this.publish(MAP_UNAVAILABLE);
-
-        this.evidence = { kind: "ready", map: result.map, mounted };
-        return this.check(this.evidence);
+        const layers = list && frameLayers(list, usage.ranges);
+        if (!layers) {
+          this.publish(LIST_FAILED);
+          failure?.();
+          return LIST_FAILED;
+        }
+        const ready = this.publish({ kind: "ready", layers, usage, mounted });
+        this.listed();
+        return ready;
       });
     } catch {
       if (this.work.current()) this.publish(FRAME_USAGE_UNAVAILABLE);
       return FRAME_USAGE_UNAVAILABLE;
-    }
-  }
-
-  async recheckIfChanged(): Promise<FrameElementState> {
-    if (this.checking) await this.checking;
-    if (this.checking) return this.checking;
-    return this.geometryChanged && this.evidence && this.work.current()
-      ? this.check(this.evidence)
-      : this.state;
-  }
-
-  private check(evidence: ElementEvidence): Promise<FrameElementState> {
-    this.geometryChanged = false;
-    const failed = this.captureFailedCheck();
-    this.checking = this.runCheck(evidence, failed);
-    return this.checking;
-  }
-
-  private async runCheck(
-    evidence: ElementEvidence,
-    failed: (() => void) | undefined,
-  ): Promise<FrameElementState> {
-    const { count, tagChecksum } = evidence.map;
-    let request: Promise<void>;
-    try {
-      request = evidence.mounted.checkElements({ count, tagChecksum });
-    } catch (error) {
-      request = Promise.reject(error);
-    }
-    let state: FrameElementState = evidence;
-    try {
-      await request;
-    } catch {
-      state = CHECK_FAILED;
-    }
-    try {
-      if (!this.work.current()) return FRAME_USAGE_UNAVAILABLE;
-      this.publish(state);
-      if (state === CHECK_FAILED) failed?.();
-      return state;
-    } finally {
-      this.checking = undefined;
-      if (this.checkAgain) {
-        this.checkAgain = false;
-        this.geometry(true);
-      }
     }
   }
 

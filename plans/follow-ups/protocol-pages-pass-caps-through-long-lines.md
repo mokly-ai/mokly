@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope that the finding check of review finding 15 found.
-- **Location:** the longest prose line of each page under `docs/protocol/` that passes 250 lines when wrapped on 2026-12-09: `mokly-html-screens.md:193`, `mokly-sidecar.md:18`, `README.md:58`, `mokly-runtime.md:229`, `developer-test-commands.md:115`, `ci-verification.md:28`, `mokly-package.md:29`, `cloud/github-app.md:246`, `mokly-terminal-output.md:77`, `mokly-upload-exchange.md:162`, `remote-verification-testbox.md:86`, `mokly-shell-delivery.md:50` and `mokly-viewer.md:22`. The long lines of `docs/protocol/cloud/folio-viewer.md:167`, `:174` and `:204`. `xtask/protocol-document-caps.json`, the length audit in `scripts/verification/source-file-length.mjs` with the `lengthFinding` that it runs at `scripts/verification/ratchets/length-policy.mjs:105-109`, and `.prettierrc.json`.
+- **Location:** the longest prose line of each page under `docs/protocol/` that passes 250 lines when wrapped on 2026-12-09: `mokly-html-screens.md:193`, `mokly-sidecar.md:18`, `README.md:58`, `mokly-runtime.md:229`, `developer-test-commands.md:115`, `ci-verification.md:28`, `mokly-package.md:29`, `cloud/github-app.md:246`, `mokly-terminal-output.md:77`, `mokly-upload-exchange.md:162`, `remote-verification-testbox.md:86`, `mokly-shell-delivery.md:49` and `mokly-viewer.md:22`. The long lines of `docs/protocol/cloud/folio-viewer.md:167`, `:174` and `:204`. `xtask/protocol-document-caps.json`, the length audit in `scripts/verification/source-file-length.mjs` with the `lengthFinding` that it runs at `scripts/verification/ratchets/length-policy.mjs:105-109`, and `.prettierrc.json`.
 - **Reason:** The pages belong to many areas outside the switcher keys change, and each page needs its own cut that keeps every requirement.
 
 - **Terms:**
@@ -29,7 +29,7 @@
     - `mokly-sidecar-postcss.md`: 250 lines, 252 wrapped, 104 columns at line 5.
     - `mokly-upload-exchange.md`: 248 lines, 252 wrapped, 393 columns at line 162.
     - `remote-verification-testbox.md`: 250 lines, 252 wrapped, 94 columns at line 86.
-    - `mokly-shell-delivery.md`: 248 lines, 251 wrapped, 149 columns at line 48.
+    - `mokly-shell-delivery.md`: 248 lines, 251 wrapped, 149 columns at line 47.
   - `npx prettier --prose-wrap always --print-width 80 docs/protocol/{page} | wc -l` counts a page. It also wraps a status line, so on 2026-12-08 it prints 266 for `mokly-runtime.md`, 266 for `mokly-vite-adapter.md` and 258 for `mokly-shell-delivery.md`. The counts above come from a copy of each page whose status line is a one-line placeholder.
   - On 2026-12-08 the pages had moved since 2026-12-04, measured the same way:
     - 13 of the 15 pages still pass 250 when wrapped. `mokly-sidecar.md` now has 230 lines and wraps to 247, and `mokly-base-preparation.md` wraps to 250. Some longest lines moved. In `mokly-terminal-output.md`, line 75 with 114 columns was then the longest.

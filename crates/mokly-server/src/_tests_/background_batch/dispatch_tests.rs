@@ -33,7 +33,6 @@ async fn mixed_worker_reads_defer_native_and_prepared_misses_with_fresh_admissio
     let events = Arc::new(Mutex::new(Vec::new()));
     let reads = Arc::new(AtomicUsize::new(0));
     let artifact = Arc::new(Artifact {
-        elements: None,
         bytes: vec![],
         content_type: "text/html".into(),
         document: None,

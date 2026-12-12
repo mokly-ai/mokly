@@ -1,10 +1,9 @@
 /**
- * A restart of an element pick's frame after a usage update waits for its
- * map read and its runtime check, then for the frame's mode `off`, then for
- * its pick start. Another event can come during each wait: a newer update of
- * the frame, an end of the pick, a frame error, or a click in another frame.
- * Each keeps its own outcome, and the restart then starts nothing that the
- * event replaced.
+ * A restart of an element pick's frame after a usage update waits for a list
+ * of its layers, then for the frame's mode `off`, then for its pick start.
+ * Another event can come during each wait: a newer update of the frame, an
+ * end of the pick, a frame error, or a click in another frame. Each keeps its
+ * own outcome, and the restart then starts nothing that the event replaced.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -27,29 +26,29 @@ function startsFrom(calls: readonly string[], from: number): number {
 }
 
 test("a newer ready usage update while the first restart waits ends nothing and starts the frame's pick once", async (t) => {
-  // Check 1 starts the pick, and check 2 is the first restart's.
-  const firstRestartCheck = deferred<void>();
+  // List 1 starts the pick, and list 2 is the first restart's.
+  const firstRestartList = deferred<void>();
   const { calls, mounted, next } = recordingMount(async (call) => {
-    if (call === 2) await firstRestartCheck.promise;
+    if (call === 2) await firstRestartList.promise;
   });
   const host = await usageUpdateHost(t, mounted);
   await act(() => host.handle().startPick("element"));
   calls.length = 0;
-  const checking = next("check");
+  const listing = next("list");
   host.update(readyUpdate());
-  await act(() => checking);
+  await act(() => listing);
   // The newer usage differs, so it starts its own restart.
   const settled = next("pick:true", "pick:false");
   host.update(readyUpdate());
   await act(() => settled);
-  firstRestartCheck.resolve();
+  firstRestartList.resolve();
   await act(flush);
   assert.deepEqual(host.picks, ["start"]);
   assert.deepEqual(calls, [
     "update",
-    "check",
+    "list",
     "update",
-    "check",
+    "list",
     "off",
     "pick:true",
   ]);
@@ -60,7 +59,7 @@ test("a click in another frame of the element pick selects its element while one
   const desktop = recordingMount();
   const mobile = recordingMount();
   const host = await usageUpdateHost(t, desktop.mounted, {
-    mobile: { elementMap: true, mounted: mobile.mounted },
+    mobile: { mounted: mobile.mounted },
   });
   await act(() => host.handle().startPick("element"));
   // The Desktop frame's next pick start settles only on release.
@@ -72,7 +71,8 @@ test("a click in another frame of the element pick selects its element while one
   const restarting = desktop.next("pick:true", "pick:false");
   host.update(readyUpdate());
   await act(() => restarting);
-  host.emit({ type: "click", key: null, boxes: [], element: 0 }, "mobile");
+  host.emit({ type: "click", key: null, boxes: [], element: 1 }, "mobile");
+  await act(flush);
   const whileRestarting = [...host.picks];
   restart.resolve();
   await act(flush);
@@ -84,25 +84,25 @@ test("a click in another frame of the element pick selects its element while one
   assert.deepEqual(host.errors, []);
 });
 
-test("a cancel while a restart waits for its check ends the element pick once with cancelled and starts no frame pick after it", async (t) => {
-  // Check 1 starts the pick, and check 2 is the restart's.
-  const restartCheck = deferred<void>();
+test("a cancel while a restart waits for its list ends the element pick once with cancelled and starts no frame pick after it", async (t) => {
+  // List 1 starts the pick, and list 2 is the restart's.
+  const restartList = deferred<void>();
   const { calls, mounted, next } = recordingMount(async (call) => {
-    if (call === 2) await restartCheck.promise;
+    if (call === 2) await restartList.promise;
   });
   const host = await usageUpdateHost(t, mounted);
   await act(() => host.handle().startPick("element"));
   calls.length = 0;
-  const checking = next("check");
+  const listing = next("list");
   host.update(readyUpdate());
-  await act(() => checking);
+  await act(() => listing);
   act(() => host.handle().cancelPick());
-  restartCheck.resolve();
+  restartList.resolve();
   await act(flush);
   assert.deepEqual(host.picks, ["start", { reason: "cancelled" }]);
   // The cancel stops the frame's pick and releases the claim, and the
   // restart then starts nothing.
-  assert.deepEqual(calls, ["update", "check", "pick:false", "off"]);
+  assert.deepEqual(calls, ["update", "list", "pick:false", "off"]);
   assert.deepEqual(host.errors, []);
 });
 
@@ -180,7 +180,8 @@ test("a late rejection of an ended pick's restart start leaves a newer element p
   await act(flush);
   const afterRejection = [...host.picks];
   // The newer pick still picks.
-  host.emit({ type: "click", key: null, boxes: [], element: 0 });
+  host.emit({ type: "click", key: null, boxes: [], element: 1 });
+  await act(flush);
   assert.deepEqual(afterRejection, ["start", { reason: "cancelled" }, "start"]);
   assert.deepEqual(host.picks, [
     ...afterRejection,
@@ -189,12 +190,12 @@ test("a late rejection of an ended pick's restart start leaves a newer element p
   assert.deepEqual(host.errors, []);
 });
 
-test("an older restart whose mode off outlasts a newer update starts no frame pick before the newer check passes", async (t) => {
-  // Check 1 starts the pick, check 2 is the older restart's, and check 3 the
+test("an older restart whose mode off outlasts a newer update starts no frame pick before the newer list settles", async (t) => {
+  // List 1 starts the pick, list 2 is the older restart's, and list 3 the
   // newer one's.
-  const newerCheck = deferred<void>();
+  const newerList = deferred<void>();
   const { calls, mounted, next, record } = recordingMount(async (call) => {
-    if (call === 3) await newerCheck.promise;
+    if (call === 3) await newerList.promise;
   });
   const host = await usageUpdateHost(t, mounted);
   await act(() => host.handle().startPick("element"));
@@ -209,15 +210,15 @@ test("an older restart whose mode off outlasts a newer update starts no frame pi
   const turningOff = next("off");
   host.update(readyUpdate());
   await act(() => turningOff);
-  const checking = next("check");
+  const listing = next("list");
   host.update(readyUpdate());
-  await act(() => checking);
+  await act(() => listing);
   olderOff.resolve();
   await act(flush);
-  const beforeNewerCheck = startsFrom(calls, updated);
-  newerCheck.resolve();
+  const beforeNewerList = startsFrom(calls, updated);
+  newerList.resolve();
   await act(flush);
-  assert.equal(beforeNewerCheck, 0);
+  assert.equal(beforeNewerList, 0);
   assert.equal(startsFrom(calls, updated), 1);
   assert.deepEqual(host.picks, ["start"]);
   assert.deepEqual(host.errors, []);
@@ -245,12 +246,13 @@ test("a late start of an older restart keeps the click hold of the newer restart
   await act(() => newer);
   olderStart.resolve();
   await act(flush);
-  const click = { type: "click", key: null, boxes: [], element: 0 } as const;
+  const click = { type: "click", key: null, boxes: [], element: 1 } as const;
   host.emit(click);
   const whileNewerStarts = [...host.picks];
   newerStart.resolve();
   await act(flush);
   host.emit(click);
+  await act(flush);
   assert.deepEqual(whileNewerStarts, ["start"]);
   assert.deepEqual(host.picks, [
     "start",

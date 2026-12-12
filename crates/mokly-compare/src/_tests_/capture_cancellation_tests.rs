@@ -108,7 +108,6 @@ fn cancellation_between_views_returns_the_error_without_encoding_a_later_view() 
                 .answers_arc(Arc::new(move |_, _| {
                     render_count.fetch_add(1, Ordering::SeqCst);
                     Ok(Arc::new(Artifact {
-                        elements: None,
                         bytes: b"captured first view".to_vec(),
                         content_type: "text/html".into(),
                         document: None,

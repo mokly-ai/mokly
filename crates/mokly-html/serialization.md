@@ -42,8 +42,8 @@ Child combinators and position pseudo-classes see the wrapper as one more
 parent. A generated wrapper raises no `html-foster-parented` warning. Content
 that the parser moves still raises one. The wrapper stays in the normalized
 tree. No private mark of it reaches the served bytes. The outer HTML `noscript`
-then ends at the same point in both scripting modes for
-[element numbering](../../docs/protocol/mokly-element-map.md#element-numbers).
+then ends at the same point in both scripting modes, under the
+[comparison tree model](../../docs/protocol/mokly-comparison-tree.md).
 
 ## Parser context
 

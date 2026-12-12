@@ -4,13 +4,11 @@
 //! has.
 
 use std::fs;
-use std::path::Path;
 
 use mokly_model::namespace;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::public_metadata::{CatalogueChanges, ChangeKind};
 use mokly_model::readers;
-use tempfile::TempDir;
 
 use crate::changes_support::{base, run, write};
 
@@ -41,17 +39,6 @@ pub(super) const ADDED: CatalogueChanges = CatalogueChanges::Ready {
 /// Build the working tree with the configuration `head` against a base commit
 /// with the configuration `committed`, and read the catalogue index.
 pub(super) fn build(committed: &str, head: &str) -> CatalogueReadModel {
-    let directory = build_site(committed, head);
-    index(&directory.path().join(SITE))
-}
-
-/// The output folder of a build, relative to the working tree.
-pub(super) const SITE: &str = ".context/site";
-
-/// Build the working tree with the configuration `head` against a base commit
-/// with the configuration `committed`, and keep the working tree with its
-/// output folder `SITE`.
-pub(super) fn build_site(committed: &str, head: &str) -> TempDir {
     let directory = base(&[
         ("mokly.config.json", committed),
         ("styles.css", "p { color: teal; }"),
@@ -67,19 +54,16 @@ pub(super) fn build_site(committed: &str, head: &str) -> TempDir {
     ]);
     let root = directory.path();
     write(root, "mokly.config.json", head);
-    let output = run(root, &["build", "--out", SITE]);
+    let output = run(root, &["build", "--out", ".context/site"]);
     assert_eq!(
         output.status.code(),
         Some(0),
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    directory
-}
-
-/// Read the catalogue index of the output folder `site`.
-pub(super) fn index(site: &Path) -> CatalogueReadModel {
-    let index = site.join(namespace::viewer("index.json"));
+    let index = root
+        .join(".context/site")
+        .join(namespace::viewer("index.json"));
     readers::index(&fs::read_to_string(index).unwrap()).unwrap()
 }
 

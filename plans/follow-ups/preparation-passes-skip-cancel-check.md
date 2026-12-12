@@ -8,10 +8,10 @@
   problem outside the scope that its check found in the watch-rules pass.
   Option F is the blocked wider fix of the class, finding 10 of the same
   round.
-- **Location:** `crates/mokly-graph/src/graph.rs:123-201` (the bundle
+- **Location:** `crates/mokly-graph/src/graph.rs:123-200` (the bundle
   registration loop, which calls `StylesheetTexts::keep` at line 136),
   `crates/mokly-graph/src/watch_rules.rs:112-160` (the walk of the watch
-  rules in `matches`, with the digest at line 30), `crates/mokly-graph/src/graph.rs:215-216`
+  rules in `matches`, with the digest at line 30), `crates/mokly-graph/src/graph.rs:214-215`
   (the call of that walk), `crates/mokly-graph/src/stylesheet_jobs.rs:15-17`
   (the check of each root job), `crates/mokly-graph/src/workers.rs:268-280`
   (`check_cancelled`), `crates/mokly-cli/src/cancelled_work.rs:108-119` (the
@@ -60,7 +60,7 @@
     bundles its root, at `crates/mokly-graph/src/stylesheet_jobs.rs:15-17`.
     After a failed root, `ThreadWorkers::stylesheets` starts no later root.
   - After the root jobs return, the bundle registration loop at
-    `graph.rs:122-200` takes each bundle in root order, on the preparing
+    `graph.rs:122-199` takes each bundle in root order, on the preparing
     thread. For each root, it hashes each input file and the CSS into the
     stylesheet keys, at `crates/mokly-graph/src/stylesheet_keys.rs:16` and
     `:69-71`.
@@ -74,7 +74,7 @@
     inputs and the CSS of each root after cancellation. The compression makes
     that work larger.
   - `watch_rules::inputs` runs next in every preparation, at
-    `graph.rs:214-215`. It returns at once when the configuration has no
+    `graph.rs:213-214`. It returns at once when the configuration has no
     watch rules, at `crates/mokly-graph/src/watch_rules.rs:88-95` and
     `:33-35`. Otherwise the walk of `matches`, at `watch_rules.rs:112-160`,
     reads each folder of the source tree from the repository root. It skips
@@ -102,7 +102,7 @@
     `crates/mokly-cli/src/pre_installation.rs:19-26`.
     `crates/mokly-cli/src/build_output.rs:139-143` prints that error as
     `build cancelled`.
-  - The next check comes in `planning::documents`, which `graph.rs:224`
+  - The next check comes in `planning::documents`, which `graph.rs:223`
     calls. So a cancelled preparation returns its error only after the loop
     ends and the walk stops.
   - `docs/protocol/mokly-base-preparation.md:193-195`
@@ -121,7 +121,7 @@
     text holds about 12 MB. A cancelled preparation drops that text when it
     returns its error. Nobody measured the walk.
 - **Problem:** When cancellation comes after the last root job has passed its
-  check, the registration loop at `crates/mokly-graph/src/graph.rs:123-201`
+  check, the registration loop at `crates/mokly-graph/src/graph.rs:123-200`
   still compresses, hashes, and caches each root, 632 passes on
   Conductive #709. Neither that loop nor the walk calls `check_cancelled`.
   The walk stops only at its next folder read that the source snapshot has

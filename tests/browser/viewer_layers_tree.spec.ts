@@ -1,8 +1,8 @@
 /**
  * Inspect's Layers tree in an embedded viewer whose frames are cross-origin
  * and talk to it through `postMessageAdapter`, under the Layers tree
- * contract. Once a frame's runtime check over messages passes, the tree
- * lists the element rows, and a press on an element row selects the
+ * contract. Once a frame lists its layers over messages, the tree lists the
+ * element rows, and a press on an element row selects the
  * element. The embedded viewer keeps the reader's split while it stays
  * mounted and stores nothing for the host's origin. The harness's selection
  * shows the Mobile frames of the fixture's Home screen.
@@ -41,7 +41,7 @@ const share = async (viewer: Locator) =>
       .getAttribute("aria-valuenow"),
   );
 
-test("once a cross-origin frame's runtime check passes, a press on an element row selects the element", async ({
+test("once a cross-origin frame lists its layers, a press on an element row selects the element", async ({
   page,
 }) => {
   const viewer = page.locator("#one");

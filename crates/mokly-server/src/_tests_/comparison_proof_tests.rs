@@ -65,7 +65,6 @@ fn document_proof(recipe: &[u8]) -> ContentIdentity {
         RenderGenerationMock::comparison_document
             .some_call(matching!("same/index.html"))
             .returns(Ok(Arc::new(Artifact {
-                elements: None,
                 bytes: b"<p>unchanged delivered HTML</p>".to_vec(),
                 content_type: "text/html".into(),
                 document: None,
@@ -98,7 +97,6 @@ fn checked_head_proof_uses_one_checked_artifact_for_current_usage_and_recording(
             .answers_arc(Arc::new(move |_, _| {
                 counter.fetch_add(1, Ordering::SeqCst);
                 Ok(Arc::new(Artifact {
-                    elements: None,
                     bytes: b"current checked HTML".to_vec(),
                     content_type: "text/html".into(),
                     fragment: None,

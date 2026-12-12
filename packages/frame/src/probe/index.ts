@@ -1,11 +1,11 @@
 import { elementInspection } from "./elements.js";
 import { inspectionError } from "./inspection.js";
 import { probeNavigation } from "./links.js";
-import { sendListParts } from "./list_reply_parts.js";
+import { sendList } from "./list_reply_parts.js";
 import { readMetadata, unavailableMetadata } from "./metadata.js";
 import { probeRuntime } from "./runtime.js";
 import { encodeMessage, validHostMessage, type MessageBody } from "./schema.js";
-import { boundedJson, BYTE_LIMIT, hostOrigin } from "./values.js";
+import { boundedJson, BYTE_LIMIT, hostOrigin, utf8Length } from "./values.js";
 /** The sole pre-handshake effect is this bounded message listener. */
 const win = window,
   parent = win.parent;
@@ -19,14 +19,16 @@ let runtime: ReturnType<typeof probeRuntime> | undefined;
 let lastRequest = 0;
 const post = (json: string) => parent.postMessage(json, host!);
 const send = (body: MessageBody): void => {
-  const json = encodeMessage(nonce!, body);
+  // A list reply never reaches one encoding of the whole list.
   if (
-    json.length > BYTE_LIMIT &&
-    (body.type === "boundaries" || body.type === "element-boundaries")
+    body.type === "boundaries" ||
+    body.type === "element-boundaries" ||
+    body.type === "element-layers"
   )
-    return sendListParts(nonce!, body, post);
+    return sendList(nonce!, body, post);
+  const json = encodeMessage(nonce!, body);
   post(
-    json.length <= BYTE_LIMIT
+    utf8Length(json) <= BYTE_LIMIT
       ? json
       : encodeMessage(nonce!, {
           type: "error",
@@ -108,11 +110,12 @@ const receive = (event: MessageEvent<unknown>): void => {
           contentBox: runtime.__contentBox(),
         };
         break;
-      case "check-elements":
-        runtime.__checkElements({
-          count: message.count,
-          tagChecksum: message.tagChecksum,
-        });
+      case "list-layers":
+        reply = {
+          type: "element-layers",
+          requestId,
+          ...runtime.__listLayers(),
+        };
         break;
       case "list-elements":
         reply = {

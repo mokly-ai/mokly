@@ -22,7 +22,12 @@ import { listReplyParts } from "./list_reply_parts.js";
 interface Pending {
   requestType: Request["type"];
   expected:
-    "ack" | "boundaries" | "box-model" | "content-box" | "element-boundaries";
+    | "ack"
+    | "boundaries"
+    | "box-model"
+    | "content-box"
+    | "element-boundaries"
+    | "element-layers";
   acceptErrorReply: boolean;
   resolve(message: Message): void;
   reject(error: FrameError): void;
@@ -58,6 +63,7 @@ const replies: Partial<Record<Request["type"], Pending["expected"]>> = {
   list: "boundaries",
   measure: "box-model",
   "measure-content": "content-box",
+  "list-layers": "element-layers",
   "list-elements": "element-boundaries",
   "measure-element": "box-model",
 };
@@ -149,7 +155,9 @@ export function messageTransport(
       if (!item) return;
       if (
         reply?.type === item.expected &&
-        (reply.type === "boundaries" || reply.type === "element-boundaries") &&
+        (reply.type === "boundaries" ||
+          reply.type === "element-boundaries" ||
+          reply.type === "element-layers") &&
         (reply.more || item.parts)
       ) {
         try {

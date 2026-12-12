@@ -4,11 +4,12 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use mokly_graph::cache::{MemoryCache, RenderCache};
+use mokly_graph::cache::{Artifact, MemoryCache, RenderCache};
 use mokly_graph::types::RenderGeneration;
+use mokly_html::tree::{self, Node};
 use mokly_model::axes::{ColorScheme, Viewport};
+use mokly_model::routes;
 use mokly_model::usage::CatalogueUsage;
-use mokly_model::{element_map, routes};
 use tempfile::TempDir;
 
 mod support;
@@ -23,6 +24,16 @@ fn prepare(root: &Path, cache: &Arc<dyn RenderCache>) -> Arc<dyn RenderGeneratio
     support::prepare_with_cache(root, cache.clone(), 1, Default::default())
         .0
         .unwrap()
+}
+
+/// The source path of each element that an authored file wrote, in tree order.
+fn source_paths(artifact: &Artifact) -> Vec<&str> {
+    tree::walk(&artifact.document.as_ref().unwrap().tree)
+        .filter_map(|node| match node {
+            Node::Element(element) => element.source.as_ref().map(|source| source.path.as_str()),
+            _ => None,
+        })
+        .collect()
 }
 
 fn component(element: &str, body: &str) -> String {
@@ -170,24 +181,14 @@ fn moving_a_component_with_a_declared_path_updates_its_consuming_view() {
     let fresh = fresh.render(&route).unwrap();
 
     assert_ne!(first.plans()[&route].key, second.plans()[&route].key);
-    assert_ne!(before.elements, after.elements);
-    assert_eq!(after.elements, fresh.elements);
+    assert_eq!(source_paths(&before), [old_path]);
+    assert_eq!(source_paths(&after), [new_path]);
+    assert_eq!(
+        after.document.as_ref().unwrap().tree,
+        fresh.document.as_ref().unwrap().tree
+    );
     assert_eq!(
         after.document.as_ref().unwrap().usage,
         fresh.document.as_ref().unwrap().usage
-    );
-    let checked = element_map::read(
-        after.elements.as_deref().unwrap(),
-        &mut element_map::LookupBudget::new(),
-    )
-    .unwrap();
-    let map = checked.as_map();
-    assert_eq!(
-        map.rows
-            .iter()
-            .filter_map(|row| row.6.as_ref())
-            .map(|source| map.strings[source.0].as_str())
-            .collect::<Vec<_>>(),
-        [new_path]
     );
 }

@@ -12,7 +12,7 @@
   names the trigger, the Key Code entry of
   `src/allocator.rs` in `crates/mokly-cli/README.md:566-573`, the module and
   trait docs of `crates/mokly-cli/src/allocator.rs:1-13` and `:66-73`, the
-  sentence of `docs/architecture/rust-core.md:77-79` that names the trigger,
+  sentence of `docs/architecture/rust-core.md:76-78` that names the trigger,
   and the definition in
   `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-37`.
 - **Reason:** The fix rule of the `decisions-and-findings` skill defers this
@@ -89,7 +89,7 @@
     that a replaced ready result does not count. Edit the sentence of
     `crates/mokly-cli/README.md` that starts with "After Serve publishes its
     first ready Changes", the module and trait docs of `allocator.rs`, the
-    sentence of `docs/architecture/rust-core.md:77-79` that says the CLI
+    sentence of `docs/architecture/rust-core.md:76-78` that says the CLI
     shortens the purge delay "after Serve's first ready Changes", and the
     definition and Background of
     `plans/follow-ups/purge-delay-unmeasured-platforms.md`. Also edit the Key

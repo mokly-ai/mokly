@@ -77,7 +77,7 @@
   - Both readers that the corpus checks ignore `detailId` and other fields
     that they do not need. The lenient Rust reader `readers::index_lenient`
     calls `check_id_placement` in both modes, at
-    `crates/mokly-model/src/readers.rs:67`, so it refuses a current variant
+    `crates/mokly-model/src/readers.rs:61`, so it refuses a current variant
     record with a `detailId`.
 - **Problem:** The corpus keeps its own hand copy of the example index in
   its base and in its three raw documents. Nothing ties that copy to the

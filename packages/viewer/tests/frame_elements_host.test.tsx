@@ -3,14 +3,9 @@ import { test, type TestContext } from "node:test";
 
 import { act, fireEvent, render } from "@testing-library/react";
 
-import type { ElementCheck, FrameAdapter } from "@mokly/frame";
+import type { FrameAdapter } from "@mokly/frame";
 
-import { elementMapPath } from "../src/catalogue/delivery_paths.js";
-import type {
-  ViewerError,
-  ViewerEvents,
-  ViewerTransport,
-} from "../src/host/types.js";
+import type { ViewerError, ViewerEvents } from "../src/host/types.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
 import { registerDom, ORIGIN } from "./canvas_frame_fixture.js";
@@ -20,15 +15,14 @@ import {
 } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 import { fixtureDetailFiles } from "./detail_file_fixture.js";
-import {
-  atMapUrl,
-  elementMount,
-  readyUsage,
-} from "./frame_elements_fixture.js";
+import { elementMount, layers, readyUsage } from "./frame_elements_fixture.js";
 
 type Viewport = "mobile" | "desktop";
 
-/** A viewer of one screen whose frames have ready usage and every element method. */
+/**
+ * A viewer of one screen whose frames have ready usage and every element
+ * method. `lists` records the frame of each list of the layers.
+ */
 function elementViewer(t: TestContext) {
   registerDom(t);
   t.mock.method(
@@ -49,25 +43,23 @@ function elementViewer(t: TestContext) {
       .filter(([request]) => request.snapshotId === undefined)
       .map(([request, file]) => [request.path, file]),
   );
-  const checkCalls: ElementCheck[] = [];
+  const lists: string[] = [];
   const errors: ViewerError[] = [];
   let mounts = 0;
   const adapter: FrameAdapter = {
-    async mount() {
+    async mount(frame) {
       mounts++;
-      return elementMount(async (check) => {
-        checkCalls.push(check);
+      const viewport = frame.dataset["workspaceFrame"]!;
+      return elementMount(async () => {
+        lists.push(viewport);
+        return layers;
       });
     },
   };
   const detail = (path: string) => details.get(path)!;
   const onSelectionChange = () => undefined;
   const onError = (error: ViewerError) => errors.push(error);
-  const viewer = (
-    viewport: Viewport,
-    transport?: ViewerTransport,
-    listeners: ViewerEvents = {},
-  ) => (
+  const viewer = (viewport: Viewport, listeners: ViewerEvents = {}) => (
     <MoklyViewer
       baseUrl={ORIGIN}
       detail={detail}
@@ -83,15 +75,10 @@ function elementViewer(t: TestContext) {
         search: "",
         tags: [],
       }}
-      {...(transport ? { transport } : {})}
       {...listeners}
     />
   );
-  const mapPath = (viewport: Viewport) => {
-    const view = home.views.find((view) => view.viewport === viewport)!;
-    return `/${elementMapPath(view.documentKey)}`;
-  };
-  return { checkCalls, errors, mapPath, mounts: () => mounts, viewer };
+  return { errors, lists, mounts: () => mounts, viewer };
 }
 
 const listenerCases: readonly [string, ViewerEvents][] = [
@@ -100,29 +87,19 @@ const listenerCases: readonly [string, ViewerEvents][] = [
 ];
 
 for (const [name, listener] of listenerCases) {
-  test(`a host ${name} listener alone loads and checks a shown Changes frame through the current transport`, async (t) => {
-    const { checkCalls, errors, mapPath, mounts, viewer } = elementViewer(t);
-    const reads: string[][] = [[], []];
-    const transports = reads.map(
-      (calls): ViewerTransport =>
-        async ({ kind, url }) => {
-          calls.push(`${kind} ${url.pathname}`);
-          return atMapUrl(url.href);
-        },
-    );
-    const address = (viewport: Viewport) => `element-map ${mapPath(viewport)}`;
+  test(`a host ${name} listener alone lists the layers of a shown Changes frame`, async (t) => {
+    const { errors, lists, mounts, viewer } = elementViewer(t);
 
-    const view = render(viewer("mobile", transports[0]!));
+    const view = render(viewer("mobile"));
     try {
-      // Inspect reads the element maps of its shown frames.
+      // Inspect lists the layers of its shown frames.
       fireEvent.click(view.getByRole("tab", { name: "Inspect" }));
       await act(flush);
-      assert.deepEqual(reads, [[address("mobile")], []]);
-      assert.equal(checkCalls.length, 1);
+      assert.deepEqual(lists, ["mobile"]);
 
       const changes = view.getByRole("tab", { name: "Changes" });
       fireEvent.click(changes);
-      view.rerender(viewer("desktop", transports[1]!));
+      view.rerender(viewer("desktop"));
       await act(flush);
       assert.equal(changes.getAttribute("aria-selected"), "true");
       assert.equal(
@@ -131,14 +108,12 @@ for (const [name, listener] of listenerCases) {
           ?.closest("[hidden]"),
         null,
       );
-      assert.deepEqual(reads, [[address("mobile")], []]);
-      assert.equal(checkCalls.length, 1);
+      assert.deepEqual(lists, ["mobile"]);
       const keptMounts = mounts();
 
-      view.rerender(viewer("desktop", transports[1]!, listener));
+      view.rerender(viewer("desktop", listener));
       await act(flush);
-      assert.deepEqual(reads, [[address("mobile")], [address("desktop")]]);
-      assert.equal(checkCalls.length, 2);
+      assert.deepEqual(lists, ["mobile", "desktop"]);
       assert.equal(mounts(), keptMounts);
       assert.deepEqual(errors, []);
     } finally {
@@ -146,29 +121,3 @@ for (const [name, listener] of listenerCases) {
     }
   });
 }
-
-test("an embedded viewer without a transport reads element maps without credentials", async (t) => {
-  const { mapPath, viewer } = elementViewer(t);
-  const fetches: {
-    path: string;
-    credentials: RequestCredentials | undefined;
-  }[] = [];
-  t.mock.method(globalThis, "fetch", async (input: URL, init?: RequestInit) => {
-    fetches.push({ path: input.pathname, credentials: init?.credentials });
-    return atMapUrl(input.href);
-  });
-  const view = render(viewer("mobile"));
-  try {
-    // Inspect reads the element maps of its shown frames.
-    fireEvent.click(view.getByRole("tab", { name: "Inspect" }));
-    await act(flush);
-    assert.deepEqual(
-      fetches
-        .filter(({ path }) => path === mapPath("mobile"))
-        .map(({ credentials }) => credentials),
-      ["omit"],
-    );
-  } finally {
-    view.unmount();
-  }
-});

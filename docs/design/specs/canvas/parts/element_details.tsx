@@ -1,9 +1,9 @@
 /**
  * The note in the Selection section while a frame's element details are not
- * ready: they load until the frame's runtime check passes, or the frame gives
- * none, as after a failed check, a missing or broken map, or on a mount
- * without element methods. The lines come from the package, which the
- * shipped Layers head and Selection section read too.
+ * ready: they load while the viewer lists the frame's element layers, or the
+ * frame gives none, as after a failed list or on a mount without element
+ * methods. The lines come from the package, which the shipped Layers head
+ * and Selection section read too.
  */
 
 import {

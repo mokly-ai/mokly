@@ -126,7 +126,10 @@ one measurement of a page with many instances can take longer than a frame.
 
 Inspection data contains keys and boxes only, plus range
 ids and the bounded control/navigation metadata above: never consumer text,
-HTML, prop values, source paths, selectors, or arbitrary attributes. Labels come
+HTML, prop values, source paths, selectors, or arbitrary attributes. The
+element layers of version 7 add the tags, the `id` and `class` values, and the
+text digests of the
+[frame elements trust rule](./mokly-frame-elements.md#trust-rule). Labels come
 from the catalogue in the host, not DOM text. Host validation rejects unknown
 keys even after a valid handshake; the nonce binds a mount, not content honesty.
 The viewer uses the same `geometry` notification and `list` response to redraw
@@ -208,6 +211,13 @@ Version 6 keeps the messages and rules of [version 5](#wire-protocol-v5). The
 [frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md) defines what it
 adds.
 
+## Wire Protocol v7
+
+Version 7 keeps the messages and rules of [version 6](#wire-protocol-v6),
+except its element messages. The
+[frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md) defines the
+element layers, the element messages, and the `layers` event.
+
 ## Earlier Probes
 
 The [frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
@@ -222,6 +232,7 @@ inert metadata, presentation, and the size budget.
 ## Related Docs
 
 - [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
+- [Frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md)
 - [Frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame package](./mokly-frame-package.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

@@ -15,7 +15,7 @@
   measurements of the step 1 integration.
 - **Location:** `crates/mokly-graph/src/prefetch_state.rs:100` to line 117 and
   line 136 to line 146, `crates/mokly-graph/src/session_prefetch.rs:26` to
-  line 36, `crates/mokly-graph/src/evaluation.rs:72` to line 86,
+  line 36, `crates/mokly-graph/src/evaluation.rs:71` to line 85,
   `crates/mokly-graph/src/workers.rs:125`,
   `crates/mokly-graph/src/capture_window.rs:24`, and
   `crates/mokly-cli/src/serve_capture_workers.rs:25`.
@@ -55,23 +55,23 @@
   - `Flight::complete` keeps a strong `Arc` only when a capture reader already
     waits, at `prefetch_state.rs:130` to line 133. Otherwise the flight keeps a
     `Weak<Artifact>`, so the render cache is the only owner.
-  - At the view's turn, `validation_input` reads the flight at `evaluation.rs:79`.
+  - At the view's turn, `validation_input` reads the flight at `evaluation.rs:78`.
     `Flights::read` upgrades the `Weak` at `prefetch_state.rs:109`. When the
     full tier has evicted the result, the upgrade fails and the read returns
     nothing, also when the compact tier holds the encoded document.
-  - `validation_input` then calls `Session::raw` again, at `evaluation.rs:85`.
+  - `validation_input` then calls `Session::raw` again, at `evaluation.rs:84`.
     That lookup restores the document from the compact tier, at
-    `crates/mokly-graph/src/cache.rs:169`. When the compact tier lost it too,
+    `crates/mokly-graph/src/cache.rs:163`. When the compact tier lost it too,
     the lookup reads the render store, and it renders only when the store
-    misses too. The insert at `evaluation.rs:119` keeps a restored key compact,
-    as `cache.rs:194` shows.
+    misses too. The insert at `evaluation.rs:118` keeps a restored key compact,
+    as `cache.rs:188` shows.
   - The render cache has a fixed bound of 256 MiB, at
     `crates/mokly-cli/src/render_runtime.rs:38-42`. It keeps 16 MiB for transit,
     the tiers share 240 MiB, and the compact tier takes at most 128 MiB.
   - The full tier keeps at least 112 MiB. Each tier evicts in its own access
     order, and inserts never wait, by `docs/protocol/mokly-runtime.md:49` to
     line 56. `crates/mokly-graph/cache.md:69` says: "Eviction changes work only."
-  - The full tier charges each artifact with `entry_cost`, at `cache.rs:248`. A
+  - The full tier charges each artifact with `entry_cost`, at `cache.rs:242`. A
     `Weak` keeps only the small allocation of its `Arc` after the cache drops
     the artifact. So each result's payload stays in the bounded render cache.
     The flights keep one small record for each listed view, at
@@ -339,7 +339,7 @@
   - `plans/follow-ups/equal-key-reads-decode-second-copy.md`: the same class.
     In the view pass, the equal-key base read asks the render cache before it
     takes the head composition of its slot, so it restores a compact entry
-    again through the same `cache.rs:169`. Its option A moves the slot
+    again through the same `cache.rs:163`. Its option A moves the slot
     fallback that the **Previous examples** here cite before the cache
     lookup. Neither item waits for the other.
   - `plans/follow-ups/serve-head-reads-base-renders.md`: the same code.
@@ -371,7 +371,7 @@
       cold run to `.context/serve-cold-timings.json` under the fixture root.
     - In those records, each read is a `render.document` span. An ordered
       read sits inside a `review.capture-document` span
-      (`crates/mokly-graph/src/evaluation.rs:70`). The `render.cache` record
+      (`crates/mokly-graph/src/evaluation.rs:69`). The `render.cache` record
       counts the compact restores, and the `render.fragment` spans count the
       component renders.
     - The benchmark samples memory with `ps` only

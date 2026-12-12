@@ -29,8 +29,9 @@ test("the row under the pointer outlines what its press selects, and no outline 
   assert.equal(layers.outline(), undefined);
   await layers.open("Toolbar · top");
   await layers.open("Action · save");
+  // The fixture's box of an element stands at the x of its session id, 4.
   await layers.enter("button.action");
-  assert.deepEqual(layers.outline(), ["element", "button.action", "3"]);
+  assert.deepEqual(layers.outline(), ["element", "button.action", "4"]);
   await layers.leave("button.action");
   await layers.enter("children · from Action");
   assert.equal(layers.outline(), undefined);
@@ -85,7 +86,7 @@ test("a host's pick hides the row's outline, and a host's instance highlight and
   await layers.open("Toolbar · top");
   await layers.open("Action · save");
   await layers.enter("button.action");
-  const element = ["element", "button.action", "3"];
+  const element = ["element", "button.action", "4"];
   assert.deepEqual(layers.outline(), element);
   // A host's instance highlight claims "highlight", and Highlight
   // components claims "workspace". Neither claim changes what a press of

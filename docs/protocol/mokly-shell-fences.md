@@ -82,7 +82,6 @@ A React host can give the viewer one optional `transport`, which the
 each of these reads to it, with the read's URL, its abort signal, and its
 kind:
 
-- the [element maps](./mokly-element-map.md#reads), kind `element-map`;
 - the documents of a comparison, kind `comparison`;
 - a previous version: the preview metadata of a removed page or document and
   the historical documents, kind `previous-version`.
@@ -125,14 +124,11 @@ Decision: the checks stay in the viewer, so that a transport cannot weaken
 them.
 
 Decision: one optional transport for every read in both lists, because the
-host can renew access to its private maps, comparisons, previous versions,
+host can renew access to its private comparisons, previous versions,
 and live reads for the whole session. The package holds no credential.
 The transport also supports a token. A credentials setting was rejected,
 because the viewer cannot renew a host's access, such as a cookie that lives
-300 seconds. A source for maps only was rejected, because private comparisons
-would stay broken. Maps in the entry details were rejected, because the
-publications of released versions would stop loading until they are built
-again.
+300 seconds.
 
 ## Fail-Closed Rules
 

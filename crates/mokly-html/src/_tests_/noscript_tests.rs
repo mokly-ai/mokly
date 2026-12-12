@@ -8,13 +8,12 @@ use html5ever::{ParseOpts, parse_document};
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_model::axes::{ColorScheme, Viewport};
-use mokly_model::element_map::{FNV1A_OFFSET_BASIS, extend_tag_checksum, tag_digest};
 use unimock::Unimock;
 
 use crate::composition::{ComposeRequest, Composed, Composer, HtmlComposer};
 use crate::html_arena::Arena;
 use crate::tree::{Node, walk};
-use crate::{element_map, normalization, parse, serialize};
+use crate::{normalization, parse, serialize};
 
 use super::support;
 
@@ -146,7 +145,7 @@ fn foreign_noscript_ancestor_does_not_change_html_plaintext_characters() {
 }
 
 #[test]
-fn nested_noscript_from_composition_keeps_element_numbers_in_both_modes() {
+fn nested_noscript_from_composition_keeps_the_same_elements_in_both_modes() {
     for catalogue in [
         support::prepared_html(
             "<noscript><ui-note></ui-note><button>fallback</button></noscript><main>tail</main>",
@@ -165,21 +164,6 @@ fn nested_noscript_from_composition_keeps_element_numbers_in_both_modes() {
         assert_eq!(tags, ["noscript", "main"], "{published}");
         let off = parse::html(DeliveredHtml::document(&published));
         assert_eq!(outside_fallback(&off), tags, "{published}");
-        let map = element_map::build(&document, 10).unwrap();
-        assert_eq!(map.count, tags.len());
-        assert_eq!(
-            map.rows
-                .iter()
-                .map(|row| map.strings[row.0].as_str())
-                .collect::<Vec<_>>(),
-            tags
-        );
-        assert_eq!(
-            map.tag_checksum,
-            tags.iter()
-                .map(|name| tag_digest(name))
-                .fold(FNV1A_OFFSET_BASIS, extend_tag_checksum)
-        );
         assert!(walk(&document.tree).any(|node| {
             let Node::Element(wrapper) = node else {
                 return false;

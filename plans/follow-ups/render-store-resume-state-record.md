@@ -77,7 +77,7 @@
   - A snapshot emitted after release without this coordination can repeat the
     writer's busy snapshot. The delayed-observer regression then blocks the
     test thread inside `resume`: its observer callback waits for a release
-    that only the test thread sends (`render_writer_state_tests.rs:78-81` and
+    that only the test thread sends (`render_writer_state_tests.rs:77-80` and
     `:113`), so the test deadlocks.
   - Preserve every assertion in
     `crates/mokly-compare/src/_tests_/render_writer_state_tests.rs`.

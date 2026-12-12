@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
-import { unavailableMetadata } from "../src/probe/metadata.js";
-
 import {
   inner,
   innerBox,
@@ -10,50 +8,19 @@ import {
   runtimeFixture,
 } from "./probe_runtime_fixture.js";
 
-const original = { count: 3, tagChecksum: 1615485600 };
 const elementFixture = (t: TestContext) =>
   runtimeFixture(t, undefined, undefined, undefined, true);
 
-test("element requests verify the map and leave instance inspection available", (t) => {
-  const { doc, runtime } = elementFixture(t);
-  const boxModel = () => runtime.__elementBoxModel(1);
-  const invalid = (error: unknown) => error === "invalid-boundary";
-  assert.throws(boxModel, invalid);
+/** The session ids of the fixture's section and buttons, from a layer list. */
+const listedIds = (fixture: ReturnType<typeof elementFixture>) =>
+  fixture.runtime.__listLayers().layers.map(([element]) => element);
 
-  // This tag takes two UTF-8 bytes for its final letter.
-  doc.body.append(doc.createElement("x-é"));
-  assert.throws(() => runtime.__checkElements(original), invalid);
+test("element measurements reject lists outside the box bounds", (t) => {
+  const fixture = elementFixture(t);
+  const { doc, runtime, win } = fixture;
+  const [, innerId] = listedIds(fixture);
   assert.throws(
-    () => runtime.__checkElements({ ...original, count: 4 }),
-    invalid,
-  );
-  assert.throws(boxModel, invalid);
-  assert.equal(runtime.__list().length, 3);
-
-  runtime.__checkElements({ count: 4, tagChecksum: 3988834595 });
-  assert.throws(
-    () => runtime.__scrollToElement(4),
-    (error) => error === "missing-instance",
-  );
-});
-
-test("element measurements reject unavailable usage and lists outside the box bounds", (t) => {
-  const pending = runtimeFixture(
-    t,
-    undefined,
-    unavailableMetadata("unavailable"),
-    undefined,
-    true,
-  );
-  assert.throws(
-    () => pending.runtime.__checkElements(original),
-    (error) => error === "unavailable",
-  );
-
-  const { doc, runtime, win } = elementFixture(t);
-  runtime.__checkElements(original);
-  assert.throws(
-    () => runtime.__listElements(Array.from({ length: 1025 }, () => 1)),
+    () => runtime.__listElements(Array.from({ length: 1025 }, () => innerId!)),
     (error) => error === "limit",
   );
 
@@ -67,7 +34,7 @@ test("element measurements reject unavailable usage and lists outside the box bo
       item: (index: number) => fragments[index] ?? null,
     });
   assert.throws(
-    () => runtime.__listElements([1]),
+    () => runtime.__listElements([innerId!]),
     (error) => error === "limit",
   );
 });
@@ -81,10 +48,10 @@ test("element hover and click use the browser hit test with cached instance boxe
   let target: Element = button;
   doc.elementFromPoint = () => target;
   runtime.__subscribe(["hover", "click"]);
-  runtime.__checkElements({ count: 4, tagChecksum: 3371100373 });
   runtime.__list();
   const measured = t.mock.method(button, "getClientRects");
 
+  // The frame gives each element its id when it first reports it, from 1.
   fixture.point("pointermove");
   fixture.flush();
   fixture.point("click");
@@ -104,14 +71,15 @@ test("element hover and click use the browser hit test with cached instance boxe
   doc.dispatchEvent(new win.Event("pointerleave"));
   fixture.flush();
   assert.deepEqual(events, [
-    { type: "click", key: null, boxes: [], element: 3 },
-    { type: "hover", key: null, boxes: [], element: 3 },
+    { type: "click", key: null, boxes: [], element: 2 },
+    { type: "hover", key: null, boxes: [], element: 2 },
     { type: "hover", key: null, boxes: [] },
   ]);
 });
 
 test("element bounds and scroll offsets stop at the root's client area", (t) => {
-  const { doc, runtime, win } = elementFixture(t);
+  const fixture = elementFixture(t);
+  const { doc, runtime, win } = fixture;
   const root = doc.scrollingElement!;
   Object.defineProperties(win, {
     innerWidth: { value: 115 },
@@ -129,10 +97,14 @@ test("element bounds and scroll offsets stop at the root's client area", (t) => 
   doc.querySelector('[data-box="repeated"]')!.getClientRects = () =>
     Object.assign([behindVertical], { item: () => behindVertical });
 
-  runtime.__checkElements(original);
-  const listed = runtime.__listElements([1, 2]);
-  runtime.__scrollToElement(1);
-  runtime.__scrollToElement(2);
+  const [, innerId, repeatedId] = listedIds(fixture) as [
+    number,
+    number,
+    number,
+  ];
+  const listed = runtime.__listElements([innerId, repeatedId]);
+  runtime.__scrollToElement(innerId);
+  runtime.__scrollToElement(repeatedId);
 
   assert.deepEqual(
     {
@@ -149,7 +121,7 @@ test("element bounds and scroll offsets stop at the root's client area", (t) => 
   );
 });
 
-test("an element list accepts 1,024 numbers with 8,192 boxes and rejects the next box", (t) => {
+test("an element list accepts 1,024 session ids with 8,192 boxes and rejects the next box", (t) => {
   const { doc, runtime, win } = runtimeFixture(
     t,
     undefined,
@@ -157,7 +129,7 @@ test("an element list accepts 1,024 numbers with 8,192 boxes and rejects the nex
     undefined,
     true,
   );
-  const numbers = Array.from({ length: 1024 }, (_, number) => number);
+  const rows = Array.from({ length: 1024 }, (_, row) => row);
   const rects = (row: number, count: number) => {
     const boxes = Array.from(
       { length: count },
@@ -167,19 +139,21 @@ test("an element list accepts 1,024 numbers with 8,192 boxes and rejects the nex
       item: (index: number) => boxes[index] ?? null,
     });
   };
-  const elements = numbers.map((row) => {
+  const elements = rows.map((row) => {
     const element = doc.createElement("i");
     const boxes = rects(row, row < 128 ? 64 : 0);
     element.getClientRects = () => boxes;
     return element;
   });
   doc.body.replaceChildren(...elements);
-  runtime.__checkElements({ count: 1024, tagChecksum: 4137508293 });
+  // The first list gives the ids from 1 in tree order.
+  runtime.__listLayers();
+  const ids = rows.map((row) => row + 1);
 
-  const listed = runtime.__listElements(numbers);
+  const listed = runtime.__listElements(ids);
   assert.deepEqual(
     listed.map(({ element }) => element),
-    numbers,
+    ids,
   );
   assert.equal(listed[0]!.boxes.length, 64);
   assert.equal(
@@ -189,7 +163,7 @@ test("an element list accepts 1,024 numbers with 8,192 boxes and rejects the nex
 
   elements[128]!.getClientRects = () => rects(128, 1);
   assert.throws(
-    () => runtime.__listElements(numbers),
+    () => runtime.__listElements(ids),
     (error) => error === "limit",
   );
 });

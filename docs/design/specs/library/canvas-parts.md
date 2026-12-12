@@ -122,7 +122,7 @@ instance's Layers row opens whenever the tree shows them loading. `../canvas/ele
 records of the Element selection states in the same form, with each element's
 owner and source. `../canvas/parts/layer_screens.ts` and
 `../canvas/parts/layer_components.ts` hold the Layers trees of the depicted
-views, which follow the element maps and the usage records of the example's
+views, which follow the elements and the usage records of the example's
 static build. The failed story's tree, in
 `../canvas/stories/parts/inspect.tsx`, follows the error document that Mokly
 writes in place of a story that could not render. One builder of

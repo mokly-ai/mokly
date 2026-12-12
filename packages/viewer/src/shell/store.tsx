@@ -195,10 +195,6 @@ function ShellStoreContents({
             {...(frameAdapter ? { adapter: frameAdapter } : {})}
             {...(frameBaseUrl ? { baseUrl: frameBaseUrl } : {})}
             {...(previewAdapter ? { previewAdapter } : {})}
-            {...(comparisonEnvironment
-              ? { readEnvironment: comparisonEnvironment }
-              : {})}
-            credentials={context.embedded ? "omit" : "same-origin"}
             hostListens={Boolean(
               hostEvents?.onInstanceHover || hostEvents?.onInstanceClick,
             )}

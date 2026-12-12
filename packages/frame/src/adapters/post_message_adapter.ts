@@ -16,7 +16,7 @@ import {
   wireEvents,
 } from "./frame_usage.js";
 import { elementPickState, messageElements } from "./message_elements.js";
-import { messageInspection } from "./message_inspection.js";
+import { messageInspect, messageInspection } from "./message_inspection.js";
 import { messageStateChannel } from "./message_state_channel.js";
 import { messageTransport } from "./message_transport.js";
 import { deliveredFrameEvent } from "./probe_events.js";
@@ -125,7 +125,6 @@ export function createPostMessageAdapter(
       );
       const channel = messageStateChannel(transport);
       const subscription = channel.kind();
-      const inspecting = channel.kind();
       allowedEvents = permitted();
       const inspectionFailure = () => (disposed ? "disposed" : usage.error);
       const check = (keys: readonly string[]) => {
@@ -139,6 +138,7 @@ export function createPostMessageAdapter(
         inspectionFailure,
         elementPick,
         channel,
+        () => usage,
       );
       const subscribeEvents = () =>
         subscription(() => ({
@@ -229,16 +229,14 @@ export function createPostMessageAdapter(
           if (loaded && message.type === "ready") {
             ready = true;
             win.clearTimeout(timer);
-            if (transport.version === 6) {
-              Object.assign(mounted, elements.methods, {
-                async inspect(on: boolean) {
-                  const reply = await inspecting(() => ({
-                    body: { type: "inspect", on },
-                  }));
-                  if (reply && disposed) throw new FrameError("disposed");
-                },
-              });
-            }
+            // Version 6 names elements by build numbers, so only version 7
+            // has element methods.
+            if (transport.version >= 6)
+              Object.assign(
+                mounted,
+                messageInspect(channel, () => disposed),
+                transport.version === 7 ? elements.methods : {},
+              );
             if (listeners.size) subscribed();
             resolveReady(mounted);
           }

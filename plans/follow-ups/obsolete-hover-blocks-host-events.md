@@ -1,0 +1,43 @@
+# An obsolete hover blocks current host events
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: finding 3 of review round 1, with option D and the new problem of its check. The check also added options E and F. The source keeps no text for them. E here is the approach that the source's final call names.
+- **Location:** `packages/viewer/src/viewer/host_event_delivery.ts:7-31` (`OrderedDelivery.run`, which awaits the earlier event at line 17 and the value of this event at line 18). `packages/viewer/src/viewer/host_bridge_events.ts:101-126` (a hover or a click that names an element waits for its description, and `deliver` checks the frame at line 112, after the wait). `packages/viewer/src/viewer/host_bridge_events.ts:148-158` (`error` and `pick-end` events, which do not go through the queue). `packages/viewer/src/shell/frame_element_descriptions.ts:65-109` (`describeFrameElement`, which waits for one `listElementBoundaries` request). `packages/viewer/src/shell/frame_element_controller.ts:150-175` (`ShellFrameElementController.inspect`, through which the measurement waits, with no race against any cancellation). `packages/viewer/src/shell/inspection_work.ts:11-41` (`InspectionWork`, the existing cancellation). `docs/protocol/mokly-frame-adapter.md:116-118`.
+- **Reason:** The fix depends on the answer of `plans/follow-ups/element-position-changes-with-scroll.md`: its option E removes the wait, and every other answer needs option D here.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Description:** an `ElementRef`, the record of an element that a hover, a click, or a pick gives a host. Making one measures the element's `position` with one frame request.
+  - **Delivery queue:** `OrderedDelivery`, which gives host callbacks in the order of their frame events. An event that waits for a value holds every later event behind it.
+  - **Custom adapter:** a frame adapter that a host writes. The adapter contract lets it settle old work late, after its frame is replaced.
+- **Background:**
+  - A hover or a click that names an element makes a description when the host listens to `onInstanceHover` or `onInstanceClick`, or when an element pick runs (`host_bridge_events.ts:101-109`).
+  - `describeFrameElement` sends one `listElementBoundaries` request for the element and its owner's top elements, through `registry.elements.inspect` (`frame_element_descriptions.ts:88-109`). `inspect` awaits the adapter's promise and does not race it with any cancellation (`frame_element_controller.ts:150-175`). The box reader of the selection waits in the same method.
+  - The queue awaits the earlier event, then the description (`host_event_delivery.ts:16-19`). Only `deliver` checks that the viewer is active and that the frame is the current capture (`host_bridge_events.ts:112`).
+  - `error` and `pick-end` events call `clearInspection` at once, outside the queue (`host_bridge_events.ts:148-158`).
+  - The adapter contract says that obsolete caller promises reject with `disposed`, also when a custom adapter settles late, and that obsolete refreshes and errors cannot change the replacement's picking, labels, or host events (`docs/protocol/mokly-frame-adapter.md:116-118`).
+- **Problem:**
+  - The queue waits for a hover's measurement before it checks whether the frame is current. When a replaced custom frame settles that measurement late, or never, every later event of the new frame waits behind it. A read of the code shows this path. Nobody ran it.
+  - The check found a second problem of the same order. A `pick-end` or an `error` event skips the queue. So the host can get `onPickEnd` with `reason: "escape"` before the `onInstanceClick` of an earlier click that still waits. The waiting click then selects nothing, because the pick already ended (`host_bridge_events.ts:120`).
+- **Impact if no action:** A slow result from a discarded frame can delay every current hover and click callback, and the completion of a new element pick, with no limit. A host can see the end of a pick before the click that came first.
+- **Root question:** How do current host events keep the order of their frame events, and still go on, when an earlier frame loses ownership?
+- **Options:**
+  - **A.** Release a queued wait when its frame aborts. This covers a replacement and leaves a usage change of a kept frame to the existing check in `deliver`. Effort: Small.
+  - **B.** Bind each queued measurement to the frame and usage lifetime, and release obsolete work through `InspectionWork`. Test: hold an old frame's measurement, and check that a new frame's callback arrives during the wait. Effort: Medium.
+  - **C.** Keep a separate delivery queue for each frame. A slow frame cannot hold another frame's queue. Events of two live frames can then arrive in another order. Effort: Medium.
+  - **D.** Give the queue the same check that drops a delivery, and end each wait as soon as that check turns false. Send `pick-end` and `error` through the same queue, so that every host event keeps the order of its frame events. Test: hold an old frame's measurement, replace the frame, and check that the new frame's callback and a `pick-end` arrive in order. Effort: Medium.
+  - **E.** Remove the wait. Under option E of `plans/follow-ups/element-position-changes-with-scroll.md`, a description has no `position`, so the viewer makes it at once from the held layers and the queue never waits for the frame. The `pick-end` and `error` order still needs the queue part of D. Effort: Small, after that item.
+- **Left out:** Check ownership only before the callback, because that check runs after the wait that blocks the queue.
+- **Wider fix:** D. One check both drops an obsolete delivery and ends its wait, and every host event uses one queue.
+- **Previous examples:** A late host highlight can also affect a newer inspection owner: `plans/follow-ups/workspace-highlight-cleared-by-late-host-highlight.md`.
+- **Related:**
+  - `plans/follow-ups/element-position-changes-with-scroll.md`: this item waits for its answer. Under its option E the wait goes away. Under any other answer, apply D here.
+  - `plans/follow-ups/box-reader-waits-across-sessions.md`: the same class. A viewer wait on a late custom adapter holds work of the next frame. A helper that ends each wait on an obsolete frame can serve both. Neither answer depends on the other.
+  - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same callbacks. That item moves where `onPickEnd` runs. D here moves `pick-end` into the queue. Build both in one change if both are chosen.
+  - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: the same `error` branch (`host_bridge_events.ts:148-152`). Its option A sends a null hover at a frame error, outside the queue, which D here would order. Build both in one change if both are chosen.
+  - `plans/follow-ups/probe-highlight-double-measurement.md`: the same `error` branch. Its option A adds another end of a pick there, which D here sends through the queue. Neither answer depends on the other.
+- **Recommendation:** D. It keeps the order of current events, ends a wait as soon as its owner is obsolete, and also orders `pick-end` and `error`. Under option E of the position item, take E with the queue part of D.
+- **Action:** ask the user, because the severity is High, so the item needs action now, and the fix depends on the open decision of `plans/follow-ups/element-position-changes-with-scroll.md`: its option E removes the wait, and every other answer needs D here.
+- **Done when:** An obsolete frame's measurement no longer holds a current host event, `pick-end` and `error` keep the order of the frame events, and the status line of `docs/protocol/mokly-frame-adapter.md` no longer names host events.

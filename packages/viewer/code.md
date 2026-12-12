@@ -141,6 +141,11 @@ The [package README](./README.md) describes the public entry points and usage.
   status and eligibility of the displayed views from their index comparisons
 - [`src/shell/frame_instances.ts`](./src/shell/frame_instances.ts) — exact
   `InstanceRef` matching against mounted preview frames
+- [`src/shell/element_match.ts`](./src/shell/element_match.ts) — the match of
+  an `ElementRef` description against a frame's live layers, exact or a guess
+- [`src/viewer/host_bridge_events.ts`](./src/viewer/host_bridge_events.ts) —
+  the host's hover and click events, in the order of their frame events; an
+  event that names an element waits for the element's description
 - [`src/shell/store_host.ts`](./src/shell/store_host.ts) and
   [`src/shell/store_host_routes.ts`](./src/shell/store_host_routes.ts) —
   controlled and uncontrolled selection commits, frame-link misses, and

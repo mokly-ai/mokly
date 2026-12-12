@@ -1,0 +1,36 @@
+# The selection box reader waits across sessions
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-11, from the branch `calummoore/pr-add-new-index-export-json-files-fi1o`: a problem outside the scope of review round 1. The same code is on `origin/main`.
+- **Location:** `packages/viewer/src/shell/frame_box_reader.ts:167-210` (`refresh` and `measure`, which return at line 173 while `inFlight` is true, and clear it only when the adapter's promise settles, at line 207). `packages/viewer/src/shell/frame_box_reader.ts:123-146` (`selectTarget`, which starts a new request number but cannot start a measurement while one is in flight). `packages/viewer/src/shell/element_box_model.ts:43-63` and `packages/viewer/src/shell/instance_box_model.ts:51-76` (the two readers, which await `elementBoxModel` or `boxModel`, and then `listElementBoundaries` or `listInstanceBoundaries` at lines 71-73, with no cancellation). `packages/viewer/src/shell/frame_element_controller.ts:150-175` (`ShellFrameElementController.inspect`, through which each of these requests waits, with no race against any cancellation). `packages/viewer/src/shell/selection_box_model.ts:32-59` (one reader of each kind for the whole registry). `docs/protocol/mokly-frame-adapter.md:116-118` and `docs/protocol/mokly-viewer-element-selection.md:125-134`.
+- **Reason:** The review of the branch that found it covered element data from the page, and this code is older than that branch, so it waits for its own change.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Selection box:** the outline, the eight handles, the name tag, the size tag, and the padding redline of the selected instance or element on the canvas. A box reader measures it with the frame's box model request.
+  - **Box reader:** `FrameBoxReader`, the base class of `InstanceBoxModelReader` and `ElementBoxModelReader`. It keeps one request in flight and one trailing measurement.
+  - **Custom adapter:** a frame adapter that a host writes. The adapter contract lets it settle old work late, after its frame is replaced.
+- **Background:**
+  - The viewer keeps one instance reader and one element reader for its whole frame registry (`selection_box_model.ts:39-46`). A new selection, also on another session, calls `selectTarget` on the same reader.
+  - `selectTarget` increments the request number, clears the reading, and calls `refresh` (`frame_box_reader.ts:137-145`). `measure` returns at once while `inFlight` is true (line 173). `inFlight` turns false only when `measureTarget` settles (line 207). The `apply` fence then drops the late result (lines 188-200), and the trailing measurement of the new target starts.
+  - `measureTarget` awaits the adapter's promise through `registry.elements.inspect` (`element_box_model.ts:52-61`), which does not race it with any cancellation (`frame_element_controller.ts:150-175`). The hover description of `plans/follow-ups/obsolete-hover-blocks-host-events.md` waits in the same method.
+  - The adapter contract says that obsolete caller promises reject with `disposed`, also when a custom adapter settles late, and that obsolete refreshes and errors cannot change the replacement's picking, labels, or host events (`docs/protocol/mokly-frame-adapter.md:116-118`). The held box model request is such an obsolete refresh, and it keeps the name tag and the size tag of the next selection from showing.
+- **Problem:** When a custom adapter settles a box model request late, or never, after its frame is replaced, the reader holds the next target's measurement behind it. The new selection shows no selection box until the old promise settles. A read of the code shows this path. Nobody ran it.
+- **Screenshot:** None, because the review read the code and ran no browser. A picture would show the canvas after a frame replacement, with a selected element that has no outline and no size tag.
+- **Impact if no action:** A slow or dead custom adapter on a discarded frame can hide the selection box of every later selection, with no limit.
+- **Root question:** How does a new selection get its box at once, whatever an earlier measurement of another target still waits for?
+- **Options:**
+  - **A.** Keep the request number of the measurement in flight in place of the flag. Start a new measurement when the request number changed, and keep the serial order only for refreshes of the same target. The `apply` fence already drops the old result. Two requests can then be in flight for a short time. Effort: Small.
+  - **B.** Run each measurement in an `InspectionWork` with an abort controller of the reader, and abort it in `selectTarget` and at disconnect. The old wait then ends at once, and the flag clears. Effort: Small.
+  - **C.** Give every viewer wait on an adapter promise one helper that ends the wait when its session or its target turns obsolete, as the adapter contract states. `ShellFrameElementController.inspect` (`frame_element_controller.ts:150-175`) is the natural place, because these waits already pass through it. Each caller gives it the check that makes its work obsolete, such as the reader's request number. It covers this reader, the hover description of `plans/follow-ups/obsolete-hover-blocks-host-events.md`, and each later wait. Effort: Medium.
+- **Left out:** A time limit on each box model request, because a slow but current adapter would then lose its box.
+- **Wider fix:** C. One helper ends every wait on an obsolete frame, so a new wait cannot forget it.
+- **Previous examples:** An obsolete hover measurement holds current host events: `plans/follow-ups/obsolete-hover-blocks-host-events.md`.
+- **Related:**
+  - `plans/follow-ups/obsolete-hover-blocks-host-events.md`: the same class. A viewer wait on a late custom adapter holds work of the next frame. C here can serve both. Neither answer depends on the other.
+  - `plans/follow-ups/hover-reader-repeats-box-core.md`: the same box reader core. That item shares the core of the box reader with the hover reader. A change of the flag here changes that shared core. Neither item waits for the other.
+- **Recommendation:** C. It is the structural wider fix, so it ranks first, and it ends this wait and the hover wait at one place. A is the direct fix if C waits for the hover item.
+- **Action:** fix after merge, apply C, because the problem is outside the scope of the branch that found it, the likelihood is Rare, and the severity is Medium.
+- **Done when:** A new selection measures its box while an older measurement still waits, and the status line of `docs/protocol/mokly-frame-adapter.md` no longer names the selection box.

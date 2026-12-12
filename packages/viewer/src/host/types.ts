@@ -31,14 +31,33 @@ export interface InstanceRef {
   colorScheme: "light" | "dark";
   key: string;
 }
+/**
+ * The owner region of a described element: the root region of a component's
+ * own page, or the copy of an instance or slot region, counted from 0 in
+ * the order of the view's usage records.
+ */
+export type ElementOwner =
+  { kind: "root" } | { kind: "instance" | "slot"; key: string; copy: number };
+/** One element of one view, described by its place and its details. */
 export interface ElementRef {
   screenPath: string;
   stepIndex?: number;
   viewport: "mobile" | "desktop";
   colorScheme: "light" | "dark";
-  documentKey: string;
-  element: number;
+  /** The owner region, or null for an element outside every region. */
+  owner: ElementOwner | null;
+  /** The child indexes from the owner region down to the element. */
+  path: readonly number[];
+  tag: string;
+  id: string | null;
+  className: string | null;
+  /** The own-text digest. */
+  text: number;
+  /** The element's place in the owner box, or null without a box. */
+  position: { x: number; y: number } | null;
 }
+/** How the viewer found a described element: at its place, or by a score. */
+export type ElementMatch = "exact" | "guess";
 export interface InstanceEvent {
   instance: InstanceRef | null;
   /** The element under the pointer, beside the instance. */
@@ -53,6 +72,8 @@ export type MarkerStatus = "visible" | "hidden" | "unavailable";
 export interface MarkerState {
   id: string;
   status: MarkerStatus;
+  /** For an element marker that is `visible` or `hidden` only. */
+  match?: ElementMatch;
 }
 export interface ScreenNavigateEvent {
   screenPath: string;
@@ -209,7 +230,7 @@ export type ViewerTheme = "auto" | "dark" | "light";
 /** A read that the viewer makes itself, which a host transport carries. */
 export interface ViewerRead {
   url: URL;
-  kind: "element-map" | "comparison" | "previous-version";
+  kind: "comparison" | "previous-version";
   signal: AbortSignal;
 }
 export type ViewerTransport = (read: ViewerRead) => Promise<Response>;

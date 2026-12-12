@@ -5,7 +5,9 @@
 - **Added:** 2026-12-10, from the branch
   `calummoore/agents-panel-m33-serve-build-state-route-dvre`, pull request
   #813: a problem outside the scope of review round 3 that the check of its
-  finding 17 found.
+  finding 17 found. Updated on 2026-12-11 on the branch
+  `calummoore/pr-add-new-index-export-json-files-fi1o`, which removed the
+  topic page `crates/mokly-model/element-maps.md` with the element maps.
 - **Location:**
   - `crates/mokly-cli/README.md`: "What This Crate Does" at lines 34-506
     and "Key Code" at lines 531-1061. The branch above added lines 405-424,
@@ -13,8 +15,6 @@
   - `crates/mokly-model/README.md`: "What This Crate Does" at lines 27-192
     and "Key Code" at lines 243-309. The branch above added the entry of
     `src/build_state.rs` at line 257 and a related doc at line 319.
-  - `crates/mokly-model/element-maps.md`, the topic page that the model
-    README already links.
   - `tests/markdown_links.test.ts:23-31`, the files that the link test
     reads.
 - **Reason:** Both files passed 300 lines on `origin/main` before the branch
@@ -26,7 +26,7 @@
 - **Terms:**
   - **Topic page:** a Markdown page beside a crate README that holds one
     topic of the crate, such as `crates/mokly-server/code.md` or
-    `crates/mokly-model/element-maps.md`.
+    `crates/mokly-graph/cache.md`.
   - **Link test:** `tests/markdown_links.test.ts`, which resolves each local
     link and anchor of the Markdown files that it reads. It reads
     `AGENTS.md`, every Markdown file under `docs/` and `plans/`, every file
@@ -40,8 +40,10 @@
     the links.
   - Other crates already split their READMEs into topic pages.
     `crates/mokly-server` has `code.md`, `background.md`, and `delivery.md`.
-    `crates/mokly-model` has `element-maps.md`. `98acea685`, pull request
-    #414, split the cache guidance of the graph crate from its README.
+    `98acea685`, pull request #414, split the cache guidance of the graph
+    crate from its README. `crates/mokly-model` had `element-maps.md` until
+    2026-12-11, when the element maps were removed, and it has no topic page
+    now.
   - The link test reads no topic page, because a topic page is not named
     `README.md`. `plans/follow-ups/crate-topic-pages-skip-link-check.md`
     records that gap. It waits for the user.
@@ -58,7 +60,7 @@
   moved link stays checked?
 - **Options:**
   - **A.** Split each README into topic pages beside it, as the server and
-    model crates already do. For example, move "Key Code" of the CLI into
+    graph crates already do. For example, move "Key Code" of the CLI into
     `crates/mokly-cli/code.md`, and the long Serve and `mokly connect`
     passages into `serve.md` and `connect.md`. Move "Key Code" of the model
     into `crates/mokly-model/code.md`, which gives that README about 256
@@ -111,7 +113,7 @@
     `serve-host-page-names-a-null-origin-for-other-schemes.md` and
     `unused-frame-probe-wire-constant.md`. The branch that splits the files
     updates these pointers.
-- **Recommendation:** A. It follows the layout that the server and model
+- **Recommendation:** A. It follows the layout that the server and graph
   crates already use, and it brings both files under 300 lines in one
   branch. C best protects the codebase, because the READMEs then stop
   growing with the code.

@@ -5,7 +5,7 @@
 - **Added:** 2026-12-02, from the check of finding 7 of round 1 of the review
   of branch `calummoore/smaller-json-milestone-7-family-files-jxf1`, which
   found it outside the scope.
-- **Location:** `crates/mokly-model/README.md:123-128`, the sentences on `reasons` and `before`.
+- **Location:** `crates/mokly-model/README.md:121-126`, the sentences on `reasons` and `before`.
 - **Reason:** The sentence is on `origin/main`, and the README fix of the
   branch that found it changed only another sentence of the same paragraph.
 
@@ -18,7 +18,7 @@
     detail file. It holds the base path, the title, the saved props and, on a
     component, the supplied slots.
 - **Background:**
-  - `crates/mokly-model/README.md:108-132` says what detail validation checks.
+  - `crates/mokly-model/README.md:106-130` says what detail validation checks.
     It is part of the paragraph at lines 64-132. Its sentences that start
     "Detail validation checks" are at lines 96 and 108.
     Lines 123-125 describe the optional `reasons` of each entry, and they link
@@ -74,7 +74,7 @@
   `crates/mokly-static/README.md`. Both sentences still described the
   per-entry file.
 - **Related:**
-  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. It splits `crates/mokly-model/README.md` and moves the paragraph at lines 64-132 into a sibling page. The branch that lands second moves the edited sentence or updates the citation. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. It splits `crates/mokly-model/README.md` and moves the paragraph at lines 62-130 into a sibling page. The branch that lands second moves the edited sentence or updates the citation. Neither item waits for the other.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): a weak link, the same file. That post-merge task cites the context rules and the receiver example of `crates/mokly-model/README.md`, beside the lines that this item rewords. Neither item waits for the other.
 - **Recommendation:** B. It removes the wrong copy, and the linked contract
   keeps the rule in one place. A later contract change then cannot make the

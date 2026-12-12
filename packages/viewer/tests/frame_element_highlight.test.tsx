@@ -6,18 +6,23 @@ import { act, fireEvent, within } from "@testing-library/react";
 import { FrameError } from "@mokly/frame/internal";
 
 import { flush } from "./data_fakes.js";
-import { elementHost, visibleBox } from "./frame_element_host_fixture.js";
+import {
+  elementHost,
+  fixtureLayers,
+  hostMount,
+  visibleBox,
+} from "./frame_element_host_fixture.js";
 import { elementMount } from "./frame_elements_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
 
 test("element highlight is atomic, replaces an instance highlight, and leaves pointer events unrestricted", async (t) => {
   const calls: string[] = [];
-  const mounted = elementMount();
+  const mounted = hostMount();
   mounted.listInstanceBoundaries = async () => [
     { key: host.instance.key, ranges: [{ id: "r-0", boxes: [visibleBox] }] },
   ];
-  mounted.listElementBoundaries = async (numbers) =>
-    numbers.map((element) => ({ element, boxes: [visibleBox] }));
+  mounted.listElementBoundaries = async (elements) =>
+    elements.map((element) => ({ element, boxes: [visibleBox] }));
   mounted.highlight = async (_keys, mode) => {
     calls.push(mode);
   };
@@ -34,7 +39,10 @@ test("element highlight is atomic, replaces an instance highlight, and leaves po
   assert.ok(label("Action · action"));
   await act(async () => {
     await assert.rejects(
-      handle.highlightElements([host.element, { ...host.element, element: 1 }]),
+      handle.highlightElements([
+        host.element,
+        { ...host.element, tag: "aside" },
+      ]),
       { code: "missing-instance" },
     );
   });
@@ -51,9 +59,9 @@ test("element highlight is atomic, replaces an instance highlight, and leaves po
 });
 
 test("a rejected element highlight keeps the prior masks and labels", async (t) => {
-  const mounted = elementMount();
-  mounted.listElementBoundaries = async (numbers) =>
-    numbers.map((element) => ({ element, boxes: [visibleBox] }));
+  const mounted = hostMount();
+  mounted.listElementBoundaries = async (elements) =>
+    elements.map((element) => ({ element, boxes: [visibleBox] }));
   const host = await elementHost(t, { mounted });
   const handle = host.handle();
   const shown = {
@@ -84,18 +92,19 @@ test("a rejected element highlight keeps the prior masks and labels", async (t) 
   assert.deepEqual(drawnHighlight(host.rendered.container), shown);
 });
 
-test("a failed runtime check in Inspect clears a shown element highlight, and a later passing check does not draw it again", async (t) => {
-  let checks = 0;
+test("a failed list in Inspect clears a shown element highlight, and a later list does not draw it again", async (t) => {
+  let lists = 0;
   const mounted = elementMount(async () => {
-    if (++checks === 2) throw new FrameError("invalid-boundary");
+    if (++lists === 2) throw new FrameError("invalid-message");
+    return fixtureLayers;
   });
-  mounted.listElementBoundaries = async (numbers) =>
-    numbers.map((element) => ({ element, boxes: [visibleBox] }));
+  mounted.listElementBoundaries = async (elements) =>
+    elements.map((element) => ({ element, boxes: [visibleBox] }));
   const host = await elementHost(t, { mounted });
   const drawn = () => {
     const { masks, labels } = drawnHighlight(host.rendered.container);
     return {
-      checks,
+      lists,
       masks: masks.length,
       labels: labels.map(({ text }) => text),
     };
@@ -104,23 +113,49 @@ test("a failed runtime check in Inspect clears a shown element highlight, and a 
   fireEvent.click(host.rendered.getByRole("tab", { name: "Inspect" }));
   await settleGeometry();
   const shown = drawn();
-  host.emit({ type: "geometry" });
+  host.emit({ type: "layers" });
   await settleGeometry();
-  const afterFailedCheck = drawn();
-  host.emit({ type: "geometry" });
+  const afterFailedList = drawn();
+  host.emit({ type: "layers" });
   await settleGeometry();
-  const afterPassingCheck = drawn();
+  const afterLaterList = drawn();
   // Clear before asserting: a highlight still shown at teardown can stop the failure report.
   await act(() => host.handle().highlightElements([]));
-  assert.deepEqual(shown, { checks: 1, masks: 1, labels: ["main.action"] });
-  assert.deepEqual(afterFailedCheck, { checks: 2, masks: 0, labels: [] });
-  assert.deepEqual(afterPassingCheck, { checks: 3, masks: 0, labels: [] });
+  assert.deepEqual(shown, { lists: 1, masks: 1, labels: ["main.action"] });
+  assert.deepEqual(afterFailedList, { lists: 2, masks: 0, labels: [] });
+  assert.deepEqual(afterLaterList, { lists: 3, masks: 0, labels: [] });
+});
+
+test("a list that no longer holds a highlighted element clears the element highlight", async (t) => {
+  // The second list holds an `aside` with a new session id in place of `main`.
+  const replaced = {
+    layers: [{ ...fixtureLayers.layers[0]!, element: 2, tag: "aside" }],
+    places: [],
+  };
+  let lists = 0;
+  const mounted = elementMount(async () =>
+    ++lists === 1 ? fixtureLayers : replaced,
+  );
+  mounted.listElementBoundaries = async (elements) =>
+    elements.map((element) => ({ element, boxes: [visibleBox] }));
+  const host = await elementHost(t, { mounted });
+  await act(() => host.handle().highlightElements([host.element]));
+  await settleGeometry();
+  const shown = drawnHighlight(host.rendered.container).masks.length;
+  host.emit({ type: "layers" });
+  await settleGeometry();
+  const afterList = drawnHighlight(host.rendered.container);
+  // Clear before asserting: a highlight still shown at teardown can stop the failure report.
+  await act(() => host.handle().highlightElements([]));
+  assert.equal(shown, 1);
+  assert.equal(lists, 2);
+  assert.deepEqual(afterList, { masks: [], labels: [] });
 });
 
 test("an element marker keeps its boxes while an element highlight of its frame shows and after the highlight clears", async (t) => {
-  const mounted = elementMount();
-  mounted.listElementBoundaries = async (numbers) =>
-    numbers.map((element) => ({ element, boxes: [visibleBox] }));
+  const mounted = hostMount();
+  mounted.listElementBoundaries = async (elements) =>
+    elements.map((element) => ({ element, boxes: [visibleBox] }));
   const host = await elementHost(t, { mounted });
   // The marker measures first, so the highlight shares the frame's
   // measurement that the marker holds.
@@ -145,7 +180,7 @@ test("an element marker keeps its boxes while an element highlight of its frame 
   await act(() => host.handle().highlightElements([]));
   await settleGeometry();
   const atBox = {
-    states: [{ id: "comment", status: "visible" }],
+    states: [{ id: "comment", status: "visible", match: "exact" }],
     left: "20px",
     top: "30px",
   };
@@ -155,17 +190,18 @@ test("an element marker keeps its boxes while an element highlight of its frame 
   assert.deepEqual(host.errors, []);
 });
 
-test("a check that fails while an element highlight measures rejects it with invalid-boundary and ends the element pick once with evidence", async (t) => {
-  let checks = 0;
+test("a list that fails while an element highlight measures rejects it with unavailable and ends the element pick once with evidence", async (t) => {
+  let lists = 0;
   const mounted = elementMount(async () => {
-    if (++checks > 1) throw new FrameError("invalid-boundary");
+    if (++lists > 1) throw new FrameError("invalid-message");
+    return fixtureLayers;
   });
   const listing = deferred<void>();
   const listed = deferred<void>();
-  mounted.listElementBoundaries = async (numbers) => {
+  mounted.listElementBoundaries = async (elements) => {
     listing.resolve();
     await listed.promise;
-    return numbers.map((element) => ({ element, boxes: [visibleBox] }));
+    return elements.map((element) => ({ element, boxes: [visibleBox] }));
   };
   const host = await elementHost(t, { mounted });
   const handle = host.handle();
@@ -176,12 +212,12 @@ test("a check that fails while an element highlight measures rejects it with inv
     call.catch(() => undefined);
     await listing.promise;
   });
-  host.emit({ type: "geometry" });
+  host.emit({ type: "layers" });
   await act(flush);
-  assert.equal(checks, 2);
+  assert.equal(lists, 2);
   listed.resolve();
   await act(async () => {
-    await assert.rejects(call, { code: "invalid-boundary" });
+    await assert.rejects(call, { code: "unavailable" });
   });
   await settleGeometry();
   assert.deepEqual(drawnHighlight(host.rendered.container), {

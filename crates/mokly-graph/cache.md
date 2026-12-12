@@ -140,17 +140,17 @@ route.
 compact tier keeps it. The base and head captures of `mokly-compare` encode
 each view with it and keep a packed form of it, as the
 [`mokly-compare` README](../mokly-compare/README.md) says. It encodes trees with
-`postcard` and compresses the document bytes, tree, and optional element map
-with zlib through `flate2`. `EncodedView::restore` rebuilds the exact bytes,
-parsed tree, trusted annotations, and map without parsing authored HTML, or
-returns a `document_error::CodecError`.
+`postcard` and compresses trees and bytes with zlib through `flate2`.
+`EncodedView::restore` rebuilds the exact bytes, parsed tree, and trusted
+annotations without parsing authored HTML, or returns a
+`document_error::CodecError`.
 
 `EncodedView::encode_identified` also returns a `ContentIdentity`: a SHA-256
-digest of the exact bytes, the annotated tree records, the optional element
-map, and every retained metadata field. `EncodedView::comparison_identity`
-hashes a checked artifact through the same codec input without compression.
-Equal identities prove equal codec inputs. Only the caller keeps the
-identity. The render cache tiers keep none.
+digest of the exact bytes, the annotated tree records, and every retained
+metadata field. `EncodedView::comparison_identity` hashes a checked artifact
+through the same codec input without compression. Equal identities prove
+equal codec inputs. Only the caller keeps the identity. The render cache
+tiers keep none.
 
 ## Captures and retained inputs
 

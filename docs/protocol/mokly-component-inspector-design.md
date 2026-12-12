@@ -1,6 +1,6 @@
 # Component Inspector Design
 
-Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes. The tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which [the follow-up item for the strip's reveal](../../plans/follow-ups/panel-strip-reveal-misses-cases.md) fixes. While a host holds the selected tab through `panelTab`, a second arrow key does not move past the next tab, which [the follow-up item for the strip's arrow keys](../../plans/follow-ups/panel-strip-arrow-keys.md) fixes.
+Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes. The tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which [the follow-up item for the strip's reveal](../../plans/follow-ups/panel-strip-reveal-misses-cases.md) fixes. While a host holds the selected tab through `panelTab`, a second arrow key does not move past the next tab, which [the follow-up item for the strip's arrow keys](../../plans/follow-ups/panel-strip-arrow-keys.md) fixes. A saved view shows no line where an element's holding component is used, until [the use line item](../../plans/follow-ups/saved-views-lose-component-use-line.md) restores it.
 
 ## Right Panel
 
@@ -176,7 +176,8 @@ Decision of the element inspection orchestrator on 2026-12-04: the line shows
 in every state of the section, not only with an instance selected or with
 nothing selected, because one place and one condition serve every state. A
 reader whose click selected nothing reads the reason there first, and a click
-outside every component waits for the check also while a frame is selected.
+outside every component waits for the list of layers also while a frame is
+selected.
 
 The section shows no path, no children, and no Elements row. The
 [Layers tree](./mokly-viewer-layers.md#open-rows) directly above it opens the
@@ -210,16 +211,16 @@ chip of an element that belongs to the entry names the entry. The section then
 shows the element's tag, its `id` and its classes when it has them, its size
 and its box model, and its source.
 
-The source is the element's own line, such as its line in an HTML template,
-in the file of the element's
-[writer](./mokly-viewer-element-selection.md#terms). An element without its
-own line, such as an element that a React render made, shows the line where
-its holding component is used, after the component's name, such as
-`Action at src/components/toolbar/toolbar.mokly.tsx:27`. React slot content
-has no own line either, so its source is the line where its holding component
-is used, such as the line where Welcome uses the Toolbar. An element without
-its own line that belongs to the entry shows the entry's source file without a
-line.
+The source of an element is the line where its holding component is used,
+after the component's name, such as
+`Action at src/components/toolbar/toolbar.mokly.tsx:27`. This holds for an
+element that a React render made, for slot content, and for an element that an
+HTML screen or an HTML component template wrote. An element that belongs to
+the entry shows the entry's source file without a line.
+
+Decision by Cal on 2026-12-11: no element shows its own source line, because
+only elements that an HTML file wrote have one, and each way to carry it
+without element maps adds data to every page or family file.
 
 With a frame of a variant set selected, the section's head holds a Frame chip
 with the frame's size, and its rows name the variant and the scheme that the
@@ -246,5 +247,4 @@ are independent authored states.
 ## Design Mockups
 
 The [component inspector mockups](./mokly-component-inspector-mockups.md)
-give the links and the labels of the artboards that depict the right panel,
-and they list those artboards.
+list the artboards for the right panel with their labels and links.

@@ -99,7 +99,7 @@
   - No native comparison gives a view usage that is not ready. The graph
     composes every document with ready usage, at
     `crates/mokly-html/src/composition.rs:218` and
-    `crates/mokly-graph/src/rendering.rs:42`. Only a hand-built
+    `crates/mokly-graph/src/rendering.rs:38`. Only a hand-built
     `ComparisonResult`, or a test double of `RenderGeneration`, gives a
     comparison view pending or unavailable usage.
   - Examples:

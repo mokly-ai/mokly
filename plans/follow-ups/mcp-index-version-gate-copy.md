@@ -38,7 +38,6 @@
   - The `Retry-After` reader, now `retry_after` at `crates/mokly-link/src/machine/retry.rs:17`, from the same deleted item.
   - The host origin rule, which commit `16ca2a292` moved into `mokly-model`.
 - **Related:**
-  - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same class in the model readers. Its option A makes a shared version gate, as D here does. Fix both in one branch.
   - `plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`: the same function, `decode_index`. D works with its fix, which keeps the shared type. Fix both in one branch.
   - `plans/follow-ups/lenient-readers-refuse-prop-schema-keywords.md`: the same readers. Its answer can change the prop schema decode that E needs.
   - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: the same class in the cloud receiver, whose own gate is the `match` at `crates/mkc-mokly-contract/src/index.rs:33-42`, in `CatalogueIndex::parse` at lines 30-46. That task can call the gate of D.

@@ -7,7 +7,7 @@ import {
 } from "../../../tests/helpers/fake_frame.js";
 import { FrameError } from "../dist/adapters/frame_error.js";
 import { postMessageAdapter } from "../dist/adapters/post_message_adapter.js";
-import type { WireVersion } from "../dist/probe/schema.js";
+import { WIRE_VERSION, type WireVersion } from "../dist/probe/schema.js";
 
 export const otherKey = "b".repeat(64);
 export const box = { x: 0, y: 0, width: 0, height: 0 };
@@ -45,7 +45,7 @@ export function rangeUsage(owners: readonly string[]) {
 export async function listFixture(
   t: TestContext,
   usage = frameView.usage,
-  version: WireVersion = 6,
+  version: WireVersion = WIRE_VERSION,
 ) {
   const fake = fakeFrame();
   const mounting = postMessageAdapter({

@@ -147,36 +147,21 @@ resolve beneath the preview URL prefix through the same adapter as Browse.
 Malformed or expired ids are rejected. The response never enters the
 catalogue model, the index, a detail, or a publication.
 
-A control render keeps the [element map](./mokly-element-map.md) of its
-temporary document as a file of its preview bundle, at the path of a control
-render's map that the [element map routes](./mokly-element-map-routes.md)
-give, and its response carries no map. That path lies outside the paths of the
-bundle's other files, so no other file of the bundle can take it. The bundle
-holds no map file for a view without a map, and none when adding the map would
-exceed the 32 MiB preview budget. A GET of the map's path then answers 404.
-
-Decision of the element inspection orchestrator on 2026-12-02: the map is a
-file of the bundle, not a field of the response, so that the viewer reads the
-map of a preview as it reads every other map. A response then never carries a
-map that the viewer does not read.
-
-Decision by Cal on 2026-12-04: a preview's map has one path under its render
-id, because the map then has one address and one identity, from the render id
-that Serve already issues. These options were rejected: a map URL in the
-render response, which adds a field and a check; a document key for each
-preview, which would then not come only from the catalogue index; the map back
-in the render response, which gives the viewer a second way to read a map; and
-the saved view's map, whose old classes would show after a prop edit, because
-the runtime check does not see a class.
+A control render writes no element data. Its bundle and its response hold
+no element file. The viewer lists the
+[element layers](./mokly-frame-elements.md#element-layers) of the preview's
+frame, as it lists them for every other frame. Decision: the frame reports the
+layers of the live preview, so the classes of a prop edit show at once, and a
+preview needs no element path or response field.
 
 Same-origin preview documents stay script-disabled. A preview on another
 origin runs scripts so the frame probe can complete its handshake.
 [Frame Probe](./mokly-serve-host.md#frame-probe)
 
 The shell swaps only the matching preview frame. It uses the returned usage
-and the map file for inspection, element selection, and highlighting. No
-client-side prop interpolation or arbitrary HTML execution substitutes for
-the server render. A failed validation or render keeps the last valid
+and the frame's element layers for inspection, element selection, and
+highlighting. No client-side prop interpolation or arbitrary HTML execution
+substitutes for the server render. A failed validation or render keeps the last valid
 preview, shows an actionable error, and offers retry and reset.
 
 The standalone shell that Serve delivers builds this capability. An embedded

@@ -1,42 +1,51 @@
 # Frame Probe Wire Protocol v6
 
+Status: `postMessageAdapter` still cannot return a layer list whose parts take more than the five-second reply limit, and the mount then ends with `timeout`, until [the large layer list item](../../plans/follow-ups/layer-lists-outrun-the-reply-limit.md) decides how such a list ends.
+
 This continues the
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md). It
-defines version 6 of the wire: its element messages, its Inspect state
-message, its external link event, and its list replies in parts.
+defines version 6 of the wire: its Inspect state message, its external link
+event, and its list replies in parts.
 
 ## Version 6
 
 Version 6 keeps the messages and rules of
 [version 5](./mokly-frame-probe-wire.md#wire-protocol-v5). Its envelope
-carries `version: 6`. It adds requests and replies for element inspection.
-Hover and click can carry `element`. A click can carry `key: null` with empty
-boxes when it carries `element`. See
-[element messages](./mokly-frame-elements.md#wire-messages) and
-[element pick](./mokly-frame-elements.md#element-pick).
+carries `version: 6`.
 
-Version 6 also adds the `inspect` request, which turns the frame's
-[Inspect state](./mokly-frame-inspect-state.md) on and off. The
-[wire messages](./mokly-frame-elements.md#wire-messages) give its fields and
-its reply.
+Version 6 adds the `inspect` request, which turns the frame's
+[Inspect state](./mokly-frame-inspect-state.md) on and off.
+
+| Type      | Direction | Additional fields          |
+| --------- | --------- | -------------------------- |
+| `inspect` | H → F     | `requestId`, `on: boolean` |
+
+`inspect` returns `ack`. The probe answers `inspect` also when its published
+map is missing or reports an error, as it answers `measure-content`.
 
 Version 6 also adds the `external-link` event. A `subscribe` request can name
 it, and its list holds at most 13 unique names. The probe sends
 `external-link` with one field, `url`, under the
 [external link rules](./mokly-frame-link-navigation.md#external-links).
 
+A version 6 probe also answers element requests that name elements by build
+numbers. The adapter sends none of them, so a version 6 session has no element
+features. [Version 7](./mokly-frame-probe-wire-v7.md) defines the element
+messages.
+
 ## List Parts
 
-`boundaries` and `element-boundaries` accept the field `more`, whose only
+`boundaries`, `element-boundaries`, and the version 7 `element-layers` accept
+the field `more`, whose only
 value is `true`. A list whose reply fits one message comes as one reply
 without `more`. A list whose reply passes the 262,144-byte
 [message cap of version 3](./mokly-frame-probe-wire.md#wire-protocol-v3)
 comes in parts. Each part is one message within the message cap. The parts of
-one list come from one measurement.
+one list come from one state of the document.
 
 Every part carries the `requestId` of its request. Each part except the last
 carries `more: true`, and the last part has no `more`. The parts come in the
-order of the list. Each part holds at least one boundary.
+order of the list. Each part holds at least one entry of its list.
 
 An instance boundary can continue in the next part. That part then starts
 with a boundary of the same key, which holds the next ranges of that key. A
@@ -71,6 +80,7 @@ JSON from inside a string.
 ## Related Docs
 
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
+- [Frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md)
 - [Frame elements](./mokly-frame-elements.md)
 - [Frame Inspect state](./mokly-frame-inspect-state.md)
 - [Viewer frame adapter](./mokly-frame-adapter.md)

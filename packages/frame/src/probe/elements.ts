@@ -1,136 +1,82 @@
-import {
-  extendTagChecksum,
-  FNV1A_OFFSET_BASIS,
-  MAX_ELEMENT_COUNT,
-  tagDigest,
-} from "@mokly/model";
+import { elementRequests } from "./element_requests.js";
+import { layerAt, layerRoot, listLayers } from "./layer_walk.js";
+import type { ProbeMetadata } from "./metadata.js";
 
-import type { ElementBoundary, ElementCheck } from "../frame_adapter.js";
+/**
+ * Whether a mutation can change the element layers or the region places: a
+ * change of the tree, of a text, or of a marker outside the head, or a new
+ * `id` or `class` value of an element in `body`.
+ */
+export const changesLayers = (
+  doc: Document,
+  { type, target, attributeName }: MutationRecord,
+): boolean =>
+  type === "attributes"
+    ? (attributeName === "id" || attributeName === "class") &&
+      target !== doc.body &&
+      !!doc.body?.contains(target)
+    : !doc.head?.contains(target);
 
-import { boxListBudget, checkBoxEntry } from "./box_budget.js";
-import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
-import { elementGeometry } from "./geometry.js";
+/** The session ids of one mount, from 1: each call gives the next one. */
+export const sessionIds = (): (() => number) => {
+  let last = 0;
+  return () => ++last;
+};
 
-const HTML = "http://www.w3.org/1999/xhtml";
-
-function indexElements(doc: Document) {
-  const elements: Element[] = [];
-  const numbers = new WeakMap<Element, number>();
-  const siblings: Element[] = [];
-  const body = doc.body;
-  let node =
-    body?.localName === "body" && body.namespaceURI === HTML
-      ? body.firstElementChild
-      : null;
-  while (node) {
-    const html = node.namespaceURI === HTML;
-    const template = html && node.localName === "template";
-    if (!template) {
-      numbers.set(node, elements.length);
-      elements.push(node);
-    }
-    const child =
-      !template && !(html && node.localName === "noscript")
-        ? node.firstElementChild
-        : null;
-    const sibling = node.nextElementSibling;
-    if (child && sibling) siblings.push(sibling);
-    node = child ?? sibling ?? siblings.pop() ?? null;
-  }
-  return { elements, numbers };
-}
-
-function checksum(elements: readonly Element[]): number {
-  const digests = new Map<string, number>();
-  let hash = FNV1A_OFFSET_BASIS;
-  for (const { localName } of elements) {
-    let digest = digests.get(localName);
-    if (digest === undefined) {
-      digest = tagDigest(localName);
-      digests.set(localName, digest);
-    }
-    hash = extendTagChecksum(hash, digest);
-  }
-  return hash;
-}
-
-export function elementInspection(doc: Document) {
-  let index: ReturnType<typeof indexElements> | undefined;
-  let tagChecksum: number | undefined;
-  let accepted: ElementCheck | undefined;
-  const read = () => (index ??= indexElements(doc));
-  const verify = (check: ElementCheck | undefined) => {
-    if (!check) throw "invalid-boundary";
-    const { elements } = read();
-    if (
-      elements.length > MAX_ELEMENT_COUNT ||
-      elements.length !== check.count ||
-      (tagChecksum ??= checksum(elements)) !== check.tagChecksum
-    )
-      throw "invalid-boundary";
-    return elements;
+/**
+ * The element state of one document, which outlives the runtimes that a
+ * same-origin mount starts for it. The frame binds a session id to each
+ * element that it reports, in a list or in an event, for the life of the
+ * document. `nextId` gives each new id, and a mount shares it between its
+ * documents, so a mount never gives an id twice.
+ */
+export function elementInspection(doc: Document, nextId = sessionIds()) {
+  const ids = new WeakMap<Element, number>();
+  // The element of each id that the frame met since the last change of the
+  // tree. A change drops it, so it keeps no removed element alive.
+  let elements = new Map<number, Element>();
+  let scanned = false;
+  const idOf = (element: Element): number => {
+    let id = ids.get(element);
+    if (id === undefined) ids.set(element, (id = nextId()));
+    elements.set(id, element);
+    return id;
   };
-  const checked = () => verify(accepted);
-  const at = (elements: readonly Element[], number: number): Element => {
-    const element = elements[number];
-    if (!element) throw "missing-instance";
+  const inTree = (element: Element | undefined): element is Element => {
+    const body = layerRoot(doc);
+    return !!element && element !== body && !!body?.contains(element);
+  };
+  // A moved element keeps its id, so one scan of the tree finds an element
+  // that the frame did not meet since the last change.
+  const find = (id: number): Element => {
+    let element = elements.get(id);
+    if (!inTree(element) && !scanned) {
+      scanned = true;
+      for (const node of layerRoot(doc)?.querySelectorAll("*") ?? []) {
+        const known = ids.get(node);
+        if (known !== undefined) elements.set(known, node);
+      }
+      element = elements.get(id);
+    }
+    if (!inTree(element)) throw "missing-instance";
     return element;
   };
+  const reset = () => {
+    elements = new Map();
+    scanned = false;
+  };
   return {
-    invalidate() {
-      index = undefined;
-      tagChecksum = undefined;
+    ...elementRequests(doc, find),
+    /** Forget what a change of the tree can make stale. */
+    __invalidate: reset,
+    /** The session id of the innermost element with a layer that holds `target`. */
+    __at(target: Element | null): number | undefined {
+      const element = layerAt(doc, target);
+      return element && idOf(element);
     },
-    numberAt(target: Element | null): number | undefined {
-      if (!target || target === doc.body || target === doc.documentElement)
-        return undefined;
-      const { numbers } = read();
-      for (let node: Element | null = target; node; node = node.parentElement) {
-        const number = numbers.get(node);
-        if (number !== undefined)
-          return number < MAX_ELEMENT_COUNT ? number : undefined;
-      }
-    },
-    __eventElement(number: number | undefined): number | undefined {
-      try {
-        checked();
-        return number;
-      } catch {
-        return undefined;
-      }
-    },
-    check(check: ElementCheck, validate: () => void): void {
-      accepted = undefined;
-      validate();
-      verify(check);
-      accepted = { ...check };
-    },
-    checked,
-    list(requested: readonly number[]): readonly ElementBoundary[] {
-      const elements = checked();
-      if (requested.length > 1024) throw "limit";
-      const sorted = [...new Set(requested)].sort((a, b) => a - b);
-      if (sorted.length === 0) return [];
-      const nodes = sorted.map((number) => at(elements, number));
-      const boxesFor = elementGeometry(doc);
-      const addBoxes = boxListBudget();
-      return nodes.map((node, index) => {
-        const boxes = boxesFor(node);
-        checkBoxEntry(boxes.length);
-        addBoxes(boxes.length);
-        return { element: sorted[index]!, boxes };
-      });
-    },
-    boxModel(number: number) {
-      return measureBoxModel(at(checked(), number));
-    },
-    scroll(number: number): void {
-      const element = at(checked(), number);
-      scrollFirstBox(
-        doc,
-        () => element.getClientRects()[0],
-        element.parentElement,
-      );
+    __layers(metadata: ProbeMetadata) {
+      reset();
+      return listLayers(doc, metadata, idOf);
     },
   };
 }

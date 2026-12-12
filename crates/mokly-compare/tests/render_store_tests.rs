@@ -24,7 +24,6 @@ mod paused;
 
 fn record(key: &str) -> support::document::Record {
     let artifact = Artifact {
-        elements: None,
         bytes: b"exact\0document\xff".to_vec(),
         content_type: "text/html; charset=utf-8".into(),
         fragment: None,
@@ -135,7 +134,7 @@ fn damaged_and_foreign_segments_are_misses_and_are_retired() {
         let end = 12 + u32::from_le_bytes(length) as usize;
         let mut header: serde_json::Value = serde_json::from_slice(&bytes[12..end]).unwrap();
         if foreign {
-            header["formatVersion"] = serde_json::json!(1);
+            header["formatVersion"] = serde_json::json!(2);
         } else {
             header["payloadDigest"] = serde_json::json!("0".repeat(64));
         }

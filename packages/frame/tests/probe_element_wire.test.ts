@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
-import { probeDocument, probeWire } from "./probe_element_wire_fixture.js";
+import { validFrameMessage } from "../dist/probe/frame_messages.js";
 
-const check = { count: 2, tagChecksum: 589776677 };
+import { probeDocument, probeWire } from "./probe_element_wire_fixture.js";
 
 function probe(t: TestContext) {
   const { doc, win } = probeDocument(t);
@@ -49,38 +49,36 @@ function probe(t: TestContext) {
   };
 }
 
-test("the probe checks the map and measures and scrolls numbered elements", (t) => {
+test("the probe measures and scrolls elements by session id", (t) => {
   const fixture = probe(t);
-  const { assertReply } = fixture;
+  const { assertReply, reports, send } = fixture;
   const box = { x: 10, y: 20, width: 60, height: 30 };
-  assertReply(
-    { type: "list-elements", requestId: 1, elements: [0] },
-    { type: "error", requestId: 1, code: "invalid-boundary" },
+  reports.length = 0;
+  send({ type: "list-layers", requestId: 1 });
+  const listed = reports[0]?.data;
+  if (!validFrameMessage(listed) || listed.type !== "element-layers")
+    throw new Error("Expected a layer list");
+  // The first list gives the ids from 1 in tree order.
+  assert.deepEqual(
+    listed.layers.map(([element]) => element),
+    [1, 2],
   );
   assertReply(
-    { type: "check-elements", requestId: 2, ...check, tagChecksum: 0 },
-    { type: "error", requestId: 2, code: "invalid-boundary" },
-  );
-  assertReply(
-    { type: "check-elements", requestId: 3, ...check },
-    { type: "ack", requestId: 3 },
-  );
-  assertReply(
-    { type: "list-elements", requestId: 4, elements: [1, 0] },
+    { type: "list-elements", requestId: 2, elements: [2, 1] },
     {
       type: "element-boundaries",
-      requestId: 4,
+      requestId: 2,
       boundaries: [
-        { element: 0, boxes: [box] },
-        { element: 1, boxes: [] },
+        { element: 1, boxes: [box] },
+        { element: 2, boxes: [] },
       ],
     },
   );
   assertReply(
-    { type: "measure-element", requestId: 5, element: 0 },
+    { type: "measure-element", requestId: 3, element: 1 },
     {
       type: "box-model",
-      requestId: 5,
+      requestId: 3,
       boxModel: {
         box,
         border: { top: 2, right: 2, bottom: 2, left: 2 },
@@ -89,17 +87,17 @@ test("the probe checks the map and measures and scrolls numbered elements", (t) 
     },
   );
   assertReply(
-    { type: "measure-element", requestId: 6, element: 1 },
-    { type: "box-model", requestId: 6, boxModel: null },
+    { type: "measure-element", requestId: 4, element: 2 },
+    { type: "box-model", requestId: 4, boxModel: null },
   );
   assertReply(
-    { type: "scroll-to-element", requestId: 7, element: 2 },
-    { type: "error", requestId: 7, code: "missing-instance" },
+    { type: "scroll-to-element", requestId: 5, element: 3 },
+    { type: "error", requestId: 5, code: "missing-instance" },
   );
   fixture.setY(105);
   assertReply(
-    { type: "scroll-to-element", requestId: 8, element: 0 },
-    { type: "ack", requestId: 8 },
+    { type: "scroll-to-element", requestId: 6, element: 1 },
+    { type: "ack", requestId: 6 },
   );
   assert.deepEqual(
     fixture.scroll.mock.calls.map(({ arguments: [x, y] }) => [x, y]),
@@ -118,20 +116,17 @@ test("the probe sends element hover and click and stops a picked link", (t) => {
     },
     { type: "ack", requestId: 1 },
   );
-  assertReply(
-    { type: "check-elements", requestId: 2, ...check },
-    { type: "ack", requestId: 2 },
-  );
   reports.length = 0;
   fixture.pointer("pointermove");
   fixture.flush();
+  // Hover names the element from the start, by the id that it gives first.
   assert.deepEqual(reports, [
-    report({ type: "hover", key: null, boxes: [], element: 0 }),
+    report({ type: "hover", key: null, boxes: [], element: 1 }),
   ]);
 
   assertReply(
-    { type: "pick-elements", requestId: 3, active: true },
-    { type: "ack", requestId: 3 },
+    { type: "pick-elements", requestId: 2, active: true },
+    { type: "ack", requestId: 2 },
   );
   reports.length = 0;
   assert.equal(fixture.pointer("click"), true);
@@ -145,17 +140,17 @@ test("the probe sends element hover and click and stops a picked link", (t) => {
   doc.dispatchEvent(new win.Event("pointerleave"));
   fixture.flush();
   assert.deepEqual(reports, [
-    report({ type: "click", key: null, boxes: [], element: 0 }),
+    report({ type: "click", key: null, boxes: [], element: 1 }),
     report({ type: "pick-end", reason: "escape" }),
     report({ type: "hover", key: null, boxes: [] }),
   ]);
   assertReply(
-    { type: "pick-elements", requestId: 4, active: true },
-    { type: "ack", requestId: 4 },
+    { type: "pick-elements", requestId: 3, active: true },
+    { type: "ack", requestId: 3 },
   );
   assertReply(
-    { type: "pick-elements", requestId: 5, active: false },
-    { type: "ack", requestId: 5 },
+    { type: "pick-elements", requestId: 4, active: false },
+    { type: "ack", requestId: 4 },
   );
   assert.equal(fixture.pointer("click"), false);
 });

@@ -20,7 +20,7 @@
     first completion, a probe refusal, or a probe recovery.
     `RenderSlot::probe_usage` at lines 77-81 returns no usage for the first
     completion.
-  - `crates/mokly-server/src/backend.rs:173-179`,
+  - `crates/mokly-server/src/backend.rs:162-168`,
     `GraphDocuments::probe_usage`, which returns `None` without a host
     origin.
   - `crates/mokly-server/src/application_evidence.rs:70-98`,
@@ -50,11 +50,11 @@
   - `crates/mokly-server/tests/http/host_verdict_tests.rs`, the tests of the
     hosted probe verdict.
   - `docs/protocol/mokly-on-demand.md:15-32`, section "Startup And
-    Completeness", `docs/protocol/mokly-serve-build-state.md:104-133`,
+    Completeness", `docs/protocol/mokly-serve-build-state.md:104-132`,
     section "Views", `docs/protocol/mokly-live-evidence.md:27-32`, section
     "Revisions and publication", `docs/protocol/mokly-live-evidence.md:86-108`,
     section "Workspace evidence", and
-    `docs/protocol/mokly-shell-delivery.md:143-145` and `:174-175`, section
+    `docs/protocol/mokly-shell-delivery.md:142-144` and `:173-174`, section
     "Entry Detail".
 - **Reason:** Each option changes or fixes the usage that Serve publishes
   without a host origin, and Cal decides each change of existing Serve
@@ -112,7 +112,7 @@
     itself, at `backend_render.rs:143-144`, only for a usage source other
     than the first completion. The notice reaches the publication only with
     a host origin, because `GraphDocuments::probe_completions` at
-    `crates/mokly-server/src/backend.rs:187-189` returns `None` without one.
+    `crates/mokly-server/src/backend.rs:176-178` returns `None` without one.
     Option A here lets every render change usage, so it also removes that
     host-origin condition.
   - The restore of the consumer lists while Changes is ready goes through
@@ -133,7 +133,7 @@
       `docs/protocol/mokly-live-evidence.md`. So options A and C, which give
       the usage back in the same generation, change that requirement and
       update that sentence.
-    - `docs/protocol/mokly-shell-delivery.md:143-145` says that in Serve a
+    - `docs/protocol/mokly-shell-delivery.md:142-144` says that in Serve a
       view's usage is `pending` until its first render completes.
     - `docs/protocol/mokly-live-evidence.md:29-32` says that after a
       rebuild, a later completion of reused `ready` usage publishes no
@@ -145,7 +145,7 @@
       every input is proven, and that Serve gives them back in the revision
       in which that is true again. It states no duration, so it holds under
       each option here.
-    - `docs/protocol/mokly-shell-delivery.md:174-175` says that a detail
+    - `docs/protocol/mokly-shell-delivery.md:173-174` says that a detail
       omits its consumer lists until every input of the lists is proven, and
       that pending or unavailable consumer usage cannot prove a list.
 - **Problem:** Outside the hosted probe verdict, the usage of a route keeps
@@ -201,7 +201,7 @@
 - **Left out:** A rule that withdraws only the lists of the components that
   the failed view used. An `unavailable` view could use any component, so no
   list is proven while one view is `unavailable`, under
-  `docs/protocol/mokly-shell-delivery.md:174-175`. The code builds the lists
+  `docs/protocol/mokly-shell-delivery.md:173-174`. The code builds the lists
   only while every view is `ready`, at `evidence.rs:144`.
 - **Wider fix:** A. One rule for every result kind keeps the published
   usage, the rebuild reuse, and the build state on the same render.
@@ -236,7 +236,7 @@
     `completed_many`. Neither item waits for the other.
   - `plans/follow-ups/disconnected-render-failure-never-printed.md`: the same
     skip of a settled route by the background pass, and the same host-origin
-    condition at `backend.rs:187-189`. Option A here removes that condition
+    condition at `backend.rs:176-178`. Option A here removes that condition
     for the completion notice, and option B there removes it for the
     diagnostics handle. Neither item waits for the other.
   - `plans/follow-ups/recovery-failure-printed-before-changes-ready.md` and

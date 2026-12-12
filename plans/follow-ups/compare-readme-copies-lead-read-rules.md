@@ -4,8 +4,8 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-06, from `calummoore/screen-capture-optimization-dtjg`, review finding 21 of round 4, with option D of its finding check and three README problems that the check found.
 - **Location:**
-  - `crates/mokly-compare/README.md:305-315`, the paragraph on lead reads, with the stale sentence at `:311-313`.
-  - `crates/mokly-compare/README.md:775-794`, the Related Docs list.
+  - `crates/mokly-compare/README.md:304-314`, the paragraph on lead reads, with the stale sentence at `:310-312`.
+  - `crates/mokly-compare/README.md:774-793`, the Related Docs list.
   - `docs/protocol/mokly-build-pass.md:143-185`, the Lead Reads section, the home of the rules.
   - `crates/mokly-compare/src/pass_read_state.rs:32-36` and `:60`, the doc comments and the condition of lead reads, and `crates/mokly-compare/src/pass_lead_buffer.rs:18`, `LeadBuffer`.
   - `plans/follow-ups/large-react-head-validation-timing.md:28` and `plans/follow-ups/same-document-skip-comment-names-bytes-only.md:28`, `:30`, and `:52`, which cite README lines that moved.

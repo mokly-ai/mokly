@@ -15,7 +15,7 @@ import {
 /*
  * The elements that the element states select, each on the phone frame of
  * its screen, with its box in that frame's sketch. Each name follows the
- * element map of the real example, as the Layers trees of
+ * element layers of the real example, as the Layers trees of
  * `../../parts/layer_screens.ts` do: Welcome and its Toolbar and Actions
  * render through React, and Invoice is an HTML screen.
  */
@@ -115,8 +115,7 @@ export const WELCOME_ELEMENTS: Readonly<
   },
   // Welcome's paragraph in the Toolbar's `children` slot, at the box that the
   // built sketch measures. The Toolbar holds it on the page, so it owns it,
-  // and React slot content has no source line of its own, so its source
-  // falls back to the line where Welcome uses the Toolbar.
+  // and its source is the line where Welcome uses the Toolbar.
   paragraph: {
     tag: "p",
     classes: [],
@@ -143,9 +142,10 @@ export const WELCOME_ELEMENTS: Readonly<
 };
 
 /**
- * Invoice's button that pays it, which its HTML template authors at its own
- * line, outside every component: the sketch draws it as a depicted Action,
- * at the box that the built sketch measures below the invoice's lines.
+ * Invoice's button that pays it, which its HTML template writes outside every
+ * component, so its source is Invoice's file without a line: the sketch draws
+ * it as a depicted Action, at the box that the built sketch measures below
+ * the invoice's lines.
  */
 export const INVOICE_PAY: CanvasElement = {
   tag: "button",
@@ -156,10 +156,6 @@ export const INVOICE_PAY: CanvasElement = {
   box: { x: 20, y: 231.375, width: 88, height: 26 },
   border: SKETCH_BORDER,
   padding: ACTION_PADDING,
-  source: {
-    kind: "template",
-    path: SUBJECTS.invoice.source,
-    line: 23,
-  },
+  source: { kind: "screen", path: SUBJECTS.invoice.source },
   page: CANVAS_PAGES.elementOutsideInvoice,
 };

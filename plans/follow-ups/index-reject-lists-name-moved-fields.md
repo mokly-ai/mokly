@@ -11,9 +11,9 @@
 - **Terms:**
   - **Reject list:** the fields that a record decoder of `crates/mokly-model/src/public_decode/records.rs` refuses, because they belong to another record kind.
   - **Strict reader:** `readers::index` in `crates/mokly-model/src/readers.rs:54`.
-  - **Lenient reader:** `readers::index_lenient` in `crates/mokly-model/src/readers.rs:60`.
+  - **Lenient reader:** `readers::index_lenient` in `crates/mokly-model/src/readers.rs:54`.
 - **Background:**
-  - The strict reader refuses every unknown field with `ContractViolation::UnknownField`, at `readers.rs:177-182`.
+  - The strict reader refuses every unknown field with `ContractViolation::UnknownField`, at `readers.rs:171-176`.
   - The upload check of a receiver is to run the lenient reader, but no receiver runs it yet, as the status line at `docs/protocol/mokly-upload-validation.md:3` says. The lenient reader ignores unknown fields, but it refuses a field of a reject list.
   - Each index record decoder refuses the fields of the other record kinds. The decoder calls `raw.reject(&[...])` with its reject list. Both index readers apply these lists, the lenient reader included.
   - The removed records use the same lists. A removed screen and a removed component read their fields with the same `screen` and `component` functions, at `records.rs:196-205`. A removed page, document and use case use the same decoders, at `records.rs:206-208`.

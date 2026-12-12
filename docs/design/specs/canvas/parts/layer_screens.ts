@@ -11,11 +11,10 @@ import {
 
 /*
  * The Layers trees of the depicted screens' phone frames. Welcome's and
- * Details' follow the element maps and the usage records of the example's
+ * Details' follow the element layers and the usage records of the example's
  * static build: the renderer's two wrappers, the screen's `main`, and each
  * component region with its slot content. Invoice is an HTML screen of the
- * depicted catalogue alone, so its tree follows its sketch and the template
- * line that its pay button's record names.
+ * depicted catalogue alone, so its tree follows its sketch.
  */
 
 /**

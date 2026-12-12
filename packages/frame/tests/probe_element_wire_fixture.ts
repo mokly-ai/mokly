@@ -5,7 +5,11 @@ import vm from "node:vm";
 
 import { Window as BrowserWindow } from "happy-dom";
 
-import { encodeMessage, type MessageBody } from "../dist/probe/schema.js";
+import {
+  encodeMessage,
+  WIRE_VERSION,
+  type MessageBody,
+} from "../dist/probe/schema.js";
 
 const bundle = readFileSync(
   new URL("../dist/browser/frame-probe.js", import.meta.url),
@@ -45,7 +49,9 @@ export function probeWire(t: TestContext, win: Window & typeof globalThis) {
   win.cancelAnimationFrame = () => {
     tick = undefined;
   };
-  vm.runInNewContext(bundle, {
+  // The longest JSON text that the probe writes, in UTF-8 bytes.
+  let longest = 0;
+  const context = vm.createContext({
     window: win,
     document: win.document,
     URL,
@@ -53,7 +59,16 @@ export function probeWire(t: TestContext, win: Window & typeof globalThis) {
     HTMLAnchorElement: win.HTMLAnchorElement,
     HTMLAreaElement: win.HTMLAreaElement,
     SVGAElement: win.SVGAElement,
+    written: (text: unknown) => {
+      if (typeof text === "string")
+        longest = Math.max(longest, Buffer.byteLength(text));
+    },
   });
+  vm.runInContext(
+    "{ const write = JSON.stringify; JSON.stringify = (...values) => { const text = write(...values); written(text); return text; }; }",
+    context,
+  );
+  vm.runInContext(bundle, context);
   const send = (body: MessageBody) =>
     win.dispatchEvent(
       Object.assign(new win.Event("message"), {
@@ -65,7 +80,12 @@ export function probeWire(t: TestContext, win: Window & typeof globalThis) {
     );
   const report = (body: MessageBody) => ({
     origin: host,
-    data: { channel: "mokly-frame-probe", version: 6, nonce, ...body },
+    data: {
+      channel: "mokly-frame-probe",
+      version: WIRE_VERSION,
+      nonce,
+      ...body,
+    },
   });
   const assertReply = (request: MessageBody, reply: MessageBody) => {
     reports.length = 0;
@@ -78,6 +98,8 @@ export function probeWire(t: TestContext, win: Window & typeof globalThis) {
   });
   return {
     assertReply,
+    /** The longest JSON text that the probe wrote so far, in UTF-8 bytes. */
+    longestText: () => longest,
     reports,
     report,
     send,

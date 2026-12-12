@@ -3,7 +3,6 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import type { ElementRef } from "@mokly/viewer";
 
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
-import { readDetailEntry } from "../helpers/detail_files.js";
 
 import { test } from "./browser_test.js";
 import { untilFrameLoads } from "./frame_load.js";
@@ -18,17 +17,22 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => fixture?.close());
 
+/**
+ * The home screen's `main` in its Mobile Light view: the only child of
+ * `body`, outside every region, with no own text.
+ */
 function mobileElement(): ElementRef {
-  const view = readDetailEntry(fixture.details.current["home"]).views.find(
-    ({ viewport, colorScheme }) =>
-      viewport === "mobile" && colorScheme === "light",
-  )!;
   return {
     screenPath: "home",
     viewport: "mobile",
     colorScheme: "light",
-    documentKey: view.documentKey,
-    element: 1,
+    owner: null,
+    path: [0],
+    tag: "main",
+    id: null,
+    className: null,
+    text: 2166136261,
+    position: { x: 0, y: 0 },
   };
 }
 
@@ -80,7 +84,7 @@ test("a later load clears an element marker and highlight, then Back remounts th
             .events.findLast((event) => event.name === "markers")?.value,
       ),
     )
-    .toEqual([{ id: "element", status: "visible" }]);
+    .toEqual([{ id: "element", status: "visible", match: "exact" }]);
   await awaitViewerWork(
     page,
     (element) =>
@@ -119,7 +123,7 @@ test("a later load clears an element marker and highlight, then Back remounts th
             .events.findLast((event) => event.name === "markers")?.value,
       ),
     )
-    .toEqual([{ id: "element", status: "visible" }]);
+    .toEqual([{ id: "element", status: "visible", match: "exact" }]);
 });
 
 test("a later load ends an active element pick once with navigation", async ({

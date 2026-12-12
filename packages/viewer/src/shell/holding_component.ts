@@ -1,8 +1,9 @@
 /**
  * The holding component of an element, or of a copy of an instance: the
- * innermost component instance whose region holds it on the page. The map
- * gives each element's owner region, whose index `n` names the range `r-n`
- * of the frame's usage, and each range names the region around it. A slot
+ * innermost component instance whose region holds it on the page. The
+ * frame's layers give each element's owner region, whose index `n` names the
+ * range `r-n` of the frame's usage, and each range names the region around
+ * it. A slot
  * range passes the walk on to the region around it, so slot content belongs
  * to the component that receives it, not to the region that wrote it. The
  * root range of a component's own page is a boundary, not an instance, so
@@ -10,7 +11,9 @@
  * fills, gives every walk.
  */
 
-import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
+import type { ComponentRangeRecord } from "@mokly/model";
+
+import type { FrameLayers } from "./frame_layers.js";
 
 /** One instance range that holds a place on the page. */
 export interface HoldingRange {
@@ -90,14 +93,22 @@ export function* holdingRanges(
   }
 }
 
-/** The holding component of an element of the map, if a component holds it. */
+/**
+ * The holding component of the element with a session id, if the layers hold
+ * the element and a component holds it.
+ */
 export function elementHolder(
-  map: ElementMapV1,
+  layers: FrameLayers,
   ranges: readonly ComponentRangeRecord[],
   element: number,
 ): HoldingRange | undefined {
-  const region = map.rows[element]?.[3];
-  return holdingRanges(ranges, region ?? undefined).next().value;
+  const position = layers.positions.get(element);
+  // An element outside every region has a negative owner.
+  const owner = position === undefined ? undefined : layers.owners[position];
+  return holdingRanges(
+    ranges,
+    owner === undefined || owner < 0 ? undefined : owner,
+  ).next().value;
 }
 
 /** The holding component of the copy at range `index`, if one holds it. */

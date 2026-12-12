@@ -2,17 +2,18 @@
  * The selected element of a canvas, as the canvas, Inspect's Selection
  * section, and the compact layout's pill show it: its name, its tag and its
  * first class, and the details of `selected_element.ts`, from its frame's
- * checked map and ready usage. It follows each check of the frame's map. An
- * element has none while its frame checks its map again, because the
- * element's number can point at another row until the check passes.
+ * listed layers and ready usage. It follows each list of the frame's layers.
+ * The session id keeps naming the same element while the frame lists its
+ * layers again, so the element keeps its details until a list no longer
+ * holds it.
  */
 
 import { useCallback, useSyncExternalStore } from "react";
 
 import type { CanvasSelected } from "./canvas_selection.js";
-import { sessionCheckedElements } from "./frame_element_details.js";
-import { elementName } from "./frame_element_targets.js";
+import { sessionListedElements } from "./frame_element_details.js";
 import { readyFrameUsage } from "./frame_instances.js";
+import { layerName, layerOf } from "./frame_layers.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -47,7 +48,7 @@ export function useSelectedElement({
 }): SelectedElementView | undefined {
   const element = selected?.kind === "element" ? selected.element : undefined;
   const watched = element === undefined ? undefined : session;
-  // A usage revision and each check of the map change the element state.
+  // A usage revision and each list of the layers change the element state.
   const subscribe = useCallback(
     (listener: () => void) => {
       if (!registry || !watched) return () => {};
@@ -61,17 +62,18 @@ export function useSelectedElement({
     [registry, watched],
   );
   const snapshot = useCallback(
-    () => sessionCheckedElements(registry, watched),
+    () => sessionListedElements(registry, watched),
     [registry, watched],
   );
-  const checked = useSyncExternalStore(subscribe, snapshot, () => undefined);
-  if (element === undefined || !entry || !checked) return undefined;
+  const listed = useSyncExternalStore(subscribe, snapshot, () => undefined);
+  if (element === undefined || !entry || !listed) return undefined;
+  const layer = layerOf(listed.layers, element);
   const details = selectedElementDetails({
     element,
     entry,
-    map: checked.map,
+    layers: listed.layers,
     titles,
     usage: readyFrameUsage(watched),
   });
-  return details && { name: elementName(checked.map, element), details };
+  return details && layer && { name: layerName(layer), details };
 }

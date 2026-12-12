@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-09, from the review of pull request #798, branch `calummoore/smaller-json-milestone-13-delete-the-hmpr`: a blocked wider fix.
-- **Location:** The `rust` skill of `Firna-AI/skills` at `dcd1662`: the section "Architecture" of `rust/SKILL.md`, at lines 32-57, and the section "Typing" of `rust/references/architecture.md`, at line 67. The sites that apply the pattern today: `crates/mokly-server/src/detail_publication.rs:144`, `crates/mokly-server/src/changes_detail.rs:138`, `crates/mokly-model/src/detail_encoding.rs:258-270`, `crates/mokly-graph/src/packed_instance.rs:26`, `crates/mokly-graph/src/document_metadata.rs:31`, `crates/mokly-graph/src/packed_records.rs:38`, `crates/mokly-graph/src/packed_view.rs:46`, `crates/mokly-render/src/input_stamp.rs:151`, and `crates/mokly-model/tests/detail_files/read_checks.rs:27-37`, `:103-126`, `:191` and `:208`, and the conversions and the comparison at `crates/mokly-model/src/prop_schema.rs:165-187`, `crates/mokly-graph/src/packed_instance.rs:56-66`, `crates/mokly-graph/src/packed_usage.rs:73`, `:92`, `:118` and `:133`, `crates/mokly-graph/src/packed_closure.rs:25-31`, `:114` and `:133`, and `crates/mokly-graph/src/packed_view.rs:139-145`.
+- **Location:** The `rust` skill of `Firna-AI/skills` at `dcd1662`: the section "Architecture" of `rust/SKILL.md`, at lines 32-57, and the section "Typing" of `rust/references/architecture.md`, at line 67. The sites that apply the pattern today: `crates/mokly-server/src/detail_publication.rs:144`, `crates/mokly-server/src/changes_detail.rs:138`, `crates/mokly-model/src/detail_encoding.rs:258-270`, `crates/mokly-graph/src/packed_instance.rs:26`, `crates/mokly-graph/src/document_metadata.rs:31`, `crates/mokly-graph/src/packed_records.rs:38`, `crates/mokly-graph/src/packed_view.rs:45`, `crates/mokly-render/src/input_stamp.rs:151`, and `crates/mokly-model/tests/detail_files/read_checks.rs:27-37`, `:103-126`, `:191` and `:208`, and the conversions and the comparison at `crates/mokly-model/src/prop_schema.rs:165-187`, `crates/mokly-graph/src/packed_instance.rs:56-66`, `crates/mokly-graph/src/packed_usage.rs:73`, `:92`, `:118` and `:133`, `crates/mokly-graph/src/packed_closure.rs:25-31`, `:114` and `:133`, and `crates/mokly-graph/src/packed_view.rs:130-136`.
 - **Reason:** No branch waits for the answer before its merge, because the items that wait for it are follow-up items, and the fix changes the shared skills that every repository uses.
 
 - **Source:** Review.
@@ -19,14 +19,14 @@
     - `same_source` at `crates/mokly-server/src/changes_detail.rs:138`, with its `EntryDetail` pattern at lines 139-157 and its `DetailView` pattern at lines 170-179.
     - The `Workspace` pattern of the detail encoder at `crates/mokly-model/src/detail_encoding.rs:258-270`.
     - The `ComponentInstanceRecord` pattern at `crates/mokly-graph/src/packed_instance.rs:26`.
-    - `Metadata::capture` at `crates/mokly-graph/src/document_metadata.rs:31`, with its `Artifact` pattern at lines 32-38.
+    - `Metadata::capture` at `crates/mokly-graph/src/document_metadata.rs:31`, with its `Artifact` pattern at lines 32-37.
     - `warning_bytes` at `crates/mokly-graph/src/packed_records.rs:38`, itself a charge.
-    - `PackedView::pack` at `crates/mokly-graph/src/packed_view.rs:46`, with its `EncodedView` pattern at lines 47-59.
+    - `PackedView::pack` at `crates/mokly-graph/src/packed_view.rs:45`, with its `EncodedView` pattern at lines 46-57.
     - `InputStamp::matches` at `crates/mokly-render/src/input_stamp.rs:151`, with its `Self` pattern at lines 152-163.
     - The whole-file check `crates/mokly-model/tests/detail_files/read_checks.rs`. On 2026-12-09 the branch of the **Added** line gave it full-field patterns: `ComponentInstanceRecord` at lines 27-37, `EntryDetail` and `DetailEntry` at lines 103-126, `Workspace` at line 191 and `DetailView` at line 208.
     - `PartialEq for PropSchema` at `crates/mokly-model/src/prop_schema.rs:165`, with its `Self` pattern of 19 fields at lines 167-187.
     - The `From` conversions of the packed records: the `InstanceRecord` pattern at `crates/mokly-graph/src/packed_instance.rs:56-66`, the slot and range patterns at `crates/mokly-graph/src/packed_usage.rs:73`, `:92`, `:118` and `:133`, and the reach patterns at `crates/mokly-graph/src/packed_closure.rs:114` and `:133`.
-    - The `Closure` pattern of the closure packer at `crates/mokly-graph/src/packed_closure.rs:25-31`, and the `DocumentMetadata` pattern of `PackedDocument::pack` at `crates/mokly-graph/src/packed_view.rs:139-145`.
+    - The `Closure` pattern of the closure packer at `crates/mokly-graph/src/packed_closure.rs:25-31`, and the `DocumentMetadata` pattern of `PackedDocument::pack` at `crates/mokly-graph/src/packed_view.rs:130-136`.
   - Three items propose the pattern again for one site each.
     - Option B of `plans/follow-ups/kept-view-charge-misses-new-fields.md` destructures `ImmutableView`, `DocumentComparison` and `ViewEvidence` in `reuse_weight::owned`.
     - Option D of `plans/follow-ups/config-keys-hash-written-values.md` destructures `Config`, `PartConfig`, `RootConfig` and `CompilerOptions` in one configuration identity.

@@ -6,7 +6,9 @@
  * frame's boundary list, a host pick that starts under the resting pointer
  * ends the outline of an instance, over a frame whose ready usage is
  * malformed a change of the tab throws nothing, and a failed measurement
- * during a host's element pick shows no outline and ends no pick.
+ * during a host's element pick shows no outline and ends no pick. The
+ * elements of `element_canvas_fixture.tsx` are `main` (1), `div.toolbar` (2),
+ * `p` (3), and `button.action` (4), by session id.
  */
 
 import assert from "node:assert/strict";
@@ -34,7 +36,7 @@ async function restingOnAction(t: TestContext) {
   const canvas = await renderElementCanvas(t);
   const { emit, hovered, plan, registry, session } = canvas;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  emit(hover(ACTION, 3, [ACTION_BOX]));
+  emit(hover(ACTION, 4, [ACTION_BOX]));
   await act(flush);
   assert.deepEqual(hovered(), {
     frame: plan.key,
@@ -49,7 +51,7 @@ test("in the compact layout a hover over a component shows no outline", async (t
   const canvas = await renderElementCanvas(t, { narrow: true });
   const { emit, hovered, registry, session } = canvas;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  emit(hover(ACTION, 3, [ACTION_BOX]));
+  emit(hover(ACTION, 4, [ACTION_BOX]));
   await act(flush);
   assert.equal(hovered(), undefined);
 });
@@ -66,21 +68,21 @@ test("the pointer's moves over one element keep its outline and measure it once"
   });
   const { emit, hovered, plan, registry, session } = canvas;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  emit({ type: "click", key: TOOLBAR, boxes: [], element: 1 });
-  emit(hover(TOOLBAR, 1));
+  emit({ type: "click", key: TOOLBAR, boxes: [], element: 2 });
+  emit(hover(TOOLBAR, 2));
   await act(flush);
   const outline = {
     frame: plan.key,
     kind: "element",
     name: "div.toolbar",
-    box: elementBox(1),
+    box: elementBox(2),
   };
   assert.deepEqual(hovered(), outline);
-  emit(hover(TOOLBAR, 1));
+  emit(hover(TOOLBAR, 2));
   assert.deepEqual(hovered(), outline);
   await act(flush);
   assert.deepEqual(hovered(), outline);
-  assert.deepEqual(measured, [[1]]);
+  assert.deepEqual(measured, [[2]]);
 });
 
 test("after a usage revision under the resting pointer, the outline of an instance with one copy takes its box from the frame's boundary list", async (t) => {
@@ -95,7 +97,7 @@ test("after a usage revision under the resting pointer, the outline of an instan
   const { emit, hovered, registry, session } = canvas;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
   // The Action has one copy, so its outline takes the event's boxes.
-  emit(hover(ACTION, 3, [ACTION_BOX]));
+  emit(hover(ACTION, 4, [ACTION_BOX]));
   await act(flush);
   assert.deepEqual(hovered()?.box, ACTION_BOX);
   // The event's boxes belong to the usage before the revision.
@@ -142,7 +144,7 @@ test("during a host's element pick, a failed measurement of the element under th
     (error) => errors.push(error),
   );
   t.after(unwatch);
-  emit(hover(TOOLBAR, 1));
+  emit(hover(TOOLBAR, 2));
   await act(flush);
   assert.equal(hovered(), undefined);
   assert.deepEqual(errors, []);

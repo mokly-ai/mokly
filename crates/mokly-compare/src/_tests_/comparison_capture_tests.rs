@@ -80,7 +80,6 @@ pub(super) fn source_calls(
             .answers_arc(Arc::new(move |_, route| {
                 events.lock().unwrap().push(side.into());
                 Ok(Arc::new(Artifact {
-                    elements: None,
                     bytes: format!("{side}:{route}").into_bytes(),
                     content_type: "text/html".into(),
                     fragment: None,

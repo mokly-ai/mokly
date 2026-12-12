@@ -1,18 +1,36 @@
 import type { FrameErrorCode, MountedFrame } from "../frame_adapter.js";
+import type { ProbeMetadata } from "../probe/metadata.js";
 import type { ElementRequest, Message } from "../probe/schema.js";
 
+import { layerObjects, validLayers } from "./element_layers.js";
 import { FrameError } from "./frame_error.js";
 import type { messageStateChannel } from "./message_state_channel.js";
 import type { messageTransport, Request } from "./message_transport.js";
 
 type ElementMethods = Pick<
   MountedFrame,
-  | "checkElements"
+  | "listElements"
   | "listElementBoundaries"
   | "elementBoxModel"
   | "scrollToElement"
   | "pickElements"
 >;
+
+/**
+ * The requests that check the usage and the markers in the probe. A usage or
+ * marker error of such a request ends the probe's element pick.
+ */
+const CHECKS_MARKERS: ReadonlySet<Request["type"]> = new Set([
+  "list",
+  "highlight",
+  "scroll-to",
+  "measure",
+  "list-layers",
+  "list-elements",
+  "measure-element",
+  "scroll-to-element",
+  "pick-elements",
+]);
 
 export function elementPickState() {
   const starts = new Set<number>();
@@ -33,16 +51,11 @@ export function elementPickState() {
     replied(type: Request["type"], requestId: number, reply?: Message) {
       if (starts.delete(requestId) && reply?.type !== "error")
         activeStart = Math.max(activeStart, requestId);
-      // An element reply can use invalid-boundary for a map mismatch.
       if (
         reply?.type === "error" &&
         requestId >= activeStart &&
         (reply.code === "unavailable" ||
-          (reply.code === "invalid-boundary" &&
-            (type === "list" ||
-              type === "highlight" ||
-              type === "scroll-to" ||
-              type === "measure")))
+          (reply.code === "invalid-boundary" && CHECKS_MARKERS.has(type)))
       )
         activeStart = 0;
     },
@@ -54,12 +67,16 @@ export function elementPickState() {
   };
 }
 
-/** The element methods of a negotiated version 6 session. */
+/**
+ * The element methods of a negotiated version 7 session: the element layers,
+ * and the requests that name an element by its session id.
+ */
 export function messageElements(
   transport: ReturnType<typeof messageTransport>,
   inspectionFailure: () => FrameErrorCode | undefined,
   pick: ReturnType<typeof elementPickState>,
   channel: ReturnType<typeof messageStateChannel>,
+  usage: () => ProbeMetadata,
 ) {
   const picking = channel.kind();
   const checkUsage = (initial?: FrameErrorCode) => {
@@ -82,7 +99,7 @@ export function messageElements(
   };
   const setPicking = (active: boolean) =>
     picking(() => {
-      if (!active && (transport.version !== 6 || !pick.couldBeActive)) return;
+      if (!active && (transport.version !== 7 || !pick.couldBeActive)) return;
       return {
         body: { type: "pick-elements", active },
         acceptErrorReply: !active,
@@ -90,8 +107,13 @@ export function messageElements(
     });
   const stop = () => setPicking(false);
   const methods: ElementMethods = {
-    checkElements: ({ count, tagChecksum }) =>
-      acknowledge({ type: "check-elements", count, tagChecksum }),
+    async listElements() {
+      const reply = await request({ type: "list-layers" });
+      checkUsage();
+      if (reply.type !== "element-layers" || !validLayers(reply, usage()))
+        throw new FrameError("invalid-message");
+      return layerObjects(reply);
+    },
     async listElementBoundaries(elements) {
       const requested: readonly number[] = Array.isArray(elements)
         ? elements.slice()

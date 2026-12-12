@@ -16,10 +16,9 @@ const PARAGRAPH = WELCOME_ELEMENTS.paragraph;
  * Welcome's paragraph in the Toolbar's slot selected on Mobile · Light: the
  * Toolbar holds it on the page, so the owner chip and the pill name the
  * Toolbar, and the tree opens the path through the Toolbar's row and the
- * slot's row, which names Welcome as the writer. React slot content has no
- * source line of its own, so the source falls back to the line where
- * Welcome uses the Toolbar. On a phone, the pill above the dock names the
- * paragraph in the Toolbar.
+ * slot's row, which names Welcome as the writer. The source is the line
+ * where Welcome uses the Toolbar, the component that holds the paragraph. On
+ * a phone, the pill above the dock names the paragraph in the Toolbar.
  */
 function Slot({ viewport }: { viewport: ArtboardViewport }) {
   return (
@@ -42,7 +41,7 @@ function Slot({ viewport }: { viewport: ArtboardViewport }) {
 export const layersSlotScreen = defineScreen({
   ...layersMetadata,
   description:
-    "Welcome's paragraph in the Toolbar's children slot selected on Mobile · Light: the Toolbar holds it on the page, so the owner chip and the pill name the Toolbar, while the slot's row, children · from Welcome, names Welcome as the writer. React slot content has no source line of its own, so the source falls back to the line where Welcome uses the Toolbar. On a phone, the pill above the dock names the paragraph in the Toolbar.",
+    "Welcome's paragraph in the Toolbar's children slot selected on Mobile · Light: the Toolbar holds it on the page, so the owner chip and the pill name the Toolbar, while the slot's row, children · from Welcome, names Welcome as the writer. The source is the line where Welcome uses the Toolbar, the component that holds the paragraph. On a phone, the pill above the dock names the paragraph in the Toolbar.",
   ...artboards({
     desktop: <Slot viewport="desktop" />,
     mobile: <Slot viewport="mobile" />,

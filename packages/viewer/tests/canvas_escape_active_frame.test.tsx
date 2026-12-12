@@ -13,18 +13,17 @@ import { test } from "node:test";
 import { act } from "@testing-library/react";
 
 import { flush } from "./data_fakes.js";
-import { elementHost } from "./frame_element_host_fixture.js";
-import { elementMount } from "./frame_elements_fixture.js";
-import { checkedPage } from "./layers_fixture.js";
+import { elementHost, hostMount } from "./frame_element_host_fixture.js";
+import { listedPage } from "./layers_fixture.js";
 
 test("an Escape that steps the selection up keeps its frame active, and the Escape that clears the selection ends it", async (t) => {
   const scrolls: boolean[] = [];
-  const mounted = elementMount();
+  // A Toolbar whose slot holds an Action, whose button has the session id 4.
+  const page = listedPage();
+  const mounted = hostMount(page.list);
   mounted.canvasScroll = async (forward) => {
     scrolls.push(forward);
   };
-  // A Toolbar whose slot holds an Action, whose button is element 3.
-  const page = checkedPage();
   const [, action] = page.usage.instances.map(({ key }) => key);
   const host = await elementHost(t, { mounted, page, tab: "Inspect" });
   /** The row of the selection, which Inspect's Layers tree marks. */
@@ -37,10 +36,10 @@ test("an Escape that steps the selection up keeps its frame active, and the Esca
   };
   const escape = () => step({ type: "canvas-key", key: "escape" });
 
-  await step({ type: "click", key: action!, boxes: [], element: 3 });
+  await step({ type: "click", key: action!, boxes: [], element: 4 });
   assert.equal(marked(), "Action · save");
   assert.deepEqual(scrolls, [false]);
-  await step({ type: "click", key: action!, boxes: [], element: 3 });
+  await step({ type: "click", key: action!, boxes: [], element: 4 });
   assert.equal(marked(), "button.action");
   // The button is a top element of the Action, which holds it.
   await escape();

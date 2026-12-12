@@ -4,10 +4,8 @@
  * adopts each new usage through `adoptUsage`, which calls the mount's
  * `updateUsage` and keeps the page: a usage update. A host's new `index` or
  * `detail` remounts the viewer instead, so the harness renders the host
- * bridge without `MoklyViewer` and sets each usage itself. A frame with an
- * element map identity reads the element map of its document through the
- * shell's read environment, so it can join an element pick. A Mobile frame
- * without one stays outside every element pick.
+ * bridge without `MoklyViewer` and sets each usage itself. Each frame lists
+ * its layers and can join an element pick.
  */
 
 import assert from "node:assert/strict";
@@ -20,23 +18,25 @@ import type { FrameAdapter, FrameEvent, MountedFrame } from "@mokly/frame";
 import type { CatalogueUsage } from "@mokly/model";
 
 import type {
-  ElementRef,
   MoklyViewerHandle,
   MoklyViewerProps,
   PickEnd,
   ViewerError,
 } from "../src/host/types.js";
-import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
 import { FrameStageContext } from "../src/shell/frame_layout_context.js";
 import { ViewerHostBridge } from "../src/viewer/host_bridge.js";
 
 import { ORIGIN, registerDom, renderInShell } from "./canvas_frame_fixture.js";
 import { indexFixture, shellModelFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
-import { fixtureMap, screenPath, usage } from "./frame_element_host_fixture.js";
-import { atMapUrl, elementMount } from "./frame_elements_fixture.js";
+import {
+  fixtureLayers,
+  mainElement,
+  screenPath,
+  usage,
+} from "./frame_element_host_fixture.js";
+import { elementMount } from "./frame_elements_fixture.js";
 import { RegistryHarnessFrame } from "./frame_registry_harness.js";
-import { heldDocumentKey } from "./held_document_key.js";
 
 /** The revision of the latest ready usage that `readyUpdate` built. */
 let revision = 0;
@@ -60,13 +60,14 @@ export function readyUpdate(): CatalogueUsage {
 }
 
 /**
- * A mount that records its frame calls in order: each runtime check, each
- * instance mode, each element pick request, and each usage update. `check`
- * answers the runtime check of each call, counted from 1, and `next` waits
- * for the next record of one of the named calls.
+ * A mount that records its frame calls in order: each list of its layers,
+ * each instance mode, each element pick request, and each usage update.
+ * `list` answers the list of each call, counted from 1, before the mount
+ * gives the layers of the home screen, and `next` waits for the next record
+ * of one of the named calls.
  */
 export function recordingMount(
-  check: (call: number) => Promise<void> = async () => {},
+  list: (call: number) => Promise<void> = async () => {},
 ) {
   const calls: string[] = [];
   const waiting: { calls: readonly string[]; resolve(): void }[] = [];
@@ -76,10 +77,11 @@ export function recordingMount(
       if (waiter.calls.includes(call)) waiter.resolve();
       else waiting.push(waiter);
   };
-  let checks = 0;
+  let lists = 0;
   const mounted = elementMount(async () => {
-    record("check");
-    await check(++checks);
+    record("list");
+    await list(++lists);
+    return fixtureLayers;
   });
   mounted.highlight = async (_keys, mode) => record(mode);
   mounted.pickElements = async (active) => record(`pick:${active}`);
@@ -92,12 +94,8 @@ export function recordingMount(
 /** The viewport of a frame of the harness. */
 type HarnessViewport = "desktop" | "mobile";
 
-/**
- * The optional Mobile frame: its mount, and whether it has an element map
- * identity, so that it can join an element pick.
- */
+/** The optional Mobile frame: its mount. */
 interface MobileFrame {
-  elementMap?: boolean;
   mounted: MountedFrame;
 }
 
@@ -125,22 +123,6 @@ export async function usageUpdateHost(
   const view = lightView("desktop");
   const mobileView = lightView("mobile");
   assert.ok(home && view && mobileView);
-  const elementOf = (documentKey: string, viewport: HarnessViewport) =>
-    ({
-      screenPath,
-      viewport,
-      colorScheme: "light",
-      documentKey,
-      element: 0,
-    }) satisfies ElementRef;
-  // One identity for each frame, because a new one mounts the frame again.
-  const identity = {
-    kind: "document",
-    documentKey: heldDocumentKey(view),
-  } as const;
-  const mobileIdentity = mobile?.elementMap
-    ? ({ kind: "document", documentKey: heldDocumentKey(mobileView) } as const)
-    : undefined;
   const picks: ("start" | PickEnd)[] = [];
   const errors: ViewerError[] = [];
   const events = new Map<string, ((event: FrameEvent) => void) | undefined>();
@@ -150,11 +132,6 @@ export async function usageUpdateHost(
       events.set(viewport, options.onEvent);
       return viewport === "mobile" && mobile ? mobile.mounted : mounted;
     },
-  };
-  const environment: ComparisonEnvironment = {
-    baseUrl: ORIGIN,
-    delivery: () => ({ kind: "pinned", comparisonUrl: null }),
-    fetch: async (input) => atMapUrl(String(input), fixtureMap),
   };
   const handle: RefObject<MoklyViewerHandle | null> = { current: null };
   const controls: {
@@ -184,7 +161,6 @@ export async function usageUpdateHost(
         <FrameStageContext value={stage}>
           <div ref={stage}>
             <RegistryHarnessFrame
-              elementMapIdentity={identity}
               entry={home!}
               onEvent={() => undefined}
               usage={shown.desktop}
@@ -192,7 +168,6 @@ export async function usageUpdateHost(
             />
             {mobile ? (
               <RegistryHarnessFrame
-                elementMapIdentity={mobileIdentity}
                 entry={home!}
                 onEvent={() => undefined}
                 usage={shown.mobile}
@@ -213,20 +188,14 @@ export async function usageUpdateHost(
     );
   }
 
-  const shell = renderInShell(
-    adapter,
-    screenPath,
-    <Runtime />,
-    "",
-    environment,
-  );
+  const shell = renderInShell(adapter, screenPath, <Runtime />);
   unmount = shell.unmount;
   await act(flush);
   return {
-    /** Element 0 of the Desktop frame's document. */
-    element: elementOf(heldDocumentKey(view), "desktop"),
-    /** Element 0 of the Mobile frame's document. */
-    mobileElement: elementOf(heldDocumentKey(mobileView), "mobile"),
+    /** The `main` of the Desktop frame's document, session id 1. */
+    element: mainElement("desktop"),
+    /** The `main` of the Mobile frame's document, session id 1. */
+    mobileElement: mainElement("mobile"),
     errors,
     picks,
     handle: () => {
@@ -258,7 +227,7 @@ function sourceKept(): boolean {
   return false;
 }
 
-/** Each frame is drawn, so the pick and the map reads see it shown. */
+/** Each frame is drawn, so the pick and the layer lists see it shown. */
 function shownFrames(t: TestContext): void {
   t.mock.method(HTMLIFrameElement.prototype, "getClientRects", () => ({
     length: 1,

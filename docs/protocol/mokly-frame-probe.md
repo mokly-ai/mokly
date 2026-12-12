@@ -1,5 +1,7 @@
 # Frame Probe
 
+Status: A copy that a page script stamps from a template at another place still breaks the order of the start markers and disables inspection for the view, until [the copied template item](../../plans/follow-ups/copied-template-markers-break-order.md) decides how such a copy holds its region.
+
 The frame probe is the in-frame script of the cross-origin
 [frame adapter](./mokly-frame-adapter.md). The
 [frame package](./mokly-frame-package.md) builds it. Decision: the script and
@@ -52,6 +54,14 @@ slot's `instance`) are not authenticated, and other comments are not markers.
 A malformed marker, or a marker that disagrees with the map, makes inspection
 fail with `invalid-boundary`.
 
+A parsed HTML `template` keeps its children, markers included, in its
+content, outside the document's tree. A region whose markers the document's
+tree lacks takes them from the content of a template, or of a template inside
+that content, at the place of the template. Its range is empty there, so the
+region has no boxes and holds no pointer target. The markers of the
+document's tree win, so a copy that a script stamps from a template holds the
+region.
+
 On a component entry's document the core writes no marker for the root region
 `r-0`. Its tuple is `[null, null]` at index 0, its range is the content of
 `body`, and its owner is the entry, the page's root component. Every marked
@@ -71,11 +81,11 @@ On request it measures the box model of one instance, under the
 it also measures the document's [content box](./mokly-frame-content-box.md).
 It reports [canvas input and focus](./mokly-frame-canvas-input.md) while the
 host subscribes to those events. Hover and click can name the element under
-the pointer by its number. On request the probe runs the runtime check,
-measures listed elements and the box model of one element, scrolls to an
-element, and picks an element, under the
-[frame elements contract](./mokly-frame-elements.md) and the
-[version 6 messages](./mokly-frame-probe-wire-v6.md).
+the pointer by its session id. On request the probe lists the element layers
+of its document, measures listed elements and the box model of one element,
+scrolls to an element, and picks an element, and it reports a change of the
+layers, under the [frame elements contract](./mokly-frame-elements.md) and the
+[version 7 messages](./mokly-frame-probe-wire-v7.md).
 The content box follows the document's own layout, so a component that fills
 its block shows at full width. The shell draws the
 [Highlight components](./mokly-component-explorer.md#highlight-components)
@@ -86,7 +96,8 @@ and the box model. Host labels and keyboard-accessible instance lists use
 public catalogue titles. Do not clone or restyle consumer content.
 
 Outgoing fields contain only validated ASCII identities and control values,
-numeric geometry and input values, element numbers, focus visibility, and the
+numeric geometry and input values, session ids, the element layers of the
+[trust rule](./mokly-frame-elements.md#trust-rule), focus visibility, and the
 bounded web URL of an
 [`external-link` event](./mokly-frame-probe-wire.md#wire-protocol-v6).
 
@@ -100,7 +111,7 @@ negotiates a session. Local script-disabled frames keep the same-origin
 adapter's inspection even when published copies contain the inert script.
 No React, server module, cookie, network request, or host-specific integration is
 included in the IIFE. The built `client/frame-probe.js` stays within its
-script budget of **19,200 bytes, minified and uncompressed**. A change that
+script budget of **21,760 bytes, minified and uncompressed**. A change that
 needs more room raises the budget to the measured size of the built probe,
 rounded up to the next 256 bytes, and the unit stays minified, uncompressed
 bytes. Decision: the budget follows the probe's measured size, because the

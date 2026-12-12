@@ -9,9 +9,9 @@ use serde::{Deserialize, Deserializer};
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
 /// A non-negative JSON integer within the binary64 safe range.
-pub(crate) struct WireNumber<T>(
+struct WireNumber<T>(
     /// The integer converted to the field's type.
-    pub(crate) T,
+    T,
 );
 
 impl<'de, T: TryFrom<u64>> Deserialize<'de> for WireNumber<T> {
@@ -60,15 +60,4 @@ where
 {
     let WireNumber(value) = WireNumber::deserialize(deserializer)?;
     Ok(value)
-}
-
-/// Decode a portable integer or null.
-pub(crate) fn deserialize_optional_integer<'de, D, T>(
-    deserializer: D,
-) -> Result<Option<T>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: TryFrom<u64>,
-{
-    Ok(Option::<WireNumber<T>>::deserialize(deserializer)?.map(|value| value.0))
 }

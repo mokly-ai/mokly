@@ -52,7 +52,6 @@ pub(super) fn blocked_with(parallelism: u32, block_all: bool, timeouts: usize) -
                         }
                     }
                     Ok(PreviewDocument {
-                        elements: None,
                         files: BTreeMap::new(),
                         document: "index.html".into(),
                         usage: CatalogueUsage::Ready {

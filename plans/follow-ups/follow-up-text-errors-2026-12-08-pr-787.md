@@ -16,13 +16,13 @@
   - **One-way link:** a **Related** entry whose target item does not name the item that holds the entry.
   - **Status line:** one line below the title of a protocol page that names its behaviour that is not built yet, and links the work that builds it.
 - **Background:**
-  - `element-highlight-returns-after-pending-call.md` and `element-highlight-measures-twice.md` both cite the clear of an element highlight in `packages/viewer/src/viewer/host_bridge.tsx:161-174`.
+  - `element-highlight-returns-after-pending-call.md` and `element-highlight-measures-twice.md` both cite the clear of an element highlight in `packages/viewer/src/viewer/host_bridge.tsx:162-175`.
     - The first item names `clearElementHighlight` at lines 161-167.
     - The second item names `reportFrameError`, which calls it, so a failed second read clears the highlight.
     - Neither item names the other in its **Related** line, before or after that branch.
   - The **Background** bullet at line 27 of `pick-end-callback-runs-inside-viewer-work.md` says that the evidence callback of `useViewerEvidenceRestoration` ends a pick inside the registry listener of a usage update.
     - The bullet lists the end of a pick whose restore fails "in the catch at lines 147-154".
-    - That end runs later, in the `.catch` of the restore's promise at `packages/viewer/src/viewer/host_bridge_evidence.ts:147-154`, not inside the registry listener.
+    - That end runs later, in the `.catch` of the restore's promise at `packages/viewer/src/viewer/host_bridge_evidence.ts:140-147`, not inside the registry listener.
     - A value that `onPickEnd` throws there becomes an unhandled rejection, not a viewer failure of the listener.
     - The other two ends of that bullet do run inside the listener.
   - The **Background** of `moved-findings-leave-pages-without-status-lines.md` says that no rule makes the move of a finding add a status line.

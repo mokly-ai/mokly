@@ -216,8 +216,7 @@ compressed form. Its collector gives the graph workers a `ComparisonEncoder`
 through `ComparisonCollector::encoder`. The encoder uses
 `EncodedView::encode_identified`, so each view gets the 32-byte identity of its
 codec input. The worker packs the encoded view and closure before their ordered
-handoff. The packed view holds one buffer for the document bytes, tree, and
-optional element map. It holds a second buffer for the document facts, which
+handoff. The packed view holds one buffer for the document bytes and tree. It holds a second buffer for the document facts, which
 include usage, resources, components, and links. The closure has its own
 buffer. Warnings and the content type stay plain.
 `ComparisonCollector::remaining` gives the room that the capture bound has

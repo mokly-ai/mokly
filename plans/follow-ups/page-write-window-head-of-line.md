@@ -9,7 +9,7 @@
   `crates/mokly-static/src/detail_files.rs:77`,
   `crates/mokly-graph/src/comparison_stream.rs:38-43` and `:54-66`,
   `crates/mokly-graph/src/workers.rs:207-210`,
-  `docs/protocol/mokly-export.md:140-141`,
+  `docs/protocol/mokly-export.md:139-140`,
   the status line at `docs/protocol/mokly-build-pass.md:3`, and the section
   "Window" of the same page: lines 113-121 for a view pass with a base side,
   and lines 123-128 for a view pass with no base side.
@@ -59,7 +59,7 @@
     of `plans/follow-ups/head-only-builds-view-pass.md` moves such a build
     into the view pass. Cal chose that work on 2026-12-05.
   - The pages state the rules of that view pass now.
-    `docs/protocol/mokly-export.md:140-141` says that output assembly holds its
+    `docs/protocol/mokly-export.md:139-140` says that output assembly holds its
     views in the window of the view pass. The section "Window" of
     `docs/protocol/mokly-build-pass.md`, at lines 123-128, gives a view pass
     with no base side the same bound as the page-write stream: at most twice
@@ -68,7 +68,7 @@
     time.
   - No page now requires that the output writes its views in route order, or
     names the first error of those writes. The section "Writes" of
-    `docs/protocol/mokly-build-pass.md` says, at lines 239-240, that the bytes
+    `docs/protocol/mokly-build-pass.md` says, at lines 238-239, that the bytes
     of the output do not depend on the order of the writes.
   - The view pass of a build with Changes reads, compares, and writes each
     view through `comparison_stream::parallel` too, but on its own pass

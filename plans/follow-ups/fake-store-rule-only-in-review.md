@@ -70,7 +70,7 @@
       the test.
   - A test can use the production store instead. In Mokly,
     `MemoryCache::new(total_bytes, compact_ceiling)` at
-    `crates/mokly-graph/src/cache.rs:92` accepts a small bound. The test can
+    `crates/mokly-graph/src/cache.rs:86` accepts a small bound. The test can
     cause a real eviction and read the hit and miss counts from `stats()`.
   - A test can also stand in for the output of a store with a hand-written
     object that keeps no state. The object then keeps no map, list, or

@@ -73,7 +73,7 @@ a public catalogue too, so one credential policy covers both visibilities.
 For a private catalogue, the host also passes the package's
 [host transport](../mokly-shell-fences.md#host-transport). The transport
 reads each file that the package reads itself, with the catalogue cookie: the
-element maps, the comparison documents and the previous versions. A read that
+comparison documents and the previous versions. A read that
 answers 401 runs the access exchange once more and repeats the read once, as
 a private detail read does. Reads at the same time share one exchange. A public
 catalogue gets no transport, so the package reads its files without

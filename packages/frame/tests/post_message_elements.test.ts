@@ -8,7 +8,6 @@ import type { Message } from "../dist/probe/schema.js";
 
 import { mounted } from "./post_message_fixture.js";
 
-const check = { count: 4, tagChecksum: 1615485600 };
 const box = { x: 10, y: 20, width: 160, height: 40 };
 const boxModel = {
   box,
@@ -16,20 +15,16 @@ const boxModel = {
   padding: { top: 6, right: 12, bottom: 6, left: 12 },
 };
 
-test("version 6 mounts send every element request and resolve its matching reply", async (t) => {
+test("version 7 mounts send each element request by session id and resolve its matching reply", async (t) => {
   const fake = await mounted();
   const frame = fake.mounted;
   t.after(frame.dispose);
   const before = fake.posts.length;
-  assert.equal(typeof frame.checkElements, "function");
+  assert.equal(typeof frame.listElements, "function");
   assert.equal(typeof frame.listElementBoundaries, "function");
   assert.equal(typeof frame.elementBoxModel, "function");
   assert.equal(typeof frame.scrollToElement, "function");
   assert.equal(typeof frame.pickElements, "function");
-
-  const checked = frame.checkElements!(check);
-  fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
-  await checked;
 
   const elements = [3, 1];
   const listed = frame.listElementBoundaries!(elements);
@@ -39,21 +34,21 @@ test("version 6 mounts send every element request and resolve its matching reply
     { element: 3, boxes: [] },
   ];
   fake.send(
-    { type: "element-boundaries", requestId: 2, boundaries },
+    { type: "element-boundaries", requestId: 1, boundaries },
     fake.sessionNonce,
   );
   assert.deepEqual(await listed, boundaries);
 
   const measured = frame.elementBoxModel!(1);
-  fake.send({ type: "box-model", requestId: 3, boxModel }, fake.sessionNonce);
+  fake.send({ type: "box-model", requestId: 2, boxModel }, fake.sessionNonce);
   assert.deepEqual(await measured, boxModel);
 
   const scrolled = frame.scrollToElement!(1);
-  fake.send({ type: "ack", requestId: 4 }, fake.sessionNonce);
+  fake.send({ type: "ack", requestId: 3 }, fake.sessionNonce);
   await scrolled;
 
   const picked = frame.pickElements!(true);
-  fake.send({ type: "ack", requestId: 5 }, fake.sessionNonce);
+  fake.send({ type: "ack", requestId: 4 }, fake.sessionNonce);
   await picked;
 
   assert.deepEqual(
@@ -61,15 +56,14 @@ test("version 6 mounts send every element request and resolve its matching reply
       .slice(before)
       .map(({ data, origin }) => [JSON.parse(data), origin]),
     [
-      { type: "check-elements", requestId: 1, ...check },
-      { type: "list-elements", requestId: 2, elements: [3, 1] },
-      { type: "measure-element", requestId: 3, element: 1 },
-      { type: "scroll-to-element", requestId: 4, element: 1 },
-      { type: "pick-elements", requestId: 5, active: true },
+      { type: "list-elements", requestId: 1, elements: [3, 1] },
+      { type: "measure-element", requestId: 2, element: 1 },
+      { type: "scroll-to-element", requestId: 3, element: 1 },
+      { type: "pick-elements", requestId: 4, active: true },
     ].map((body) => [
       {
         channel: "mokly-frame-probe",
-        version: 6,
+        version: 7,
         nonce: fake.sessionNonce,
         ...body,
       },
@@ -78,13 +72,13 @@ test("version 6 mounts send every element request and resolve its matching reply
   );
 });
 
-test("element replies reject the wrong number set, preserve probe codes, and obey disposal", async (t) => {
+test("element replies reject the wrong id set, preserve probe codes, and obey disposal", async (t) => {
   const fake = await mounted();
   const frame = fake.mounted;
   t.after(frame.dispose);
   assert.equal(typeof frame.listElementBoundaries, "function");
 
-  const wrongNumbers = frame.listElementBoundaries!([1, 3]);
+  const wrongIds = frame.listElementBoundaries!([1, 3]);
   fake.send(
     {
       type: "element-boundaries",
@@ -96,14 +90,14 @@ test("element replies reject the wrong number set, preserve probe codes, and obe
     },
     fake.sessionNonce,
   );
-  await assert.rejects(wrongNumbers, { code: "invalid-message" });
+  await assert.rejects(wrongIds, { code: "invalid-message" });
 
-  const unchecked = frame.checkElements!(check);
+  const markerError = frame.elementBoxModel!(2);
   fake.send(
     { type: "error", requestId: 2, code: "invalid-boundary" },
     fake.sessionNonce,
   );
-  await assert.rejects(unchecked, { code: "invalid-boundary" });
+  await assert.rejects(markerError, { code: "invalid-boundary" });
 
   const missing = frame.scrollToElement!(4);
   fake.send(
@@ -131,11 +125,11 @@ test("element replies reject the wrong number set, preserve probe codes, and obe
   await assert.rejects(obsolete, { code: "disposed" });
   await assert.rejects(pending, { code: "disposed" });
   await assert.rejects(rejected, { code: "disposed" });
-  await assert.rejects(frame.checkElements!(check), { code: "disposed" });
+  await assert.rejects(frame.listElements!(), { code: "disposed" });
   assert.equal(fake.timers.size, 0);
 });
 
-test("version 6 forwards element hover, null-key click, and hover exit", async (t) => {
+test("version 7 forwards element hover, null-key click, and hover exit", async (t) => {
   const fake = await mounted();
   t.after(fake.mounted.dispose);
   const events: FrameEvent[] = [];
@@ -145,7 +139,7 @@ test("version 6 forwards element hover, null-key click, and hover exit", async (
     type: "hover",
     key: instanceKey,
     boxes: [box],
-    element: 0,
+    element: 1,
   } as const;
   const click = { type: "click", key: null, boxes: [], element: 3 } as const;
   const exit = { type: "hover", key: null, boxes: [] } as const;
@@ -157,18 +151,18 @@ test("element requests require ready usage and time out through the mount transp
   const pendingUsage = await mounted({ status: "unavailable" });
   t.after(pendingUsage.mounted.dispose);
   const before = pendingUsage.posts.length;
-  assert.equal(typeof pendingUsage.mounted.checkElements, "function");
-  await assert.rejects(pendingUsage.mounted.checkElements!(check), {
+  assert.equal(typeof pendingUsage.mounted.scrollToElement, "function");
+  await assert.rejects(pendingUsage.mounted.scrollToElement!(1), {
     code: "unavailable",
   });
   assert.equal(pendingUsage.posts.length, before);
 
   const fake = await mounted();
   t.after(fake.mounted.dispose);
-  const request = fake.mounted.checkElements!(check);
+  const request = fake.mounted.scrollToElement!(1);
   fake.expire();
   await assert.rejects(request, { code: "timeout" });
-  await assert.rejects(fake.mounted.checkElements!(check), {
+  await assert.rejects(fake.mounted.scrollToElement!(1), {
     code: "disposed",
   });
   assert.equal(fake.timers.size, 0);
@@ -207,7 +201,7 @@ test("an element stop reaches the frame and still reports unavailable usage", as
     [
       {
         channel: "mokly-frame-probe",
-        version: 6,
+        version: 7,
         nonce: fake.sessionNonce,
         type: "pick-elements",
         requestId: 5,
@@ -248,7 +242,7 @@ test("a ready-to-ready usage update stops a pending element pick and accepts the
     messages.find(({ type }) => type === "pick-elements"),
     {
       channel: "mokly-frame-probe",
-      version: 6,
+      version: 7,
       nonce: fake.sessionNonce,
       type: "pick-elements",
       requestId: 2,

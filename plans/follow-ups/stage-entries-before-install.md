@@ -24,7 +24,7 @@
   and `:189-252` (`install`), `crates/mokly-static/src/ownership.rs:21`
   (`ownership::validate`) and `:85-90`,
   `crates/mokly-static/src/reservation.rs:88-102` (`cleanup`),
-  `docs/protocol/mokly-export.md:89-90` and `:140-144`,
+  `docs/protocol/mokly-export.md:88-89` and `:139-143`,
   `docs/protocol/mokly-export-recovery.md:74-75`,
   `docs/protocol/mokly-export-safety.md:65-66`, and
   `docs/protocol/mokly-component-review-validation.md:7-9`.
@@ -53,7 +53,7 @@
     `static_generation_keeps_only_different_or_required_before_documents` and
     `restores_late_embed_targets_and_removes_the_scratch_directory` call it.
 - **Background:**
-  - `docs/protocol/mokly-export.md:89-90` says that the marker lists every
+  - `docs/protocol/mokly-export.md:88-89` says that the marker lists every
     file of the output. The build writes each file into the stage, and
     `install`, at `crates/mokly-static/src/transaction.rs:189-252`, moves the
     whole stage into place as the output.
@@ -62,7 +62,7 @@
     does not check the stage. The next build runs the same check on the
     output, at `transaction.rs:86`, and rejects an entry that the marker
     does not list, at `ownership.rs:85-90`.
-  - `docs/protocol/mokly-export.md:140-144` states the hold. The comparison
+  - `docs/protocol/mokly-export.md:139-143` states the hold. The comparison
     output holds at most 16 MiB of before documents that repeat a current
     document, until it knows which ones the before side embeds. The output
     also holds up to 8 MiB of serialized base view usage for the closing
@@ -107,7 +107,7 @@
       `BeforeFiles::close_empty` calls it at line 113, when the generation
       stays empty.
   - So a missed removal would install the spill files as unlisted entries,
-    against the rule of `docs/protocol/mokly-export.md:140-144`. Before
+    against the rule of `docs/protocol/mokly-export.md:139-143`. Before
     2026-12-02 the writer tests used small documents, so removing the
     `remove_stage` call passed them. Only a one-time build that forced the
     spill had checked the cleanup.
@@ -173,7 +173,7 @@
   the files that the marker lists before the stage becomes the output, so a
   writer that leaves an unlisted entry, such as a missed spill removal,
   publishes it. A spill file in the output breaks the rule of
-  `docs/protocol/mokly-export.md:140-144` that scratch files stay private.
+  `docs/protocol/mokly-export.md:139-143` that scratch files stay private.
 - **Impact if no action:** A regression in any writer can ship stray files in
   the output. The next build into the same directory then fails its ownership
   check until someone removes them.
@@ -193,7 +193,7 @@
     check of output that Mokly built, so it reverses the user decision of
     2026-11-03, at `docs/protocol/mokly-component-review-validation.md:7-9`.
     So B needs the user. B keeps the rule of
-    `docs/protocol/mokly-export.md:140-144` and makes the build fail when a
+    `docs/protocol/mokly-export.md:139-143` and makes the build fail when a
     writer breaks it. Effort: Small.
   - **C.** Spill into one unnamed scratch file on the file system of the
     output, through a new `Files` method, for example `tempfile::tempfile_in`
@@ -202,7 +202,7 @@
     the file, and the file never has a name in the installed tree. No cleanup
     code exists to forget, and the rule for recursive removal does not
     change. The spill stays in the private stage, so the rule of
-    `docs/protocol/mokly-export.md:140-144` holds as written. Cost: behaviour
+    `docs/protocol/mokly-export.md:139-143` holds as written. Cost: behaviour
     for each platform, `O_TMPFILE` or unlink on Unix and delete-on-close on
     Windows, a new method of `Files` at
     `crates/mokly-static/src/filesystem.rs:35`, and a new runtime dependency
@@ -212,7 +212,7 @@
   - **D.** Put the spill files in a directory that the transaction owns,
     outside the tree that it installs, and keep the retention test. Cost: it
     changes three rules: the spill in the private stage, at
-    `docs/protocol/mokly-export.md:143-144`, the recursive removal of the
+    `docs/protocol/mokly-export.md:142-143`, the recursive removal of the
     stage alone, at `docs/protocol/mokly-export-recovery.md:74-75`, and the
     contents of the reservation, at
     `docs/protocol/mokly-export-safety.md:65-66`. Without that change, a
@@ -233,8 +233,8 @@
     - The usage store keeps its spill, so E still needs another option for
       `.before-usage`.
     - E changes two requirements: the hold of
-      `docs/protocol/mokly-export.md:140-144`, and the decision at
-      `docs/protocol/mokly-build-pass.md:241-244`. That decision rejects base
+      `docs/protocol/mokly-export.md:139-143`, and the decision at
+      `docs/protocol/mokly-build-pass.md:240-243`. That decision rejects base
       reads after the view pass, because they render views again. E also
       replaces the byte hold, an implementation call of 2026-12-02 in the
       plan of the branch above. So E needs the user and a one-time

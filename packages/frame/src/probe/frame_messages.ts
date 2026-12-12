@@ -6,6 +6,7 @@
 import type { ElementBoundary, InstanceBoundary } from "../frame_adapter.js";
 import { webUrl } from "../navigation/external.js";
 
+import { validWireLayers, validWirePlaces } from "./layer_messages.js";
 import {
   envelope,
   validHostMessage,
@@ -17,12 +18,12 @@ import {
   array,
   boxes,
   coordinate,
-  elementNumber,
   key,
   navigation,
   object,
   rangeId,
   requestId,
+  sessionId,
   shape,
   type JsonObject,
 } from "./values.js";
@@ -35,7 +36,7 @@ const validElementBoundaries = (value: unknown): value is ElementBoundary[] => {
     if (
       !object(item) ||
       !shape(item, 2) ||
-      !elementNumber(item.element) ||
+      !sessionId(item.element) ||
       item.element <= previous ||
       !boxes(item.boxes)
     )
@@ -98,15 +99,19 @@ const messageFields = (
 ): boolean =>
   shape(value, 4 + count + +request) &&
   (!request || requestId(value.requestId));
-const listFields = (value: JsonObject, version: WireVersion): boolean => {
+const length = (value: unknown): number =>
+  Array.isArray(value) ? value.length : 0;
+/** A list reply with `fields` list fields, and its `more` of version 6 and 7. */
+const listFields = (
+  value: JsonObject,
+  version: WireVersion,
+  fields: number,
+  entries: number,
+): boolean => {
   const more = Object.hasOwn(value, "more");
   return (
-    messageFields(value, more ? 2 : 1, true) &&
-    (!more ||
-      (version === 6 &&
-        value.more === true &&
-        Array.isArray(value.boundaries) &&
-        value.boundaries.length > 0))
+    messageFields(value, fields + Number(more), true) &&
+    (!more || (version >= 6 && value.more === true && entries > 0))
   );
 };
 const deltaMode = (value: unknown): boolean =>
@@ -122,15 +127,32 @@ export const validFrameMessage = (
     case "geometry":
     case "canvas-blur":
       return messageFields(value, 0);
+    case "layers":
+      return version === 7 && messageFields(value, 0);
     case "ack":
       return messageFields(value, 0, true);
     case "boundaries":
-      return listFields(value, version) && validBoundaries(value.boundaries);
+      return (
+        listFields(value, version, 1, length(value.boundaries)) &&
+        validBoundaries(value.boundaries)
+      );
     case "element-boundaries":
       return (
-        version === 6 &&
-        listFields(value, version) &&
+        version === 7 &&
+        listFields(value, version, 1, length(value.boundaries)) &&
         validElementBoundaries(value.boundaries)
+      );
+    case "element-layers":
+      return (
+        version === 7 &&
+        listFields(
+          value,
+          version,
+          2,
+          length(value.layers) + length(value.places),
+        ) &&
+        validWireLayers(value.layers) &&
+        validWirePlaces(value.places)
       );
     case "box-model":
       return messageFields(value, 1, true) && validBoxModel(value.boxModel);
@@ -141,10 +163,10 @@ export const validFrameMessage = (
       );
     case "hover":
     case "click": {
-      const hasElement = version === 6 && Object.hasOwn(value, "element");
+      const hasElement = version === 7 && Object.hasOwn(value, "element");
       return (
         messageFields(value, hasElement ? 3 : 2) &&
-        (!hasElement || elementNumber(value.element)) &&
+        (!hasElement || sessionId(value.element)) &&
         boxes(value.boxes) &&
         (key(value.key) ||
           ((value.type === "hover" || hasElement) &&

@@ -9,7 +9,9 @@
   report-only and gate forms, and option B here is option E of that check.
   Updated on 2026-12-09 from the branch `calummoore/json-data-views-mm0d`,
   review round 5: the cases of findings 602 and 701, option E, and the
-  narrowed **Wider fix**.
+  narrowed **Wider fix**. Facts updated on 2026-12-11 on the branch
+  `calummoore/pr-add-new-index-export-json-files-fi1o`, when the frame's
+  element layers replaced the element maps.
 - **Location:** `packages/viewer/src` and `packages/ui/src`, the code that a
   mutation run would change. `package.json`, the dev dependencies and the
   scripts that a check would add. `scripts/verification/node-execution.mjs`,
@@ -77,6 +79,10 @@
   - The fix round of that review added a test for each change whose break a
     reader or a host can see. The changes with no visible effect, such as the
     removed-entry rule and the checked-map reads, still pass every test.
+    On 2026-12-11 the frame's listed layers replaced the element maps. The
+    checked reads now go through `listedElements` of
+    `packages/viewer/src/shell/frame_element_details.ts`, and the raw reads
+    of the ready element state stay.
   - The `testing` skill already asks each new test to fail under the break
     that it guards. The reviewers found these gaps only because they ran the
     breaks by hand.
@@ -238,12 +244,12 @@
     2026-12-04, a rule of the shared `testing` skill, so C here needs its own
     approval.
   - `plans/follow-ups/contract-violation-table-test.md`: the same kind of
-    tool. Its option E adds a `cargo-mutants` suite for the map reader
-    modules of `crates/mokly-model/src`. One approval can serve both.
+    tool. Its option E adds a `cargo-mutants` suite for reader modules of
+    `crates/mokly-model/src`. One approval can serve both.
     Neither item waits for the other.
   - `plans/follow-ups/element-state-readers-take-checked-map.md`: the same
-    evidence. The raw reads of the checked map are surviving changes that no
-    product path can show. Neither item waits for the other.
+    evidence. The raw reads of the ready element state, in place of the
+    checked layers, are surviving changes that no product path can show. Neither item waits for the other.
   - `plans/follow-ups/escape-under-host-highlight-untested.md`: the same
     class. A claim kind added to the early return of Escape is a one-line
     break that no test catches today. Neither item waits for the other.

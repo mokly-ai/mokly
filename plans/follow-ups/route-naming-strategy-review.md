@@ -103,7 +103,7 @@
   - Mokly does not need hashes against stale copies. Serve sends
     `Cache-Control: no-store` (`docs/protocol/mokly-runtime.md:134`). A
     static build is served with `no-cache` revalidation
-    (`docs/protocol/mokly-export-delivery.md:94`). Mokly Cloud serves ordinary
+    (`docs/protocol/mokly-export-delivery.md:93`). Mokly Cloud serves ordinary
     assets with `no-cache` and a SHA-256 `ETag`
     (`docs/protocol/cloud/catalogue-delivery.md:39-41`). A comparison
     generation already has a content-addressed folder.

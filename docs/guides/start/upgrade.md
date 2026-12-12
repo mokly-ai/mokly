@@ -284,6 +284,54 @@ before it compiles.
   current tab. A proxy calls the method of the viewer's handle, and a test
   double can do nothing.
 
+## Upgrade to frame wire version 7
+
+Frame wire version 7 lets each preview report its own HTML elements. Mokly
+no longer writes element maps, and element inspection needs no extra file.
+
+- Upgrade `@mokly/viewer` in each application that embeds it, together with
+  the CLI.
+- A catalogue on its own origin needs no new probe. There, `MoklyViewer`
+  reads each page with its own code, so element inspection works with the
+  pages of an earlier build too.
+- A catalogue on a separate origin, which the viewer opens through
+  `postMessageAdapter`, needs a page with a version 7 probe for element
+  inspection. A page with an earlier probe keeps component inspection only.
+  [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says where each host gets
+  the probe.
+- Mokly Cloud serves the new probe to existing publications when it deploys.
+  You do not need to republish for element inspection. Reload an open browser
+  tab to get the viewer for the new probe. A desktop app with a version 6
+  adapter shows a frame error until it updates.
+- On another host, rebuild and deploy the catalogue with this release.
+- You can stop serving `mokly-viewer/elements/**`. `build`, `publish`, and
+  Serve no longer write or answer these paths. A host `transport` gets no
+  read of the kind `"element-map"`, and `ViewerRead` no longer names it.
+- A custom frame adapter gives element inspection through `listElements`,
+  which lists the element layers of its page. `MountedFrame` has no
+  `checkElements`, and `@mokly/viewer` no longer exports `ElementCheck`.
+  `@mokly/model` no longer exports `MAX_ELEMENT_COUNT`, `tagDigest`,
+  `extendTagChecksum`, and `FNV1A_OFFSET_BASIS`, which only the element maps
+  used. It also no longer exports the element map types `ElementMapV1`,
+  `ElementRow`, `ElementRegion`, `ElementRegionKind`, `ElementPlace`, and
+  `ElementSource`.
+- If you wrote a custom adapter that sends messages directly to the frame
+  probe, use version 7. The frame probe of this release ignores version 6
+  messages. Send `list-layers` for the element layers, and name each element
+  of a later request by its session id from that list. Join the parts of an
+  `element-layers` reply as
+  [version 6](/docs/start/upgrade/#upgrade-to-frame-wire-version-6) joins a
+  list reply: first the layers of each part in order, then the places. A part
+  can hold only layers or only places.
+- An `ElementRef` now describes its element: its owner, its path in the
+  owner, its tag, its `id`, its `class`, a digest of its own text, and its
+  position in the owner's box. It no longer holds `documentKey` and
+  `element`. Store the references that the viewer gives you again. A
+  reference from an earlier release matches no element.
+- The viewer finds a described element exactly or by a guess. The state of a
+  visible or hidden element marker gives `match`, `"exact"` or `"guess"`.
+  Show a guess to your readers as a guess.
+
 ## Upgrade to frame wire version 6
 
 Frame wire version 6 lets Mokly inspect individual HTML elements in previews

@@ -16,7 +16,6 @@ mod support;
 
 fn record(key: &str) -> support::document::Record {
     let artifact = Artifact {
-        elements: None,
         bytes: key.as_bytes().to_vec(),
         content_type: "text/html".into(),
         fragment: None,

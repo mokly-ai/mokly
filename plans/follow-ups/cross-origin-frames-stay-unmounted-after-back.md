@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-31-answers-of-2026-12-05): a problem outside the scope of Cal's answer to item 149, older than that change.
 - **Location:**
-  - `packages/frame/src/adapters/post_message_adapter.ts:259-263` (a later `load` ends the mount), line 98 (`dispose` sends an event only for `timeout`), and line 283 (each mount navigates the frame to its assigned URL).
+  - `packages/frame/src/adapters/post_message_adapter.ts:257-261` (a later `load` ends the mount), line 98 (`dispose` sends an event only for `timeout`), and line 281 (each mount navigates the frame to its assigned URL).
   - `watchSameOriginRemount` in `packages/frame/src/adapters/frame_mount.ts`, which mounts nothing at a load of a document that the host cannot read. `packages/viewer/src/shell/frame_mount_hook.ts` calls it when a mount resolves.
   - `packages/app/src/viewer/published.web.tsx:47-54` (Mokly Cloud mounts its published frames with `postMessageAdapter`).
   - `docs/protocol/mokly-frame-mount-lifecycle.md`, section "Later Loads", and `docs/protocol/mokly-frame-probe-wire.md:24-28` (the `mokly-host` parameter) and lines 40-43 (an inert probe without a handshake).

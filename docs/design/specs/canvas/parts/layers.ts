@@ -10,7 +10,7 @@ import type { CanvasInstance } from "./instances.js";
 type LayerKind = LayersTreeRow["kind"];
 
 /**
- * One node of a view's Layers tree, nested as the element map nests the
+ * One node of a view's Layers tree, nested as the element layers nest the
  * elements on the page: an element by its tag and its first class; a
  * component above the top elements of its instance region, by its title and
  * its instance's id; and a slot above the top elements of slot content, by

@@ -5,12 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ts_rs::{Config, TS, TypeVisitor};
 
-type TupleLabels = fn(&str) -> &'static [&'static str];
-
 /// One declaration per file, with imports and transitive type dependencies.
 pub struct TypeModules {
     config: Config,
-    readonly: Option<TupleLabels>,
     visited: BTreeSet<TypeId>,
     files: BTreeMap<String, String>,
 }
@@ -19,7 +16,6 @@ impl Default for TypeModules {
     fn default() -> Self {
         Self {
             config: Config::default().with_large_int("number"),
-            readonly: None,
             visited: BTreeSet::new(),
             files: BTreeMap::new(),
         }
@@ -30,13 +26,6 @@ impl TypeModules {
     /// Add a root type and every type its declaration references.
     pub fn add<T: TS + 'static>(&mut self) {
         self.visit::<T>();
-    }
-
-    /// Emit read-only collections throughout a root's type graph.
-    pub fn add_readonly<T: TS + 'static>(&mut self, tuple_labels: TupleLabels) {
-        self.readonly = Some(tuple_labels);
-        self.add::<T>();
-        self.readonly = None;
     }
 
     /// Return file basenames and exact source bytes in a stable order.
@@ -68,12 +57,7 @@ impl TypeVisitor for TypeModules {
             text.push('\n');
         }
         text.push_str("// prettier-ignore\nexport ");
-        let declaration = T::decl(&self.config);
-        if let Some(labels) = self.readonly {
-            text.push_str(&readonly_declaration(&declaration, labels(&name)));
-        } else {
-            text.push_str(&declaration);
-        }
+        text.push_str(&T::decl(&self.config));
         text.push('\n');
         let text = text
             .lines()
@@ -84,27 +68,6 @@ impl TypeVisitor for TypeModules {
         self.files.insert(format!("{name}.ts"), text);
         T::visit_dependencies(self);
     }
-}
-
-/// Keep the derived field types and add labels to the simple tuples that supply them.
-fn readonly_declaration(declaration: &str, labels: &[&str]) -> String {
-    let Some((name, tuple)) = declaration
-        .strip_suffix("];")
-        .and_then(|declaration| declaration.split_once(" = ["))
-    else {
-        return declaration.replace(": Array<", ": ReadonlyArray<");
-    };
-    let fields = tuple.split(", ");
-    if fields.clone().count() != labels.len() {
-        return format!("{name} = readonly [{tuple}];");
-    }
-    let labeled = labels
-        .iter()
-        .zip(fields)
-        .map(|(label, field)| format!("{label}: {field}"))
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!("{name} = readonly [{labeled}];")
 }
 
 #[cfg(test)]

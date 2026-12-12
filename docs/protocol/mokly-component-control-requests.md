@@ -1,6 +1,6 @@
 # Component Control Requests
 
-Status: Serve without `--host-origin` still keeps the element map bytes of a document after it leaves the map out of the bundle and the budget, until [the preview store item](../../plans/follow-ups/preview-store-keeps-uncharged-bytes.md) frees them.
+Status: Serve without `--host-origin` still keeps the composed tree of a preview document outside the budget, until [the preview store item](../../plans/follow-ups/preview-store-keeps-uncharged-bytes.md) frees it.
 
 This continues the
 [component controls contract](./mokly-component-controls.md#rendering-boundary).
@@ -62,7 +62,7 @@ fails with a render failure; a sidecar render that passes its own deadline
 follows the [sidecar contract](./mokly-sidecar.md#cancellation-and-timeouts),
 so a hanging consumer render cannot hang Browse or shutdown.
 
-Preview document bundles, with usage, props, element map, and resource bytes,
+Preview document bundles, with usage, props, and resource bytes,
 live in a process-local memory store behind opaque render ids; nothing is
 spilled to disk, not to the cache directory, the OS temporary directory, or any
 root. Temporary documents never enter the saved document cache, saved
@@ -70,8 +70,8 @@ comparison inputs, the watch set, or a publication. Content-addressed fragments
 may use the bounded fragment cache. Reading public assets is allowed; generated
 asset bytes stay in the same memory bundle as their document and are served
 through its render id. At most sixteen bundles and 32 MiB of encoded document,
-element map, metadata, and resource bytes are kept. Serve rejects a result if
-its bundle still exceeds the budget after Serve omits the map file. A bundle
+metadata, and resource bytes are kept. Serve rejects a result if its bundle
+exceeds the budget. A bundle
 expires after five minutes. A valid but expired id returns 410 without an
 unbounded expired-id table. A malformed or foreign id returns 404. Eviction
 never reuses an id, and a page may re-render its current validated props after
@@ -94,4 +94,3 @@ rebuild, a publication, or a comparison generation.
 - [Component controls](./mokly-component-controls.md)
 - [Render sidecar](./mokly-sidecar.md)
 - [Shell delivery and read model routes](./mokly-shell-delivery.md)
-- [Element map](./mokly-element-map.md)

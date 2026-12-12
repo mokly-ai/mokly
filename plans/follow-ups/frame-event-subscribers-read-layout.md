@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from `calummoore/external-link-interaction-6rxr`, the wider fix of review finding 10 and one problem outside the scope.
-- **Location:** `packages/viewer/src/shell/frame_registry.tsx:83`, `packages/viewer/src/viewer/host_bridge_events.ts:90`, `packages/viewer/src/shell/frame_inspection_controller.ts:72`, `packages/viewer/src/shell/frame_event_router.tsx:26`, `packages/viewer/src/shell/use_canvas_selection.ts:152`, `packages/viewer/src/shell/workspace_inspection.tsx:183`, `packages/viewer/src/shell/instance_box_model.ts:124`, `packages/viewer/src/viewer/host_bridge_lifecycle.ts:53`
+- **Location:** `packages/viewer/src/shell/frame_registry.tsx:76`, `packages/viewer/src/viewer/host_bridge_events.ts:93`, `packages/viewer/src/shell/frame_inspection_controller.ts:72`, `packages/viewer/src/shell/frame_event_router.tsx:26`, `packages/viewer/src/shell/use_canvas_selection.ts:152`, `packages/viewer/src/shell/workspace_inspection.tsx:183`, `packages/viewer/src/shell/instance_box_model.ts:124`, `packages/viewer/src/viewer/host_bridge_lifecycle.ts:53`
 - **Reason:** The host bridge code is already on `main`, and the wider fix changes the shared subscription API that several frame features use.
 
 - **Terms:**

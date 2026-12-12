@@ -55,7 +55,7 @@
     - Replace the sentence at line 70 with the two sentences of A.
 - **Left out:**
   - Describing the reuse of decoded entries on the page adds nothing, because no host can see that reuse. #483, commit `10800cee9` of 2026-11-23, added the reuse of unchanged data across Serve publications with no protocol change. The doc comment of `reuseDetailFile` at `packages/viewer/src/shell/data_reuse.ts:90` states the reuse of decoded entries.
-  - Deleting the held-file sentence leaves a behaviour at the boundary unstated, because the `detail` rule at `docs/protocol/mokly-viewer.md:63-65` depends on which files the viewer holds.
+  - Deleting the held-file sentence leaves a behaviour at the boundary unstated, because the `detail` rule at `docs/protocol/mokly-viewer.md:62-64` depends on which files the viewer holds.
   - A `revision` for each family, in place of one for each publication. It changes the head of each family file: the fields that the file holds once, at its top. That head is part of the detail format of version 5. It also changes the order of the fence checks. B gives the same result with no format change.
 - **Wider fix:** D. The code of `withIndex` then calls the fence, so its rule and the fence cannot drift apart. The comparison condition is such a drift: the fence stopped reading a generation, and `withIndex` did not. A later fence change also reaches held files.
 - **Previous examples:**

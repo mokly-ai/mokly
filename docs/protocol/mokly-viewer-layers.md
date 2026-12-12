@@ -54,10 +54,10 @@ in this order:
      the unavailable line, `Element details aren’t available for this frame.`
 
 A frame with element details shows no element-details line. The pending state
-of element details starts when the frame first shows in Inspect, under the
-[map rules](./mokly-viewer-element-selection.md#maps), or with a later
-[read of the map](./mokly-element-map.md#reads). It ends when that read and any
-runtime check after it settle, whatever the result. When they settle without
+of element details starts when the viewer first lists the frame's layers under
+the [layer reads](./mokly-viewer-element-selection.md#layer-reads), or lists
+them again after a failed list. It ends when that list settles, whatever the
+result. When they settle without
 element details, the unavailable line replaces the loading line. The
 [Selection](./mokly-component-inspector-design.md#selection) section says when
 it shows these lines below its own head.
@@ -65,23 +65,24 @@ it shows these lines below its own head.
 Decision of the element inspection orchestrator on 2026-12-04: the loading
 line reads `Loading element details…`, as the product's other loading lines
 read, and stands in the place of the unavailable line, which already has a
-place in the head and in Selection. It ends when the read and the checks
-settle, whatever the result, not only when a check passes, so that it shows
-only while the viewer reads the frame's map or runs its checks.
+place in the head and in Selection. It ends when the list settles, whatever
+the result, not only when it succeeds, so that it shows only while the viewer
+lists the frame's layers.
 
 ## Rows
 
 The tree reads three sources:
 
-- [The frame's map](./mokly-element-map.md#reads) gives each element's tag,
-  parent, owner region, `id`, and `class`.
-- The map's region table gives each component region and each slot region.
+- The frame's [element layers](./mokly-frame-elements.md#element-layers) give
+  each element's tag, parent, owner region, `id`, and `class`.
+- The places of the layer list give the place of each region without a layer.
 - The frame's [usage](./mokly-component-usage-records.md) gives each
-  component's title and instance id, and each region's enclosing region.
+  component region and each slot region, each component's title and instance
+  id, and each region's enclosing region.
 
-The tree reads the map that the viewer loads under the
-[element selection contract](./mokly-viewer-element-selection.md#maps). The
-tree has three kinds of row:
+The tree reads the layers that the viewer lists under the
+[layer reads](./mokly-viewer-element-selection.md#layer-reads). The tree has
+three kinds of row:
 
 - A component row stands above the top elements of each component region. It
   names the component's title and the instance id, such as `Action · primary`.
@@ -100,22 +101,21 @@ has its own component row. No row shows the page's text.
 
 An instance region or a slot region can hold no element, such as an instance
 that renders nothing or only text, or a slot that holds only text. Its row
-stands at the place that the [map](./mokly-element-map.md#format) records: its
-parent element, and its position among that parent's children. Rows at one
+stands at the place that the layer list gives: its parent element, and its
+position among that parent's children. Rows at one
 place keep region order. The row holds no element row, only the rows of the
 regions inside it. A region whose own content is only nested regions with
 elements needs no record, because its row stands above its first element.
 
 Decision of the element inspection orchestrator on 2026-12-02: no row shows
-text, because the map holds no text, and no text leaves the frame. Decision of
+text, because the layers hold no text, and no text leaves the frame. Decision of
 the element inspection orchestrator on 2026-12-03: a component instance with
 no element keeps a row, so that every instance that the count line counts has
 a row. No click on the canvas can select an instance that renders nothing.
-Decision by Cal on 2026-12-04: the map records the place of each region that
-holds no element, because the tree then places its row exactly from build data.
-A row after the element rows of its enclosing region was rejected, because it
-can stand away from its true place on the page. A position that each frame
-adapter reports was rejected, because it adds a reply to the cross-origin wire.
+Decision: the layer list gives the place of each region that holds no element,
+because the tree then places its row exactly. A row after the element rows of
+its enclosing region was rejected, because it can stand away from its true
+place on the page.
 
 ## Open Rows
 
@@ -140,8 +140,8 @@ Opening or closing a row selects nothing, so it does not focus the
 
 While the tree lists the component rows alone, as during the
 [pending state](#head) of element details, the default depth leaves every
-component row closed. When the frame's runtime check passes, the element rows
-join the tree. Each row that the reader opened stays open, and the element
+component row closed. When the frame's first list settles with layers, the
+element rows join the tree. Each row that the reader opened stays open, and the element
 rows open at the default depth and on the selection's path.
 
 Decision of the element inspection orchestrator on 2026-12-03: the default
@@ -163,8 +163,8 @@ to the selection, and the details below the tree show it. On a phone, the
 [compact layout](./mokly-shell-device-chrome.md#compact-layout) says how the
 canvas then keeps the selection above the Inspect sheet. A component row
 gives the selection its own copy as the chosen copy, so the page scrolls to
-that copy. Before the frame's runtime check passes, and on a frame without
-element details, it gives the first copy, as
+that copy. Before the frame's first list settles with layers, and on a frame
+without element details, it gives the first copy, as
 [Instance Copies](./mokly-viewer-instance-copies.md#chosen-copy) says. A
 slot row selects nothing, because a selection holds a frame, an instance, or
 an element. A press on a slot row opens or closes it, as a press on a
@@ -210,12 +210,11 @@ component that holds it. The [head](#head) shows the element-details line
 below its usage line. The rule covers these frames:
 
 - A mount whose adapter has no
-  [element methods](./mokly-frame-elements.md#public-interface).
-- A frame whose [read of the map](./mokly-element-map.md#reads) fails, or whose
-  map is [invalid](./mokly-element-map-validity.md#rules).
-- A frame whose last [runtime check](./mokly-frame-elements.md#runtime-check)
-  failed, until a later check under the
-  [map rules](./mokly-viewer-element-selection.md#maps) passes.
+  [element methods](./mokly-frame-elements.md#public-interface), such as a
+  frame whose probe speaks version 6 or earlier.
+- A frame whose last list of layers rejected or broke the rules of the wire,
+  until a later list under the
+  [layer reads](./mokly-viewer-element-selection.md#layer-reads) succeeds.
 
 During the [pending state](#head) of element details, the tree lists the same
 component rows, nested in the same way. A press on a component row selects its
@@ -223,12 +222,11 @@ component at once, as a component click on the frame does. When the pending
 state ends without element details, the rows stay as they are.
 
 Decision of the element inspection orchestrator on 2026-12-02: such a frame
-shows no element rows, because a failed check means that the element numbers
-can point at the wrong elements. Decision of the element inspection
-orchestrator on 2026-12-04: during the pending state, the tree lists the
-component rows alone, because the element rows come from the map, whose
-numbers can point at the wrong elements until the check passes. The usage
-records give the component rows, so these rows work at once.
+shows no element rows, because the viewer holds no layers to show. Decision of
+the element inspection orchestrator on 2026-12-04: during the pending state,
+the tree lists the component rows alone, because the element rows come from
+the layers, which the frame has not listed yet. The usage records give the
+component rows, so these rows work at once.
 
 ## Mockups
 
@@ -244,6 +242,6 @@ artboard.
 - [Element selection](./mokly-viewer-element-selection.md)
 - [Canvas selection](./mokly-viewer-selection-canvas.md)
 - [Component pages and screen inspection](./mokly-component-explorer.md)
-- [Element map](./mokly-element-map.md)
+- [Frame elements](./mokly-frame-elements.md)
 - [Component usage records](./mokly-component-usage-records.md)
 - [Shell canvas frames and compact layout](./mokly-shell-device-chrome.md)

@@ -5,7 +5,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
 use async_trait::async_trait;
-use axum::body::Bytes;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::write_activity::WriteActivity;
 use mokly_model::data::Props;
@@ -67,12 +66,6 @@ pub trait Work: Send + Sync {
     /// Resolve a generated document off the HTTP event loop.
     async fn generated(&self, documents: Arc<dyn Documents>, route: String)
     -> Result<Option<File>>;
-    /// Resolve the map of a generated document off the HTTP event loop.
-    async fn element_map(
-        &self,
-        documents: Arc<dyn Documents>,
-        route: String,
-    ) -> Result<Option<Bytes>>;
     /// Render a stylesheet and prepare its validator on the native worker.
     async fn stylesheet(
         &self,
@@ -166,14 +159,6 @@ impl Work for Workers {
         route: String,
     ) -> Result<Option<File>> {
         self.file_delivery(move || documents.generated(&route))
-            .await
-    }
-    async fn element_map(
-        &self,
-        documents: Arc<dyn Documents>,
-        route: String,
-    ) -> Result<Option<Bytes>> {
-        self.file_delivery(move || documents.element_map(&route))
             .await
     }
     async fn stylesheet(

@@ -138,7 +138,7 @@
       of two answers.
       - A new index version. An earlier viewer then rejects the catalogue
         with its version error before it reads a file. Mokly Cloud reads
-        catalogue v11, under `docs/protocol/mokly-format-versions.md:93`.
+        catalogue v11, under `docs/protocol/mokly-format-versions.md:91`.
         Its receiver answers HTTP 426 to a version that it does not
         support, under line 90 of that page. So its gate changes too.
       - The layout rule of `docs/protocol/mokly-format-versions.md`

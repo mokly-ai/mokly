@@ -34,11 +34,12 @@ session host with its screen cookie.
 The app reads the catalogue index and every entry detail itself, with the
 catalogue cookie for a private catalogue, and passes them to the package as
 objects, as [Viewer host](./viewer-host.md#sources) defines. For a private
-catalogue it also passes the package's host transport, which reads the element
-maps, the documents of a pinned comparison and the documents of a removed
-entry's previous version with the cookie. Private comparisons, previous
-versions and element inspection therefore work in the embedded viewer, as
-public ones do.
+catalogue it also passes the package's host transport, which reads the documents
+of a pinned comparison and the documents of a removed entry's previous version
+with the cookie. Private comparisons and previous versions therefore work in
+the embedded viewer, as public ones do. Element inspection works too, because
+each frame reports its own
+[element layers](../mokly-frame-elements.md#element-layers).
 
 One limit stays. The package presents comparison and previous-version
 documents in script-disabled `srcdoc` frames at the app origin. Such a
@@ -50,9 +51,9 @@ expose private files.
 
 A detail read or a transport read that still fails shows the package's own
 state for that read, as the
-[comparison panes](../mokly-comparison-panes.md#lifecycle),
-[removed previews](../mokly-removed-previews.md#behavior) and
-[element map](../mokly-element-map.md#reads) contracts define. Decision: no
+[comparison panes](../mokly-comparison-panes.md#lifecycle)
+and [removed previews](../mokly-removed-previews.md#behavior) contracts
+define. Decision: no
 app overlay for a failed private read, because the package's own state already
 names the failure and offers its recovery.
 
@@ -129,8 +130,8 @@ The app's Content Security Policy names the catalogue domain, which is the
 wildcard `*.<catalogue domain>` of
 [Catalogue hosting](./catalogue-hosting.md#origins-and-routes): `frame-src` for
 the screen frames the package mounts and `connect-src` for the grant exchange,
-the confirmation read, the read-model requests, and the element maps and the
-comparison and removed-preview documents that the package reads. The viewer renders those
+the confirmation read, the read-model requests, and the comparison and
+removed-preview documents that the package reads. The viewer renders those
 documents in script-disabled `srcdoc` frames at the app origin, where they
 inherit the app's policy, so `img-src`, `font-src` and `style-src` name the
 catalogue domain too, for the images, fonts and stylesheets the documents load

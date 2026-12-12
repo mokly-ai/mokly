@@ -37,7 +37,7 @@
     still holds it, or in Serve the render store, Serve's disk store of
     rendered documents. Since #734, commit `ddb4bd310` of 2026-12-06, only Serve keeps a base capture.
     The capture pass puts each base view that it reads in that cache
-    (the read at `crates/mokly-graph/src/evaluation.rs:99-102` and
+    (the read at `crates/mokly-graph/src/evaluation.rs:98-101` and
     `self.state.cache.retain` at `:136`), but the cache
     is bounded, so a large catalogue loses most of them before the
     projection reads them.
@@ -86,7 +86,7 @@
       `crates/mokly-static/src/comparison_usage.rs` holds that usage.
     - The store keeps up to 8 MiB of serialized usage in memory, and it
       writes the rest to `.before-usage` in the private stage.
-      `docs/protocol/mokly-export.md:142-144` states that bound.
+      `docs/protocol/mokly-export.md:141-143` states that bound.
     - The closing projection reads one view's usage at a time through the
       `BeforeUsage` trait, at
       `crates/mokly-compare/src/projection_workspace.rs:17-20`.
@@ -391,7 +391,7 @@
   - [pass-holds-head-usage-until-closing.md](./pass-holds-head-usage-until-closing.md):
     the same store rule, a weak link. Its option C adds a bounded store of
     head usage beside the 8 MiB base usage bound of
-    `docs/protocol/mokly-export.md:142-144`. Option B here changes what that
+    `docs/protocol/mokly-export.md:141-143`. Option B here changes what that
     base usage store holds. Neither item waits for the other.
   - [removed-component-unproven-empty-lists.md](./removed-component-unproven-empty-lists.md):
     a weak link, the same code. Its options change the usage views that reach

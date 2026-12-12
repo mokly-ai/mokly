@@ -126,7 +126,7 @@
     the other.
   - [retry-focus-start-retry-second-path.md](./retry-focus-start-retry-second-path.md):
     the same file. Its option A rewrites the focus sentence at
-    `packages/viewer/src/shell/README.md:948-951`, which each option here can
+    `packages/viewer/src/shell/README.md:960-963`, which each option here can
     move.
   - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md):
     the same file. Its option C edits the replaced status at

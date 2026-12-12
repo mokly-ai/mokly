@@ -39,11 +39,11 @@
   - A browser fires no `pointerleave` for an element that the page removes,
     so React calls no `onPointerLeave` then.
   - A key can close the parent of the row under a resting pointer. A change of
-    the tree's frame can give the row's id another layer, and the check of a
-    frame's element map can change a component row's copy
-    (`packages/viewer/src/shell/layers_rows.ts:84`). An element row's id is
-    `element:N` for element N (`layers_rows.ts:46-49`), so its id keeps its
-    element.
+    the tree's frame can give the row's id another layer, and the first or a
+    failed list of a frame's element layers can change a component row's copy
+    (`packages/viewer/src/shell/layers_rows.ts:86`). An element row's id is
+    `element:N` for the element with session id N (`layers_rows.ts:48-50`),
+    so its id keeps its element.
   - A held row takes the place of the frame's hover in every tab, so a stale
     row also hides the canvas's own outline over the frames and a host pick's
     outline.

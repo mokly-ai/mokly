@@ -48,10 +48,13 @@ export interface CanvasFrameState {
    * none while it is not ready.
    */
   usage: ReadonlyMap<string, readonly string[]> | undefined;
-  /** The check state of the selected element's frame. */
+  /**
+   * The element state of the selected element's frame, and whether its
+   * listed layers hold the selected element.
+   */
   elements?:
     | { kind: "idle" | "pending" | "unavailable" | "unsupported" }
-    | { kind: "ready"; count: number }
+    | { kind: "ready"; holds: boolean }
     | undefined;
 }
 
@@ -163,7 +166,7 @@ function reconciled(
       !elements ||
       elements.kind === "unavailable" ||
       elements.kind === "unsupported" ||
-      (elements.kind === "ready" && selected.element >= elements.count)
+      (elements.kind === "ready" && !elements.holds)
     )
       return clearFrameContent(state, selected.frame, set);
   } else if (frame.usage) {

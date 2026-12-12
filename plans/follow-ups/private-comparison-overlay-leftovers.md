@@ -9,7 +9,7 @@
 
 - **Terms:**
   - **Private comparison overlay:** the card **Open the catalogue in its own tab** that Mokly Cloud's app drew over the viewer's stage, through the viewer's `stageOverlay` slot, after a comparison of a private publication failed.
-  - **Host transport:** the optional `transport` prop of `@mokly/viewer`. The viewer passes its own reads of element maps, comparison documents, and previous versions to it. Mokly Cloud's app gives a private source one transport that sends the catalogue cookie and renews access once after a 401.
+  - **Host transport:** the optional `transport` prop of `@mokly/viewer`. The viewer passes its own reads of comparison documents and previous versions to it. Mokly Cloud's app gives a private source one transport that sends the catalogue cookie and renews access once after a 401.
 - **Background:**
   - On 2026-12-01 Cal chose a host transport for the files that the viewer reads itself. The branch `calummoore/element-inspection-host-transport-m10-cin5` built it, so private comparisons and previous versions load in the app.
   - The task of that branch limited its changes to the viewer's read paths and the app's viewer files. It also allowed their tests and READMEs, two docs, and the overlay's own follow-up item. It asked the branch to report every other change.

@@ -7,24 +7,23 @@
   of review round 3, the check of finding 13, new problem 1.
 - **Location:**
   - `crates/mokly-server/src/backend_render.rs:210-245`,
-    `GraphDocuments::render`, the blocking job of a document request and an
-    element map request. Lines 236-241 print the error only for a probe
-    refusal, through `self.renders.probes.diagnostics()`.
+    `GraphDocuments::render`, the blocking job of a document request. Lines
+    236-241 print the error only for a probe refusal, through
+    `self.renders.probes.diagnostics()`.
   - `crates/mokly-server/src/backend_render.rs:122-149`, `Renders::settle`,
     which stores the failure text of each failed render in the render record
     at lines 136-147.
-  - `crates/mokly-server/src/backend_render.rs:249-255`,
+  - `crates/mokly-server/src/backend_render.rs:249-258`,
     `GraphDocuments::background_document`, and
     `crates/mokly-server/src/background_read.rs:88-90`,
     `GraphDocuments::read_background`. Both skip a route whose render record
     already holds usage.
-  - `crates/mokly-server/src/generated_routes.rs:56-65`, the document handler,
-    `:84-98`, the element map handler, and `:101-117`, `view_failed` and
-    `document_failed`, which print every other failure.
-  - `crates/mokly-server/src/backend.rs:152-160`, `Documents::generated` and
-    `Documents::element_map`, which call `render` with `report` set to true,
-    and `:187-189`, `probe_completions`, which returns `None` without a host
-    origin.
+  - `crates/mokly-server/src/generated_routes.rs:53-63`, the document handler,
+    and `:66-82`, `view_failed` and `document_failed`, which print every
+    other failure.
+  - `crates/mokly-server/src/backend.rs:147-149`, `Documents::generated`,
+    which calls `render` with `report` set to true, and `:176-178`,
+    `probe_completions`, which returns `None` without a host origin.
   - `crates/mokly-server/src/probe_completion.rs:52-54`,
     `ProbeCompletions::diagnostics`, and
     `crates/mokly-server/src/publication.rs:176-178` and `:202-204`, which
@@ -36,8 +35,8 @@
     `SharedPublication` returns a wake, at
     `crates/mokly-server/src/shared_publication.rs:128-130`. The default at
     `crates/mokly-server/src/publication.rs:70-72` returns `None`.
-  - `crates/mokly-server/src/generated_routes.rs:60` and `:88`, where the
-    two handlers call `app.publisher.completed` after the render.
+  - `crates/mokly-server/src/generated_routes.rs:58`, where the document
+    handler calls `app.publisher.completed` after the render.
   - `crates/mokly-server/src/build_state.rs:76-81`, which lists the stored
     failure text as the `diagnostics` of a failed view.
   - `crates/mokly-server/tests/http/host_disconnect_tests.rs:21`, the only
@@ -66,8 +65,8 @@
   - **Background pass:** the pass of Serve that renders each view of the
     catalogue that no render has settled yet.
 - **Background:**
-  - A document request and an element map request run their render in a
-    blocking job on the worker pool. The HTTP handler awaits that job.
+  - A document request runs its render in a blocking job on the worker pool.
+    The HTTP handler awaits that job.
   - When the client disconnects, the server drops the handler future. The
     blocking job keeps running and settles the render record of the route.
   - The job prints the warnings of a render and, with a host origin, a probe
@@ -89,11 +88,11 @@
   state lists, also when the request that started the render disconnects?
 - **Options:**
   - **A.** Detach the request from the connection.
-    - The document handler and the element map handler spawn three steps as
-      one task, and await its handle: the render, the completion notice of
-      the request, and the print.
+    - The document handler spawns three steps as one task, and awaits its
+      handle: the render, the completion notice of the request, and the
+      print.
     - The completion notice of the request is the call
-      `app.publisher.completed` at `generated_routes.rs:60` and `:88`. It
+      `app.publisher.completed` at `generated_routes.rs:58`. It
       tells the completion queue that the usage of the route may need a
       publication. A disconnect skips this call today too. `Renders::settle`
       records its own completion notice only for a probe usage change.
@@ -139,7 +138,7 @@
 - **Related:**
   - `plans/follow-ups/usage-keeps-the-first-render.md`: the same skip of a
     settled route by the background pass, and the same host-origin condition
-    of `probe_completions` at `backend.rs:187-189`. Its option A removes that
+    of `probe_completions` at `backend.rs:176-178`. Its option A removes that
     condition for the completion notice. Option B here removes it for the
     diagnostics handle. Neither item waits for the other.
   - `plans/follow-ups/hosted-document-checks-probe-twice.md`: the same code,

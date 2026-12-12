@@ -47,7 +47,7 @@
   `crates/mokly-graph/src/types.rs:252-255` (the `kept_stylesheet` default),
   `crates/mokly-server/src/comparison_graph.rs:100-102` (its forward),
   `crates/mokly-compare/src/capture_styles.rs:96` (its reader), and
-  `crates/mokly-graph/README.md:102-107`.
+  `crates/mokly-graph/README.md:100-105`.
 - **Reason:** B changes the two scheduler traits and their implementations in
   four crates, beyond the test finding of the branch that found it.
 

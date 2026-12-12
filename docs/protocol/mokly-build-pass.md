@@ -227,9 +227,8 @@ reads, because a free base permit then waits for the end of the lead read.
 
 The build writes the outputs of each view to its
 [private stage](./mokly-export.md#output-transaction) while the view is in the
-window. These outputs are the current document of the view and its
-[element map](./mokly-element-map.md) when the view has one, and, when the view
-has a base side, its before document. A before document that repeats the
+window. These outputs are the current document of the view and, when the view has a
+base side, its before document. A before document that repeats the
 current document follows the
 [deferred rule](./mokly-export.md#output-transaction) instead, until the build
 knows which before documents the before side embeds. The build writes the

@@ -1,10 +1,11 @@
-import type { ElementCheck } from "../frame_adapter.js";
 import { linkEvent, type LinkEvent } from "../navigation/external.js";
 
 import { canvasKey, canvasPointerInput } from "./canvas_input.js";
 import { contentBox } from "./content_box.js";
+import { changesLayers } from "./elements.js";
 import { inspection, inspectionError } from "./inspection.js";
 import type { ProbeMetadata } from "./metadata.js";
+import { runtimeElementRequests } from "./runtime_elements.js";
 import { runtimePoint } from "./runtime_hit.js";
 import type {
   ProbeEnvironment,
@@ -22,7 +23,7 @@ export const probeRuntime = (
   environment: ProbeEnvironment,
   navigate: ProbeNavigation,
   send: ProbeRuntimeCallback,
-  { elements, onDispose }: ProbeRuntimeOptions = {},
+  { elements, layersChanged = false, onDispose }: ProbeRuntimeOptions = {},
 ) => {
   const doc = win.document,
     reader = inspection(doc, metadata, () => (pickingElement = false));
@@ -30,6 +31,7 @@ export const probeRuntime = (
   const options = { signal: controller.signal, capture: true };
   let events: readonly ProbeSubscription[] = [],
     keys: readonly string[] = [];
+  // `layersChanged`, from the options, marks a `layers` event that waits.
   let active = false,
     pickingElement = false,
     inspecting = false,
@@ -77,10 +79,10 @@ export const probeRuntime = (
     last = time;
     canvas.__flush();
     flushFocus();
-    let hover: ReturnType<typeof point>[0] | undefined;
+    let hover: ReturnType<typeof point> | undefined;
     try {
       if (pointer !== false && events.includes("hover"))
-        [hover] = point(pointer, active ? keys : undefined);
+        hover = point(pointer, active ? keys : undefined);
       else if (active) reader.__cached();
     } catch (error) {
       pointer = false;
@@ -91,6 +93,10 @@ export const probeRuntime = (
     if (dirty) {
       dirty = false;
       emit({ type: "geometry" });
+    }
+    if (layersChanged) {
+      layersChanged = false;
+      emit({ type: "layers" });
     }
     if (hover) emit({ type: "hover", ...hover });
   };
@@ -146,12 +152,11 @@ export const probeRuntime = (
   };
   const activate = (event: MouseEvent) => {
     if (event.type === "auxclick" && event.button === 2) return;
-    let hit: ReturnType<typeof point>[0] | undefined;
-    let numbered: number | undefined;
+    let hit: ReturnType<typeof point> | undefined;
     let error: ReturnType<typeof inspectionError> | undefined;
     try {
       if (active || pickingElement || events.includes("click"))
-        [hit, numbered] = point(event, active ? keys : undefined);
+        hit = point(event, active ? keys : undefined);
     } catch (failure) {
       active = false;
       error = inspectionError(failure);
@@ -160,7 +165,7 @@ export const probeRuntime = (
     if (
       (event.type === "click" && takesInput(event)) ||
       (hit?.key && active) ||
-      (pickingElement && numbered !== undefined)
+      (pickingElement && hit?.element !== undefined)
     )
       stop(event);
     else link = linkEvent(event, doc, navigate);
@@ -224,8 +229,12 @@ export const probeRuntime = (
   win.addEventListener("blur", focusChanged, options);
   doc.fonts.addEventListener("loadingdone", changed, options);
   const mutated = (records: MutationRecord[]) => {
-    if (elements && records.some(({ type }) => type === "childList"))
-      elements.invalidate();
+    if (elements) {
+      if (records.some(({ type }) => type === "childList"))
+        elements.__invalidate();
+      if (records.some((record) => changesLayers(doc, record)))
+        layersChanged = true;
+    }
     changed();
   };
   const resize = new environment.ResizeObserver(changed),
@@ -237,15 +246,10 @@ export const probeRuntime = (
     characterData: true,
     subtree: true,
   });
+  if (layersChanged) schedule();
   const flushMutations = () => {
     const records = mutations.takeRecords();
     if (records.length) mutated(records);
-  };
-  const elementRequest = () => {
-    if (!elements) throw "unavailable";
-    flushMutations();
-    reader.__ranges();
-    return elements;
   };
   const dispose = () => {
     if (controller.signal.aborted) return;
@@ -276,19 +280,15 @@ export const probeRuntime = (
     __scroll: (key: string) => run(() => reader.__scroll(key)),
     __boxModel: reader.__boxModel,
     __contentBox: () => contentBox(doc),
-    __checkElements: (check: ElementCheck) => {
-      if (!elements) throw "unavailable";
-      elements.check(check, elementRequest);
-    },
-    __listElements: (requested: readonly number[]) =>
-      elementRequest().list(requested),
-    __elementBoxModel: (element: number) => elementRequest().boxModel(element),
-    __scrollToElement: (element: number) => elementRequest().scroll(element),
-    __pickElements(enabled: boolean) {
-      if (!enabled) pickingElement = false;
-      elementRequest().checked();
-      pickingElement = enabled;
-    },
+    ...runtimeElementRequests(
+      elements,
+      metadata,
+      () => {
+        flushMutations();
+        reader.__ranges();
+      },
+      (picking) => (pickingElement = picking),
+    ),
     __inspect(on: boolean) {
       inspecting = on;
     },

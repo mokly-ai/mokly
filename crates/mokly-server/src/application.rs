@@ -11,7 +11,6 @@ use axum::response::Response;
 use axum::{Router, routing};
 use mokly_model::namespace::{generated, viewer};
 use mokly_model::paths::is_entry_path;
-use mokly_model::routes;
 use tokio::sync::watch;
 
 use crate::application_evidence::{CompletionQueue, EvidencePublisher};
@@ -162,9 +161,6 @@ async fn route(app: &Application, request: Request, stop: watch::Receiver<bool>)
     if let Some(status) = shell(&path, snapshot) {
         return response::bytes(status, "text/html; charset=utf-8", snapshot.stub.clone());
     }
-    if let Some(key) = routes::element_map_key(&path) {
-        return generated_routes::element_map(app, &delivery, &path, key, request.headers()).await;
-    }
     if let Some(file) = snapshot.files.get(&path) {
         let body = file.body(snapshot.index.revision);
         return delivery.gzip.response(&path, request.headers(), body).await;
@@ -228,5 +224,5 @@ fn shell(path: &str, snapshot: &Snapshot) -> Option<StatusCode> {
 }
 
 #[cfg(test)]
-#[path = "_tests_/element_delivery/mod.rs"]
-mod element_delivery_tests;
+#[path = "_tests_/control_render/mod.rs"]
+mod control_render_tests;

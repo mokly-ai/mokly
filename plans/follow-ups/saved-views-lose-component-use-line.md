@@ -1,0 +1,42 @@
+# Saved views lose the component use line
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes, because release v0.28.0 already ships family files without the use line, and each later release adds readers of that format.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-11, from branch `calummoore/pr-add-new-index-export-json-files-fi1o`, the options check of the source line decision of the element data change.
+- **Location:** `crates/mokly-model/src/public_detail_file.rs:104-119` (`DetailInstanceRecord`, no `source`), `crates/mokly-model/src/detail_table.rs:17-41` (the encoder interns records without `source`), `packages/viewer/src/catalogue/detail_reader.ts:158-177` (`orderedInstance`, sets no `source`), `packages/viewer/src/shell/selected_element.ts:93-101` (reads `record?.source`), `packages/viewer/tests/element_workspace_fixture.tsx:43-57`, `packages/viewer/tests/selected_element.test.ts:66-82`, `packages/viewer/tests/workspace_element_selection.test.tsx:125` (tests that add a source by hand), `docs/protocol/mokly-component-usage-records.md:78-84`, `docs/protocol/mokly-instances.md:175-179`, `docs/protocol/mokly-component-inspector-design.md:196-205`.
+- **Reason:** The defect came from the entry detail 5 change of 2026-12-10, not from the branch that found it, and each fix changes a rule on `origin/main`, so Cal must choose.
+
+- **Terms:**
+  - **Saved view:** a view that the viewer reads from the catalogue files of Serve, a static build, or a publication. A control render of Serve is not one: its render answer carries `source` (`crates/mokly-server/src/preview.rs:29-35`).
+  - **Family file:** the entry detail file `mokly-viewer/entries/{parent path}.json`. It holds the details and the usage records of one entry and its variants.
+  - **Entry detail 5:** version 5 of the family file format, from commit `ff9283083` of 2026-12-10 (#832), which release v0.28.0 ships. It stores no value that a reader can compute, and no instance `source`.
+  - **Holding component:** the innermost component instance whose region holds an element on the page.
+  - **Use line:** the file, line and column where an entry or a component uses a component instance: the instance's optional invocation source in `docs/protocol/mokly-instances.md`.
+- **Background:**
+  - Inspect's Selection section shows a source for a selected element. An element with its own line, such as one that an HTML template wrote, shows that line. An element without its own line, such as one that a React render made, React slot content, or an element that a parser implies, shows the use line of its holding component, such as `Action at src/components/toolbar/toolbar.mokly.tsx:27` (`docs/protocol/mokly-component-inspector-design.md:196-205`).
+  - The viewer reads that use line from the instance record: `const use = record?.source;` in `packages/viewer/src/shell/selected_element.ts:94`.
+  - Entry detail 5 removed `source` from the family file. Its decision says that "no reader of a detail uses `source`" (`docs/protocol/mokly-component-usage-records.md:78-84`). `docs/protocol/mokly-instances.md:175-179` gives the same reason.
+  - The same work first dropped another family file field that a reader needed, the story variant controls, and a fix restored it on 2026-12-09 (`plans/follow-ups/component-variants-copy-family-controls.md`).
+- **Problem:** The stated reason is false. `DetailInstanceRecord` has no `source`, and `orderedInstance` builds each decoded instance without one. So in a saved view, an element without its own line inside a component shows no source. The viewer tests pass only because three test files add `source` by hand.
+- **Screenshot:** None, because no picture was captured. The Selection section of such an element shows no source row.
+- **Impact if no action:** In every React catalogue, such as Conductive, Inspect shows no source for any element inside a component of a saved view, against the inspector design.
+- **Root question:** How does Inspect tell the reader where to find the code of an element that has no own source line, in a saved view?
+- **Options:**
+  - **A.** Change the inspector design: such an element shows its holding component's own source file, with no use line. It needs no format change. It shows a less useful place, and for React slot content it names the holding component's file, not the file that wrote the content. Effort: Small.
+  - **B.** Store each instance's use line in the family file again, and decode it in `detail_reader.ts`. The encoder interns records without `source` (`detail_table.rs:17-41`), so two variants that share a record with different use lines need a per-view source table. The strict Rust reader refuses an unknown field (`crates/mokly-model/src/readers.rs:183-187`), so the change needs a new format number or a rule for released readers, plus type and fixture regeneration. Add a test that reads a real built family file in place of the hand-made fixtures. The size cost is not measured. Effort: Medium.
+  - **C.** Serve the use lines in a separate file for each family, which the viewer reads only for Inspect. Navigation stays as small as now. It adds files and a route, which the element data change removes for element maps. Effort: Large.
+  - **D.** Write each instance's use line into the page, as an attribute or a marker field, and let the frame report it for the selected element. No family file grows. A page script can change it, so the viewer checks the path before it shows it, and the comparison must ignore it. Effort: Medium.
+- **Left out:**
+  - Change nothing, because the code then contradicts the inspector design.
+  - Use lines only in Serve, because the static build and Mokly Cloud show the same Inspect.
+- **Wider fix:** B, because its test of a real built family file catches any field that the format drops and a reader still needs.
+- **Previous examples:** `plans/follow-ups/component-variants-copy-family-controls.md`, the same entry detail 5 work dropping a field that a reader needed.
+- **Related:**
+  - The element data change (its decision 3, chosen by Cal on 2026-12-11; plan permalink: https://github.com/mokly-ai/mokly/blob/a70739d7a/plans/element-data-from-the-page.md) drops the own source line of HTML-written elements. So after it merges, every element inside a component depends on this use line, not only React elements.
+  - `plans/follow-ups/component-variants-copy-family-controls.md`: the same cause, a field that entry detail 5 dropped.
+  - `plans/follow-ups/usage-record-format-versions.md`: a released strict reader refuses B's new field under the same format number.
+  - `plans/follow-ups/published-source-paths-have-no-validated-type.md`: B and D add new writers of published source paths.
+  - `plans/follow-ups/renamed-tags-lose-their-source.md`: its impact relies on this use line fallback.
+- **Recommendation:** B. It restores the documented behaviour from data that the build already has, and the use line is the main way to find a React element's code.
+- **Action:** decide after merge, because A, B, C, and D each change a rule on `origin/main`: the inspector design, the family file format rule of 2026-12-10, or the element data rules.
+- **Done when:** a saved view shows the use line of an element without its own line, or the inspector design states option A, and the status line of `docs/protocol/mokly-component-inspector-design.md` no longer names this item.

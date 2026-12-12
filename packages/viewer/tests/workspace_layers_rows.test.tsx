@@ -2,7 +2,7 @@
  * The open rows of Inspect's Layers tree in a viewer with two frames: a
  * selection that clears on the tree's frame keeps each row as the reader
  * left it, and a tree whose frame changes opens at its default depth. The
- * page is `checkedPage`, a Toolbar whose slot holds a paragraph and an
+ * page is `listedPage`, a Toolbar whose slot holds a paragraph and an
  * Action, on the desktop frame and on the mobile frame of the home screen.
  */
 
@@ -15,10 +15,10 @@ import type { FrameEvent } from "@mokly/frame";
 
 import { flush } from "./data_fakes.js";
 import { elementHost } from "./frame_element_host_fixture.js";
-import { checkedPage } from "./layers_fixture.js";
+import { listedPage } from "./layers_fixture.js";
 
 test("a selection that clears keeps each row as the reader left it, and a new frame opens at the default depth", async (t) => {
-  const page = checkedPage();
+  const page = listedPage();
   const [, action] = page.usage.instances.map(({ key }) => key);
   const host = await elementHost(t, { page, tab: "Inspect", viewport: "both" });
   const tree = () =>
@@ -48,9 +48,10 @@ test("a selection that clears keeps each row as the reader left it, and a new fr
   assert.equal(head(), "Layers Desktop · Light");
   assert.deepEqual(rows(), defaultDepth);
 
-  // On the desktop frame: the Action, then the reader closes its own row,
-  // and Escape steps up to the Toolbar and then clears.
-  const click = { type: "click", key: action!, boxes: [], element: 3 } as const;
+  // On the desktop frame: the Action's `button`, session id 4, then the
+  // reader closes its own row, and Escape steps up to the Toolbar and then
+  // clears.
+  const click = { type: "click", key: action!, boxes: [], element: 4 } as const;
   await step(click);
   const path = [
     "main",

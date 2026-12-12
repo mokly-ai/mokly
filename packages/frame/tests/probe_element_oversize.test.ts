@@ -46,10 +46,9 @@ test("the built probe sends 1,024 elements and 8,192 boxes in bounded parts and 
   });
   doc.elementsFromPoint = () => [];
 
-  const count = 1024;
-  const elements = Array.from({ length: count }, (_, number) => number);
+  const rows = Array.from({ length: 1024 }, (_, row) => row);
   doc.body.replaceChildren(
-    ...elements.map((row) => {
+    ...rows.map((row) => {
       const element = doc.createElement("i");
       const boxes = Array.from(
         { length: row < 128 ? 64 : 0 },
@@ -64,10 +63,9 @@ test("the built probe sends 1,024 elements and 8,192 boxes in bounded parts and 
   );
 
   const { assertReply, reports, send } = probeWire(t, win);
-  assertReply(
-    { type: "check-elements", requestId: 1, count, tagChecksum: 4137508293 },
-    { type: "ack", requestId: 1 },
-  );
+  // The first list gives the ids from 1 in tree order.
+  send({ type: "list-layers", requestId: 1 });
+  const elements = rows.map((row) => row + 1);
 
   reports.length = 0;
   send({ type: "list-elements", requestId: 2, elements });
@@ -76,11 +74,11 @@ test("the built probe sends 1,024 elements and 8,192 boxes in bounded parts and 
   );
   assert.deepEqual(
     joined,
-    elements.map((element) => ({
-      element,
-      boxes: Array.from({ length: element < 128 ? 64 : 0 }, (_, column) => ({
+    rows.map((row) => ({
+      element: row + 1,
+      boxes: Array.from({ length: row < 128 ? 64 : 0 }, (_, column) => ({
         x: column * 8,
-        y: element * 4,
+        y: row * 4,
         width: 1,
         height: 1,
       })),

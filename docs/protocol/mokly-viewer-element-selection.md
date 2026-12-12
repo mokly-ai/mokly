@@ -3,8 +3,8 @@
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md)
 and the [selection contract](./mokly-viewer-selection.md). It defines how a
 reader selects a plain element of a frame in Inspect, such as a heading or a
-button. The [element map](./mokly-element-map.md) gives each element its
-number and its details, and the
+button. The frame's [element layers](./mokly-frame-elements.md#element-layers)
+give each element its session id and its details, and the
 [frame elements contract](./mokly-frame-elements.md) gives the element under
 the pointer.
 
@@ -14,8 +14,8 @@ the pointer.
   region in the frame's document.
 - The **holding component** of an element is the innermost component instance
   whose region holds the element on the page.
-- The **writer** of an element is the region that wrote it, which the map
-  records as its owner region. For slot content, the writer and the holding
+- The **writer** of an element is the region that wrote it, which the
+  element's layer names as its owner region. For slot content, the writer and the holding
   component differ: Welcome writes the paragraph that it passes into the
   Toolbar's slot, and the Toolbar holds that paragraph.
 - An element **belongs to the entry** when no instance region holds it. The
@@ -27,8 +27,7 @@ element in every rule: the click, Escape, the chip, the pill, and the Layers
 tree. The chip and the pill then name the component whose elements the next
 click selects. The writer was rejected as the component of slot content,
 because the chip would then name another component than the one that the next
-click acts in. The source still names the writer's file when the element has
-its own source line, and the Layers tree's slot row names the writer.
+click acts in. The Layers tree's slot row names the writer.
 
 ## Clicks
 
@@ -43,8 +42,9 @@ decides each click that selects:
   renders outside its own elements.
 - When that component is neither, the click selects that component.
 - A click outside every instance region selects the element under the pointer
-  at once, with or without a selection. Before the frame's runtime check
-  passes, such a click selects nothing, as [Maps](#maps) says.
+  at once, with or without a selection. Before the frame's first list of
+  layers settles, such a click selects nothing, as
+  [Layer Reads](#layer-reads) says.
 
 So the first click on a frame selects the innermost component instance under
 the pointer. The
@@ -73,7 +73,7 @@ click, so a component inside the selected one still takes its click. A click
 that selects the element that holds the text, outside the component, was
 rejected, because the second click would then leave the component. A frame
 that reports no element outside the hit instance was rejected too, because it
-changes the version 6 click event.
+changes the click event of the wire.
 
 In Inspect, while Highlight components is on, a click selects components only,
 and the element rules apply again when it is off. Decision: the switch is a
@@ -101,7 +101,7 @@ Escape steps up one level:
 - On a child of `body` that belongs to the entry, it clears the selection.
 - On a selected component that another component holds, it selects the
   component that holds it. The usage ranges give that component, so this step
-  needs no map.
+  needs no layers.
 - On an outermost component, it clears the selection.
 
 On a selected instance with copies, Escape steps up from the
@@ -137,10 +137,11 @@ Inspect's Selection section shows the selected element under the
 [inspector design](./mokly-component-inspector-design.md#selection).
 
 An element selection clears when its frame is replaced, when its frame's
-usage stops being ready, when [the frame's map](./mokly-element-map.md#reads)
-is not available, and when a [runtime check](#maps) of its frame fails, as an
-instance selection clears. An instance selection stays in each of the last two
-cases. A click that would select an element of a frame without element details
+usage stops being ready, when its frame has no
+[element details](./mokly-viewer-layers.md#frames-without-element-details),
+and when a list of layers no longer holds its element, as an instance
+selection clears. An instance selection stays in each of the last two cases.
+A click that would select an element of a frame without element details
 selects nothing, and the selection stays.
 
 ## Layers Tree
@@ -163,66 +164,50 @@ model, such as `a.firna-view in Action padding 10`. For slot content, the pill
 names the holding component, such as `p in Toolbar padding 0` for Welcome's
 paragraph in the Toolbar's slot.
 
-## Maps
+## Layer Reads
 
-The viewer reads [the frame's map](./mokly-element-map.md#reads), and runs the
-[runtime check](./mokly-frame-elements.md#runtime-check) of that frame, when
-the frame first shows in Inspect. In another tab, it does both on the frame's
-first element interaction: an element pick, an element marker, an element
-highlight, or a scroll to an element. While a host listens to
-`onInstanceHover` or `onInstanceClick`, it does both for each frame that
-shows, in every tab. It runs the runtime check of each frame before any other
-element request of that frame.
+The viewer lists the [element layers](./mokly-frame-elements.md#element-layers)
+of a frame when the frame first shows in Inspect. In another tab, it lists
+them on the frame's first element interaction: an element pick, an element
+marker, an element highlight, or a scroll to an element. While a host listens
+to `onInstanceHover` or `onInstanceClick`, it lists the layers of each frame
+that shows, in every tab.
 
-The viewer runs the runtime check of a frame again after each
-[`geometry` event](./mokly-frame-adapter.md#public-interface) of that frame
-while the frame shows in Inspect, and while an
-[element pick](./mokly-viewer-element-host-features.md#element-pick) is
-active. It also runs the check when the frame shows in Inspect again, and
-before an element pick starts, if a `geometry` event of that frame came after
-its last check. A failed check makes the frame a frame without
+While the viewer holds the layers of a frame, it lists them again after each
+`layers` event of that frame. It also lists them again when an event names an
+element that its last list does not hold. A list that rejects, or that breaks
+the rules of the wire, makes the frame a frame without
 [element details](./mokly-viewer-layers.md#frames-without-element-details)
-until a later check passes.
+until a later list succeeds. The viewer lists again at the next `layers`
+event of that frame, and at the next moment that this section names.
 
-The read and the check take time. Component clicks work at once. A click
-selects an element only after the frame's runtime check passes. Before that, a
-click that would select an element, such as a click outside every component,
+The list takes time. Component clicks work at once. A click selects an element
+only after the frame's first list settles with layers. Before that, a click
+that would select an element, such as a click outside every component,
 selects nothing, and the selection stays. The
 [head of the Layers tree](./mokly-viewer-layers.md#head) says when Inspect
 shows that element details are loading.
 
-Decision by Cal on 2026-12-03: a frame names an element only after a runtime
-check passes, so the viewer reads the map and runs the check when the frame
-first shows in Inspect.
-
 Decision by Cal on 2026-12-04: component clicks work at once, and Inspect
-shows that element details are loading, because component clicks need no map,
-and the reader sees why a click outside every component selects nothing yet.
-The rejected options blocked every selection until the check settles, kept an
-early click in the frame and resolved it after the check, let such a click
-select nothing with no reason for the reader, added a flag to the version 6
-click event for an element that the frame cannot name yet, or put the map's
-count and tag checksum in the published page.
+shows that element details are loading, because component clicks need no
+layers, and the reader sees why a click outside every component selects
+nothing yet. The rejected options blocked every selection until the list
+settles, kept an early click in the frame and resolved it after the list, or
+let such a click select nothing with no reason for the reader.
 
-Decision by Cal on 2026-12-04: the viewer checks a frame again after each
-`geometry` event while the frame shows in Inspect, and a failed check makes it
-a frame without element details until a check passes again, because Inspect
-then gives the reason that it gives for each failed check, with no new message
-and no new copy. These options were rejected: a click that selects nothing,
-with no reason, while the Layers tree keeps its element rows; a check before
-each click, which makes each click wait for a round trip; a flag in the
-version 6 click event for an element that the frame cannot name; and element
-numbers that the frame binds to its nodes at the first check, or that the
-published page carries.
+Decision: the viewer lists the layers again after a `layers` event, not after
+each `geometry` event, because only a change of the layers changes the rows,
+the names, and the matches. The session ids stay bound to their elements, so
+an element click needs no check before it.
 
 Decision by Cal on 2026-12-04: while a host listens to hover or click, the
-viewer reads the map and runs the check of each frame that shows, because
-these events then carry `element` in every tab, as the
+viewer lists the layers of each frame that shows, because these events then
+carry `element` in every tab, as the
 [host features](./mokly-viewer-element-host-features.md#features) promise, and
-only a host that listens pays for the reads. These options were rejected: an
-`element` outside Inspect only on a frame whose check passed for another
-reason; a read and a check at the first show of each frame in every tab, also
-in the standalone shell, which has no host; a read at the first hover or click
+only a host that listens pays for the lists. These options were rejected: an
+`element` outside Inspect only on a frame whose layers the viewer holds for
+another reason; a list at the first show of each frame in every tab, also in
+the standalone shell, which has no host; a list at the first hover or click
 of a frame, whose events then name no element; and a viewer prop with which a
 host asks for the element.
 
@@ -239,7 +224,6 @@ and scroll to an element that a host gets.
 - [Viewer markers and multi-instance highlights](./mokly-viewer-markers.md)
 - [Element host features](./mokly-viewer-element-host-features.md)
 - [Layers tree](./mokly-viewer-layers.md)
-- [Element map](./mokly-element-map.md)
 - [Frame elements](./mokly-frame-elements.md)
 - [Element references](./mokly-element-references.md)
 - [Component inspector design](./mokly-component-inspector-design.md)

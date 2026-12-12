@@ -1,6 +1,6 @@
 # Viewer Frame Adapter
 
-Status: During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until [the frame mode clears item](../../plans/follow-ups/frame-mode-clears-lack-one-owner.md) gives the clears one owner. Frame boxes still ignore `clip-path`, until [the clip path item](../../plans/follow-ups/frame-clip-ignores-clip-path.md) reads it. Frame boxes still ignore clip margins and clip at overflow ancestors that do not clip the box in CSS, until [the containing blocks item](../../plans/follow-ups/frame-clip-edges-follow-containing-blocks.md) follows the CSS model. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until [the transforms item](../../plans/follow-ups/frame-clip-ignores-transforms.md) maps them. Frame boxes still miss three paint cases of CSS, such as a visible child of a hidden wrapper, until [the paint rule item](../../plans/follow-ups/frame-paint-rule-misses-css-cases.md) applies them. The cover check still follows hit tests, not paint, until [the cover check item](../../plans/follow-ups/frame-cover-check-follows-hits-not-paint.md) decides occlusion by paint.
+Status: During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until [the frame mode clears item](../../plans/follow-ups/frame-mode-clears-lack-one-owner.md) gives the clears one owner. Frame boxes still ignore `clip-path`, until [the clip path item](../../plans/follow-ups/frame-clip-ignores-clip-path.md) reads it. Frame boxes still ignore clip margins and clip at overflow ancestors that do not clip the box in CSS, until [the containing blocks item](../../plans/follow-ups/frame-clip-edges-follow-containing-blocks.md) follows the CSS model. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until [the transforms item](../../plans/follow-ups/frame-clip-ignores-transforms.md) maps them. Frame boxes still miss three paint cases of CSS, such as a visible child of a hidden wrapper, until [the paint rule item](../../plans/follow-ups/frame-paint-rule-misses-css-cases.md) applies them. The cover check still follows hit tests, not paint, until [the cover check item](../../plans/follow-ups/frame-cover-check-follows-hits-not-paint.md) decides occlusion by paint. A hover or a click of a replaced frame whose custom adapter settles its measurement late still holds the replacement's host events, until [the obsolete hover item](../../plans/follow-ups/obsolete-hover-blocks-host-events.md) ends that wait. A late box model request of a custom adapter of a replaced frame still holds the selection box and its tags of the next selection, until [the box reader item](../../plans/follow-ups/box-reader-waits-across-sessions.md) ends that wait.
 
 ## Public Interface
 
@@ -62,6 +62,7 @@ type FrameEvent =
       type: "hover";
       key: string | null;
       boxes: readonly Box[];
+      /** The session id of the element under the pointer. */
       element?: number;
     }
   | {
@@ -70,6 +71,7 @@ type FrameEvent =
       boxes: readonly Box[];
       element?: number;
     }
+  | { type: "layers" }
   | { type: "navigation"; navigation: FrameNavigation }
   | { type: "external-link"; url: string }
   | { type: "pick-end"; reason: "escape" }
@@ -176,10 +178,12 @@ the optional `updateUsage`, and how the viewer coordinates a usage change.
 
 ## Elements
 
-The optional element methods check, measure, scroll to, and pick the elements
-of the mount's document, and `hover` and `click` can name the element under
-the pointer in `element`. The [frame elements contract](./mokly-frame-elements.md)
-defines them, and a click whose `key` is null.
+The optional element methods list the element layers of the mount's
+document, and measure, scroll to, and pick its elements by session id. `hover`
+and `click` can name the element under the pointer in `element`, and the
+`layers` event says that the layers changed. The
+[frame elements contract](./mokly-frame-elements.md) defines them, and a click
+whose `key` is null.
 
 ## Box Model
 

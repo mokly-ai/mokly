@@ -1,19 +1,20 @@
 /**
  * Hand-worked pages for the tests of the canvas selection's steps and of the
- * Layers model: usage records with their ranges, and an element map whose
- * region table follows those ranges.
+ * Layers model: usage records with their ranges, and the element layers that
+ * a frame lists for them. A page names each element by its position in tree
+ * order, and the layer at position `n` has the session id `n + 1`.
  */
 
+import type { ElementLayers } from "@mokly/frame";
 import type {
   CatalogueUsage,
   ComponentInstanceRecord,
   ComponentRangeRecord,
   ComponentRangeTarget,
   ComponentSlotRecord,
-  ElementMapV1,
-  ElementPlace,
-  ElementRow,
 } from "@mokly/model";
+
+import { frameLayers, type FrameLayers } from "../src/shell/frame_layers.js";
 
 import {
   entryInstanceKey,
@@ -86,12 +87,11 @@ export function ranges(
 }
 
 /**
- * A page that passes the viewer's checks of its usage and its map: a Toolbar
- * whose slot holds an Action that the entry writes, with the keys that the
- * viewer computes when it reads a family file, and the map's real tag
- * checksum.
+ * A page that passes the viewer's checks of its usage and its layers: a
+ * Toolbar whose slot holds an Action that the entry writes, with the keys
+ * that the viewer computes when it reads a family file.
  */
-export function checkedPage(): { usage: ReadyUsage; map: ElementMapV1 } {
+export function listedPage(): { usage: ReadyUsage; list: ElementLayers } {
   const toolbar = entryInstanceKey("top");
   const children = expectedSlotKey(toolbar, "children");
   const action = entryInstanceKey("save", children);
@@ -100,7 +100,7 @@ export function checkedPage(): { usage: ReadyUsage; map: ElementMapV1 } {
     [slotOf(children), 0],
     [inst(action), 1],
   );
-  const map = elementMap(pageRanges, [
+  const list = elementLayers(pageRanges, [
     ["main", null, null],
     ["div.toolbar", 0, 0],
     ["p", 1, 1],
@@ -115,8 +115,7 @@ export function checkedPage(): { usage: ReadyUsage; map: ElementMapV1 } {
       slots: [slot(children, toolbar, "children")],
       ranges: pageRanges,
     }),
-    // The FNV-1a tag checksum of main, div, p, and button.
-    map: { ...map, tagChecksum: 3057958918 },
+    list,
   };
 }
 
@@ -129,8 +128,8 @@ export function readyUsage(
 }
 
 /**
- * One element: its tag with its first class, such as `div.toolbar`, its
- * parent element, and its owner region.
+ * One element: its tag with its first class, such as `div.toolbar`, the
+ * position of its parent element, and its owner region.
  */
 export type PageElement = readonly [
   name: string,
@@ -139,38 +138,62 @@ export type PageElement = readonly [
 ];
 
 /**
- * The element map of a page: the elements in number order, and the place of
- * each region that holds no element, by the region's index.
+ * The place of a region that holds no element: the position of its parent
+ * element, or null for `body`, and its position among that parent's
+ * children.
  */
-export function elementMap(
+export type PagePlace = readonly [parent: number | null, position: number];
+
+/** The session id of the layer at a position of a page. */
+export const layerId = (position: number): number => position + 1;
+
+/** The own-text digest of an element without own text. */
+const NO_TEXT = 2166136261;
+
+/**
+ * The layer list of a page, as a frame gives it: the elements in tree order,
+ * and the place of each region that holds no element, by the region's index.
+ */
+export function elementLayers(
   pageRanges: readonly ComponentRangeRecord[],
   elements: readonly PageElement[],
-  places: Readonly<Record<number, ElementPlace>> = {},
-): ElementMapV1 {
-  const strings: string[] = [];
-  const string = (value: string) => {
-    const index = strings.indexOf(value);
-    return index < 0 ? strings.push(value) - 1 : index;
-  };
-  const rows = elements.map(([name, parent, region]): ElementRow => {
-    const [tag = name, className] = name.split(".");
-    const classIndex = className === undefined ? null : string(className);
-    return [string(tag), 0, parent, region, null, classIndex, null, 0];
-  });
+  places: Readonly<Record<number, PagePlace>> = {},
+): ElementLayers {
   return {
-    schemaVersion: 1,
-    count: rows.length,
-    tagChecksum: 0,
-    strings,
-    regions: pageRanges.map(({ target }, index) => [
-      target.kind,
-      target.kind === "instance"
-        ? target.instanceKey
-        : target.kind === "slot"
-          ? target.slotKey
-          : null,
-      places[index] ?? null,
-    ]),
-    rows,
+    layers: elements.map(([name, parent, region], position) => {
+      const [tag = name, className] = name.split(".");
+      return {
+        element: layerId(position),
+        tag,
+        namespace: "html",
+        parent: parent === null ? null : layerId(parent),
+        region: region === null ? null : `r-${region}`,
+        id: null,
+        className: className ?? null,
+        text: NO_TEXT,
+      };
+    }),
+    places: pageRanges.flatMap((_, index) => {
+      const place = places[index];
+      if (!place) return [];
+      const [parent, position] = place;
+      return [
+        {
+          region: `r-${index}`,
+          parent: parent === null ? null : layerId(parent),
+          position,
+        },
+      ];
+    }),
   };
+}
+
+/** The viewer's table of a page's layers, which must follow the wire rules. */
+export function pageLayers(
+  usage: ReadyUsage,
+  list: ElementLayers,
+): FrameLayers {
+  const table = frameLayers(list, usage.ranges);
+  if (!table) throw new Error("The page's layers break a rule of the wire.");
+  return table;
 }

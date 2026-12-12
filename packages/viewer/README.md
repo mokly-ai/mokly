@@ -54,13 +54,12 @@ of its navigation, branding, authentication, and collaboration UI.
   on another origin.
 - **One shell for every delivery.** The same React tree renders in your
   application, in `mokly serve`, and in the static output of `mokly build`.
-  It renders only in the browser. It reads the catalogue index, the entry
-  detail files, one for each parent entry with its variants, and element maps
-  for element features.
+  It renders only in the browser. It reads the catalogue index and the entry
+  detail files, one for each parent entry with its variants. Each frame
+  reports its own element layers for element features.
 - **Typed and version-checked.** The package ships TypeScript declarations
   generated from Mokly's Rust model. It rejects an index or a detail of another
-  format version with a typed error. It checks each element map before element
-  features use it.
+  format version with a typed error.
 
 ## Requirements
 
@@ -178,7 +177,7 @@ configuration.
 ### Authenticate viewer reads
 
 Embedded viewer reads omit credentials by default. Pass `transport` to choose
-the credentials for element maps, comparison documents, and previous-version
+the credentials for comparison documents and previous-version
 metadata and documents. For a publication, read a private index or detail
 in your app and pass the object through `index` or `detail`. A live source
 uses the transport for every viewer read of its origin. See the
@@ -233,8 +232,8 @@ requires authentication.
 
 ## Responsibilities
 
-`@mokly/viewer` owns the readers of the catalogue index, the entry detail files,
-and the element maps, with their version gates, and the decoder of a detail file.
+`@mokly/viewer` owns the readers of the catalogue index and the entry detail
+files, with their version gates, and the decoder of a detail file.
 It also owns the delivery fences of each file, the shell state, and the browser
 entry. It manages selection, navigation, comparison, inspection, instance and
 element matching, and preview frames. `@mokly/ui` owns every element and every
@@ -243,7 +242,7 @@ built-in frame adapters and their shared event core, and the frame probe script
 that runs inside published pages. The viewer re-exports the public adapters and
 frame types. `@mokly/model` owns the path and link grammar, the current document
 paths, the route and the id grammar of temporary renders, the directory names,
-the element map rules that the frame probe also checks, and the generated types
+the region key form that the frame probe also checks, and the generated types
 of the Rust model crate. The viewer imports them from that package, and
 `@mokly/viewer/data` re-exports the ones that it lists. The viewer's containers
 read the store, the contexts, and the frames, and render package components with

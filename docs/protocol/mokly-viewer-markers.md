@@ -10,7 +10,7 @@ markers without adding a comment, tenant, auth or storage model to the viewer.
 The host owns marker content, accessibility, interaction and persistence.
 
 Markers address component instances represented by an
-[`InstanceRef`](./mokly-instances.md), and elements represented by an
+[`InstanceRef`](./mokly-instances.md), and elements described by an
 [`ElementRef`](./mokly-element-references.md#element-reference). The
 [element selection contract](./mokly-viewer-element-selection.md#host-features)
 gives the rules of an element marker, and this page gives the rules of an
@@ -29,6 +29,8 @@ type MarkerStatus = "visible" | "hidden" | "unavailable";
 interface MarkerState {
   id: string;
   status: MarkerStatus;
+  /** For an element marker that is `visible` or `hidden` only. */
+  match?: ElementMatch;
 }
 interface MoklyViewerProps {
   markers?: readonly ViewerMarker[];
@@ -69,7 +71,8 @@ selection or pick events.
 
 `onMarkerChange` receives the complete ordered state list once after the first
 evaluation of each valid prop value, including an empty list. Later evaluations
-emit only when at least one status changes; position-only changes do not emit.
+emit only when at least one status or `match` changes; position-only changes
+do not emit.
 Callbacks use the marker prop order and never expose geometry. A measurement
 failure reports at most one safe `markers` error for that refresh generation.
 

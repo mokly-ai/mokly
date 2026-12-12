@@ -33,10 +33,8 @@ async function listedCopy(
   const capture = captureFrame(session);
   try {
     const mounted = await session.ready;
-    const boundaries = await registry.elements.inspect(
-      session,
-      "instance",
-      () => mounted.listInstanceBoundaries(),
+    const boundaries = await registry.elements.inspect(session, () =>
+      mounted.listInstanceBoundaries(),
     );
     return currentFrameCapture(registry, capture)
       ? shownCopy(boundaries, readyFrameRanges(session), key)
