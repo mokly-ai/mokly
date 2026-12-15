@@ -793,11 +793,8 @@ jobs:
       - static-delivery
       - check
     runs-on: ubuntu-24.04
-    # The job also waits for the Cloud CI run of its commit, so its limit
-    # covers the 120-minute limit of the longest Cloud CI job.
-    timeout-minutes: 150
+    timeout-minutes: 30
     permissions:
-      actions: read
       contents: read
     steps:
       - name: Check out report validator
@@ -836,14 +833,6 @@ jobs:
         env:
           EXPECTED_RUNTIMES: ${{ needs.profile.outputs.verification-runtimes }}
         run: node scripts/verification/aggregate.mjs --reports .context/downloaded-verification --commit "${GITHUB_SHA}" --runtimes "$EXPECTED_RUNTIMES"
-      # Until the cut, this step requires the Required cloud CI result of the
-      # Cloud CI run that tested the same checkout. Outside the shared
-      # repository, it passes at once.
-      - name: Require the Cloud CI run of this commit
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          CLOUD_CI_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node scripts/verification/cloud-ci-wait.mjs
 
   timing:
     name: CI timing

@@ -146,8 +146,8 @@ permission.
 
 In the CI workflow, each repository shard has a 75-minute timeout and each
 viewer shard has a 40-minute timeout. Browser shards, static-delivery jobs, and
-native shards have a 60-minute timeout. `Required CI` has a 150-minute timeout,
-because it waits for the private CI run of its commit. Job timeouts are hang
+native shards have a 60-minute timeout. `Required CI` has a 30-minute timeout.
+Job timeouts are hang
 guards, not speed requirements. Each limit must allow at least three times the
 job's typical duration, including setup and builds. The longer limits preserve
 the browser shards without reducing test coverage.
@@ -167,14 +167,6 @@ aggregate against the runtime profile job's selection: one report per viewer
 and browser shard on each runtime that the profile selects for its suite.
 Every cloud partition of this workflow is also required.
 
-Until the cut, `Required CI` of the shared repository, ID `1305675953`, also
-waits for the newest private `cloud-ci.yml` run that tested its own checkout
-for its event, as the run name gives them. It fails unless the job `Required
-cloud CI` of that run succeeded, or when no such run appears within ten
-minutes. Any other repository passes at once. Decision: the one check waits,
-so that the branch rule and the release evidence keep reading `Required CI`.
-Rejected: a second required check, which needs a settings change.
-
 Static delivery is also required. It builds the example with Changes disabled
 and checks its portable journeys through static HTTP and `file://`.
 Both modes require every assigned test to pass once. Empty discovery, skips,
@@ -182,7 +174,7 @@ duplicate results, missing results, and reporter errors fail the job.
 Its reports stay separate from the viewer and browser suite aggregate.
 
 Required CI is a report aggregator. It checks out the validator and installs
-Node. It needs no npm dependencies or Rust build, and it has `actions: read`.
+Node. It needs no npm dependencies or Rust build.
 
 A failed, skipped, cancelled, absent, duplicated, wrong-runtime, wrong-shard,
 wrong-commit, unsupported-profile, missing, or extra report fails the aggregate.
