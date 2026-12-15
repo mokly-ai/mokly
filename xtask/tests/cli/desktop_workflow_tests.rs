@@ -1,11 +1,11 @@
-//! Electron download isolation and hosted desktop prerequisites.
+//! Electron download isolation and caching in hosted CI.
 
 use std::fs;
 
 use super::support::repository;
 
 #[test]
-fn desktop_ci_has_a_cached_binary_and_its_system_dependencies() {
+fn desktop_ci_keeps_electron_downloads_on_the_desktop_job() {
     let text = fs::read_to_string(repository().join(".github/workflows/ci.yml")).unwrap();
     assert!(text.contains("command: cloud-desktop"));
     assert!(text.contains("browser_workspace: \"@mokly-cloud/desktop\""));
@@ -14,9 +14,6 @@ fn desktop_ci_has_a_cached_binary_and_its_system_dependencies() {
     ));
     assert!(text.contains("path: ~/.cache/electron"));
     assert!(text.contains("key: electron-${{ runner.os }}-${{ runner.arch }}-44.11.3"));
-    assert!(text.contains(
-        "if: matrix.command == 'cloud-desktop'\n        run: sudo apt-get install -y xvfb"
-    ));
     let site = fs::read_to_string(repository().join(".github/workflows/site.yml")).unwrap();
     assert!(site.contains("ELECTRON_SKIP_BINARY_DOWNLOAD: \"1\""));
 }

@@ -1,6 +1,6 @@
 # Architecture: Public Components
 
-Status: One public repository still holds every component, and the cloud uses the Mokly packages from the workspace, not at the pin. The cut (`plans/cloud-backend-closed-source.md#post-merge-follow-up-non-blocking`) splits the repositories and adds the pin.
+Status: One public repository still holds every component, and the cloud uses the Mokly packages from the workspace, not at the pin. The cut of the private repository (`plans/follow-ups/repository-split-cut-the-private-repository.md`) splits the repositories and adds the pin.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. This page describes the components of Mokly Cloud whose source
@@ -61,11 +61,12 @@ holds the requirements.
 
 ### Three origins
 
-| Origin           | Hosts                                                                                                                                          | Serves                                                           |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Public origin    | `<domain>` in production; `<label>.preview.<domain>` in previews                                                                               | The site at its declared paths and the app at every other path   |
-| API origin       | `api.<domain>`; `<label>.preview.api.<domain>` in previews                                                                                     | The REST API, the live channel and the model gateway             |
-| Catalogue origin | `p-<publication id>.<catalogue domain>`, one host per publication; `s-<agent branch id>.<catalogue domain>`, one session host per agent branch | The publication's files, and the live screens of an agent branch |
+| Origin                 | Hosts                                                                                                                                          | Serves                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Public origin          | `<domain>` in production                                                                                                                       | The site at its declared paths and the app at every other path   |
+| Public origin, preview | `<label>.preview.<domain>` for the app of a pull request; the site preview keeps its own Pages alias                                           | The app at every path                                            |
+| API origin             | `api.<domain>`; `<label>.preview.api.<domain>` in previews                                                                                     | The REST API, the live channel and the model gateway             |
+| Catalogue origin       | `p-<publication id>.<catalogue domain>`, one host per publication; `s-<agent branch id>.<catalogue domain>`, one session host per agent branch | The publication's files, and the live screens of an agent branch |
 
 Published catalogues are user-authored HTML, so they are served only from
 the catalogue origin. The app and the API never serve publication files, and
@@ -120,8 +121,9 @@ matching product screens change.
 
 ### Viewing
 
-1. The browser requests the public origin. The router hands the site's paths
-   to Pages and every product path to the app.
+1. The browser requests the public origin. The private origin router sends a
+   product path to the app on every host. On the production host it hands the
+   site's paths to Pages.
 2. The app resolves the readable address to a workspace, a project, and
    a selection, and reads branches, pull requests, history, and screens from
    the API. The web app uses the session cookie. The desktop app uses a

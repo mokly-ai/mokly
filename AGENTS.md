@@ -69,9 +69,9 @@ skill at that moment instead of guessing the rule.
   runs `npm ci` and `npm run build` first when the install or the build is
   missing or out of date with `package-lock.json`. It does not rebuild after
   a source change, so run `npm run build` first.
-- Cloud dev stack: `npm run dev:cloud` builds, then starts Postgres when
-  none answers, the API, the catalogue server, and the app on `:8081`. The
-  local servers guide (`docs/development/cloud.md#local-servers`) says more.
+- Cloud dev stack: the private checkout holds the local cloud stack of the
+  API, the catalogue server, and the app. The private developer guide
+  (`docs/development/cloud.md#local-servers`) gives its commands.
 - Targeted tests: `npm test -- <file> --test-name-pattern=<regex>` for the
   Node test files under `tests/`, `packages/viewer/tests/`,
   `packages/ui/tests/`, `packages/model/tests/`, and `packages/frame/tests/`,
@@ -81,12 +81,11 @@ skill at that moment instead of guessing the rule.
   commands build first. The
   [developer test commands](./docs/protocol/developer-test-commands.md)
   hold the full rules, including the raw commands that test the last build.
-  `cargo nextest run -p <crate>` also runs one `mkc-` crate, whose database
-  tests need Postgres. For `mkc-api`, run it from the repository root with
-  `--tool-config-file "mkc-xtask:$PWD/crates/mkc-xtask/nextest.toml"`, so
-  that its database scenarios run one at a time, as in the gate. Nextest
-  needs the absolute path. `npm run <script> --workspace @mokly-cloud/<project>`
-  runs the tests of one cloud project, as its README says.
+  `cargo nextest run -p <crate>` also runs one public `mkc-` crate. The
+  private task runner guide (`crates/mkc-xtask/README.md`) gives the runs of
+  the private `mkc-` crates, whose database tests need Postgres.
+  `npm run <script> --workspace @mokly-cloud/<project>` runs the tests of one
+  public cloud project, as its README says.
 - Typecheck: `npm run build`, then `npm run typecheck:fast` and
   `npm run cloud:typecheck`. The first checks the Mokly projects, the tests
   under `tests/` included. The second checks the public cloud projects. Run
@@ -163,6 +162,18 @@ skill at that moment instead of guessing the rule.
   (`docs/protocol/cloud/auth-sessions-server.md#magic-links`).
 - Until the cut, every merge to `main` is public. Hold sensitive backend
   features until the cut.
+- After the cut, the follow-up items of both repositories live under
+  `plans/follow-ups/` of the private `mokly-ai/mokly-cloud`. Each item names
+  the repository that holds each path that it changes. An item from before the
+  cut names no repository. For such an item, `scripts/split/public-paths.txt`
+  at the pin sorts its paths.
+  `scripts/split/public-paths.txt` sorts a root file or `rules/` that both
+  repositories keep as public only, so such a file can need a change in each
+  repository. A public change merges first in `mokly-ai/mokly`, and its pull
+  request names the item that it fixes in plain text. The private pull
+  request that moves the pin past that change, or a later one, does the
+  private half and deletes the item. A public branch records each new item in
+  a pull request of the private repository, not under its own `plans/`.
 - Every cloud crate has the `mkc-` prefix. The prefix decides neither the
   repository nor the license of a crate. The
   [license scope](./docs/protocol/repository-layout.md#license-scope) gives the

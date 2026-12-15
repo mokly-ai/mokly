@@ -158,11 +158,8 @@ Raw `Content-Length` different from the reserved size is HTTP 400 with
 durable for the project answers 204; the server reads and discards either raw
 or gzip bytes within the reception bound and stores nothing.
 
-Each raw request holds its declared length from the process-wide upload memory
-budget (`docs/protocol/cloud/publication-ingest.md#request-admission`) while buffering and verifying
-the body. A gzip request holds both its encoded length and its reserved decoded
-file size. Exhaustion is HTTP 503 with `upload-unavailable`; admission never
-creates an unbounded wait. Body reception keeps the 120-second bound; a
+A request that the server cannot admit for lack of upload memory is HTTP 503
+with `upload-unavailable`; admission never creates an unbounded wait. Body reception keeps the 120-second bound; a
 timeout is HTTP 408 with `upload-timeout`. The server stores nothing until it
 has read the complete body, decoded gzip when present, matched the decoded
 size, computed SHA-256 itself and matched the reserved hash. Invalid gzip and
@@ -198,8 +195,7 @@ before stored digests are checked:
    [content check](./publication-index-changes.md#content-check) on the index and
    every entry detail. A failed check answers HTTP 400 with
    `upload-invalid-bundle` and publishes nothing. After a passed check, the
-   server publishes the attempt in one transaction that applies this order
-   again. It answers HTTP 201, or HTTP 200 with the winner when a
+   server publishes the attempt atomically and applies this order again. It answers HTTP 201, or HTTP 200 with the winner when a
    different upload committed the identity first. A completion that overlaps
    an earlier one for the same attempt answers 201 with the publication the
    earlier one made.

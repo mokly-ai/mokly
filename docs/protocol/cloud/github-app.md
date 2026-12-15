@@ -13,31 +13,22 @@ GitHub access of agent branches.
 
 ## Registration And Permissions
 
-Register one App per deployment. Repository permissions are Checks **write**,
-Contents **write**, Metadata **read**, and Pull requests **write**. Contents
-write and Pull requests write let the GitHub token of a turn push an
+Registration and permissions
+(`docs/protocol/cloud/github-app-server.md#registration-and-permissions`)
+gives the App registration of each deployment: its permissions, its events
+and the URLs that GitHub calls. The GitHub token of a turn pushes an
 [agent branch](./agent-sessions.md#agent-branches), and the member's user
-token open its pull request. Each token can write only where both the App
-and the member can write. Organization Members **read** verifies that the
-connecting user administers the GitHub organization. Account Email addresses **read** supplies verified primary email
-for [sign-in](./github-sign-in.md). Subscribe to `installation`,
-`installation_repositories`, `repository`, `pull_request`, `push`, `check_suite`,
-`check_run`. Repository events use the existing Metadata read permission.
-Reviews and review comments are provider operations only; no product feature
-uses them.
+token opens its pull request. Each token can write only where both the App
+and the member can write.
 
-Set the user callback to `<app-origin>/auth/github/callback`, setup URL to
-`<app-origin>/auth/github/install`, and webhook URL to
-`<api-origin>/v1/github/webhooks`. `/install` is the signed-in screen that
-starts installation; it is not a provider return. The landing behavior is
-defined in [Authentication callbacks](./auth-callbacks.md).
-Enable Redirect on update in the App registration. Configure on GitHub then
-returns the reader to the setup URL.
-Disable authorization during installation: setup completes with an
+`/install` is the signed-in screen that starts installation; it is not a
+provider return. The landing behavior is defined in
+[Authentication callbacks](./auth-callbacks.md). Setup completes with an
 explicit authorization step so installation state and PKCE stay bound.
 
 Without GitHub runtime configuration, GitHub operations return
-`operation-unavailable`.
+`operation-unavailable`, in the order that
+[REST API surface](./rest-api-surface.md#implemented-surface) gives.
 
 ## Installation And Authorization
 
@@ -129,7 +120,9 @@ The route reads a body of at most 2 MiB. A delivery is accepted only when its
 signature verifies over the body, and a refused delivery has no effect.
 Invalid signatures return `webhook-signature-invalid`; malformed headers return `validation-failed`.
 `webhook-signature-invalid` is 401 and `validation-failed` is 400, as the
-[REST reason catalogue](./rest-api.md#reason-catalogue) says.
+[REST reason catalogue](./rest-api.md#reason-catalogue) says. Without GitHub
+runtime configuration, availability comes before these checks, in the order
+that [REST API surface](./rest-api-surface.md#implemented-surface) gives.
 
 GitHub App webhooks (`docs/protocol/cloud/github-app-webhooks.md`) defines delivery acceptance,
 recovery and the durable effect of each event.

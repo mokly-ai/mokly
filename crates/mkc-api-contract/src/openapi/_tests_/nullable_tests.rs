@@ -4,6 +4,7 @@
 
 use chrono::{TimeZone, Utc};
 use mkc_domain::ids::{OrganizationId, ProjectId, PublicationId};
+use mkc_domain::publication::PublicationState;
 use mkc_domain::values::{Plan, Role};
 use serde_json::{json, to_value};
 use utoipa::OpenApi;
@@ -11,7 +12,6 @@ use uuid::Uuid;
 
 use crate::openapi::document::ApiDoc;
 use crate::payload::Page;
-use crate::viewer::publication_state::PublicationStateView;
 use crate::viewer::views::{Changes, ChangesState, Publication};
 use crate::views::workspaces::{InstallationState, WorkspaceView};
 
@@ -56,7 +56,7 @@ fn publication_nullable_fields_accept_null_and_reject_omission() {
         branch: None,
         head_sha: None,
         published_at: Utc.timestamp_opt(0, 0).unwrap(),
-        state: PublicationStateView::Uploading,
+        state: PublicationState::Uploading,
         failure_code: None,
         catalogue_url: None,
         review_id: None,

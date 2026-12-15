@@ -162,7 +162,7 @@ impl Shard {
     /// The shard of the remaining work after `leading` shards that own other work.
     ///
     /// Returns `None` for one of the leading shards.
-    pub fn after(self, leading: u64) -> Option<Self> {
+    pub(super) fn after(self, leading: u64) -> Option<Self> {
         (self.index > leading).then(|| Self {
             index: self.index - leading,
             total: self.total - leading,

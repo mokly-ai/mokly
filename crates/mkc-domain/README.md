@@ -121,7 +121,7 @@ tree with `slug`.
 - [validation.rs](./src/validation.rs) — email, config path and repository validation, `branch`, the Git branch rule shared by agent branch starts and build commands, `name` (1–80 characters, no control characters, the rule the stored workspace and user names and the email copy share), and `return_to`, which validates a decoded copy of the path and query keys while keeping the accepted destination's bytes unchanged.
 - [entry_path.rs](./src/entry_path.rs) — `entry_path`, the portable grammar check without a byte quota; `EntryPath`, the checked 2048-byte API selection value with `FromStr`, `Display` and checked `Deserialize`; and `MAX_ENTRY_PATH_BYTES`.
 - [blob.rs](./src/blob.rs) — `BlobHash`, the lowercase SHA-256 content identity, and `BlobKey`, the hash plus incarnation whose `object_name` and `from_object_name` define the canonical private object name.
-- [publication.rs](./src/publication.rs) — `PublicationState`, the monotonic lifecycle state of a publication with its stable database spelling; the store keeps it and the API contract documents it.
+- [publication.rs](./src/publication.rs) — `PublicationState` gives the store and the API one lifecycle type with stable names. The `openapi` feature supplies its schema.
 - [scopes.rs](./src/scopes.rs) — `Scope`, the API scopes in protocol order with their wire spellings and the scopes that each key owner may hold, and `ScopeSet`, the scopes granted to one credential. The store, the authentication service and the API contract share them.
 
 ### Related Docs

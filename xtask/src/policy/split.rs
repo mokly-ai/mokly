@@ -11,7 +11,7 @@ use super::environment::{Environment, text};
 
 /// The committed list of the public paths, one glob a line in the glob form of
 /// git pathspecs. A blank line and a line that starts with `#` name no path.
-pub const PUBLIC_PATHS: &str = "scripts/split/public-paths.txt";
+const PUBLIC_PATHS: &str = "scripts/split/public-paths.txt";
 
 /// The tracked and non-ignored untracked files that a glob of the public path
 /// list matches, as Git matches `:(glob)` pathspecs.

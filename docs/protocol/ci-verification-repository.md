@@ -179,7 +179,7 @@ does not run doc tests. A test shard runs its test units under the
 Cloud Rust sets `CI=1` for both and rejects their reported skips.
 
 The repository, native, and Testbox jobs, and the Workspace checks
-partitions that run Rust tests or the toolchain pins, install the
+partitions that run Rust tests or the public `toolchain-pins` suite, install the
 pinned nextest version as a prebuilt binary with `taiki-e/install-action`,
 right after the Rust build cache restore.
 `.config/nextest.toml` requires at least that version. The Repository, Native,

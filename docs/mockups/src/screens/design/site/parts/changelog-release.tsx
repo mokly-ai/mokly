@@ -1,7 +1,8 @@
 /**
  * One release as a frame on the canvas: its anchor label above it, the head
- * with the version, the date, the release link and the compare range, the
- * count chips that jump to each group, and the groups on a rail. Breaking
+ * with the version, the date, the release link and the compare range when the
+ * heading has a link, the count chips that jump to each group, and the groups
+ * on a rail. Breaking
  * changes are a callout pinned to the frame like a comment, because they
  * need action, and the upgrade notes close the groups. The selected frame
  * draws the selection and its size tag. The compact frames of the earlier
@@ -87,15 +88,33 @@ export function ReleaseDate({
   );
 }
 
-/** Read release details: the compare view that the heading links. */
-export function ReleaseLink({ release }: { release: Release }) {
+/**
+ * Read release details, the compare view that the heading links, and in a
+ * full frame the compare range. A release whose heading has no link shows
+ * neither, as the site does.
+ */
+export function ReleaseLinks({
+  compact,
+  release,
+}: {
+  compact: boolean;
+  release: Release;
+}) {
+  if (release.compare === undefined) return null;
   return (
-    <a
-      className="site-button site-button--secondary site-release-link"
-      href={release.compare}
-    >
-      Read release details <span aria-hidden="true">&#8599;</span>
-    </a>
+    <p className="site-release-links">
+      <a
+        className="site-button site-button--secondary site-release-link"
+        href={release.compare}
+      >
+        Read release details <span aria-hidden="true">&#8599;</span>
+      </a>
+      {compact ? null : (
+        <span className="site-release-compare">
+          {compareRange(release.compare)}
+        </span>
+      )}
+    </p>
   );
 }
 
@@ -241,10 +260,7 @@ export function ChangelogRelease({
       <div className="site-release-meta">
         <ReleaseTitle compact={false} release={release} />
         <ReleaseDate latest={latest} release={release} />
-        <p className="site-release-links">
-          <ReleaseLink release={release} />
-          <span className="site-release-compare">{compareRange(release)}</span>
-        </p>
+        <ReleaseLinks compact={false} release={release} />
       </div>
       <ReleaseCounts compact={false} release={release} />
       <ReleaseNotes release={release} />

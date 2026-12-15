@@ -2,9 +2,9 @@
  * Earlier releases: the section of the canvas below the full frames, as the
  * home's Specs section groups its frames. Each older release is a compact
  * frame: its anchor label, the version, the date, the count chips and Read
- * release details in one row, and its notes in a closed native disclosure
- * whose summary counts them. The notes stay in the document, so a count chip
- * or a search reaches them.
+ * release details when the heading has a link, in one row, and its notes in a
+ * closed native disclosure whose summary counts them. The notes stay in the
+ * document, so a count chip or a search reaches them.
  */
 
 import { counted, dateRange, noteCount, releaseId } from "./changelog-facts.js";
@@ -12,7 +12,7 @@ import {
   ReleaseCounts,
   ReleaseDate,
   ReleaseLabel,
-  ReleaseLink,
+  ReleaseLinks,
   ReleaseNotes,
   ReleaseTitle,
 } from "./changelog-release.js";
@@ -33,9 +33,7 @@ function CompactRelease({ release }: { release: Release }) {
         <ReleaseTitle compact release={release} />
         <ReleaseDate latest={false} release={release} />
         <ReleaseCounts compact release={release} />
-        <p className="site-release-links">
-          <ReleaseLink release={release} />
-        </p>
+        <ReleaseLinks compact release={release} />
       </div>
       <details className="site-release-details site-release-more">
         <summary className="site-button site-button--secondary site-release-summary site-release-toggle">

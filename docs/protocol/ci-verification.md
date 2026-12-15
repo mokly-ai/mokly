@@ -60,7 +60,8 @@ suite covers the public cloud crates, and the private cloud Rust suite the
 others. Required CI requires every native job and shard.
 The cloud contract tests of `xtask` run on Linux only.
 Decision: the macOS and Windows runs leave out the `mkc-` crates, because
-those crates use Diesel with Postgres, which needs `libpq`.
+the cloud runs them on Linux only and no native package links them. Running
+the public cloud crates on macOS and Windows was rejected for that reason.
 
 Viewer and Browser build the binary and viewer bundle first through
 `npm run build`. Native builds the host binary through

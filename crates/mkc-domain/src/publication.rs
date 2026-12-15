@@ -1,9 +1,12 @@
 //! The lifecycle state of a publication, shared by the store and the API contract.
 
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "openapi")]
+use utoipa::ToSchema;
 
 /// Monotonic lifecycle state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum PublicationState {
     /// Receiving and decoding a bounded request.
@@ -30,3 +33,7 @@ impl PublicationState {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/publication_tests.rs"]
+mod publication_tests;

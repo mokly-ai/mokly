@@ -10,13 +10,9 @@ use crate::check::runner::CheckRunner;
 use crate::check::tasks::Task;
 use crate::cli::Command;
 use crate::error::Result;
-use crate::executor::resolve_executor;
 use crate::policy::runner::PolicyChecks;
-use crate::remote::availability::Selector;
-use crate::remote::contracts::{Environment, Interrupt, Reporter};
-use crate::remote::gate::{Gate, remote};
+use crate::remote::gate::Gate;
 use crate::remote::plan::commands;
-use crate::remote::runner::RemoteRunner;
 use crate::rust_file_length::RustFileLengthAuditor;
 
 /// Side-effecting xtask application boundary.
@@ -31,20 +27,12 @@ pub(crate) struct Application {
     pub(crate) policy: Arc<dyn PolicyChecks>,
     /// Native and shared-type artifact builder.
     pub(crate) artifacts: Arc<dyn Artifacts>,
-    /// Ordered availability selector.
-    pub(crate) selector: Arc<dyn Selector + Send + Sync>,
+    /// Executor selection and dispatch for the local and remote gates.
+    pub(crate) gate: Gate,
     /// Local gate dispatcher.
     pub(crate) check_runner: Arc<dyn CheckRunner + Send + Sync>,
-    /// Complete remote gate dispatcher.
-    pub(crate) remote_runner: Arc<dyn RemoteRunner + Send + Sync>,
     /// Rust length audit.
     pub(crate) rust_file_length_auditor: Arc<dyn RustFileLengthAuditor + Send + Sync>,
-    /// Environment boundary.
-    pub(crate) environment: Arc<dyn Environment + Send + Sync>,
-    /// Stable developer output.
-    pub(crate) reporter: Arc<dyn Reporter + Send + Sync>,
-    /// Interrupt registration boundary.
-    pub(crate) interrupt: Arc<dyn Interrupt + Send + Sync>,
     /// Workspace path.
     pub(crate) workspace: PathBuf,
 }
@@ -82,39 +70,18 @@ impl Xtask for Application {
                 executor,
             } => {
                 let request = CheckRequest::new(suite, shard, dependency_audit)?;
-                self.gate().check(
+                self.gate.check(
                     executor,
                     suite.is_some(),
                     &|| commands(request.dependency_audit()),
                     &|| self.check_runner.run(request),
                 )
             }
-            Command::Executor { executor } => {
-                let mode = remote(resolve_executor(
-                    executor,
-                    self.environment.get("MOKLY_CHECK_EXECUTOR").as_deref(),
-                ))?;
-                let decision = remote(self.selector.select(mode))?;
-                self.reporter.decision(decision);
-                Ok(())
-            }
+            Command::Executor { executor } => self.gate.inspect(executor),
             Command::RustFileLengthLint { all: _ } => {
                 self.rust_file_length_auditor.run(&self.workspace)
             }
             Command::SourceFileLengthLint { all } => self.check_runner.source_file_length(all),
-        }
-    }
-}
-
-impl Application {
-    /// The executor gate over this application's boundaries.
-    fn gate(&self) -> Gate {
-        Gate {
-            selector: Arc::clone(&self.selector),
-            remote_runner: Arc::clone(&self.remote_runner),
-            environment: Arc::clone(&self.environment),
-            reporter: Arc::clone(&self.reporter),
-            interrupt: Arc::clone(&self.interrupt),
         }
     }
 }

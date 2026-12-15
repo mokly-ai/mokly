@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { RELEASES } from "../screens/design/site/parts/releases";
+
 import {
   BREAKING_VERSIONS,
   RELEASE_ANCHORS,
@@ -57,16 +59,20 @@ for (const viewport of ["mobile", "desktop"] as const) {
       frames.map((frame) => byClass(frame, "site-chip--signal").map(label)),
       [["Latest"], ...frames.slice(1).map(() => [])],
     );
+    // The newest frame shows Read release details and the compare range only
+    // when the heading of its release has a link.
     const newest = frames[0]!;
-    const link = only(byClass(newest, "site-release-link"), "release link");
-    assert.equal(label(link), "Read release details ↗");
-    assert.equal(
-      attribute(link, "href"),
-      "https://github.com/mokly-ai/mokly/compare/v0.18.0...v0.19.0",
+    const compare = RELEASES[0]?.compare;
+    assert.deepEqual(
+      byClass(newest, "site-release-link").map((link) => [
+        label(link),
+        attribute(link, "href"),
+      ]),
+      compare === undefined ? [] : [["Read release details ↗", compare]],
     );
-    assert.equal(
-      label(only(byClass(newest, "site-release-compare"), "range")),
-      "v0.18.0...v0.19.0",
+    assert.deepEqual(
+      byClass(newest, "site-release-compare").map(label),
+      compare === undefined ? [] : [compare.split("/compare/")[1]],
     );
     assert.deepEqual(
       byClass(newest, "site-release-count").map((chip) => [
@@ -121,20 +127,14 @@ for (const viewport of ["mobile", "desktop"] as const) {
       compact.map((frame) => [
         "#" + attribute(frame, "id"),
         hasClass(frame, "site-release--compact"),
-        attribute(only(byClass(frame, "site-release-link"), "link"), "href"),
+        byClass(frame, "site-release-link").map((link) =>
+          attribute(link, "href"),
+        ),
       ]),
-      [
-        ["#release-0-14-0", true, "v0.13.0...v0.14.0"],
-        ["#release-0-13-0", true, "v0.12.0...v0.13.0"],
-        ["#release-0-12-0", true, "v0.11.0...v0.12.0"],
-        ["#release-0-11-0", true, "v0.10.0...v0.11.0"],
-        ["#release-0-10-0", true, "v0.9.0...v0.10.0"],
-        ["#release-0-9-0", true, "v0.8.0...v0.9.0"],
-      ].map(([anchor, isCompact, range]) => [
-        anchor,
-        isCompact,
-        "https://github.com/mokly-ai/mokly/compare/" + range,
-      ]),
+      RELEASE_ANCHORS.slice(6).map((anchor, index) => {
+        const compare = RELEASES[6 + index]?.compare;
+        return [anchor, true, compare === undefined ? [] : [compare]];
+      }),
     );
     assert.deepEqual(
       byClass(compact[0]!, "site-release-count").map((chip) => [

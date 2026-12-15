@@ -3,13 +3,14 @@
 use chrono::{DateTime, Utc};
 use mkc_domain::entry_path::EntryPath;
 use mkc_domain::ids::{BuildId, ProjectId, PublicationId};
+use mkc_domain::publication::PublicationState;
 use mkc_mokly_contract::index_values::{ColorScheme, Viewport};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::builds::views::BuildSummary;
 
-use super::publication_state::{PublicationFailureView, PublicationStateView};
+use super::publication_state::PublicationFailureView;
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
 #[derive(Debug, Serialize, ToSchema)]
@@ -68,7 +69,7 @@ pub struct PublicationSummary {
     #[schema(required, value_type = Option<Uuid>)]
     pub build_id: Option<BuildId>,
     #[schema(inline)]
-    pub state: PublicationStateView,
+    pub state: PublicationState,
     /// Server admission time.
     #[schema(format = DateTime)]
     pub published_at: DateTime<Utc>,
@@ -147,7 +148,7 @@ pub struct Publication {
     #[schema(format = DateTime)]
     pub published_at: DateTime<Utc>,
     #[schema(inline)]
-    pub state: PublicationStateView,
+    pub state: PublicationState,
     /// Persisted upload failure classification; null unless the attempt failed.
     #[schema(required, inline)]
     pub failure_code: Option<PublicationFailureView>,

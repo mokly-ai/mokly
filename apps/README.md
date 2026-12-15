@@ -1,25 +1,24 @@
 # Mokly Cloud npm Projects
 
-Status: The origin router under `apps/worker/` and the app browser suite under `apps/app-browser-tests/` are still in this repository. The cut (`plans/cloud-backend-closed-source.md#post-merge-follow-up-non-blocking`) moves them to the private repository `mokly-ai/mokly-cloud`.
+Status: The root npm workspace of this repository still holds two private projects beside the five below, the origin router under `apps/worker/` and the app browser suite under `apps/app-browser-tests/`. The cut of the private repository (`plans/follow-ups/repository-split-cut-the-private-repository.md`) moves them to the private repository `mokly-ai/mokly-cloud`.
 
-This README covers the npm projects of Mokly Cloud. `apps/` holds the public
-site, the origin router, the mockup tooling, and the application's browser
-suite. `packages/app/`, `packages/desktop/`, and `packages/tokens/` hold the
-application, the desktop shell, and the design tokens. All seven are
-workspaces of the root npm workspace
-of this repository, and they share its one `package-lock.json`. The root
-`package.json` holds their shared scripts.
+This README covers the five public npm projects of Mokly Cloud. `apps/` holds
+the public site and the mockup tooling. `packages/app/`, `packages/desktop/`,
+and `packages/tokens/` hold the application, the desktop shell, and the design
+tokens. The five are workspaces of the root npm workspace of this repository,
+and they share its one `package-lock.json`. The root `package.json` holds
+their shared scripts.
 
-The origin router, `apps/worker/`, and the app browser suite,
-`apps/app-browser-tests/`, are private projects, and the other five projects
-are public, as
+The origin router and the app browser suite are private projects, as
 [Repository layout](../docs/protocol/repository-layout.md#directories) says.
+Their private guides, Origin-router package (`apps/worker/README.md`) and App
+browser tests (`apps/app-browser-tests/README.md`), give their commands.
 
 ## Responsibilities
 
-- Hold the public site, the origin router and the mockup tooling. With the
-  application, the desktop shell and the shared design tokens under
-  `packages/`, they install as one workspace with one hoisted React runtime.
+- Hold the public site and the mockup tooling. With the application, the
+  desktop shell and the shared design tokens under `packages/`, they install
+  as one workspace with one hoisted React runtime.
 - Use the workspace `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui` packages of
   this repository, not published releases. Pin every published dependency
   exactly, including `@firna/ui`, in the project files and the lockfile.
@@ -32,17 +31,11 @@ are public, as
   logged-in product through the workspace viewer.
 - `packages/desktop` (`@mokly-cloud/desktop`) is the Electron shell that bundles the
   app's web export and serves it offline from its own origin.
-- `app-browser-tests` (`@mokly-cloud/app-browser-tests`) is the application's
-  browser suite: the Playwright specs against the exported build and the real
-  API.
 - `mockups` (`@mokly-cloud/mockups`) authors and verifies the dogfood
   catalogue under `docs/mockups` with the workspace Mokly CLI and generates the
   email templates.
 - `site` (`@mokly-cloud/site`) is the static Astro site: marketing,
   documentation, pricing, changelog and legal routes.
-- `worker` (`@mokly-cloud/worker`) is the Cloudflare origin router that sends
-  the site's declared paths to Pages and every other path to the app origin;
-  the main workflow deploys it with Wrangler.
 - `packages/tokens` (`@mokly-cloud/tokens`) is the one source of the token
   tables, palettes, token CSS and the Firna theme that the other surfaces
   import.
@@ -68,7 +61,7 @@ npm run cloud:test
 ```
 
 `npm run build` builds the workspace Mokly packages that the cloud projects
-use. Install Chromium once before the mockup, site and app browser checks:
+use. Install Chromium once before the mockup and site checks:
 
 ```sh
 npm exec --workspace @mokly-cloud/mockups -- playwright install chromium
@@ -98,8 +91,8 @@ npm exec --workspace @mokly-cloud/mockups -- playwright install chromium
 
 - `../package.json` — the npm workspace list, the cloud scripts `cloud:typecheck`, `cloud:test`, `mockups:*`, `emails:*` and `site:*`, and the root pins: React, `tar`, TypeScript, Prettier, ESLint, ast-grep and Wrangler.
 - `../package-lock.json` — the one lockfile; `npm ci` installs exactly what it records.
-- `../packages/app/package.json`, `../packages/desktop/package.json`, `app-browser-tests/package.json`, `mockups/package.json` and `site/package.json` — the workspace `@mokly/*` versions and the exact `@firna/ui`, React Native, Electron and Playwright pins of each project.
-- `app-browser-tests/`, `mockups/`, `site/` and `worker/` — four projects, each with its own README; `../packages/app/`, `../packages/desktop/` and `../packages/tokens/` hold the other three.
+- `../packages/app/package.json`, `../packages/desktop/package.json`, `mockups/package.json` and `site/package.json` — the workspace `@mokly/*` versions and the exact `@firna/ui`, React Native, Electron and Playwright pins of each project.
+- `mockups/` and `site/` — two projects, each with its own README; `../packages/app/`, `../packages/desktop/` and `../packages/tokens/` hold the other three.
 - `../rules/eslint/cloud-rules.mjs` — the ESLint rules of the cloud projects, which the root `eslint.config.js` applies after the repository-wide rules.
 - `tsconfig.json` — the shared TypeScript compiler options that the project configurations extend.
 - `_tests_/scratch.mjs` — `scratchDirectory`, which creates an owned temporary directory for a repository-local test even when the scratch parent is absent, as on a fresh CI runner.

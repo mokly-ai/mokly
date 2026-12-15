@@ -22,10 +22,7 @@ a separate registry is rejected because it can disagree with the contract.
 Anonymous-read capabilities agree with the document's security requirements.
 Nothing under `/gateway` is part of the REST API, so the document lists no
 route there. Agent-runner defines the request and answer forms of the gateway
-routes, as Model gateway (`docs/protocol/cloud/model-gateway.md`) says. The API's own Git
-credential route under `/gateway` takes the same request and answers in the
-same forms. It answers by the rules of
-The GitHub Token Of A Turn (`docs/protocol/cloud/github-app-requests-server.md#the-github-token-of-a-turn`).
+routes, as Model gateway (`docs/protocol/cloud/model-gateway.md`) says.
 
 Schema names, wire shapes, required fields, nullability and finite values
 match the API's serialized data. A field that is always present stays required

@@ -8,14 +8,10 @@ formatting, lint and import rules.
 ## Packages
 
 - The root `package.json` declares the cloud npm workspaces `packages/app`,
-  `packages/desktop`, `apps/app-browser-tests`, `apps/mockups`,
-  `packages/tokens`, `apps/site` and `apps/worker` beside the Mokly
-  packages, with the single root lockfile
+  `packages/desktop`, `apps/mockups`, `packages/tokens` and `apps/site`
+  beside the Mokly packages, with the single root lockfile
   `package-lock.json`. Its `cloud:typecheck` and `cloud:test` scripts run
-  only the public cloud workspaces: `packages/tokens`, `packages/app`,
-  `packages/desktop`, `apps/mockups` and `apps/site`. They name no private
-  workspace, so they run alone in the public repository. The private suites
-  check `apps/app-browser-tests` and `apps/worker`.
+  these cloud workspaces and name no other workspace.
 - `packages/tokens` is `@mokly-cloud/tokens`, the one source of the typed token
   tables, the palette scopes, the generated token CSS and the `@firna/ui`
   theme mapping. `docs/mockups`, `packages/app` and `apps/site` import it through its
@@ -42,8 +38,8 @@ formatting, lint and import rules.
   [Cloud build runner](./cloud-build-runner.md) defines that fallback and the
   runner's minimum supported version. The receiver accepts only the versions
   of the [version boundary](./mokly-artifact-compatibility.md#version-boundary). The
-  [verification guide](../../../xtask/README.md) documents the minimum-version
-  toolchain check.
+  private `cloud-toolchain-pins` suite checks the minimum version, as Policies
+  (`crates/mkc-xtask/README.md#policies`) describes.
 - The shared controls use `@firna/ui` 4.0.0, the one `@firna/ui` version of
   the repository. Its peers and the React runtime install once, as
   [Shared controls](./shared-controls.md#dependencies) requires. React pins

@@ -143,7 +143,10 @@ unless its version and archive checksum are updated together.
 The [shard weights guide](../../docs/development/shard-weights.md) describes
 the browser, viewer, and Rust test placement, the weight files, and their
 refresh. `npm run ci:refresh-shard-weights -- --runs {n}` refreshes every
-weight file from the newest green `main` runs.
+public weight file, the browser, viewer, and Rust test weights, from the
+newest green `main` runs. Until the cut, the shared checkout also holds the
+app browser weights, which the app shard weights guide
+(`docs/development/app-shard-weights.md`) refreshes with their own command.
 
 ### Key code
 
@@ -163,7 +166,7 @@ weight file from the newest green `main` runs.
   weights from CI job logs and a cargo timing report.
 - [`refresh-shard-weights.mjs`](./refresh-shard-weights.mjs) runs
   `npm run ci:refresh-shard-weights`. It finds the newest green `main` runs
-  and calls the refresh code of each suite.
+  and calls the refresh code of each public suite.
 - [`refresh-runs.mjs`](./refresh-runs.mjs) holds the GitHub reads that the
   refresh commands share: the `--runs` option, the API request for the
   repository that the caller chooses, the newest green `main` runs of a

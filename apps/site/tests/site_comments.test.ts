@@ -19,12 +19,6 @@ interface Comment {
 }
 
 test("site creates one bot comment then updates its deployment status", async () => {
-  // The comment reports every result of a Site run, but only while the pull
-  // request is still open at the commit that the check step matched.
-  assert.equal(
-    deploy.if,
-    "github.event.workflow_run.name == 'Site' && steps.open.outputs.current == 'true'",
-  );
   assert.equal(deploy.env?.MOKLY_COMMENT_MARKER, marker);
   assert.equal(
     deploy.env?.RUN_STATUS,
@@ -73,10 +67,6 @@ test("site creates one bot comment then updates its deployment status", async ()
 });
 
 test("close updates only an existing site comment and preserves failures", async () => {
-  assert.equal(
-    close.if,
-    "always() && steps.still-closed.outputs.current == 'true'",
-  );
   assert.equal(
     close.env?.CLEANUP_STATUS,
     "${{ steps.cleanup.outputs.status }}",

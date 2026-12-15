@@ -3273,7 +3273,10 @@ export interface components {
             headSha: string | null;
             /** Format: date-time */
             publishedAt: string;
-            /** @enum {string} */
+            /**
+             * @description Monotonic lifecycle state.
+             * @enum {string}
+             */
             state: "uploading" | "validating" | "ready" | "failed" | "expired";
             /** @description Persisted upload failure classification; null unless the attempt failed. */
             failureCode: ("invalid-bundle" | "unsupported-version" | "too-large" | "unauthorized" | "internal" | "expired" | "superseded") | null;
@@ -3312,7 +3315,10 @@ export interface components {
              * @description Cloud build that created this publication; null when no retained build association exists.
              */
             buildId: string | null;
-            /** @enum {string} */
+            /**
+             * @description Monotonic lifecycle state.
+             * @enum {string}
+             */
             state: "uploading" | "validating" | "ready" | "failed" | "expired";
             /**
              * Format: date-time

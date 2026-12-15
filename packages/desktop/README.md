@@ -281,6 +281,8 @@ The fallback needs the deployed app's public metadata, but no API or secret.
 - [Updater](./src/updates.ts) and the
   [move to Applications offer](./src/install-location.ts)
 - [Build](./scripts/build.mjs) and the [desktop tests](./src/_tests_/README.md)
+- [Ubuntu test tools](./scripts/install-ubuntu-desktop-tools.sh): installs Xvfb,
+  D-Bus and GNOME Keyring for the Linux desktop tests in CI and on the Testboxes.
 - [App icon source](./build/icon.svg) and [icon renderer](./scripts/icon.mjs)
 - [Release inputs](./scripts/release-environment.py), [packaging](./scripts/package.mjs)
   and [packaged launch](./scripts/packaged-smoke.mjs)

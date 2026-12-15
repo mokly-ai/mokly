@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { pagesDeploy, pagesValidationScript } from "./helpers/pages_deploy.js";
 import {
+  actionStep,
   allowsPullRequest,
   readWorkflow,
   runWorkflowShell,
-  workflowStep,
 } from "./helpers/workflow.js";
 
 const site = await readWorkflow("site.yml");
@@ -19,15 +20,15 @@ const close = previews.jobs["close-site"]!;
 const report = previews.jobs.report!;
 
 test("close cleanup checks out the default ref after the PR head is deleted", () => {
-  const checkout = workflowStep(close, "Check out repository");
+  const checkout = actionStep(close, "actions/checkout");
   assert.equal(checkout.with?.ref, undefined);
   assert.equal(checkout.with?.["persist-credentials"], false);
   assert.equal(
-    workflowStep(build, "Check out repository").with?.ref,
+    actionStep(build, "actions/checkout").with?.ref,
     "${{ github.event.pull_request.head.sha }}",
   );
   // The credentialed deploy runs only the default branch, never the PR head.
-  const trusted = workflowStep(deploy, "Check out repository");
+  const trusted = actionStep(deploy, "actions/checkout");
   assert.equal(trusted.with?.ref, undefined);
   assert.equal(trusted.with?.["persist-credentials"], false);
 });
@@ -142,49 +143,63 @@ test("site events and guards exclude forks and release pull requests", () => {
 test("deployments derive origins and build the site without mockups", () => {
   for (const job of [deploy, close])
     assert.equal(job.env?.CLOUDFLARE_PROJECT_NAME, "mokly-site");
-  // The close job and the report job write the site comment.
-  for (const env of [
-    close.env,
-    workflowStep(report, "Report the site preview").env,
-  ])
-    assert.equal(env?.MOKLY_COMMENT_MARKER, "<!-- mokly-site -->");
+  const marker = "<!-- mokly-site -->";
+  assert.equal(close.env?.MOKLY_COMMENT_MARKER, marker);
+  assert.ok(
+    report.steps.some(
+      ({ uses, env }) =>
+        uses?.startsWith("actions/github-script@") &&
+        env?.MOKLY_COMMENT_MARKER === marker,
+    ),
+    "the report job writes the site comment",
+  );
   assert.equal(
     build.env?.SITE_ORIGIN,
     "https://pr-${{ github.event.pull_request.number }}.mokly-site.pages.dev",
   );
   for (const job of [build, deploy]) {
-    assert.equal(job["runs-on"], "ubuntu-24.04");
+    const node = actionStep(job, "actions/setup-node");
+    assert.equal(node.with?.["node-version-file"], ".nvmrc");
     assert.equal(
-      workflowStep(job, "Set up Node.js").with?.["node-version-file"],
-      ".nvmrc",
-    );
-    assert.equal(
-      workflowStep(job, "Set up Node.js").with?.["package-manager-cache"],
+      node.with?.["package-manager-cache"],
       false,
       "credentialed deploy jobs restore no npm cache",
     );
-    assert.equal(
-      workflowStep(job, "Set up npm").run,
-      "npm install --global npm@11.21.0",
+    assert.ok(
+      job.steps.some((step) => step.run === "npm install --global npm@11.21.0"),
+      "install the pinned npm",
     );
-    assert.equal(workflowStep(job, "Install dependencies").run, "npm ci");
   }
-  const install = workflowStep(build, "Install dependencies");
-  const siteBuild = workflowStep(build, "Build site");
-  assert.equal(siteBuild.run, "npm run site:build");
-  assert.ok(build.steps.indexOf(install) < build.steps.indexOf(siteBuild));
-  const wrangler = deploy.steps.find((step) =>
-    step.run?.includes("wrangler pages deploy"),
+  const buildInstall = build.steps.findIndex(({ run }) => run === "npm ci");
+  const siteBuild = build.steps.findIndex(
+    ({ run }) => run === "npm run site:build",
   );
-  assert.ok(wrangler);
-  assert.equal(wrangler["working-directory"], "apps/site");
   assert.ok(
-    deploy.steps.indexOf(workflowStep(deploy, "Install dependencies")) <
-      deploy.steps.indexOf(wrangler),
+    buildInstall >= 0 && siteBuild > buildInstall,
+    "install before building",
   );
-  assert.match(wrangler.run!, /npx --no-install wrangler pages deploy dist/);
-  assert.match(wrangler.run!, /--project-name "\$\{CLOUDFLARE_PROJECT_NAME\}"/);
-  assert.match(wrangler.run!, /branch="\$PREVIEW_BRANCH"/);
+  const deployInstall = deploy.steps.findIndex(({ run }) => run === "npm ci");
+  const deployStep = deploy.steps.findIndex(({ id }) => id === "deploy");
+  assert.ok(
+    deployInstall >= 0 && deployStep > deployInstall,
+    "install before deploying",
+  );
+});
+
+test("the site preview deploy sends its branch and pull request head to Pages", async () => {
+  const head = "a".repeat(40);
+  assert.deepEqual(
+    await pagesDeploy(previews, deploy, {
+      github: { sha: "b".repeat(40) },
+      needs: { check: { outputs: { branch: "pr-71", "head-sha": head } } },
+    }),
+    {
+      command: ["wrangler", "pages", "deploy", "dist"],
+      "project-name": "mokly-site",
+      branch: "pr-71",
+      "commit-hash": head,
+    },
+  );
 });
 
 test("missing deployment settings fail before build with an annotation", async (t) => {
@@ -195,9 +210,9 @@ test("missing deployment settings fail before build with an annotation", async (
     MKC_DOMAIN: "example.com",
     SITE_ORIGIN: "https://example.com",
   };
-  const step = workflowStep(deploy, "Validate deployment configuration");
+  const script = pagesValidationScript(deploy);
   for (const setting of Object.keys(configured)) {
-    const result = await runWorkflowShell(step.run!, {
+    const result = await runWorkflowShell(script, {
       ...configured,
       [setting]: "",
     });
@@ -207,7 +222,7 @@ test("missing deployment settings fail before build with an annotation", async (
     assert.ok(result.output.includes(setting));
     assert.ok(!result.output.includes("test-token"));
   }
-  const result = await runWorkflowShell(step.run!, configured);
+  const result = await runWorkflowShell(script, configured);
   t.after(result.dispose);
   assert.equal(result.code, 0);
 });

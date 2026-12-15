@@ -172,12 +172,12 @@ commands, their shared project inventory, and the Bun provisioning rules.
 ## Cloud Crates And Projects
 
 `cargo test -p <crate>` also runs the tests of one `mkc-` crate, and
-`cargo test --workspace` runs them for every `mkc-` crate. The `mkc-` crates
-use Diesel with Postgres, so they need `libpq` to build. Their database tests
-need a reachable Postgres, and `MKC_TEST_DATABASE_URL` selects the database.
-On macOS and Windows, the Native suite builds and tests only the `mokly-*`
-crates and `xtask`. The same selection applies on Linux; `cloud-crates` and
-the private `cloud-rust` cover the cloud crates.
+`cargo test --workspace` runs them for every `mkc-` crate. The public `mkc-`
+crates need no database and no `libpq`. Until the cut, the workspace run
+also builds the private `mkc-` crates, whose prerequisites Cloud suites
+(`docs/protocol/cloud/repository-verification.md#cloud-suites`) gives. On
+every platform, the Native suite builds and tests only the `mokly-*` crates
+and `xtask`; `cloud-crates` and the private `cloud-rust` cover the cloud crates.
 
 Each cloud project under `apps/`, and `packages/app/`, `packages/desktop/`, and
 `packages/tokens/`, runs its own tests with

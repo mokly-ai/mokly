@@ -152,8 +152,8 @@ any other file under the fixture directory is an error.
 `cli-errors.json` is a committed golden file in the original
 `checksums.json` inventory. It records the placeholder `moklyVersion` and ordered `scenarios`
 rows with `scenario`, observed `code`
-and `exitCode`. It covers the codes in the runner's
-[typed mapping](./cloud-build-runner.md#cli-failure-codes), through the public
+and `exitCode`. It covers the codes that the runner's
+[CLI failure codes](./cloud-build-runner.md#cli-failure-codes) table names, through the public
 CLI only, with no internal imports or copied Mokly implementation.
 
 `cargo xtask mokly-fixtures` runs two failed `mokly publish` commands in a

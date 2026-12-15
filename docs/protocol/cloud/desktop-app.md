@@ -31,7 +31,7 @@ the single `package-lock.json`. Its exact pins are in
 [`packages/desktop/package.json`](../../../packages/desktop/package.json). `electron` 44.11.3
 bundles Chromium 152 and Node 24.22.2.
 A bump of `electron` records the Chromium major it bundles, and the
-Electron smoke test in [desktop verification](./desktop-distribution.md#verification) is what proves the viewer on
+desktop proof in [desktop verification](./desktop-distribution.md#verification) is what proves the viewer on
 that engine.
 
 The web export is a build input, never a runtime download. The shell's build

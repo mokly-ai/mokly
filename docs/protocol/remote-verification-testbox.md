@@ -45,7 +45,7 @@ Run the steps in this order:
    plus a newline to `$HOME/.mokly-testbox/package-lock.sha256`.
    Create the stamp directory if needed. Write the stamp only after both
    installation and the native build succeed.
-9. Install Chromium, and Xvfb for the desktop smoke of the public cloud suites.
+9. Install Chromium, and Xvfb, D-Bus and GNOME Keyring for the desktop smoke.
 10. Write the job `PATH`, `PLAYWRIGHT_CHANNEL=chromium`, `MOKLY_CLOUD_NODE_BIN`,
     and each workflow `env` entry to `/etc/environment`. Replace those
     names. Preserve other entries. New Testbox SSH sessions must use

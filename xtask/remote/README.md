@@ -58,8 +58,8 @@ Three workers run the public cloud suites through
 
 Each worker checks the source fingerprint, installs the root lockfile and
 Chromium, then attempts all its assigned suites. Each failed suite is named
-in its log. The desktop suite needs Xvfb and the Electron binary, so only the
-`cloud-app` worker keeps the Electron download. The cloud workers add no
+in its log. The desktop suite needs Xvfb, D-Bus, GNOME Keyring and the Electron
+binary. Only the `cloud-app` worker keeps the Electron download. The cloud workers add no
 Viewer or Browser evidence reports. The viewer and browser reports remain
 required. The Testbox workflow lifetime stays at 30 minutes.
 
