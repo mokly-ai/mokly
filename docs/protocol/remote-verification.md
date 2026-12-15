@@ -2,7 +2,7 @@
 
 ## Executor Selection
 
-`cargo xtask check` runs the public suites, and, until the cut,
+`cargo xtask check` runs the public suites, and, in the private repository,
 `cargo mkc-xtask check` runs the private suites. Both follow this section. A
 local run executes the suites in order and stops at the first failed suite. A
 remote run starts every planned command, each on its own box, and reports each

@@ -2,10 +2,9 @@
 
 ## Verification Boundary
 
-`cargo xtask check` is the complete gate of the public paths. Until the cut,
-the complete gate of the shared repository also runs `cargo mkc-xtask check`,
-the private gate of Repository verification
-(`docs/protocol/cloud/repository-verification.md`). The local
+`cargo xtask check` is the complete gate of the public repository. The private
+repository runs `cargo mkc-xtask check`, the private gate of Repository
+verification (`docs/protocol/cloud/repository-verification.md`). The local
 executor runs the local suites sequentially in one checkout. Native runs only
 when selected. The local gate starts with the live workspace dependency audit.
 [Baseline auditing](./dependency-audit-baseline.md#xtask-and-ci-selection)

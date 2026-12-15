@@ -139,8 +139,8 @@ The [shard weights guide](../../docs/development/shard-weights.md) describes
 the browser, viewer, and Rust test placement, the weight files, and their
 refresh. `npm run ci:refresh-shard-weights -- --runs {n}` refreshes every
 public weight file, the browser, viewer, and Rust test weights, from the
-newest green `main` runs. Until the cut, the shared checkout also holds the
-app browser weights, which the app shard weights guide
+newest green `main` runs. The private repository holds the app browser
+weights, which the app shard weights guide
 (`docs/development/app-shard-weights.md`) refreshes with their own command.
 
 ### Key code

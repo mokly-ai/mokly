@@ -1,18 +1,17 @@
 # A guide for agents
 
-This repository holds Mokly and Mokly Cloud. Mokly builds app-independent
+This repository holds Mokly and the public parts of Mokly Cloud. Mokly builds app-independent
 static mockup catalogues, serves them for development browsing, and renders
 visual comparisons. Its Rust core is the `mokly-*` crates under `crates/`, and
 its npm packages are under `packages/`. Mokly Cloud, its hosted companion,
 publishes the catalogue of each branch, posts a GitHub check, and hosts the
-viewer. Its crates are the `mkc-*` crates, and its npm projects are under
-`apps/`, `packages/app`, `packages/desktop`, and `packages/tokens`. The cloud
-backend becomes closed source. Until the cut, the public `mokly-ai/mokly`
-holds every path, and both parts share one Cargo workspace and one npm
-workspace. At the cut, that repository becomes the private
-`mokly-ai/mokly-cloud`, and a new public repository takes the name
-`mokly-ai/mokly`. The new public repository holds Mokly, the cloud frontends,
-and the public API contract.
+viewer. Its public crates are the `mkc-*` crates of this repository, and its
+npm projects are under `apps/`, `packages/app`, `packages/desktop`, and
+`packages/tokens`. The cloud backend is closed source. The private
+`mokly-ai/mokly-cloud` holds the server, the storage, the builds, and the
+operations, and it builds on one pinned commit of this repository. This public
+repository, `mokly-ai/mokly`, holds Mokly, the cloud frontends, and the public
+API contract.
 [Repository layout](./docs/protocol/repository-layout.md) gives the rules that
 sort each path into a repository, the license of each path, and the boundary in
 both directions. `scripts/split/public-paths.txt` lists every public path. The
@@ -96,12 +95,11 @@ skill at that moment instead of guessing the rule.
 - Early check (format, lint, file length, exports, Rust):
   `cargo xtask check --suite repository`.
 - Complete gate: `cargo xtask check` runs every public suite, the public
-  cloud suites included. Until the cut, `cargo mkc-xtask check` runs the
-  private cloud suites, and the complete gate is both commands. A suite fails
-  when a tool that it needs, such as Postgres for a private suite, is missing.
-  A local run stops at the first failed suite. A
-  [remote run](./docs/protocol/remote-verification.md) reports every failed
-  suite. Rerun one failed suite with `--suite <name>` of its runner. The
+  cloud suites included. It is the complete gate of this repository. A suite
+  fails when a tool that it needs is missing. A local run stops at the first
+  failed suite. A [remote run](./docs/protocol/remote-verification.md)
+  reports every failed suite. Rerun one failed suite with `--suite <name>`.
+  The private repository runs its own gate, `cargo mkc-xtask check`. The
   private task runner guide (`crates/mkc-xtask/README.md`) names its suites
   and commands, such as `cargo mkc-xtask migration-immutability` and
   `cargo mkc-xtask stripe-catalogue`.
@@ -140,9 +138,9 @@ skill at that moment instead of guessing the rule.
   crate, and no Mokly package imports a cloud npm project under `apps/`,
   `packages/app`, `packages/desktop`, or `packages/tokens`. A
   Repository-suite check enforces both rules. The cloud may depend on Mokly.
-  Until the cut, it uses the workspace `@mokly/*` packages and `mokly-*`
-  crates directly, not published releases. After the cut, the private
-  repository uses one pinned public commit.
+  The public cloud frontends use the workspace `@mokly/*` packages and
+  `mokly-*` crates directly, not published releases. The private repository
+  uses one pinned public commit.
 - No public path depends on, imports, builds from, or reads a private path.
   `scripts/split/public-paths.txt` is the exact list of the public paths, one
   glob a line, and
@@ -160,13 +158,12 @@ skill at that moment instead of guessing the rule.
   plan, or a follow-up item in plain text: the link text, then its path from
   the repository root in a code span, with the anchor, such as Magic links
   (`docs/protocol/cloud/auth-sessions-server.md#magic-links`).
-- Until the cut, every merge to `main` is public. Hold sensitive backend
-  features until the cut.
-- After the cut, the follow-up items of both repositories live under
-  `plans/follow-ups/` of the private `mokly-ai/mokly-cloud`. Each item names
-  the repository that holds each path that it changes. An item from before the
-  cut names no repository. For such an item, `scripts/split/public-paths.txt`
-  at the pin sorts its paths.
+- Every merge to `main` is public. A sensitive backend feature goes to the
+  private `mokly-ai/mokly-cloud`, never to this repository.
+- The follow-up items of both repositories live under `plans/follow-ups/` of
+  the private `mokly-ai/mokly-cloud`. Each item names the repository that
+  holds each path that it changes. An older item can name no repository. For
+  such an item, `scripts/split/public-paths.txt` at the pin sorts its paths.
   `scripts/split/public-paths.txt` sorts a root file or `rules/` that both
   repositories keep as public only, so such a file can need a change in each
   repository. A public change merges first in `mokly-ai/mokly`, and its pull
@@ -247,7 +244,7 @@ skill at that moment instead of guessing the rule.
   [repository layout](./docs/protocol/repository-layout.md): Mokly never
   depends on the cloud, no public path depends on a private path, each path
   keeps the license that the page gives it, and no sensitive backend feature
-  merges before the cut.
+  merges into this repository.
 - The cloud consumers of a changed Mokly package, crate, or artifact, because
   every push to `main` deploys the cloud with that change.
 - Publication files served from any origin other than the sandbox catalogue

@@ -233,9 +233,9 @@ snapshots, one-box-per-command execution, reports, and cleanup.
 
 ### Library
 
-The library of `xtask` is the base of the private task runner. Before the cut,
-`mkc-xtask` uses it through a path dependency; after the cut, a Cargo git
-dependency at the pinned public commit replaces it. The library holds no
+The library of `xtask` is the base of the private task runner. `mkc-xtask`
+uses it through a Cargo git dependency at the pinned public commit. The
+library holds no
 private name, so a public change never needs the private crate. It exports:
 
 | Module                                                       | Use                                                                                                                         |

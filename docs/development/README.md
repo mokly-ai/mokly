@@ -58,9 +58,9 @@ cargo nextest run -p mokly-html
 Put every npm test argument after `--`. Selected runs are partial
 verification; `cargo xtask check` is the complete gate of the public paths.
 It runs formatting, linting, type checks, the Rust and viewer suites, the
-browser suite, dependency checks, and the length audits. Until the cut, the
-private cloud suites run with `cargo mkc-xtask check`, as the cloud developer
-guide (`docs/development/cloud.md`) says. See
+browser suite, dependency checks, and the length audits. The private
+repository runs the private cloud suites with `cargo mkc-xtask check`, as the
+cloud developer guide (`docs/development/cloud.md`) says. See
 [developer test commands](../../docs/protocol/developer-test-commands.md) for the
 argument and report rules, the [xtask README](../../xtask/README.md) for focused
 suites, and [CI test timing](../../docs/protocol/ci-test-timing.md) for the rule

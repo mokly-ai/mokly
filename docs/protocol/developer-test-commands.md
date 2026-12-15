@@ -173,8 +173,8 @@ commands, their shared project inventory, and the Bun provisioning rules.
 
 `cargo test -p <crate>` also runs the tests of one `mkc-` crate, and
 `cargo test --workspace` runs them for every `mkc-` crate. The public `mkc-`
-crates need no database and no `libpq`. Until the cut, the workspace run
-also builds the private `mkc-` crates, whose prerequisites Cloud suites
+crates need no database and no `libpq`. The private `mkc-` crates build in
+the private repository, whose prerequisites Cloud suites
 (`docs/protocol/cloud/repository-verification.md#cloud-suites`) gives. On
 every platform, the Native suite builds and tests only the `mokly-*` crates
 and `xtask`; `cloud-crates` and the private `cloud-rust` cover the cloud crates.
@@ -203,8 +203,8 @@ template drift and runs the email mutation tests.
 Any selected Node test run, selected crate test, filtered Playwright run, or
 single `cargo xtask check --suite` run is partial verification. A complete
 developer `npm test` or public browser run alone also does not prove the
-complete gate. Only the complete `cargo xtask check`, with the private
-`cargo mkc-xtask check` until the cut, or the validated CI aggregate defined in
+complete gate. Only the complete `cargo xtask check`, or the validated CI
+aggregate defined in
 [CI verification](./ci-verification.md#verification-boundary), provides complete verification.
 
 Release preparation accepts only applicable CI evidence for the exact tagged

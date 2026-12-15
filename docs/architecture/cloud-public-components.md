@@ -1,7 +1,5 @@
 # Architecture: Public Components
 
-Status: One public repository still holds every component, and the cloud uses the Mokly packages from the workspace, not at the pin. The cut of the private repository (`plans/follow-ups/repository-split-cut-the-private-repository.md`) splits the repositories and adds the pin.
-
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. This page describes the components of Mokly Cloud whose source
 is public: the producer, the public site, the app, and the desktop app. It

@@ -115,8 +115,8 @@ otherwise.
 
 ## Repositories And Licenses
 
-The backend of Mokly Cloud becomes closed source. The server, the storage, the
-builds, and the operations move to the private repository
+The backend of Mokly Cloud is closed source. The server, the storage, the
+builds, and the operations live in the private repository
 `mokly-ai/mokly-cloud`. The public repository `mokly-ai/mokly` holds Mokly, the
 cloud frontends, and the public API contract. The frontends are the app, the
 desktop app, the site, the design tokens, and the mockups. Code flows only from
