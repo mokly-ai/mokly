@@ -12,6 +12,7 @@ use crate::error::Error;
 use crate::executor::{Decision, Executor, LocalReason};
 use crate::remote::availability::SelectorSelectMock;
 use crate::remote::contracts::{EnvironmentGetMock, ReporterExecutorMock};
+use crate::remote::gate::Gate;
 use crate::rust_file_length::RustFileLengthAuditorRunMock;
 
 use super::{Application, Cli, Command, Xtask};
@@ -100,19 +101,21 @@ fn application_dispatches_source_length_and_complete_check() {
     let app = Application {
         policy: Arc::new(Unimock::new(())),
         artifacts: Arc::new(Unimock::new(())),
-        selector: Arc::new(Unimock::new(
-            SelectorSelectMock
-                .next_call(matching!(Executor::Auto))
-                .answers(&|_, _| Ok(Decision::Local(LocalReason::NoKey))),
-        )),
-        remote_runner: Arc::new(Unimock::new(())),
-        interrupt: Arc::new(Unimock::new(())),
-        environment: Arc::new(Unimock::new(
-            EnvironmentGetMock.each_call(matching!(_)).returns(None),
-        )),
-        reporter: Arc::new(Unimock::new(
-            ReporterExecutorMock.each_call(matching!(_)).returns(()),
-        )),
+        gate: Gate::with_mocks(
+            Arc::new(Unimock::new(
+                SelectorSelectMock
+                    .next_call(matching!(Executor::Auto))
+                    .answers(&|_, _| Ok(Decision::Local(LocalReason::NoKey))),
+            )),
+            Arc::new(Unimock::new(())),
+            Arc::new(Unimock::new(
+                EnvironmentGetMock.each_call(matching!(_)).returns(None),
+            )),
+            Arc::new(Unimock::new(
+                ReporterExecutorMock.each_call(matching!(_)).returns(()),
+            )),
+            Arc::new(Unimock::new(())),
+        ),
         check_runner: checks,
         rust_file_length_auditor: Arc::new(Unimock::new(
             RustFileLengthAuditorRunMock
@@ -194,13 +197,9 @@ fn application_rejects_explicit_audit_modes_before_running_checks() {
     let app = Application {
         policy: Arc::new(Unimock::new(())),
         artifacts: Arc::new(Unimock::new(())),
-        selector: unused(),
+        gate: Gate::with_mocks(unused(), unused(), unused(), unused(), unused()),
         check_runner: unused(),
-        remote_runner: unused(),
         rust_file_length_auditor: unused(),
-        environment: unused(),
-        reporter: unused(),
-        interrupt: unused(),
         workspace: PathBuf::from("/workspace"),
     };
     for suite in [VerificationSuite::Viewer, VerificationSuite::Native] {
@@ -227,23 +226,25 @@ fn local_application(check_runner: Arc<Unimock>, complete: bool) -> Application 
     Application {
         policy: Arc::new(Unimock::new(())),
         artifacts: Arc::new(Unimock::new(())),
-        selector: Arc::new(if complete {
-            Unimock::new(
-                SelectorSelectMock
-                    .next_call(matching!(Executor::Auto))
-                    .answers(&|_, _| Ok(Decision::Local(LocalReason::NoKey))),
-            )
-        } else {
-            Unimock::new(())
-        }),
-        remote_runner: Arc::new(Unimock::new(())),
-        interrupt: Arc::new(Unimock::new(())),
-        environment: Arc::new(Unimock::new(
-            EnvironmentGetMock.each_call(matching!(_)).returns(None),
-        )),
-        reporter: Arc::new(Unimock::new(
-            ReporterExecutorMock.each_call(matching!(_)).returns(()),
-        )),
+        gate: Gate::with_mocks(
+            Arc::new(if complete {
+                Unimock::new(
+                    SelectorSelectMock
+                        .next_call(matching!(Executor::Auto))
+                        .answers(&|_, _| Ok(Decision::Local(LocalReason::NoKey))),
+                )
+            } else {
+                Unimock::new(())
+            }),
+            Arc::new(Unimock::new(())),
+            Arc::new(Unimock::new(
+                EnvironmentGetMock.each_call(matching!(_)).returns(None),
+            )),
+            Arc::new(Unimock::new(
+                ReporterExecutorMock.each_call(matching!(_)).returns(()),
+            )),
+            Arc::new(Unimock::new(())),
+        ),
         check_runner,
         rust_file_length_auditor: Arc::new(Unimock::new(())),
         workspace: PathBuf::from("/workspace"),

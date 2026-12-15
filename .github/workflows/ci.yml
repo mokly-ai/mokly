@@ -685,10 +685,9 @@ jobs:
             sudo cp "$PACKAGES"/*.deb /var/cache/apt/archives/
           fi
           npm exec --workspace "$BROWSER_WORKSPACE" -- playwright install --with-deps chromium
-      # The desktop smoke saves its login through a throwaway GNOME Keyring.
       - name: Install virtual display and keyring
         if: matrix.command == 'cloud-desktop'
-        run: sudo apt-get install -y xvfb dbus-daemon gnome-keyring
+        run: bash packages/desktop/scripts/install-ubuntu-desktop-tools.sh
       - name: Verify the partition
         env:
           XTASK_COMMAND: ${{ matrix.command }}

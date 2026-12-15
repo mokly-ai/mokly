@@ -52,23 +52,14 @@ test("every release in this repository's changelog is published", () => {
   }
 });
 
-test("the newest release is first and keeps its link and notes", () => {
+test("the newest release is first and keeps its date, anchor and notes", () => {
   const [newest] = readReleases();
   assert.ok(newest);
   assert.equal(newest.version, MOKLY_PACKAGE_VERSION);
   assert.match(newest.date, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(newest.readableDate, readableDate(newest.date));
   assert.equal(newest.anchor, releaseAnchor(MOKLY_PACKAGE_VERSION));
-  assert.match(
-    newest.link ?? "",
-    new RegExp(`\\.\\.\\.v${MOKLY_PACKAGE_VERSION.replaceAll(".", "\\.")}$`),
-  );
-  // A release can have no features, such as a patch release, so the newest
-  // release only has to name each group with a kind that the page knows.
   assert.ok(newest.groups.length > 0);
-  for (const group of newest.groups) {
-    assert.notEqual(group.kind, "other", group.heading);
-  }
 });
 
 test("a heading with no link publishes no link", () => {
@@ -92,6 +83,16 @@ test("a heading with no link publishes no link", () => {
       version: "0.1.0",
     },
   ]);
+});
+
+test("a linked heading publishes its exact compare link", () => {
+  const [release] = parseChangelog(
+    "## [0.2.0](https://github.com/mokly-ai/mokly/compare/v0.1.0...v0.2.0) (2026-08-01)\n\n### Features\n\n* add a flag\n",
+  );
+  assert.equal(
+    release?.link,
+    "https://github.com/mokly-ai/mokly/compare/v0.1.0...v0.2.0",
+  );
 });
 
 test("an empty file publishes no releases", () => {

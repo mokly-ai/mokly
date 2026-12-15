@@ -60,7 +60,7 @@ pub fn catalogue(text: &str) -> Result<Catalogue<'_>> {
 
 /// Check the reason inventory of the OpenAPI document, and the reasons and the
 /// reason mentions of each of its operations and descriptions.
-pub fn document(document: &Value, catalogue: &Catalogue<'_>) -> Result<()> {
+pub(super) fn document(document: &Value, catalogue: &Catalogue<'_>) -> Result<()> {
     let inventory = reasons(
         &document["components"]["schemas"]["Error"]["x-reasons"],
         &catalogue.known,

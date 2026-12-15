@@ -177,8 +177,7 @@ command that runs one shard, and the command that refreshes the shard weights.
   focused skip link covers, so the cover takes presses. A cloud dialog, sheet
   or menu is no cover. A new drag area goes into the drag rule, the marker
   rule beside it and the check's list in `src/layout/drag-covers.ts`.
-- The [testing guide](./testing.md) describes the logic suite, the browser
-  suite and the recorded GitHub.
+- The [testing guide](./testing.md) describes the logic suite.
 - `react-hooks/exhaustive-deps` is an error over `src` and `app`, and the
   ast-grep rules under `rules/typescript/` hold the settings write and the
   write-failure fragment shapes over the whole package.

@@ -29,7 +29,7 @@
   <img src="./docs/assets/mokly-viewer.png" alt="The Mokly viewer. The catalogue tree is on the left, with Team members selected. The canvas shows the Team members screen in four frames: desktop and mobile, in light and dark. The right panel shows its Browse tab, with the screen's title, description, and Details rows, its comparison details, its variants, the Frames filter, and the Highlight components switch." width="900">
 </p>
 
-Status: This repository still holds the cloud backend. The cut (`plans/cloud-backend-closed-source.md#post-merge-follow-up-non-blocking`) moves it to the private repository.
+Status: This repository still holds the cloud backend. The cut of the private repository (`plans/follow-ups/repository-split-cut-the-private-repository.md`) moves it to the private repository.
 
 Mokly is an open-source toolkit for turning product screens into a searchable
 static catalogue. A screen is an HTML file with YAML front matter, a React

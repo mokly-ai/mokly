@@ -14505,6 +14505,7 @@
           },
           "state": {
             "type": "string",
+            "description": "Monotonic lifecycle state.",
             "enum": [
               "uploading",
               "validating",
@@ -14630,6 +14631,7 @@
           },
           "state": {
             "type": "string",
+            "description": "Monotonic lifecycle state.",
             "enum": [
               "uploading",
               "validating",

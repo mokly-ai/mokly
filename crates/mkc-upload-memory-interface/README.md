@@ -61,8 +61,8 @@ cargo clippy -p mkc-upload-memory-interface --all-targets -- -D warnings
 
 ### Related Docs
 
-- Publication ingest (`docs/protocol/cloud/publication-ingest.md#request-admission`) — the `MKC_UPLOAD_MEMORY_BYTES` budget and its admission rules.
-- [Upload exchange](../../docs/protocol/cloud/publication-upload-exchange.md#blob-upload) — raw Blob requests hold their declared length, and gzip requests hold both encoded and decoded lengths from the budget.
+- Publication ingest (`docs/protocol/cloud/publication-ingest.md#request-admission`) — the size of the budget, what each plan and Blob request reserves, and the admission rules.
+- [Upload exchange](../../docs/protocol/cloud/publication-upload-exchange.md#blob-upload) — the HTTP 503 `upload-unavailable` answer when a request does not fit the budget.
 - Environment settings (`docs/ops/environment.md`)
 - [mkc-upload-memory](../mkc-upload-memory/README.md) and [mkc-mokly-contract](../mkc-mokly-contract/README.md), the implementation and the first consumer.
 - [Architecture](../../docs/architecture/cloud-public-components.md) — the public components and their boundaries.

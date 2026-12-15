@@ -24,10 +24,12 @@ workspace membership or direct grant.
 
 ## Conventions
 
-- All paths begin `/v1`; nonempty responses are JSON. IDs are UUID strings,
-  timestamps RFC 3339 UTC, and finite statuses are enums. Lists return `items`
-  and an opaque nullable `nextCursor`; default/max page size is 50/100. Build
-  log windows use a sequence continuation and default to 100 chunks.
+- All paths begin `/v1`. Nonempty responses use JSON. IDs are UUID strings.
+  Timestamps use RFC 3339 UTC. Finite statuses use enums.
+- Common cursor-paged lists return `items` and an opaque nullable `nextCursor`.
+  The default page size is 50. The maximum is 100. Build log windows use a
+  sequence continuation and default to 100 chunks. Read each operation's
+  response schema in the [OpenAPI document](./openapi.json).
 - Session authentication uses a secure HttpOnly `mkc_session` cookie. Browser
   mutations also require `X-CSRF-Token`, checked against the session and
   Origin. Callback, issuance, expiry and rotation follow
@@ -130,11 +132,14 @@ identifiers in error reason descriptions, and reserved or deferred reasons
 declared by an implemented route.
 
 Protocol prose marks backticked error names with `reason`, `reasons`, `return`,
-`returns` or `returned` immediately before the name. The lint checks these
-mentions in `docs/protocol/cloud/*.md` against the REST catalogue, and
-rejects known reason names misspelled with underscores anywhere in prose. Other code spans
-(such as crate names, fields and mockup IDs) are identifiers, not error reasons.
-The REST table's code column contains rpc-error standard codes, not reasons.
+`returns` or `returned` immediately before the name. `cargo xtask openapi-lint`
+checks these mentions against the REST catalogue on each page of
+`docs/protocol/cloud/` that `scripts/split/public-paths.txt` names. On those
+pages the lint also rejects known reason names misspelled with underscores.
+`cargo mkc-xtask protocol-lint` checks the other cloud pages. See the
+private task runner guide (`crates/mkc-xtask/README.md#policies`).
+Other code spans can identify crate names, fields and mockup IDs. The REST table's
+code column contains standard `rpc-error` codes.
 
 The anonymous-read capability of each operation must agree with the GET
 operations' optional or empty security requirements in the document; Rust

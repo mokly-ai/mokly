@@ -21,9 +21,7 @@ use crate::executor::Executor;
 use crate::policy::command::PolicyCommand;
 use crate::policy::environment;
 use crate::policy::runner::DefaultPolicyChecks;
-use crate::remote::availability::{DefaultSelector, Selector};
-use crate::remote::gate::dependencies;
-use crate::remote::runner::DefaultRemoteRunner;
+use crate::remote::gate::Gate;
 use crate::rust_file_length::{RustFileLengthAuditor, SystemRustFileLengthAuditor};
 
 #[derive(Debug, Parser)]
@@ -139,10 +137,6 @@ fn application(workspace: PathBuf) -> Arc<dyn Xtask> {
     let command_runner: Arc<dyn CommandRunner> = Arc::new(SystemCommandRunner);
     let rust_file_length_auditor: Arc<dyn RustFileLengthAuditor> =
         Arc::new(SystemRustFileLengthAuditor);
-    let dependencies = dependencies(workspace.clone(), TESTBOX_WORKFLOW);
-    let selector: Arc<dyn Selector + Send + Sync> = Arc::new(DefaultSelector {
-        dependencies: dependencies.clone(),
-    });
     Arc::new(Application {
         policy: Arc::new(DefaultPolicyChecks {
             environment: Arc::new(environment::SystemEnvironment {
@@ -157,19 +151,13 @@ fn application(workspace: PathBuf) -> Arc<dyn Xtask> {
             commands: Arc::clone(&command_runner),
             files: Arc::new(SystemArtifactFiles),
         }),
-        selector,
+        gate: Gate::system(workspace.clone(), TESTBOX_WORKFLOW),
         check_runner: Arc::new(DefaultCheckRunner::new(
             command_runner,
             Arc::clone(&rust_file_length_auditor),
             workspace.clone(),
         )),
         rust_file_length_auditor,
-        remote_runner: Arc::new(DefaultRemoteRunner {
-            dependencies: dependencies.clone(),
-        }),
-        environment: Arc::clone(&dependencies.environment),
-        reporter: Arc::clone(&dependencies.reporter),
-        interrupt: Arc::clone(&dependencies.interrupt),
         workspace,
     })
 }

@@ -13,20 +13,18 @@ cargo xtask check --suite cloud-desktop
 ```
 
 The `cloud-desktop` suite runs the logic tests, the build, then the Playwright
-Electron smoke, with no API. The desktop proof against the real API is private.
-The private `cloud-desktop-proof` suite builds this package, then runs
-`npm run test:desktop --workspace @mokly-cloud/app-browser-tests`, which runs
-the proof from this package's folder, because the shell launches the app in
-the working directory.
+Electron smoke, with no API. The desktop proof against the real API is
+private, and App browser tests (`apps/app-browser-tests/README.md`) gives its
+command and its prerequisites.
 Linux uses `xvfb-run -a`. The smoke needs Electron's GTK 3, NSS and ALSA
-libraries. The proof also needs Postgres, Python and the Playwright Chromium
-browser. The relaunch check
+libraries. The relaunch check
 needs an unlocked Secret Service keyring for Electron `safeStorage`, so
 `scripts/smoke.mjs` runs the smoke in its own `dbus-run-session` with a new
 GNOME Keyring in a temporary folder, unlocked with a throwaway password. The
 user's own keyring stays untouched. The Linux test launch selects the
-libsecret backend. On Ubuntu, install Playwright system dependencies, `xvfb`,
-`dbus-daemon` and `gnome-keyring`. On Amazon Linux 2023, install `xorg-x11-server-Xvfb`,
+libsecret backend. On Ubuntu, install Playwright system dependencies, then run
+[the Ubuntu tool script](../../scripts/install-ubuntu-desktop-tools.sh), which
+installs `xvfb`, `dbus-daemon` and `gnome-keyring`. On Amazon Linux 2023, install `xorg-x11-server-Xvfb`,
 `gtk3`, `nss`, `alsa-lib`, `dbus-daemon` and `gnome-keyring` with `dnf`.
 `MKC_API_PORT`, `MKC_APP_PORT`, `MKC_CATALOGUE_PORT` and `MKC_STRIPE_PORT`
 move the build and the stack of the proof when the default ports are busy. Rebuild after

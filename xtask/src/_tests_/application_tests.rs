@@ -14,6 +14,7 @@ use crate::executor::{Decision, Executor, LocalReason, resolve_executor};
 use crate::remote::availability::SelectorSelectMock;
 use crate::remote::contracts::{EnvironmentGetMock, InterruptArmMock, ReporterExecutorMock};
 use crate::remote::error;
+use crate::remote::gate::Gate;
 use crate::remote::runner::RemoteRunnerRunMock;
 
 fn application(
@@ -50,10 +51,8 @@ fn application(
     } else {
         Unimock::new(())
     });
-    Application {
-        policy: Arc::new(Unimock::new(())),
-        artifacts: Arc::new(Unimock::new(())),
-        selector: Arc::new(if suite.is_none() && mode != Executor::Local {
+    let gate = Gate::with_mocks(
+        Arc::new(if suite.is_none() && mode != Executor::Local {
             Unimock::new(
                 SelectorSelectMock
                     .next_call(matching!(_))
@@ -69,21 +68,26 @@ fn application(
         } else {
             Unimock::new(())
         }),
-        check_runner,
         remote_runner,
-        interrupt,
-        environment: Arc::new(Unimock::new(
+        Arc::new(Unimock::new(
             EnvironmentGetMock
                 .next_call(matching!("MOKLY_CHECK_EXECUTOR"))
                 .returns(environment.map(str::to_owned)),
         )),
-        reporter: Arc::new(Unimock::new(
+        Arc::new(Unimock::new(
             ReporterExecutorMock
                 .next_call(matching!(_))
                 .answers_arc(Arc::new(move |_, message| {
                     assert!(message.starts_with(if remote { "remote:" } else { "local:" }));
                 })),
         )),
+        interrupt,
+    );
+    Application {
+        policy: Arc::new(Unimock::new(())),
+        artifacts: Arc::new(Unimock::new(())),
+        gate,
+        check_runner,
         rust_file_length_auditor: unused,
         workspace: PathBuf::from("/workspace"),
     }
@@ -127,18 +131,14 @@ fn flags_override_environment_and_inherited_remote_runs_the_runner() {
     }
 }
 
-fn rejecting_application(environment: Arc<Unimock>, interrupt: Arc<Unimock>) -> Application {
+fn rejecting_application(gate: Gate) -> Application {
     let unused = Arc::new(Unimock::new(()));
     Application {
         policy: Arc::new(Unimock::new(())),
         artifacts: Arc::new(Unimock::new(())),
-        selector: unused.clone(),
+        gate,
         check_runner: unused.clone(),
-        remote_runner: unused.clone(),
-        rust_file_length_auditor: unused.clone(),
-        reporter: unused,
-        environment,
-        interrupt,
+        rust_file_length_auditor: unused,
         workspace: PathBuf::from("/workspace"),
     }
 }
@@ -159,7 +159,14 @@ fn remote_with_suite_and_invalid_environment_fail_before_any_work() {
                     .returns(variable.map(str::to_owned)),
             )
         });
-        let app = rejecting_application(environment, Arc::new(Unimock::new(())));
+        let unused = Arc::new(Unimock::new(()));
+        let app = rejecting_application(Gate::with_mocks(
+            unused.clone(),
+            unused.clone(),
+            environment,
+            unused.clone(),
+            unused,
+        ));
         let result = app.run(Command::Check {
             suite: Some(VerificationSuite::Viewer),
             shard: None,
@@ -190,11 +197,18 @@ fn signal_registration_failure_cannot_start_remote_work() {
             })
         }),
     ));
-    let mut app = rejecting_application(environment, interrupt);
-    app.selector = Arc::new(Unimock::new(
+    let selector = Arc::new(Unimock::new(
         SelectorSelectMock
             .next_call(matching!(Executor::Remote))
             .answers(&|_, _| Ok(Decision::Remote)),
+    ));
+    let unused = Arc::new(Unimock::new(()));
+    let app = rejecting_application(Gate::with_mocks(
+        selector,
+        unused.clone(),
+        environment,
+        unused,
+        interrupt,
     ));
     assert!(
         app.run(Command::Check {
@@ -221,34 +235,30 @@ fn default_auto_runs_remote_when_selection_is_available() {
 
 #[test]
 fn strict_audit_mode_reaches_the_remote_runner() {
-    let app = Application {
-        policy: Arc::new(Unimock::new(())),
-        artifacts: Arc::new(Unimock::new(())),
-        selector: Arc::new(Unimock::new(
+    let gate = Gate::with_mocks(
+        Arc::new(Unimock::new(
             SelectorSelectMock
                 .next_call(matching!(Executor::Auto))
                 .answers(&|_, _| Ok(Decision::Remote)),
         )),
-        check_runner: Arc::new(Unimock::new(())),
-        remote_runner: Arc::new(Unimock::new(
+        Arc::new(Unimock::new(
             RemoteRunnerRunMock
                 .next_call(matching!((plan) if plan[0].shell_command("sha256:x").ends_with("--dependency-audit strict")))
                 .answers(&|_, _| Ok(())),
         )),
-        rust_file_length_auditor: Arc::new(Unimock::new(())),
-        environment: Arc::new(Unimock::new(
+        Arc::new(Unimock::new(
             EnvironmentGetMock
                 .next_call(matching!("MOKLY_CHECK_EXECUTOR"))
                 .returns(None),
         )),
-        reporter: Arc::new(Unimock::new(
+        Arc::new(Unimock::new(
             ReporterExecutorMock.next_call(matching!(_)).returns(()),
         )),
-        interrupt: Arc::new(Unimock::new(
+        Arc::new(Unimock::new(
             InterruptArmMock.next_call(matching!()).answers(&|_| Ok(())),
         )),
-        workspace: PathBuf::from("/workspace"),
-    };
+    );
+    let app = rejecting_application(gate);
     app.run(Command::Check {
         suite: None,
         shard: None,

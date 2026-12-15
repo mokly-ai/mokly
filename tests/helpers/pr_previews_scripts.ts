@@ -5,27 +5,29 @@ import path from "node:path";
 import { parse } from "yaml";
 
 import { repositoryRoot } from "./fixture.js";
+import type { ConditionStep } from "./workflow_conditions.js";
 
 export const OWN = "mokly-ai/mokly";
 /** The head commit of the build run. */
 export const HEAD = "a".repeat(40);
 export const OTHER_HEAD = "b".repeat(40);
 
-interface Step {
-  id?: string;
-  env?: Record<string, string>;
+interface Step extends ConditionStep {
   with?: { script?: string };
 }
-const workflow = parse(
-  await fs.readFile(
-    path.join(repositoryRoot, ".github/workflows/pr-previews.yml"),
-    "utf8",
-  ),
-) as { jobs: Record<string, { steps: Step[] }> };
+/** The jobs of the trusted preview workflow. */
+export const previewJobs = (
+  parse(
+    await fs.readFile(
+      path.join(repositoryRoot, ".github/workflows/pr-previews.yml"),
+      "utf8",
+    ),
+  ) as { jobs: Record<string, { steps: Step[] }> }
+).jobs;
 
 /** The step of a job of the PR workflow that runs a script. */
 export function step(job: string, id: string): Step {
-  const found = workflow.jobs[job]!.steps.find((step) => step.id === id);
+  const found = previewJobs[job]!.steps.find((step) => step.id === id);
   assert.ok(found?.with?.script, `${job} must have the ${id} script`);
   return found;
 }

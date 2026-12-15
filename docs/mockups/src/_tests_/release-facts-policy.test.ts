@@ -21,6 +21,21 @@ const changelog = readFileSync(
 );
 
 /**
+ * The level-two heading of a release, with its link, such as
+ * `## [0.19.0](…/compare/v0.18.0...v0.19.0) (2026-11-12)`, or without one,
+ * such as `## 0.19.0 (2026-11-12)`.
+ */
+function releaseHeading(version: string): string | undefined {
+  return changelog
+    .split("\n")
+    .find(
+      (line) =>
+        line.startsWith("## [" + version + "](") ||
+        line.startsWith("## " + version + " ("),
+    );
+}
+
+/**
  * The words of a note as the page shows them: the release tool's Markdown
  * without its bold scope marks, code span marks and link targets, and its
  * first line only, without nested items.
@@ -33,13 +48,23 @@ function shownWords(note: string): string {
     .replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1");
 }
 
+/**
+ * The section of one release: its heading, with or without a link, and each
+ * line up to the next release heading.
+ */
+function releaseSection(version: string): string {
+  const heading = releaseHeading(version);
+  assert.ok(heading, version);
+  const section = changelog.slice(changelog.indexOf(heading));
+  const next = section.slice(1).search(/\n## \[?\d/);
+  return next < 0 ? section : section.slice(0, next + 1);
+}
+
 /** The upgrade notes of one release's own section, or nothing without them. */
 function publishedUpgrade(version: string): string | undefined {
-  const start = changelog.indexOf("## [" + version + "]");
-  assert.ok(start >= 0, version);
-  const next = changelog.indexOf("\n## [", start + 1);
-  const section = changelog.slice(start, next < 0 ? undefined : next);
-  return section.split("### Upgrade Notes")[1]?.split("\n### ")[0];
+  return releaseSection(version)
+    .split("### Upgrade Notes")[1]
+    ?.split("\n### ")[0];
 }
 
 /**
@@ -74,12 +99,7 @@ test("depicted releases remain facts from the installed package changelog", () =
   }
   const newest = RELEASES[0];
   assert.ok(newest);
-  const releaseStart = changelog.indexOf("## [" + newest.version + "]");
-  assert.ok(releaseStart >= 0, newest.version);
-  const nextRelease = changelog.indexOf("\n## [", releaseStart + 1);
-  const published = changelog
-    .slice(releaseStart, nextRelease < 0 ? undefined : nextRelease)
-    .toLowerCase();
+  const published = releaseSection(newest.version).toLowerCase();
   for (const group of newest.groups)
     for (const note of group.notes) {
       assert.ok(
@@ -110,9 +130,7 @@ test("depicted releases remain facts from the installed package changelog", () =
   ] as const) {
     assert.equal(times.length, RELEASES.length, where);
     for (const [index, release] of RELEASES.entries()) {
-      const heading = changelog
-        .split("\n")
-        .find((line) => line.startsWith("## [" + release.version + "]"));
+      const heading = releaseHeading(release.version);
       assert.ok(heading, release.version);
       const date = /\((\d{4}-\d{2}-\d{2})\)$/.exec(heading)?.[1];
       assert.ok(date, release.version + " release date");
@@ -122,6 +140,18 @@ test("depicted releases remain facts from the installed package changelog", () =
         where + " " + release.version,
       );
     }
+  }
+});
+
+test("each depicted compare link is the link of its release's heading", () => {
+  for (const release of RELEASES) {
+    const heading = releaseHeading(release.version);
+    assert.ok(heading, release.version);
+    assert.equal(
+      release.compare,
+      /^## \[[^\]]+\]\(([^)\s]+)\)/.exec(heading)?.[1],
+      release.version,
+    );
   }
 });
 

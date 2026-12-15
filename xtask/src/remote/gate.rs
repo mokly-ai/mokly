@@ -31,15 +31,15 @@ use crate::remote::snapshot::system::SystemSnapshot;
 /// The executor choice and the remote runner of one task runner.
 pub struct Gate {
     /// Ordered availability selector.
-    pub(crate) selector: Arc<dyn Selector + Send + Sync>,
+    selector: Arc<dyn Selector + Send + Sync>,
     /// Remote runner of a planned complete gate.
-    pub(crate) remote_runner: Arc<dyn RemoteRunner + Send + Sync>,
+    remote_runner: Arc<dyn RemoteRunner + Send + Sync>,
     /// Environment boundary.
-    pub(crate) environment: Arc<dyn Environment + Send + Sync>,
+    environment: Arc<dyn Environment + Send + Sync>,
     /// Stable developer output.
-    pub(crate) reporter: Arc<dyn Reporter + Send + Sync>,
+    reporter: Arc<dyn Reporter + Send + Sync>,
     /// Interrupt registration boundary.
-    pub(crate) interrupt: Arc<dyn Interrupt + Send + Sync>,
+    interrupt: Arc<dyn Interrupt + Send + Sync>,
 }
 
 impl Gate {
@@ -60,6 +60,13 @@ impl Gate {
         }
     }
 
+    /// Report the available executor without warming a box or running a suite.
+    pub(crate) fn inspect(&self, executor: Option<Executor>) -> Result<()> {
+        let decision = remote(self.selector.select(self.mode(executor)?))?;
+        self.reporter.decision(decision);
+        Ok(())
+    }
+
     /// Run a check with the executor that `executor` or `MOKLY_CHECK_EXECUTOR`
     /// selects. A selected suite and local mode run `local` at once. Otherwise
     /// the availability checks decide: remote runs the commands of `plan`, one
@@ -77,10 +84,7 @@ impl Gate {
                 source: error::Error::SelectedSuite,
             });
         }
-        let mode = remote(resolve_executor(
-            executor,
-            self.environment.get("MOKLY_CHECK_EXECUTOR").as_deref(),
-        ))?;
+        let mode = self.mode(executor)?;
         if mode == Executor::Remote && selected {
             return Err(Error::Remote {
                 source: error::Error::SelectedSuite,
@@ -124,6 +128,13 @@ impl Gate {
         }
     }
 
+    fn mode(&self, executor: Option<Executor>) -> Result<Executor> {
+        remote(resolve_executor(
+            executor,
+            self.environment.get("MOKLY_CHECK_EXECUTOR").as_deref(),
+        ))
+    }
+
     /// Announce and execute a local check.
     fn local(&self, reason: LocalReason, local: &dyn Fn() -> Result<()>) -> Result<()> {
         self.reporter.executor(&Decision::Local(reason).to_string());
@@ -132,7 +143,7 @@ impl Gate {
 }
 
 /// Promote the remote typed error without converting it to text.
-pub(crate) fn remote<T>(result: error::Result<T>) -> Result<T> {
+fn remote<T>(result: error::Result<T>) -> Result<T> {
     match result {
         Ok(value) => Ok(value),
         Err(source) => Err(Error::Remote { source }),
@@ -141,7 +152,7 @@ pub(crate) fn remote<T>(result: error::Result<T>) -> Result<T> {
 
 /// Construct every concrete remote collaborator for a workspace and the Testbox
 /// workflow that warms its boxes.
-pub(crate) fn dependencies(workspace: PathBuf, workflow: &'static str) -> Dependencies {
+fn dependencies(workspace: PathBuf, workflow: &'static str) -> Dependencies {
     let environment: Arc<dyn Environment + Send + Sync> = Arc::new(SystemEnvironment);
     let programs: Arc<dyn Programs + Send + Sync> = Arc::new(SystemPrograms {
         environment: Arc::clone(&environment),
@@ -197,3 +208,7 @@ pub(crate) fn dependencies(workspace: PathBuf, workflow: &'static str) -> Depend
         workspace,
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/gate_support.rs"]
+mod gate_support;

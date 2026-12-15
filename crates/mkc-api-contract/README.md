@@ -1,9 +1,9 @@
 # mkc-api-contract
 
-The public HTTP contract of the Mokly Cloud API. The crate holds the Rust type
-of every request body, query and answer of the `/v1` operations, the error
-reasons, the typed operation inventory, the operation contracts and the writer
-of the [OpenAPI document](../../docs/api/openapi.json). The private `mkc-api`
+The public HTTP contract of the Mokly Cloud API. The crate holds Rust request
+and response types, OpenAPI parameter declarations, error reasons and the
+typed `/v1` operation inventory. It writes the
+[OpenAPI document](../../docs/api/openapi.json). The private `mkc-api`
 (`crates/mkc-api/README.md`) serves the routes of this contract, and the app generates its client types
 from the document that this crate writes. Depend on it to read or produce the
 wire types of the API. It holds no server logic, and of the Mokly Cloud crates
@@ -12,8 +12,8 @@ licence is MIT.
 
 ## Responsibilities
 
-- Own the request bodies, query parameters and answers of every operation, as
-  serde types that `utoipa` documents.
+- Document the parameters, request bodies and responses of each operation.
+  Provide Rust wire types for the structured bodies and responses.
 - Own `ApiError`, the reason catalogue: each reason with its `rpc-error` code,
   log severity, client message and typed `data`.
 - Own `Operation`, the typed operation IDs, with the classification that the
@@ -53,9 +53,11 @@ The answer types live beside the area that they describe: `views` for the
 account, workspace, project, grant, API key, OAuth and publish-target
 resources, and the `builds`, `viewer`, `agent_sessions`, `agent_logins`,
 `billing`, `github` and `connect` modules for their areas. `input` and
-`project_input` hold the account, workspace and project inputs, and
-`payload::Page` is the envelope of every list. A type with a server mapping is a plain value here,
-and `mkc-api` maps its stored rows into it.
+`project_input` hold the account, workspace and project inputs.
+`payload::Page` is the envelope for common cursor-paged lists.
+Read the query parameters and response schema for each operation in the
+[OpenAPI document](../../docs/api/openapi.json) or through `ApiDoc::openapi()`.
+`mkc-api` maps stored rows into response types.
 
 The document bytes depend on the key order of the schemas that `serde_json`
 builds, so the crate turns on the `preserve_order` feature of `serde_json`
@@ -134,10 +136,10 @@ response rendering or its server values.
 - [error.rs](./src/error.rs) — `ApiError` and `Result`, with the delegated [agent_session_error.rs](./src/agent_session_error.rs), [build_error.rs](./src/build_error.rs), [connect_error.rs](./src/connect_error.rs), [github_error.rs](./src/github_error.rs), [sign_in_error.rs](./src/sign_in_error.rs) and [upload_error.rs](./src/upload_error.rs) reason catalogues; `UploadError::UnsupportedVersion` carries the fixed 426 message.
 - [error_data.rs](./src/error_data.rs) — the typed `data` of the conflict and precondition reasons.
 - [value_error.rs](./src/value_error.rs) — a refused domain value as the `validation-failed` reason.
-- [payload.rs](./src/payload.rs) — `Page`, the list envelope with its required, nullable `nextCursor`.
-- [views/](./src/views/) — the account, workspace, project, grant, API key, OAuth and publish-target inputs and answers, which keep the component names and the required nullable fields beside the serde wire types.
+- [payload.rs](./src/payload.rs) — `Page`, the envelope for common cursor-paged lists with its required, nullable `nextCursor`.
+- [views/](./src/views/) — account, workspace, project, grant, API key, OAuth and publish-target response types. The types define the component names and required nullable fields.
 - [builds/](./src/builds/) — the build answers and enums, the tagged history entries with closed variant schemas, the build reference and the log window query.
-- [viewer/](./src/viewer/) — the viewer answers, and the publication states and failures; a domain publication state converts into its view here.
+- [viewer/](./src/viewer/) — viewer response types and publication failure codes. Viewer responses use the shared `PublicationState` from `mkc-domain`.
 - [agent_sessions/](./src/agent_sessions/) — the agent branch, session, event, credit, screen grant and file diff answers, and the session inputs.
 - [agent_logins/](./src/agent_logins/), [billing/](./src/billing/) and [github/](./src/github/) — the login, billing and GitHub inputs and answers.
 - [test_support/](./src/test_support/) — the helpers of the `test-support` feature.

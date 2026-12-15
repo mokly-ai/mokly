@@ -29,8 +29,12 @@ export interface ReleaseGroup {
 
 /** One published release of the Mokly CLI, from its level-two heading. */
 export interface Release {
-  /** The GitHub compare link of the heading. */
-  compare: string;
+  /**
+   * The GitHub compare link of the heading, when the heading has one. A
+   * release without one shows no Read release details and no compare range,
+   * as the site does.
+   */
+  compare?: string | undefined;
   /** The release date of the heading, as `YYYY-MM-DD`. */
   date: string;
   groups: readonly ReleaseGroup[];

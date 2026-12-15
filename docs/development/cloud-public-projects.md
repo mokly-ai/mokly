@@ -23,7 +23,7 @@ describes the public components and their boundaries.
   on or off in the project pane. The contract is
   [Cloud builds](../protocol/cloud/cloud-builds.md). Builds require the Mokly
   version that the
-  [runner's `MIN_MOKLY_VERSION`](../protocol/cloud/cloud-build-runner.md#steps)
+  [CLI floor](../protocol/cloud/cloud-build-runner.md#steps) of the runner
   names or later, a `mokly.config.json` configuration and a clean checkout.
 - **Changes check on the pull request.** A `Mokly` check reports how many
   entries changed, were added, or removed, with links straight into the
@@ -93,20 +93,21 @@ first in the Mokly protocol docs.
 
 ## Domain Layout
 
-Production shares `https://<domain>` between the static site and the product.
-The site owns `/`, `/docs/…`, `/changelog`, `/terms`, `/privacy`,
-`/complaints`, `/security` and its declared assets. Product addresses are
+Production shares one public origin between the static site and the product.
+[Three origins](../architecture/cloud-public-components.md#three-origins)
+gives the hosts of each origin in production and in previews, and
+[Site routes](../protocol/cloud/site.md#routes) lists the paths that the site
+owns. Product addresses are
 `/<workspace>/<project>`, with `/dashboard` reopening the last-used project
 and `/sign-in` and `/sign-up` for account entry. Workspace actions use
 `/<workspace>/-/…`. UUID permalinks and retired slugs resolve to the
 current address and keep the viewer selection.
 
-The origin router, a Cloudflare Worker, handles the whole public origin: it
-passes site paths through to Pages and proxies product paths to the private
-app workload. Preview hosts `https://<label>.preview.<domain>` serve the app
-at every path. The API origin is `api.<domain>` in production and
-`<label>.preview.api.<domain>` in previews. Published catalogues are served
-only from their own sandbox origin, one host per publication. See the
+The origin router, a Cloudflare Worker, handles the public origin and the
+preview hosts. It passes site paths through to Pages on the production
+host and proxies product paths to the private app workload. Published
+catalogues are served only from their own sandbox origin, one host per
+publication. See the
 origin router (`docs/protocol/cloud/origin-router.md`),
 [product navigation](../protocol/cloud/product-navigation.md) and the
 environment inventory (`docs/ops/environment.md`).

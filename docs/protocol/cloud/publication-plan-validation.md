@@ -49,8 +49,8 @@ bounds the size of its strings. The 256-level depth limit is chosen so that
 the complete 64-level tagged component-prop codec fits.
 
 Decision: the ownership marker and catalogue index quotas equal the 64 MiB
-regular-file limit. A higher quota was rejected, because the CLI, the
-receiver, the file stores and the database each cap a file at 64 MiB. The
+regular-file limit. A higher quota was rejected, because the CLI and the
+receiver each cap a file at 64 MiB. The
 marker quota holds 59,999 entries of typical length. A marker with
 maximum-length paths reaches the byte quota at a lower entry count.
 

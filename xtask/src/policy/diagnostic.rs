@@ -16,9 +16,9 @@ pub enum Violation {
         /// Cloud crate or package that it depends on.
         dependency: String,
     },
-    /// The GitHub App page has no single valid subscription sentence.
+    /// The GitHub App server page has no single valid subscription sentence.
     #[error(
-        "[xtask/diagnostic] invalid GitHub subscription list in docs/protocol/cloud/github-app.md"
+        "[xtask/diagnostic] invalid GitHub subscription list in docs/protocol/cloud/github-app-server.md"
     )]
     GitHubSubscriptions,
     /// A subscribed GitHub event has no recorded delivery file.

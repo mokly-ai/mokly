@@ -19,7 +19,7 @@ internal-error.workspace = true
 rpc-error = { workspace = true }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.151", features = ["preserve_order"] }
-chrono = { version = "0.4.45", features = ["serde"] }
+chrono = { version = "0.4.45", default-features = false, features = ["std", "serde"] }
 uuid = { version = "1.26.1", features = ["serde"] }
 thiserror = "2.0.20"
 jsonschema = { version = "0.59.0", default-features = false, optional = true }

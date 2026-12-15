@@ -49,7 +49,7 @@ fn warmup_probe_download_status_and_stop_use_the_contract_arguments() {
                             [
                                 "testbox",
                                 "warmup",
-                                "blacksmith-testbox.yml",
+                                "cloud-blacksmith-testbox.yml",
                                 "--ref",
                                 "feature",
                                 "--idle-timeout",
@@ -94,7 +94,7 @@ fn warmup_probe_download_status_and_stop_use_the_contract_arguments() {
     let client = SystemBlacksmith {
         process,
         workspace: PathBuf::from("/workspace"),
-        workflow: "blacksmith-testbox.yml",
+        workflow: "cloud-blacksmith-testbox.yml",
         home: None,
     };
     client.warmup("feature").unwrap();

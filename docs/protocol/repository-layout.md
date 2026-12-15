@@ -1,6 +1,6 @@
 # Repository Layout
 
-Status: These parts are not built yet: the dry run of the split (Milestone 7 (`plans/cloud-backend-closed-source.md#milestone-7-dry-run-of-the-split`)), and the two repositories with the pin (the cut (`plans/cloud-backend-closed-source.md#post-merge-follow-up-non-blocking`)).
+Status: These parts are not built yet: the two repositories with the pin, which the cut of the private repository (`plans/follow-ups/repository-split-cut-the-private-repository.md`) completes.
 
 Mokly is the open-source toolkit: the Rust core, the `mokly` command, and the
 npm packages that build, serve, and view mockup catalogues. Mokly Cloud is its

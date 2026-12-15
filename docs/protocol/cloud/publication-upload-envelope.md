@@ -58,7 +58,7 @@ acceptance independently of producer version. This is not a promise that
 future schemas are supported. Every versioned artifact probes its version
 before decoding its typed body. Unsupported envelope, marker or index versions
 use HTTP 426. The artifact kind and the received version appear
-in the internal error and logs, never in the client response. Envelopes 1 and
+in the internal error, never in the client response. Envelopes 1 and
 2, markers 1 and 2 and indexes 8 and earlier are all refused with that outcome.
 [Artifact compatibility](./mokly-artifact-compatibility.md#version-boundary)
 records why the receiver has no producer version floor.

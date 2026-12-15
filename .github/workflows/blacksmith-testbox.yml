@@ -75,12 +75,10 @@ jobs:
           sha256sum package-lock.json | cut -d ' ' -f1 > "$HOME/.mokly-testbox/package-lock.sha256"
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      # The desktop smoke of the public cloud suites runs under Xvfb. The
-      # private suites run on the Testbox of cloud-blacksmith-testbox.yml.
-      - name: Install cloud verification tools
+      - name: Install virtual display and keyring
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb
+          bash packages/desktop/scripts/install-ubuntu-desktop-tools.sh
       - name: Expose job environment to Testbox sessions
         run: |
           sudo sed -i -E '/^(PATH|PLAYWRIGHT_CHANNEL|MOKLY_CLOUD_NODE_BIN|ELECTRON_SKIP_BINARY_DOWNLOAD|CARGO_INCREMENTAL|CARGO_PROFILE_DEV_DEBUG|CARGO_PROFILE_TEST_DEBUG)=/d' /etc/environment

@@ -32,14 +32,14 @@ deleting the project takes effect on the next request; signing out alone
 leaves the capability usable for at most its five-minute lifetime. An existing private catalogue returns 401
 without access while a nonexistent publication returns 404. Decision: that
 existence oracle is deliberate, because the viewer uses 401 to start the
-grant exchange. Cookie failure shows a
-final message. There is no new-tab recovery and no query-token
-fallback.
+grant exchange. A browser that refuses the cookie gets the message that
+[Catalogue isolation](./viewer.md#catalogue-isolation) defines. There is no
+query-token fallback.
 
 Only the app's `POST /_access` sets the catalogue cookie. The app sends it on index
 and detail reads. The browser sends it on current frames. The app's host transport
 sends it on comparison document and previous version reads.
 Comparison web fonts load without it and return 401 on private catalogues.
 The standalone shell sends same-origin cookies and needs the cookie in its browser
-store. The app offers no new-tab link. Files stay private under the
+store. Files stay private under the
 [private artifact limit](./mokly-artifact-compatibility.md#private-artifact-limit).

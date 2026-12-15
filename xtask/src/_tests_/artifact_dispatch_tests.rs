@@ -7,6 +7,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::application::{Application, Xtask};
 use crate::artifacts::{BuildNativeMock, CheckGeneratedTypesMock, GenerateTypesMock};
 use crate::cli::Command;
+use crate::remote::gate::Gate;
 
 #[test]
 fn application_dispatches_native_build_and_type_generation() {
@@ -21,13 +22,15 @@ fn application_dispatches_native_build_and_type_generation() {
     let application = Application {
         policy: Arc::new(Unimock::new(())),
         artifacts,
-        selector: unused.clone(),
+        gate: Gate::with_mocks(
+            unused.clone(),
+            unused.clone(),
+            unused.clone(),
+            unused.clone(),
+            unused.clone(),
+        ),
         check_runner: unused.clone(),
-        remote_runner: unused.clone(),
-        rust_file_length_auditor: unused.clone(),
-        environment: unused.clone(),
-        reporter: unused.clone(),
-        interrupt: unused,
+        rust_file_length_auditor: unused,
         workspace: "/fixture".into(),
     };
     application.run(Command::BuildNative).unwrap();

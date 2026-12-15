@@ -125,9 +125,9 @@ export function monthOf(date: string): string {
   return `${month} ${year}`;
 }
 
-/** The compare range of the heading's link, such as `v0.18.0...v0.19.0`. */
-export function compareRange(release: Release): string {
-  return release.compare.slice(release.compare.lastIndexOf("/") + 1);
+/** The compare range of a heading's link, such as `v0.18.0...v0.19.0`. */
+export function compareRange(compare: string): string {
+  return compare.slice(compare.lastIndexOf("/") + 1);
 }
 
 /** Whether a release lists breaking changes. */

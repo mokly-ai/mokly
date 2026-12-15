@@ -55,6 +55,15 @@ export function workflowStep(job: WorkflowJob, name: string): WorkflowStep {
   return step;
 }
 
+/** Look up an action step independently of its display name and pin. */
+export function actionStep(job: WorkflowJob, action: string): WorkflowStep {
+  const step = job.steps.find((candidate) =>
+    candidate.uses?.startsWith(`${action}@`),
+  );
+  assert.ok(step, `Missing action: ${action}`);
+  return step;
+}
+
 /**
  * Whether a job condition lets the job start for a pull request of
  * `mokly-ai/mokly`. A `workflow_run` event is the completed, successful

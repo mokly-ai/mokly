@@ -243,6 +243,7 @@ jobs:
             const { checkPullRequestState } = await import(process.env.GITHUB_WORKSPACE + "/scripts/preview/pull-request-state.mjs");
             await checkPullRequestState({ github, context, core, env: process.env });
       - name: Deploy site preview
+        id: deploy
         if: steps.open.outputs.current == 'true'
         working-directory: apps/site
         run: |

@@ -1,7 +1,5 @@
 # CI Workflow: Cloud Frontend Jobs
 
-Status: The Pages tokens are still repository secrets. Milestone 8 of the closed-source plan (`plans/cloud-backend-closed-source.md#milestone-8-rehearsal-in-the-temporary-public-repository`) puts them into the `cloudflare-pages` environment of the temporary public repository, and its post-merge follow-up (`plans/cloud-backend-closed-source.md#post-merge-follow-up-non-blocking`) moves them in this repository.
-
 This continues the [CI workflow graph](./ci-workflow.md) for the jobs and the
 workflows that build the public cloud projects: the desktop app, the site, the
 cloud mockups, and the API contract. It also holds the fork rules and Release
@@ -93,6 +91,15 @@ that writes the comments reads no token. Decision: an environment holds the
 token, because GitHub gives the repository secrets to each workflow that a
 pull request from a branch of this repository runs. Rejected: repository
 secrets.
+
+The site previews and the production site share the Pages project
+`mokly-site`, and a Pages token cannot be limited to one branch. So the token
+of the preview jobs can also deploy the production site, and the environment
+that admits only `main` is the only boundary. Decision: one account and one
+token, with this risk accepted (2026-12-15), because each other boundary
+needs a second Cloudflare account or a deploy service. Rejected: a second
+Cloudflare account for the previews, a trusted deploy service that accepts
+only preview uploads, and preview builds by the Cloudflare Git integration.
 
 Every delivery job of these workflows also requires the repository to be
 `mokly-ai/mokly`: the pull request preview deploys, reports, and removals,

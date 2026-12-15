@@ -28,8 +28,8 @@ The cloud suites need no cloud credential.
 ### Cloud Markdown Links
 
 The Markdown link check also covers the Markdown files under `apps/`,
-`packages/app/`, `packages/desktop/`, `crates/mkc-*/`, and `infra/`, not only `docs/`, `plans/`, and each
-`README.md`. Under `apps/site/src/content/legal/`, a root route of one segment
+`packages/app/`, `packages/desktop/`, and `crates/mkc-*/`, not only `docs/`
+and each `README.md`. Under `apps/site/src/content/legal/`, a root route of one segment
 resolves to its sibling Markdown source, as `/privacy/` resolves to
 `privacy.md`. The source and the published destination of each legal link
 thus both stay explicit. A `#fragment` on a link to a Markdown document names

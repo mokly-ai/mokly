@@ -93,13 +93,13 @@ impl CommandSpec {
 
     /// Let the later commands of a suite run after this command fails. The
     /// suite still fails with this command's error.
-    pub fn keep_going(mut self) -> Self {
+    pub(crate) fn keep_going(mut self) -> Self {
         self.keep_going = true;
         self
     }
 
     /// Whether the later commands of a suite run after this command fails.
-    pub fn keeps_going(&self) -> bool {
+    pub(crate) fn keeps_going(&self) -> bool {
         self.keep_going
     }
 

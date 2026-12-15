@@ -111,7 +111,7 @@ ignored, pending, or todo tests. No public cloud suite needs Postgres.
 list equal to the `mkc-` crate folders that hold at least one file that Git
 matches with a glob of `scripts/split/public-paths.txt`.
 Mockup and site browser checks need Playwright Chromium. The Linux desktop
-check also needs Xvfb.
+check also needs Xvfb, D-Bus and GNOME Keyring.
 
 Repository installs the root npm lockfile and runs shared whole-repository
 checks once. Rust formatting and file length cover every crate. Repository
@@ -247,7 +247,7 @@ private name, so a public change never needs the private crate. It exports:
 | [`policy::environment`](./src/policy/environment.rs)         | The policy boundary `Environment`, its system adapter, and `text`                                                           |
 | [`policy::diagnostic`](./src/policy/diagnostic.rs)           | `Violation`, the diagnostics of every policy, the private ones included                                                     |
 | [`policy::pins`](./src/policy/pins.rs)                       | `rows` of a Markdown pin table, `nextest_installs` of a workflow, and `compare`                                             |
-| [`policy::openapi_reasons`](./src/policy/openapi_reasons.rs) | The REST reason `catalogue`, and the `document` and `page` reason validators                                                |
+| [`policy::openapi_reasons`](./src/policy/openapi_reasons.rs) | The REST reason `catalogue` and the `page` reason validator                                                                 |
 | [`policy::split`](./src/policy/split.rs)                     | `public_files`: the files that a glob of the public path list matches                                                       |
 | [`executor::Executor`](./src/executor.rs)                    | The `auto`, `local`, and `remote` modes                                                                                     |
 | [`remote::gate::Gate`](./src/remote/gate.rs)                 | The executor choice of a complete check, with remote runs on a caller's Testbox workflow                                    |
@@ -342,9 +342,9 @@ code.
 - [`src/cli.rs`](./src/cli.rs) parses and dispatches commands.
   Its `run_at` entry point supplies a workspace to isolated integration
   fixtures. The binary retains its build-time workspace root.
-  [`src/application.rs`](./src/application.rs) selects the effective
-  executor, and [`src/executor.rs`](./src/executor.rs) parses executor modes
-  and flag precedence.
+  [`src/remote/gate.rs`](./src/remote/gate.rs) selects the effective executor
+  for `check` and `executor`. [`src/executor.rs`](./src/executor.rs) parses
+  executor modes and flag precedence.
 - [`src/check/request.rs`](./src/check/request.rs) validates suite, shard,
   and dependency audit selections before subprocesses start.
   [`src/check/commands.rs`](./src/check/commands.rs) defines the shared suite

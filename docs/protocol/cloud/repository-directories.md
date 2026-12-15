@@ -22,13 +22,13 @@ path is in [Repository layout](../repository-layout.md#directories). The
 | `packages/tokens/`         | `@mokly-cloud/tokens`: token tables, palettes, token CSS and the Firna theme            |
 | `apps/mockups/`            | Workspace `@mokly/mokly` dependency, React peers, Playwright, and the mockup scripts    |
 | `apps/site/`               | Static Astro marketing, docs, changelog and legal site                                  |
-| `docs/`                    | Docs index, protocol docs, mockups, and operations runbooks                             |
+| `docs/`                    | Docs index, protocol docs, and mockups                                                  |
 | `docs/protocol/cloud/`     | Protocol docs: the requirements and the decisions in force for each area                |
 | `docs/mockups/`            | Source, styles and assets of the cloud part of the dogfood catalogue; no build output   |
 | `docs/api/`                | Committed `openapi.json` generated from the Rust API contract, and the API guide        |
 | `fixtures/`                | Shared test inputs of the cloud tests and smokes, with their consumers in their README  |
 | `rules/`                   | The ast-grep rules that `sgconfig.yml` names, their cases, and the cloud ESLint rules   |
-| `.github/workflows/`       | CI, deploy, and preview workflows                                                       |
+| `.github/workflows/`       | CI, release, and preview workflows                                                      |
 | `.context/`                | Git-ignored scratch space for agents, review output, and local build artifacts          |
 | `mokly-static/`            | Git-ignored output of `npm run mockups:build`, the static dogfood catalogue             |
 | `mokly.config.json`        | Data-only Mokly configuration of the dogfood catalogue, with one part for each product  |
@@ -58,8 +58,9 @@ commands, and CI installs the browser's operating-system libraries too.
 ### Build Toolchain Checks
 
 The unsupported-version message in the viewer contract, app and mockups must
-name the runner's minimum supported Mokly version. The toolchain check rejects
-any difference.
+name the [CLI floor](./cloud-build-runner.md#steps) of the runner. The private
+`cloud-toolchain-pins` suite rejects any difference, as Policies
+(`crates/mkc-xtask/README.md#policies`) describes.
 
 ## Verification: `cargo xtask check`
 
