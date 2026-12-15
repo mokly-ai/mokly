@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type JSX,
@@ -10,6 +11,7 @@ import {
 import { sameOriginAdapter } from "@mokly/frame";
 import { RootState } from "@mokly/ui/shell-layout";
 
+import { keepEqualJson } from "../catalogue/json_values.js";
 import {
   MoklyVersionError,
   VERSION_ERROR_MESSAGE,
@@ -21,7 +23,24 @@ import {
   useHostProps,
 } from "../shell/catalogue_boundary.js";
 import { memoryScrollTogether } from "../shell/comparison_scroll_preference.js";
+import {
+  HostContentProvider,
+  useHostSlotLayout,
+} from "../shell/host_content.js";
+import type { LiveViewerResume } from "../shell/live_selection.js";
+import {
+  CatalogueReadersContext,
+  NO_CURSORS,
+  NO_READERS,
+  NO_SELECTIONS,
+  RemoteCursorsContext,
+  RemoteSelectionsContext,
+} from "../shell/remote_presence.js";
 import { RetryContent, useRetryFocus } from "../shell/retry_focus.js";
+import {
+  StagePresence,
+  StagePresenceContext,
+} from "../shell/stage_presence.js";
 import { normalizeTheme } from "../shell/theme.js";
 
 import {
@@ -48,11 +67,32 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   });
   const [errors] = useState(hostErrors);
   const hosted = useHostProps(props, errors);
+  const slotLayout = useHostSlotLayout(props.slots);
+  const selection = useRef(props.selection);
+  selection.current = liveSource
+    ? props.selection
+    : keepEqualJson(selection.current, props.selection);
+  const defaultSelection = useRef(props.defaultSelection);
+  defaultSelection.current = keepEqualJson(
+    defaultSelection.current,
+    props.defaultSelection,
+  );
+  const [presence] = useState(
+    () => new StagePresence(() => hosted.callbacks.current),
+  );
+  useLayoutEffect(() => presence.start(), [presence]);
+  const pointerEvents = Boolean(props.onStagePointer);
+  const viewEvents = Boolean(props.onStageViewChange);
+  useEffect(() => presence.refresh(), [pointerEvents, presence, viewEvents]);
   const focus = useRetryFocus();
   const [detailVersion, setDetailVersion] = useState<{
     key: unknown;
     error: MoklyVersionError;
   }>();
+  const onVersionError = useCallback(
+    (error: MoklyVersionError) => setDetailVersion({ key: source.key, error }),
+    [source.key],
+  );
   // A source that the shell cannot render fails until Try again reloads it.
   const [renderFailure, setRenderFailure] = useState<{ key: unknown }>();
   const versionError =
@@ -111,6 +151,13 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   const replaced = useCallback(
     () => generation.current !== mountedGeneration,
     [mountedGeneration],
+  );
+  const reload = source.reload;
+  const onLiveDeploymentChanged = useCallback(
+    (resume: LiveViewerResume) => {
+      if (!replaced()) reload(resume);
+    },
+    [reload, replaced],
   );
   const controlled = useRef(props.selection !== undefined);
   const invalidMode =
@@ -176,25 +223,53 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
       markCleanup={props.frameAdapter ? errors.mark : undefined}
       onFailure={() => setRenderFailure({ key: source.key })}
     >
-      <RetryContent value={focus}>
-        <ReadyViewer
-          {...hosted}
-          loaded={source.loaded}
-          adapter={selectedAdapter}
-          bridgeOwner={bridgeOwner.current}
-          identifierPrefix={identifierPrefix}
-          liveSource={liveSource}
-          onLiveDeploymentChanged={(resume) => {
-            if (!replaced()) source.reload(resume);
-          }}
-          onVersionError={(error) =>
-            setDetailVersion({ key: source.key, error })
-          }
-          replaced={replaced}
-          retained={source.resume}
-          scrollTogether={scrollTogether}
-        />
-      </RetryContent>
+      <StagePresenceContext value={presence}>
+        <RemoteCursorsContext value={props.remoteCursors ?? NO_CURSORS}>
+          <RemoteSelectionsContext
+            value={props.remoteSelections ?? NO_SELECTIONS}
+          >
+            <CatalogueReadersContext value={props.readers ?? NO_READERS}>
+              <RetryContent value={focus}>
+                <HostContentProvider
+                  handleRef={hosted.ref}
+                  markers={hosted.markers}
+                  slots={hosted.slots}
+                >
+                  <ReadyViewer
+                    adapter={selectedAdapter}
+                    bridgeOwner={bridgeOwner.current}
+                    callbacks={hosted.callbacks}
+                    defaultSelection={defaultSelection.current}
+                    detail={props.detail}
+                    identifierPrefix={identifierPrefix}
+                    index={
+                      props.index instanceof URL
+                        ? props.index.href
+                        : props.index
+                    }
+                    hostTabs={hosted.tabs}
+                    liveSource={liveSource}
+                    loaded={source.loaded}
+                    onLiveDeploymentChanged={onLiveDeploymentChanged}
+                    onVersionError={onVersionError}
+                    panelTab={props.panelTab}
+                    replaced={replaced}
+                    retained={source.resume}
+                    scrollTogether={scrollTogether}
+                    selection={selection.current}
+                    slotLayout={slotLayout}
+                    theme={root.theme}
+                    sourceProps={callbacks}
+                    hostListens={Boolean(
+                      props.onInstanceHover || props.onInstanceClick,
+                    )}
+                  />
+                </HostContentProvider>
+              </RetryContent>
+            </CatalogueReadersContext>
+          </RemoteSelectionsContext>
+        </RemoteCursorsContext>
+      </StagePresenceContext>
     </CatalogueBoundary>
   );
 }

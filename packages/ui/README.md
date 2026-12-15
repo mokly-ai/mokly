@@ -1,0 +1,1218 @@
+# @mokly/ui
+
+Status: The panel's tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which the follow-up item for the strip's reveal (`plans/follow-ups/panel-strip-reveal-misses-cases.md`) fixes. While the host keeps `selected` on one tab, a second arrow key does not move past the next tab, which the follow-up item for the strip's arrow keys (`plans/follow-ups/panel-strip-arrow-keys.md`) fixes.
+
+`@mokly/ui` holds every element and every stylesheet of the Mokly Browse
+shell: its components, its theme, and its layout. It also holds the named
+palettes of the Mokly design language as typed data. `@mokly/viewer` composes
+the components into the shell that Serve, the static build, and React hosts
+render, and the [design mockups](../../docs/design/README.md) render the same
+components. Depend on this package only when you render one of its components
+or read a palette yourself; a host that embeds a catalogue uses
+`@mokly/viewer`, which depends on this package at the exact shared version.
+
+## Responsibilities
+
+- Every element of the shell: the markup, the styles, and the local
+  interaction of each component, with props in and callbacks out. The viewer
+  renders no element of its own.
+- Every style rule of the shell: the theme, the reset class `mbk-reset`, one
+  CSS file beside each component, the shell layout, and the rules of the
+  embedded root.
+  Every rule stays outside every cascade layer, and `styles.css` holds them
+  all.
+- The highlight mask that marks component instances over a preview, drawn from
+  the boxes that the viewer's frame adapters return.
+- The named palettes: the colours of the light and dark schemes and the font
+  stacks of each palette, as data that applies nothing. The theme stylesheet
+  and the palette part of the `mokly-html` Markdown style are generated from
+  the Canvas palette, so no component reads the module itself.
+- Nothing else. A component reads no store, no context, no catalogue read
+  model type, no network, and no history. It renders the `<iframe>` element of
+  a preview but never reads the frame's document. React and React DOM are the
+  only peers.
+
+## What This Package Does
+
+Each component is a subpath export, such as `@mokly/ui/appearance-selector`,
+and `@mokly/ui/styles.css` is the only stylesheet subpath. `@mokly/ui/palette`
+is the one subpath that is not a component. The package has no root entry.
+`styles.css` holds the rules of every component; a component's own stylesheet
+leaves out the components it renders, such as the change mark of the
+appearance selector. The viewer bundles `styles.css` into its own `shell.css`
+and `styles.css`, so a delivery or a host loads one stylesheet as before. A
+shell container that needs the store stays in `@mokly/viewer` and renders
+package components.
+
+The theme declares the shell's tokens, such as `--chrome-surface`, and the
+Light and Dark palette on the viewer root class `mbk` and on the standalone
+stub's document class `mbk-document`, never through a `:root`, `html`, or
+`body` selector. It is generated from the Canvas palette: it declares every
+Canvas role as a `--cv-*` property, such as `--cv-signal`, and each shell
+token takes its value from a Canvas role, a mix of two, or a fixed value. A
+root states its appearance in `data-mokly-theme`; Auto follows the reader's
+system. Each component puts the reset class `mbk-reset`
+on every element that it renders, apart from the host slots, whose content
+stays the host's. The class gives the element border-box sizing and the
+reader's reduced motion, resets links and text blocks, and gives a focusable
+element the focus glow. No rule reaches the host page or host slot content. A
+host that renders a component outside a viewer root puts it inside an element
+with the viewer root class, or declares the tokens itself, as `design.css` of
+the design mockups does.
+
+`@mokly/ui/palette` exports `palettes`, each named palette by its name, with
+its types. A palette gives the `PaletteColors` of its `light` and `dark`
+schemes, and its `fonts`: the `sans` and `mono` stacks. Each colour is an
+opaque `#rrggbb` value: the surfaces `background`, `surface`,
+`surfaceRaised`, and `surfaceMuted`, the grid's `dot`, the inks `text`,
+`textSecondary`, and `textMuted`, the lines `border` and `borderStrong`, the
+signal roles `signal`, `onSignal`, `signalSoft`, and `signalDeep`, the button
+pair `signalFill` and `onSignalFill`, and in `people` the `fill` and `ink` of
+each of the eight people colours. `PEOPLE_COLORS` names them in the order of
+the `PersonColorIndex` by which a host names a person's colour, from 0 to 7.
+The inks and `signalDeep` read at 4.5:1 on every surface,
+as do the labels on `signal` and on each person colour; `borderStrong` and the
+button label reach 3:1. A test holds each pair. `canvas`, the look of a design
+file, is the only palette. It names Geist and Geist Mono but ships no font
+file, so a page that draws in it loads the faces itself: the viewer delivers
+them for the shell, and `design-fonts/geist.css` of the design mockups loads
+them for the designs. The module applies nothing: a consumer declares the
+values in its own terms, such as the custom properties of a stylesheet, as the
+generated theme does.
+
+```ts
+import { palettes } from "@mokly/ui/palette";
+
+const { background, text, signalFill } = palettes.canvas.light;
+```
+
+## Quick Start
+
+```tsx
+import { AppearanceSelector } from "@mokly/ui/appearance-selector";
+import "@mokly/ui/styles.css";
+
+export function Toolbar() {
+  return (
+    <AppearanceSelector
+      value="auto"
+      changed={false}
+      changedId="toolbar-appearance-changed"
+      changedText="Other theme changed"
+      onChange={(theme) => console.log(theme)}
+    />
+  );
+}
+```
+
+`changed` shows the change mark, and `changedId` names its wording, which the
+select's `aria-describedby` points at while the control is marked. By default
+the select is uncontrolled, so `value` is only its first choice. A host that
+keeps the appearance in its state sets `controlled`, and the select then
+shows `value` at every render.
+
+`ChangesPanel` draws the body of the right panel's Changes tab, with its parts
+in a fixed order: the `ChangeStepper` row, which reads `Change N of M` with
+Previous change and Next change, disabled at the ends of the list; the host's
+`changesStart` slot; Compared, the `ComparedRail` of the version before at the
+branch point on the base and the current version on this branch, or of one
+version and the line of an added or a removed entry; Compare, the
+`CompareModes` tiles with their icons, names and keys, the frame chips of Side
+by side, Scroll together and Refresh; and the comparison details, whose
+evidence brings its own heading. An absent part draws nothing. The slot's
+container is the `changesStart` container of `HostSlot`, which carries no
+reset class, because its content stays the host's: the panel draws no
+container for an absent slot, hides a container that the host's component
+leaves empty, and gives the container to `slotRef`. The host holds the mode,
+the compared frame and the switch, and binds the mode keys.
+
+A static mockup draws each part of the Changes tab without a script: a step, a
+tile or a chip with an address is a link, and a step without one is a picture
+of itself. On `CompareModes`, `interactive={false}` draws a tile or a chip
+without an address as inert text and Refresh as a picture, and Scroll together
+stays a native switch.
+
+`TopBar` and `CatalogueNavigation` draw controls that act through a script.
+A static mockup gives `TopBar` a `brandHref`, which draws
+the brand as a link, and sets `interactive={false}`, which draws a brand
+without an address as a picture of itself. The compact search's toggle is
+then a picture of itself with the toggle's look, which a narrow embedded bar
+shows in place of the field, and Close search is left out, because a static
+search never opens.
+The bar draws no menu, also in a static mockup, because the dock opens the
+catalogue's sheet; its `drawerOpen`, `navigationId`, and `onDrawer` props
+stay for earlier hosts and change nothing. It gives `CatalogueNavigation` a
+`filterHref`, which draws each filter that has an address as a link, and sets
+`operable={false}`, which draws Collapse all and the other filters as text and
+the separator as a picture of its grip. The link or the text of the shown
+filter is marked as the current page. A tree row without an address is a
+picture of the row.
+
+A static mockup gives `TagChip` an `href`, which draws the chip as a link, and
+sets `interactive={false}`, which draws a chip without an address as a
+picture of itself. It gives `TagPicker` a `toggleHref` and each tag an `href`,
+which draw the button and the chips as links, and sets `operable={false}`,
+which draws the button and each chip without an address as pictures. Behind a
+link or a picture nothing can open a closed picker, so the picker leaves its
+closed panel out. `renderChip` draws each chip through the host's own
+component, so that the design catalogue records each chip.
+
+`CatalogueNavigation` renders the column around `CatalogueTree`, which draws
+plain records that the host builds: sections, folders, and entry rows, each
+with its keys, label, depth, address, and open, hidden, and changed states. An
+entry row's `readers` draw at its end, before its changed mark, through
+`RowReaders`: the first two avatars and the count of the rest, which
+assistive technology skips. Each disclosure choice reaches
+`onDisclosure` with its key and its new open state, and the resize separator
+reports widths through `onWidth` and `onWidthCommit`. A double click restores
+`startingWidth`, 252px by default, or asks a host that passes `onWidthReset`
+to forget the chosen width. While the Changes filter shows, the foot names
+the comparison `base`. `TopBar` takes the tag
+picker and the end control as slots. An embedded root also gives it `host`,
+the `TopBarHost` containers of its three top-bar slots: the bar places the
+start slot after the brand, the centre slot in its middle column, and the end
+slot after the end control, and a bar with host slots draws the mark alone.
+The search field shows a key hint before the tag picker, a picture of the keys
+that `searchShortcut` names: `⌘K` by default, or `Ctrl K` for `control`. The
+hint hides below the layout breakpoint. The field of an interactive bar names
+the search keys, `⌘K`, Ctrl+K, and `/`, to assistive technology through
+`aria-keyshortcuts`, and its host binds them.
+
+`TagPicker` draws the tag button of the search field and the picker that it
+opens. The host holds the open state and the focused chip. It receives the
+open state, each step of the focus, and each chosen tag through callbacks,
+and the picker keeps the roving focus of its chips, Escape, and the focus
+return to its button. `TagChip` is the toggle chip of one tag, which an
+entry's details also draw. `IconButton` draws the 34px icon control, such as
+a toggle. `ChangeStatus` shows an entry's change status beside its title.
+
+`MetadataRow` draws one labelled value, as a row of the metadata column or,
+in its `props` presentation, as a `dt` and `dd` pair, and `MetadataCode`,
+`MetadataLink`, `MetadataChips`, and `EntryChip` draw the values of a row.
+`ExternalLink` draws a link that leaves the catalogue, such as the Storybook
+link of a stories entry's Details, in the accent of a metadata value's link:
+its words, then the external-link glyph of `CanvasIcon`, then the label
+`(opens in a new tab)`, which only assistive technology reads. It opens its
+`address` in a new tab with `rel="noreferrer"`, so the reader keeps the
+catalogue and their prop edits. The address is a `WebAddress`, which only
+`webAddress` makes: from an absolute `http:` or `https:` URL with a host and
+without user info. For any other string, such as a `mailto:` address from a
+published index, `webAddress` gives `undefined`, and the caller draws no
+link.
+`PropField` draws one field of Inspect's Props with the native control of its
+kind; its help and its error take the ids `{id}-help` and `{id}-error`.
+`ControlsPanel` and `SavedPropsPanel` draw the edit form and the saved props,
+and `EditStatus` draws the status of a render
+of edited props over the preview. `PropsPanel` and `UsageList` draw the
+content of Props and Usage from plain records,
+and `ComparisonEvidence` draws the comparison facts of an entry's Details in
+the designs' order, with the outcome line of each compared frame in a list
+named Compared frames directly after the heading. It draws each changed file
+and each examined and excluded stylesheet as a card, as the
+[CSS evidence in the shell](../../docs/protocol/mokly-css-evidence-shell.md#shell-presentation)
+fixes. The card of a file with outcomes is a native disclosure, so it opens
+without a script. Its open state follows the contract's rule when it first
+renders, and again when the list changes between one stylesheet with outcomes
+and several. Between those times, a reader's choice holds while the evidence
+stays mounted. The host supplies each text that it derives from the catalogue,
+and the controls' wording, which the design catalogue shares.
+`TextButton` is the text button of these panels.
+
+`PanelTabs` draws the strip of the right panel's tabs as a tab list: Browse,
+Inspect, Changes, and the tabs that a host of the panel adds, each by an id
+of the host's, in the order of `tabs`. The ids are `PanelTab` by default. A
+host that adds tabs passes its own union, such as `PanelTab | "notes"`, to
+`PanelTabItem`, and `selected` and `tabs` give the strip that union, which
+`onSelect`, `tabId`, and `panelId` then receive. The host holds the selected
+tab and receives each choice through `onSelect`. The arrow keys, Home, and End move
+between the tabs and select them, and `tabId` and `panelId` give the ids that
+join each tab to its body. `selectedRef` receives the selected tab's button,
+so the host can move focus there. Tabs that pass the strip's width scroll
+sideways with no scroll bar, under a 24px fade at each edge past which tabs
+stand, and the strip scrolls the least distance that shows the selected tab
+whole, clear of the fade, when the selected tab changes and when the strip
+shows or changes its width. It does the same after a change of its tabs that
+moves or cuts a selected tab that showed whole, while a reader's scroll that
+hides that tab holds until the next selection. For a selected tab wider than
+the room between the fades, the strip does not scroll while its label shows
+clear, and else it centres the label. A hidden body stays mounted, so its
+folded sections and fields keep their state. `PanelHostTabBody` is the body of one
+of a host's tabs: it holds the host's content in a `hostTab` container of
+`HostSlot`, which carries no reset class, gives that container to `slotRef`,
+and fills the panel's body with it, so the host's content can fill the panel
+and scroll its own parts. Content taller than the panel scrolls the container.
+`InspectPanel` holds the sections of the Browse tab or of Inspect in their
+order. `InspectSection` draws one section with its head and an optional
+count, and `InspectFold` a folded section, a native disclosure, with its
+count. `InspectHead` draws an entry's title, its `Component` tag, its status,
+and its description above the rows that the host gives. While the host says
+that the entry's detail is `pending`, one line stands where the description
+goes: `Loading description…` as a status that `focusRef` receives, or after a
+failed load `Description couldn’t be loaded.` as an alert, with Try again,
+which calls `onRetry`, or opens `retryHref` in a static depiction. Once the
+text shows, `contentRef` receives the description, or the title of an entry
+without one, so that the host can focus it after Try again.
+`InspectVariants` draws the list of an entry's variants. Its rows are links,
+or buttons where the host handles the choice. `MetadataPath` draws a path in
+a code chip whose folder segments are breadcrumbs: a link to
+a folder's own page, or a button that reveals the folder. `FramesFilter` draws
+the Frames filter: the Mobile, Desktop, Light, and Dark toggles, or with
+`single` the radio pairs of one viewport and one scheme, the note of a
+disabled toggle, such as `Light only`, and the change mark of a toggle that
+hides a changed view, whose wording the toggle names through
+`aria-describedby`. It holds the Highlight components switch, whose
+description takes the id `descriptionId`. `InspectSelection` draws the
+Selection section for nothing, an instance, an element, or a frame, and
+`BoxModel` the box model of an instance or an element as one image whose
+accessible name gives the same numbers in words. The head of a selected
+element holds the chip of its holding component, such as `Action · primary`,
+which is a button that reaches `onSelectHolder`, or the chip of the entry,
+which is a picture. Its rows give the element's tag, its `id` and its
+classes when it has them, and its size, and its source line gives the line
+where its holding component is used after the component's name, or the
+entry's file. No element shows its own line. The section draws no path and no
+children of an element. `elementDetails` gives the state of the listed
+frame's element details: with `loading`, the section draws the plain note
+`Loading element details…` directly below its head in each of its states,
+so above the hint with nothing selected, and with `unavailable`, the plain
+note `Element details aren’t available for this frame.` below the head of a
+selected instance.
+
+`LayersTree` draws the Layers tree of one frame's page at the top of
+Inspect, as the [Layers tree](../../docs/protocol/mokly-viewer-layers.md) and
+its [layout](../../docs/protocol/mokly-viewer-layers-layout.md) specify. Its
+head holds the label `Layers` with the label of the listed frame, then the
+usage line of `head.usage`: `Waiting for the component preview.` as a polite
+status, `Component inspection is unavailable for this view.`, `No registered
+components are used in this view.`, or the count line, such as `12 instances
+· 5 components`. While the usage is ready, `head.elementDetails` adds the
+line `Loading element details…` as a polite status, or `Element details
+aren’t available for this frame.`, from the same source as the Selection
+section's notes. The tree lists `rows` only while the usage is ready. The host
+gives the shown rows in page order, each with its id, its depth, its
+disclosure, its layer (a component with its title and instance id, an element
+with its name, or a slot with its name and writer), and its `marked` flag.
+Rows indent 12px for each level from an 8px root inset and draw one guide for
+each ancestor level.
+A name never wraps or ends in an ellipsis: the rows' region scrolls both ways,
+and the hover and selected fills span its scroll width. The marked row keeps
+its selected fill under the pointer. The rows form a tree
+widget with one tab stop: Up, Down, Home, and End move between the rows, Right
+opens a row or moves into an open one, Left closes it or moves to its parent,
+and Enter does what a press does. A press on a component row or an element row
+reaches `onSelect`, a press on a slot row or on a disclosure reaches
+`onDisclosure`, and the pointer on a row reaches `onHover`. A new marked row
+takes the tab stop, and while a row holds the focus, the focus too, so the
+keys act from the new marked row. A cleared selection leaves the focus and
+the tab stop on the focused row. After each change of the rows, and at each size change
+of the rows region, the tree keeps the marked row in view in the region with
+a row of room above and below it and its start in view sideways, and no
+other scroller moves. A new mark waits until the region has a box, such as
+in a closed sheet that opens. The tree leaves the region where the reader
+scrolled it away from the row, and where a disclosure that the reader made
+moved the rows, and with the same rows and size it scrolls nothing.
+
+`InspectSplit` sets the tree above the details: Selection, Props, and Usage,
+which scroll apart from the tree in a region that `detailsRef` receives. The
+split fills the panel's body. The tree takes the height of its open rows, up
+to its share of the split. `separator` draws the separator on the tree's
+lower hairline, which a drag, Up and Down by 16px, Home and End, and a double
+click move. Its share is a fraction of the split's height, two fifths
+(`STARTING_SHARE`) by default, and each share that it reports to `onShare`
+and `onShareCommit` keeps the tree's head and three rows above it and the
+Selection head below it. The tree writes its share at each render, the
+host's or the starting share, as the percentage `--mbk-layers-share`, which
+the split's stylesheet reads. The separator measures its bounds at its first
+render and at each size change of the split and the head, and announces them
+as its range in whole percent, rounded inward, with its value clamped into
+the range. Home, End, and a drag stop at the same bounds. The host keeps the
+share. Below the layout
+breakpoint, in the phone's Inspect sheet, the split draws no separator and
+the tree takes up to two fifths of the sheet's body. The resting grip and
+the thin scroll thumbs of the rows and the details take the control edge,
+and the grip turns accent while hovered, focused, or dragged.
+
+The Agent tab parts draw a host's tab that holds a branch's agent sessions,
+such as the cloud's. They take every word and every glyph as props, and every
+control that the host draws, such as a button, the message field or a failure
+frame, as a slot, so the host's own controls and icons stand in them. A glyph
+prop stands in a frame that assistive technology skips. `AgentTab` draws the
+tab's column: its `head`, which a hairline closes, a body that scrolls
+between the head and its `foot`, and `AgentTabState`, the glyph, title,
+optional line and optional action that the body shows where it holds no log.
+`AgentSessionTabs` draws the session tab row, a navigation region named by
+`label`: one tab for each session with its glyph and title, the `current`
+tab on the surface with the host's `close` control, the other tabs that
+shorten first, and the host's `end` controls; a tab reports its key through
+`onSelect`. `AgentBranchLine` draws the branch line: its `from` word and the
+start branch in code type, which wraps and never shortens, then, on a row of
+its own at the line's end, the `commits` words and the host's `end` control.
+That row is 30px high, or 44px below the layout breakpoint, whatever the end
+control is: a taller control, such as a link with a 44px touch target, keeps
+its middle on the row's and reaches outside the row, so the log never moves.
+A refusal of the end control's write stands around the whole line in the
+host's own failure frame.
+
+`AgentLog` draws the session's log, a region named by `label` that a keyboard
+reader can scroll, whose newest entries stay at its foot. Its entries, in the
+order that the host gives them, are `AgentPrompt`, the member's message in an
+ink bubble, whose sender assistive technology hears first; `AgentWork`, a
+turn's work as a native disclosure with the host's `summary`, one glyph for
+each tool in the order of first use, and its tool calls, messages and the
+host's child threads in order, whose open state the host holds and whose
+`onOpenChange` hears only a toggle that moves the fold away from that state,
+not a toggle of a fold inside it; `AgentThread`, a read-only child thread in
+that list, such as a subagent's, under the step that started it: a native
+disclosure whose line gives the host's glyph, its `title`, which wraps
+rather than shortens, and its `summary`, with `kind` heard first where the
+title does not say it, and whose list gives its steps and then its `reply`,
+with no control, and whose open state the host holds in the same way;
+`AgentReply`, the agent's paragraphs and points with names in code type;
+`AgentWorking`, the running turn's word as a status, which announces it
+once, and its time beside it, outside the status; `AgentTurnFoot`, a
+finished turn's time and a toggle chip for each changed file with
+`+{added} −{removed}`, or no counts for a file with neither, pressed while
+its diff shows, which asks for its file or, pressed, for none through
+`onOpenFile`; `AgentDiff`, that file's diff, a
+region named by its path, whose `body` gives its lines, which its head
+counts, with the head of each hunk after the first as a quiet line of the
+kind `hunk`, which it does not count, the read's wait, with the host's
+content in the counts' place and in
+one line, a quiet `note` in place of the lines, or a `failure` alert with the
+host's action and details; `AgentNote`, a quiet line; `AgentFailure`, a
+failed turn as an alert with the host's action and details; and
+`AgentStartSteps`, the start of the sandbox with each step done, running or
+waiting. Under the log, `AgentNotice` draws a notice of what stops the next
+message, with its title, an optional line, the host's rows, actions and
+details, under the log or, `plain`, in a host's frame; `AgentLine` a quiet
+line over the composer with a glyph, its words, an optional control and the
+`warning` tone, and a line under another joins it; `AgentAside` a quiet
+line in the composer's place or above it; and `AgentRefusal` the frame of a
+refused send, at rest too, with the host's rows above the host's
+write-failure fragment and its control, in one column whose fragment the
+host lays out, under the log or, `plain`, in a host's frame. `AgentComposer` draws the
+composer's frame around the host's field, attach clip with its popover above
+it, model menu and end controls: under the log in the `panel` frame, as the
+`box` alone inside a host's frame, or `plain` in a dialog's body. Its words
+are the host's, so a dialog that writes a first message reuses it.
+`AgentModelFace` draws the model, its effort and a chevron inside the host's
+menu control, and `AgentPopoverStatus` the popover's one line as a status.
+
+`CanvasSelection` draws the selection on a frame: a signal outline with
+square handles and a size tag below its middle. A selected instance or
+element has eight handles, a tag above its top-left corner that names it,
+and the redline of its left padding, which hides while the padding is too
+narrow on screen to read. An instance's tag names its component, and an
+element's tag gives its tag and first class, such as `a.firna-view`, after
+the element glyph. A selected frame has a handle at each corner. With
+`people`, it draws the selection of other readers instead: an outline in each
+person's colour, the first 3px outside the box and each further one 3px
+further out, and one tag at the top right that lists every name, with no
+handle, size tag or redline, so the reader's own selection hides none of them.
+`CanvasHoverOutline` draws what a click at the pointer would select, an element
+or an instance: a 1px outline at its box with its name in a soft tag, and no
+handles, size tag, or redline. It lets the pointer through to the frame, and
+assistive technology skips it, because it follows the pointer. `CanvasFrame`
+holds the selection as its `marks`, over its document and outside its
+clip. With `selected`, the frame's label reads in the signal colour, and with
+`onSelect`, its name is a button. `CanvasSelection` gives its element to `ref`,
+and `canvasSelectionBoxes` gives the boxes of its outline, handles, tags, and
+redline that show, for a host that places the selection in view.
+`canvasSelectionNameTag` gives the box of its name tag, and
+`canvasSelectionMarkAreas` the areas that its marks paint, the ring of its
+outline and each handle and tag, for a host that keeps them clear of a layer
+over the frame, such as a highlight's scrim. `CanvasFrame` gives
+its label to `labelRef`, and `EntryBar` its bar to `ref`. `SelectionPill` draws the compact layout's
+pill above the dock, which names the selection and opens the panel's sheet:
+an instance's component, first prop, and padding, or with `kind="element"`
+an element's name, `in` and its holding component or the entry, and its
+padding, such as `a.firna-view in Action padding 10`.
+
+`CanvasStage` draws the canvas of the wide layout: a full-bleed dot grid that
+holds one section, with the zoom pill at the bottom centre of its stage. The
+canvas keeps its view, the zoom and the position of the section, itself, so a
+pan or a zoom renders the canvas alone and not the host's tree. The host
+reaches the view through the `CanvasStageHandle` that `ref` receives: `fit`,
+`zoomIn`, `zoomOut`, `zoomTo`, `zoomAt`, `zoomBy`, `panBy`, and `run`, which
+runs the command that `canvasKeyCommand` gives for a key. `zoomAt` multiplies
+the zoom by a factor about a point of the page, which keeps its place, for a
+wheel or a pinch that a frame's document forwards. `zoomBy` multiplies it about
+the stage's centre, for a wheel or a pinch over the host's chrome, and
+`bindGestureScale` reads Safari's pinch on that chrome. `panBy` moves the
+section by a distance as the reader, as a drag does, such as for the plain
+wheel that a frame forwards; a third argument, `"host"`, moves it as the host
+instead, such as to show a selection above a sheet. A `CanvasView` says with
+`placedBy` who placed it: `"fit"` for Fit, `"reader"` for a pan or a zoom of
+the reader, and `"host"` where the host's move ended the fit. A host's move of
+the reader's view keeps
+it the reader's, and a reader's move of the host's view makes it the
+reader's. The host listens for the keys where
+they belong, such as on a whole document or on one root, and a later control,
+such as a dock's Fit, uses the same handle. `wheelZoom` gives the zoom after a
+wheel distance, at the canvas's own rate, and `wheelPixels` counts a wheel's
+lines and pages in pixels as the canvas's own wheel does, for a host that
+zooms or pans the canvas from input that it receives elsewhere. The host passes the
+section as
+`section`, a `CanvasSection` without its reading size, and names it with
+`fitKey`: a new name fits the canvas again, a view that Fit placed refits
+when its stage or the section's lengths change, and a view that the reader
+or the host moved stays, and `onViewChange` hears of each pan,
+zoom, and Fit with the section's tracks, after the stage is measured.
+`onViewCommit` also gives the measured stage and the reader move revision.
+A `panBy` with `"host"` is not a reader move, so it leaves that revision as it is.
+`applyHostView` computes a move from the frames and view that the canvas
+currently shows. Pass the revision last reported to the host to give a reader
+move priority until its report. A host can pass `fitFilter` to count a refit
+from its reader's filter as a reader move.
+
+A host that keeps the reader's view across sections gives `keptView`: as a section
+opens, the canvas asks it for a `CanvasKeptView`, a view and its section's
+tracks, and keeps that view when the tracks are the same and the reader
+moved it, so a host's own move does not carry to the next section. The stage is the canvas less `--mbk-canvas-inset-top`,
+`--mbk-canvas-inset-end`, `--mbk-canvas-inset-bottom`, and
+`--mbk-canvas-inset-start`, each 0 until a layout sets it, and less the zoom
+pill's room. The canvas measures an invisible box of that size, so a change
+of an inset refits like a resize. The canvas takes the drags, wheels, and
+pinches around the frames, Safari's `gesturestart`, `gesturechange` and
+`gestureend` included, and cancels the page's own zoom for each gesture; a
+frame's document keeps its own. Over a `held` frame's box, the wheel pans and
+a pinch zooms the canvas, and a press, a drag, or a swipe that starts there
+moves nothing. Below the layout breakpoint the canvas has no
+zoom pill and no pill room, and a section with `compact` draws no box and no
+head, leaves only its frames' labels' room, and Fit stands it at the stage's
+top. `onEmptyClick` hears of each click on the empty canvas, away from the
+frames and the controls, that no drag made. While the zoom is below
+`CANVAS_TAG_ZOOM`, 60%, the canvas hides the fixed-size tags on its frames,
+such as a highlight's labels and the selection's tags, and the marks that they
+name stay. `canvasTagsShown` gives the same rule for a frame's scale. A host's
+`overlay` draws over the section in the stage's box, under the zoom pill, and
+takes no press, such as the pointers of other readers.
+
+The parts of presence draw the other readers that a host passes, each with a
+name, a kind, `person` or `agent`, and the index of one of the eight people
+colours, which each part reads from the theme's `--cv-people-*` roles.
+`PersonAvatar` draws a person's initials, from `personInitials`, on a
+circle of their colour. `CanvasCursors` stands each pointer's tip on its point
+of the stage, and puts a tag on the left of its arrow where the tag would pass
+the stage's right edge, so a floating panel does not cut it; `CanvasCursor`
+draws one pointer, whose agent tag ends with the Agent badge. A host places
+the other three in the viewer's bar slots. `AvatarStack` draws the people
+in the order in which they arrived: three avatars at most and the count of
+the rest on a full bar, or one control on a compact bar. A person's avatar
+opens `AvatarMenu`, their identity and place with Go to and Follow, and the
+count opens `PeopleMenu`, whose rows open a person's menu; each opens as a
+popover under its control. The first action takes focus when the popover
+opens. The named identity popover takes focus when it has no actions.
+Escape and Tab close the popover. In a list, a long place moves beneath the
+name and wraps to fit the popover. An open list follows the people behind
+its control. When the overflow control disappears, focus in the control or
+its menu moves to the last visible avatar or to the compact control.
+
+A compact host can use `onSheet` to open its own sheet. Pass `sheetOpen` to
+reflect the sheet's state on the compact control. Draw the sheet's list from
+the current `people`.
+
+The person whom the reader follows carries a ring in their colour. While the
+host's channel reconnects, the people wait, disabled and faded after the retry
+glyph. `FollowBar` draws whom the reader follows with Stop, as the full bar's
+chip or the compact bar's control.
+
+`FloatingPanel` draws a panel that floats over the canvas at its `side`, the
+catalogue at the left or the right panel at the right, and below the layout
+breakpoint is a bottom sheet: it shows only while its `sheet` is open, at its
+compact or expanded height, with a grabber, the size toggle that a press or a
+drag switches, and a close control, which `noun` names, such as `Close
+catalogue`. A `label` makes the panel a region, and `scroll` makes its body
+scroll its content. A `head`, such as the right panel's tabs, stands above
+the body and stays while the body scrolls. With `resize`, the right panel
+draws a separator on its left edge with the drag, the keys, and the double
+click of the catalogue's separator, and the host states the width as
+`--mbk-resized-panel-width`. The sheet draws no separator. The separator names the
+panel, whose `id` the host can give, through `aria-controls`, and bounds
+that leave no range draw it as the picture of its grip. A panel at the left edge
+ignores `resize`, because the catalogue draws its own separator. A drag
+keeps a width only when it changed the width, and a separator that unmounts
+or turns static during a drag ends it.
+`compactSheetTop` gives where a sheet's top
+stands at its compact height, also while it is expanded or on its way
+between its heights, so a host can place the canvas above it. `CanvasDock` draws the compact
+layout's dock, a group named `Canvas controls` with Catalogue, the right
+panel's current tab, and Fit, each from its callback, and gives Catalogue and
+the tab to the host's refs. The tab is Browse with an open eye, Inspect, or
+Changes, or a host's own tab, which the dock names by the host's `icon` and
+`label`. `EntryBar` draws the compact layout's entry bar: the title tag, the
+`Component` kind tag, the status slot, the host's `slot` in the `statusEnd`
+container of `HostSlot`, which it gives to `slotRef` and draws only for
+content, an optional `quietLabel`, such as
+"Showing previous version", and the frame picker, a native select named
+`Frame` of the `picker`'s frames. The dock and the entry bar show below the
+layout breakpoint only.
+
+`CanvasSection` draws the section: the box of a screen, a document or a use
+case, or the dashed outline of a component's variant set, its head with the
+title tag, the `Component` kind tag, the path chip that reports `onCopyPath`,
+the status slot, the host's `slot` in the `statusEnd` container, as the entry
+bar draws it, and an optional `quietLabel`, such as "Showing previous
+version", and its frames in a grid. Each frame takes its cell from its `column`
+and `row`. A `hidden` frame stays mounted, with its document, but takes no
+room in the grid or in Fit. `section-layout.ts` holds the padding, the gaps,
+and the reading size, which the section draws and Fit reads, so the two
+agree. A use case's section leaves more room at its top, for each step's
+description. `CanvasFrame`
+draws one bare frame at its nominal `width` and `height` times the canvas's
+zoom, `--mbk-canvas-zoom`, with its label and size tag, and holds its
+document at the nominal size, scaled. A nominal size can hold a fraction of a
+pixel, as a component's measured document does: the size tag reads whole
+pixels, rounded, and the document's box rounds the size up, so the document
+fits without a scrollbar and the frame clips the fraction. A frame too narrow
+for its label and its size tag drops the tag. A reading frame has no tag and takes the reading size
+that its section gives. A use case's step frame takes the step's number as
+`step`, which leads the label in a dark tag that reads `Step 1`, a `link`,
+which makes its name a link with a chevron and an accessible name of the
+host's, and a `description`, which reads muted below the label. Its label
+keeps room around the link for the focus glow. `lightOnly` adds `Light only`
+after the name. `focusVisible` draws the focus glow on the frame's box while
+the host reports keyboard focus inside the frame's document. `held` marks a
+frame whose page takes no input, such as while the host waits for its
+document to apply a state; the host keeps the document itself from input,
+such as with `PreviewIframe`'s `inert`. `place` replaces the document with what stands in the frame's
+place: the place keeps the frame's size and label, draws a dashed outline and
+no surface, ring, shadow or size tag, and holds its content unscaled.
+`CanvasMissingView` puts the note of `PreviewNotCaptured` there for a view
+that was never captured, and hides its second sentence while the host says
+that a frame of the other viewport shows. `CanvasState` draws the canvas
+without a section, so without the pill, and holds a state, such as an
+`EmptyState`, in a card in the middle of the stage. `CanvasPreviousVersion`
+is the host of a removed entry's previous version, which carries
+`data-mokly-preview` and announces each state. `CanvasZoomPill` draws the
+pill, a group named Zoom, from the zoom and three callbacks, and
+`CanvasIcon` the canvas glyphs on the
+Canvas design's 16-unit grid. The canvas parts mix their rings, fills, and
+shadows from the Canvas roles through `light-dark()`, so they follow the
+colour scheme that the shell root states for its appearance.
+
+`FrameUnavailable` and `FrameFailure` draw the lines of a preview that is
+unavailable or that failed to load, which `CanvasFrame` holds in its note.
+The failed line shows Try again when the host passes `retry`: a callback, or
+an address in a static depiction. `PreviewIframe` is the `<iframe>` element
+itself, always sandboxed without scripts. The host passes the frame's `ref`,
+its `src` or `srcDoc`, its `key`, and its data attributes in their order, and
+it loads and reads the frame's document; no component reads it. With
+`inert`, no press, click, hover, key, wheel, swipe, or move of focus by the
+reader reaches the document, and the pointer's input over the frame reaches
+what lies under it.
+
+`StageLoading`, `StageFailure`, and `PreviewNotCaptured` draw the states of a
+preview that has not arrived. `EmptyState` draws the quiet state of a
+stage, and `HomeState`, `MissingRouteState`, `RemovedState`, and
+`RemovedVariantState` the shell's own. `ComparisonPanes` draws the grid of a
+comparison's panes, and `ComparisonFailure` the failure of a comparison that
+could not load, with Try again and its details. `ComparisonPane` and
+`ComparisonLayer` draw one version, and `ComparisonViewport` and
+`ComparisonSurface` pass their elements to the host's scroll controller
+through refs. The host supplies the wording of its copy modules, such as the
+unavailable previous version and the comparison's state labels.
+
+A state that a host focuses after Try again takes a ref: `focusRef` on
+`StageLoading`, `EmptyState`, `PropsStatus`, `UsageStatus`, `UsageList`,
+`InspectHead`, and the loading `RootState`, and `contentRef` on `InspectHead`.
+Each element then takes `tabindex="-1"`, so that a script can focus it and Tab
+skips it.
+
+`ShellLayout` draws the standalone shell's root, which states its appearance
+and its preview scheme: the skip link, the top bar, and the body with the
+navigation and the `MainRegion`, and the `RouteStatus` that announces each
+navigation. `EmbeddedLayout` draws an embedded root with
+the same parts and its host's slots. With `catalogueSheet` both roots draw
+the Canvas layout: the main region is the canvas, the catalogue, or an
+embedded root's rail host with its slots, floats over it in a
+`FloatingPanel`, the `dock` floats at the canvas's bottom, and
+`navigationWidth` sets the catalogue's width that the canvas's start inset
+follows. The main region is the containing block of a view's right panel and
+entry bar. The canvas's end inset follows the right panel's width. The
+standalone root's `panelWidth` and the embedded root's `resizedPanelWidth`
+give the panel the width from the resize control. An embedded root's
+`panelWidth`, such as the current host tab's, takes precedence. The panel
+uses that width at and above the panel step and 28px less below it. With
+neither width, the right panel starts at 312px, or 284px below the step.
+Without `catalogueSheet` the navigation stands in a column. `HomeState` and
+`MissingRouteState` with
+`canvas` stand in a card on the canvas. Its `topBar` function receives the
+containers of the three top-bar slots, which the bar places in its columns.
+It places each slot's content
+without reading it, keeps the host's stage overlay over the shown preview,
+and takes the host's `MarkerLayer` and label layer. The shown preview is a
+workspace's preview, or the routed canvas that holds a use case's section or
+a document's reading frame. `WorkspaceLayout` lays out
+a workspace's preview on the canvas with its `entryBar` and the right `panel`
+that holds its tabs, Browse, Inspect, and Changes, and a host's own tab.
+`RootState` takes a root's place while its catalogue loads, cannot be loaded, or needs a
+compatible viewer, or when the requested view is unavailable, as the
+`EmptyState` of the standalone root or of an embedded root, with the root class
+and the root's appearance. `LabelLayer` and
+`HighlightLabel` draw the labels of highlighted instances. A label is a button
+over the preview, and `interactive={false}` with `pointerEvents="none"` draws
+a label that only draws and lets the pointer through to the preview under it.
+`LabelLayer` gives its layer to `ref`, and `labelLayerBoxes` gives the boxes of
+its labels that show, each with its `instanceKey` and its `labelKey`, for a
+host that places the labeled instances in view or measures its labels. Every
+kind of label carries both keys. `LabelLayer` marks the depth that its labels
+show with `depth`, which `labelLayerDepth` reads.
+`HighlightMask`
+draws the dimmed layer with a cutout and an outline for each box, in the
+colours of the `--mbk-highlight-scrim` and `--mbk-highlight-edge` roles. It
+leaves each area of `clear` clear of the scrim without an outline, such as
+the marks of a selection over the preview.
+The masks, the label layers and an embedded root's marker layer lie over the
+canvas and under its floating chrome: the zoom pill, the entry bar, the
+dock, the floating panels and the top bar cover them, as they cover the
+frames.
+
+Both roots mark the state that the stylesheets select on the root. `resizing`
+names the separator that the reader drags, so the whole shell keeps the
+drag's cursor.
+
+The package gives a host each element that the host measures, focuses, or
+scrolls through a ref. `WorkspaceLayout` gives its preview pane to
+`previewRef`. `MainRegion` gives its element to `ref`.
+`CanvasStage` gives its canvas, which clips its frames, to `canvasRef`, and
+its stage's invisible box, the canvas between the floating panels and above
+the zoom pill, to `stageRef`. `TagPicker` gives its button and its picker to
+`toggleRef` and `pickerRef`, and `FramesFilter` its Highlight components
+switch to `highlightRef`. `InspectSelection` gives its section to `sectionRef`, which
+the host scrolls into view. `CatalogueNavigation` gives the current page's row
+to `currentRowRef`, and each section and folder summary, by its disclosure
+key, to `summaryRef`. `EmbeddedLayout` names each host slot's container
+through `slotRef`. `TopBar` gives its `TopBarHandle` to `ref`: `focusSearch()`
+moves focus to the search field, and where the compact search hides the
+field, it opens the compact search first, whose field then takes focus.
+
+In a static mockup, `PropFieldFrame` frames a native control that the mockup
+draws itself in the field's label column, Set check box, Not set line, help,
+and error. An optional field draws both its control and its Not set line under
+`data-native-supply`, and the package stylesheet shows the one that matches
+the Set check box. `TextButton` with an `href` is a link with the button's
+look, and the controls panel takes `resetHref`, `retryHref`, and `startHref`,
+which draw Reset while the props differ, the alert's action, and a failed
+start's action as links. `PropsStatus` and
+`UsageStatus` take `retryHref`, which draws Try again of a failed load as a
+link.
+
+A static mockup sets `interactive={false}` on `EmptyState`, which draws an
+action without an `href` as a picture of itself.
+
+A static mockup gives `ExternalLink` no `address`, because a design link opens
+a design entry. The link is then an anchor without an address, with the same
+words, glyph, and label: a picture of itself that opens nothing and adds no
+keyboard stop.
+
+A static mockup cannot measure its preview, so it gives `HighlightMask` its
+width, its height, and its boxes as SVG lengths, such as `100%` or
+`calc(100% - 48px)`, which the drawing resolves against its area, and it gives
+`HighlightLabel` its place as CSS lengths. `HighlightLabel` with an `href` is a
+link with the label's look, which `current` marks as the current page, and
+`interactive={false}` draws a label without an address as a picture of itself
+that keeps the arrow.
+
+A static mockup sets `interactive={false}` on `LayersTree`, which draws the
+rows as a list in place of the tree widget: a row with an `href` is a link,
+which `current` marks as the current page, and a row without one is a
+picture of itself. `hovered` draws a row's hover fill, a marked row opens in
+view in the region where the browser supports `scroll-initial-target`, and
+the separator is a picture of its grip.
+
+A static mockup cannot measure its canvas either, so it gives `CanvasStage`
+its `view`: the zoom and the canvas position of the section's top left, which
+the canvas draws in place of its own view. `fitView` gives the view that Fit
+shows for a section's lengths, which `sectionExtent` gives, on a stage that
+the mockup knows. On `CanvasStage` and `CanvasZoomPill`,
+`interactive={false}` draws Zoom out, Zoom in, and Fit as pictures of
+themselves. On `CanvasDock` it draws Catalogue, the tab, and Fit as pictures,
+on `FloatingPanel` the sheet's grabber and close control, and on `ShellLayout`
+and `EmbeddedLayout` the grabber and the close control of the catalogue's
+sheet. Each picture is
+named by what it would do and takes neither the pointer nor the hover look.
+On `PanelTabs`, `interactive={false}` draws a group named `Panel` whose tabs
+are pictures of themselves. The selected tab's picture is marked as the
+current one and keeps the tab's id, so the body that it shows keeps its name.
+
+A static mockup gives each tab of `AgentSessionTabs` an `href`, which draws
+the tab as a link, the current tab as the current page, and sets
+`interactive={false}`, which draws a tab without an address as a picture of
+itself. The folds of `AgentWork` and `AgentThread` are native disclosures,
+which open without a script, and the chips of `AgentTurnFoot` stay toggle
+buttons that report their pressed state, because a link reports none. The
+other Agent tab parts act only through the host's slots.
+
+## Development
+
+From the repository root, `npm run build` builds this package before the
+viewer. `npm run typecheck` includes it. Tests live under `tests/` and run with
+`npm test -- packages/ui/tests/<file>`. A test that mounts a component imports
+`tests/dom.ts` first, which registers a happy-dom window for Testing Library.
+Compare DOM nodes with the helpers of `tests/dom-assertions.ts`, not with
+`assert.equal`: a failed comparison formats a happy-dom node, which runs out
+of memory. File names are kebab-case, such as `top-bar.tsx` exporting
+`TopBar`. A lint
+checks the rule only for the JavaScript and TypeScript files under `src/` and
+`tests/` and for the directories that hold them. A component imports only
+`react`, `react-dom`, and the other components of this package by relative path;
+a lint holds that rule too.
+
+The design library and the design artboards of the
+[design mockups](../../docs/design/README.md) import each package component
+that they show, with its stylesheets, from `src/` by repository path, not from
+`dist`: the base side of a Changes comparison renders from Git, which holds no
+build output. A change here therefore also changes their design mockups, so
+run the mockup check of [`AGENTS.md`](../../AGENTS.md) after it. The Canvas
+design family there imports the palette module by repository path too, and
+`@mokly-cloud/tokens` imports `@mokly/ui/palette` for the Canvas drawings of
+the cloud mockups under `docs/mockups`. After a change of a palette value,
+also run the check that the [mockups README](../../docs/mockups/README.md)
+gives.
+
+Two stylesheets are generated from the Canvas palette and committed: this
+package's `src/theme/theme.css`, and the repository's
+`crates/mokly-html/src/document_palette.css`, the colours and fonts of the
+Markdown documents. Each starts with a header that names its source. Do not
+edit either file. Change the palette module, or the role table in
+`scripts/palette-roles.mjs` for a role without a Canvas source, then run
+`npm run palette:generate` from the repository root and commit both files. The generator computes each mix in sRGB, as `color-mix()` does, and
+formats each file with Prettier, so the bytes pass `npm run format:check`.
+`npm run palette:check` writes nothing; it names each file that differs from
+the module or is missing, and exits 1. The repository suite runs it. The
+generator is not part of `npm run build`.
+
+A component lives in `src/<name>/`: `<name>.tsx`, and `<name>.css` when it has
+styles. Its subpath in the `exports` map is `./<name>`, with `types` and
+`import` targets in `dist/<name>/`. The build copies
+`<name>.css` beside the JavaScript. The palette module keeps the same layout
+without a stylesheet: `src/palette/palette.ts` under the `./palette` subpath.
+Each stylesheet keeps its rules outside every cascade layer, so neither an
+element reset nor a host layer overrides a component rule, and a host rule
+competes with them by specificity and order; a test holds the rule.
+
+A component's own rules name its `mbk-` classes, so they match only its
+elements. A rule whose selector names only generic class names, such as
+`.mb-pane` or `.mb-viewport`, adds `:where(.mbk-reset)` to its subject: the
+rule then weighs the same and still never matches a host element that carries
+the same class name. Give each new element the reset class, last in its class
+list, and give no rule a selector of the page or of a bare element; the
+viewer's styles test holds both stylesheets to that.
+
+Keyboard focus draws the focus glow that the
+[shell design](../../docs/protocol/mokly-shell-design.md#focus) requires. The
+reset class declares its two shadows: `--mbk-focus-glow` outside the box and
+`--mbk-focus-glow-inset` inside it, both in the shell accent at 75%. Its
+baseline rule gives each focusable element the outer glow in place of the
+browser's outline, and a 2px `Highlight` outline in forced colours. The rule
+weighs one pseudo-class, so a component's own focus rule wins. Write such a
+rule for a control that draws a shadow of its own, and repeat that shadow
+after the glow, as the shown option of the All/Changes filter does. Write one
+for a control in a container that clips or scrolls, which draws the inset
+glow, as a catalogue row does on its pill. Write one for a drawn control
+under a transparent native control, which shows the glow with `:has()` and
+adds its own forced-colours outline. The baseline rule leaves a search input
+to its field, so the top bar's search field draws its input's glow the same
+way. A focus rule sets only the shadow, so the baseline keeps the
+forced-colours outline. `palette.test.ts` holds the glow at 3:1 on each
+surface in both appearances.
+
+Shell widths use `px` or `em`, not `rem`, unless a protocol contract requires
+`rem`. A `rem` length follows the root font size of the page. A host page that
+embeds the viewer sets that size, so a `rem` width can change from host to
+host. An `em` width follows the element's own font size instead. The
+[responsive behaviour](../../docs/protocol/mokly-shell-device-chrome.md#responsive-behavior)
+requires the two `rem` queries, the layout breakpoint at `56.25rem` and the
+panel step at `73.75rem`, and the viewer's styles test holds the package to
+them. The drawer of a navigation column without a floating panel keeps
+`max-width: 20rem`, the one `rem` width, for a static depiction of the
+earlier layout; the
+[compact layout](../../docs/protocol/mokly-shell-device-chrome.md#compact-layout)
+replaces that drawer with sheets.
+
+`src/styles.css` sets the order of `styles.css`. It lists the component
+stylesheets with one `@import` each, in cascade order: the theme and the reset
+class, the shared controls, the components, then the layout and its
+responsive rules. The build
+concatenates the stylesheets in that order. A component stylesheet that the
+list omits joins the end in name order, with a build warning. Add each new
+stylesheet to the list at its place in the cascade. A later rule of equal
+specificity overrides an earlier one, as the narrow-width layout rules
+override the desktop layout rules.
+
+### Key Code
+
+- [`src/theme/theme.css`](./src/theme/theme.css) — generated: the Canvas
+  roles, the tokens, and the Light and Dark palette on the root class and the
+  stub's document class, Auto through the system appearance, and the stub
+  page's own rules
+- [`scripts/palette-generate.mjs`](./scripts/palette-generate.mjs) — the
+  command behind `npm run palette:generate` and `npm run palette:check`:
+  `generatePaletteStylesheets` writes each generated stylesheet that differs,
+  or reports it in a check
+- [`scripts/palette-styles.mjs`](./scripts/palette-styles.mjs) —
+  `themeStylesheet` and `documentPaletteStylesheet`, the renderers from a
+  palette to CSS text, and `paletteStylesheets`, the generated files by path
+- [`scripts/palette-roles.mjs`](./scripts/palette-roles.mjs) and
+  [`scripts/palette-sources.mjs`](./scripts/palette-sources.mjs) — the source
+  of each generated role, with the fixed values of the roles without a Canvas
+  source, and the sRGB mixes, tints, and shadows that the sources compute
+- [`src/reset/reset.css`](./src/reset/reset.css) — the reset class: border-box
+  sizing, the reader's reduced motion, the link and text block resets, and
+  the focus glow with its baseline focus rule and forced-colours outline
+- [`src/palette/palette.ts`](./src/palette/palette.ts) — `palettes`, the named
+  palettes, with the `PaletteColors`, `PaletteFonts`, and `Palette` types;
+  `canvas` is the only palette and the source of the generated stylesheets
+- [`src/icons/icons.tsx`](./src/icons/icons.tsx) — the shell glyphs and the
+  workspace control icons, with `IconSvg` as their frame; the icons entry
+  also exports `BrandIcon` and `CanvasIcon`
+- [`src/change-mark/change-mark.tsx`](./src/change-mark/change-mark.tsx) —
+  `ChangeMark`, the dot and the screen reader wording that mark a view control
+  whose other view changed
+- [`src/appearance-selector/appearance-selector.tsx`](./src/appearance-selector/appearance-selector.tsx)
+  — `AppearanceSelector`, the Auto, Light, and Dark control of the standalone
+  shell
+- [`src/top-bar/top-bar.tsx`](./src/top-bar/top-bar.tsx) — `TopBar`,
+  `TopBarHost`, and `TopBarHandle`: the three columns with the brand, the
+  catalogue search with its compact form, its focus return, and the handle
+  that moves focus to it, and an embedded root's top-bar slots
+- [`src/top-bar/search-hint.tsx`](./src/top-bar/search-hint.tsx) —
+  `SearchHint`, the search field's key cap of `⌘K` or `Ctrl K`, and the
+  `SearchShortcut` that it names
+- [`src/top-bar/top-bar-links.tsx`](./src/top-bar/top-bar-links.tsx) — the
+  brand, as a control, a link, or a picture
+- [`src/top-bar/brand-icon.tsx`](./src/top-bar/brand-icon.tsx) — `BrandIcon`,
+  the Mokly mark, whose parts the top bar's stylesheet colours
+- [`src/catalogue-navigation/catalogue-navigation.tsx`](./src/catalogue-navigation/catalogue-navigation.tsx)
+  — `CatalogueNavigation`: the column, the All and Changes filter, the status
+  line, the foot of the comparison base, and the resize separator with its
+  drag and keys
+- [`src/catalogue-tree/catalogue-tree.tsx`](./src/catalogue-tree/catalogue-tree.tsx)
+  — `CatalogueTree`: the sections, folders, and entry rows with their changed
+  mark, drawn from the records of `tree-records.ts`
+- [`src/tag-picker/tag-picker.tsx`](./src/tag-picker/tag-picker.tsx) —
+  `TagPicker`: the tag button of the search field and its picker, with the
+  roving focus of the chips, Escape, and the focus return
+- [`src/tag-picker/tag-picker-toggle.tsx`](./src/tag-picker/tag-picker-toggle.tsx)
+  — the picker's button, as a control, a link, or a picture of a static
+  depiction
+- [`src/tag-chip/tag-chip.tsx`](./src/tag-chip/tag-chip.tsx) — `TagChip`, the
+  toggle chip of one tag; its stylesheet holds the rules of every chip
+- [`src/icon-control/icon-control.tsx`](./src/icon-control/icon-control.tsx) —
+  `IconButton`, the 34px icon control
+- [`src/change-status/change-status.tsx`](./src/change-status/change-status.tsx)
+  — `ChangeStatus`: the change status beside an entry's title
+- [`src/metadata-row/metadata-row.tsx`](./src/metadata-row/metadata-row.tsx)
+  — `MetadataRow` in its metadata and props presentations, and the code
+  chips, paths, links, chip groups, and entry chips of a value
+- [`src/external-link/external-link.tsx`](./src/external-link/external-link.tsx)
+  — `ExternalLink`: a link that leaves the catalogue in a new tab, with its
+  glyph and its new-tab label, or the picture of a static depiction, and
+  `webAddress`, the check that makes the `WebAddress` that the link opens
+- [`src/panel-tabs/panel-tabs.tsx`](./src/panel-tabs/panel-tabs.tsx) —
+  `PanelTabs`, `PanelTabBody`, and `PanelHostTabBody`: the right panel's tab
+  list with its keys, or the pictures of its tabs in a static depiction, the
+  body of one tab, and the body of a host's tab with its host slot;
+  `strip-tabs.tsx` draws the tab buttons with their keys, or the pictures;
+  `strip-scroll.ts` scrolls the strip to the selected tab and marks the edges
+  that fade
+- [`src/agent-tab/agent-tab.tsx`](./src/agent-tab/agent-tab.tsx) —
+  `AgentTab` and `AgentTabState`: the Agent tab's column with its head, body
+  and foot, and the state of a body without a log
+- [`src/agent-session-tabs/agent-session-tabs.tsx`](./src/agent-session-tabs/agent-session-tabs.tsx)
+  — `AgentSessionTabs`: the session tab row, as buttons, links, or the
+  pictures of a static depiction
+- [`src/agent-branch-line/agent-branch-line.tsx`](./src/agent-branch-line/agent-branch-line.tsx)
+  — `AgentBranchLine`: the start branch, and the row of the commits and the
+  end control, which keeps one height
+- [`src/agent-log/agent-log.tsx`](./src/agent-log/agent-log.tsx) — `AgentLog`,
+  `AgentPrompt`, `AgentNote`, `AgentWorking`, and `AgentFailure`: the log and
+  its plain entries, with `AgentReply` of `agent-reply.tsx`
+- [`src/agent-work/agent-work.tsx`](./src/agent-work/agent-work.tsx) —
+  `AgentWork`: a turn's tool calls, messages and child threads in one fold,
+  with `AgentThread` of `agent-thread.tsx`, a subagent's read-only thread,
+  the list of steps that both draw in `agent-steps.tsx`, and the toggle
+  handler that both use in `fold-toggle.ts`
+- [`src/agent-files/agent-files.tsx`](./src/agent-files/agent-files.tsx) —
+  `AgentTurnFoot`: a finished turn's time and its file chips, with
+  `AgentDiff` of `agent-diff.tsx`, one file's diff and what stands in place
+  of its lines
+- [`src/agent-start-steps/agent-start-steps.tsx`](./src/agent-start-steps/agent-start-steps.tsx)
+  — `AgentStartSteps`: the start of the sandbox and its steps
+- [`src/agent-notices/agent-notices.tsx`](./src/agent-notices/agent-notices.tsx)
+  — `AgentNotice`, `AgentLine`, `AgentAside`, and `AgentRefusal`: the
+  notice, the quiet line over the composer, the aside under the log, and the
+  frame of a refused send around its control
+- [`src/agent-composer/agent-composer.tsx`](./src/agent-composer/agent-composer.tsx)
+  — `AgentComposer`, `AgentModelFace`, and `AgentPopoverStatus`: the
+  composer's frame in its three frames, the model menu's face, and the
+  popover's status line
+- [`src/agent-shared/agent-shared.tsx`](./src/agent-shared/agent-shared.tsx)
+  — the internal glyph frame and hidden words of the Agent tab parts
+- [`src/inspect-panel/inspect-panel.tsx`](./src/inspect-panel/inspect-panel.tsx)
+  — `InspectPanel`, `InspectSection`, and `InspectFold`: the sections of the
+  Browse tab and Inspect, and the folded sections with their counts
+- [`src/inspect-panel/inspect-head.tsx`](./src/inspect-panel/inspect-head.tsx)
+  — `InspectHead`, the title, tag, status, and description. The component in
+  `inspect-head-description.tsx` shows the description or its load status.
+- [`src/inspect-panel/inspect-variants.tsx`](./src/inspect-panel/inspect-variants.tsx)
+  — `InspectVariants`: the list of an entry's variants
+- [`src/frames-filter/frames-filter.tsx`](./src/frames-filter/frames-filter.tsx)
+  — `FramesFilter`: the toggles or the radio pairs of the frames, their
+  change marks, and the Highlight components switch
+- [`src/inspect-selection/inspect-selection.tsx`](./src/inspect-selection/inspect-selection.tsx)
+  — `InspectSelection`: the Selection section for nothing, an instance, an
+  element, or a frame, with the element's parts of `inspect-element.tsx`, the
+  shared chip, rows, and source line of `selection-parts.tsx`, and the box
+  model of `box-model.tsx`
+- [`src/layers-tree/layers-tree.tsx`](./src/layers-tree/layers-tree.tsx) —
+  `LayersTree` and `InspectSplit`: the head of `layers-head.tsx`, the rows of
+  `layers-rows.tsx` as a tree widget with the keys of `layers-keys.ts` or as
+  a static list, each row's indent, guides, and content in `layer-row.tsx`,
+  the rule that keeps the marked row in view in `layers-keep.ts`, the scroll
+  of a row into the region in `layers-scroll.ts`, the separator of
+  `layers-separator.tsx`, the split of `inspect-split.tsx`, and the records
+  of `layers-records.ts`
+- [`src/element-details/element-details.ts`](./src/element-details/element-details.ts)
+  — `ELEMENT_DETAILS_LINES`, the internal lines that the Layers head and the
+  Selection section show while the listed frame's element details load or
+  are unavailable
+- [`src/canvas-selection/canvas-selection.tsx`](./src/canvas-selection/canvas-selection.tsx)
+  — `CanvasSelection`: the outline, the handles, the name and size tags, and
+  the padding redline of the selection on a frame, or the outlines and the
+  tag of other readers' selection; `selection-readers.ts` holds
+  `canvasSelectionBoxes`, `canvasSelectionNameTag`, and
+  `canvasSelectionMarkAreas`, the functions that read the boxes of a drawn
+  selection from the page; `canvas-hover-outline.tsx` holds
+  `CanvasHoverOutline`, and `selection-box.ts` the box that both place
+- [`src/person-avatar/person-avatar.tsx`](./src/person-avatar/person-avatar.tsx)
+  — `PersonAvatar`, `personInitials`, and `personColorStyle`: another
+  reader's avatar, initials, and colour
+- [`src/canvas-cursor/canvas-cursor.tsx`](./src/canvas-cursor/canvas-cursor.tsx)
+  — `CanvasCursor` and `CanvasCursors`: another reader's pointer, and the
+  layer that places the pointers on the stage and flips their tags
+- [`src/row-readers/row-readers.tsx`](./src/row-readers/row-readers.tsx) —
+  `RowReaders`: the people who read the entry of a catalogue row
+- [`src/avatar-stack/avatar-stack.tsx`](./src/avatar-stack/avatar-stack.tsx)
+  — `AvatarStack`: the people in the bar with their menus, the followed
+  ring, and the reconnect state; `stack-control.tsx` draws one control
+- [`src/avatar-menu/avatar-menu.tsx`](./src/avatar-menu/avatar-menu.tsx) —
+  `AvatarMenu` and `PeopleMenu`: a person's menu with Go to and Follow, and
+  the list of people, with their keys
+- [`src/follow-bar/follow-bar.tsx`](./src/follow-bar/follow-bar.tsx) —
+  `FollowBar`: whom the reader follows, with Stop
+- [`src/selection-pill/selection-pill.tsx`](./src/selection-pill/selection-pill.tsx)
+  — `SelectionPill`: the compact layout's pill of the selected instance or
+  element
+- [`src/prop-field/prop-field.tsx`](./src/prop-field/prop-field.tsx) —
+  `PropField` and `PropFields`: a field with its label, help, error, and
+  optional supply, and the native control of each kind in `prop-input.tsx`;
+  `PropFieldFrame` frames a static depiction's own control
+- [`src/controls-panel/controls-panel.tsx`](./src/controls-panel/controls-panel.tsx)
+  — `ControlsPanel` and `SavedPropsPanel`: the edit form with its alerts and
+  focus targets, and the saved props
+- [`src/edit-status/edit-status.tsx`](./src/edit-status/edit-status.tsx) —
+  `EditStatus`, the status of a render of edited props over the preview
+- [`src/props-panel/props-panel.tsx`](./src/props-panel/props-panel.tsx) —
+  `PropsPanel`, `PropValues`, `PropSlots`, `PropsMessage`, and `PropsStatus`:
+  the supplied props and slots, the line of an empty tab, and its loading and
+  failed states
+- [`src/usage-list/usage-list.tsx`](./src/usage-list/usage-list.tsx) —
+  `UsageList` and `UsageStatus`: the Used by and affected consumers, and the
+  tab's loading, failed, and unchecked states
+- [`src/count/count.ts`](./src/count/count.ts) — `count`, the internal count
+  wording of the usage list and the Layers head, such as "1 instance" and
+  "3 instances"
+- [`src/data-attribute/data-attribute.ts`](./src/data-attribute/data-attribute.ts)
+  — `DataAttribute`, the internal type of the data attribute through which a
+  component marks an element
+- [`src/comparison-evidence/comparison-evidence.tsx`](./src/comparison-evidence/comparison-evidence.tsx)
+  — `ComparisonEvidence`: the comparison facts of Details in the designs'
+  order, with the outcome lines of the compared frames, a use case's changed
+  steps, the saved variant's rows, the heading, and the files of
+  `evidence-files.tsx`, which lists each file as a card and starts the card of
+  a lone stylesheet open
+- [`src/comparison-evidence/file-card.tsx`](./src/comparison-evidence/file-card.tsx)
+  — `FileCard` and `StaticFileCard`: a file's card as a native disclosure,
+  with the file's name over its folder, the count of its changed styles, and
+  its outcomes, or as a static card with nothing to open
+- [`src/comparison-evidence/wrap-parts.ts`](./src/comparison-evidence/wrap-parts.ts)
+  — `pathParts` and `selectorParts`: the parts of a folder and of a selector,
+  between which a line may break
+- [`src/comparison-evidence/evidence-list.tsx`](./src/comparison-evidence/evidence-list.tsx)
+  — `EvidenceList`: the files list, the excluded list and each selector
+  list, a list without markers that keeps its list role in every browser
+- [`src/changes-panel/changes-panel.tsx`](./src/changes-panel/changes-panel.tsx)
+  — `ChangesPanel`: the Changes tab's parts in their order, the `changesStart`
+  host slot, and the sections of Compared, Compare, and the comparison details
+- [`src/change-stepper/change-stepper.tsx`](./src/change-stepper/change-stepper.tsx)
+  — `ChangeStepper`: `Change N of M`, then Previous change and Next change as
+  links, disabled buttons at the ends, or pictures of a static depiction
+- [`src/compared-rail/compared-rail.tsx`](./src/compared-rail/compared-rail.tsx)
+  — `ComparedRail`: the version before and the current version on a rail, or
+  one version with the line of an added or a removed entry
+- [`src/compare-modes/compare-modes.tsx`](./src/compare-modes/compare-modes.tsx)
+  — `CompareModes`, `CompareMode`, `COMPARE_MODES`, and `CompareFrame`: the
+  tiles of `mode-tile.tsx`, the frame chips of `frame-chips.tsx`, Scroll
+  together, and Refresh, with the private glyphs of `compare-icons.tsx`
+- [`src/text-button/text-button.tsx`](./src/text-button/text-button.tsx) —
+  `TextButton`, the text button of the right panel's sections
+- [`src/canvas-stage/canvas-stage.tsx`](./src/canvas-stage/canvas-stage.tsx)
+  — `CanvasStage` and `CanvasStageHandle`: the dot-grid canvas with its
+  section and its zoom pill, the handle with Fit and the zoom steps, the
+  click on the empty canvas, the zoom rule of the fixed-size tags, and the
+  view that a static depiction gives
+- [`src/canvas-stage/use-canvas-view.ts`](./src/canvas-stage/use-canvas-view.ts)
+  — Fit and the handle's commands for the measured stage
+- [`src/canvas-stage/canvas-view-command.ts`](./src/canvas-stage/canvas-view-command.ts)
+  — the rules for applying reader, layout, and host moves in order
+- [`src/canvas-stage/canvas-view.ts`](./src/canvas-stage/canvas-view.ts) —
+  Fit, the zoom steps, a zoom about a point, and a pan, over the section's
+  fixed and scaled lengths
+- [`src/canvas-stage/canvas-gestures.ts`](./src/canvas-stage/canvas-gestures.ts)
+  — the drag, the wheel, and the pinch of the canvas, and `wheelPixels`
+- [`src/canvas-stage/canvas-gesture-pinch.ts`](./src/canvas-stage/canvas-gesture-pinch.ts)
+  — Safari's pinch: `bindGestureScale`, which reads the zoom factor of the
+  gesture events on any target, and the canvas's pinch about their point
+- [`src/canvas-stage/canvas-keys.ts`](./src/canvas-stage/canvas-keys.ts) —
+  `canvasKeyCommand`: the keys of the canvas and the rules of a text field and
+  the modifiers
+- [`src/canvas-section/canvas-section.tsx`](./src/canvas-section/canvas-section.tsx)
+  — `CanvasSection`: the section box or the variant set's outline, its head
+  with its quiet label, and its grid of frames
+- [`src/canvas-section/section-layout.ts`](./src/canvas-section/section-layout.ts)
+  — the section's padding and gaps by kind, the reading size, and
+  `sectionExtent`, the lengths that Fit reads
+- [`src/canvas-frame/canvas-frame.tsx`](./src/canvas-frame/canvas-frame.tsx) —
+  `CanvasFrame`: a bare frame, its label and size tag, a step's description,
+  its scaled document or the place that holds a note, what lies over the
+  document at the frame's size, such as Swipe's divider, and its marks, such
+  as the canvas selection, unclipped over the frame. `dimmed` lays a veil of
+  the canvas colour over the document, under the overlay and the marks, and
+  keeps the label and the description clear; the veil takes no input. Its rules
+  are in
+  [`src/canvas-frame-dimmed/canvas-frame-dimmed.css`](./src/canvas-frame-dimmed/canvas-frame-dimmed.css)
+- [`src/canvas-frame/frame-box.tsx`](./src/canvas-frame/frame-box.tsx) — the
+  frame's box: its document, the veil, the overlay, and the line of a missing
+  or failed document
+- [`src/canvas-frame/frame-label.tsx`](./src/canvas-frame/frame-label.tsx) —
+  the frame's label: its glyph, the Before or Current tag of a frame of Side
+  by side, a step's number, its name or the link that it is, `Light only`,
+  and its size tag
+- [`src/canvas-missing-view/canvas-missing-view.tsx`](./src/canvas-missing-view/canvas-missing-view.tsx)
+  — `CanvasMissingView`: the note of a view never captured, in its frame's
+  place
+- [`src/canvas-state/canvas-state.tsx`](./src/canvas-state/canvas-state.tsx)
+  — `CanvasState`: the canvas that holds a state in place of a section, in a
+  card
+- [`src/canvas-previous-version/canvas-previous-version.tsx`](./src/canvas-previous-version/canvas-previous-version.tsx)
+  — `CanvasPreviousVersion`: the host of a removed entry's previous version on
+  the canvas
+- [`src/canvas-zoom-pill/canvas-zoom-pill.tsx`](./src/canvas-zoom-pill/canvas-zoom-pill.tsx)
+  — `CanvasZoomPill`: Zoom out, the zoom, Zoom in, and Fit, as buttons or as
+  the pictures of a static depiction
+- [`src/canvas-dock/canvas-dock.tsx`](./src/canvas-dock/canvas-dock.tsx) —
+  `CanvasDock`: the compact layout's group of Catalogue, the current tab, a
+  host's tab included, and Fit, as buttons or as the pictures of a static
+  depiction
+- [`src/entry-bar/entry-bar.tsx`](./src/entry-bar/entry-bar.tsx) —
+  `EntryBar`: the compact layout's entry name, status, and frame picker
+- [`src/floating-panel/floating-panel.tsx`](./src/floating-panel/floating-panel.tsx)
+  — `FloatingPanel` and `FloatingPanelSheet`: the panel over the canvas with
+  its head, and its bottom sheet, with the grabber of `sheet-grab.tsx` and
+  the close control, or their pictures in a static depiction, the resize
+  separator of `panel-resize.tsx`, which the catalogue's separator also
+  draws, and `compactSheetTop`, from the sheet heights of `sheet-heights.ts`
+- [`src/icons/canvas-icons.tsx`](./src/icons/canvas-icons.tsx) — `CanvasIcon`,
+  the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, the
+  frame picker, the external link, an element and the entry that a
+  selection names, and the slot of a Layers row
+- [`src/preview-frame/preview-frame.tsx`](./src/preview-frame/preview-frame.tsx)
+  — `FrameUnavailable`, `FrameFailure`, and `PreviewIframe`: the lines of an
+  unavailable or a failed preview, and the `<iframe>` element
+- [`src/preview-state/preview-state.tsx`](./src/preview-state/preview-state.tsx)
+  — the loading, failed, and missing states of a preview
+- [`src/empty-state/empty-state.tsx`](./src/empty-state/empty-state.tsx) —
+  `EmptyState` with its action, as a link, a button, or the picture of a
+  static depiction, and the home, missing route, and removed states
+- [`src/comparison-stage/comparison-stage.tsx`](./src/comparison-stage/comparison-stage.tsx)
+  — `ComparisonPanes` and `ComparisonFailure`: the grid of a comparison's
+  panes, and the failure of a comparison that could not load
+- [`src/comparison-pane/comparison-pane.tsx`](./src/comparison-pane/comparison-pane.tsx)
+  — `ComparisonPane`, `ComparisonLayer`, `ComparisonViewport`,
+  `ComparisonSurface`, and `ComponentFrame`: one version and its viewport
+- [`src/canvas-comparison/canvas-comparison.tsx`](./src/canvas-comparison/canvas-comparison.tsx)
+  — `CanvasComparisonStage` and `FrameComparison`: the canvas of a compare,
+  with the comparison's state on a canvas in place of the section while the
+  section stays mounted, and a canvas frame's document in a compare mode,
+  whose page viewport draws no scrollbar
+- [`src/swipe-divider/swipe-divider.tsx`](./src/swipe-divider/swipe-divider.tsx)
+  — `SwipeDivider`: Swipe's line, grip and Before and Current tags over a
+  frame, which a drag, the arrow keys, Home and End move
+- [`src/shell-layout/shell-layout.tsx`](./src/shell-layout/shell-layout.tsx)
+  — `ShellLayout`, the standalone root; `SkipLink`, `ShellBody`,
+  `MainRegion`, `RouteStatus`, and `FloatingCatalogue`, which both roots
+  draw; and `RootState` of `root-state.tsx`, the state of a root without a
+  shell
+- [`src/shell-layout/root-marks.ts`](./src/shell-layout/root-marks.ts) — the
+  class of a root's drag, and the Canvas layout's mark and the widths of its
+  floating panels, which both roots share
+- [`src/merged-ref/merged-ref.ts`](./src/merged-ref/merged-ref.ts) —
+  `useMergedRef`, the internal ref of an element that a component and its
+  host both need
+- [`src/embedded-layout/embedded-layout.tsx`](./src/embedded-layout/embedded-layout.tsx)
+  — `EmbeddedLayout`, an embedded root with the host slots, whose top-bar
+  containers it hands to the top bar, and the stage overlay of
+  `host-slot.tsx`, and `MarkerLayer`, the host's markers. `HostSlot` of
+  `host-slot.tsx` names each slot's container, the Changes tab's
+  `changesStart`, each host tab's `hostTab` and the entry head's `statusEnd`
+  included, and `StatusEnd` draws the last for the entry bar and the section
+- [`src/workspace-layout/workspace-layout.tsx`](./src/workspace-layout/workspace-layout.tsx)
+  — `WorkspaceLayout`: the preview on the canvas with the entry bar and the
+  right panel's tabs
+- [`src/highlight-label/highlight-label.tsx`](./src/highlight-label/highlight-label.tsx)
+  — `LabelLayer` and `HighlightLabel`: the layer and the labels of
+  highlighted instances, as buttons or as the links and pictures of a static
+  depiction, and `labelLayerBoxes` and `labelLayerDepth`, the readers of a
+  layer's labels and of its depth
+- [`src/highlight-mask/highlight-mask.tsx`](./src/highlight-mask/highlight-mask.tsx)
+  — `HighlightMask`: the dimmed layer with a cutout and an outline for each
+  box, and a cutout for each clear area, as an SVG mask
+- [`scripts/build.mjs`](./scripts/build.mjs) — compiles the package, copies
+  each CSS file beside its JavaScript, and writes `styles.css`
+- [`scripts/styles.mjs`](./scripts/styles.mjs) — finds the component
+  stylesheets and orders `styles.css`
+- [`tests/dom.ts`](./tests/dom.ts) — the happy-dom window, the act
+  environment, and the cleanup of each DOM test
+- [`tests/dom-assertions.ts`](./tests/dom-assertions.ts) —
+  `assertSameElement`, `assertNotSameElement`, and `assertSameList`, which
+  compare DOM nodes by identity and describe them in a few words
+- [`tests/navigation-fixture.ts`](./tests/navigation-fixture.ts) — the
+  records and props of the catalogue navigation tests
+- [`tests/tag-picker-fixture.tsx`](./tests/tag-picker-fixture.tsx) — the tags
+  of the tag picker tests and a host that holds the picker's state
+- [`tests`](./tests) — Testing Library tests on happy-dom
+
+### Related Docs
+
+- [Shared UI package contract](../../docs/protocol/mokly-ui-package.md)
+- [Package and consumer boundary](../../docs/architecture/package-boundary.md)
+- [Design components](../../docs/protocol/mokly-design-components.md)
+- [Viewer appearance](../../docs/protocol/mokly-viewer-appearance.md) and
+  [Viewer palette](../../docs/protocol/mokly-viewer-palette.md), the Canvas
+  palette and the theme that the package draws in
+- [Shell design](../../docs/protocol/mokly-shell-design.md),
+  [Shell canvas stage](../../docs/protocol/mokly-shell-canvas-stage.md) and
+  [Shell canvas frames](../../docs/protocol/mokly-shell-device-chrome.md), the
+  Canvas stage, its frames, pan, zoom and Fit, and the compact layout
+- [Component inspector design](../../docs/protocol/mokly-component-inspector-design.md),
+  the right panel with Browse, Inspect, and Changes,
+  [Changes screen controls](../../docs/protocol/mokly-changes-controls.md#changes-tab),
+  the parts of the Changes tab,
+  [Canvas selection](../../docs/protocol/mokly-viewer-selection-canvas.md),
+  the selection on a frame and its box model, and
+  [Comparison panes](../../docs/protocol/mokly-comparison-panes.md), the
+  compare modes
+- [Shell brand](../../docs/protocol/mokly-shell-brand.md), the mark that the
+  top bar draws

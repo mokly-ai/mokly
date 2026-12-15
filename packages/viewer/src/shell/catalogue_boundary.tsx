@@ -5,7 +5,7 @@
  * so a host keeps its own error handling for its callbacks and its content.
  */
 
-import { Component, useMemo } from "react";
+import { Component, useMemo, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 
 import type {
@@ -13,6 +13,7 @@ import type {
   MoklyViewerHandle,
   MoklyViewerProps,
   ViewerEvents,
+  ViewerHostTab,
   ViewerMarker,
   ViewerSlots,
 } from "../host/types.js";
@@ -137,6 +138,15 @@ function hostEvents(events: ViewerEvents, errors: HostErrors): ViewerEvents {
     guarded.onScreenNavigate = hostCall(events.onScreenNavigate, errors);
   if (events.onSelectionChange)
     guarded.onSelectionChange = hostCall(events.onSelectionChange, errors);
+  if (events.onStagePointer)
+    guarded.onStagePointer = hostCall(events.onStagePointer, errors);
+  if (events.onStageViewChange)
+    guarded.onStageViewChange = hostCall(events.onStageViewChange, errors);
+  if (events.onStageSelectionChange)
+    guarded.onStageSelectionChange = hostCall(
+      events.onStageSelectionChange,
+      errors,
+    );
   return guarded;
 }
 
@@ -160,8 +170,8 @@ function hostSlots(slots: ViewerSlots, errors: HostErrors): ViewerSlots {
   const content = (node: ReactNode) => (
     <HostContent mark={errors.mark}>{node}</HostContent>
   );
-  const guarded: ViewerSlots = { ...slots };
-  const { hostTabs, sidePanel, stageOverlay } = slots;
+  const { hostTabs: _tabs, sidePanel, stageOverlay, ...rest } = slots;
+  const guarded: ViewerSlots = { ...rest };
   for (const name of [
     "changesStart",
     "emptyState",
@@ -173,12 +183,6 @@ function hostSlots(slots: ViewerSlots, errors: HostErrors): ViewerSlots {
     "topBarStart",
   ] as const)
     if (slots[name] !== undefined) guarded[name] = content(slots[name]);
-  if (hostTabs)
-    guarded.hostTabs = hostTabList(hostTabs).kept.map((tab) => ({
-      ...tab,
-      content: content(tab.content),
-      icon: content(tab.icon),
-    }));
   if (sidePanel)
     guarded.sidePanel = { ...sidePanel, content: content(sidePanel.content) };
   if (stageOverlay)
@@ -187,6 +191,17 @@ function hostSlots(slots: ViewerSlots, errors: HostErrors): ViewerSlots {
       content: content(stageOverlay.content),
     };
   return guarded;
+}
+
+function hostTabs(
+  tabs: readonly ViewerHostTab[],
+  errors: HostErrors,
+): readonly ViewerHostTab[] {
+  return hostTabList(tabs).kept.map((tab) => ({
+    ...tab,
+    content: <HostContent mark={errors.mark}>{tab.content}</HostContent>,
+    icon: <HostContent mark={errors.mark}>{tab.icon}</HostContent>,
+  }));
 }
 
 function hostMarkers(
@@ -206,22 +221,23 @@ function hostMarkers(
 export function useHostProps(
   props: MoklyViewerProps | MoklyLiveViewerProps,
   errors: HostErrors,
-): MoklyViewerProps | MoklyLiveViewerProps {
+) {
+  const callbacks = useRef<ViewerEvents>({});
+  callbacks.current = hostEvents(props, errors);
   const ref = useMemo(() => hostRef(props.ref, errors), [props.ref, errors]);
   const slots = useMemo(
     () => props.slots && hostSlots(props.slots, errors),
     [props.slots, errors],
   );
-  useLeftOutWarnings(props.slots?.hostTabs);
+  const tabs = props.slots?.hostTabs;
+  useLeftOutWarnings(tabs);
+  const guardedTabs = useMemo(
+    () => tabs && hostTabs(tabs, errors),
+    [tabs, errors],
+  );
   const markers = useMemo(
     () => props.markers && hostMarkers(props.markers, errors),
     [props.markers, errors],
   );
-  return {
-    ...props,
-    ...hostEvents(props, errors),
-    ...(ref === undefined ? {} : { ref }),
-    ...(slots ? { slots } : {}),
-    ...(markers ? { markers } : {}),
-  };
+  return { callbacks, ref, slots, markers, tabs: guardedTabs };
 }

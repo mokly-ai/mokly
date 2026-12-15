@@ -5,14 +5,15 @@
  * else the first copy of the key. An element row names its element, and a
  * slot row names its slot and the writer of the content: the entry's title
  * or the title of the writing instance's component. The cost of the shown
- * rows is proportional to their number, not to the size of the map.
+ * rows is proportional to their number, not to the number of layers. An
+ * element row and a selected element name the element by its session id.
  */
 
 import type { ComponentSlotRecord } from "@mokly/model";
 import type { LayersDisclosure } from "@mokly/ui/layers-tree";
 
 import type { CanvasSelected } from "./canvas_selection.js";
-import { elementName } from "./frame_element_targets.js";
+import { layerName } from "./frame_layers.js";
 import { rangeIndex } from "./holding_component.js";
 import { copiesOf, firstCopy, keptCopy } from "./instance_copies.js";
 import { NO_ROW } from "./layers_links.js";
@@ -46,7 +47,7 @@ export interface LayersRow {
 /** A row's id, which names the same row in each tree of one frame. */
 function rowId(tree: LayersTreeModel, row: number): string {
   const { elements } = tree.links;
-  if (row < elements) return `element:${row}`;
+  if (row < elements) return `element:${tree.layers?.layers[row]?.element}`;
   const { id, target } = tree.usage.ranges[row - elements]!;
   if (target.kind === "instance") return `instance:${id}:${target.instanceKey}`;
   return target.kind === "slot" ? `slot:${id}:${target.slotKey}` : `root:${id}`;
@@ -65,8 +66,9 @@ function writer(tree: LayersTreeModel, slot: ComponentSlotRecord | undefined) {
 /** What a row names. */
 function rowLayer(tree: LayersTreeModel, row: number): LayersLayer {
   const { elements } = tree.links;
-  if (row < elements && tree.map)
-    return { kind: "element", element: row, name: elementName(tree.map, row) };
+  const layer = row < elements ? tree.layers?.layers[row] : undefined;
+  if (layer)
+    return { kind: "element", element: layer.element, name: layerName(layer) };
   const ranges = tree.usage.ranges;
   const { id, target } = ranges[row - elements]!;
   if (target.kind !== "instance") {
@@ -81,7 +83,7 @@ function rowLayer(tree: LayersTreeModel, row: number): LayersLayer {
   }
   const key = target.instanceKey;
   const record = tree.instances.get(key);
-  const copy = tree.map ? id : (firstCopy(ranges, key) ?? id);
+  const copy = tree.layers ? id : (firstCopy(ranges, key) ?? id);
   return {
     kind: "component",
     range: id,
@@ -104,7 +106,7 @@ function selectionRow(
 ): number | undefined {
   const { elements } = tree.links;
   if (selected?.kind === "element")
-    return selected.element < elements ? selected.element : undefined;
+    return tree.layers?.positions.get(selected.element);
   if (selected?.kind !== "instance") return undefined;
   const copy = keptCopy(
     copiesOf(tree.usage.ranges, selected.key),

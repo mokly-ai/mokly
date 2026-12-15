@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { selectTag } from "../src/shell/tag_selection.js";
+
+for (const open of [true, false]) {
+  test(`Details tag selection preserves local focus ownership: picker open=${open}`, (context) => {
+    const calls: string[] = [];
+    const queued: Array<() => void> = [];
+    context.mock.method(globalThis, "queueMicrotask", (callback: () => void) =>
+      queued.push(callback),
+    );
+    const toggle = {
+      focus: () => calls.push("focus local toggle"),
+    } as unknown as HTMLButtonElement;
+    let pickerOpen = open;
+    selectTag(
+      toggle,
+      () => {
+        pickerOpen = false;
+        calls.push("select tag");
+      },
+      pickerOpen,
+    );
+    assert.equal(pickerOpen, false);
+    assert.deepEqual(calls, ["select tag"]);
+    assert.equal(queued.length, open ? 1 : 0);
+    for (const callback of queued) callback();
+    assert.deepEqual(calls, [
+      "select tag",
+      ...(open ? ["focus local toggle"] : []),
+    ]);
+  });
+}

@@ -113,6 +113,8 @@ export function useCanvasSelection({
   routed: {
     compact: boolean;
     path: string;
+    /** The preview scheme of the selection. */
+    preview: "dark" | "light";
     savedVariant: boolean;
     scheme: "dark" | "light";
   };
@@ -136,17 +138,19 @@ export function useCanvasSelection({
   }, [signature, set, state.pending]);
 
   // Each route installation names its own selection.
-  const installation = store.state.routeInstallation;
+  const { route, routeInstallation: installation, selection } = store.state;
+  const selectionRoute =
+    route.instance &&
+    route.viewport === undefined &&
+    selection.viewport !== "both"
+      ? { ...route, viewport: selection.viewport }
+      : route;
   const latestPlans = useRef(plans);
   latestPlans.current = plans;
-  const latestRoute = useRef({ route: store.state.route, routed });
-  latestRoute.current = { route: store.state.route, routed };
+  const latestRoute = useRef({ route: selectionRoute, routed });
+  latestRoute.current = { route: selectionRoute, routed };
   useEffect(() => {
-    const named = routeSelection(
-      store.state.route,
-      latestPlans.current,
-      routed,
-    );
+    const named = routeSelection(selectionRoute, latestPlans.current, routed);
     dispatch(
       named === undefined
         ? { type: "route" }
@@ -155,6 +159,15 @@ export function useCanvasSelection({
           : { type: "route", frame: named.frame },
     );
   }, [installation, routed.path]);
+  // A route's instance that only a hidden frame holds shows that frame's
+  // viewport: Both on the wide canvas, and the frame's viewport in the
+  // compact layout, which then picks it. The preview scheme stays.
+  const found = state.pending?.found ? state.pending.frame : undefined;
+  useEffect(() => {
+    const plan = latestPlans.current.find((frame) => frame.key === found);
+    if (!plan || plan.kind === "component") return;
+    store.select({ viewport: routed.compact ? plan.viewport : "both" });
+  }, [found]);
   // A route's instance and a host's scroll take the copy that shows.
   useShownCopy(registry, sessions, state, dispatch);
 

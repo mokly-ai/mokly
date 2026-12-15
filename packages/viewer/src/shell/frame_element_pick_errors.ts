@@ -1,9 +1,16 @@
-import type { PickTarget } from "../host/types.js";
-
 import { validFrameUsage } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
 
-function endsPick(error: unknown, session: ShellFrameSession): boolean {
+/**
+ * Whether a frame request's error ends an active pick: the frame's usage or
+ * markers stopped being valid, or a box limit of usage that is not valid.
+ * An element request meets the same usage and marker check as an instance
+ * request, so one rule covers both targets.
+ */
+export function isPickRequestError(
+  session: ShellFrameSession,
+  error: unknown,
+): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
@@ -12,29 +19,4 @@ function endsPick(error: unknown, session: ShellFrameSession): boolean {
       error.code === "invalid-boundary" ||
       (error.code === "limit" && !validFrameUsage(session)))
   );
-}
-
-/** An element request can use the same code for invalid markers and a changed page. */
-export async function isElementPickRequestError(
-  session: ShellFrameSession,
-  target: PickTarget,
-  error: unknown,
-): Promise<boolean> {
-  if (!endsPick(error, session)) return false;
-  if (
-    target === "element" &&
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "invalid-boundary"
-  ) {
-    // An instance list checks the markers without checking the element map.
-    try {
-      await session.mounted?.listInstanceBoundaries();
-      return false;
-    } catch (rangeError) {
-      return endsPick(rangeError, session);
-    }
-  }
-  return true;
 }

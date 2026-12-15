@@ -6,7 +6,7 @@
  */
 
 import type { CanvasFramePlan } from "./canvas_frames.js";
-import type { CanvasFrameState } from "./canvas_selection.js";
+import type { CanvasFrameState, RouteInstance } from "./canvas_selection.js";
 import type { FrameElementState } from "./frame_element_session.js";
 import { readyFrameUsage } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
@@ -61,20 +61,37 @@ function readyCopies(
   return usage && instanceCopies(usage);
 }
 
-/** The state that the selection reads of each frame of the canvas. */
+/** A selected element, its frame, and the element state of that frame. */
+interface ElementSelection {
+  frame: string;
+  /** The session id of the selected element. */
+  element: number;
+  state: FrameElementState | undefined;
+}
+
+/** The element state of a selected element's frame, as the selection reads it. */
+function selectedElementState(
+  selection: ElementSelection,
+): CanvasFrameState["elements"] {
+  const { element, state } = selection;
+  return state?.kind === "ready"
+    ? { kind: "ready", holds: state.layers.positions.has(element) }
+    : state;
+}
+
+/**
+ * The state that the selection reads of each frame of the canvas. The frame
+ * of a selected element also gives its element state, and whether its listed
+ * layers hold the element.
+ */
 export function canvasFrameStates(
   plans: readonly CanvasFramePlan[],
   sessions: ReadonlyMap<string, ShellFrameSession>,
-  elementSelection:
-    { frame: string; state: FrameElementState | undefined } | undefined,
+  elementSelection: ElementSelection | undefined,
 ): ReadonlyMap<string, CanvasFrameState> {
   return new Map(
     plans.map((plan) => {
       const session = sessions.get(plan.key);
-      const elements =
-        elementSelection?.frame === plan.key
-          ? elementSelection.state
-          : undefined;
       return [
         plan.key,
         {
@@ -82,9 +99,9 @@ export function canvasFrameStates(
           shown: plan.hidden !== true,
           usage: readyCopies(session),
           elements:
-            elements?.kind === "ready"
-              ? { kind: "ready", count: elements.map.count }
-              : elements,
+            elementSelection?.frame === plan.key
+              ? selectedElementState(elementSelection)
+              : undefined,
         },
       ];
     }),
@@ -106,11 +123,16 @@ export function frameStatesSignature(
             : "-"
         }:${
           state.elements?.kind === "ready"
-            ? `ready:${state.elements.count}`
+            ? `ready:${state.elements.holds}`
             : (state.elements?.kind ?? "-")
         }`,
     )
     .join("|");
+}
+
+/** Whether a frame shows the routed entry: a screen's frame, or a set's row. */
+function routedPath(plan: CanvasFramePlan, path: string): boolean {
+  return plan.kind !== "component" || plan.variantPath === path;
 }
 
 /**
@@ -124,10 +146,10 @@ function routedFrame(
   viewport: "desktop" | "mobile",
   scheme: "dark" | "light",
 ): CanvasFramePlan | undefined {
-  const frames = plans.filter((plan) =>
-    plan.kind === "component"
-      ? plan.variantPath === path
-      : plan.viewport === viewport,
+  const frames = plans.filter(
+    (plan) =>
+      routedPath(plan, path) &&
+      (plan.kind === "component" || plan.viewport === viewport),
   );
   return (
     frames.find((plan) => plan.scheme === scheme) ??
@@ -136,12 +158,16 @@ function routedFrame(
 }
 
 /**
- * The selection that a route names: the instance of a Used by link on the
- * frame of the link's viewport and scheme, or the frame of a variant set's
- * routed saved variant in `routed.scheme`: Light on the wide canvas, and the
- * selection's scheme in the compact layout, which picks that frame. The
- * compact layout shows the frame of the selection's scheme alone, so a
- * link's instance selects there on that frame.
+ * The selection that a route names: the instance of a Used by link, or the
+ * frame of a variant set's routed saved variant in `routed.scheme`: Light on
+ * the wide canvas, and the selection's scheme in the compact layout, which
+ * picks that frame. A link's instance selects on a shown frame: the frame of
+ * the route's viewport and scheme, else of the shown viewport and the preview
+ * scheme, when it shows, then the other shown frames of the entry, those of
+ * the same scheme first. The compact layout shows the frame of the preview
+ * scheme alone. When no shown frame holds the instance, the hidden screen
+ * frames of a shown scheme follow, and the canvas shows the viewport of the
+ * one that holds it.
  */
 export function routeSelection(
   route: ShellRoute,
@@ -149,22 +175,48 @@ export function routeSelection(
   routed: {
     compact: boolean;
     path: string;
+    /** The preview scheme of the selection. */
+    preview: "dark" | "light";
     savedVariant: boolean;
     scheme: "dark" | "light";
   },
-):
-  { instance: { frame: string; key: string } } | { frame: string } | undefined {
+): { instance: RouteInstance } | { frame: string } | undefined {
   const viewport = route.viewport === "desktop" ? "desktop" : "mobile";
   if (route.instance) {
-    const frame = routedFrame(
-      plans,
-      routed.path,
-      viewport,
-      routed.compact ? routed.scheme : (route.colorScheme ?? "light"),
+    const scheme = routed.compact
+      ? routed.preview
+      : (route.colorScheme ?? routed.preview);
+    const preferred = routedFrame(plans, routed.path, viewport, scheme);
+    const frames = plans.filter((plan) => routedPath(plan, routed.path));
+    // The preferred frame first, then the frames of its scheme, then those of
+    // its viewport, each in the canvas's order.
+    const rank = (plan: CanvasFramePlan) =>
+      (plan === preferred ? 0 : 4) +
+      (plan.scheme === preferred?.scheme ? 0 : 2) +
+      (plan.viewport === preferred?.viewport ? 0 : 1);
+    const ordered = (list: readonly CanvasFramePlan[]) =>
+      list
+        .map((plan, order) => ({ plan, order }))
+        .sort(
+          (left, right) =>
+            rank(left.plan) - rank(right.plan) || left.order - right.order,
+        )
+        .map(({ plan }) => plan.key);
+    // A hidden frame holds no selection. Showing one changes only the
+    // viewport, so only the screen frames of a shown scheme can follow.
+    const shown = frames.filter((plan) => plan.hidden !== true);
+    const schemes = new Set(shown.map((plan) => plan.scheme));
+    const hidden = frames.filter(
+      (plan) =>
+        plan.hidden === true &&
+        plan.kind !== "component" &&
+        schemes.has(plan.scheme),
     );
-    return frame
-      ? { instance: { frame: frame.key, key: route.instance } }
-      : undefined;
+    const [frame, ...next] = ordered(shown);
+    if (!frame) return undefined;
+    return {
+      instance: { frame, key: route.instance, next, hidden: ordered(hidden) },
+    };
   }
   if (!routed.savedVariant) return undefined;
   const frame = routedFrame(plans, routed.path, viewport, routed.scheme);

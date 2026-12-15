@@ -17,30 +17,27 @@ import { appearanceStorage, type EffectiveAppearance } from "./startup.js";
 
 export interface StandaloneAppearance extends AppearanceState {
   scheme: "dark" | "light";
-  applyRoute(scheme: "dark" | "light" | undefined): void;
 }
 
-/** Keep preference, system changes, route pins, and restoration in one owner. */
+/**
+ * Keep the reader's choice, system changes, and restoration in one owner.
+ * Only the reader's choice and the system set the appearance: a route never
+ * changes it.
+ */
 export function useStandaloneAppearance(
   win: Window,
   initial: EffectiveAppearance,
 ): StandaloneAppearance {
   const [theme, setTheme] = useState(initial.theme);
   const [systemDark, setSystemDark] = useState(initial.scheme === "dark");
-  const chosen = useRef(false);
   const scheme = effectiveScheme(theme, systemDark);
   const onChange = useCallback(
     (next: ViewerTheme) => {
-      chosen.current = true;
       storeAppearance(appearanceStorage(win), next);
       setTheme(next);
     },
     [win],
   );
-  const applyRoute = useCallback((pin: "dark" | "light" | undefined) => {
-    if (pin && !chosen.current) setTheme(pin);
-  }, []);
-
   useLayoutEffect(() => {
     win.document.documentElement.setAttribute(THEME_ATTRIBUTE, theme);
   });
@@ -66,5 +63,5 @@ export function useStandaloneAppearance(
   }, [win]);
   const themeRef = useRef(theme);
   themeRef.current = theme;
-  return { ready: true, theme, scheme, onChange, applyRoute };
+  return { ready: true, theme, scheme, onChange };
 }

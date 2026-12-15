@@ -1,0 +1,12 @@
+---
+source: crates/mokly-cli/src/_tests_/mcp_grammar_tests.rs
+expression: help
+---
+Serve the Mokly MCP tools on standard input and output
+
+Usage: mokly mcp [OPTIONS]
+
+Options:
+  -v, --version        Show the installed package version
+      --debug-timings  Write timing JSON to stderr and select plain output
+  -h, --help           Print help

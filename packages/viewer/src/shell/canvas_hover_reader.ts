@@ -162,7 +162,7 @@ export class CanvasHoverReader {
     this.inFlight = true;
     try {
       const { box, name } = await hoverBox(measured.target, mounted, {
-        checked: measured.evidence.checked,
+        listed: measured.evidence.listed,
         hover: measured.hover,
         revision: measured.evidence.revision,
         titles: this.inputs?.titles ?? new Map(),

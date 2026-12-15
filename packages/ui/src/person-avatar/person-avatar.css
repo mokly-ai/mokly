@@ -1,0 +1,46 @@
+/* A person's avatar: their initials on a circle of their colour, in the
+   ink of that colour. Each size has its own type size, and a part that lays
+   avatars side by side gives each a ring of the surface behind it. Each part
+   of presence sets --mbk-person and --mbk-on-person from its person's colour;
+   without them, a part draws in the muted ink. */
+.mbk-person-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--mbk-person, var(--cv-text-muted));
+  color: var(--mbk-on-person, var(--cv-surface));
+  font: 600 10px/1 var(--sans);
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.mbk-person-avatar[data-size="small"] {
+  width: 20px;
+  height: 20px;
+  font-size: 8px;
+  letter-spacing: 0;
+}
+
+.mbk-person-avatar[data-size="large"] {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.mbk-person-avatar[data-size="row"] {
+  width: 18px;
+  height: 18px;
+  font-size: 8px;
+  letter-spacing: 0;
+}
+
+/* Forced colours draw the circle's edge, because the fill does not show. */
+@media (forced-colors: active) {
+  .mbk-person-avatar {
+    outline: 1px solid CanvasText;
+  }
+}

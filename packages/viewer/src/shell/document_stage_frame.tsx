@@ -69,8 +69,8 @@ export function useDocumentFrame(
     fragment,
   );
   const identity = useMemo<ShellFrameIdentity>(
-    () => ({ entryPath: entry.path }),
-    [entry.path],
+    () => ({ entryPath: entry.path, colorScheme: scheme }),
+    [entry.path, scheme],
   );
   const generation = useFrameGeneration(source, documentKeyOf(entry, scheme));
   const mounted = useMountedShellFrame({

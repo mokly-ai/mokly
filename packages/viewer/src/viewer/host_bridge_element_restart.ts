@@ -22,8 +22,8 @@ interface FramePickRestartInput {
 
 /**
  * A usage update ends the frame's own element pick without an event. Wait
- * for the map read and the runtime check of the new usage revision, then
- * give the frame mode `off` and start its element pick again. A click in the
+ * for a list of the frame's layers for the new usage revision, then give the
+ * frame mode `off` and start its element pick again. A click in the
  * frame picks nothing from the update until that start settles. Any other
  * result of the wait ends the pick once with `evidence`, and a rejected
  * frame call ends it once with `error`. A wait whose frame another path took
@@ -43,7 +43,7 @@ export async function restartFramePick({
   let ended: PickEnd | undefined;
   let failure: unknown;
   try {
-    const state = await registry.elements.preparePick(session);
+    const state = await registry.elements.prepare(session);
     if (!current()) return;
     if (state.kind === "ready") {
       await state.mounted.highlight([], "off");

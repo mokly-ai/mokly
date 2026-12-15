@@ -1,0 +1,9 @@
+[alias]
+xtask = "run --locked --package xtask --target-dir target/xtask --"
+# The private task runner of Mokly Cloud. It reads no path and runs nothing in a
+# checkout without the private crate; the cut moves it to the private
+# repository's Cargo configuration.
+mkc-xtask = "run --locked --package mkc-xtask --target-dir target/xtask --"
+
+[env]
+AWS_LC_SYS_USE_SYSTEM = { value = "0", force = true }

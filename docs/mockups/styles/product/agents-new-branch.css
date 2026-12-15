@@ -1,0 +1,128 @@
+/* The New branch dialog that New branch's + opens: the viewer's panel frame
+   over the viewer, wider than the viewer's other panels and placed near the
+   top of the viewer, with its top row, its Start from list, its field and
+   its foot. `viewer.css` imports this sheet, so the application and the
+   drawings draw the dialog from the same rules. The drawings' panel frame is
+   the registered panel in a layer of its own, and the application's is the
+   package modal, which takes the dialog's width and its place near the top
+   through its public surface style. Every rule is scoped to the element that
+   carries `data-color-scheme` and styles cloud elements, never a registered
+   control or a package part. */
+@media (min-width: 768px) {
+  [data-color-scheme] .fo-viewer-surface.fo-new-branch {
+    align-items: flex-start;
+    padding-top: 18vh;
+  }
+}
+[data-color-scheme] .fo-new-branch .fo-viewer-modal {
+  max-width: 620px;
+  max-height: none;
+}
+[data-color-scheme] .fo-new-branch .fo-viewer-panel-bar {
+  min-height: 0;
+  padding: 10px var(--mk-space-3);
+}
+[data-color-scheme] .fo-new-branch .fo-viewer-panel-heading {
+  flex: 1 1 auto;
+}
+/* The top row: the branch control, the new branch and, at the row's end,
+   the project. On a phone the row wraps. */
+[data-color-scheme] .fo-new-branch-top {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mk-space-2) 10px;
+  min-width: 0;
+}
+/* The branch control and the new branch's name give way on a narrow
+   sheet: the start branch truncates inside its control, and the new
+   branch's name wraps. */
+[data-color-scheme] .fo-new-branch-start {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+[data-color-scheme] .fo-new-branch-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--mk-color-text);
+  font-family: var(--mk-font-sans);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
+}
+[data-color-scheme] .fo-new-branch-control code,
+[data-color-scheme] .fo-new-branch-name code {
+  font-family: var(--mk-font-mono);
+  font-size: inherit;
+}
+[data-color-scheme] .fo-new-branch-control code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-new-branch-control > svg {
+  flex: none;
+}
+[data-color-scheme] .fo-new-branch-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-regular);
+}
+[data-color-scheme] .fo-new-branch-project {
+  margin-left: auto;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
+}
+/* The Start from list hangs beneath the branch control, over the field, at
+   the width of a branch name with its detail. The application's list is the
+   package's dropdown surface, which places itself. */
+[data-color-scheme] .fo-new-branch-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  width: min(330px, 80vw);
+}
+/* The field over the foot, with Create and its Enter glyph at the foot's
+   end. The drawings' Start from list hangs over the body. */
+[data-color-scheme] .fo-new-branch .fo-viewer-panel-body {
+  overflow: visible;
+  padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-3);
+}
+/* The body holds the package's composer frame, or its notice in place of
+   the field and the foot, in the package's refusal frame. The dialog stands
+   outside the viewer's root, which declares the Canvas roles that the
+   package's parts read, so the body declares those roles itself, from the
+   same roles of the Canvas palette, as the package asks of a host that
+   renders its parts outside a viewer root. */
+[data-color-scheme] .fo-new-branch-body {
+  --cv-border: var(--mk-color-border);
+  --cv-surface-muted: var(--mk-color-surface-muted);
+  --cv-text: var(--mk-color-text);
+  --cv-text-secondary: var(--mk-color-text-secondary);
+  --cv-text-muted: var(--mk-color-text-muted);
+  --cv-sans: var(--mk-font-sans);
+  display: grid;
+  gap: var(--mk-space-3);
+}
+[data-color-scheme] .fo-new-branch-create {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mk-color-on-accent);
+}

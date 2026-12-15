@@ -1,0 +1,84 @@
+/* The documentation workspace on the canvas, under the tool bar: the Layers
+   column, the page frame and the Inspect column side by side, 32px apart,
+   in a workspace at most 1680px wide. The columns sit below the tool bar
+   and stick 72px below the window top. The mobile composition is the base
+   rule: the page frame alone, with a 10px canvas margin, under the sub-bar.
+   From 768px the desktop composition draws the three columns; below 1280px
+   the Inspect column leaves, and below 1024px the Layers column leaves for
+   the sub-bar.
+
+   The class names and the rules match docs/mockups/styles/site/
+   docs-tree.css, docs-document.css, docs-inspect.css, docs-responsive.css
+   and docs-steps.css. The mockups pin a composition with data-site-viewport
+   and draw the desktop steps under max-width queries; the site resolves the
+   same switch at 768px and writes each step as a range from 768px. The
+   mobile mockup does not draw the two columns at all; the site draws them on
+   every page and hides them. A docs sheet loads before the shared sheets,
+   so a rule that overrides a shared rule carries a more specific
+   selector. */
+
+.site-docs {
+  align-items: start;
+  display: grid;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 auto;
+  max-width: 1680px;
+  padding: 44px 10px 0;
+  width: 100%;
+}
+
+/* The document column holds the page frame, without the shared document
+   padding */
+
+.site-docs .site-docs-document {
+  min-width: 0;
+  padding: 0;
+}
+
+.site-docs-side,
+.site-docs-rail {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .site-docs {
+    gap: 32px;
+    grid-template-columns: 252px minmax(0, 1fr) 236px;
+    padding: 56px var(--mk-space-4) 0;
+  }
+
+  .site-docs-side,
+  .site-docs-rail {
+    display: block;
+    min-width: 0;
+    position: sticky;
+    top: 72px;
+  }
+}
+
+/* Below 1280px: the Layers column and the page frame */
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .site-docs {
+    grid-template-columns: 252px minmax(0, 1fr);
+    padding: 56px 24px 0 16px;
+  }
+
+  .site-docs-rail {
+    display: none;
+  }
+}
+
+/* Below 1024px: the page frame alone, under the sub-bar */
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .site-docs {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 52px 24px 0;
+  }
+
+  .site-docs-side {
+    display: none;
+  }
+}

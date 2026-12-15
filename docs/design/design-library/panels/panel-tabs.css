@@ -1,0 +1,143 @@
+/* The right panel's tab strip: text tabs that stand on the panel head's
+   hairline. The selected tab is ink at 600 over a 2px signal rule, and each
+   label reserves the width of its bold form. Tabs that pass the strip's
+   width scroll sideways, with no scroll bar, and never shrink or wrap. The
+   strip reaches 1px down over the head's hairline, so the rule stays inside
+   the strip that clips it. */
+.cv-ptabs {
+  align-self: stretch;
+  display: flex;
+  margin-bottom: -1px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 24px;
+  scrollbar-width: none;
+}
+
+.cv-ptabs::-webkit-scrollbar {
+  display: none;
+}
+
+.cv-ptab {
+  align-items: center;
+  color: var(--cv-text-muted);
+  display: inline-flex;
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  padding: 0 10px;
+  position: relative;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a.cv-ptab:hover {
+  color: var(--cv-text);
+}
+
+/* The strip opens scrolled so that the selected tab shows whole, clear of
+   the fade. */
+.cv-ptab[data-selected] {
+  color: var(--cv-text);
+  font-weight: 600;
+  scroll-initial-target: nearest;
+}
+
+/* The rule lies on the head's hairline, under the selected tab's label. */
+.cv-ptab[data-selected]::after {
+  background: var(--cv-signal);
+  border-radius: 2px 2px 0 0;
+  bottom: 0;
+  content: "";
+  height: 2px;
+  left: 10px;
+  position: absolute;
+  right: 10px;
+}
+
+/* The label keeps the width of its bold form, so no tab shifts. */
+.cv-ptab-label {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.cv-ptab-label::after {
+  content: attr(data-text);
+  font-weight: 600;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* Below the panel step the panel takes narrower tabs, and the phone's sheet
+   larger ones. */
+.cv-ptabs[data-step="narrow"] .cv-ptab {
+  font-size: 12.5px;
+  padding: 0 8px;
+}
+
+.cv-ptabs[data-step="narrow"] .cv-ptab[data-selected]::after {
+  left: 8px;
+  right: 8px;
+}
+
+.cv-ptabs[data-step="sheet"] .cv-ptab {
+  font-size: 14px;
+  padding: 0 12px;
+}
+
+.cv-ptabs[data-step="sheet"] .cv-ptab[data-selected]::after {
+  left: 12px;
+  right: 12px;
+}
+
+/* An edge past which tabs stand fades out over 24px: the end while the
+   strip can scroll on, and the start once it has scrolled. A strip whose
+   tabs fit has no scroll range, so it draws no fade. */
+@property --cv-ptabs-fade-start {
+  inherits: false;
+  initial-value: 0px;
+  syntax: "<length>";
+}
+
+@property --cv-ptabs-fade-end {
+  inherits: false;
+  initial-value: 0px;
+  syntax: "<length>";
+}
+
+@keyframes cv-ptabs-fade {
+  0% {
+    --cv-ptabs-fade-end: 24px;
+    --cv-ptabs-fade-start: 0px;
+  }
+
+  1%,
+  99% {
+    --cv-ptabs-fade-end: 24px;
+    --cv-ptabs-fade-start: 24px;
+  }
+
+  100% {
+    --cv-ptabs-fade-end: 0px;
+    --cv-ptabs-fade-start: 24px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .cv-ptabs {
+    animation: cv-ptabs-fade linear both;
+    animation-timeline: scroll(self inline);
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--cv-ptabs-fade-start),
+      #000 calc(100% - var(--cv-ptabs-fade-end)),
+      transparent 100%
+    );
+  }
+}

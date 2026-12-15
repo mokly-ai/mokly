@@ -1,0 +1,104 @@
+import { defineComponent, MockLink } from "@mokly/mokly";
+
+import { Action } from "./action.js";
+
+/** Own props hold the keys that every saved state sets; Default adds a hint. */
+const base = {
+  label: "Continue",
+  tone: "primary",
+  radius: 8,
+  disabled: false,
+} as const;
+const defaults = { ...base, hint: "Continue when you’re ready." } as const;
+
+export const action = defineComponent({
+  slug: "index",
+  title: "Action",
+  description: "A shared action with an optional destination and hint.",
+  stylesheets: ["example-components.css"],
+  relatedDocs: ["examples/basic/README.md"],
+  tags: ["forms"],
+  propSchema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["label", "tone"],
+    properties: {
+      label: { type: "string", minLength: 1 },
+      disabled: { type: "boolean" },
+      tone: { enum: ["primary", "secondary"] },
+      radius: { type: "number", minimum: 0, maximum: 32 },
+      destination: { enum: ["details", "welcome"] },
+      hint: { type: "string" },
+    },
+  } as const,
+  props: base,
+  controls: {
+    label: { kind: "text", label: "Label", maxLength: 80 },
+    disabled: { kind: "boolean", label: "Disabled" },
+    radius: {
+      kind: "number",
+      label: "Corner radius",
+      minimum: 0,
+      maximum: 32,
+      step: 1,
+    },
+    tone: {
+      kind: "select",
+      label: "Emphasis",
+      options: [
+        { label: "Primary", value: "primary" },
+        { label: "Secondary", value: "secondary" },
+      ],
+    },
+    hint: { kind: "text", label: "Hint", maxLength: 120 },
+  },
+  render(props) {
+    const destination = props.destination;
+    return (
+      <Action
+        disabled={props.disabled ?? false}
+        label={props.label}
+        tone={props.tone}
+        {...(props.radius === undefined ? {} : { radius: props.radius })}
+        {...(props.hint === undefined ? {} : { hint: props.hint })}
+        {...(destination === undefined
+          ? {}
+          : {
+              wrap: (button) => (
+                <MockLink
+                  asChild
+                  to={
+                    destination === "details"
+                      ? "example/screens/details"
+                      : "example/screens/welcome"
+                  }
+                  {...(destination === "details"
+                    ? { fragment: "details" }
+                    : {})}
+                >
+                  {button}
+                </MockLink>
+              ),
+            })}
+      />
+    );
+  },
+  variants: [
+    { slug: "default", title: "Default", props: defaults },
+    {
+      slug: "disabled",
+      title: "Disabled",
+      props: { label: "Continue", tone: "primary", radius: 8, disabled: true },
+    },
+    {
+      slug: "secondary",
+      title: "Secondary",
+      props: {
+        label: "Go back",
+        tone: "secondary",
+        radius: 8,
+        disabled: false,
+      },
+    },
+  ],
+});

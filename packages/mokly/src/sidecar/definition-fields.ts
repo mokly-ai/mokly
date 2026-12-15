@@ -1,4 +1,5 @@
 import { copyData } from "../authoring/data.js";
+import { removedRationaleField } from "../authoring/runtime.js";
 import type { DefinitionData } from "../authoring/runtime.js";
 import type { DefinitionDiagnostic } from "../generated/sidecar/DefinitionDiagnostic.js";
 
@@ -12,7 +13,6 @@ const common = [
   "slug",
   "path",
   "movedFrom",
-  "rationale",
   "tags",
 ];
 const fields: Record<string, string[]> = {
@@ -50,7 +50,6 @@ export const metadataFields = [
   "slug",
   "path",
   "movedFrom",
-  "rationale",
   "tags",
   "colorSchemes",
   "address",
@@ -84,12 +83,14 @@ export function validateFields(
           ? `${module} export ${exportName}: export ${exportName} is not a Mokly definition: ${message}`
           : message,
     });
-  for (const key of Object.keys(input))
+  for (const key of Object.keys(input)) {
+    if (key === removedRationaleField && data.kind !== "folder") continue;
     if (!fields[data.kind]!.includes(key))
       add(
         data.kind === "folder" ? "invalid-folder" : "invalid-field",
         `unknown field ${key}`,
       );
+  }
   if (
     data.kind !== "folder" &&
     data.kind !== "useCase" &&
@@ -110,6 +111,7 @@ export function validateFields(
         ...definitionShapes(variant, data.kind, module, exportName, true),
       );
       for (const key of Object.keys(variant)) {
+        if (key === removedRationaleField && data.kind === "screen") continue;
         if (key === "variants")
           add(
             "invalid-variants",
@@ -128,7 +130,6 @@ export function validateFields(
                   "movedFrom",
                   "colorSchemes",
                   "address",
-                  "rationale",
                   "relatedDocs",
                   "useCasePaths",
                 ]

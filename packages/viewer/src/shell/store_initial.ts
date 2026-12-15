@@ -22,6 +22,7 @@ import { defaultSelection } from "./selection.js";
 import { withFilterSelection } from "./store_filters.js";
 import type { EmbeddedShellEnvironment } from "./store_host.js";
 import { hostRoute } from "./store_host_routes.js";
+import { PANEL_WIDTH } from "./store_panel_width.js";
 import {
   openDisclosures,
   type ShellInitialState,
@@ -44,8 +45,10 @@ export function createInitialShellState(
     screenPath: routeScreenId(route),
     ...(route.snapshot ? { snapshotId: route.snapshot } : {}),
     ...(route.viewport ? { viewport: route.viewport } : {}),
+    // A route's `scheme` names the preview scheme; else the starting one.
     colorScheme:
-      catalogue.hasDarkFragments && initial?.colorScheme === "dark"
+      catalogue.hasDarkFragments &&
+      (route.colorScheme ?? initial?.colorScheme) === "dark"
         ? ("dark" as const)
         : ("light" as const),
   };
@@ -68,6 +71,8 @@ export function createInitialShellState(
     navigationMaximum: initial?.navigationMaximum ?? 480,
     navigationWidth: initial?.navigationWidth,
     navScroll: 0,
+    panelMaximum: initial?.panelMaximum ?? PANEL_WIDTH.maximum,
+    panelWidth: initial?.panelWidth,
     panelShown: undefined,
     // A full page load opens the Browse tab, and Inspect when its route
     // names an instance, which Inspect shows in Selection.

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "suite": "browser",
+  "commit": "827f2652facb85ef10bd7b69d742da6b755e4ed4",
+  "runtime": "node-22.15.0",
+  "shard": {
+    "index": 3,
+    "total": 4
+  },
+  "outcome": {
+    "exitCode": 0,
+    "signal": null,
+    "status": "passed"
+  },
+  "durationMs": 828765.8948649999,
+  "observedTests": [
+    {
+      "id": "chromium:b1a3d1c46f21500d524e-7007674ab35cec08d100",
+      "specFile": "tests/browser/serve_changes_continuity.spec.ts",
+      "title": "chromium › serve_changes_continuity.spec.ts › background evidence preserves All without replacing documents (desktop)",
+      "durationMs": 9215,
+      "status": "passed"
+    },
+    {
+      "id": "chromium:af3bb0f6230dfafeba97-383005acffa81f78d946",
+      "specFile": "tests/browser/serve_changes_loading.spec.ts",
+      "title": "chromium › serve_changes_loading.spec.ts › Changes loading preserves navigation layout and selection (desktop)",
+      "durationMs": 8700,
+      "status": "passed"
+    }
+  ]
+}

@@ -6,7 +6,6 @@ import type { MutableRefObject } from "react";
 import { FrameError } from "@mokly/frame/internal";
 
 import type { InstanceRef, PickEnd } from "../host/types.js";
-import { measureElementHighlight } from "../shell/frame_element_inspection.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
 import {
   matchesFrameInstance,
@@ -19,6 +18,7 @@ import type {
 import { ObsoleteInspection } from "../shell/inspection_work.js";
 
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
+import { refreshElementHighlight } from "./host_bridge_element_rematch.js";
 import type { ViewerPickClaim } from "./host_bridge_pick_claim.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
@@ -77,8 +77,8 @@ export function useViewerEvidenceRestoration({
         pickSessions.current?.has(session),
       );
       if (picking.target === "element" && changedPick.length) {
-        // An active element pick starts its frames again after their new
-        // runtime check. A pending activation, and new usage that is not
+        // An active element pick starts its frames again after a new list
+        // of their layers. A pending activation, and new usage that is not
         // ready or valid, end it now, in the run of the update.
         if (
           picking.active &&
@@ -113,23 +113,16 @@ export function useViewerEvidenceRestoration({
         operation.current === request &&
         presentation.current === currentPresentation;
       if (currentPresentation.kind === "elements") {
-        void measureElementHighlight(
+        // Only the frames whose element state the new usage reset match again.
+        void refreshElementHighlight(
           registry,
-          inspection.visibleSessions(),
-          currentPresentation.elements,
+          inspection,
+          currentPresentation,
           current,
-        ).then(
-          (frames) => {
-            if (!current()) return;
-            const sessions = frames.map(({ session }) => session);
-            registry.elementGeometry.supersede(sessions);
-            geometry.begin(sessions);
-            publish({ ...currentPresentation, frames });
-          },
-          () => {
-            if (current()) clearInspection();
-          },
-        );
+          publish,
+        ).catch(() => {
+          if (current()) clearInspection();
+        });
         return;
       }
       void restoreViewerEvidence({

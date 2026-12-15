@@ -7,7 +7,7 @@ import { DependencyUsage } from "./dependency-usage.js";
 import { missingFile } from "./file-digests.js";
 import { dependencyDirectory } from "./importer-resolution.js";
 import { ConfiguredModuleFiles } from "./module-configured-files.js";
-import { missingModulePath } from "./module-path-errors.js";
+import { missingModulePath, OutsideRootsError } from "./module-path-errors.js";
 import { moduleRoots, moduleRootsSync } from "./module-roots.js";
 import type { ModuleRoots } from "./module-roots.js";
 import { rendererFiles, type PartSettings } from "./part-renderers.js";
@@ -126,9 +126,7 @@ export class ModulePaths {
     if (dependencyDirectory(this.dependencyRoot, file))
       return logical(this.dependencyRoot!, file);
     if (inside(this.sourceRoot, file)) return logical(this.sourceRoot, file);
-    throw new Error(
-      `module ${path.basename(file)} is outside sourceRoot and selected dependency roots`,
-    );
+    throw new OutsideRootsError(file);
   }
 
   /** Installation lookup stamps must not be shadowed by tracked source directories. */

@@ -1,0 +1,50 @@
+/* The keys that end a viewer panel whose search moves through its rows, as
+   Canvas draws them: a muted strip under a hairline after the panel's
+   scrolling body, from where the body's content starts, that names each key
+   in a small muted mono cap, as the package's key hint draws one, on the ink
+   tint of a row under the pointer, before what it does.
+   `viewer-canvas-panels.css` imports this sheet. Every rule is scoped to the
+   element that carries `data-color-scheme` and to `.fo-canvas-panel`, the
+   main landmark of an open viewer panel. A touch reader has no keys, so a
+   phone's bottom sheet, below the shared breakpoint, names none. */
+
+[data-color-scheme] .fo-canvas-panel .fo-panel-keys {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mk-space-1) var(--mk-space-4);
+  padding: var(--mk-space-2) var(--mk-space-5);
+  border-top: 1px solid var(--mk-color-border);
+  background: var(--mk-color-surface-muted);
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-canvas-panel .fo-panel-key-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mk-space-1);
+}
+[data-color-scheme] .fo-canvas-panel .fo-panel-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--mk-radius-tight);
+  background: color-mix(in srgb, var(--mk-color-text) 5%, transparent);
+  box-shadow: inset 0 0 0 1px var(--mk-color-border);
+  color: var(--mk-color-text-muted);
+  font-family: var(--mk-font-mono);
+  font-size: 11px;
+  font-weight: var(--mk-font-medium);
+  line-height: 1;
+}
+
+@media (max-width: 767px) {
+  [data-color-scheme] .fo-canvas-panel .fo-panel-keys {
+    display: none;
+  }
+}

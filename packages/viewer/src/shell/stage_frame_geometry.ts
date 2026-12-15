@@ -1,0 +1,25 @@
+import { useMemo } from "react";
+
+import type {
+  StageFrame,
+  StageFrameGeometry,
+} from "./canvas_stage_geometry.js";
+
+/** The stage's frame positions stay the same when only their content renders. */
+export function useStageFrameGeometry(
+  frames: readonly StageFrame[],
+): readonly StageFrameGeometry[] {
+  const geometry = frames.map(
+    ({ column, current, frame, height, hidden, row, width }) => ({
+      column,
+      ...(current ? { current } : {}),
+      frame,
+      height,
+      hidden,
+      row,
+      width,
+    }),
+  );
+  const key = JSON.stringify(geometry);
+  return useMemo(() => geometry, [key]);
+}

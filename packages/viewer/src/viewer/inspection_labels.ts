@@ -11,9 +11,8 @@
  */
 
 import type { Box, ElementBoundary } from "@mokly/frame";
-import type { ElementMapV1 } from "@mokly/model";
 
-import { elementName } from "../shell/frame_element_targets.js";
+import { layerName, layerOf, type FrameLayers } from "../shell/frame_layers.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -123,7 +122,7 @@ export function inspectionLabels(
 /** One frame of a host's element highlight, with the boxes that it draws. */
 export interface MeasuredElementFrame {
   boundaries: readonly ElementBoundary[];
-  map: ElementMapV1;
+  layers: FrameLayers;
   session: ShellFrameSession;
 }
 
@@ -145,13 +144,15 @@ export function elementLabels(
   measured: readonly MeasuredElementFrame[],
   rules: InspectionLabelRules = {},
 ): readonly ElementLabel[] {
-  return measured.flatMap(({ boundaries, map, session }) => {
+  return measured.flatMap(({ boundaries, layers, session }) => {
     const drawing = frameDrawing(session.element, origin);
     if (!drawing) return [];
     return boundaries.flatMap(({ boxes, element }) => {
+      const layer = layerOf(layers, element);
+      if (!layer) return [];
       const id = JSON.stringify([session.generation, element]);
       const areas = boxes.map((box) => drawnArea(drawing, box));
-      const text = elementName(map, element);
+      const text = layerName(layer);
       const place = hostLabelPlace(
         { key: id, ranges: [{ id, areas }] },
         [],

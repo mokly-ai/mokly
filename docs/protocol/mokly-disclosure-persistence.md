@@ -1,0 +1,81 @@
+# Navigation Disclosure Persistence
+
+This contract owns navigation disclosure keys, storage, defaults, restoration,
+and reconciliation. Tree structure, folder rows, and sibling order come from
+the [folder contract](./mokly-folders.md#order). The
+[runtime](./mokly-runtime.md) owns Browse interaction; the
+[shell delivery contract](./mokly-shell-delivery.md) owns Serve publications,
+which update the navigation in place and never reload the page.
+
+## Keys
+
+Every disclosure in the current navigation has exactly one key:
+
+| Disclosure                | Key                       |
+| ------------------------- | ------------------------- |
+| The Specs section         | `section:specs`           |
+| The Components section    | `section:components`      |
+| A folder row in a section | `folder:<section>:<path>` |
+
+`<section>` is `specs` or `components`. A folder that holds both kinds appears
+in both sections with its own children in each, so its two rows have distinct
+keys and independent state. `<path>` is the folder's path under the
+[path contract](./mokly-paths.md); it may contain `_`, uppercase letters, and
+digits but never `:`, so a key is parsed by its fixed prefix and the rest is
+the path. An entry row has no disclosure, because the tree
+[lists no variants](./mokly-variant-navigation.md#navigation-rows). A stored
+key of another form is invalid and ignored.
+
+## Storage And Defaults
+
+Store a JSON object at the `localStorage` key `mokly:nav-disclosure:v4`, mapping
+each current disclosure key to `true` (open) or `false` (closed). The
+[versioning rule](#versioning) covers earlier storage keys. Save **every**
+disclosure in the current navigation, not only user-toggled ones, so a removed
+or renamed folder disappears from the next saved map. Do not write while
+search or the Changes filter constrains the tree. A failed or unavailable
+storage write does not discard the current in-memory choice.
+
+The shell default opens each present section and each top-level folder. A
+deeper folder is open only if it contains the active route. The active route
+of a variant is its parent's row. The active-route reveal opens the
+destination's section and folder ancestors on every navigation, overriding
+any stored closed values for those keys. Unrelated stored values are
+preserved. A breadcrumb folder reveal opens the folder's section, ancestors,
+and the folder itself, and saves the result like a
+user toggle when no filter is active.
+
+## Restore And Reconcile
+
+Restore by enumerating the current navigation's disclosure keys. For each key,
+keep its valid stored boolean value when present; otherwise use the fallback
+below. Ignore stored keys that are absent from the current navigation, without
+migration; there is no list of former key forms. Ignore a stored value that
+is not a JSON object as a whole; ignore invalid keys and non-boolean values
+individually.
+
+| Source of values | Fallback for a current key missing from the map |
+| ---------------- | ----------------------------------------------- |
+| Browser storage  | Shell default                                   |
+
+Each user filter edit opens every disclosure to reveal matches. The
+pre-filter baseline always uses shell defaults for missing keys so clearing
+the filter restores ordinary navigation state. Apply active-route
+reveal after restoration, including to the baseline when it exists.
+
+Whenever navigation changes in place without a page load, reconcile the
+current disclosure map **and** any pre-filter baseline to exactly the current
+keys. Retain values of surviving keys and drop keys that disappeared. Give
+new keys the same fallback: open for the current map while filtering, shell
+default for the current map otherwise, and shell default for the baseline. A
+Serve publication that adds, removes or renames a folder is one such change: a folder the user has not collapsed
+opens, and a key saved as closed stays closed. In-place reconciliation
+preserves every surviving value and does not re-run active-route reveal; a
+publication cannot reopen a folder the user collapsed.
+
+## Versioning
+
+Read and write only the current v4 disclosure key. Do not inspect, migrate or
+remove keys from previous versions. Any change to the persisted disclosure key format or
+value shape requires a new storage version. Ignore older versions rather than
+partially interpreting them.

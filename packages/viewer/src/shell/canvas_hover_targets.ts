@@ -22,8 +22,8 @@ import type { CanvasMode } from "./canvas_modes.js";
 import type { CanvasSelected } from "./canvas_selection.js";
 import { sessionFrame } from "./canvas_selection_frames.js";
 import {
-  checkedElements,
-  type CheckedElements,
+  listedElements,
+  type ListedElements,
 } from "./frame_element_details.js";
 import type { FrameElementState } from "./frame_element_session.js";
 import { readyFrameUsage } from "./frame_instances.js";
@@ -55,7 +55,7 @@ export type CanvasHover = HoverEvidence["hover"] & {
   session: ShellFrameSession;
 };
 
-/** The usage and the checked map of a session, which each hover reads. */
+/** The usage and the listed layers of a session, which each hover reads. */
 export interface HoverFrameEvidence {
   session: ShellFrameSession;
   usage: CatalogueUsage;
@@ -63,7 +63,7 @@ export interface HoverFrameEvidence {
   revision: number;
   state: FrameElementState;
   ready: Extract<CatalogueUsage, { status: "ready" }> | undefined;
-  checked: CheckedElements | undefined;
+  listed: ListedElements | undefined;
 }
 
 /** A target that the outline measures, with the hover and the evidence. */
@@ -124,7 +124,7 @@ export class CanvasHoverTargets {
         key: hover.key,
         element: hover.element,
         selected,
-        map: evidence.checked?.map,
+        layers: evidence.listed?.layers,
         ranges: evidence.ready.ranges,
         mode,
         wide,
@@ -158,7 +158,7 @@ export class CanvasHoverTargets {
       rowHoverTarget({
         row,
         selected: inputs.selected,
-        map: evidence.checked?.map,
+        layers: evidence.listed?.layers,
         mode: inputs.mode,
         wide: inputs.wide,
         claim: this.registry.inspection.getSnapshot().active?.kind,
@@ -174,7 +174,7 @@ export class CanvasHoverTargets {
     return { hover, target, evidence };
   }
 
-  /** The usage and the checked map of a session, read once for each change. */
+  /** The usage and the listed layers of a session, read once for each change. */
   private evidenceOf(session: ShellFrameSession): HoverFrameEvidence {
     const state = this.registry.elements.getState(session);
     const kept = this.evidence;
@@ -194,7 +194,7 @@ export class CanvasHoverTargets {
       revision: session.usageRevision,
       state,
       ready,
-      checked: checkedElements(ready, state),
+      listed: listedElements(ready, state),
     };
     return this.evidence;
   }

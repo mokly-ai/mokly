@@ -1,0 +1,3 @@
+/* The shipped pointer of another person: the @mokly/ui stylesheet of the
+   pointer. */
+@import "../../../../packages/ui/src/canvas-cursor/canvas-cursor.css";

@@ -1,0 +1,249 @@
+//! Bundle requests retain every epoch while source stamps track equivalent compilations.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Weak};
+
+use mokly_sidecar::bundle_outcomes::CacheOutcome;
+use mokly_sidecar::methods::{Bundle, BundleCapture, BundleRequest, Call};
+use mokly_sidecar::postcss_preparation::PostcssPreparation;
+use mokly_sidecar::resolution_plan::ResolutionPlan;
+use mokly_sidecar::results;
+
+use crate::bundle::BundleState;
+use crate::error::{RenderError, Result};
+use crate::input_stamp::InputStamp;
+use crate::leases::BundleEpoch;
+use crate::plan_inputs;
+use crate::runtime::Runtime;
+use crate::side::SideInputs;
+
+/// Request a bundle and immediately own its returned lifetime epoch.
+pub(crate) fn request(
+    runtime: &Runtime,
+    params: &Bundle,
+    preparation: Option<PostcssPreparation>,
+) -> Result<(results::Bundle, BundleEpoch)> {
+    let span = tracing::info_span!(
+        "catalogue.bundle",
+        status = "error",
+        cache = tracing::field::Empty
+    );
+    let _scope = span.enter();
+    let result = match runtime.pool.request(Call::Bundle(BundleRequest {
+        preparation,
+        plan: edit_plan(runtime, params),
+        params: params.clone(),
+        capture: Some(runtime.bundle_capture),
+        end_service: runtime.end_service,
+    })) {
+        Ok(result) => result.into_bundle(),
+        Err(source) => return Err(RenderError::Sidecar { source }),
+    };
+    span.record(
+        "cache",
+        result.cache.unwrap_or(CacheOutcome::Unavailable).as_str(),
+    );
+    span.record("status", "ok");
+    if runtime.bundle_capture == BundleCapture::Full
+        && let Some(records) = &runtime.edit_plans
+        && let Some(plan) = &result.plan
+        && !result.compiled.toolchain.is_empty()
+    {
+        records
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .insert(params, plan.clone(), result.compiled.reuse_evidence.clone());
+    }
+    let epoch = BundleEpoch {
+        number: result.epoch,
+        id: result.generation.clone(),
+        pool: runtime.pool.clone(),
+    };
+    Ok((result, epoch))
+}
+
+fn edit_plan(runtime: &Runtime, params: &Bundle) -> Option<Arc<ResolutionPlan>> {
+    if runtime.bundle_capture != BundleCapture::ServeEdit || runtime.base.is_some() {
+        return None;
+    }
+    let records = runtime.edit_plans.as_ref()?;
+    let record = records
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .get(params)?;
+    plan_inputs::current(
+        &record.plan,
+        &record.evidence,
+        runtime.physical_inputs.as_ref(),
+    )
+    .then(|| record.plan.clone())
+}
+
+/// Apply disk publication when the core serves a retained state directly.
+pub(crate) fn served(runtime: &Runtime, epoch: &BundleEpoch) {
+    if runtime.bundle_capture == BundleCapture::Full {
+        runtime.pool.served_generation(&epoch.id, epoch.number);
+    }
+}
+/// Find a retained evaluated state without extending the registry lifetime.
+pub(crate) fn existing(runtime: &Runtime, id: &str) -> Option<Arc<BundleState>> {
+    runtime
+        .bundles
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&format!("generation:{id}"))
+        .and_then(Weak::upgrade)
+}
+/// Keep weak lookup entries for the latest equivalent compilation stamp.
+pub(crate) fn remember(runtime: &Runtime, bundle: &Arc<BundleState>) {
+    let mut bundles = runtime.bundles.lock().unwrap_or_else(|e| e.into_inner());
+    bundles.retain(|_, value| value.strong_count() > 0);
+    bundles.insert(bundle.settings.clone(), Arc::downgrade(bundle));
+    bundles.insert(
+        format!("generation:{}", bundle.lease.id()),
+        Arc::downgrade(bundle),
+    );
+}
+/// Retain one module graph outside the compiled program payload.
+pub(crate) fn modules(result: &results::Bundle) -> BTreeMap<String, Vec<String>> {
+    result
+        .modules
+        .iter()
+        .map(|module| (module.path.clone(), module.imports.clone()))
+        .collect()
+}
+
+pub(crate) fn selected_previews(result: &results::Bundle) -> BTreeMap<String, Option<String>> {
+    result
+        .compiled
+        .storybook_previews
+        .iter()
+        .filter_map(|(folder, preview)| {
+            let selected = preview.selected.as_ref()?;
+            Some((folder.clone(), selected.module.clone()))
+        })
+        .collect()
+}
+
+pub(crate) fn story_previews(
+    selected: &BTreeMap<String, Option<String>>,
+    modules: &BTreeMap<String, Vec<String>>,
+    folders: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    folders
+        .iter()
+        .filter_map(|(story, folder)| {
+            let module = selected.get(folder)?.as_ref()?;
+            modules
+                .contains_key(module)
+                .then(|| (story.clone(), module.clone()))
+        })
+        .collect()
+}
+
+/// Capture every compiler digest and direct directory membership.
+pub(crate) fn stamp(result: &results::Bundle, repository: &Path) -> InputStamp {
+    let mut stamp = InputStamp::default();
+    let compiled = &result.compiled;
+    for preview in compiled.storybook_previews.values() {
+        for path in &preview.absent {
+            stamp.previews.insert(repository.join(path), None);
+        }
+        if let Some(selected) = &preview.selected {
+            stamp.previews.insert(
+                repository.join(&selected.path),
+                Some(repository.join(&selected.file)),
+            );
+        }
+    }
+    if let Some(vite) = &compiled.vite {
+        if let Some(env) = &vite.env_inputs {
+            stamp.vite_env.extend(env.iter().cloned());
+        }
+        stamp
+            .storybook_setups
+            .extend(vite.storybook_setups.iter().map(|(path, folder)| {
+                (
+                    repository.join(path),
+                    folder.as_ref().map(|folder| repository.join(folder)),
+                )
+            }));
+    }
+    stamp
+        .memberships
+        .extend(compiled.metadata_directories.iter().map(|(path, names)| {
+            (
+                repository.join(path),
+                Some(names.iter().map(PathBuf::from).collect()),
+            )
+        }));
+    stamp.files.extend(
+        compiled
+            .metadata_inputs
+            .iter()
+            .map(|(path, hash)| (repository.join(path), hash.clone())),
+    );
+    for module in result
+        .modules
+        .iter()
+        .filter(|module| !module.path.ends_with(".css"))
+    {
+        stamp
+            .files
+            .insert(repository.join(&module.path), module.digest.clone());
+    }
+    stamp
+}
+
+/// Record the dependency usage of the module graph of a bundle result.
+pub(crate) fn record_usage(runtime: &Runtime, side: &SideInputs, result: &results::Bundle) {
+    for directory in result.unmapped_dependency_directories.iter().flatten() {
+        runtime.dependency_usage.unmapped(directory);
+    }
+    for module in result.modules.iter() {
+        runtime
+            .dependency_usage
+            .record(&side.dependency_aliases, &module.path);
+    }
+}
+
+#[cfg(test)]
+#[path = "_tests_/bundle_trace_tests.rs"]
+mod bundle_trace_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bundle_plan_support.rs"]
+mod bundle_plan_support;
+
+#[cfg(test)]
+#[path = "_tests_/bundle_plan_tests.rs"]
+mod bundle_plan_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bundle_plan_bound_tests.rs"]
+mod bundle_plan_bound_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bundle_plan_candidate_tests.rs"]
+mod bundle_plan_candidate_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bundle_plan_threads_tests.rs"]
+mod bundle_plan_threads_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bundle_preparation_support.rs"]
+mod bundle_preparation_support;
+
+#[cfg(test)]
+#[path = "_tests_/bundle_preparation_tests.rs"]
+mod bundle_preparation_tests;
+
+#[cfg(test)]
+#[path = "_tests_/base_preparation_tests.rs"]
+mod base_preparation_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bundle_end_service_tests.rs"]
+mod bundle_end_service_tests;

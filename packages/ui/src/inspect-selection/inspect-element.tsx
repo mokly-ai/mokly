@@ -40,15 +40,12 @@ export type ElementHolder =
     };
 
 /**
- * Where the source has an element: its own line, in the file of the element's
- * writer; for an element without its own line, the line where its holding
- * component is used; or, for an element without its own line that belongs to
- * the entry, the entry's source file.
+ * Where the source has an element: the line where its holding component is
+ * used, or, for an element that belongs to the entry, the entry's source file.
+ * No element shows its own line.
  */
 export type ElementSource =
-  | { kind: "element"; path: string; line: number }
-  | { kind: "use"; path: string; line: number }
-  | { kind: "entry"; path: string };
+  { kind: "use"; path: string; line: number } | { kind: "entry"; path: string };
 
 /** A selected element, as the Selection section shows it. */
 export interface SelectedElement {
@@ -97,8 +94,8 @@ export function ElementHolderChip({
 }
 
 /**
- * The element's source line: its own line, or the line where its holding
- * component is used, after the component's name, or the entry's file.
+ * The element's source line: the line where its holding component is used,
+ * after the component's name, or the entry's file.
  */
 function ElementSourceLine({
   holder,
@@ -107,12 +104,13 @@ function ElementSourceLine({
   holder: ElementHolder;
   source: ElementSource;
 }) {
-  const use = source.kind === "use";
+  if (source.kind === "entry")
+    return <SourceLine glyph="document" path={source.path} />;
   return (
     <SourceLine
-      glyph={use ? "component" : "document"}
-      line={source.kind === "entry" ? undefined : source.line}
-      owner={use && holder.kind === "instance" ? holder.title : undefined}
+      glyph="component"
+      line={source.line}
+      owner={holder.kind === "instance" ? holder.title : undefined}
       path={source.path}
     />
   );

@@ -76,7 +76,8 @@ export abstract class FrameBoxReader<Target> {
 
   /**
    * The evidence of a session that a measurement reads beyond its usage
-   * revision, such as the checked map of an element; a change measures again.
+   * revision, such as the listed layers of an element; a change measures
+   * again.
    */
   protected evidence(_session: ShellFrameSession): unknown {
     return undefined;

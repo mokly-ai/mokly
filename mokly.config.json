@@ -1,0 +1,119 @@
+{
+  "$schema": "./node_modules/@mokly/mokly/config.schema.json",
+  "repoRoot": ".",
+  "colorSchemes": ["light", "dark"],
+  "moduleResolution": {
+    "aliases": {
+      "react-native": "react-native-web"
+    },
+    "conditions": ["react-native", "import", "module", "default"],
+    "loaders": {
+      ".js": "jsx"
+    },
+    "mainFields": ["react-native", "module", "main"],
+    "packageRoots": ["."],
+    "resolveExtensions": [
+      ".web.tsx",
+      ".web.ts",
+      ".web.js",
+      ".tsx",
+      ".ts",
+      ".jsx",
+      ".js",
+      ".json"
+    ]
+  },
+  "parts": [
+    {
+      "dir": "docs/mockups",
+      "roots": [
+        {
+          "dir": "src/entries",
+          "files": ["**/*.mockup.{ts,tsx}"]
+        }
+      ],
+      "renderer": "src/render.tsx",
+      "stylesheets": [
+        {
+          "match": "design/site/**/index.html",
+          "stylesheets": [
+            "styles/fonts/geist.css",
+            "styles/site/fonts/instrument-serif.css"
+          ]
+        },
+        {
+          "match": "design/email/**/index.html",
+          "stylesheets": ["styles/base.css", "styles/email/frame.css"]
+        },
+        {
+          "match": "product/{account,recovery,settings,viewer}/**/index.html",
+          "stylesheets": [
+            "styles/base.css",
+            "styles/components.css",
+            "styles/controls.css",
+            "styles/product/shared.css",
+            "styles/product/chrome.css",
+            "styles/product/folio.css",
+            "styles/product/inventory.css"
+          ]
+        },
+        {
+          "match": "**/*.html",
+          "stylesheets": [
+            "styles/base.css",
+            "styles/components.css",
+            "styles/illustrations/illustration.css",
+            "styles/controls.css"
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "docs/design",
+      "roots": [{ "dir": "specs", "path": "design" }],
+      "renderer": "renderer.tsx",
+      "postcss": "postcss.config.mjs",
+      "stylesheets": [
+        {
+          "match": "design/library/**/index*.html",
+          "stylesheets": [
+            "design.css",
+            "design-preview.css",
+            "design-shots.css",
+            "design-canvas.css",
+            "$componentStylesheets",
+            "design-components.css",
+            "design-component-details.css",
+            "design-library.css"
+          ]
+        },
+        {
+          "match": "design/canvas/**/index*.html",
+          "stylesheets": [
+            "design.css",
+            "design-preview.css",
+            "design-shots.css",
+            "design-canvas.css",
+            "design-canvas-inspect.css",
+            "design-canvas-sections.css",
+            "design-canvas-changes.css",
+            "design-canvas-outcomes.css",
+            "design-canvas-flows.css",
+            "design-canvas-loading.css",
+            "design-canvas-search.css",
+            "design-canvas-components.css",
+            "design-canvas-props.css",
+            "design-documents.css",
+            "$componentStylesheets",
+            "design-canvas-shell.css",
+            "design-canvas-compact.css",
+            "design-canvas-pan.css"
+          ]
+        }
+      ]
+    }
+  ],
+  "review": {
+    "base": "origin/main"
+  }
+}

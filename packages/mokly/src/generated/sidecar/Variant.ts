@@ -48,9 +48,9 @@ colorSchemes?: Array<ColorScheme>,
  */
 address?: string,
 /**
- * Rationale override.
+ * The screen variant declares the removed `rationale` field.
  */
-rationale?: string,
+removedRationale?: boolean,
 /**
  * Related document override.
  */

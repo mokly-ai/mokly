@@ -1,0 +1,153 @@
+/* The viewer: the stage placeholder beneath the top bar, and the panel a slot
+   opens over it. It imports thirteen sheets: `viewer-bar.css`, the bar's two
+   compositions; `viewer-controls.css`, the cloud's controls in the bar;
+   `viewer-new-branch.css`, New branch's + joined to the pill;
+   `agents-new-branch.css`, the New branch dialog that the + opens;
+   `agents-refusals.css`, the refusals that the cloud places in the Agent
+   tab;
+   `agents-stage.css`, what the live stage adds: Live in the tag row and the
+   cover over the start branch's dimmed screens;
+   `agents-waits.css`, the Agent tab's failed read and the New branch
+   dialog's wait;
+   `viewer-canvas-stage.css`, the Canvas look of the cloud's stage;
+   `viewer-canvas-panels.css`, of the panels the slots open;
+   `viewer-canvas-settings.css`, of the settings dialog and its layer;
+   `viewer-canvas-menu.css`, of the open account and More menus;
+   `viewer-canvas-check.css`, of the Mokly check in the Changes tab; and
+   `viewer-canvas-presence.css`, of the people in the bar, whom the reader
+   follows and the menus that the people open. The application links this
+   sheet and every product drawing links it through `inventory.css`, so both
+   draw these surfaces from the same rules. */
+@import "viewer-bar.css";
+@import "viewer-controls.css";
+@import "viewer-new-branch.css";
+@import "agents-new-branch.css";
+@import "agents-refusals.css";
+@import "agents-stage.css";
+@import "agents-waits.css";
+@import "viewer-canvas-stage.css";
+@import "viewer-canvas-panels.css";
+@import "viewer-canvas-settings.css";
+@import "viewer-canvas-menu.css";
+@import "viewer-canvas-check.css";
+@import "viewer-canvas-presence.css";
+.fo-viewer-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+/* A cloud card taller than the window grows its stage, so the canvas stays
+   behind the whole card. The published package keeps the fixed height. */
+.fo-viewer-main > .fo-stage {
+  flex: 1 0 auto;
+}
+/* While the route reads the project, the whole frame is one waiting region,
+   which fills the main landmark as the frame does. Its stage grows as the
+   loaded stage does. */
+.fo-viewer-main > .fo-wait {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.fo-viewer-main > .fo-wait > .fo-stage {
+  flex: 1 0 auto;
+}
+.fo-published-viewer {
+  --mokly-accent: var(--mk-color-accent-solid);
+  --mokly-accent-contrast: var(--mk-color-on-accent);
+  --mokly-accent-soft: var(--mk-color-accent-soft);
+  flex: 1;
+  min-height: 0;
+}
+.fo-published-viewer > div {
+  height: 100%;
+}
+.fo-stage-card {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--mk-space-10) var(--mk-layout-gutter-mobile);
+}
+.fo-stage-card > * {
+  width: 100%;
+  max-width: 420px;
+}
+.fo-state-pair {
+  justify-content: center;
+}
+.fo-viewer-backdrop {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.fo-viewer-backdrop > .fo-stage {
+  flex: 1;
+  min-height: 0;
+}
+.fo-viewer-surface {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--mk-space-8);
+  background: color-mix(in srgb, var(--mk-color-text) 34%, transparent);
+  backdrop-filter: blur(3px);
+}
+.fo-panel-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--mk-space-6);
+}
+.fo-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mk-space-3);
+  justify-content: flex-start;
+}
+.fo-ref-group {
+  display: grid;
+  gap: var(--mk-space-2);
+  justify-items: start;
+}
+.fo-ref-group > * {
+  width: 100%;
+}
+.fo-ref-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mk-space-3);
+}
+/* A group named after something the user wrote keeps its sentence case. */
+.fo-ref-name {
+  display: block;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-label-size);
+  line-height: var(--mk-type-ui-label-line);
+  font-weight: var(--mk-type-ui-label-weight);
+  letter-spacing: 0.02em;
+}
+.fo-ref-detail {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+@media (max-width: 767px) {
+  .fo-viewer-surface {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .fo-stage-card {
+    padding: var(--mk-space-8) var(--mk-layout-gutter-mobile);
+  }
+}

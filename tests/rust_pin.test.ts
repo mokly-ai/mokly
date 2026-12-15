@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+
+import { repositoryRoot } from "./helpers/fixture.js";
+import { publicAutomationFiles } from "./helpers/public_workflows.js";
+
+/** A rustup command that selects a toolchain outside `rust-toolchain.toml`. */
+const VERSION_SELECTION =
+  /rustup (?:toolchain install|default|override set)[ \t]+\S/u;
+
+interface ToolchainPin {
+  channel: string;
+  profile: string | undefined;
+  components: readonly string[];
+}
+
+test("rust-toolchain.toml pins an exact release with rustfmt and clippy", async () => {
+  const pin = await toolchainPin();
+  assert.match(
+    pin.channel,
+    /^\d+\.\d+\.\d+$/u,
+    "the toolchain channel must be an exact Rust release",
+  );
+  assert.equal(pin.profile, "minimal");
+  assert.deepEqual([...pin.components].sort(), ["clippy", "rustfmt"]);
+});
+
+test("the pinned toolchain is the workspace rust-version release", async () => {
+  const pin = await toolchainPin();
+  const rustVersion = /^rust-version = "([^"]+)"$/mu.exec(
+    await read("Cargo.toml"),
+  )?.[1];
+  assert.ok(rustVersion, "Cargo.toml must declare a workspace rust-version");
+  assert.ok(
+    pin.channel === rustVersion || pin.channel.startsWith(`${rustVersion}.`),
+    `rust-toolchain.toml pins ${pin.channel} but Cargo.toml requires ${rustVersion}`,
+  );
+});
+
+test("automation selects Rust only through rust-toolchain.toml", async () => {
+  for (const { file, source } of await automationSources()) {
+    const selection = VERSION_SELECTION.exec(source);
+    assert.equal(
+      selection,
+      null,
+      `${file} must not name a Rust toolchain: ${selection?.[0]}`,
+    );
+  }
+});
+
+async function toolchainPin(): Promise<ToolchainPin> {
+  const source = await read("rust-toolchain.toml");
+  assert.ok(
+    source.startsWith("[toolchain]\n"),
+    "rust-toolchain.toml must start with the [toolchain] table",
+  );
+  const channel = /^channel = "([^"]+)"$/mu.exec(source)?.[1];
+  assert.ok(channel, "rust-toolchain.toml must set a channel");
+  const components = /^components = \[([^\]]*)\]$/mu.exec(source)?.[1] ?? "";
+  return {
+    channel,
+    profile: /^profile = "([^"]+)"$/mu.exec(source)?.[1],
+    components: [...components.matchAll(/"([^"]+)"/gu)].map(
+      (match) => match[1]!,
+    ),
+  };
+}
+
+async function automationSources(): Promise<
+  readonly { file: string; source: string }[]
+> {
+  return await Promise.all(
+    (await publicAutomationFiles()).map(async (file) => ({
+      file,
+      source: await read(file),
+    })),
+  );
+}
+
+async function read(file: string): Promise<string> {
+  return await fs.readFile(path.join(repositoryRoot, file), "utf8");
+}

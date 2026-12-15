@@ -1,0 +1,14 @@
+//! Shared process fixtures preserve explicit readiness and cleanup.
+
+mod html_dependency_tests;
+mod lifecycle_tests;
+mod preparation_warning_tests;
+mod support;
+mod warning_tests;
+mod watch_tests;
+
+mod fixture;
+mod postcss_restart_tests;
+mod startup_edit_tests;
+mod startup_tests;
+mod stylesheet_resolution_tests;

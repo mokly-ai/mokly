@@ -1,8 +1,8 @@
 /**
  * The Browse tab of a screen's or a component's workspace, in the section
- * order of the inspector design: the head with its Details rows and the
- * rationale, the comparison evidence of an entry without a Changes tab,
- * Variants, and Frames with the Highlight components switch.
+ * order of the inspector design: the head with its Details rows, the
+ * comparison evidence of an entry without a Changes tab, Variants, and
+ * Frames with the Highlight components switch.
  */
 
 import type { ReactNode } from "react";
@@ -26,7 +26,7 @@ export interface WorkspaceBrowseModel {
   /** The comparison evidence of an entry without a Changes tab. */
   evidence?: ReactNode;
   frames: FramesSectionModel;
-  /** The head and the rationale. */
+  /** The head with its Details rows. */
   head: ReactNode;
   highlight: FramesHighlightControl;
   onFrames(name: FramesToggleName, checked: boolean): void;

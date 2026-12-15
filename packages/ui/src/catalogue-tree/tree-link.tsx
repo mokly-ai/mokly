@@ -1,4 +1,7 @@
-/** One catalogue row link, with its glyph, its indent, and its changed mark. */
+/**
+ * One catalogue row link, with its glyph, its indent, its readers, and its
+ * changed mark.
+ */
 
 import type { CSSProperties, Ref } from "react";
 
@@ -9,6 +12,7 @@ import {
   ScreenIcon,
   WorkspaceIcon,
 } from "../icons/icons.js";
+import { RowReaders } from "../row-readers/row-readers.js";
 
 import type { NavigationEntryKind, NavigationLink } from "./tree-records.js";
 
@@ -74,8 +78,9 @@ function LinkGlyph({ kind }: { kind: NavigationEntryKind }) {
  * stylesheet draws the mark from `data-changed` and `data-changed-variants`
  * and decides whether the wording reaches assistive technology, so a host
  * moves the mark by changing the attributes alone. `data-nav-changed-text`
- * names the wording, so that search can leave it out. A row without an
- * address draws the same row as a picture that opens nothing.
+ * names the wording, so that search can leave it out. The row's readers
+ * stand at its end, before the mark. A row without an address draws the
+ * same row as a picture that opens nothing.
  */
 export function RowLink({
   currentRef,
@@ -85,6 +90,10 @@ export function RowLink({
   currentRef?: Ref<HTMLAnchorElement> | undefined;
   link: NavigationLink;
 }) {
+  const readers =
+    link.readers !== undefined && link.readers.length > 0
+      ? link.readers
+      : undefined;
   const row = {
     "aria-current": link.current ? ("page" as const) : undefined,
     className: "mbk-nav-row mbk-reset",
@@ -93,6 +102,7 @@ export function RowLink({
     "data-entry-id": link.entry,
     "data-entry-kind": link.kind,
     "data-nav-index": link.index ? "" : undefined,
+    "data-nav-readers": readers ? "" : undefined,
     "data-nav-row": "",
     "data-nav-removed": link.removed ? "" : undefined,
     "data-removed-page": link.removedPage ? "" : undefined,
@@ -108,6 +118,7 @@ export function RowLink({
       <span className="mbk-nav-changed-text mbk-reset" data-nav-changed-text="">
         Changed
       </span>
+      {readers ? <RowReaders readers={readers} /> : null}
     </>
   );
   if (link.href === undefined)

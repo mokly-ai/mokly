@@ -49,6 +49,19 @@
   transform-origin: 0 0;
 }
 
+/* What a host draws over the section in the stage's box, such as other
+   people's pointers: over the frames, their highlights and their labels,
+   and under the zoom pill. It takes no press. */
+.mbk-canvas-overlay {
+  position: absolute;
+  top: var(--mbk-canvas-inset-top, 0px);
+  right: var(--mbk-canvas-inset-end, 0px);
+  bottom: calc(var(--mbk-canvas-inset-bottom, 0px) + 48px);
+  left: var(--mbk-canvas-inset-start, 0px);
+  z-index: 6;
+  pointer-events: none;
+}
+
 /* The zoom pill floats at the bottom centre of the stage, 12px above the
    canvas's bottom edge, over the section, its highlight masks and its
    labels and markers. */
@@ -71,7 +84,8 @@
    dock's Fit refits it. The stage then takes the canvas less its insets
    alone. */
 @media (width < 56.25rem) {
-  .mbk-canvas-stage {
+  .mbk-canvas-stage,
+  .mbk-canvas-overlay {
     bottom: var(--mbk-canvas-inset-bottom, 0px);
   }
 

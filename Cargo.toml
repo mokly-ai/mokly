@@ -1,0 +1,79 @@
+[workspace]
+members = ["xtask", "crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+authors = ["Mokly"]
+rust-version = "1.98.1"
+
+[workspace.dependencies]
+mokly-test-support = { path = "crates/mokly-test-support" }
+mokly-model = { path = "crates/mokly-model" }
+mokly-content-types = { path = "crates/mokly-content-types" }
+mokly-platform = { path = "crates/mokly-platform" }
+
+mokly-sidecar = { path = "crates/mokly-sidecar" }
+mokly-git = { path = "crates/mokly-git" }
+mokly-compare = { path = "crates/mokly-compare" }
+mokly-publish = { path = "crates/mokly-publish" }
+mokly-login = { path = "crates/mokly-login" }
+mokly-link = { path = "crates/mokly-link" }
+mokly-mcp = { path = "crates/mokly-mcp" }
+mokly-source-interface = { path = "crates/mokly-source-interface" }
+mokly-catalogue = { path = "crates/mokly-catalogue" }
+mokly-html = { path = "crates/mokly-html" }
+mokly-css = { path = "crates/mokly-css" }
+mokly-graph = { path = "crates/mokly-graph" }
+
+mokly-render = { path = "crates/mokly-render" }
+mokly-server = { path = "crates/mokly-server" }
+
+mokly-static = { path = "crates/mokly-static" }
+mokly-watch = { path = "crates/mokly-watch" }
+
+# The public task runner, whose library the private task runner mkc-xtask uses.
+xtask = { path = "xtask" }
+
+# Agent runner, at one revision: the Unix connect command embeds the runner,
+# and its tests use the receiver.
+runner-cli = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "28ad3d809769ef96014f0bc1c6177854af1fd808" }
+runner-core = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "28ad3d809769ef96014f0bc1c6177854af1fd808" }
+runner-agents = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "28ad3d809769ef96014f0bc1c6177854af1fd808" }
+runner-transport = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "28ad3d809769ef96014f0bc1c6177854af1fd808" }
+runner-receiver = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "28ad3d809769ef96014f0bc1c6177854af1fd808" }
+
+# Shared dependencies of the Mokly Cloud crates.
+utoipa = { version = "6.0.0", features = ["uuid", "chrono", "preserve_order", "preserve_path_order"] }
+rpc-error = { git = "https://github.com/futex-ai/rpc-error.git", rev = "ecf4e367342138911b9f45dbb97f73c9534c3136", version = "0.1.0", features = ["derive"] }
+internal-error = { git = "https://github.com/futex-ai/internal-error.git", rev = "6477922a1c4db8c3e35189af69f0147464004b99", package = "internal-error" }
+
+mkc-api-contract = { path = "crates/mkc-api-contract" }
+mkc-domain = { path = "crates/mkc-domain" }
+mkc-email-templates = { path = "crates/mkc-email-templates" }
+mkc-live-interface = { path = "crates/mkc-live-interface" }
+mkc-mokly-contract = { path = "crates/mkc-mokly-contract" }
+mkc-upload-memory = { path = "crates/mkc-upload-memory" }
+mkc-upload-memory-interface = { path = "crates/mkc-upload-memory-interface" }
+
+# Only crates that set `[lints] workspace = true` use these lints. Every
+# Mokly Cloud crate sets it.
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+# Debug and test builds hash every source, dependency, and capture input. The
+# hash crates run about ten times slower without optimisation. These entries
+# compile only them optimised; the hashes and every other crate stay the same.
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.xxhash-rust]
+opt-level = 3

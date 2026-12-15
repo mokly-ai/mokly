@@ -1,0 +1,158 @@
+import { settingsPath } from "../navigation/paths";
+import {
+  keepQueryKeys,
+  removeQueryKeys,
+  setQueryValue,
+} from "../navigation/query";
+
+import type { SurfaceId } from "./panes";
+
+/** The key that names a section of the open pane to scroll to. */
+export const sectionKey = "settingsSection";
+
+/** The sections a pane can be opened at: Billing's agent pool. */
+export type SettingsSection = "pool";
+
+const settingsKeys = new Set(["settings"]);
+
+/** The keys that the page beneath the dialog does not keep. */
+const paneKeys = new Set(["settings", sectionKey]);
+
+/**
+ * The keys that address the open dialog: its pane, the section of the pane,
+ * and its project.
+ */
+const dialogKeys = new Set(["settings", sectionKey, "settingsProject"]);
+
+/** The section that an address names, which only Billing reads. */
+export function addressedSection(search: string): SettingsSection | undefined {
+  return new URLSearchParams(search).get(sectionKey) === "pool"
+    ? "pool"
+    : undefined;
+}
+
+/** The workspace and project a settings surface is opened against. */
+export interface SettingsScopeSlugs {
+  workspaceSlug?: string;
+  projectSlug?: string;
+}
+
+/**
+ * The durable route form of one pane. Share and help links use it because it
+ * works on every surface; the desktop dialog turns it into `?settings=`. A
+ * pane whose scope lacks a slug that it needs has no address yet, and the
+ * caller says what stands in: a rail entry waits disabled, with no link, and a
+ * redirect names the page it lands on instead.
+ */
+export function paneRoute(
+  pane: SurfaceId,
+  scope: SettingsScopeSlugs,
+): string | undefined {
+  if (
+    pane === "sections" ||
+    pane === "account" ||
+    pane === "personal-keys" ||
+    pane === "signed-in-apps" ||
+    pane === "agents"
+  )
+    return settingsPath({ pane });
+  const { workspaceSlug, projectSlug } = scope;
+  if (!workspaceSlug) return undefined;
+  if (
+    pane === "workspace" ||
+    pane === "github" ||
+    pane === "members" ||
+    pane === "workspace-agents" ||
+    pane === "billing"
+  ) {
+    return settingsPath({ pane, workspaceSlug });
+  }
+  return projectSlug
+    ? settingsPath({ pane, workspaceSlug, projectSlug })
+    : undefined;
+}
+
+/**
+ * The query form the desktop dialog is addressed with, over the page beneath.
+ * The page's own keys are kept: the dialog is drawn over the viewer rather than
+ * instead of it, so opening settings must not quietly discard the selection the
+ * reader is looking at. An address that already carries a query, such as the
+ * install step's workspace, keeps it, and its keys win over carried ones.
+ *
+ * `section` opens Billing at its agent pool. A section that the address
+ * carries stays with Billing, which reads it, and goes with any other pane.
+ */
+export function paneQuery(
+  address: string,
+  pane: SurfaceId,
+  search = "",
+  section?: SettingsSection,
+): string {
+  const split = address.indexOf("?");
+  const pathname = split === -1 ? address : address.slice(0, split);
+  const own = split === -1 ? "" : address.slice(split + 1);
+  const carried = removeQueryKeys(
+    search,
+    new Set(new URLSearchParams(own).keys()),
+  );
+  const query = setQueryValue(
+    [own, carried].filter((part) => part.length > 0).join("&"),
+    "settings",
+    pane === "sections" ? "" : pane,
+  );
+  if (section !== undefined && pane === "billing")
+    return `${pathname}?${setQueryValue(query, sectionKey, section)}`;
+  if (pane === "billing") return `${pathname}?${query}`;
+  const rest = removeQueryKeys(query, new Set([sectionKey]));
+  return `${pathname}?${rest}`;
+}
+
+/**
+ * Carry the open dialog onto the address a page hands the reader on to, so
+ * the pane stays open over the next page. Only the dialog's own keys travel,
+ * byte for byte, and the address's own keys win: the next page does not
+ * inherit the rest of this page's query.
+ */
+export function carrySettings(address: string, search: string): string {
+  const split = address.indexOf("?");
+  const own = split === -1 ? "" : address.slice(split + 1);
+  const taken = new Set(new URLSearchParams(own).keys());
+  const left = new Set(
+    [...new URLSearchParams(search).keys()].filter(
+      (key) => !dialogKeys.has(key) || taken.has(key),
+    ),
+  );
+  const carried = removeQueryKeys(search, left);
+  if (carried.length === 0) return address;
+  const joiner = split === -1 ? "?" : own.length > 0 ? "&" : "";
+  return address + joiner + carried;
+}
+
+/**
+ * A query split into the page's own pairs and the open dialog's, its pane and
+ * its project. Each part keeps its pairs byte for byte and in their order, so
+ * `carrySettings` can put the dialog back over the page as it was.
+ */
+export function splitDialogQuery(search: string): {
+  page: string;
+  dialog: string;
+} {
+  return {
+    page: removeQueryKeys(search, dialogKeys),
+    dialog: keepQueryKeys(search, dialogKeys),
+  };
+}
+
+/** The address the dialog is drawn over: this page without the dialog on it. */
+export function pageBeneath(pathname: string, search = ""): string {
+  const rest = removeQueryKeys(search, paneKeys);
+  return rest.length > 0 ? `${pathname}?${rest}` : pathname;
+}
+
+/**
+ * The query a compact settings route carries without the desktop dialog key.
+ * The section stays, because the route form takes it too.
+ */
+export function queryWithoutSettings(search: string): string {
+  return removeQueryKeys(search, settingsKeys);
+}

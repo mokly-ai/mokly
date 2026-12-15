@@ -1,0 +1,226 @@
+/* The home below the hero: the workspace, where the Specs panel floats
+   beside the frames column from 1200px, the features intro, and the Browse,
+   Review and Edit modules, each of which pairs its copy with a labelled
+   frame on the canvas. The open foundation's heading takes the type of the
+   features heading. The copy is set in rem, so it grows with the reader's
+   text size. Under reduced motion no home demo moves.
+
+   The class names and the rules match docs/mockups/styles/site/home.css and
+   the workspace and module rules of home-responsive.css. The mockups pin a
+   composition with data-site-viewport; the site resolves the same switch at
+   768px. So each base rule is the mobile composition, and the desktop values
+   and the desktop steps follow under the 768px query, in the mockup's
+   order. */
+
+.site-home-workspace {
+  display: block;
+  gap: 40px;
+  grid-template-columns: 200px minmax(0, 1fr);
+  padding: 0 20px;
+}
+
+.site-home-specs {
+  align-self: start;
+  margin-top: 120px;
+  position: sticky;
+  top: 72px;
+}
+
+/* The site sends one page to every width, and a phone draws no Specs
+   panel, which the mockups' mobile document leaves out. The workspace hides
+   the panel there with a selector that outweighs the panel's own display. */
+
+.site-home-workspace > .site-home-specs {
+  display: none;
+}
+
+.site-home-frames {
+  margin: 0 auto;
+  max-width: 1080px;
+  min-width: 0;
+  width: 100%;
+}
+
+/* The features intro, and the open foundation's heading beside it */
+
+.site-modules {
+  padding-top: 112px;
+}
+
+.site-section-head,
+.site-module,
+.site-closing {
+  scroll-margin-top: 80px;
+}
+
+.site-section-head h2,
+.site-closing-copy h2 {
+  font-size: 2.375rem;
+  letter-spacing: -0.048em;
+  line-height: 1;
+}
+
+.site-section-head h2 span,
+.site-closing-copy h2 span {
+  color: var(--mk-color-text-muted);
+}
+
+.site-section-head p {
+  color: var(--mk-color-text-secondary);
+  font-size: 1.0625rem;
+  letter-spacing: -0.012em;
+  line-height: 1.5;
+  margin-top: 26px;
+  max-width: 30ch;
+}
+
+/* The feature modules: their copy above or beside a labelled frame */
+
+.site-module-grid {
+  display: grid;
+  gap: 104px;
+  padding-top: 104px;
+}
+
+.site-module {
+  display: grid;
+  gap: 52px;
+  position: relative;
+}
+
+.site-module-text {
+  max-width: 500px;
+}
+
+.site-module h3 {
+  font-size: 1.75rem;
+  letter-spacing: -0.036em;
+  line-height: 1.06;
+  margin-top: 18px;
+}
+
+.site-module-body {
+  color: var(--mk-color-text-secondary);
+  font-size: 1rem;
+  letter-spacing: -0.004em;
+  line-height: 1.6;
+  max-width: 44ch;
+}
+
+.site-module-text .site-module-body {
+  margin-top: 14px;
+}
+
+.site-module-detail {
+  grid-column: 1 / -1;
+  min-width: 0;
+  position: relative;
+}
+
+/* The desktop composition from the 768px breakpoint upward: the Specs
+   panel takes its column beside the frames. */
+
+@media (min-width: 768px) {
+  .site-home-workspace {
+    display: grid;
+    padding: 0 78px 0 16px;
+  }
+
+  .site-home-workspace > .site-home-specs {
+    display: flex;
+  }
+
+  .site-modules {
+    padding-top: 144px;
+  }
+
+  .site-section-head h2,
+  .site-closing-copy h2 {
+    font-size: 4.125rem;
+  }
+
+  .site-section-head p {
+    font-size: 1.3125rem;
+  }
+
+  .site-module-grid {
+    gap: 158px;
+    padding-top: 158px;
+  }
+
+  .site-module {
+    gap: 76px 48px;
+  }
+
+  .site-module h3 {
+    font-size: 2.625rem;
+  }
+
+  .site-module-body {
+    font-size: 1.03125rem;
+  }
+}
+
+/* The intermediate desktop steps, from the prototype: below 1440px the
+   gutter, the section spaces and the headings scale with the window; below
+   1200px the Specs panel leaves and the frames take the width; below
+   1100px a module's rows close up. */
+
+@media (min-width: 768px) and (max-width: 1439px) {
+  .site-home-workspace {
+    padding: 0 clamp(20px, 5.4vw, 80px) 0 16px;
+  }
+
+  .site-modules {
+    padding-top: clamp(104px, 10vw, 150px);
+  }
+
+  .site-section-head h2,
+  .site-closing-copy h2 {
+    font-size: clamp(2.375rem, 4.6vw, 4.25rem);
+  }
+
+  .site-section-head p {
+    font-size: clamp(1.0625rem, 1.45vw, 1.3125rem);
+  }
+
+  .site-module-grid {
+    gap: clamp(112px, 11vw, 168px);
+    padding-top: clamp(112px, 11vw, 168px);
+  }
+
+  .site-module h3 {
+    font-size: clamp(1.75rem, 2.95vw, 2.625rem);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .site-home-workspace {
+    display: block;
+    padding: 0 clamp(20px, 5.4vw, 80px);
+  }
+
+  .site-home-specs,
+  .site-home-workspace > .site-home-specs {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .site-module {
+    gap: 40px;
+  }
+}
+
+/* Under reduced motion no home demo animates or waits: each shows its
+   finished state at once, which its base rules draw. The home demos island
+   sets no state then, and this guard also stops a demo that already plays. */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-home-demo],
+  [data-home-demo] *,
+  [data-home-demo] *::before,
+  [data-home-demo] *::after {
+    animation: none !important;
+  }
+}

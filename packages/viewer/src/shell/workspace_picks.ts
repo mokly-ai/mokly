@@ -67,6 +67,7 @@ export function useWorkspacePicks({
     routed: {
       compact: !wide,
       path: entry.path,
+      preview: store.state.selection.colorScheme,
       savedVariant,
       scheme: routedScheme,
     },

@@ -47,7 +47,6 @@ export interface EntryInput {
   slug?: string;
   path?: string;
   movedFrom?: string;
-  rationale?: string;
   tags?: readonly string[];
 }
 
@@ -60,7 +59,6 @@ export interface ScreenVariantInput<P = Record<string, unknown>> {
   movedFrom?: string;
   colorSchemes?: readonly ColorScheme[];
   address?: string;
-  rationale?: string;
   relatedDocs?: readonly string[];
   useCasePaths?: readonly EntryReference[];
 }

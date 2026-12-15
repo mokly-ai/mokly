@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { ShellCatalogueVariant } from "../src/catalogue/scoped_types.js";
+import { controlsMode } from "../src/shell/component_controls_state.js";
+import { controlTarget } from "../src/shell/control_values.js";
+import { type WorkspaceVariant } from "../src/shell/workspace_data.js";
+import { usageHref } from "../src/shell/workspace_usage.js";
+
+import { componentWorkspaceFixture } from "./component_workspace_fixture.js";
+
+const { source, sourceVariant } = componentWorkspaceFixture();
+
+test("control availability and usage URLs explain the active product state", () => {
+  const variant = {
+    comparisonEligible: false,
+    removed: false,
+    value: sourceVariant as ShellCatalogueVariant,
+  } satisfies WorkspaceVariant;
+  const target = controlTarget(source, variant, false);
+  assert.ok(target);
+  assert.equal(target.title, sourceVariant.title);
+  assert.equal(controlsMode(target, undefined), "published");
+  assert.equal(controlsMode(target, "preparing"), "preparing");
+  assert.equal(controlsMode(target, "ready"), "editable");
+  const removed = controlTarget(source, { ...variant, removed: true }, false);
+  assert.ok(removed);
+  assert.equal(controlsMode(removed, "ready"), "removed");
+  assert.equal(
+    usageHref({
+      title: "Home",
+      entryPath: "home",
+      entryKind: "screen",
+      viewport: "mobile",
+      colorScheme: "dark",
+      instanceKey: "a".repeat(64),
+      direct: true,
+      removed: true,
+      comparisonEligible: true,
+      instances: 1,
+      views: 1,
+    }),
+    `/view/home/?viewport=mobile&scheme=dark&instance=${"a".repeat(64)}&comparison=side`,
+  );
+});

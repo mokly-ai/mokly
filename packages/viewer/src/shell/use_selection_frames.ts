@@ -3,7 +3,7 @@
  * mounted session of each frame of the canvas, and the state that the
  * selection reads of each frame. A mount, a replacement, a disposal, and a
  * usage revision change the sessions. The frame of a selected element also
- * gives its element state, so the selection hears each check of its map.
+ * gives its element state, so the selection hears each list of its layers.
  * `useFrameSessions` gives the sessions alone, such as for the hover outline
  * of a use case's step frames.
  */
@@ -50,8 +50,8 @@ export function useSelectionFrames(
   sessions: ReadonlyMap<string, ShellFrameSession>;
 } {
   const sessions = useFrameSessions(registry, plans);
-  const elementFrame =
-    selected?.kind === "element" ? selected.frame : undefined;
+  const element = selected?.kind === "element" ? selected : undefined;
+  const elementFrame = element?.frame;
   const elementSession =
     elementFrame === undefined ? undefined : sessions.get(elementFrame);
   const subscribeElements = useCallback(
@@ -70,16 +70,21 @@ export function useSelectionFrames(
     elementSnapshot,
     () => undefined,
   );
+  const selectedElement = element?.element;
   const frames = useMemo(
     () =>
       canvasFrameStates(
         plans,
         sessions,
-        elementFrame === undefined
+        elementFrame === undefined || selectedElement === undefined
           ? undefined
-          : { frame: elementFrame, state: elementState },
+          : {
+              frame: elementFrame,
+              element: selectedElement,
+              state: elementState,
+            },
       ),
-    [plans, sessions, elementFrame, elementState],
+    [plans, sessions, elementFrame, selectedElement, elementState],
   );
   return { frames, sessions };
 }

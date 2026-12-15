@@ -1,6 +1,6 @@
 /** Load and validate the index source of one mounted viewer. */
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { CatalogueReadModel } from "@mokly/model";
 
@@ -109,13 +109,17 @@ export function useIndexSource(
     return () => controller.abort();
   }, [immediate, key]);
   const current = immediate ?? (result?.key === key ? result : undefined);
+  const reload = useCallback(
+    (resume: LiveViewerResume) => setAttempt({ identity, resume }),
+    [identity],
+  );
   return {
     key,
     ...(current?.loaded ? { loaded: current.loaded } : {}),
     ...(current?.error ? { error: current.error } : {}),
     resume,
     retry: () => setAttempt({ identity, ...(resume ? { resume } : {}) }),
-    reload: (resume: LiveViewerResume) => setAttempt({ identity, resume }),
+    reload,
   };
 }
 

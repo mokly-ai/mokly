@@ -1,0 +1,102 @@
+name: Site
+
+# A pull request job uploads a record of the pull request, then builds the
+# site preview with no secret and uploads the output. When a pull request
+# closes, a job with no secret uploads only the record. The trusted
+# pr-previews.yml checks each record, then deploys, reports, or removes the
+# preview. A private workflow deploys the production site.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
+jobs:
+  build-pr:
+    name: Build PR Site
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !(
+        startsWith(github.event.pull_request.head.ref, 'release-please--') ||
+        contains(join(github.event.pull_request.labels.*.name, ','), 'autorelease:')
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SITE_ORIGIN: https://pr-${{ github.event.pull_request.number }}.mokly-site.pages.dev
+    steps:
+      # The trusted workflow reads the pull request number and head commit
+      # from this record and checks them against its event and the API. The
+      # record comes first, so that a failed build still reports.
+      - &record-pull-request
+        name: Record the pull request
+        env:
+          RECORD: ${{ runner.temp }}/pull-request
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CLOSED: ${{ github.event.action == 'closed' }}
+        run: |
+          mkdir -p "$RECORD"
+          jq --null-input --argjson number "$PULL_REQUEST" --arg head_sha "$HEAD_SHA" --argjson closed "$CLOSED" \
+            '{number: $number, head_sha: $head_sha, closed: $closed}' > "$RECORD/pull-request.json"
+      - &upload-record
+        name: Upload the pull request record
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pull-request
+          path: ${{ runner.temp }}/pull-request/
+          if-no-files-found: error
+          retention-days: 3
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Set up npm
+        run: npm install --global npm@11.21.0
+      - name: Install dependencies
+        run: npm ci
+      - name: Set up Rust
+        run: rustup toolchain install
+      - name: Build workspace packages
+        run: npm run build
+      - name: Build site
+        run: npm run site:build
+      - name: Upload the site preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site-preview
+          path: apps/site/dist/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 3
+
+  close-pr:
+    name: Record PR Site Close
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !(
+        startsWith(github.event.pull_request.head.ref, 'release-please--') ||
+        contains(join(github.event.pull_request.labels.*.name, ','), 'autorelease:')
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - *record-pull-request
+      - *upload-record

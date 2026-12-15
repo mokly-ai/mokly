@@ -1,0 +1,362 @@
+---
+source: crates/mokly-server/tests/http/routes_tests.rs
+expression: "canonical_view::pretty(&bytes).unwrap()"
+---
+{
+  "changesStatus": "pending",
+  "comparisonUrl": null,
+  "components": [
+    {
+      "changes": {
+        "status": "pending"
+      },
+      "colorSchemes": [
+        "light",
+        "dark"
+      ],
+      "comparison": {
+        "status": "pending"
+      },
+      "detailId": "6e7ad6fc05378fddfbb22fc946b1a6d89a4bc7961e4194d9561a3a6d48101578",
+      "details": {
+        "sourcePath": "specs/components/button.component.html"
+      },
+      "kind": "component",
+      "path": "components/button",
+      "slots": [
+        "children",
+        "trailing"
+      ],
+      "suppliedSlots": [],
+      "tags": [],
+      "title": "Button",
+      "views": [
+        {
+          "colorScheme": "light",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "mobile"
+        },
+        {
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "mobile"
+        },
+        {
+          "colorScheme": "light",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "desktop"
+        },
+        {
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "desktop"
+        }
+      ]
+    },
+    {
+      "changes": {
+        "status": "pending"
+      },
+      "colorSchemes": [
+        "light",
+        "dark"
+      ],
+      "comparison": {
+        "status": "pending"
+      },
+      "details": {
+        "sourcePath": "specs/components/button.component.html"
+      },
+      "kind": "component",
+      "path": "components/button/disabled",
+      "slots": [
+        "children",
+        "trailing"
+      ],
+      "suppliedSlots": [
+        "children"
+      ],
+      "tags": [],
+      "title": "Disabled",
+      "variantOf": "components/button",
+      "views": [
+        {
+          "colorScheme": "light",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "mobile"
+        },
+        {
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "mobile"
+        },
+        {
+          "colorScheme": "light",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "desktop"
+        },
+        {
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "desktop"
+        }
+      ]
+    },
+    {
+      "changes": {
+        "status": "pending"
+      },
+      "colorSchemes": [
+        "light",
+        "dark"
+      ],
+      "comparison": {
+        "status": "pending"
+      },
+      "detailId": "dee160f3d978e6979ae706f8acaa2bdff6d439d51a7fcf1b4f9105edf90b51ee",
+      "details": {
+        "sourcePath": "specs/components/card.component.html"
+      },
+      "kind": "component",
+      "path": "components/card",
+      "slots": [
+        "children",
+        "header"
+      ],
+      "suppliedSlots": [],
+      "tags": [],
+      "title": "Card",
+      "views": [
+        {
+          "colorScheme": "light",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "mobile"
+        },
+        {
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "mobile"
+        },
+        {
+          "colorScheme": "light",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "desktop"
+        },
+        {
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "desktop"
+        }
+      ]
+    }
+  ],
+  "deploymentId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "documents": [
+    {
+      "changes": {
+        "status": "pending"
+      },
+      "colorSchemes": [
+        "light",
+        "dark"
+      ],
+      "detailId": "9d7998a7ea5c5d2d43735200abc96512e75edec77253a89fcb142fb544289ab4",
+      "details": {
+        "sourcePath": "specs/guide.md"
+      },
+      "kind": "document",
+      "path": "guide",
+      "tags": [],
+      "title": "Guide"
+    }
+  ],
+  "identity": {
+    "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
+    "title": "Mokly"
+  },
+  "live": {
+    "generation": "4c7fbe6be3f2c54ffcd2ea4135755bacbfc29a38e85989d8d6ee8a5196fb2837"
+  },
+  "pages": [
+    {
+      "changes": {
+        "status": "pending"
+      },
+      "detailId": "04a25816f5df25344afbfa3ec08d4e069a778e6fa8ffb83444765f8b3b667899",
+      "details": {
+        "sourcePath": "specs/page.page.html"
+      },
+      "kind": "page",
+      "path": "page",
+      "tags": [],
+      "title": "Statement"
+    }
+  ],
+  "removedEntries": [],
+  "revision": 1,
+  "schemaVersion": 11,
+  "screens": [
+    {
+      "changes": {
+        "status": "pending"
+      },
+      "colorSchemes": [
+        "light",
+        "dark"
+      ],
+      "detailId": "52aa75658d971fdefb5ddae482db40d093428f3050ba80548d74dd12277fde06",
+      "details": {
+        "sourcePath": "specs/home.screen.html"
+      },
+      "kind": "screen",
+      "path": "home",
+      "tags": [],
+      "title": "Home & account",
+      "useCasePaths": [],
+      "views": [
+        {
+          "colorScheme": "light",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "mobile"
+        },
+        {
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "mobile"
+        },
+        {
+          "colorScheme": "light",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "desktop"
+        },
+        {
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "desktop"
+        }
+      ]
+    },
+    {
+      "changes": {
+        "status": "pending"
+      },
+      "colorSchemes": [
+        "light",
+        "dark"
+      ],
+      "details": {
+        "sourcePath": "specs/home.screen.html"
+      },
+      "kind": "screen",
+      "path": "home/hidden",
+      "tags": [],
+      "title": "Hidden",
+      "useCasePaths": [],
+      "variantOf": "home",
+      "views": [
+        {
+          "colorScheme": "light",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "mobile"
+        },
+        {
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "mobile"
+        },
+        {
+          "colorScheme": "light",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "desktop"
+        },
+        {
+          "colorScheme": "dark",
+          "comparison": {
+            "status": "pending"
+          },
+          "viewport": "desktop"
+        }
+      ]
+    }
+  ],
+  "tree": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "kind": "entry",
+              "path": "components/button/disabled"
+            }
+          ],
+          "kind": "entry",
+          "path": "components/button"
+        },
+        {
+          "kind": "entry",
+          "path": "components/card"
+        }
+      ],
+      "kind": "folder",
+      "path": "components",
+      "title": "Components"
+    },
+    {
+      "kind": "entry",
+      "path": "guide"
+    },
+    {
+      "children": [
+        {
+          "kind": "entry",
+          "path": "home/hidden"
+        }
+      ],
+      "kind": "entry",
+      "path": "home"
+    },
+    {
+      "kind": "entry",
+      "path": "page"
+    }
+  ],
+  "useCases": []
+}

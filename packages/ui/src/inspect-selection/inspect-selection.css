@@ -72,8 +72,8 @@ button.mbk-inspect-chip {
 }
 
 /* The source of the selection, a quiet line under the box model: an
-   instance's component file, or an element's own line, the line where its
-   holding component is used, or the entry's file. */
+   instance's component file, or the line where an element's holding
+   component is used, or the entry's file. */
 .mbk-inspect-source {
   display: flex;
   align-items: flex-start;

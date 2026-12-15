@@ -1,0 +1,5 @@
+/* The shipped metadata row: the @mokly/ui stylesheets of the chips, whose
+   rules draw the chips of a value, and of the row with its code chips and
+   links, in the package's order. */
+@import "../../../../packages/ui/src/tag-chip/tag-chip.css";
+@import "../../../../packages/ui/src/metadata-row/metadata-row.css";

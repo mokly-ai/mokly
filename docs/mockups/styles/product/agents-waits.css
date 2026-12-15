@@ -1,0 +1,28 @@
+/* The Agent tab's failed read and the New branch dialog's wait. The tab's
+   own wait needs no rule here, because its waiting region passes its state
+   part through to the tab's body. `viewer.css` imports this sheet, so the
+   application and the drawings draw each from the same rules.
+   Every rule is scoped to the element that carries `data-color-scheme` and
+   styles cloud elements only, never a registered control's own parts or a
+   package part. */
+
+/* The tab's failed read stands where the state part stands: centred in the
+   body, at the state part's inset, and it scrolls where the body is too
+   short for it. The wrapper draws no box of its own. */
+[data-color-scheme] .fo-agent-tab-failure {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: var(--mk-space-4) var(--mk-space-8);
+  overflow-y: auto;
+}
+
+/* While the dialog reads the proposed name and the start branches, its top
+   row is the waiting region, which takes the row's place in the panel's
+   heading, so the row still reaches the heading's end. */
+[data-color-scheme] .fo-new-branch .fo-viewer-panel-heading > .fo-wait {
+  flex: 1 1 auto;
+  min-width: 0;
+}

@@ -11,7 +11,7 @@ import { CatalogueBoundary } from "../shell/catalogue_boundary.js";
 import type { ComparisonEnvironment } from "../shell/comparison_context.js";
 import { storedScrollTogether } from "../shell/comparison_scroll_preference.js";
 import { CatalogueNav } from "../shell/nav.js";
-import { useNavigationBounds } from "../shell/nav_resize.js";
+import { usePanelBounds } from "../shell/nav_resize.js";
 import { RetryContent, useRetryFocus } from "../shell/retry_focus.js";
 import { useShellRoot } from "../shell/root_context.js";
 import { routeFromUrl } from "../shell/routes.js";
@@ -169,7 +169,6 @@ function ReadyShell({
       context={{ embedded: false }}
       index={index}
       initialState={{ ...preferences, colorScheme: appearance.scheme }}
-      onAppearanceRoute={appearance.applyRoute}
       interactive
       onVersionError={onVersionError}
       route={(catalogue) => routeFromUrl(catalogue, new URL(win.location.href))}
@@ -195,11 +194,22 @@ export function StandaloneShellContents({
   const shellRoot = useShellRoot();
   const localShell = useRef<HTMLDivElement>(null);
   const shell = shellRoot?.elements.root ?? localShell;
-  useNavigationBounds(shell);
+  usePanelBounds(shell);
   useShellBindings(shell, store);
+  // A reader's choice or a system change sets the preview scheme too, also a
+  // choice whose effective scheme is unchanged. The first render keeps the
+  // scheme that the route or the appearance started, and a route that names
+  // a scheme later never changes the appearance.
+  const applied = useRef({
+    scheme: appearance.scheme,
+    theme: appearance.theme,
+  });
   useLayoutEffect(() => {
+    const { scheme, theme } = applied.current;
+    if (scheme === appearance.scheme && theme === appearance.theme) return;
+    applied.current = { scheme: appearance.scheme, theme: appearance.theme };
     store.selectColorScheme(appearance.scheme);
-  }, [appearance.scheme]);
+  }, [appearance.scheme, appearance.theme]);
   const { selection, disclosures } = store.state;
   useEffect(
     () => persistDisclosures(selection, disclosures, true),
@@ -210,7 +220,7 @@ export function StandaloneShellContents({
     <ShellLayout
       announcement={store.state.announcement}
       {...canvas}
-      colorScheme={appearance.scheme}
+      colorScheme={store.state.selection.colorScheme}
       resizing={shellRoot?.resizing}
       main={
         <ShellMain

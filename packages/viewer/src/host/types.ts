@@ -6,6 +6,16 @@ import type { CatalogueReadModel } from "@mokly/model";
 import type { DetailSource, IndexSource } from "../catalogue/sources.js";
 
 import type { ViewerLiveSource } from "./live_source.js";
+import type {
+  CatalogueReader,
+  RemoteCursor,
+  RemoteSelection,
+  StagePointer,
+  StageSelection,
+  StageView,
+  StageViewEvent,
+  StageViewOptions,
+} from "./presence.js";
 
 export type {
   DetailResult,
@@ -31,14 +41,33 @@ export interface InstanceRef {
   colorScheme: "light" | "dark";
   key: string;
 }
+/**
+ * The owner region of a described element: the root region of a component's
+ * own page, or the copy of an instance or slot region, counted from 0 in
+ * the order of the view's usage records.
+ */
+export type ElementOwner =
+  { kind: "root" } | { kind: "instance" | "slot"; key: string; copy: number };
+/** One element of one view, described by its place and its details. */
 export interface ElementRef {
   screenPath: string;
   stepIndex?: number;
   viewport: "mobile" | "desktop";
   colorScheme: "light" | "dark";
-  documentKey: string;
-  element: number;
+  /** The owner region, or null for an element outside every region. */
+  owner: ElementOwner | null;
+  /** The child indexes from the owner region down to the element. */
+  path: readonly number[];
+  tag: string;
+  id: string | null;
+  className: string | null;
+  /** The own-text digest. */
+  text: number;
+  /** The element's place in the owner box, or null without a box. */
+  position: { x: number; y: number } | null;
 }
+/** How the viewer found a described element: at its place, or by a score. */
+export type ElementMatch = "exact" | "guess";
 export interface InstanceEvent {
   instance: InstanceRef | null;
   /** The element under the pointer, beside the instance. */
@@ -53,6 +82,8 @@ export type MarkerStatus = "visible" | "hidden" | "unavailable";
 export interface MarkerState {
   id: string;
   status: MarkerStatus;
+  /** For an element marker that is `visible` or `hidden` only. */
+  match?: ElementMatch;
 }
 export interface ScreenNavigateEvent {
   screenPath: string;
@@ -144,6 +175,8 @@ export interface MoklyViewerHandle {
   scrollToElement(element: ElementRef): Promise<void>;
   startPick(target?: PickTarget): Promise<void>;
   cancelPick(): void;
+  /** Move the stage while no reader move waits for its report. */
+  setStageView(view: StageView, options?: StageViewOptions): void;
   /**
    * Show the right panel on its current tab. In the compact layout, while an
    * entry shows, it opens the panel's sheet in place of an open catalogue
@@ -159,6 +192,9 @@ export interface ViewerEvents {
   onPickStart?: () => void;
   onPickEnd?: (event: PickEnd) => void;
   onMarkerChange?: (states: readonly MarkerState[]) => void;
+  onStagePointer?: (pointer: StagePointer | null) => void;
+  onStageViewChange?: (event: StageViewEvent) => void;
+  onStageSelectionChange?: (selection: StageSelection | null) => void;
   /**
    * Hears each tab of the right panel that the reader chooses, and while the
    * viewer keeps the tab, each change of it.
@@ -209,7 +245,7 @@ export type ViewerTheme = "auto" | "dark" | "light";
 /** A read that the viewer makes itself, which a host transport carries. */
 export interface ViewerRead {
   url: URL;
-  kind: "element-map" | "comparison" | "previous-version";
+  kind: "comparison" | "previous-version";
   signal: AbortSignal;
 }
 export type ViewerTransport = (read: ViewerRead) => Promise<Response>;
@@ -241,6 +277,12 @@ type ViewerCommonProps = SelectionProps &
     theme?: ViewerTheme;
     frameAdapter?: FrameAdapter;
     markers?: readonly ViewerMarker[];
+    /** The pointers of other readers, which the canvas draws on their frames. */
+    remoteCursors?: readonly RemoteCursor[];
+    /** The canvas selections of other readers, which Inspect draws. */
+    remoteSelections?: readonly RemoteSelection[];
+    /** Who reads which entry, which the catalogue draws on the entry's row. */
+    readers?: readonly CatalogueReader[];
     slots?: ViewerSlots;
     ref?: Ref<MoklyViewerHandle>;
   };

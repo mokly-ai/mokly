@@ -48,23 +48,54 @@ export interface CanvasFrameState {
    * none while it is not ready.
    */
   usage: ReadonlyMap<string, readonly string[]> | undefined;
-  /** The check state of the selected element's frame. */
+  /**
+   * The element state of the selected element's frame, and whether its
+   * listed layers hold the selected element.
+   */
   elements?:
     | { kind: "idle" | "pending" | "unavailable" | "unsupported" }
-    | { kind: "ready"; count: number }
+    | { kind: "ready"; holds: boolean }
     | undefined;
 }
 
 export interface CanvasSelectionState {
   /** The generation of the document that holds the selected instance or element. */
   generation: number | undefined;
-  /** A route's instance that waits for its frame's ready usage. */
-  pending: { frame: string; key: string } | undefined;
+  /**
+   * A route's instance that waits for its frame's ready usage, and the other
+   * frames to try, in order, when that usage does not hold it.
+   */
+  pending: RouteInstance | undefined;
   /** Counts the requests to scroll Inspect to its Selection section. */
   reveal: number;
   selected: CanvasSelected | undefined;
   /** The instance whose chosen copy waits for the frame's next boundary list. */
   listRequest: CanvasListRequest | undefined;
+}
+
+/** The instance that a route names, on its frame and its fallback frames. */
+export interface RouteInstance {
+  /** The frame that the instance waits for now. */
+  frame: string;
+  key: string;
+  /** The shown frames to try next, in order. */
+  next?: readonly string[];
+  /** The hidden frames to try after them, whose viewport the canvas shows. */
+  hidden?: readonly string[];
+  /** Whether `frame` is one of the hidden frames. */
+  fallback?: boolean;
+  /** Whether that hidden frame holds the instance and waits to show. */
+  found?: boolean;
+}
+
+/** The frame after a route instance's current frame, if any is left. */
+function nextFrame(pending: RouteInstance): RouteInstance | undefined {
+  const [next, ...rest] = pending.next ?? [];
+  if (next) return { ...pending, frame: next, next: rest };
+  const [hidden, ...others] = pending.hidden ?? [];
+  return hidden
+    ? { frame: hidden, key: pending.key, hidden: others, fallback: true }
+    : undefined;
 }
 
 export const NO_SELECTION: CanvasSelectionState = {
@@ -92,7 +123,7 @@ export type CanvasSelectionAction =
     }
   | { type: "restore"; state: CanvasSelectionState }
   | { type: "reveal" }
-  | { type: "route"; instance?: { frame: string; key: string }; frame?: string }
+  | { type: "route"; instance?: RouteInstance; frame?: string }
   | {
       type: "reconcile";
       frames: ReadonlyMap<string, CanvasFrameState>;
@@ -133,10 +164,19 @@ function reconciled(
     const frame = frames.get(pending.frame);
     if (!frame?.usage) return state;
     const copies = frame.usage.get(pending.key);
-    if (!copies) return { ...state, pending: undefined };
+    // A frame whose ready usage lacks the instance hands it to the next, as
+    // a shown frame that the reader hides does.
+    if (!copies || (!frame.shown && !pending.fallback))
+      return reconciled({ ...state, pending: nextFrame(pending) }, frames, set);
+    // A hidden frame that holds the instance waits for the canvas to show it.
+    if (!frame.shown)
+      return pending.found
+        ? state
+        : { ...state, pending: { ...pending, found: true } };
     const routed: CanvasSelected = {
       kind: "instance",
-      ...pending,
+      frame: pending.frame,
+      key: pending.key,
       copy: copies[0],
     };
     return {
@@ -163,7 +203,7 @@ function reconciled(
       !elements ||
       elements.kind === "unavailable" ||
       elements.kind === "unsupported" ||
-      (elements.kind === "ready" && selected.element >= elements.count)
+      (elements.kind === "ready" && !elements.holds)
     )
       return clearFrameContent(state, selected.frame, set);
   } else if (frame.usage) {

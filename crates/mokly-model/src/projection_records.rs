@@ -1,0 +1,58 @@
+//! Explicit public record field selection and non-ready comparison states.
+
+use crate::catalogue::{ModelEntry, VisualEntry};
+use crate::projection::ViewKey;
+use crate::public_metadata::{
+    CatalogueChanges, CatalogueDetails, CatalogueEntry, ChangesStatus, ComparisonSelection,
+};
+use crate::public_records::{CatalogueView, CatalogueVisual};
+
+pub(crate) fn comparison(status: ChangesStatus) -> ComparisonSelection {
+    match status {
+        ChangesStatus::Preparing => ComparisonSelection::Preparing,
+        ChangesStatus::Pending => ComparisonSelection::Pending,
+        ChangesStatus::Disabled => ComparisonSelection::Disabled,
+        _ => ComparisonSelection::Unavailable,
+    }
+}
+
+pub(crate) fn metadata(entry: &ModelEntry, status: ChangesStatus) -> CatalogueEntry {
+    let metadata = &entry.metadata;
+    CatalogueEntry {
+        path: metadata.path.clone(),
+        previous_path: None,
+        title: metadata.title.clone(),
+        tags: metadata.tags.clone(),
+        details: CatalogueDetails {
+            source_path: metadata.source.path.clone(),
+        },
+        changes: match status {
+            ChangesStatus::Preparing => CatalogueChanges::Preparing,
+            ChangesStatus::Pending => CatalogueChanges::Pending,
+            ChangesStatus::Disabled => CatalogueChanges::Disabled,
+            _ => CatalogueChanges::Unavailable,
+        },
+    }
+}
+
+pub(crate) fn visual(
+    visual: &VisualEntry,
+    keys: &[&ViewKey],
+    status: ChangesStatus,
+) -> CatalogueVisual {
+    let mut views: Vec<_> = keys
+        .iter()
+        .filter_map(|key| {
+            key.viewport.map(|viewport| CatalogueView {
+                viewport,
+                color_scheme: key.color_scheme,
+                comparison: comparison(status),
+            })
+        })
+        .collect();
+    views.sort_by_key(|view| (view.viewport, view.color_scheme));
+    CatalogueVisual {
+        color_schemes: visual.color_schemes.clone(),
+        views,
+    }
+}

@@ -1,0 +1,55 @@
+.context/
+.claude/worktrees/
+.mokly-cache/
+.mokly-review-*/
+.mokly-write-*/
+.wrangler/
+coverage/
+dist/
+examples/basic/mokly-generated/
+node_modules/
+target/
+*.tgz
+test-results/
+playwright-report/
+.superpowers/
+.amp/portals/*
+
+# Host and release binaries are build output.
+packages/native-*/bin/
+packages/mokly/docs/
+
+# Static sites and persistent output reservation namespaces.
+/mokly-static/
+.mokly-export-reservations/
+packages/mokly/CHANGELOG.md
+
+# Mokly Cloud local state, credentials, and build output.
+/.conductor/
+mokly-generated/
+/target/
+__pycache__/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+!.env.example
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+gha-creds-*.json
+/infra/terraform/bootstrap/remote.backend.tf
+/packages/app/public/folio/
+/packages/app/public/mokly-viewer/
+/packages/app/.expo/
+/apps/app-browser-tests/.expo/
+/apps/site/.astro/
+/apps/site/public/og/
+/apps/worker/wrangler.json
+/apps/worker/wrangler.test.json
+
+# Electron bundle and distribution outputs.
+packages/desktop/bundle/
+packages/desktop/release/
+packages/desktop/.expo/

@@ -1,0 +1,394 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mokly configuration",
+  "description": "Data-only catalogue configuration. Paths resolve from this file by default.",
+  "type": "object",
+  "additionalProperties": false,
+  "dependentSchemas": {
+    "parts": {
+      "properties": {
+        "roots": false,
+        "renderer": false,
+        "postcss": false,
+        "stylesheets": false,
+        "storybook": false
+      }
+    }
+  },
+  "if": { "not": { "required": ["storybook"] } },
+  "then": { "properties": { "roots": { "items": { "required": ["dir"] } } } },
+  "$defs": {
+    "barePackageSpecifier": {
+      "pattern": "^(?:@[A-Za-z0-9_.-]+/)?[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_.-]+)*$"
+    },
+    "sourcePackageFolder": {
+      "type": "string",
+      "pattern": "^(?!/)(?!(?:\\./+)*[A-Za-z]:)[^\\\\\\u0000-\\u001f\\u007f-\\u009f]+$",
+      "not": {
+        "pattern": "(?:^|/)(?:\\.\\.|node_modules)(?:/|$)"
+      }
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dir": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?![!#])(?!/)(?!.*[\\\\:\\u0000-\\u001f\\u007f-\\u009f])(?!.*(?:^|/)(?:\\.{1,2})?(?:/|$)).*\\S.*$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$",
+            "not": {
+              "pattern": "^[Mm][Oo][Kk][Ll][Yy]-[Gg][Ee][Nn][Ee][Rr][Aa][Tt][Ee][Dd](?:/|$)"
+            },
+            "allOf": [
+              {
+                "not": {
+                  "pattern": "(?:^|/)(?:[Aa][Uu][Xx]|[Cc][Oo][Nn]|[Nn][Uu][Ll]|[Pp][Rr][Nn]|[Cc][Oo][Mm][1-9]|[Ll][Pp][Tt][1-9])(?:/|$)"
+                }
+              }
+            ]
+          },
+          "transparent": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "not": {
+                "pattern": "^(?:[Aa][Uu][Xx]|[Cc][Oo][Nn]|[Nn][Uu][Ll]|[Pp][Rr][Nn]|[Cc][Oo][Mm][1-9]|[Ll][Pp][Tt][1-9])$"
+              }
+            }
+          }
+        },
+        "if": { "required": ["dir"] },
+        "else": { "properties": { "files": false } }
+      },
+      "minItems": 1
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dir": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "roots": { "$ref": "#/properties/roots" },
+          "renderer": { "$ref": "#/properties/renderer" },
+          "postcss": { "$ref": "#/properties/postcss" },
+          "stylesheets": { "$ref": "#/properties/stylesheets" },
+          "storybook": { "$ref": "#/properties/storybook" }
+        },
+        "if": { "not": { "required": ["storybook"] } },
+        "then": {
+          "properties": { "roots": { "items": { "required": ["dir"] } } }
+        }
+      },
+      "minItems": 1
+    },
+    "repoRoot": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "colorSchemes": {
+      "type": "array",
+      "items": {
+        "enum": ["light", "dark"]
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "contains": {
+        "const": "light"
+      }
+    },
+    "instanceNameProps": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": ["id", "name", "data-testid", "aria-label"]
+    },
+    "renderer": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "postcss": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "compiler": {
+      "oneOf": [
+        { "enum": ["mokly", "vite"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": { "enum": ["mokly", "vite"] },
+            "config": { "type": "string", "minLength": 1, "pattern": "\\S" }
+          },
+          "if": { "properties": { "name": { "const": "mokly" } } },
+          "then": { "not": { "required": ["config"] } }
+        }
+      ]
+    },
+    "moduleResolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "aliases": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/barePackageSpecifier"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "$ref": "#/$defs/barePackageSpecifier"
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "loaders": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^\\.[A-Za-z0-9][A-Za-z0-9.]*$"
+          },
+          "additionalProperties": {
+            "enum": [
+              "base64",
+              "binary",
+              "dataurl",
+              "empty",
+              "file",
+              "js",
+              "json",
+              "jsx",
+              "text",
+              "ts",
+              "tsx"
+            ]
+          },
+          "properties": {
+            ".css": {
+              "const": "empty"
+            },
+            ".module.css": {
+              "const": "empty"
+            }
+          }
+        },
+        "mainFields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "packageRoots": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "resolveExtensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[A-Za-z0-9][A-Za-z0-9.]*$"
+          }
+        },
+        "sourcePackages": {
+          "description": "Workspace package layouts. Build and source folders are relative to the package root.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(?:@[A-Za-z0-9._~!*'()-]+/)?(?!\\.)[A-Za-z0-9._~!*'()-]+$",
+            "not": {
+              "pattern": "^(?:@[^/]+/)?[^@/]+/"
+            }
+          },
+          "additionalProperties": {
+            "if": {
+              "type": "object"
+            },
+            "then": {
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/sourcePackageFolder",
+                "not": {
+                  "pattern": "^\\.(?:/+\\.)*/*$"
+                }
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/sourcePackageFolder"
+              }
+            },
+            "else": {
+              "const": false
+            }
+          }
+        }
+      }
+    },
+    "stylesheets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "match": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "stylesheets": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "not": {
+                    "pattern": "^\\$"
+                  }
+                },
+                {
+                  "const": "$componentStylesheets"
+                }
+              ]
+            },
+            "allOf": [
+              {
+                "contains": {
+                  "const": "$componentStylesheets"
+                },
+                "minContains": 0,
+                "maxContains": 1
+              }
+            ]
+          },
+          "lightStylesheets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "not": {
+                "pattern": "^\\$"
+              }
+            }
+          },
+          "darkStylesheets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "not": {
+                "pattern": "^\\$"
+              }
+            }
+          }
+        },
+        "required": ["match", "stylesheets"]
+      }
+    },
+    "storybook": {
+      "type": ["string", "object"],
+      "minLength": 1,
+      "pattern": "\\S",
+      "additionalProperties": false,
+      "required": ["config"],
+      "properties": {
+        "config": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#@\\s\\\\\\u0000-\\u001f\\u007f]+(?:/[^?#\\s\\\\\\u0000-\\u001f\\u007f]*)?$"
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "baseInstallScripts": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "watch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "debounceMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": ["ignore", "rebuild", "reload"]
+              },
+              "paths": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^(?![!#])(?!/)(?!.*[\\\\:\\u0000-\\u001f\\u007f-\\u009f])(?!.*(?:^|/)(?:\\.{1,2})?(?:/|$)).*\\S.*$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "required": ["action", "paths"]
+          }
+        }
+      }
+    }
+  }
+}

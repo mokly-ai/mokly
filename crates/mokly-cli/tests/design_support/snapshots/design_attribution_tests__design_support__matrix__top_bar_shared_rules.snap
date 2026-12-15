@@ -1,0 +1,15 @@
+---
+source: crates/mokly-cli/tests/design_support/matrix.rs
+expression: "records.into_iter().collect::<Vec<_>>().join(\"\\n\")"
+---
+components/search-bar -> attribution
+components/search-bar -> attribution-order
+components/search-bar -> attribution-query
+components/search-bar -> attribution-slot
+components/search-bar -> attribution-status
+components/search-bar -> attribution-target
+components/search-bar -> attribution-title
+components/search-bar -> attribution-value
+components/search-bar -> screens/start
+components/search-bar -> screens/start/failed
+components/search-bar -> screens/start/loading

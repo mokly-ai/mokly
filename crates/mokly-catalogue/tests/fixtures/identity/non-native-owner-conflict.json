@@ -1,0 +1,29 @@
+{
+  "config": {
+    "roots": [
+      {
+        "dir": "specs",
+        "files": ["*.screen.html"]
+      },
+      {
+        "dir": ".",
+        "files": ["specs/report*.screen.html"]
+      }
+    ]
+  },
+  "files": {
+    "specs/home.screen.html": "---\ntitle: Home\n---\n<h1>Home</h1>\n"
+  },
+  "nonNative": {
+    "specs/report\\2026.screen.html": "---\ntitle: Report\n---\n<h1>Report</h1>\n"
+  },
+  "errors": [
+    {
+      "code": "config-invalid",
+      "message": "file specs/report\\2026.screen.html is matched by roots[0] and roots[1]",
+      "path": null,
+      "line": null,
+      "column": null
+    }
+  ]
+}

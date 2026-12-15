@@ -61,7 +61,6 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
       chosen === undefined
         ? await this.registry.elements.inspect(
             session,
-            "instance",
             () => mounted.boxModel?.(key) ?? Promise.resolve(null),
           )
         : null;
@@ -69,10 +68,8 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
       apply({ box: model.box, model, sizes: instanceBoxSizes(model) });
       return;
     }
-    const boundaries = await this.registry.elements.inspect(
-      session,
-      "instance",
-      () => mounted.listInstanceBoundaries(),
+    const boundaries = await this.registry.elements.inspect(session, () =>
+      mounted.listInstanceBoundaries(),
     );
     const box = boundaryBox(boundaries, key, chosen);
     apply(box ? { box } : undefined);

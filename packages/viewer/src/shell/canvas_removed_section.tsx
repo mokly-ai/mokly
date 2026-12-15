@@ -8,7 +8,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { CanvasSectionFrame } from "@mokly/ui/canvas-section";
 import { CanvasState } from "@mokly/ui/canvas-state";
 
 import type { ViewerSelection } from "../host/types.js";
@@ -17,6 +16,7 @@ import type { SnapshotPresentation } from "../previews/presentation.js";
 
 import { useCanvasLayout } from "./canvas_layout.js";
 import { CanvasEntryStage } from "./canvas_stage.js";
+import type { StageFrame } from "./canvas_stage_geometry.js";
 import { PreviewUnavailable } from "./preview_unavailable.js";
 import type { RemovedPreviewData } from "./previews.js";
 
@@ -96,7 +96,7 @@ export function RemovedSection({
   colorScheme: ViewerSelection["colorScheme"];
   data: RemovedPreviewData;
   fitKey: string;
-  frames: readonly CanvasSectionFrame[];
+  frames: readonly StageFrame[];
   kind: "document" | "screen";
 }) {
   return (

@@ -49,6 +49,8 @@ export type ViewerInspectionPresentation =
 interface InspectionLayerProps {
   model: InspectionTitles;
   onError(error: unknown): void;
+  /** A frame of an element highlight listed its layers again. */
+  onRelisted(): void;
   onUnavailable(): void;
   onSelect(
     session: ShellFrameSession,
@@ -66,6 +68,7 @@ export function ViewerInspectionLayer(props: InspectionLayerProps) {
       <ViewerElementHighlight
         frames={props.presentation.frames}
         onError={props.onError}
+        onRelisted={props.onRelisted}
         onUnavailable={props.onUnavailable}
         registry={props.registry}
       />

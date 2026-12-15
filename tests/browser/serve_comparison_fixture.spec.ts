@@ -1,0 +1,115 @@
+import { expect } from "@playwright/test";
+
+import { readDetailEntry } from "../helpers/detail_files.js";
+
+import { expectBadgeAffected } from "./branch_point_affected.js";
+import { expectComparisonFixture } from "./comparison_fixture_membership.js";
+import { expectMovedInputs } from "./moved_fixture_assertions.js";
+import { test } from "./serve_comparison_test.js";
+import { canvasFrame } from "./workspace_actions.js";
+
+test("shared Serve comparison fixture publishes a private pinned base and CSS evidence", async ({
+  page,
+  request,
+  changes,
+}) => {
+  const index = await changes.index();
+  expect(index.base).toBe("fixture-base");
+  expect(index.changesStatus).toBe("ready");
+  expect(index.live?.generation).toBeTruthy();
+  expect(index.baseCommit).toBe(changes.baseCommit);
+  expect(changes.headCommit).not.toBe(changes.baseCommit);
+  const detail = readDetailEntry(
+    await (
+      await request.get(`/mokly-viewer/entries/${changes.paths.changed}.json`)
+    ).json(),
+  );
+  expect(detail.revision).toBe(index.revision);
+  expect(detail.views[0]!.resourceEvidence?.rules).toContainEqual({
+    stylesheet: "static/mokly-generated/styles/theme.css",
+    selector: ".accent",
+    status: "matched",
+    owner: { kind: "entry" },
+  });
+  const entry = index.screens.find(
+    (item) => item.path === changes.paths.changed,
+  )!;
+  expect(entry.changes).toMatchObject({ status: "ready", included: true });
+  expect(detail.views[0]!.state).toBe("changed");
+  await page.goto(`/view/${changes.paths.changed}/?viewport=desktop`);
+  await expect(page.locator('[data-changes-status="ready"]')).toBeVisible();
+  await expect(
+    page.frameLocator(canvasFrame("desktop")).locator("h1"),
+  ).toHaveText("After screen");
+});
+
+test("shared Serve comparison fixture retains moved counterparts and removed membership", async ({
+  request,
+  changes,
+}) => {
+  const index = await changes.index();
+  const paths = changes.paths;
+  expectComparisonFixture(index);
+  const current = [...index.screens, ...index.components];
+  for (const [after, before] of [
+    [paths.movedScreen, paths.previousScreen],
+    [paths.movedConsumer, paths.previousConsumer],
+    [paths.movedChild, paths.previousChild],
+    [paths.movedVariant, paths.previousVariant],
+  ]) {
+    expect(current.find((entry) => entry.path === after)?.previousPath).toBe(
+      before,
+    );
+    expect(
+      index.removedEntries.some((record) => record.entry.path === before),
+    ).toBe(false);
+  }
+  const generation = new URL(index.comparisonUrl!, changes.url);
+  for (const entryPath of [
+    paths.removedScreen,
+    paths.removedPage,
+    paths.removedChild,
+    paths.removedActionVariant,
+    paths.removedInvoiceVariant,
+  ]) {
+    const removed = index.removedEntries.find(
+      (record) => record.entry.path === entryPath,
+    )!;
+    const detail = readDetailEntry(
+      await (
+        await request.get(new URL(`entries/${entryPath}.json`, generation).href)
+      ).json(),
+    );
+    expect(detail.entry.snapshotId).toBe(removed.snapshotId);
+    expect(detail.entry.kind).toBe(removed.entry.kind);
+  }
+});
+
+test("shared Serve comparison fixture retains affected consumers and moved nested inputs", async ({
+  request,
+  changes,
+}) => {
+  await expectMovedInputs(request, changes.url);
+  const badge = readDetailEntry(
+    await (
+      await request.get("/mokly-viewer/entries/branch/consumers/badge.json")
+    ).json(),
+  );
+  expectBadgeAffected(badge.workspace!.affected!);
+  const card = readDetailEntry(
+    await (
+      await request.get(`/mokly-viewer/entries/${changes.paths.component}.json`)
+    ).json(),
+  );
+  expect(card.workspace!.affected!.map((row) => row.entryPath)).toContain(
+    changes.paths.consumer,
+  );
+  const consumer = readDetailEntry(
+    await (
+      await request.get(`/mokly-viewer/entries/${changes.paths.consumer}.json`)
+    ).json(),
+  );
+  expect(
+    consumer.workspace!.relatedComponents.map((component) => component.path),
+  ).toContain(changes.paths.component);
+});

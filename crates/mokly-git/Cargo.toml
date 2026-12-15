@@ -1,0 +1,29 @@
+[package]
+name = "mokly-git"
+version = "0.14.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+dunce = "1.0.5"
+sha2 = "0.11.1"
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+tracing = "0.1.44"
+unimock = { version = "0.6.8", optional = true }
+
+[dev-dependencies]
+mokly-test-support = { workspace = true }
+unimock = "0.6.8"
+
+[features]
+mock = ["dep:unimock"]
+
+[dependencies.mokly-platform]
+workspace = true
+
+[dev-dependencies.mokly-platform]
+workspace = true
+features = ["mock"]

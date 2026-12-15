@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 5,
+  "identity": {
+    "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
+    "title": "Mokly"
+  },
+  "detailId": "11d2e57bd672b7d4e9070b2a3c5dd9283e4ef06ab24f64ce7de084f184ec505c",
+  "revision": 0,
+  "kind": "screen",
+  "path": "order",
+  "propSchema": {
+    "type": "object",
+    "additionalProperties": false
+  },
+  "controls": {},
+  "controlOrder": [],
+  "records": {
+    "instances": [
+      {
+        "id": "outer",
+        "componentId": "box",
+        "owner": {
+          "kind": "entry"
+        },
+        "props": {}
+      },
+      {
+        "id": "first",
+        "componentId": "leaf",
+        "owner": {
+          "kind": "entry"
+        },
+        "slot": 1,
+        "props": {
+          "label": ["string", "First"]
+        }
+      },
+      {
+        "id": "inner",
+        "componentId": "box",
+        "owner": {
+          "kind": "entry"
+        },
+        "slot": 1,
+        "props": {}
+      },
+      {
+        "id": "last",
+        "componentId": "leaf",
+        "owner": {
+          "kind": "entry"
+        },
+        "slot": 1,
+        "props": {
+          "label": ["string", "Last"]
+        }
+      },
+      {
+        "id": "outer",
+        "componentId": "box",
+        "owner": {
+          "kind": "entry"
+        },
+        "props": {
+          "tone": ["string", "wide"]
+        }
+      }
+    ],
+    "slots": [
+      {
+        "instance": 2,
+        "name": "children",
+        "owner": {
+          "kind": "entry"
+        }
+      },
+      {
+        "instance": 0,
+        "name": "children",
+        "owner": {
+          "kind": "entry"
+        }
+      }
+    ],
+    "ranges": [
+      {
+        "id": "r-0",
+        "target": {
+          "kind": "instance",
+          "instance": 0
+        }
+      },
+      {
+        "id": "r-1",
+        "target": {
+          "kind": "slot",
+          "slot": 1
+        },
+        "parentId": "r-0"
+      },
+      {
+        "id": "r-2",
+        "target": {
+          "kind": "instance",
+          "instance": 1
+        },
+        "parentId": "r-1"
+      },
+      {
+        "id": "r-3",
+        "target": {
+          "kind": "instance",
+          "instance": 2
+        },
+        "parentId": "r-1"
+      },
+      {
+        "id": "r-4",
+        "target": {
+          "kind": "slot",
+          "slot": 0
+        },
+        "parentId": "r-3"
+      },
+      {
+        "id": "r-5",
+        "target": {
+          "kind": "instance",
+          "instance": 3
+        },
+        "parentId": "r-4"
+      }
+    ]
+  },
+  "entries": [
+    {
+      "path": "order",
+      "details": {
+        "description": "Siblings in one supplied slot keep their input order.",
+        "relatedDocs": []
+      },
+      "props": {},
+      "views": [
+        {
+          "viewport": "mobile",
+          "colorScheme": "light",
+          "documentKey": "1d547e6c2cc80b165335fce28dd4d638103af3495a15017315d9ac0157cf041c",
+          "usage": {
+            "status": "ready",
+            "instances": [0, 1, 2, 3],
+            "slots": [0, 1],
+            "ranges": [0, 1, 2, 3, 4, 5]
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "documentKey": "bdb7d510edf2df8bfdd25d998721e87c18043fa6c9342397e07986b8c46afd43",
+          "usage": {
+            "status": "ready",
+            "instances": [0, 1, 2, 3],
+            "slots": [0, 1],
+            "ranges": [0, 1, 2, 3, 4, 5]
+          }
+        }
+      ]
+    },
+    {
+      "path": "order/wide",
+      "details": {
+        "description": "The outer box takes other props.",
+        "relatedDocs": []
+      },
+      "props": {},
+      "views": [
+        {
+          "viewport": "mobile",
+          "colorScheme": "light",
+          "documentKey": "03820e978ba7409631f543d4cd9eece2ef138914702f15ba3fa64a31d67d8aff",
+          "usage": {
+            "status": "ready",
+            "instances": [4, 1, 2, 3],
+            "slots": [0, 1],
+            "ranges": [0, 1, 2, 3, 4, 5]
+          }
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "documentKey": "336589487fd50ec6f6d22d211bab5cff062a7fda8e7283e2977a78c0f3562ef6",
+          "usage": {
+            "status": "ready",
+            "instances": [4, 1, 2, 3],
+            "slots": [0, 1],
+            "ranges": [0, 1, 2, 3, 4, 5]
+          }
+        }
+      ]
+    }
+  ]
+}

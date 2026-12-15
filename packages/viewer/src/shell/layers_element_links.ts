@@ -8,8 +8,8 @@
  * - A region that holds an element stands above its first element: under
  *   the region around it when that region starts inside the first element's
  *   parent, else under that parent.
- * - A region that holds no element stands at the place that the map records
- *   for it: under the region around it when that region holds no element or
+ * - A region that holds no element stands at the place that the list gives
+ *   it: under the region around it when that region holds no element or
  *   starts inside the place's parent, else under that parent, before the
  *   child at the place's position.
  * The root range has no row, so its content stands where the root stands.
@@ -17,17 +17,14 @@
  * region, which `copy_elements.ts` fills in one pass over the elements, and a
  * sort of the region rows, which valid usage caps at 4,096, place every row. A
  * parent row that has not joined yet gives way to the element that holds the
- * row's place, else to the top, so a map that breaks a rule that only the
- * writer checks still gives a finite tree with every row.
+ * row's place, else to the top, so the links always form a finite tree with
+ * every row. Row `n` below the element count is the layer at position `n`.
  */
 
-import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
+import type { ComponentRangeRecord } from "@mokly/model";
 
-import {
-  NO_ENTRY,
-  regionElements,
-  type RegionElements,
-} from "./copy_elements.js";
+import { regionElements, type RegionElements } from "./copy_elements.js";
+import { NO_ENTRY, type FrameLayers } from "./frame_layers.js";
 import { LinksBuilder, NO_ROW, type LayersLinks } from "./layers_links.js";
 
 /** Where a region's row stands in page order. */
@@ -44,15 +41,15 @@ interface RegionPoint {
 
 /** The point of each region row, in page order. */
 function regionPoints(
-  map: ElementMapV1,
+  layers: FrameLayers,
   ranges: readonly ComponentRangeRecord[],
   elements: RegionElements,
 ): RegionPoint[] {
-  const count = map.rows.length;
+  const { count } = layers;
   const points: RegionPoint[] = [];
   for (let region = 0; region < ranges.length; region++) {
     if (ranges[region]?.target.kind === "root") continue;
-    const place = map.regions[region]?.[2];
+    const place = layers.places[region];
     const first = elements.first[region] ?? NO_ENTRY;
     if (place) {
       const container = place[0] ?? NO_ROW;
@@ -64,7 +61,7 @@ function regionPoints(
       // A region with neither an element nor a place stands at the end.
       points.push({ region, before: count, container: NO_ROW });
     } else {
-      const container = map.rows[first]?.[2] ?? NO_ROW;
+      const container = layers.parents[first] ?? NO_ROW;
       points.push({ region, before: first, container });
     }
   }
@@ -74,22 +71,21 @@ function regionPoints(
   );
 }
 
-/** The links of a frame's tree from its checked map and its usage ranges. */
+/** The links of a frame's tree from its listed layers and its usage ranges. */
 export function elementLinks(
-  map: ElementMapV1,
+  layers: FrameLayers,
   ranges: readonly ComponentRangeRecord[],
 ): LayersLinks {
-  const { regions, rows } = map;
-  const count = rows.length;
-  const elements = regionElements(map, ranges);
-  const points = regionPoints(map, ranges, elements);
+  const { count, owners, parents, places } = layers;
+  const elements = regionElements(layers, ranges);
+  const points = regionPoints(layers, ranges, elements);
   const rowed = new Uint8Array(ranges.length);
   for (const { region } of points) rowed[region] = 1;
-  const owner = (element: number) => rows[element]?.[3] ?? NO_ROW;
+  const owner = (element: number) => owners[element] ?? NO_ROW;
 
   const elementParent = (element: number, parent: number) => {
-    const region = rows[element]![3];
-    return region !== null &&
+    const region = owner(element);
+    return region !== NO_ENTRY &&
       rowed[region] === 1 &&
       (parent === NO_ROW || owner(parent) !== region)
       ? count + region
@@ -100,7 +96,7 @@ export function elementLinks(
     const startsInside =
       around !== NO_ENTRY &&
       rowed[around] === 1 &&
-      ((regions[around]?.[2] ?? null) !== null ||
+      (places[around] !== undefined ||
         container === NO_ROW ||
         owner(container) !== around);
     return startsInside ? count + around : container;
@@ -115,7 +111,7 @@ export function elementLinks(
       links.append(regionParent(point), count + point.region, point.container);
     }
     if (element === count) continue;
-    const parent = rows[element]![2] ?? NO_ROW;
+    const parent = parents[element] ?? NO_ROW;
     links.append(elementParent(element, parent), element, parent);
   }
   return links.links(count, defaultOpen(links, ranges, count));

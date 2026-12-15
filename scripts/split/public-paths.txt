@@ -1,0 +1,312 @@
+# The public paths of the split.
+#
+# Each line names public paths with one glob, relative to the repository root.
+# The globs use the glob form of git pathspecs, `:(glob)` in
+# `git ls-files -- ':(glob)GLOB'`: `*` matches inside one path segment, and
+# `**` matches across segments. A blank line and a line that starts with `#`
+# name no path.
+#
+# The split copies only the files that a glob matches into the public
+# repository. Every path that no glob matches is private, so a new public file
+# needs a glob here. A glob covers a prefix only when every file under it is
+# public. docs/protocol/repository-layout.md gives the rules of the sort.
+#
+# Private by design: plans/ (every plan and follow-up item), infra/,
+# apps/worker/, apps/app-browser-tests/, scripts/cloud/, docs/ops/, the private
+# mkc- crates with mkc-xtask, the private pages of the docs folders below, the
+# private workflows, diesel.toml, and docker-compose.yml.
+
+# Mokly Rust core
+crates/mokly-*/**
+
+# Public cloud crates
+crates/mkc-api-contract/**
+crates/mkc-domain/**
+crates/mkc-email-templates/**
+crates/mkc-live-interface/**
+crates/mkc-mokly-contract/**
+crates/mkc-upload-memory/**
+crates/mkc-upload-memory-interface/**
+
+# Task runner
+xtask/**
+
+# Mokly packages
+packages/frame/**
+packages/model/**
+packages/mokly/**
+packages/native-*/**
+packages/ui/**
+packages/viewer/**
+
+# Public cloud frontends
+# Their browser specs and the desktop proof are in the private
+# apps/app-browser-tests/.
+packages/app/**
+packages/desktop/**
+packages/tokens/**
+apps/README.md
+apps/_tests_/**
+apps/mockups/**
+apps/site/**
+apps/tsconfig.json
+
+# Examples and tests
+examples/**
+tests/**
+
+# The shared fixtures that public tests read
+fixtures/**
+
+# The ast-grep rules with their cases, and the ESLint rules of the cloud
+# projects. sgconfig.yml, which configures ast-grep, is under Root files.
+rules/**
+
+# Docs folders that are public as a whole
+docs/api/**
+docs/assets/**
+docs/design/**
+docs/guides/**
+docs/mockups/**
+docs/protocol/fixtures/**
+
+# Top of docs/
+docs/README.md
+docs/product-direction.md
+
+# docs/architecture/: each public page
+docs/architecture/cloud-public-components.md
+docs/architecture/memory-bounds.md
+docs/architecture/package-boundary.md
+docs/architecture/rust-core-builds.md
+docs/architecture/rust-core.md
+
+# docs/development/: each public page
+docs/development/cloud-public-projects.md
+docs/development/README.md
+docs/development/shard-weights.md
+
+# docs/protocol/: the Mokly protocol pages. The private
+# docs/protocol/ci-workflow-cloud.md shares the ci- prefix, so each ci- page
+# has its own line.
+docs/protocol/README.md
+docs/protocol/ci-and-release.md
+docs/protocol/ci-duration-budgets.md
+docs/protocol/ci-suite-evidence.md
+docs/protocol/ci-test-repository-inputs.md
+docs/protocol/ci-test-timing.md
+docs/protocol/ci-verification.md
+docs/protocol/ci-verification-repository.md
+docs/protocol/ci-verification-security.md
+docs/protocol/ci-workflow-cloud-frontends.md
+docs/protocol/ci-workflow.md
+docs/protocol/dependency-*.md
+docs/protocol/developer-*.md
+docs/protocol/mokly-*.md
+docs/protocol/npm-*.md
+docs/protocol/packed-*.md
+docs/protocol/remote-*.md
+docs/protocol/repository-*.md
+docs/protocol/verification-*.md
+
+# docs/protocol/cloud/: each public page
+docs/protocol/cloud/agent-logins.md
+docs/protocol/cloud/agent-sessions-diffs.md
+docs/protocol/cloud/agent-sessions.md
+docs/protocol/cloud/agent-sessions-names-and-tabs.md
+docs/protocol/cloud/agent-sessions-notices.md
+docs/protocol/cloud/agent-sessions-pull-request-route.md
+docs/protocol/cloud/agent-sessions-routes.md
+docs/protocol/cloud/agent-sessions-sandbox-ends.md
+docs/protocol/cloud/agent-sessions-sandbox.md
+docs/protocol/cloud/agent-sessions-turns.md
+docs/protocol/cloud/agent-usage.md
+docs/protocol/cloud/agent-usage-notices.md
+docs/protocol/cloud/api-keys.md
+docs/protocol/cloud/approvals.md
+docs/protocol/cloud/auth-callbacks.md
+docs/protocol/cloud/auth-sessions.md
+docs/protocol/cloud/billing.md
+docs/protocol/cloud/billing-plan-gates.md
+docs/protocol/cloud/billing-subscriptions.md
+docs/protocol/cloud/catalogue-access.md
+docs/protocol/cloud/catalogue-session-host.md
+docs/protocol/cloud/changes-check.md
+docs/protocol/cloud/cloud-build-api.md
+docs/protocol/cloud/cloud-build-runner.md
+docs/protocol/cloud/cloud-builds.md
+docs/protocol/cloud/connected-machines-routes.md
+docs/protocol/cloud/design-tokens-color.md
+docs/protocol/cloud/design-tokens.md
+docs/protocol/cloud/desktop-app.md
+docs/protocol/cloud/desktop-bundle.md
+docs/protocol/cloud/desktop-distribution.md
+docs/protocol/cloud/desktop-sign-in.md
+docs/protocol/cloud/email-authoring.md
+docs/protocol/cloud/email.md
+docs/protocol/cloud/folio-chrome-account.md
+docs/protocol/cloud/folio-chrome.md
+docs/protocol/cloud/folio-viewer.md
+docs/protocol/cloud/github-app.md
+docs/protocol/cloud/github-app-requests.md
+docs/protocol/cloud/github-sign-in.md
+docs/protocol/cloud/live-channel.md
+docs/protocol/cloud/live-presence.md
+docs/protocol/cloud/marketing-site.md
+docs/protocol/cloud/mockup-baselines.md
+docs/protocol/cloud/mockup-links-and-flows.md
+docs/protocol/cloud/mockups.md
+docs/protocol/cloud/mockup-source-policy.md
+docs/protocol/cloud/mockup-tooling.md
+docs/protocol/cloud/mockup-verification.md
+docs/protocol/cloud/mokly-artifact-compatibility.md
+docs/protocol/cloud/mokly-fixture-regeneration.md
+docs/protocol/cloud/oauth-pages.md
+docs/protocol/cloud/oauth-server.md
+docs/protocol/cloud/open-source-protocol-boundary.md
+docs/protocol/cloud/platform-invitations-and-deletion.md
+docs/protocol/cloud/platform-model.md
+docs/protocol/cloud/preview-sign-in.md
+docs/protocol/cloud/product-accounts-and-roles.md
+docs/protocol/cloud/product-copy.md
+docs/protocol/cloud/product-mockups-account-desktop.md
+docs/protocol/cloud/product-mockups-account-invitation.md
+docs/protocol/cloud/product-mockups-account.md
+docs/protocol/cloud/product-mockups-account-steps.md
+docs/protocol/cloud/product-mockups-checkout-landings.md
+docs/protocol/cloud/product-mockups-flows.md
+docs/protocol/cloud/product-mockups-mac-app.md
+docs/protocol/cloud/product-mockups.md
+docs/protocol/cloud/product-mockups-recovery.md
+docs/protocol/cloud/product-mockups-settings.md
+docs/protocol/cloud/product-mockups-viewer-agent.md
+docs/protocol/cloud/product-mockups-viewer-builds.md
+docs/protocol/cloud/product-mockups-viewer.md
+docs/protocol/cloud/product-mockups-viewer-presence.md
+docs/protocol/cloud/product-navigation.md
+docs/protocol/cloud/publication-index-changes.md
+docs/protocol/cloud/publication-plan-validation.md
+docs/protocol/cloud/publication-upload-envelope.md
+docs/protocol/cloud/publication-upload-exchange.md
+docs/protocol/cloud/README.md
+docs/protocol/cloud/repository-cargo-workspace.md
+docs/protocol/cloud/repository-checks.md
+docs/protocol/cloud/repository-directories.md
+docs/protocol/cloud/repository-generated-files.md
+docs/protocol/cloud/repository-typescript.md
+docs/protocol/cloud/rest-api-config-paths.md
+docs/protocol/cloud/rest-api.md
+docs/protocol/cloud/rest-api-surface.md
+docs/protocol/cloud/rest-transport.md
+docs/protocol/cloud/scope-routes.md
+docs/protocol/cloud/scopes.md
+docs/protocol/cloud/screen-comments.md
+docs/protocol/cloud/settings-dialog-agents.md
+docs/protocol/cloud/settings-dialog-github.md
+docs/protocol/cloud/settings-dialog.md
+docs/protocol/cloud/settings-dialog-states.md
+docs/protocol/cloud/settings-mockups.md
+docs/protocol/cloud/shared-control-overlays.md
+docs/protocol/cloud/shared-control-registrations.md
+docs/protocol/cloud/shared-control-rendering.md
+docs/protocol/cloud/shared-controls.md
+docs/protocol/cloud/site-changelog.md
+docs/protocol/cloud/site-chrome.md
+docs/protocol/cloud/site-copy.md
+docs/protocol/cloud/site-delivery-islands.md
+docs/protocol/cloud/site-delivery.md
+docs/protocol/cloud/site-design-components.md
+docs/protocol/cloud/site-design.md
+docs/protocol/cloud/site-design-pages.md
+docs/protocol/cloud/site-docs-layout.md
+docs/protocol/cloud/site-docs.md
+docs/protocol/cloud/site-legal.md
+docs/protocol/cloud/site.md
+docs/protocol/cloud/site-mockups.md
+docs/protocol/cloud/site-pricing.md
+docs/protocol/cloud/viewer-address-state.md
+docs/protocol/cloud/viewer-build-navigation.md
+docs/protocol/cloud/viewer-builds.md
+docs/protocol/cloud/viewer-catalogue.md
+docs/protocol/cloud/viewer-chrome-account.md
+docs/protocol/cloud/viewer-chrome-agent-diffs.md
+docs/protocol/cloud/viewer-chrome-agent.md
+docs/protocol/cloud/viewer-chrome-check.md
+docs/protocol/cloud/viewer-chrome-live-stage.md
+docs/protocol/cloud/viewer-chrome.md
+docs/protocol/cloud/viewer-chrome-new-branch.md
+docs/protocol/cloud/viewer-chrome-switcher.md
+docs/protocol/cloud/viewer-host.md
+docs/protocol/cloud/viewer.md
+docs/protocol/cloud/viewer-read-model.md
+docs/protocol/cloud/web-api-client.md
+docs/protocol/cloud/web-app.md
+docs/protocol/cloud/web-product-shell.md
+
+# Scripts
+scripts/build/**
+scripts/clean.mjs
+scripts/dev-preparation.d.mts
+scripts/dev-preparation.mjs
+scripts/dev.mjs
+scripts/eslint/**
+scripts/large/**
+scripts/preview/**
+scripts/release/**
+scripts/split/**
+scripts/verification/**
+
+# Workflows and actions
+# Each public workflow has its own line. The private workflows are
+# cloud-ci.yml, cloud-blacksmith-testbox.yml, deploy.yml, foundation.yml,
+# preview.yml with the cloud previews, and site-deploy.yml with the production
+# site deploy. .github/cloud-ci-budgets.json is private too.
+.github/actionlint.yaml
+.github/actions/**
+.github/workflows/blacksmith-testbox.yml
+.github/workflows/catalogue-preview.yml
+.github/workflows/ci.yml
+.github/workflows/dependency-audit.yml
+.github/workflows/design-attribution.yml
+.github/workflows/desktop-release.yml
+.github/workflows/native-bootstrap.yml
+.github/workflows/pr-previews.yml
+.github/workflows/pull-request-title.yml
+.github/workflows/release-check.yml
+.github/workflows/release-prepare.yml
+.github/workflows/release.yml
+.github/workflows/site.yml
+
+# Root files
+.bun-version
+.dockerignore
+.gitattributes
+.gitignore
+.nvmrc
+.prettierignore
+.prettierrc.json
+.release-please-manifest.json
+AGENTS.md
+CHANGELOG.md
+CLAUDE.md
+Cargo.lock
+Cargo.toml
+LICENSE
+README.md
+eslint.config.js
+mokly.config.json
+package-lock.json
+package.json
+playwright.config.ts
+playwright.delivery.config.ts
+release-please-config.json
+rust-toolchain.toml
+sgconfig.yml
+tsconfig.json
+tsconfig.scripts-declarations.json
+
+# Root dot folders and the license texts
+.agents/**
+.cargo/**
+.config/**
+LICENSES/**

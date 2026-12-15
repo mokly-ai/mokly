@@ -1,0 +1,20 @@
+/* The shipped top bar: the @mokly/ui stylesheet, then the mockup's flags. The
+   search field's tag picker is the registered tag picker, which links its own
+   stylesheet. */
+@import "../../../../packages/ui/src/top-bar/top-bar.css";
+
+/* The frame that carries the flags keeps the bar its shell's flex item. */
+.mbk-topbar-frame {
+  display: contents;
+}
+
+/* The compact flag draws the narrow bar at every width: the brand keeps its
+   mark, and the tag picker anchors to the bar. Below its breakpoint the
+   package stylesheet draws that bar on its own, as the shell does. */
+.mbk-topbar-frame[data-compact] .mbk-name {
+  display: none;
+}
+
+.mbk-topbar-frame[data-compact] .mbk-search {
+  position: static;
+}

@@ -20,21 +20,28 @@ import type { WorkspaceData } from "./workspace_data.js";
 export type UsageSectionName = "affected" | "used-by";
 
 /**
- * Build the routed consumer URL that selects the row's first instance. An
- * affected consumer, and a removed one, open its side-by-side comparison
- * when the consumer can be compared, even when it has no Changes row.
+ * Build the routed consumer URL that selects the row's first instance. A
+ * current Used by consumer names no view: its row stands for every view that
+ * holds the instance, so the destination keeps the reader's viewport and
+ * preview scheme. An affected consumer, and a removed one, name their recorded
+ * view and open its side-by-side comparison when the consumer can be
+ * compared, even when it has no Changes row.
  */
 export function usageHref(
   row: UsageRow,
   section: UsageSectionName = "used-by",
 ): string {
-  const query = new URLSearchParams({
-    viewport: row.viewport,
-    scheme: row.colorScheme,
-    instance: row.instanceKey,
-  });
-  if (row.comparisonEligible && (section === "affected" || row.removed))
-    query.set("comparison", "side");
+  const recorded = section === "affected" || row.removed;
+  const query = new URLSearchParams(
+    recorded
+      ? {
+          viewport: row.viewport,
+          scheme: row.colorScheme,
+          instance: row.instanceKey,
+        }
+      : { instance: row.instanceKey },
+  );
+  if (row.comparisonEligible && recorded) query.set("comparison", "side");
   return `${viewHref(row.entryPath)}?${query}`;
 }
 

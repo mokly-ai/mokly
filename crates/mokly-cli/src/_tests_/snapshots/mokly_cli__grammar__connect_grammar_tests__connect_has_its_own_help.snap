@@ -1,0 +1,16 @@
+---
+source: crates/mokly-cli/src/_tests_/connect_grammar_tests.rs
+expression: help
+---
+Link this checkout to a host
+
+Usage: mokly connect [OPTIONS]
+
+Options:
+      --endpoint <ENDPOINT>  Exchange URL of the host; overrides MOKLY_ENDPOINT
+  -v, --version              Show the installed package version
+      --code <CODE>          One-use connect code; overrides MOKLY_CONNECT_CODE
+      --config <CONFIG>      Configuration JSON path; otherwise search upward
+      --name <NAME>          Machine label; defaults to the host name
+      --debug-timings        Write timing JSON to stderr and select plain output
+  -h, --help                 Print help

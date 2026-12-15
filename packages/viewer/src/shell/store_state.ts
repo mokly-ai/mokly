@@ -17,6 +17,8 @@ export interface ShellInitialState {
   inspectShare?: number;
   navigationMaximum?: number;
   navigationWidth?: number;
+  panelMaximum?: number;
+  panelWidth?: number;
 }
 
 /**
@@ -37,6 +39,8 @@ export interface ShellState {
    * viewport toggles show the selection's viewport.
    */
   frames: FramesSchemes;
+  /** Advances when an embedded host commits a viewport from the Frames filter. */
+  viewportFilterRevision?: number;
   /**
    * The share of the panel's body that the reader chose for Inspect's Layers
    * tree, from 0 to 1. Without it the tree takes its starting share.
@@ -49,6 +53,13 @@ export interface ShellState {
    * catalogue takes its starting width.
    */
   navigationWidth: number | undefined;
+  /** The widest right panel in the shell's width, in pixels. */
+  panelMaximum: number;
+  /**
+   * The right panel's width that the reader chose, in pixels. Without it the
+   * panel takes its starting width.
+   */
+  panelWidth: number | undefined;
   /**
    * The right panel's selected tab: Browse, Inspect, Changes, or the host's
    * tab. It survives in-shell navigation to an entry that has it. A route

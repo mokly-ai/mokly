@@ -11,13 +11,22 @@
  * above the body and stays in place while the body scrolls. The sheet is not
  * modal, and a closed sheet stays mounted, so its content keeps its state.
  * In a static depiction that runs no script, the grabber and the close
- * control are pictures of themselves.
+ * control are pictures of themselves. The right panel with `resize` takes
+ * the reader's width through a separator on its left edge, which the sheet
+ * does not draw.
  */
 
-import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import {
+  useId,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import { CanvasIcon } from "../icons/canvas-icons.js";
 
+import { PanelResize, type ResizeActions } from "./panel-resize.js";
 import { SheetGrab, SheetGrabPicture } from "./sheet-grab.js";
 
 export { compactSheetTop } from "./sheet-heights.js";
@@ -36,6 +45,23 @@ export interface FloatingPanelSheet {
 
 /** The edge of the canvas at which a panel floats. */
 export type FloatingPanelSide = "left" | "right";
+
+/**
+ * The width of a resizable panel and the callbacks of its separator. The
+ * host bounds each width that the separator asks for, and states the shown
+ * width on the shell root as `--mbk-resized-panel-width`, which the panel
+ * and the canvas's end inset read.
+ */
+export interface FloatingPanelResize extends ResizeActions {
+  /** The widest panel, in pixels. */
+  maximum: number;
+  /** The narrowest panel, in pixels. */
+  minimum: number;
+  /** The width that a double click restores, in pixels. */
+  startingWidth: number;
+  /** The panel's width, in pixels. */
+  width: number;
+}
 
 /** The close control of the sheet, or a picture of it. */
 function SheetClose({
@@ -78,10 +104,12 @@ function SheetClose({
 export function FloatingPanel({
   children,
   head,
+  id,
   interactive = true,
   label,
   noun,
   ref,
+  resize,
   scroll = false,
   sheet,
   side,
@@ -93,6 +121,12 @@ export function FloatingPanel({
    * place while the body scrolls.
    */
   head?: ReactNode;
+  /**
+   * The panel's id, unique in the document, which the resize separator
+   * names. Without it a resizable panel takes a generated id, and another
+   * panel has none.
+   */
+  id?: string | undefined;
   /**
    * Whether the sheet's grabber and close control are buttons, as they are
    * by default. A static depiction that runs no script sets `false`, which
@@ -113,6 +147,13 @@ export function FloatingPanel({
   /** Receives the panel. */
   ref?: Ref<HTMLElement> | undefined;
   /**
+   * The width and the separator's callbacks of the right panel, which the
+   * reader resizes. A panel at the left edge, such as the catalogue, draws
+   * its separator in its content and ignores it. Without it the panel keeps
+   * its stylesheet's width and draws no separator.
+   */
+  resize?: FloatingPanelResize | undefined;
+  /**
    * Whether the panel's body scrolls its content. Without it, the content
    * fills the body and scrolls its own parts, as the catalogue does.
    */
@@ -121,6 +162,12 @@ export function FloatingPanel({
   side: FloatingPanelSide;
 }) {
   const [dragHeight, setDragHeight] = useState<number>();
+  const resizable = resize !== undefined && side === "right";
+  // Only a panel that its separator names needs an id: the host's, or a
+  // generated one. A panel without either keeps no id, so a host that
+  // scopes the ids of its root finds none that it did not give.
+  const generatedId = useId();
+  const panelId = id ?? (resizable ? generatedId : undefined);
   const style: CSSProperties | undefined =
     dragHeight === undefined ? undefined : { height: `${dragHeight}px` };
   return (
@@ -128,9 +175,11 @@ export function FloatingPanel({
       aria-label={label}
       className="mbk-float mbk-reset"
       data-floating-panel={side}
+      data-resize-ready={resizable ? "" : undefined}
       data-sheet-dragging={dragHeight === undefined ? undefined : ""}
       data-sheet-expanded={sheet.expanded ? "" : undefined}
       data-sheet-open={sheet.open ? "" : undefined}
+      id={panelId}
       ref={ref}
       style={style}
     >
@@ -158,6 +207,20 @@ export function FloatingPanel({
       >
         {children}
       </div>
+      {resizable ? (
+        <PanelResize
+          actions={resize}
+          controls={panelId ?? generatedId}
+          edge="left"
+          label={`Resize ${noun}`}
+          maximum={resize.maximum}
+          minimum={resize.minimum}
+          operable={interactive}
+          part="panel"
+          startingWidth={resize.startingWidth}
+          width={resize.width}
+        />
+      ) : null}
     </section>
   );
 }

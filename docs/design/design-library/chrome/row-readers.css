@@ -1,0 +1,4 @@
+/* The shipped readers of a catalogue row: the @mokly/ui stylesheets of the
+   readers and of the avatars that they draw. */
+@import "../../../../packages/ui/src/person-avatar/person-avatar.css";
+@import "../../../../packages/ui/src/row-readers/row-readers.css";

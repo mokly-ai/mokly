@@ -1,0 +1,5 @@
+{
+  "compiler": "vite",
+  "roots": [{ "dir": "src" }],
+  "renderer": "src/renderer.jsx"
+}

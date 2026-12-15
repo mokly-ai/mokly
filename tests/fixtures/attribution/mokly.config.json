@@ -1,0 +1,23 @@
+{
+  "colorSchemes": ["light", "dark"],
+  "stylesheets": [
+    {
+      "match": "components/**/index*.html",
+      "stylesheets": [
+        "styles/tokens.css",
+        "styles/shared.css",
+        "styles/components.css",
+        "$componentStylesheets"
+      ]
+    },
+    {
+      "match": "screens/**/index*.html",
+      "stylesheets": [
+        "styles/tokens.css",
+        "styles/shared.css",
+        "styles/screens.css",
+        "$componentStylesheets"
+      ]
+    }
+  ]
+}

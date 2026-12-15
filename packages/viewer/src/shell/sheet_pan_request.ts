@@ -116,14 +116,20 @@ function sameBox(first: Box, second: Box | undefined): boolean {
   );
 }
 
-/** Whether the selection is the one that a request waits for. */
+/**
+ * Whether the selection is the one that a request waits for. An instance
+ * that a route names can select on a later frame than the route named, so
+ * without a page scroll in one frame, an instance matches on any frame.
+ */
 function targeted(
   selected: CanvasSelected | undefined,
   target: CanvasSelected,
+  anyFrame: boolean,
 ): boolean {
   return (
     selected?.kind === target.kind &&
-    selected.frame === target.frame &&
+    (selected.frame === target.frame ||
+      (anyFrame && target.kind === "instance")) &&
     (selected.kind !== "instance" ||
       (target.kind === "instance" && selected.key === target.key)) &&
     (selected.kind !== "element" ||
@@ -141,7 +147,8 @@ export function sheetPanReady(
   selected: CanvasSelected | undefined,
   box: Box | undefined,
 ): boolean {
-  if (!targeted(selected, pending.request.target)) return false;
+  if (!targeted(selected, pending.request.target, !pending.request.scroll))
+    return false;
   if (!pending.request.scroll) return true;
   const scrolled = pending.scrolled;
   return (

@@ -1,4 +1,5 @@
 import {
+  useContext,
   useImperativeHandle,
   type MutableRefObject,
   type RefObject,
@@ -21,7 +22,9 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "../shell/frame_registry.js";
+import { HostHandleRef } from "../shell/host_content.js";
 import { scrollToInstanceForHost } from "../shell/host_instance_scrolls.js";
+import { StagePresenceContext } from "../shell/stage_presence.js";
 import type { useShellStore } from "../shell/store_context.js";
 
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
@@ -74,9 +77,11 @@ export function useViewerHostHandle({
   root,
   visibleCurrentSessions,
 }: HostHandleInput): void {
+  const hostedRef = useContext(HostHandleRef);
+  const presence = useContext(StagePresenceContext);
   const inspection = registry?.inspection;
   useImperativeHandle(
-    handleRef,
+    handleRef ?? hostedRef,
     (): MoklyViewerHandle => ({
       select(selection) {
         try {
@@ -166,6 +171,7 @@ export function useViewerHostHandle({
         if (picking.active || picking.activating)
           clearInspection({ reason: "cancelled" });
       },
+      setStageView: (view, options) => presence?.setView(view, options),
       showPanel() {
         // The right panel and the dock's control for it show for an entry.
         const current = latestStore.current;
@@ -187,6 +193,7 @@ export function useViewerHostHandle({
       pickClaim,
       picking,
       pickSessions,
+      presence,
       publish,
       registry,
       report,

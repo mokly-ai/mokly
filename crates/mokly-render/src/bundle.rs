@@ -1,0 +1,290 @@
+//! Bundle only changed JavaScript and isolate class maps across retained graphs.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Weak};
+
+use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::discovery::SourceFile;
+use mokly_catalogue::render_sources::{JavaScriptFolderGraph, JavaScriptGeneration};
+use mokly_model::material::digest;
+use mokly_model::storybook::StorybookEntry;
+use mokly_sidecar::compiled::ReuseEvidence;
+use mokly_sidecar::definitions::Definitions;
+use mokly_sidecar::methods::{BundleCapture, Call, CssModules, Describe};
+use mokly_sidecar::postcss_preparation::PostcssPreparation;
+
+use crate::error::{RenderError, Result};
+use crate::input_stamp::InputStamp;
+use crate::leases::{BundleLease, ContextLease};
+use crate::postcss_owners::PostcssOwners;
+use crate::render_environment::RenderEnvironment;
+use crate::renderer_copies::RendererRoots;
+use crate::runtime::Runtime;
+use crate::stylesheet_compiler::StylesheetPreparation;
+use crate::{
+    bundle_attempt, bundle_finish, bundle_inputs, bundle_styles, persistent_identity,
+    render_environment,
+};
+use crate::{physical_inputs, sources, stylesheets, vite_folder_graphs};
+
+#[derive(Clone)]
+pub(crate) struct BundleState {
+    pub(crate) persistence_identity: Option<String>,
+    pub(crate) repository: PathBuf,
+    pub(crate) settings: String,
+    pub(crate) storybook_entries: BTreeMap<String, Arc<Vec<StorybookEntry>>>,
+    pub(crate) lease: Arc<BundleLease>,
+    pub(crate) definitions: Definitions,
+    pub(crate) modules: BTreeMap<String, Vec<String>>,
+    pub(crate) folder_graphs: Arc<[JavaScriptFolderGraph]>,
+    pub(crate) package_imports: BTreeSet<String>,
+    pub(crate) module_digests: BTreeMap<String, Option<String>>,
+    pub(crate) imported_assets: BTreeSet<String>,
+    pub(crate) render: RenderEnvironment,
+    pub(crate) stamp: InputStamp,
+    pub(crate) toolchain: String,
+    pub(crate) reuse_evidence: Arc<ReuseEvidence>,
+}
+
+pub(crate) fn describe(
+    runtime: &Runtime,
+    config: &ResolvedConfig,
+    files: &[SourceFile],
+) -> Result<(JavaScriptGeneration, Definitions)> {
+    let side = runtime.side(config);
+    let mut params = bundle_inputs::params(config, files, &side);
+    let cache_key =
+        bundle_inputs::cache_key(config, &params, &side, runtime.dependency_tree.as_ref())?;
+    let storybook_entries = config.storybook_entries(files);
+    let candidates: BTreeMap<_, _> = runtime
+        .bundles
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .values()
+        .filter_map(Weak::upgrade)
+        .filter(|state| state.settings == cache_key)
+        .map(|state| (state.lease.id().to_owned(), state))
+        .collect();
+    let tree = sources::reader(runtime, config, &side);
+    let mut candidates: Vec<_> = candidates
+        .into_values()
+        .filter(|state| {
+            state.stamp.matches(tree.as_ref())
+                && state
+                    .stamp
+                    .vite_env_current(runtime.dependency_tree.as_ref())
+                && (physical_inputs::current(
+                    &state.reuse_evidence,
+                    runtime.physical_inputs.as_ref(),
+                ) || runtime.bundle_capture == BundleCapture::ServeEdit
+                    && !state.toolchain.is_empty()
+                    && physical_inputs::marked_current(
+                        &state.reuse_evidence,
+                        runtime.physical_inputs.as_ref(),
+                    ))
+        })
+        .collect();
+    candidates.sort_by_key(|state| !state.reuse_evidence.captured());
+    let attempt = stylesheets::attempt(runtime, config, &side);
+    let compiler = attempt.compiler;
+    let context = attempt.context;
+    let story_folders = config.storybook_folders(files);
+    let story_previews =
+        |selected, modules| bundle_attempt::story_previews(selected, modules, &story_folders);
+    let renderers =
+        |selected, graphs| RendererRoots::new(config, files, selected, graphs, &BTreeSet::new());
+    let owners = |selected| PostcssOwners::new(config, files, selected);
+    let mut prepared_maps = None;
+    if let Some(previous) = candidates.first() {
+        let selected = &previous.render.storybook_previews;
+        let maps = bundle_styles::prepare(
+            compiler.as_ref(),
+            &previous.modules,
+            &previous.folder_graphs,
+            &params,
+            &renderers(selected, &previous.folder_graphs),
+            &story_previews(selected, &previous.modules),
+            &owners(selected),
+        )?;
+        let digest = maps.fingerprint();
+        if let Some(existing) = candidates
+            .iter()
+            .find(|state| state.lease.class_maps_digest == digest)
+        {
+            let existing = if existing.storybook_entries == storybook_entries {
+                existing.clone()
+            } else {
+                let definitions =
+                    describe_generation(runtime, existing.lease.id(), &storybook_entries)?;
+                let refreshed = Arc::new(BundleState {
+                    storybook_entries,
+                    definitions,
+                    ..existing.as_ref().clone()
+                });
+                bundle_attempt::remember(runtime, &refreshed);
+                refreshed
+            };
+            bundle_attempt::served(runtime, &existing.lease.epoch);
+            return bundle_finish::finish(runtime, side, compiler, context, existing);
+        }
+        prepared_maps = Some(maps);
+    }
+    let evaluation = |maps: &str| digest(format!("{cache_key}{maps}").as_bytes());
+    let prepared_digest = prepared_maps.as_ref().map(|maps| maps.fingerprint());
+    params.evaluation = Some(evaluation(prepared_digest.as_deref().unwrap_or_default()));
+    let preparation = attempt_preparation(runtime, config, compiler.as_ref(), context.as_ref());
+    let live_leases = runtime.bundle_leases.live();
+    let (mut result, mut epoch) = bundle_attempt::request(runtime, &params, preparation)?;
+    bundle_attempt::record_usage(runtime, &side, &result);
+    let mut modules = bundle_attempt::modules(&result);
+    let mut folder_graphs = vite_folder_graphs::graphs(&result);
+    let maps = match prepared_maps {
+        Some(maps) => maps,
+        None => {
+            let selected = bundle_attempt::selected_previews(&result);
+            bundle_styles::prepare(
+                compiler.as_ref(),
+                &modules,
+                &folder_graphs,
+                &params,
+                &renderers(&selected, &folder_graphs),
+                &story_previews(&selected, &modules),
+                &owners(&selected),
+            )?
+        }
+    };
+    let class_maps_digest = maps.fingerprint();
+    let needs_evaluation = match live_leases.get(&result.generation) {
+        Some(previous) => previous.class_maps_digest != class_maps_digest,
+        None => {
+            result.already_described
+                && prepared_digest.as_deref() != Some(class_maps_digest.as_str())
+        }
+    };
+    if needs_evaluation {
+        params.evaluation = Some(evaluation(&class_maps_digest));
+        (result, epoch) = bundle_attempt::request(runtime, &params, None)?;
+        bundle_attempt::record_usage(runtime, &side, &result);
+        modules = bundle_attempt::modules(&result);
+        folder_graphs = vite_folder_graphs::graphs(&result);
+    }
+    vite_folder_graphs::include_styles(&mut folder_graphs, &maps);
+    let folder_graphs = Arc::from(folder_graphs);
+    let folder_maps = maps.folder_maps();
+    let mut render = render_environment::derive(
+        &params,
+        &result,
+        &maps.maps,
+        &maps.named_exports,
+        runtime
+            .base
+            .as_ref()
+            .map_or(&config.repo_root, |base| &base.working_root),
+        runtime
+            .base
+            .as_ref()
+            .and_then(|base| base.cache_namespace.as_deref()),
+    );
+    render.resolution_digests.extend(maps.inputs);
+    render.preview_stylesheet_digests = maps.preview_inputs;
+    let stamp = bundle_attempt::stamp(&result, &config.repo_root);
+    let module_digests = result
+        .modules
+        .iter()
+        .map(|module| (module.path.clone(), module.digest.clone()))
+        .collect();
+    let imported_assets = result
+        .modules
+        .iter()
+        .filter(|module| module.imported_asset == Some(true))
+        .map(|module| module.path.clone())
+        .collect();
+    let package_imports = result
+        .modules
+        .iter()
+        .filter(|module| module.package_import == Some(true))
+        .map(|module| module.path.clone())
+        .collect();
+    let lease = if let Some(lease) = live_leases.get(&result.generation) {
+        lease.clone()
+    } else {
+        if let Err(source) = runtime.pool.request(Call::CssModules(CssModules {
+            generation: epoch.id.clone(),
+            class_maps: maps.maps,
+            named_exports: params.vite.then_some(maps.named_exports),
+            folder_graphs: folder_maps,
+        })) {
+            return Err(RenderError::Sidecar { source });
+        }
+        runtime.bundle_leases.remember(BundleLease {
+            epoch,
+            class_maps_digest,
+        })
+    };
+    let definitions = match bundle_attempt::existing(runtime, lease.id()) {
+        Some(state) if state.storybook_entries == storybook_entries => state.definitions.clone(),
+        _ => describe_generation(runtime, lease.id(), &storybook_entries)?,
+    };
+    let state = Arc::new(BundleState {
+        persistence_identity: persistent_identity::compilation(&result.compiled),
+        repository: config.repo_root.clone(),
+        settings: cache_key,
+        storybook_entries,
+        lease,
+        definitions,
+        modules,
+        folder_graphs,
+        package_imports,
+        module_digests,
+        imported_assets,
+        render,
+        stamp,
+        toolchain: result.compiled.toolchain.clone(),
+        reuse_evidence: result.compiled.reuse_evidence.clone(),
+    });
+    bundle_attempt::remember(runtime, &state);
+    bundle_finish::finish(runtime, side, compiler, context, state)
+}
+
+fn describe_generation(
+    runtime: &Runtime,
+    generation: &str,
+    storybook_entries: &BTreeMap<String, Arc<Vec<StorybookEntry>>>,
+) -> Result<Definitions> {
+    match runtime.pool.request(Call::Describe(Describe {
+        generation: generation.into(),
+        storybook_entries: storybook_entries.clone(),
+    })) {
+        Ok(result) => Ok(result.into_definitions()),
+        Err(source) => Err(RenderError::Sidecar { source }),
+    }
+}
+
+/// The PostCSS preparation of an attempt under the prepared context rules. A Serve base attempt
+/// prepares its unused context. A head attempt checks its guards in this order, because the
+/// stale check records the probe key that a later lookup reads.
+fn attempt_preparation(
+    runtime: &Runtime,
+    config: &ResolvedConfig,
+    compiler: &dyn StylesheetPreparation,
+    context: Option<&Arc<ContextLease>>,
+) -> Option<PostcssPreparation> {
+    let startup = runtime.bundle_capture == BundleCapture::Full && runtime.edit_plans.is_some();
+    let lease = if runtime.serve_base() {
+        context.filter(|lease| !lease.used.load(Ordering::Relaxed))
+    } else if (startup || runtime.bundle_capture == BundleCapture::ServeEdit)
+        && runtime.base.is_none()
+        && runtime.head_styles.is_none()
+    {
+        context.filter(|lease| {
+            !lease.used.load(Ordering::Relaxed)
+                && !runtime.older_used_head_context(lease)
+                && (startup || compiler.stale_postcss())
+        })
+    } else {
+        None
+    };
+    lease.and_then(|lease| lease.prepare(config.modules.postcss_modules.iter().flatten()))
+}

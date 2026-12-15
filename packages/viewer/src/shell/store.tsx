@@ -60,8 +60,6 @@ interface ShellStoreProviderProps {
   initialState?: ShellInitialState;
   interactive: boolean;
   onLiveDeploymentChanged?: (resume: LiveViewerResume) => void;
-  onAppearanceRoute?:
-    ((scheme: "dark" | "light" | undefined) => void) | undefined;
   onVersionError?: (error: MoklyVersionError) => void;
   /** A host's part in the right panel's tab; absent, the shell keeps it. */
   panelTab?: PanelTabControl | undefined;
@@ -93,7 +91,6 @@ function ShellStoreContents({
   interactive,
   onLiveDeploymentChanged,
   onVersionError,
-  onAppearanceRoute,
   panelTab,
   previewAdapter,
   route,
@@ -147,7 +144,6 @@ function ShellStoreContents({
   const activeContext = useStableShellContext(projectedContext);
   const sections = catalogueNavSections(activeCatalogue);
   const browser = useShellBrowser({
-    onAppearanceRoute,
     catalogue: activeCatalogue,
     context: activeContext,
     interactive: interactive && !embeddedHost,
@@ -195,10 +191,6 @@ function ShellStoreContents({
             {...(frameAdapter ? { adapter: frameAdapter } : {})}
             {...(frameBaseUrl ? { baseUrl: frameBaseUrl } : {})}
             {...(previewAdapter ? { previewAdapter } : {})}
-            {...(comparisonEnvironment
-              ? { readEnvironment: comparisonEnvironment }
-              : {})}
-            credentials={context.embedded ? "omit" : "same-origin"}
             hostListens={Boolean(
               hostEvents?.onInstanceHover || hostEvents?.onInstanceClick,
             )}

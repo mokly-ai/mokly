@@ -1,5 +1,11 @@
 import type { ElementBoundary } from "@mokly/frame";
 
+import {
+  requestListedElements,
+  StaleElementList,
+} from "./frame_element_descriptions.js";
+import { nextFrameList } from "./frame_element_latest.js";
+import { listFailed } from "./frame_element_session.js";
 import { ShellFrameGeometry } from "./frame_geometry.js";
 import { FrameGeometryController } from "./frame_geometry_controller.js";
 import type {
@@ -43,18 +49,27 @@ export class ShellFrameElementGeometry extends FrameGeometryController<ElementBo
     session: ShellFrameSession,
     current: () => boolean,
   ): Promise<readonly ElementBoundary[] | undefined> {
-    const { elements } = this.ownerRegistry;
-    const previous = elements.getState(session);
-    if (previous.kind === "unavailable" && previous.reason === "map") return;
+    const registry = this.ownerRegistry;
+    const { elements } = registry;
+    // A failed list waits for the frame's next `layers` event.
+    if (listFailed(elements.getState(session))) return;
     const state = await elements.prepare(session);
     if (!current() || state.kind !== "ready") return;
-    const numbers = new Set<number>();
+    const listed = new Set<number>();
     for (const demand of this.targets.values())
-      for (const number of demand().get(session) ?? [])
-        if (state.map.rows[number]) numbers.add(number);
-    if (!numbers.size) return [];
-    return elements.inspect(session, "element", () =>
-      state.mounted.listElementBoundaries([...numbers]),
-    );
+      for (const element of demand().get(session) ?? [])
+        if (state.layers.positions.has(element)) listed.add(element);
+    if (!listed.size) return [];
+    try {
+      return await requestListedElements(registry, session, () =>
+        state.mounted.listElementBoundaries([...listed]),
+      );
+    } catch (error) {
+      if (!(error instanceof StaleElementList)) throw error;
+      // The page removed a listed element, which is no measurement error.
+      // The read waits for the frame's next list, whose refresh reads again.
+      await nextFrameList(registry, session, state, current);
+      return undefined;
+    }
   }
 }

@@ -21,12 +21,6 @@ import {
 } from "@mokly/frame/internal";
 import type { CatalogueUsage } from "@mokly/model";
 
-import type { CatalogueReadEnvironment } from "../catalogue/catalogue_response.js";
-
-import type {
-  FrameElementMapIdentity,
-  FrameElementReads,
-} from "./frame_element_cache.js";
 import { ShellFrameElementController } from "./frame_element_controller.js";
 import { ShellFrameElementGeometry } from "./frame_element_geometry.js";
 import { ShellFrameGeometryController } from "./frame_geometry_controller.js";
@@ -63,12 +57,12 @@ export interface ShellFrameSession {
   readonly controller: AbortController;
   readonly element: HTMLIFrameElement;
   readonly generation: number;
-  readonly elementMapIdentity?: FrameElementMapIdentity;
   appliedUsageRevision?: number;
   identity: ShellFrameIdentity;
   layout?: FrameLayout;
   sources?: readonly string[];
   mounted?: MountedFrame;
+  pointer?: FramePointerEvent;
   ready: Promise<MountedFrame>;
   source: string;
   status: "error" | "loading" | "ready";
@@ -76,10 +70,13 @@ export interface ShellFrameSession {
   usageRevision: number;
 }
 
+export type FramePointerEvent = Extract<FrameEvent, { type: "canvas-pointer" }>;
+
 type RegistryListener = () => void;
 type FrameEventListener = (
   session: ShellFrameSession,
   event: FrameEvent,
+  previousPointer?: FramePointerEvent,
 ) => void;
 
 /** Per-shell registry; sessions never leak across independent viewer roots. */
@@ -100,7 +97,6 @@ export class ShellFrameRegistry {
   constructor(
     readonly adapter: FrameAdapter,
     readonly baseUrl?: string | URL,
-    elementReads?: FrameElementReads,
     readonly previewAdapter?: FrameAdapter,
   ) {
     this.geometry = new ShellFrameGeometryController(this);
@@ -110,8 +106,11 @@ export class ShellFrameRegistry {
       () => this.values(),
       () => this.elements.inspectShown(),
     );
-    this.elements = new ShellFrameElementController(elementReads, () =>
-      this.inspectState.changed(),
+    // A new list can hold an element that a marker or a highlight names.
+    this.elements = new ShellFrameElementController(
+      () => this.inspectState.changed(),
+      (session) =>
+        void this.elementGeometry.refresh([session]).catch(() => undefined),
     );
   }
 
@@ -126,7 +125,7 @@ export class ShellFrameRegistry {
     return () => this.listeners.delete(listener);
   }
 
-  /** Observe authenticated events together with the session that emitted them. */
+  /** Observe authenticated events and the previous sample for pointer reports. */
   subscribeEvents(listener: FrameEventListener): () => void {
     this.eventListeners.add(listener);
     return () => this.eventListeners.delete(listener);
@@ -137,11 +136,18 @@ export class ShellFrameRegistry {
 
   emit(session: ShellFrameSession, event: FrameEvent): void {
     if (!this.sessions.has(session)) return;
-    if (event.type === "geometry") {
-      this.elements.geometry(session);
-      this.refreshGeometry([session]);
-    }
-    for (const listener of this.eventListeners) listener(session, event);
+    const previousPointer =
+      event.type === "canvas-pointer" ? session.pointer : undefined;
+    if (event.type === "canvas-pointer") session.pointer = event;
+    else if (event.type === "geometry") this.refreshGeometry([session]);
+    else if (event.type === "layers") this.elements.layersChanged(session);
+    else if (
+      (event.type === "hover" || event.type === "click") &&
+      event.element !== undefined
+    )
+      this.elements.named(session, event.element);
+    for (const listener of this.eventListeners)
+      listener(session, event, previousPointer);
   }
 
   refreshGeometry(sessions?: readonly ShellFrameSession[]): void {
@@ -189,29 +195,19 @@ export function ShellFrameRegistryProvider({
   baseUrl,
   previewAdapter,
   children,
-  credentials = "same-origin",
   hostListens = false,
-  readEnvironment,
 }: {
   adapter?: FrameAdapter;
   baseUrl?: string | URL;
   previewAdapter?: FrameAdapter;
   children: ReactNode;
-  credentials?: FrameElementReads["credentials"];
   hostListens?: boolean;
-  readEnvironment?: CatalogueReadEnvironment;
 }) {
   const [localAdapter] = useState(sameOriginAdapter);
   const selected = adapter ?? localAdapter;
   const registry = useMemo(
-    () =>
-      new ShellFrameRegistry(
-        selected,
-        baseUrl,
-        readEnvironment && { environment: readEnvironment, credentials },
-        previewAdapter,
-      ),
-    [baseUrl, credentials, previewAdapter, readEnvironment, selected],
+    () => new ShellFrameRegistry(selected, baseUrl, previewAdapter),
+    [baseUrl, previewAdapter, selected],
   );
   useLayoutEffect(() => () => registry.elements.reset(), [registry]);
   useLayoutEffect(() => {

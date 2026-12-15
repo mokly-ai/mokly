@@ -1,24 +1,31 @@
 /** Shared React-owned shell layout for embedded viewer roots. */
 
-import { useCallback, useRef } from "react";
+import { useCallback, useContext, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 
 import { EmbeddedLayout } from "@mokly/ui/embedded-layout";
 
 import type {
+  MarkerState,
+  ViewerError,
   ViewerEvents,
   ViewerHostTab,
-  ViewerMarker,
-  ViewerSlots,
   ViewerTheme,
 } from "../host/types.js";
 
 import { ChangesStartProvider } from "./changes_start.js";
 import { ShellFrameMarkerLayer } from "./frame_marker_layer.js";
+import {
+  changesStartOutlet,
+  HostMarkers,
+  statusEndOutlet,
+  useLayoutSlots,
+  type HostSlotLayout,
+} from "./host_content.js";
 import { HostTabsProvider, hostTabWidth } from "./host_tab.js";
 import { useShellFragment, useShellIdentifier } from "./identifier_context.js";
 import { CatalogueNav } from "./nav.js";
-import { useNavigationBounds } from "./nav_resize.js";
+import { usePanelBounds } from "./nav_resize.js";
 import { useShellRoot } from "./root_context.js";
 import { useCanvasLayoutParts } from "./sheets.js";
 import { StatusEndProvider } from "./status_end.js";
@@ -32,23 +39,43 @@ import { ShellMain } from "./views.js";
 const NO_HOST_TABS: readonly ViewerHostTab[] = [];
 
 export interface EmbeddedViewerShellProps {
+  callbacks?: RefObject<ViewerEvents>;
+  hostTabs?: readonly ViewerHostTab[] | undefined;
   inspection?: ReactNode;
-  markers?: readonly ViewerMarker[];
-  onError?: ViewerEvents["onError"];
-  onMarkerChange?: ViewerEvents["onMarkerChange"];
   rootRef?: RefObject<HTMLDivElement | null>;
-  slots?: ViewerSlots;
+  slotLayout?: HostSlotLayout;
   theme?: ViewerTheme;
+}
+
+function EmbeddedMarkers({
+  callbacks,
+}: Pick<EmbeddedViewerShellProps, "callbacks">) {
+  const markers = useContext(HostMarkers);
+  const onError = useCallback(
+    (error: ViewerError) => callbacks?.current.onError?.(error),
+    [callbacks],
+  );
+  const onMarkerChange = useCallback(
+    (states: readonly MarkerState[]) =>
+      callbacks?.current.onMarkerChange?.(states),
+    [callbacks],
+  );
+  return (
+    <ShellFrameMarkerLayer
+      markers={markers}
+      onError={onError}
+      onMarkerChange={onMarkerChange}
+    />
+  );
 }
 
 /** Render the actual shell components while preserving ordinary host slots. */
 export function EmbeddedViewerShell({
+  callbacks,
+  hostTabs = NO_HOST_TABS,
   inspection,
-  markers = [],
-  onError,
-  onMarkerChange,
   rootRef,
-  slots,
+  slotLayout,
   theme,
 }: EmbeddedViewerShellProps) {
   const store = useShellStore();
@@ -66,13 +93,10 @@ export function EmbeddedViewerShell({
   );
   const mainFragment = useShellFragment("mb-main");
   const statusId = useShellIdentifier("mb-status");
-  useNavigationBounds(root);
+  usePanelBounds(root);
   useShellBindings(root, store);
-  const canvas = useCanvasLayoutParts();
-  // The host's tabs reach the right panel in the main region and the dock.
-  // While the store's tab is a host tab that the host gives, the right panel
-  // shows it, and the root gives the panel that tab's width.
-  const hostTabs = slots?.hostTabs ?? NO_HOST_TABS;
+  const { panelWidth: resizedPanelWidth, ...canvas } = useCanvasLayoutParts();
+  const slots = useLayoutSlots(slotLayout);
   return (
     <HostTabsProvider tabs={hostTabs}>
       <EmbeddedLayout
@@ -80,16 +104,23 @@ export function EmbeddedViewerShell({
         {...canvas}
         colorScheme={store.state.selection.colorScheme}
         panelWidth={hostTabWidth(store.state.panelTab, hostTabs)}
+        resizedPanelWidth={resizedPanelWidth}
         resizing={shellRoot?.resizing}
         slotRef={shellRoot?.elements.slots.ref}
         emptyStateShown={
           store.state.route.view.kind === "home" &&
-          slots?.emptyState !== undefined
+          slotLayout?.emptyState === true
         }
         labelLayer={inspection}
         main={
-          <ChangesStartProvider content={slots?.changesStart}>
-            <StatusEndProvider content={slots?.statusEnd}>
+          <ChangesStartProvider
+            content={
+              slotLayout?.changesStart ? changesStartOutlet() : undefined
+            }
+          >
+            <StatusEndProvider
+              content={slotLayout?.statusEnd ? statusEndOutlet() : undefined}
+            >
               <ShellMain
                 catalogue={store.catalogue}
                 context={store.context}
@@ -99,13 +130,7 @@ export function EmbeddedViewerShell({
           </ChangesStartProvider>
         }
         mainHref={mainFragment}
-        markerLayer={
-          <ShellFrameMarkerLayer
-            markers={markers}
-            {...(onError ? { onError } : {})}
-            {...(onMarkerChange ? { onMarkerChange } : {})}
-          />
-        }
+        markerLayer={<EmbeddedMarkers {...(callbacks ? { callbacks } : {})} />}
         navigation={<CatalogueNav context={store.context} />}
         onClick={store.onShellClick}
         onKeyDown={store.onShellKeyDown}

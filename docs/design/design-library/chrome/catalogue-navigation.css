@@ -1,0 +1,25 @@
+/* The shipped catalogue navigation: the @mokly/ui stylesheets of the tree and
+   of the column that renders it, then the mockup's drawer flag. */
+@import "../../../../packages/ui/src/catalogue-tree/catalogue-tree.css";
+@import "../../../../packages/ui/src/catalogue-navigation/catalogue-navigation.css";
+
+/* The frame that carries the flag keeps the column its shell's flex item. */
+.mbk-nav-frame {
+  display: contents;
+}
+
+/* The drawer flag draws the open drawer at every width. Below its breakpoint
+   the package stylesheet draws the drawer on its own and opens it from the
+   shell root, as the shell does. */
+.mbk-nav-frame[data-drawer] > .mbk-nav {
+  position: absolute;
+  top: 48px;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  width: 82%;
+  max-width: 20rem;
+  overflow: hidden;
+  box-shadow: 0 0 0 100vmax var(--chrome-scrim);
+}

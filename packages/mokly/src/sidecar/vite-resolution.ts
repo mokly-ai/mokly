@@ -12,9 +12,10 @@ import { bareSpecifier } from "./specifier.js";
 import {
   viteLookupImporters,
   viteExistingImporter,
+  viteKeepsResult,
   viteMissingImport,
-  viteSourceResolution,
 } from "./vite-lookup-paths.js";
+import type { ViteLookupImporters } from "./vite-lookup-paths.js";
 import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import { viteContainerResolver } from "./vite-resolve-dispatch.js";
@@ -103,7 +104,7 @@ export class ViteLookup {
     const selectedSource = await this.withOwnerAlias(source, importer);
     const target = await this.aliased(selectedSource, importer);
     const candidates = this.importers(target, importer);
-    for (const [index, candidate] of candidates.entries()) {
+    for (const [index, candidate] of candidates.importers.entries()) {
       const request = { source: selectedSource, target, candidate, importer };
       let resolved = await dispatch(request);
       if (inline && resolved?.external)
@@ -119,12 +120,8 @@ export class ViteLookup {
       const file = viteFile(resolved.id);
       const selected = file && (await canonicalCandidate(file));
       if (
-        index === 0 &&
-        candidates.length > 1 &&
         selected &&
-        this.paths.dependencyRoot &&
-        this.paths.dependencyRoot !== this.paths.sourceRoot &&
-        !viteSourceResolution(this.paths, selected.file)
+        !viteKeepsResult(this.paths, candidates, index, () => selected.file)
       )
         continue;
       if (file && selected) {
@@ -142,7 +139,7 @@ export class ViteLookup {
     return null;
   }
 
-  importers(source: string, importer?: string): string[] {
+  importers(source: string, importer?: string): ViteLookupImporters {
     return viteLookupImporters(this.paths, this.directory, source, importer);
   }
 
@@ -206,7 +203,7 @@ export class ViteLookup {
     if (!this.fetch || !bareSpecifier(target) || target.includes("\0"))
       return null;
     const candidates = this.importers(target, importer);
-    for (const [index, candidate] of candidates.entries()) {
+    for (const [index, candidate] of candidates.importers.entries()) {
       const anchor = await viteExistingImporter(candidate);
       if (!anchor) continue;
       try {
@@ -214,14 +211,8 @@ export class ViteLookup {
         if (!("externalize" in result)) continue;
         const file = viteFile(result.externalize);
         if (!file) continue;
-        if (
-          index === 0 &&
-          candidates.length > 1 &&
-          this.paths.dependencyRoot &&
-          this.paths.dependencyRoot !== this.paths.sourceRoot &&
-          !viteSourceResolution(this.paths, realpathSync(file))
-        )
-          continue;
+        const real = () => realpathSync(file);
+        if (!viteKeepsResult(this.paths, candidates, index, real)) continue;
         return {
           resolved: { id: file, external: true },
           importer: anchor,
@@ -257,19 +248,13 @@ export class ViteLookup {
   ): string {
     let failure: unknown;
     const candidates = this.importers(source, importer);
-    for (const [index, candidate] of candidates.entries()) {
+    for (const [index, candidate] of candidates.importers.entries()) {
       try {
         const url = resolve(source, pathToFileURL(candidate).href);
         if (!url.startsWith("file:")) return url;
         const file = fileURLToPath(url);
-        if (
-          index === 0 &&
-          candidates.length > 1 &&
-          this.paths.dependencyRoot &&
-          this.paths.dependencyRoot !== this.paths.sourceRoot &&
-          !viteSourceResolution(this.paths, realpathSync(file))
-        )
-          continue;
+        const real = () => realpathSync(file);
+        if (!viteKeepsResult(this.paths, candidates, index, real)) continue;
         return url;
       } catch (error) {
         if (!viteMissingImport(error)) throw error;

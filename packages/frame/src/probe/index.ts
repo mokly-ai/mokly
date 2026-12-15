@@ -1,0 +1,153 @@
+import { elementInspection } from "./elements.js";
+import { inspectionError } from "./inspection.js";
+import { probeNavigation } from "./links.js";
+import { sendList } from "./list_reply_parts.js";
+import { readMetadata, unavailableMetadata } from "./metadata.js";
+import { probeRuntime } from "./runtime.js";
+import {
+  encodeMessage,
+  validCurrentHostMessage,
+  type MessageBody,
+} from "./schema.js";
+import { boundedJson, BYTE_LIMIT, hostOrigin, utf8Length } from "./values.js";
+/** The sole pre-handshake effect is this bounded message listener. */
+const win = window,
+  parent = win.parent;
+const hosts = new URL(win.location.href).searchParams.getAll("mokly-host");
+const host =
+  hosts.length === 1 && hostOrigin(hosts[0]) && hosts[0] !== win.location.origin
+    ? hosts[0]
+    : undefined;
+let nonce: string | undefined;
+let runtime: ReturnType<typeof probeRuntime> | undefined;
+let lastRequest = 0;
+const post = (json: string) => parent.postMessage(json, host!);
+const send = (body: MessageBody): void => {
+  // A list reply never reaches one encoding of the whole list.
+  if (
+    body.type === "boundaries" ||
+    body.type === "element-boundaries" ||
+    body.type === "element-layers"
+  )
+    return sendList(nonce!, body, post);
+  const json = encodeMessage(nonce!, body);
+  post(
+    utf8Length(json) <= BYTE_LIMIT
+      ? json
+      : encodeMessage(nonce!, {
+          type: "error",
+          requestId: "requestId" in body ? body.requestId : null,
+          code: "limit",
+        }),
+  );
+};
+const receive = (event: MessageEvent<unknown>): void => {
+  if (
+    !host ||
+    event.origin !== host ||
+    event.source !== parent ||
+    event.ports.length
+  )
+    return;
+  const message = boundedJson(event.data);
+  if (!validCurrentHostMessage(message, nonce)) return;
+  const { type } = message;
+  if (type === "hello") {
+    if (!nonce) {
+      nonce = message.nonce;
+      const doc = win.document;
+      const maps = doc.querySelectorAll<HTMLTemplateElement>(
+        "template[data-mokly-frame-probe]",
+      );
+      const metadata =
+        maps.length === 1
+          ? readMetadata(maps[0]!.content.textContent)
+          : undefined;
+      const accepted = metadata ?? unavailableMetadata("unavailable");
+      runtime = probeRuntime(
+        win,
+        accepted,
+        win,
+        probeNavigation(doc, accepted),
+        (event) =>
+          send(event.type === "error" ? { ...event, requestId: null } : event),
+        {
+          elements: elementInspection(doc),
+          onDispose: () => win.removeEventListener("message", receive),
+        },
+      );
+    }
+    send({ type: "ready" });
+    return;
+  }
+  if (!runtime) return;
+  if (type === "dispose") return runtime.__dispose();
+  const { requestId } = message;
+  if (requestId <= lastRequest) return;
+  lastRequest = requestId;
+  try {
+    let reply: MessageBody = { type: "ack", requestId };
+    switch (type) {
+      case "highlight":
+        runtime.__highlight(message.keys, message.mode);
+        break;
+      case "scroll-to":
+        runtime.__scroll(message.key);
+        break;
+      case "subscribe":
+        runtime.__subscribe(message.events);
+        break;
+      case "list":
+        reply = { type: "boundaries", requestId, boundaries: runtime.__list() };
+        break;
+      case "measure":
+        reply = {
+          type: "box-model",
+          requestId,
+          boxModel: runtime.__boxModel(message.key),
+        };
+        break;
+      case "measure-content":
+        reply = {
+          type: "content-box",
+          requestId,
+          contentBox: runtime.__contentBox(),
+        };
+        break;
+      case "list-layers":
+        reply = {
+          type: "element-layers",
+          requestId,
+          ...runtime.__listLayers(),
+        };
+        break;
+      case "list-elements":
+        reply = {
+          type: "element-boundaries",
+          requestId,
+          boundaries: runtime.__listElements(message.elements),
+        };
+        break;
+      case "measure-element":
+        reply = {
+          type: "box-model",
+          requestId,
+          boxModel: runtime.__elementBoxModel(message.element),
+        };
+        break;
+      case "scroll-to-element":
+        runtime.__scrollToElement(message.element);
+        break;
+      case "pick-elements":
+        runtime.__pickElements(message.active);
+        break;
+      case "inspect":
+        runtime.__inspect(message.on);
+        break;
+    }
+    send(reply);
+  } catch (error) {
+    send({ type: "error", requestId, code: inspectionError(error) });
+  }
+};
+win.addEventListener("message", receive);

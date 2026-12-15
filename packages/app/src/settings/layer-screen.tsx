@@ -1,0 +1,254 @@
+import { useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+
+import { PaneError } from "../components/resource-state";
+import { useCompact } from "../layout/viewport";
+import {
+  replaceAddress,
+  useAddressPathname,
+  useAddressSearch,
+} from "../navigation/address";
+import { signInHref } from "../navigation/destinations";
+import { dashboardPath } from "../navigation/paths";
+import { PresenceWithoutPlace } from "../presence/page";
+import { useSession } from "../session/context";
+
+import { useBillingVisit } from "./billing-visit";
+import { SettingsProvider } from "./context";
+import { useDirtyState } from "./dirty";
+import { DiscardConfirmation } from "./discard";
+import { useLayerAddress } from "./layer-address";
+import { useLayerExits } from "./layer-exits";
+import { PaneView } from "./pane-view";
+import { availablePanes, paneTitle, resolvePane } from "./panes";
+import type { SurfaceId } from "./panes";
+import { SettingsRouteWait } from "./route-wait";
+import { paneRoute } from "./routes";
+import { scopeSlugs, useSettingsScope } from "./scope";
+import { ScopeWait, scopePanes } from "./scope-wait";
+import { SettingsLayer } from "./surface";
+
+/**
+ * The durable settings routes. On a compact surface they are the full-screen
+ * layer; on a wide one they redirect onto the page the reader would be on with
+ * the dialog open, so one link works everywhere. Both draw the requested
+ * pane's wait from the session read on.
+ */
+export function SettingsRoute({
+  pane: requested,
+  workspaceId,
+  projectId,
+  workspaceSlug,
+  projectSlug,
+}: {
+  pane: SurfaceId;
+  workspaceId?: string;
+  projectId?: string;
+  workspaceSlug?: string;
+  projectSlug?: string;
+}) {
+  const router = useRouter();
+  const compact = useCompact();
+  const pathname = useAddressPathname();
+  const search = useAddressSearch();
+  const { state } = useSession();
+  const drafts = useDirtyState();
+  const [paneView, setPaneView] = useState<
+    | {
+        id: "slug";
+        pane: "workspace" | "project";
+        title: string;
+      }
+    | undefined
+  >(undefined);
+  // The settings index names no project, so it resolves the reader's own one;
+  // every other route already carries the scope it manages.
+  const scope = useSettingsScope({
+    workspaceId,
+    projectId,
+    workspaceSlug,
+    projectSlug,
+    resolveProject: requested === "sections",
+    enabled: state.status === "signed-in",
+  });
+  const reloadScope = scope.reload;
+
+  useEffect(() => {
+    if (state.status !== "signed-out") return;
+    replaceAddress(router, signInHref(pathname + search));
+  }, [pathname, router, search, state.status]);
+
+  const visit = useBillingVisit({
+    requested,
+    workspaceSlug,
+    scope: scope.state,
+    pathname,
+    search,
+    userId: state.status === "signed-in" ? state.session.user.id : undefined,
+  });
+  useLayerAddress({
+    compact,
+    requested,
+    scope: scope.state,
+    signedIn: state.status === "signed-in",
+    pathname,
+    search,
+    visit,
+  });
+
+  const exits = useLayerExits(compact, drafts);
+  const { confirming } = exits;
+  const replaceRoute = useCallback(
+    (href: string) => {
+      router.replace(href);
+      reloadScope();
+    },
+    [reloadScope, router],
+  );
+
+  if (state.status === "signed-out") return null;
+  const session = state.status === "signed-in" ? state.session : undefined;
+  const discard = confirming && (
+    <DiscardConfirmation
+      onDiscard={() => exits.leave(confirming)}
+      onCancel={exits.stay}
+    />
+  );
+  if (!compact) {
+    if (state.status === "error") return null;
+    // Until the route has handed over to the dialog, it draws that dialog's
+    // wait, whose rail leads to each pane's own route.
+    return (
+      <SettingsRouteWait
+        pane={requested}
+        session={session}
+        slugs={{ workspaceSlug, projectSlug }}
+        search={search}
+        scope={scope.state}
+        onRetry={scope.reload}
+        onRoute={(href) => replaceAddress(router, href)}
+        onClose={exits.close}
+        discard={discard}
+      />
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <SettingsLayer
+        pane="sections"
+        title="Settings"
+        back={{ label: "Close", href: dashboardPath }}
+      >
+        <PaneError
+          title="Settings couldn’t load"
+          error={state.error}
+          onRetry={() => router.replace("/settings")}
+        />
+      </SettingsLayer>
+    );
+  }
+
+  // While the session and then the scope load, the layer draws the requested
+  // pane's wait. Its bar keeps the way back that the pane will have, which is
+  // the index until the session names the account whose page it may be.
+  const scoped = scope.state.status === "ready" ? scope.state.value : undefined;
+  const available = scoped
+    ? availablePanes({
+        workspace: Boolean(scoped.workspace),
+        project: Boolean(scoped.project),
+        role: scoped.workspace?.role,
+      })
+    : scopePanes(
+        requested === "sections" ||
+          Boolean(projectId || (workspaceSlug && projectSlug)),
+      );
+  const pane =
+    requested === "sections" ? "sections" : resolvePane(requested, available);
+  const nestedView = scoped && paneView?.pane === pane ? paneView : undefined;
+  const slugs = scopeSlugs(scoped);
+  const href = (target: SurfaceId) => paneRoute(target, slugs);
+  // Each pane is its own screen here, so reaching one is a step the reader can
+  // take back to the index they came from. A pane the scope gives no address
+  // is not one to reach.
+  const goToPane = (target: SurfaceId) => {
+    const address = href(target);
+    if (address === undefined) return;
+    setPaneView(undefined);
+    router.push(address);
+  };
+  // A nested view's way back is its pane, which this route draws. Billing
+  // goes back to the page that its visit came from, when it came from one.
+  const wayBack = pane === "billing" ? visit.wayBack : undefined;
+  const back = nestedView
+    ? {
+        label: paneTitle(pane),
+        href: href(pane) ?? pathname,
+        onPress: () => setPaneView(undefined),
+      }
+    : pane === "sections"
+      ? { label: "Close", href: dashboardPath }
+      : wayBack
+        ? {
+            label: wayBack.title,
+            href: wayBack.page,
+            onPress: () => exits.ask({ kind: "do", go: wayBack.go }),
+          }
+        : { label: "Settings", href: "/settings" };
+  return (
+    <SettingsLayer
+      pane={pane}
+      title={nestedView?.title ?? paneTitle(pane)}
+      back={{
+        ...back,
+        onPress: back.onPress ?? (() => exits.guard(back.href)),
+      }}
+    >
+      {session === undefined || scope.state.status === "loading" ? (
+        <ScopeWait pane={pane} panes={available} session={session} />
+      ) : scope.state.status === "error" ? (
+        <PaneError
+          title="Settings couldn’t load"
+          error={scope.state.error}
+          onRetry={scope.reload}
+        />
+      ) : (
+        <SettingsProvider
+          value={{
+            session,
+            workspaces: scope.state.value.workspaces,
+            workspace: scope.state.value.workspace,
+            project: scope.state.value.project,
+            paneView: nestedView,
+            reload: reloadScope,
+            replaceRoute,
+            openPaneView: setPaneView,
+            closePaneView: () => setPaneView(undefined),
+            close: exits.close,
+            leaveTo: exits.leaveTo,
+            leaveBy: exits.leaveBy,
+            leaveConfirmed: exits.leaveConfirmed,
+            href,
+            goToPane,
+            checkout: {
+              visit: () => ({
+                userId: session.user.id,
+                page: visit.openedOver(),
+              }),
+              // The layer's return ends when it returns to the page.
+              landingCleared: () => undefined,
+            },
+          }}
+        >
+          {discard}
+          {projectSlug !== undefined && scope.state.value.project && (
+            <PresenceWithoutPlace
+              session={session}
+              project={scope.state.value.project}
+            />
+          )}
+          <PaneView pane={pane} />
+        </SettingsProvider>
+      )}
+    </SettingsLayer>
+  );
+}

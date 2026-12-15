@@ -1,7 +1,8 @@
 /**
  * The links of a Layers tree, in typed arrays so that each row stays cheap
- * on a map of up to 1,000,000 rows. Row `n` below `elements` is element `n`
- * of the map, and row `elements + r` is the row of range `r` of the usage.
+ * on a page of up to 1,000,000 layers. Row `n` below `elements` is the layer
+ * at position `n` of the frame's list, and row `elements + r` is the row of
+ * range `r` of the usage.
  * A tree without element details has no element rows, so row `r` is the row
  * of range `r`. A range without a row, such as the root range, has no links.
  */

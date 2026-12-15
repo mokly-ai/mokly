@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  detailPairs,
+  indexFixture,
+  rawDetailFixtures,
+  withDarkViews,
+} from "./catalogue_reader_fixture.js";
+import { standaloneMarkup } from "./shell_markup.js";
+
+const SCREEN = "product/browse/home";
+
+/** Home offers Dark, and only its mobile dark view changed since the branch point. */
+const index = indexFixture((model) => {
+  const screen = model.screens.find((entry) => entry.path === SCREEN)!;
+  screen.colorSchemes = ["light", "dark"];
+  screen.changes = { status: "ready", kind: "changed", included: true };
+  screen.views = withDarkViews(screen.views).map((view) => ({
+    ...view,
+    comparison:
+      view.viewport === "mobile" && view.colorScheme === "dark"
+        ? { status: "ready", kind: "changed", eligible: true }
+        : { status: "ready", kind: "unmodified", eligible: false },
+  }));
+});
+const fixtures = rawDetailFixtures();
+const detail = fixtures.current[SCREEN]!.entries[0]!;
+detail.views = withDarkViews(detail.views);
+const details = detailPairs(undefined, fixtures);
+
+function render(colorScheme: "light" | "dark", home = false): string {
+  return standaloneMarkup({
+    index,
+    details,
+    initialState: { colorScheme },
+    path: home ? "/" : `/view/${SCREEN}/`,
+  });
+}
+
+test("a screen's hidden changed view marks no standalone Appearance, whose Frames filter carries the marks", () => {
+  for (const html of [render("light"), render("dark"), render("light", true)]) {
+    const control = html.match(
+      /<label class="mbk-appearance mbk-reset"[\s\S]*?<\/label>/,
+    )?.[0];
+    assert.ok(control);
+    assert.match(control, /data-view-changed="scheme" hidden=""/);
+    assert.doesNotMatch(control, /aria-describedby/);
+  }
+  // Every frame shows at a full page load, so no toggle hides the changed
+  // view and none is marked.
+  const filter = render("light").match(
+    /<div aria-label="Frames" class="mbk-frames mbk-reset"[\s\S]*?<\/div><label/,
+  )?.[0];
+  assert.ok(filter);
+  assert.doesNotMatch(filter, /data-view-changed/);
+});

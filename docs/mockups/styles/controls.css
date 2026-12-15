@@ -1,0 +1,256 @@
+.toggle-layout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-6);
+  width: 100%;
+}
+/* A setting whose write runs: its working word beside its label, in the
+   setting's own row, wrapping beneath the label only at enlarged text. */
+.toggle-working {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--mk-space-2);
+  min-width: 0;
+}
+.loading-layout {
+  width: 100%;
+  min-width: 0;
+}
+.content-list-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-1) var(--mk-space-4);
+  padding-right: var(--mk-space-4);
+}
+.content-list-row > :first-child {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+/* A row that leads somewhere is one link, and a row whose only action is to
+   choose it is one button: its content is the anchor or the button, whose
+   ::after reaches the list item's own frame, padding included, so the whole
+   row takes the click. The list item draws the row's states, so they take
+   its own corners: the hover fill, the text at 5% that the chrome's hover
+   rule allows, and the focus outline inside its frame. */
+.row-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.row-choice {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+:is(.row-link, .row-choice)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+:is(.row-link, .row-choice):focus-visible {
+  outline: none;
+}
+li:has(> .content-list-row > :is(.row-link, .row-choice):hover) {
+  background: color-mix(in srgb, var(--mk-color-text) 5%, transparent);
+}
+li:has(> .content-list-row > :is(.row-link, .row-choice):focus-visible) {
+  outline: 2px solid var(--mk-color-focus);
+  outline-offset: -2px;
+}
+/* A panel clips its first and last rows to its inner corners, so those rows
+   take the same corners and their outline is not cut. */
+.fo-panel li:first-child:has(> .content-list-row) {
+  border-start-start-radius: calc(var(--mk-radius-medium) - 1px);
+  border-start-end-radius: calc(var(--mk-radius-medium) - 1px);
+}
+.fo-panel li:last-child:has(> .content-list-row) {
+  border-end-start-radius: calc(var(--mk-radius-medium) - 1px);
+  border-end-end-radius: calc(var(--mk-radius-medium) - 1px);
+}
+@media (forced-colors: active) {
+  li:has(> .content-list-row > :is(.row-link, .row-choice):focus-visible) {
+    outline-color: Highlight;
+  }
+}
+.component-example > .loading-layout,
+.component-example > .toggle-layout {
+  width: 100%;
+}
+.component-example > .fo-wait-field {
+  width: 100%;
+  max-width: var(--mk-layout-form-max);
+}
+@media (max-width: 767px) {
+  .content-list-row {
+    padding-right: var(--mk-space-5);
+  }
+}
+/* A wait: the waiting region draws the layout it waits for, so it lays out
+   what it wraps with its parent's gap and adds no box of its own. */
+.fo-wait {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+  align-content: start;
+}
+/* The waiting region's pass-through form draws no box of its own, so what
+   it holds lays out in the region's parent as it does at rest, such as a
+   state part in a body that another package lays out. */
+.fo-wait.fo-wait-through {
+  display: contents;
+}
+/* A text that the answer supplies: one line box of the text it stands for,
+   from the element it sits in or its own class, holding a bar whose height
+   follows that text's size. */
+.fo-wait-text {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: top;
+  height: 1lh;
+}
+/* A grid of text bars bounds its column by its own width, because a bar,
+   unlike text, cannot wrap to fit a column that grows to its content. */
+.fo-wait-state,
+.fo-wait-lines {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fo-wait-mark {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  height: 0.8em;
+}
+/* A wait's name shown in a text place takes that place's own type. */
+.fo-pending-label.fo-wait-name {
+  font: inherit;
+  color: inherit;
+}
+.fo-wait-control,
+.fo-wait-avatar {
+  display: flex;
+}
+/* The glyph tile keeps its box; its placeholder is its only fill. */
+.fo-state-glyph.fo-wait-glyph {
+  background: none;
+}
+/* A field's waiting form: its own frame, read only, holding a bar or the
+   wait's name where its value would be, muted like a placeholder. */
+.fo-wait-field {
+  position: relative;
+}
+/* A text field holds it in its frame's own leading slot, which is as wide as
+   what it holds, so the hold measures itself against the field's width. */
+.fo-wait-input {
+  width: 100%;
+  container-type: inline-size;
+}
+.fo-wait-hold {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.fo-wait-hold .fo-wait-name {
+  overflow: hidden;
+  color: var(--mk-color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A fact that waits names its read in its value's place, muted like the
+   name a waiting field holds. */
+.fo-facts dd > .fo-wait-name {
+  color: var(--mk-color-text-muted);
+}
+/* A selector's trigger is the field's last part, so its hold lies over it. */
+.fo-wait-over {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border: 1px solid transparent;
+  pointer-events: none;
+}
+/* A Firna dropdown row's placeholder form, in the row's own frame. Firna
+   4.0.0's `createDropdownListStyles` gives the item 10px of side padding,
+   8px above and below and a 7px radius, the label 13px on an 18px line,
+   and the secondary text 11px on a 15px line with a 1px top margin. */
+.fo-wait-dropdown-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  padding: 8px 10px;
+  border-radius: 7px;
+}
+.fo-wait-dropdown-label {
+  font-size: 13px;
+  line-height: 18px;
+}
+.fo-wait-dropdown-secondary {
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 15px;
+}
+/* The line in an options list's header region, such as the cause of a
+   failed read above the row that retries it: one muted line in the type of
+   the write-failure fragment's cause, flush in the region, which gives it
+   the rows' side inset. */
+.fo-options-header {
+  margin: 0;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+}
+/* The Design page of the placeholder forms stacks them on the form column,
+   lays the state card out as the product's State card does, and hides a
+   screen-reader name, because Design pages load no product stylesheet; so
+   does the Design page of a control that draws a waiting region, such as
+   the options list's. */
+.loading-layout .fo-wait {
+  gap: var(--mk-space-5);
+  max-width: var(--mk-layout-form-max);
+}
+.loading-layout .fo-wait-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--mk-space-3);
+}
+.loading-layout .fo-state-title {
+  font-size: var(--mk-type-ui-title-size);
+  line-height: var(--mk-type-ui-title-line);
+  font-weight: var(--mk-font-semibold);
+}
+.loading-layout .fo-state-detail {
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+}
+.loading-layout .fo-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mk-space-4);
+}
+.loading-layout .fo-facts dd {
+  margin: 0;
+}
+.loading-layout .fo-sr-only,
+.component-example .fo-wait .fo-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

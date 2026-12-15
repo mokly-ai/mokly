@@ -7,7 +7,7 @@
 
 import { createContext, useContext } from "react";
 
-import type { CanvasSectionFrame } from "@mokly/ui/canvas-section";
+import type { StageFrame } from "./canvas_stage_geometry.js";
 
 /** The compare on a workspace's canvas. */
 export interface CanvasComparison {
@@ -19,7 +19,7 @@ export interface CanvasComparison {
   /** Names the shown section during the compare; a new name fits it again. */
   fitKey(live: string): string;
   /** The section's frames during the compare, from the live frames. */
-  frames(live: readonly CanvasSectionFrame[]): readonly CanvasSectionFrame[];
+  frames(live: readonly StageFrame[]): readonly StageFrame[];
 }
 
 export const CanvasComparisonContext = createContext<

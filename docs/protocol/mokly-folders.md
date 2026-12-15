@@ -1,0 +1,216 @@
+# Folders
+
+Status: On Windows, discovery does not read the folder records below a base directory whose Git name has a part with a `\` or a drive prefix yet, so their checks and exclusions do not apply there. The Windows base names item (`plans/follow-ups/windows-base-names-bypass-the-walk.md`) reads them.
+
+## Folder Record
+
+A folder record describes exactly one folder, keyed by its path:
+
+| Field     | Type                | Meaning                                                             |
+| --------- | ------------------- | ------------------------------------------------------------------- |
+| `path`    | `string`            | The folder's path. Required in code; implied by the directory file. |
+| `title`   | `string`            | Navigation title. Nonempty, no leading or trailing whitespace.      |
+| `order`   | `readonly string[]` | Child slugs in display order; `...` stands for the unnamed rest.    |
+| `hidden`  | `boolean`           | Hides the folder and descendants in All/search; Changes keeps them. |
+| `exclude` | `readonly string[]` | Directory files only: safe relative globs of files to skip.         |
+
+Every field except `path` is optional. Unknown fields are rejected. A record
+whose folder has no entry below it is an error, because it is almost always a
+typo. A folder may have at most one record from either carrier. A record
+never changes a path: titles, order, and hidden state are presentation only,
+and `exclude` removes files before derivation runs.
+
+## Carriers
+
+A record has two carriers that produce the same record.
+
+**In code.** Any entry module may export `defineFolder`:
+
+```ts
+import { defineFolder } from "@mokly/mokly";
+
+export const billing = defineFolder({
+  path: "account/billing",
+  title: "Billing & Payments",
+  order: ["invoice", "..."],
+});
+```
+
+`FolderInput` accepts `path`, `title`, `order`, and `hidden`; `exclude` is not
+a code field. The returned `FolderDefinition` carries the shared private
+definition brand and module attribution, and the
+[entry module contract](./mokly-entry-modules.md) collects it like any other
+definition. Use this carrier for a folder that has no directory, such as one
+created only by declared paths, or when the folder's entries are authored in
+code.
+
+**In the directory.** A file named `_folder.json` inside a directory below a
+root describes the folder that directory derives to, after the root prefix
+and transparent directories apply:
+
+```json
+{
+  "title": "Billing & Payments",
+  "order": ["invoice", "..."],
+  "exclude": ["drafts/**"]
+}
+```
+
+The file is strict JSON with the fields above and no `path`. `exclude` globs
+use the [safe relative glob grammar](./mokly-root-discovery.md#glob-validation) and match repository
+files relative to the directory; a matched file is neither an entry nor a
+document. Among the
+[roots from `main.*`](./mokly-root-discovery.md#roots-from-main) of one
+configured root, the exclusions of each record apply to the files of all
+those roots. A file matched by a root's `files` globs stays a protected, watched
+source input even when excluded and never imported. Exclusions match whole file
+paths only: `drafts/**` excludes files below `drafts`, while `drafts` does not
+exclude that directory. A `_folder.json` that describes the catalogue top
+level may contain only `order` and `exclude`. A record directly inside a
+root with `dir` and no prefix describes the top level. The file is never an
+entry and never a public file.
+
+A directory record must belong to exactly one root. A `_folder.json` found
+inside the directories of two configured roots fails with the same
+`config-invalid` overlap message as other files, even when their entry globs
+are disjoint; see [roots validation](./mokly-configuration.md#roots). No root
+is selected silently, except among the
+[roots from `main.*`](./mokly-root-discovery.md#roots-from-main) of one
+configured root. There, a record belongs to the first of those roots that
+reaches it. Its folder path comes from the deepest entry whose directory
+holds the record and that owns a story kept below the record's directory.
+If no such entry exists, the deepest entry directory that holds the record
+gives its folder path.
+A vanished record does not discard its directory's entries. Other filesystem
+failures follow [root discovery](./mokly-root-discovery.md#traversal-and-races).
+
+## Titles
+
+Mokly selects a folder's title with the first rule that applies:
+
+1. the record's `title`;
+2. the title of the folder's own page, when the folder has an index entry or
+   index document under the [index rule](./mokly-paths.md#derivation);
+3. the slug, with hyphens and underscores replaced by spaces and the first
+   character uppercased; `account-billing` becomes `Account billing` and `API`
+   stays `API`. If this conversion is blank (for example `_` or `---`), use
+   the unchanged slug so every valid folder has a nonempty title.
+
+Titles are free text and may repeat across folders. Breadcrumbs, the tree,
+search, and details use the resolved title; nothing uses a title as a key.
+This section owns search matching for every row kind. Split the query on
+whitespace. Nonempty `tag:<tag>` terms are case-insensitive exact matches to
+the entry's own tags; deduplicate them. Rejoin other terms with one space.
+That complete free-text phrase must be a case-insensitive substring of at least
+one field: the entry path, its authored title, its
+[story name](./mokly-storybook-links.md#the-story-field) when it has one, an
+entry tag, or a resolved title of any folder at or above its path. Empty free
+text matches every row; every tag term and the phrase must match. Display
+labels such as `Overview` and `· Removed` never supply search text. A matching
+folder title therefore keeps its entries, variants and own page. A hidden
+folder still hides its rows in All and search. Search composes with Changes
+without changing its membership. Removed entries carry the base side's folder
+titles as display text.
+
+Decision: search matches the story name of every entry that has one, so a
+reader finds the page of a story by its Storybook name. A match for parent
+pages alone was rejected, because one rule for every row is simpler.
+
+## Order
+
+Children of one folder render in this default order: nodes that render as
+folder rows, then nodes that render as entry rows, each group sorted by
+`title.localeCompare(other.title, "en")` with ties broken by UTF-16 path
+comparison. A folder's index page, when it renders as its own row, is always
+first and is never named in `order`. An entry's variants render under that
+entry in authored order and are not folder children.
+
+An `order` list places the named children first, in the listed sequence, then
+the unnamed children in default order. The item `...` marks where the unnamed
+children go; when it is omitted they follow the named ones. A list never hides
+a child. Each name is a child's slug, listed at most once, with at most one
+`...`. The top-level `_folder.json` orders the top-level folders and entries in
+the same way. Each section keeps that order for the children that it shows, as
+the [catalogue tree](./mokly-catalogue-tree.md#order) says.
+
+## Hidden Folders
+
+`hidden: true` stays on the folder node in the public tree, with all its children.
+The viewer hides that node and its descendants in All and search, pruning any
+ancestor left without visible children. Changes keeps hidden ancestry so changed
+entries still have rows inside their folders. URLs, links, documents and
+breadcrumbs stay available. A hidden
+folder is still a folder: its entries keep their paths and its records keep
+applying below it.
+
+## Rows And Clicks
+
+The navigation tree distinguishes browsing from navigating:
+
+- **A folder row only browses.** Clicking it expands or collapses the folder
+  and never changes the content area.
+- **An entry row navigates.** Clicking it opens the entry. The tree lists no
+  variants, as the
+  [variant navigation contract](./mokly-variant-navigation.md) defines.
+
+A folder with its own page stays a folder row for every kind of index, with
+one exception. When a screen or component is the folder's only member, and no
+folder record names the folder, the entry row stands in the folder's place.
+The folder then adds no level. Otherwise the index renders as the folder's
+first child row, and the folder's other members
+follow it in [order](#order). An index row never lists another entry. The label of the index row depends on the kind of the index:
+
+- A **document, page, or use case** index is labelled with the page's title,
+  or `Overview` when that title equals the folder's resolved title.
+- A **screen or component** index is labelled with the entry's title.
+
+A breadcrumb segment for a folder opens the folder's own page when one exists.
+Otherwise the segment is a button that reveals the folder in
+the viewed entry's section without changing the content area. The reveal opens
+the section, every ancestor folder, and the folder itself, then moves focus to the folder row and scrolls it into
+the nearest visible part of the tree. It clears a search query, free text and
+tag terms together, that would hide the folder and switches Changes to All
+when no changed row lies inside; filters that leave the folder visible stay.
+When the query and Changes hide the folder only together, it clears the query
+and keeps Changes, then switches to All only if the folder is still hidden. An
+application-owned viewer proposes those filters to its host and moves focus
+once a committed selection shows the folder row; a commit that leaves the row
+hidden ends the reveal without moving focus. Below the
+[layout breakpoint](./mokly-shell-device-chrome.md#responsive-behavior) it also
+opens the catalogue. Without active filtering the opened disclosures are saved
+like a user toggle under the
+[persistence contract](./mokly-disclosure-persistence.md#storage-and-defaults).
+A hidden folder without its own page has no row in All, so its segment is
+plain text, as are the base folder titles of a removed entry. The public
+read model emits these shapes directly under the
+[catalogue contract](./mokly-catalogue.md#tree) so the viewer applies no
+further rule. A variant's parent crumb uses the
+[branch-point lookup](./mokly-branch-point-lookup.md#variant-parents).
+
+## Diagnostics
+
+Every message is a build failure attributed to its location, using the
+location grammar of the [path contract](./mokly-paths.md#diagnostics).
+
+| Code                   | Exact text                                                                |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `duplicate-folder`     | `folder <path> is defined twice:` then one `  <location>` line per record |
+| `unused-folder`        | `<location> describes folder <path>, but no entry is below it`            |
+| `unknown-folder-child` | `<location>: order names <slug>, which is not a child of <path>`          |
+| `invalid-folder`       | `<location>: <reason>`                                                    |
+
+`invalid-folder` reasons are exactly: `must be a JSON object`, `invalid JSON: <parser message>`,
+`unknown field <name>`, `title must be a nonempty string without leading or
+trailing whitespace`, `order must be an array of segments with at most one
+"..." and no duplicates`, `order cannot name index`, `hidden must be a boolean`,
+`exclude must be an array of safe relative globs`, and `<field> is not allowed
+at the top level`.
+
+## Related Docs
+
+- [Paths, roots, and identity](./mokly-paths.md)
+- [Entry modules](./mokly-entry-modules.md)
+- [Markdown documents](./mokly-documents.md)
+- [Variant navigation](./mokly-variant-navigation.md)
+- [Public catalogue read model](./mokly-catalogue.md)
+- [Catalogue navigation](./mokly-navigation.md)

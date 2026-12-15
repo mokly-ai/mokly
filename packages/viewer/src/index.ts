@@ -3,7 +3,8 @@ export type {
   Box,
   BoxSides,
   ElementBoundary,
-  ElementCheck,
+  ElementLayer,
+  ElementLayers,
   FrameAdapter,
   FrameErrorCode,
   FrameEvent,
@@ -13,6 +14,7 @@ export type {
   InstanceBoxModel,
   MountedFrame,
   NavigationTarget,
+  RegionPlace,
 } from "@mokly/frame";
 export type * from "./components/view_types.js";
 export type {
@@ -36,3 +38,4 @@ export { sameOriginAdapter, postMessageAdapter } from "@mokly/frame";
 export { MoklyViewer } from "./viewer/component.js";
 export { serveLiveSource, type ViewerLiveSource } from "./host/live_source.js";
 export type * from "./host/types.js";
+export type * from "./host/presence.js";

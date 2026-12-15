@@ -1,11 +1,6 @@
 /** Source and usage projection for saved and temporary stage views. */
 
-import {
-  RENDERS_PATH,
-  RENDER_ID,
-  currentDocumentPath,
-  encodeUrlPath,
-} from "@mokly/model";
+import { RENDERS_PATH, currentDocumentPath, encodeUrlPath } from "@mokly/model";
 import type { CatalogueUsage } from "@mokly/model";
 
 import type {
@@ -112,12 +107,4 @@ export function stageDocumentKey(
   return temporaryView(preview) || key?.status !== "ready"
     ? undefined
     : key.value;
-}
-
-/** The render route gives a temporary view its map identity. */
-export function stageRenderId(path: string | undefined): string | undefined {
-  if (!path?.startsWith(renderPrefix)) return;
-  const [id, document] = path.slice(renderPrefix.length).split("/", 2);
-  if (id && document && RENDER_ID.test(id) && id !== "." && id !== "..")
-    return id;
 }

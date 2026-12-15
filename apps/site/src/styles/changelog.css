@@ -1,0 +1,179 @@
+/* The changelog: the workspace that sets Version history beside the release
+   frames, and the page title as a selected text layer with its lead.
+   changelog-history.css holds Version history, changelog-timeline.css the
+   timeline, changelog-filter.css the note filter, changelog-notes.css the
+   note groups and the note rows, changelog-upgrade.css the upgrade notes,
+   changelog-release.css the release frames and the breaking callout,
+   changelog-counts.css the count chips, and changelog-earlier.css the
+   disclosures, the earlier releases and the states that the changelog
+   island sets. Every hairline that the prototype draws darker than the
+   border mixes a fifth of the strong border into it, because the strong
+   border is the 3:1 boundary of a control.
+
+   The class names and the rules match docs/mockups/styles/site/changelog.css
+   and its sibling changelog sheets. The mockups pin a composition with
+   data-site-viewport and draw the desktop steps under max-width queries; the
+   site resolves the same switch at 768px, so each base rule is the mobile
+   composition, the desktop values follow at 768px, and each desktop step is
+   a range from 768px. The mockups' steps below 721px draw a desktop
+   composition that the site never draws. A changelog sheet loads after the
+   panel sheet and before the shared sheets, so a rule that overrides a
+   shared rule carries the page's class. */
+
+.site-changelog {
+  min-width: 0;
+  padding-bottom: var(--mk-space-16);
+  width: 100%;
+}
+
+/* The workspace: Version history, then the frames, up to 1080px and centred.
+   Version history takes the place and the width of the docs Layers panel:
+   a 252px column 32px beside the frames, in a workspace at most 1680px wide
+   and centred, as docs-layout.css draws it. The mobile composition and the
+   desktop below 1200px have no panel. */
+
+.site-changelog-body {
+  align-items: start;
+  display: block;
+  gap: 32px;
+  grid-template-columns: 252px minmax(0, 1fr);
+  margin: 0 auto;
+  max-width: 1680px;
+  padding: 0 var(--mk-layout-gutter-mobile);
+}
+
+.site-changelog-frames {
+  margin: 0 auto;
+  max-width: 1080px;
+  min-width: 0;
+  width: 100%;
+}
+
+/* The intro: the page title as a selected text layer, then the lead. The
+   title takes two lines on mobile. Its one column keeps the column's width,
+   so a title word that is wider at a large text size does not widen the
+   intro and its selection. */
+
+.site-changelog-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  padding-top: 56px;
+}
+
+.site-changelog-heading {
+  max-width: 100%;
+  position: relative;
+}
+
+.site-changelog-heading h1 {
+  font-size: 3rem;
+  letter-spacing: -0.052em;
+  line-height: 1;
+}
+
+.site-changelog-heading > .site-sel {
+  inset: -4px -10px -8px;
+}
+
+/* The type badge states the desktop size, so the mobile title has none */
+
+.site-changelog-heading .site-sel-badge {
+  display: none;
+}
+
+.site-changelog-intro .site-lead {
+  color: var(--mk-color-text-secondary);
+  font-size: 1.125rem;
+  letter-spacing: -0.012em;
+  line-height: 1.5;
+  margin-top: 50px;
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+
+/* An empty changelog says so under the lead */
+
+.site-changelog-empty {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-lead-size);
+  line-height: var(--mk-type-lead-line);
+  padding-top: var(--mk-space-12);
+}
+
+/* The desktop composition: the workspace with its Version history column,
+   and the title at 96px with its type badge */
+
+@media (min-width: 768px) {
+  .site-changelog {
+    padding-bottom: var(--mk-space-24);
+  }
+
+  .site-changelog-body {
+    display: grid;
+    padding: 0 var(--mk-space-20) 0 var(--mk-space-4);
+  }
+
+  .site-changelog-intro {
+    padding-top: 104px;
+  }
+
+  .site-changelog-heading h1 {
+    font-size: 6rem;
+    line-height: 0.98;
+  }
+
+  .site-changelog-heading > .site-sel {
+    inset: -4px -14px -8px;
+  }
+
+  .site-changelog-heading .site-sel-badge {
+    display: inline-flex;
+  }
+
+  .site-changelog-intro .site-lead {
+    font-size: 1.3125rem;
+    margin-top: 54px;
+  }
+}
+
+/* Narrower desktop widths. Below 1200px the frames take the width without
+   Version history. The heading steps down where its 96px line no longer
+   fits, and its type badge and size tag, which state the 96px measures,
+   leave the selection. */
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .site-changelog-body {
+    display: block;
+    padding: 0 48px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 959px) {
+  .site-changelog-intro {
+    padding-top: 80px;
+  }
+
+  .site-changelog-heading h1 {
+    font-size: 5rem;
+  }
+
+  .site-changelog-heading .site-sel-badge,
+  .site-changelog-heading .site-sel-size {
+    display: none;
+  }
+
+  .site-changelog-intro .site-lead {
+    margin-top: 44px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 799px) {
+  .site-changelog-body {
+    padding: 0 40px;
+  }
+
+  .site-changelog-heading h1 {
+    font-size: 4rem;
+  }
+}

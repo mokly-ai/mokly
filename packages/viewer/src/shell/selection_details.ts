@@ -129,7 +129,7 @@ export function selectionDetails({
   sourceOf,
 }: {
   data: WorkspaceData;
-  /** The selected element, while its frame's checked map names it. */
+  /** The selected element, while its frame's listed layers hold it. */
   element: SelectedElementView | undefined;
   /** The nominal size of a frame, by its key. */
   frameSize(key: string): CanvasFrameSize;

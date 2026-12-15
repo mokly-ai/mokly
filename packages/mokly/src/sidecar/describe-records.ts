@@ -1,4 +1,5 @@
 import { copyData } from "../authoring/data.js";
+import { removedRationaleField } from "../authoring/runtime.js";
 import type { DefinitionData } from "../authoring/runtime.js";
 import type { Definition } from "../generated/sidecar/Definition.js";
 import type { EntryReference } from "../generated/sidecar/EntryReference.js";
@@ -45,6 +46,8 @@ export function serialize(
     controlOrder: [],
   };
   if (data.source) record.sourcePath = data.source;
+  if (data.kind !== "folder" && Object.hasOwn(input, removedRationaleField))
+    record.removedRationale = true;
   for (const key of metadataFields)
     if (input[key] !== undefined)
       Object.assign(record, { [key]: copyData(input[key], true) });
@@ -78,23 +81,20 @@ export function serialize(
   );
   record.variants = (Array.isArray(input.variants) ? input.variants : []).map(
     (variant, index) => {
-      const { slots, useCasePaths, ...metadata } = variant;
+      const { slots, useCasePaths } = variant;
       const excludedProps: string[] = [];
       const output = {
         ...Object.fromEntries(
-          Object.entries(metadata).filter(
-            ([key]) =>
-              ["slug", "title", "description", "tags", "movedFrom"].includes(
-                key,
-              ) ||
-              (data.kind === "screen" &&
-                [
-                  "colorSchemes",
-                  "address",
-                  "rationale",
-                  "relatedDocs",
-                ].includes(key)),
-          ),
+          Object.keys(variant)
+            .filter(
+              (key) =>
+                ["slug", "title", "description", "tags", "movedFrom"].includes(
+                  key,
+                ) ||
+                (data.kind === "screen" &&
+                  ["colorSchemes", "address", "relatedDocs"].includes(key)),
+            )
+            .map((key) => [key, variant[key]]),
         ),
         props: invalidMetadata
           ? {}
@@ -106,6 +106,11 @@ export function serialize(
         excludedProps,
         slots: {},
       } as Variant;
+      if (
+        data.kind === "screen" &&
+        Object.hasOwn(variant, removedRationaleField)
+      )
+        output.removedRationale = true;
       if (useCasePaths)
         output.useCasePaths = useCasePaths.map((item: unknown) =>
           reference(generation, item, handleLocation(record.handle), folder),

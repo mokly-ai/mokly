@@ -7,7 +7,6 @@ import {
   effectiveScheme,
   readStoredAppearance,
   resolveAppearance,
-  schemePin,
   type AppearanceStorage,
 } from "./preference.js";
 
@@ -39,7 +38,6 @@ export function initialStandaloneAppearance(
 ): EffectiveAppearance {
   const initial = doc.documentElement.getAttribute(THEME_ATTRIBUTE);
   const theme = resolveAppearance({
-    pin: schemePin(win.location.search),
     stored: readStoredAppearance(appearanceStorage(win)),
     ...(initial ? { initial: normalizeTheme(initial) } : {}),
   });

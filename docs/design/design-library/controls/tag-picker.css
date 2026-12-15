@@ -1,0 +1,15 @@
+/* The shipped tag picker: the @mokly/ui stylesheet of the search field's tag
+   button and its picker, then the mockup's mobile rule. The picker's chips
+   are the registered tag chips, which link their own stylesheet. */
+@import "../../../../packages/ui/src/tag-picker/tag-picker.css";
+
+/* A mobile render draws the picker as the sheet under the top bar at every
+   width. Below its breakpoint the package stylesheet draws that sheet on its
+   own, as the shell does. */
+.mbk-shell--mobile .mbk-tag-picker {
+  top: calc(100% + 1px);
+  right: 0;
+  left: 0;
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+}

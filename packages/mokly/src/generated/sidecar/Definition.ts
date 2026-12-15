@@ -28,6 +28,10 @@ handle: string,
  */
 sourcePath?: string,
 /**
+ * The entry declares the removed `rationale` field.
+ */
+removedRationale?: boolean,
+/**
  * Authored schema JSON; only the core's PropValidator interprets it.
  */
 propSchema?: JsonValue,
@@ -103,10 +107,6 @@ title?: string,
  * Description.
  */
 description?: string,
-/**
- * Design rationale.
- */
-rationale?: string,
 /**
  * Ordered related document paths.
  */

@@ -5,6 +5,7 @@ import type { FrameNavigation } from "@mokly/frame";
 import { resolveCatalogueSelection } from "../catalogue/entry_selection.js";
 import type { ViewerSelection } from "../host/types.js";
 import { eligibleAnchor } from "../navigation/activation.js";
+import { folderTitleLookup } from "../registry/folder_titles.js";
 
 import type { Catalogue } from "./catalogue.js";
 import { changesActivation, changesRow } from "./changes_activation.js";
@@ -13,7 +14,7 @@ import type { LiveRouteLocation } from "./live_selection.js";
 import type { NavSectionNode } from "./nav_tree.js";
 import type { ShellElements } from "./root_context.js";
 import { routeFromUrl, type ShellRoute } from "./routes.js";
-import { sameSelectedEntry } from "./selection.js";
+import { mergeSelection, sameSelectedEntry } from "./selection.js";
 import {
   sameShellRoute,
   type ShellClickEvent,
@@ -26,7 +27,25 @@ export interface PendingNavigation {
   fragment?: string;
   location?: LiveRouteLocation;
   navigation?: FrameNavigation;
+  readerFrames?: true;
   selection: ViewerSelection;
+}
+
+export function proposeHostSelection(
+  catalogue: Catalogue,
+  sections: readonly NavSectionNode[],
+  current: ViewerSelection,
+  partial: Partial<ViewerSelection>,
+  live = false,
+): ViewerSelection {
+  return mergeSelection(
+    catalogue.publicModel,
+    folderTitleLookup(catalogue.hierarchy),
+    sections,
+    current,
+    partial,
+    live,
+  );
 }
 
 export function hostRoute(

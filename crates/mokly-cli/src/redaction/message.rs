@@ -1,0 +1,206 @@
+//! The parts of one terminal message: fixed copy, computed values, and input
+//! from outside Mokly. Fixed copy is a string literal compiled into the
+//! binary, which only the [`fixed!`](crate::fixed) macro builds.
+
+use std::fmt::{self, Display};
+use std::net::SocketAddr;
+
+use crate::fixed;
+
+use super::fixed::Fixed;
+
+/// The text of one terminal message: Mokly's fixed copy, the values that
+/// Mokly computes, and input from outside Mokly.
+///
+/// Two messages are equal when their parts have the same kinds and texts.
+#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Message {
+    parts: Vec<Part>,
+}
+
+/// How a diagnostic prints line feeds: as line breaks of a block, or on one
+/// line, escaped as the redactor escapes a control character of input.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LineFeeds {
+    /// Print each line feed as a line break.
+    Keep,
+    /// Print each line feed as the text `\u000a`.
+    Escape,
+}
+
+/// One part of a message. Its kind tells the redactor what to do with its
+/// text. Only the redaction module reads the parts.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Part {
+    /// A string literal compiled into the binary, such as Mokly's copy. Only
+    /// the [`fixed!`](crate::fixed) macro builds it. Never redacted, never
+    /// escaped.
+    Fixed(Fixed),
+    /// A value that Mokly formats. Never redacted, never escaped.
+    Computed(String),
+    /// Text from outside Mokly. Redacted, and each control character escaped.
+    Input(String),
+    /// Input whose line feeds are structural. Redacted, and each control
+    /// character other than the line feed escaped.
+    InputLines(String),
+}
+
+impl Message {
+    /// Start a message with no parts.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Add fixed text: a string literal compiled into the binary, such as
+    /// Mokly's copy, which only the [`fixed!`](crate::fixed) macro builds. No
+    /// runtime text reaches it, so it prints unchanged. A value that is not a
+    /// literal at the call site prints through [`Message::computed`] with a
+    /// proof, or through [`Message::input`].
+    pub fn fixed(mut self, text: Fixed) -> Self {
+        self.parts.push(Part::Fixed(text));
+        self
+    }
+
+    /// Add a value that Mokly computes. The value is formatted at once and
+    /// prints unchanged.
+    pub fn computed(mut self, value: impl Computed) -> Self {
+        self.parts.push(Part::Computed(value.to_string()));
+        self
+    }
+
+    /// Add text from outside Mokly. The redactor hides each secret in it and
+    /// escapes each of its control characters.
+    pub fn input(mut self, text: impl Display) -> Self {
+        self.parts.push(Part::Input(text.to_string()));
+        self
+    }
+
+    /// Add text from outside Mokly whose line feeds are structural. The
+    /// redactor hides each secret in it, keeps its line feeds, and escapes
+    /// its other control characters.
+    pub fn input_lines(mut self, text: impl Display) -> Self {
+        self.parts.push(Part::InputLines(text.to_string()));
+        self
+    }
+
+    /// Add text from outside Mokly with the line feeds of the layout: as
+    /// [`Message::input_lines`] for [`LineFeeds::Keep`], and as
+    /// [`Message::input`] for [`LineFeeds::Escape`].
+    pub fn input_with(self, text: impl Display, feeds: LineFeeds) -> Self {
+        match feeds {
+            LineFeeds::Keep => self.input_lines(text),
+            LineFeeds::Escape => self.input(text),
+        }
+    }
+
+    /// Add a line break of Mokly's layout. For [`LineFeeds::Escape`] it is
+    /// the fixed text `\u000a`, so the message stays on one line.
+    pub fn line_feed(self, feeds: LineFeeds) -> Self {
+        self.fixed(match feeds {
+            LineFeeds::Keep => fixed!("\n"),
+            LineFeeds::Escape => fixed!("\\u000a"),
+        })
+    }
+
+    /// Add the parts of another message after the parts of this one.
+    pub fn append(mut self, other: Message) -> Self {
+        self.parts.extend(other.parts);
+        self
+    }
+
+    /// Return true when no part has text.
+    pub fn is_empty(&self) -> bool {
+        self.parts.iter().all(|part| part.text().is_empty())
+    }
+
+    /// Return the last character of the joined text. A caller can choose
+    /// fixed copy by it, such as the punctuation before a hint. The text
+    /// itself still prints only through the redactor.
+    pub fn last_char(&self) -> Option<char> {
+        self.parts
+            .iter()
+            .rev()
+            .find_map(|part| part.text().chars().next_back())
+    }
+
+    /// Return the parts in order.
+    pub(super) fn parts(&self) -> &[Part] {
+        &self.parts
+    }
+}
+
+impl Part {
+    /// Return the text of the part.
+    pub(super) fn text(&self) -> &str {
+        match self {
+            Self::Fixed(text) => text.as_str(),
+            Self::Computed(text) | Self::Input(text) | Self::InputLines(text) => text,
+        }
+    }
+
+    /// Return true when the redactor hides each secret that reaches into the
+    /// part.
+    pub(super) fn is_input(&self) -> bool {
+        matches!(self, Self::Input(_) | Self::InputLines(_))
+    }
+
+    /// Return true when the redactor escapes the character in this part.
+    pub(super) fn escapes(&self, character: char) -> bool {
+        match self {
+            Self::Fixed(_) | Self::Computed(_) => false,
+            Self::Input(_) => character.is_control(),
+            Self::InputLines(_) => character.is_control() && character != '\n',
+        }
+    }
+}
+
+/// Prints the kind of each part, with the text of fixed and computed parts
+/// only, such as `Message([Fixed("base "), Input(..)])`. A debug print never
+/// shows input.
+impl fmt::Debug for Message {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_tuple("Message").field(&self.parts).finish()
+    }
+}
+
+impl fmt::Debug for Part {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Fixed(text) => formatter.debug_tuple("Fixed").field(text).finish(),
+            Self::Computed(text) => formatter.debug_tuple("Computed").field(text).finish(),
+            Self::Input(_) => formatter.write_str("Input(..)"),
+            Self::InputLines(_) => formatter.write_str("InputLines(..)"),
+        }
+    }
+}
+
+/// A message of one fixed part.
+impl From<Fixed> for Message {
+    fn from(text: Fixed) -> Self {
+        Self::new().fixed(text)
+    }
+}
+
+/// A value that Mokly computes, such as a count, a duration, or an address.
+/// Its text holds no text from outside Mokly, so the redactor never
+/// changes it.
+pub trait Computed: Display {}
+
+/// Implements [`Computed`] for the integer primitives. The text of an integer
+/// is a sign and digits that Mokly formats, so it cannot carry the text of a
+/// secret, whatever the source of the number.
+macro_rules! computed_integers {
+    ($($integer:ty),*) => {
+        $(impl Computed for $integer {})*
+    };
+}
+
+computed_integers!(
+    u8, u16, u32, u64, u128, usize, i8, i16, i32, i64, i128, isize
+);
+
+/// The text of a socket address is an IP address and a port that the
+/// standard library writes from numbers: decimal and hex digits, dots,
+/// colons, brackets, and a numeric IPv6 scope. It holds no text from outside
+/// Mokly.
+impl Computed for SocketAddr {}

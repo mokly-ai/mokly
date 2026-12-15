@@ -1,0 +1,717 @@
+name: PR Previews
+
+# Deploys, reports, and removes the site and mokabook previews of pull
+# requests. The pull request jobs of Site and Catalogue Preview first upload a
+# record of their pull request, then build each preview with no secret and
+# upload it. When a pull request closes, they upload only the record. This
+# workflow runs from the default branch for each completed run of them. No job
+# checks out or runs code of the pull request, and no step runs a file of an
+# upload. Only the jobs that read the Pages token name the cloudflare-pages
+# environment, which admits only main.
+on:
+  workflow_run:
+    workflows: [Site, Catalogue Preview]
+    types: [completed]
+
+permissions:
+  contents: read
+
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
+jobs:
+  # The record names a pull request and its head commit, and says whether the
+  # pull request closed. The run that made the record must have tested that
+  # head commit, and a record of an open pull request must name a pull request
+  # of that run. A successful run deploys its preview, and any other result
+  # goes to the comment of the preview, while the pull request is open at that
+  # commit. A run that stopped before its record reports for the one pull
+  # request that GitHub lists for it, when that pull request comes from this
+  # repository and is open at the head commit of the run. A removal goes on
+  # only when the pull request is closed, comes from this repository, and has
+  # that head commit. Any other run changes no preview.
+  check:
+    name: Check PR Record
+    if: >-
+      github.repository == 'mokly-ai/mokly' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      action: ${{ steps.pull-request.outputs.action }}
+      number: ${{ steps.pull-request.outputs.number }}
+      head-sha: ${{ steps.pull-request.outputs.head-sha }}
+      branch: ${{ steps.pull-request.outputs.branch }}
+    steps:
+      - name: Find the pull request record
+        id: record
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        with:
+          # Retry failed GitHub API calls; 400, 401, 403, 404, and 422 fail at once.
+          retries: 3
+          script: |
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: context.payload.workflow_run.id,
+              name: "pull-request",
+            });
+            core.setOutput("found", String(data.total_count > 0));
+      - name: Download the pull request record
+        if: steps.record.outputs.found == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: pull-request
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: .context/pr-preview
+      - name: Check the record against its pull request
+        id: pull-request
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          RECORD_FOUND: ${{ steps.record.outputs.found }}
+        with:
+          # Retry failed GitHub API calls; 400, 401, 403, 404, and 422 fail at once.
+          retries: 3
+          script: |
+            const run = context.payload.workflow_run;
+            const built = run.conclusion === "success";
+            const own = context.repo.owner + "/" + context.repo.repo;
+            const read = async (number) => (await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: number,
+            })).data;
+            const skip = (message) => {
+              core.notice(message);
+              core.setOutput("action", "skip");
+            };
+            const decide = (action, number, head) => {
+              core.setOutput("action", action);
+              core.setOutput("number", String(number));
+              core.setOutput("head-sha", head);
+              core.setOutput("branch", "pr-" + number);
+            };
+            if (process.env.RECORD_FOUND !== "true") {
+              if (built || run.conclusion === "skipped") {
+                skip("The run uploaded no pull request record, so no preview changes.");
+                return;
+              }
+              // The run stopped before it uploaded its record. It reports
+              // for the one pull request that GitHub lists for it.
+              const listed = run.pull_requests ?? [];
+              const number = listed.length === 1 ? listed[0].number : 0;
+              const pull = Number.isSafeInteger(number) && number > 0 ? await read(number) : null;
+              if (pull?.state !== "open" || pull.head.repo?.full_name !== own || pull.head.sha !== run.head_sha) {
+                skip("The run " + run.conclusion + " before it uploaded a pull request record, and no single open pull request of this repository is at " + run.head_sha + ", so no preview changes.");
+                return;
+              }
+              decide("report", number, run.head_sha);
+              return;
+            }
+            let record;
+            try {
+              record = JSON.parse(require("fs").readFileSync(".context/pr-preview/pull-request.json", "utf8"));
+            } catch (error) {
+              core.setFailed("The pull request record is not readable: " + error.message);
+              return;
+            }
+            const number = record?.number;
+            const head = record?.head_sha;
+            const closed = record?.closed;
+            if (!Number.isSafeInteger(number) || number < 1 || typeof head !== "string" || !/^[0-9a-f]{40}$/.test(head) || typeof closed !== "boolean") {
+              core.setFailed("The pull request record must name a pull request number, a 40-character head commit, and whether the pull request closed.");
+              return;
+            }
+            if (head !== run.head_sha) {
+              core.setFailed("The record names commit " + head + ", but its run tested " + run.head_sha + ".");
+              return;
+            }
+            // GitHub lists only the open pull requests of a run, so only a
+            // record of an open pull request can name one of them.
+            if (!closed && !(run.pull_requests ?? []).some((pull) => pull.number === number)) {
+              core.setFailed("The record names pull request #" + number + ", but its run does not belong to that pull request.");
+              return;
+            }
+            if (closed && !built) {
+              skip("The close record of pull request #" + number + " comes from a run that concluded " + run.conclusion + ", so no preview changes.");
+              return;
+            }
+            const pull = await read(number);
+            if (pull.head.repo?.full_name !== own) {
+              core.setFailed("Pull request #" + number + " does not come from this repository.");
+              return;
+            }
+            const state = closed ? "closed" : "open";
+            if (pull.state !== state || pull.head.sha !== head) {
+              skip("Pull request #" + number + " is " + pull.state + " at " + pull.head.sha + ", so the record of " + head + " changes no preview.");
+              return;
+            }
+            decide(closed ? "close" : built ? "deploy" : "report", number, head);
+
+  # Deploys the preview of a successful build. The report job comments.
+  deploy-site:
+    name: Deploy PR Site
+    needs: [check]
+    if: >-
+      github.repository == 'mokly-ai/mokly' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.name == 'Site' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      !startsWith(github.event.workflow_run.head_branch, 'release-please--') &&
+      needs.check.outputs.action == 'deploy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: cloudflare-pages
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    # A close of the pull request cancels this deploy. A later deploy waits.
+    concurrency:
+      group: pr-site-${{ needs.check.outputs.number }}
+      cancel-in-progress: false
+    outputs:
+      current: ${{ steps.open.outputs.current }}
+    env:
+      CLOUDFLARE_PROJECT_NAME: mokly-site
+      MKC_DOMAIN: ${{ vars.MKC_DOMAIN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download the site preview
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: site-preview
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: apps/site/dist
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Set up npm
+        run: npm install --global npm@11.21.0
+      # Pages runs a _worker.js or its routes as server code. The deploy
+      # publishes the static files of the pull request only.
+      - name: Keep only the static files
+        run: node scripts/preview/static-upload.mjs apps/site/dist
+      - name: Validate deployment configuration
+        run: |
+          missing=0
+          for setting in MKC_DOMAIN SITE_ORIGIN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_PROJECT_NAME; do
+            if [ -z "${!setting}" ]; then
+              echo "::error title=Missing ${setting}::Configure ${setting} for the site workflow."
+              missing=1
+            fi
+          done
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
+            echo "::error title=Missing Cloudflare API token::Set secret CLOUDFLARE_PAGES_API_TOKEN or CLOUDFLARE_API_TOKEN in the cloudflare-pages environment."
+            missing=1
+          fi
+          exit "${missing}"
+        env:
+          SITE_ORIGIN: https://${{ needs.check.outputs.branch }}.mokly-site.pages.dev
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+      # Wrangler comes from the lockfile of the default branch.
+      - name: Install dependencies
+        run: npm ci
+      # A deploy that waited behind a close or a newer deploy changes nothing.
+      - &still-open
+        name: Check that the pull request is still open at its head
+        id: open
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          EXPECTED_STATE: open
+          PULL_REQUEST: ${{ needs.check.outputs.number }}
+          HEAD_SHA: ${{ needs.check.outputs.head-sha }}
+        # Retry failed GitHub API calls; 400, 401, 403, 404, and 422 fail at once.
+        with: &state-check
+          retries: 3
+          script: |
+            const { checkPullRequestState } = await import(process.env.GITHUB_WORKSPACE + "/scripts/preview/pull-request-state.mjs");
+            await checkPullRequestState({ github, context, core, env: process.env });
+      - name: Deploy site preview
+        if: steps.open.outputs.current == 'true'
+        working-directory: apps/site
+        run: |
+          branch="$PREVIEW_BRANCH"
+          npx --no-install wrangler pages deploy dist \
+            --project-name "${CLOUDFLARE_PROJECT_NAME}" \
+            --branch "${branch}" \
+            --commit-hash "${HEAD_SHA}"
+        env:
+          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+          HEAD_SHA: ${{ needs.check.outputs.head-sha }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+
+  close-site:
+    name: Close PR Site
+    needs: [check]
+    if: >-
+      github.repository == 'mokly-ai/mokly' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.name == 'Site' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      !startsWith(github.event.workflow_run.head_branch, 'release-please--') &&
+      needs.check.outputs.action == 'close'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: cloudflare-pages
+    permissions:
+      contents: read
+      pull-requests: write
+    # A close cancels a running deploy of the same pull request.
+    concurrency:
+      group: pr-site-${{ needs.check.outputs.number }}
+      cancel-in-progress: true
+    env:
+      CLOUDFLARE_PROJECT_NAME: mokly-site
+      MOKLY_COMMENT_MARKER: "<!-- mokly-site -->"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      # A pull request that reopened since the record check keeps its preview.
+      - &closed-before-cleanup
+        name: Check that the pull request is still closed at its head
+        id: closed
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env: &closed-state
+          EXPECTED_STATE: closed
+          PULL_REQUEST: ${{ needs.check.outputs.number }}
+          HEAD_SHA: ${{ needs.check.outputs.head-sha }}
+        with: *state-check
+      - name: Delete Cloudflare Pages PR deployments
+        if: steps.closed.outputs.current == 'true'
+        id: cleanup
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+        run: bash apps/site/scripts/cleanup.sh
+      - &closed-before-comment
+        name: Check again that the pull request is still closed at its head
+        if: always() && steps.closed.outputs.current == 'true'
+        id: still-closed
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env: *closed-state
+        with: *state-check
+      - name: Mark preview inactive
+        if: always() && steps.still-closed.outputs.current == 'true'
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          CLEANUP_STATUS: ${{ steps.cleanup.outputs.status }}
+          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+          PULL_REQUEST: ${{ needs.check.outputs.number }}
+        with:
+          # Retry failed GitHub API calls; 400, 401, 403, 404, and 422 fail at once.
+          retries: 3
+          script: |
+            const marker = process.env.MOKLY_COMMENT_MARKER;
+            const lines = [
+              marker,
+              "### Mokly website",
+              "",
+              "Status: **inactive**",
+              "- Cloudflare branch: " + process.env.PREVIEW_BRANCH,
+              "- Cleanup: " + (process.env.CLEANUP_STATUS || "retained: cleanup status unavailable"),
+              "- PR closed at workflow: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
+            ];
+            const body = lines.join("\n");
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: Number(process.env.PULL_REQUEST),
+            });
+            const existing = comments.find((comment) => comment.user?.type === "Bot" && comment.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            }
+
+  # Deploys the preview of a successful build. The report job comments.
+  deploy-preview:
+    name: Deploy PR Preview
+    needs: [check]
+    if: >-
+      github.repository == 'mokly-ai/mokly' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.name == 'Catalogue Preview' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      !startsWith(github.event.workflow_run.head_branch, 'release-please--') &&
+      needs.check.outputs.action == 'deploy'
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    environment: cloudflare-pages
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    # A close of the pull request cancels this deploy. A later deploy waits.
+    concurrency:
+      group: pr-preview-${{ needs.check.outputs.number }}
+      cancel-in-progress: false
+    outputs:
+      current: ${{ steps.open.outputs.current }}
+      branch: ${{ steps.deploy.outputs.branch }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      CLOUDFLARE_PROJECT_NAME: mokabook
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download the Mokly preview
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: catalogue-preview
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: .context/mokly-preview-deploy
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24.21.0
+          package-manager-cache: false
+      # Pages runs a _worker.js or its routes as server code. The deploy
+      # publishes the static files of the pull request only.
+      - name: Keep only the static files
+        run: node scripts/preview/static-upload.mjs .context/mokly-preview-deploy
+      - name: Validate Cloudflare configuration
+        run: |
+          missing=0
+          if [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
+            echo "::error title=Missing CLOUDFLARE_ACCOUNT_ID::Set repository variable CLOUDFLARE_ACCOUNT_ID."
+            missing=1
+          fi
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
+            echo "::error title=Missing Cloudflare API token::Set secret CLOUDFLARE_PAGES_API_TOKEN or CLOUDFLARE_API_TOKEN in the cloudflare-pages environment."
+            missing=1
+          fi
+          exit "${missing}"
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Set up npm
+        run: npm install --global npm@11.21.0
+      # Wrangler comes from the lockfile of the default branch.
+      - name: Install dependencies
+        run: npm ci
+      - *still-open
+      - name: Deploy Mokly preview
+        if: steps.open.outputs.current == 'true'
+        id: deploy
+        run: |
+          branch="$PREVIEW_BRANCH"
+          npx --no-install wrangler pages deploy .context/mokly-preview-deploy \
+            --project-name "${CLOUDFLARE_PROJECT_NAME}" \
+            --branch "${branch}" \
+            --commit-hash "${HEAD_SHA}"
+          echo "branch=${branch}" >> "${GITHUB_OUTPUT}"
+          echo "url=https://${branch}.${CLOUDFLARE_PROJECT_NAME}.pages.dev" >> "${GITHUB_OUTPUT}"
+        env:
+          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+          HEAD_SHA: ${{ needs.check.outputs.head-sha }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+
+  close-preview:
+    name: Close PR Preview
+    needs: [check]
+    if: >-
+      github.repository == 'mokly-ai/mokly' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.name == 'Catalogue Preview' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      needs.check.outputs.action == 'close'
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    environment: cloudflare-pages
+    permissions:
+      contents: read
+      pull-requests: write
+    # A close cancels a running deploy of the same pull request.
+    concurrency:
+      group: pr-preview-${{ needs.check.outputs.number }}
+      cancel-in-progress: true
+    env:
+      CLOUDFLARE_PROJECT_NAME: mokabook
+      MOKLY_COMMENT_MARKER: "<!-- mokly-preview -->"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - *closed-before-cleanup
+      - name: Delete Cloudflare Pages PR deployments
+        if: steps.closed.outputs.current == 'true'
+        id: cleanup
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        with:
+          script: |
+            const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+            const token = process.env.CLOUDFLARE_API_TOKEN;
+            if (!account || !token) {
+              core.setOutput("status", "retained: missing Cloudflare configuration");
+              return;
+            }
+            const root = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/pages/projects/" + encodeURIComponent(process.env.CLOUDFLARE_PROJECT_NAME);
+            const headers = { Authorization: "Bearer " + token };
+            const ids = [];
+            const safe = value => String(value).replaceAll(token, "[redacted]").replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").slice(0, 300);
+            async function request(url, method = "GET") {
+              let response;
+              try { response = await fetch(url, { method, headers }); }
+              catch { throw new Error(method + " request failed"); }
+              const body = await response.json().catch(() => null);
+              if (!response.ok || !body?.success) {
+                const reason = body?.errors?.map(error => error.message).join("; ");
+                throw new Error(method + " HTTP " + response.status + (reason ? ": " + safe(reason) : ": invalid response"));
+              }
+              return body;
+            }
+            try {
+              for (let page = 1; ; page++) {
+                if (page > 100) throw new Error("deployment pagination exceeded 100 pages; branch deployments retained");
+                const body = await request(root + "/deployments?per_page=100&page=" + page);
+                if (!Array.isArray(body.result)) throw new Error("invalid deployment list");
+                ids.push(...body.result.filter(item => item.deployment_trigger?.metadata?.branch === process.env.PREVIEW_BRANCH).map(item => item.id));
+                const pages = body.result_info?.total_pages;
+                if (Number.isInteger(pages) && pages > 0 ? page >= pages : body.result.length === 0) break;
+              }
+              const failures = [];
+              for (const id of ids) {
+                try { await request(root + "/deployments/" + encodeURIComponent(id) + "?force=true", "DELETE"); }
+                catch (error) { failures.push(safe(id) + ": " + safe(error.message)); }
+              }
+              core.setOutput("status", failures.length ? "retained: " + failures.join("; ") : "deleted: " + ids.length + " branch deployments");
+            } catch (error) {
+              core.setOutput("status", "retained: " + safe(error.message));
+            }
+      - *closed-before-comment
+      - name: Mark preview inactive
+        if: always() && steps.still-closed.outputs.current == 'true'
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          CLEANUP_STATUS: ${{ steps.cleanup.outputs.status }}
+          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+          PULL_REQUEST: ${{ needs.check.outputs.number }}
+        with:
+          # Retry failed GitHub API calls; 400, 401, 403, 404, and 422 fail at once.
+          retries: 3
+          script: |
+            const marker = process.env.MOKLY_COMMENT_MARKER;
+            const lines = [
+              marker,
+              "### Mokly preview",
+              "",
+              "Status: **inactive**",
+              "- Cloudflare branch: " + process.env.PREVIEW_BRANCH,
+              "- Cleanup: " + (process.env.CLEANUP_STATUS || "retained: cleanup status unavailable"),
+              "- PR closed at workflow: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
+            ];
+            const body = lines.join("\n");
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: Number(process.env.PULL_REQUEST),
+            });
+            const existing = comments.find((comment) => comment.user?.login === "github-actions[bot]" && comment.body?.startsWith(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            }
+
+  # Reports each completed build run of a pull request in the comment of its
+  # preview: the result of its deploy, or the conclusion of a build that did
+  # not succeed, with a link to the run of that result. It reads no Pages
+  # token and names no environment.
+  report:
+    name: Report PR Preview
+    needs: [check, deploy-site, deploy-preview]
+    if: >-
+      always() &&
+      github.repository == 'mokly-ai/mokly' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      !startsWith(github.event.workflow_run.head_branch, 'release-please--') &&
+      (needs.check.outputs.action == 'deploy' || needs.check.outputs.action == 'report')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # A deploy that found its pull request closed or moved gives no report.
+      - name: Check that the pull request is still open at its head
+        if: needs.deploy-site.outputs.current != 'false' && needs.deploy-preview.outputs.current != 'false'
+        id: open
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          EXPECTED_STATE: open
+          PULL_REQUEST: ${{ needs.check.outputs.number }}
+          HEAD_SHA: ${{ needs.check.outputs.head-sha }}
+        with: *state-check
+      - name: Report the site preview
+        if: github.event.workflow_run.name == 'Site' && steps.open.outputs.current == 'true'
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          MOKLY_COMMENT_MARKER: "<!-- mokly-site -->"
+          APP_URL: https://${{ needs.check.outputs.branch }}.preview.${{ vars.MKC_DOMAIN }}/sign-in
+          HEAD_SHA: ${{ needs.check.outputs.head-sha }}
+          PREVIEW_BRANCH: ${{ needs.check.outputs.branch }}
+          PREVIEW_URL: https://${{ needs.check.outputs.branch }}.mokly-site.pages.dev
+          PULL_REQUEST: ${{ needs.check.outputs.number }}
+          RUN_STATUS: ${{ needs.check.outputs.action == 'deploy' && needs.deploy-site.result || github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ needs.check.outputs.action == 'report' && github.event.workflow_run.html_url || '' }}
+        with:
+          # Retry failed GitHub API calls; 400, 401, 403, 404, and 422 fail at once.
+          retries: 3
+          script: |
+            const marker = process.env.MOKLY_COMMENT_MARKER;
+            const issue = Number(process.env.PULL_REQUEST);
+            const lines = [
+              marker,
+              "### Mokly website",
+              "",
+              "Status: **" + process.env.RUN_STATUS + "**",
+              "- Preview: " + (process.env.PREVIEW_URL || "unavailable"),
+              "- Cloudflare branch: " + (process.env.PREVIEW_BRANCH || "unknown"),
+              "- Commit: " + process.env.HEAD_SHA,
+              "- Workflow: " + (process.env.RUN_URL || context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId),
+              "",
+              "Open the app for this pull request: " + (process.env.APP_URL || "unavailable"),
+            ];
+            const body = lines.join("\n");
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue,
+            });
+            const existing = comments.find((comment) => comment.user?.type === "Bot" && comment.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue,
+                body,
+              });
+              // A retried create can save the comment twice when GitHub
+              // loses its reply. Keep the oldest copy and delete the others.
+              const saved = await github.paginate(github.rest.issues.listComments, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue,
+              });
+              for (const extra of saved.filter((comment) => comment.user?.type === "Bot" && comment.body?.includes(marker)).slice(1)) {
+                await github.rest.issues.deleteComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: extra.id,
+                });
+              }
+            }
+      - name: Report the Mokly preview
+        if: github.event.workflow_run.name == 'Catalogue Preview' && steps.open.outputs.current == 'true'
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          MOKLY_COMMENT_MARKER: "<!-- mokly-preview -->"
+          HEAD_SHA: ${{ needs.check.outputs.head-sha }}
+          PREVIEW_BRANCH: ${{ needs.deploy-preview.outputs.branch }}
+          PREVIEW_URL: ${{ needs.deploy-preview.outputs.url }}
+          PULL_REQUEST: ${{ needs.check.outputs.number }}
+          RUN_STATUS: ${{ needs.check.outputs.action == 'deploy' && needs.deploy-preview.result || github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ needs.check.outputs.action == 'report' && github.event.workflow_run.html_url || '' }}
+        with:
+          # Retry failed GitHub API calls; 400, 401, 403, 404, and 422 fail at once.
+          retries: 3
+          script: |
+            const marker = process.env.MOKLY_COMMENT_MARKER;
+            const issue = Number(process.env.PULL_REQUEST);
+            const lines = [
+              marker,
+              "### Mokly preview",
+              "",
+              "Status: **" + process.env.RUN_STATUS + "**",
+              "- Preview: " + (process.env.PREVIEW_URL || "unavailable"),
+              "- Cloudflare branch: " + (process.env.PREVIEW_BRANCH || "unknown"),
+              "- Commit: " + process.env.HEAD_SHA,
+              "- Workflow: " + (process.env.RUN_URL || context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId),
+            ];
+            const body = lines.join("\n");
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue,
+            });
+            const existing = comments.find((comment) => comment.user?.login === "github-actions[bot]" && comment.body?.startsWith(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue,
+                body,
+              });
+              // A retried create can save the comment twice when GitHub
+              // loses its reply. Keep the oldest copy and delete the others.
+              const saved = await github.paginate(github.rest.issues.listComments, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue,
+              });
+              for (const extra of saved.filter((comment) => comment.user?.login === "github-actions[bot]" && comment.body?.startsWith(marker)).slice(1)) {
+                await github.rest.issues.deleteComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: extra.id,
+                });
+              }
+            }

@@ -1,0 +1,94 @@
+/* Another person's pointer: the arrow in the person's colour with a ring of
+   the surface, and the person's name in a tag of their colour below the
+   arrow's tail, on its right, or on its left for a pointer near the stage's
+   right edge. The part keeps its drawn size at every zoom and lets the
+   pointer through. */
+.mbk-canvas-cursor {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.mbk-canvas-cursor[data-flip] {
+  align-items: flex-end;
+}
+
+.mbk-canvas-cursor-arrow {
+  display: block;
+  flex: none;
+  overflow: visible;
+  filter: drop-shadow(
+    0 1px 2px color-mix(in srgb, var(--cv-text) 24%, transparent)
+  );
+}
+
+/* The ring stays light in both appearances, so the arrow stands out on a
+   light and on a dark document. */
+.mbk-canvas-cursor-arrow path {
+  fill: var(--mbk-person, var(--cv-text-muted));
+  stroke: light-dark(var(--cv-surface), var(--cv-text));
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.mbk-canvas-cursor-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 240px;
+  height: 23px;
+  margin: -3px 0 0 15px;
+  padding: 0 8px;
+  border-radius: 4px 11px 11px;
+  background: var(--mbk-person, var(--cv-text-muted));
+  box-shadow:
+    0 0 0 1.5px var(--cv-surface),
+    0 2px 6px color-mix(in srgb, var(--cv-text) 18%, transparent);
+  color: var(--mbk-on-person, var(--cv-surface));
+  font: 600 12.5px/1 var(--cv-sans);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.mbk-canvas-cursor[data-flip] .mbk-canvas-cursor-tag {
+  margin: -3px 6px 0 0;
+  border-radius: 11px 4px 11px 11px;
+}
+
+/* A long name ends with an ellipsis, so a tag keeps to a pointer's size. */
+.mbk-canvas-cursor-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* An agent's tag ends with the Agent badge. */
+.mbk-canvas-cursor-agent {
+  flex: none;
+  margin-left: 2px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  font: 500 10px/1 var(--cv-mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* The layer of the pointers fills the stage and takes no press. Each pointer
+   stands with the arrow's tip on its point; a pointer whose tag stands on
+   the left moves left by its width less the arrow's, so its tip stays. */
+.mbk-canvas-cursors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mbk-canvas-cursor-place {
+  position: absolute;
+  transform: translate(-2.6px, -2.2px);
+}
+
+.mbk-canvas-cursor-place[data-flip] {
+  transform: translate(calc(-100% + 17.4px), -2.2px);
+}

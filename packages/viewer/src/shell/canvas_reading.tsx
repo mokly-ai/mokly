@@ -111,6 +111,8 @@ export function CanvasReadingStage({
       frames={[
         {
           column: 0,
+          current: true,
+          frame: { screenPath: entry.path, colorScheme: scheme },
           key: READING_KEY,
           node: (
             <ReadingFrame

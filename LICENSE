@@ -1,0 +1,40 @@
+Mokly is licensed under the MIT License below, except for the paths in the
+next list. Those paths hold Mokly Cloud. They are licensed under the GNU
+Affero General Public License, version 3 only, in
+LICENSES/AGPL-3.0-only.txt.
+
+- apps/
+- crates/mkc-*/, except the MIT crates crates/mkc-api-contract/,
+  crates/mkc-domain/, crates/mkc-email-templates/, crates/mkc-live-interface/,
+  crates/mkc-mokly-contract/, crates/mkc-upload-memory/, and
+  crates/mkc-upload-memory-interface/
+- docs/mockups/, except the MIT email definitions under docs/mockups/src/emails/
+- infra/
+- packages/app/
+- packages/desktop/
+- scripts/cloud/
+
+A file under those paths that names its own license, such as a third-party
+notice, keeps that license.
+
+MIT License
+
+Copyright (c) 2026 Firna
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

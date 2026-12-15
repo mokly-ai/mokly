@@ -1,0 +1,214 @@
+/* The depicted Mokly viewer of the Browse frame: its window, its bar with
+   the crumb, the branch, the pull request, the commit, the people, History
+   and Share, and the head of the open screen with the compare toolbar. The
+   Edit window's title bar reuses the bar's mark, crumb and branch chip. */
+
+.site-frame {
+  background: var(--mk-color-surface);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px var(--mk-color-border),
+    var(--mk-shadow-large);
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.site-topbar {
+  align-items: center;
+  border-bottom: 1px solid var(--mk-color-border);
+  display: flex;
+  gap: 12px;
+  height: 50px;
+  padding: 0 12px 0 14px;
+  white-space: nowrap;
+}
+
+.site-topbar-mark {
+  display: inline-grid;
+  flex: none;
+}
+
+.site-crumbs {
+  display: inline-flex;
+  font-weight: var(--mk-font-semibold);
+}
+
+.site-crumb {
+  display: inline-flex;
+}
+
+.site-crumb-sep {
+  color: var(--mk-color-text-muted);
+  font-weight: var(--mk-font-regular);
+  margin: 0 6px;
+}
+
+.site-home-viewer-branch {
+  align-items: center;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--mk-color-border);
+  display: inline-flex;
+  font-family: var(--mk-font-mono);
+  font-size: 12.5px;
+  font-weight: var(--mk-font-medium);
+  gap: 6px;
+  height: 30px;
+  line-height: 1;
+  padding: 0 8px;
+}
+
+.site-home-viewer-branch svg + svg {
+  color: var(--mk-color-text-muted);
+}
+
+.site-home-viewer-pr {
+  align-items: center;
+  color: var(--mk-color-text-secondary);
+  display: inline-flex;
+  font-weight: var(--mk-font-medium);
+  gap: 5px;
+}
+
+.site-home-viewer-commit {
+  color: var(--mk-color-text-muted);
+  font-family: var(--mk-font-mono);
+  font-size: 12px;
+}
+
+.site-home-viewer-people {
+  margin: 0 4px 0 auto;
+}
+
+.site-home-viewer-people .site-avatar {
+  font-size: 11px;
+  height: 26px;
+  width: 26px;
+}
+
+.site-home-viewer-button {
+  align-items: center;
+  border-radius: 8px;
+  color: var(--mk-color-text-secondary);
+  display: inline-flex;
+  font-weight: var(--mk-font-medium);
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+}
+
+.site-home-viewer-share {
+  background: var(--mk-color-signal-fill);
+  color: var(--mk-color-on-signal-fill);
+  font-weight: var(--mk-font-semibold);
+  margin-left: 0;
+}
+
+.site-shell-body {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  height: 548px;
+}
+
+.site-shell-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The screen head of the open screen: its title, path and status, and the
+   compare toolbar with the five modes and Swipe chosen */
+
+.site-screen-head {
+  align-items: center;
+  border-bottom: 1px solid var(--mk-color-border);
+  display: flex;
+  gap: 12px;
+  height: 58px;
+  justify-content: space-between;
+  padding: 0 14px 0 18px;
+}
+
+.site-screen-title-row {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.site-screen-title {
+  font-size: 15.5px;
+  font-weight: var(--mk-font-semibold);
+  letter-spacing: -0.015em;
+}
+
+.site-idchip {
+  background: var(--mk-color-background);
+  border-radius: 5px;
+  color: var(--mk-color-text-muted);
+  font-family: var(--mk-font-mono);
+  font-size: 11.5px;
+  padding: 4px 6px;
+}
+
+.site-home-modes {
+  background: var(--mk-color-background);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--mk-color-border);
+  display: flex;
+  flex: none;
+  padding: 3px;
+  width: auto;
+}
+
+.site-home-mode {
+  align-items: center;
+  border-radius: 7px;
+  color: var(--mk-color-text-secondary);
+  display: inline-flex;
+  flex: 0 1 auto;
+  font-size: 12.5px;
+  font-weight: 550;
+  height: 30px;
+  justify-content: center;
+  line-height: 1.1;
+  padding: 0 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.site-home-mode--chosen {
+  background: var(--mk-color-surface);
+  box-shadow:
+    0 0 0 1px var(--mk-color-border),
+    var(--mk-shadow-small);
+  color: var(--mk-color-text);
+}
+
+/* The intermediate desktop steps: below 1280px the screen head puts the
+   compare toolbar under the title; below 900px the bar leaves out the
+   commit and History; below 800px the five modes close up. */
+
+@media (max-width: 1279px) {
+  [data-site-viewport="desktop"] .site-screen-head {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px 14px 12px 18px;
+    row-gap: 10px;
+  }
+}
+
+@media (max-width: 899px) {
+  [data-site-viewport="desktop"] .site-home-viewer-commit,
+  [data-site-viewport="desktop"]
+    .site-home-viewer-button:not(.site-home-viewer-share) {
+    display: none;
+  }
+}
+
+@media (max-width: 799px) {
+  [data-site-viewport="desktop"] .site-home-mode {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+}

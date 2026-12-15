@@ -8,15 +8,13 @@
 
 import { createContext } from "react";
 
-import type { CanvasSectionFrame } from "@mokly/ui/canvas-section";
+import type { StageFrame } from "./canvas_stage_geometry.js";
 
 /** Whether the frame that reads it shows on the canvas; true outside one. */
 export const CanvasFrameShownContext = createContext(true);
 
 /** The section's frames, each of which reads whether it shows. */
-export function withFrameShown(
-  frames: readonly CanvasSectionFrame[],
-): CanvasSectionFrame[] {
+export function withFrameShown(frames: readonly StageFrame[]): StageFrame[] {
   return frames.map((frame) => ({
     ...frame,
     node: (

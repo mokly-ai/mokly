@@ -1,11 +1,13 @@
 /** Validated public viewer composition over the shared React shell. */
 
 import {
+  memo,
   useEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
+  type RefObject,
 } from "react";
 
 import { temporaryPostMessageAdapter } from "@mokly/frame/internal";
@@ -14,6 +16,8 @@ import { RootState } from "@mokly/ui/shell-layout";
 import { shellCatalogueModel } from "../catalogue/shell_model.js";
 import {
   DeploymentChangedError,
+  type DetailSource,
+  type IndexSource,
   type LoadedIndex,
 } from "../catalogue/sources.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
@@ -22,10 +26,15 @@ import type { ViewerLiveSource } from "../host/live_source.js";
 import type {
   MoklyLiveViewerProps,
   MoklyViewerProps,
+  ViewerEvents,
+  ViewerHostTab,
+  ViewerPanelTab,
   ViewerSelection,
+  ViewerTheme,
 } from "../host/types.js";
 import type { ScrollTogetherPreference } from "../shell/comparison_scroll_preference.js";
 import { EmbeddedViewerShell } from "../shell/embedded_viewer.js";
+import type { HostSlotLayout } from "../shell/host_content.js";
 import { panelTabOf } from "../shell/host_tab.js";
 import { ShellIdentifierProvider } from "../shell/identifier_context.js";
 import type { LiveViewerResume } from "../shell/live_selection.js";
@@ -39,7 +48,6 @@ import { ShellStoreProvider } from "../shell/store.js";
 import { hostRoute } from "../shell/store_host_routes.js";
 import { viewRoute } from "../shell/store_initial.js";
 import type { PanelTabControl } from "../shell/store_panel_tab.js";
-import { normalizeTheme } from "../shell/theme.js";
 
 import {
   embeddedReads,
@@ -49,11 +57,17 @@ import {
 import { ViewerHostBridge } from "./host_bridge.js";
 import { embeddedDataSource } from "./index_source.js";
 
-type ReadyProps = (MoklyViewerProps | MoklyLiveViewerProps) & {
+interface ReadyProps {
+  callbacks: RefObject<ViewerEvents>;
+  defaultSelection: Partial<ViewerSelection> | undefined;
+  detail: DetailSource | undefined;
+  hostTabs: readonly ViewerHostTab[] | undefined;
+  index: IndexSource;
   loaded: LoadedIndex;
   liveSource: ViewerLiveSource | undefined;
   onLiveDeploymentChanged(resume: LiveViewerResume): void;
   onVersionError(error: MoklyVersionError): void;
+  panelTab: ViewerPanelTab | undefined;
   adapter: NonNullable<MoklyViewerProps["frameAdapter"]>;
   bridgeOwner: object;
   identifierPrefix: string;
@@ -61,14 +75,24 @@ type ReadyProps = (MoklyViewerProps | MoklyLiveViewerProps) & {
   retained: LiveViewerResume | undefined;
   /** The mounted viewer's Scroll together choice, kept across sources. */
   scrollTogether: ScrollTogetherPreference;
-};
+  selection: ViewerSelection | undefined;
+  slotLayout: HostSlotLayout;
+  sourceProps: RefObject<MoklyViewerProps | MoklyLiveViewerProps>;
+  theme: ViewerTheme;
+  /**
+   * Whether the host hears instance hovers or clicks. The memoized viewer
+   * renders again when it changes, so the shell reads the host's events
+   * again and loads the element maps that those events name.
+   */
+  hostListens: boolean;
+}
 
 const subscribeBrowser = () => () => undefined;
 const browserSnapshot = () => true;
 const serverSnapshot = () => false;
 
 /** Validate host props before React constructs an interactive runtime. */
-export function ReadyViewer(props: ReadyProps) {
+export const ReadyViewer = memo(function ReadyViewer(props: ReadyProps) {
   const [defaults] = useState(props.defaultSelection);
   const model = useMemo(
     () => shellCatalogueModel(props.loaded.index, new Map()),
@@ -88,8 +112,7 @@ export function ReadyViewer(props: ReadyProps) {
     }
   }, [model, props.liveSource, props.retained, props.selection, defaults]);
   const reported = useRef(false);
-  const callbacks = useRef(props);
-  callbacks.current = props;
+  const { callbacks } = props;
   useEffect(() => {
     if (normalized) reported.current = false;
     else if (!reported.current) {
@@ -99,16 +122,16 @@ export function ReadyViewer(props: ReadyProps) {
         message: "The requested catalogue selection is unavailable.",
       });
     }
-  }, [normalized]);
+  }, [callbacks, normalized]);
   if (!normalized)
     return (
       <RootState
-        root={{ kind: "embedded", theme: normalizeTheme(props.theme) }}
+        root={{ kind: "embedded", theme: props.theme }}
         state="unavailable"
       />
     );
   return <MountedViewer {...props} normalized={normalized} />;
-}
+});
 
 function MountedViewer(
   props: ReadyProps & {
@@ -117,8 +140,7 @@ function MountedViewer(
 ) {
   const root = useRef<HTMLDivElement>(null);
   const navigationEnd = useRef<(() => void) | undefined>(undefined);
-  const callbacks = useRef(props);
-  callbacks.current = props;
+  const { callbacks, sourceProps } = props;
   const [report] = useState(() =>
     viewerFailures(
       () => callbacks.current,
@@ -139,7 +161,7 @@ function MountedViewer(
       },
       {
         getTransport: () => {
-          const current = callbacks.current;
+          const current = sourceProps.current;
           return "live" in current ? current.transport : undefined;
         },
         ...(props.liveSource ? { live: props.liveSource } : {}),
@@ -171,6 +193,7 @@ function MountedViewer(
         props.retained,
       ),
     [
+      callbacks,
       props.loaded,
       props.normalized,
       props.retained,
@@ -180,7 +203,7 @@ function MountedViewer(
   );
   // The host's value names a tab of the panel, by a host tab's id, and the
   // panel's tab is the value that the host hears.
-  const hostTabs = props.slots?.hostTabs;
+  const hostTabs = props.hostTabs;
   const hostTabIds = JSON.stringify(hostTabs?.map(({ id }) => id) ?? []);
   const panelTab = useMemo<PanelTabControl>(
     () => ({
@@ -190,7 +213,7 @@ function MountedViewer(
           : panelTabOf(props.panelTab, hostTabs ?? []),
       onChange: (tab) => callbacks.current.onPanelTabChange?.(tab),
     }),
-    [props.panelTab, hostTabIds],
+    [callbacks, props.panelTab, hostTabIds],
   );
   const comparisonEnvironment = useMemo(
     () =>
@@ -199,7 +222,7 @@ function MountedViewer(
         live: source.live !== undefined,
         liveReads: props.liveSource
           ? embeddedReads(props.loaded.root, () => {
-              const current = callbacks.current;
+              const current = sourceProps.current;
               return "live" in current ? current.transport : undefined;
             })
           : undefined,
@@ -208,7 +231,7 @@ function MountedViewer(
         },
         scrollTogether: props.scrollTogether,
         deploymentChanged: () => report(replacedDeployment, "catalogue"),
-        getTransport: () => callbacks.current.transport,
+        getTransport: () => sourceProps.current.transport,
       }),
     [
       props.liveSource?.origin,
@@ -217,16 +240,14 @@ function MountedViewer(
       replacedDeployment,
       report,
       source,
+      sourceProps,
     ],
   );
   return (
     <ShellIdentifierProvider prefix={props.identifierPrefix}>
       <ShellStoreProvider
         comparisonEnvironment={comparisonEnvironment}
-        context={{
-          embedded: true,
-          ...(props.theme ? { theme: props.theme } : {}),
-        }}
+        context={{ embedded: true, theme: props.theme }}
         embeddedHost={environment}
         frameAdapter={props.adapter}
         frameBaseUrl={props.loaded.root}
@@ -248,24 +269,22 @@ function MountedViewer(
         source={source}
       >
         <EmbeddedViewerShell
+          callbacks={callbacks}
+          hostTabs={hostTabs}
           inspection={
             interactive ? (
               <ViewerHostBridge
                 callbacks={callbacks}
                 failureOwner={props.bridgeOwner}
-                handleRef={props.ref}
                 navigationEnd={navigationEnd}
                 replaced={props.replaced}
                 root={root}
               />
             ) : undefined
           }
-          markers={props.markers ?? []}
-          onError={props.onError}
-          onMarkerChange={props.onMarkerChange}
           rootRef={root}
-          {...(props.theme ? { theme: props.theme } : {})}
-          {...(props.slots ? { slots: props.slots } : {})}
+          slotLayout={props.slotLayout}
+          theme={props.theme}
         />
       </ShellStoreProvider>
     </ShellIdentifierProvider>

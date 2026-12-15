@@ -15,13 +15,13 @@
  * offers, and the canvas's own outline shows during no host pick.
  *
  * A row of the Layers tree under the pointer shows what a press of the row
- * selects: the row's own copy, or the first copy before the frame's check
- * passes, or its element. Highlight components plays no part, because the
+ * selects: the row's own copy, or the first copy before the frame's first
+ * list settles with layers, or its element. Highlight components plays no part, because the
  * row's press ignores it. The row keeps the hover's own rules: no outline in
  * the compact layout, during a host pick, or over what is selected already.
  */
 
-import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
+import type { ComponentRangeRecord } from "@mokly/model";
 
 import {
   canvasClickSelection,
@@ -31,6 +31,7 @@ import {
 import type { CanvasMode } from "./canvas_modes.js";
 import type { CanvasSelected } from "./canvas_selection.js";
 import type { ShellInspectionKind } from "./frame_inspection_types.js";
+import type { FrameLayers } from "./frame_layers.js";
 
 /** What a hover outline shows: an instance with its copy, or an element. */
 export type CanvasHoverTarget = CanvasClickTarget;
@@ -53,7 +54,7 @@ export function canvasHoverTarget({
   elementPick,
   frame,
   key,
-  map,
+  layers,
   mode,
   ranges,
   selected,
@@ -62,11 +63,11 @@ export function canvasHoverTarget({
   frame: string;
   /** The `key` of the frame's `hover` event. */
   key: string | null;
-  /** The `element` of the frame's `hover` event. */
+  /** The `element` of the frame's `hover` event, a session id. */
   element: number | undefined;
   selected: CanvasSelected | undefined;
-  /** The frame's checked map, from `checkedElements`. */
-  map: ElementMapV1 | undefined;
+  /** The frame's listed layers, from `listedElements`. */
+  layers: FrameLayers | undefined;
   ranges: readonly ComponentRangeRecord[];
   /** The canvas mode of the shown tab. */
   mode: CanvasMode;
@@ -79,7 +80,9 @@ export function canvasHoverTarget({
 }): CanvasHoverTarget | undefined {
   if (!wide) return undefined;
   if (claim === "pick")
-    return elementPick && element !== undefined && map?.rows[element]
+    return elementPick &&
+      element !== undefined &&
+      layers?.positions.has(element)
       ? { kind: "element", frame, element }
       : undefined;
   const target = canvasClickSelection({
@@ -87,7 +90,7 @@ export function canvasHoverTarget({
     element,
     frame,
     key,
-    map,
+    layers,
     mode,
     ranges,
     selected,
@@ -102,7 +105,7 @@ export function canvasHoverTarget({
  */
 export function rowHoverTarget({
   claim,
-  map,
+  layers,
   mode,
   row,
   selected,
@@ -111,13 +114,14 @@ export function rowHoverTarget({
   /** What a press of the row selects: an instance with its copy, or an element. */
   row: CanvasHoverTarget;
   selected: CanvasSelected | undefined;
-  /** The checked map of the row's frame, which names an element row's element. */
-  map: ElementMapV1 | undefined;
+  /** The listed layers of the row's frame, which hold an element row's element. */
+  layers: FrameLayers | undefined;
   mode: CanvasMode;
   wide: boolean;
   claim: ShellInspectionKind | undefined;
 }): CanvasHoverTarget | undefined {
   if (!wide || mode !== "inspect" || claim === "pick") return undefined;
-  if (row.kind === "element" && !map?.rows[row.element]) return undefined;
+  if (row.kind === "element" && !layers?.positions.has(row.element))
+    return undefined;
   return sameSelection(row, selected) ? undefined : row;
 }

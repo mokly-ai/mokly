@@ -1,0 +1,128 @@
+# Cloud Build Runner
+
+The rules of a [cloud build](./cloud-builds.md) attempt that the Mokly CLI, a
+consumer repository and the viewer meet: the CLI failure codes, the steps that
+a consumer sees, and the budgets. The runner runs the published
+`@mokly/mokly` CLI exactly as CI does and imports nothing from Mokly. Cloud
+build runner processes (`docs/protocol/cloud/cloud-build-runner-processes.md`)
+holds the request, the outcomes, the processes and the configuration of the
+runner.
+
+## CLI Failure Codes
+
+The runner parses the published plain grammar
+`[mokly/<code>] <message>` at the start of a stderr line, across stream events,
+and keeps the last such line's code. Detail lines are not codes. It converts
+an unrecognized code to `Unrecognized`; no matching line is `None`.
+
+Only a failed publish step with no recorded upload outcome uses this table.
+Each code gives this build result:
+
+| CLI code          | Typed value      | Worker result                   |
+| ----------------- | ---------------- | ------------------------------- |
+| `upload-failed`   | `UploadFailed`   | Infrastructure failure          |
+| `git-uncommitted` | `GitUncommitted` | `failed`, `uncommitted-changes` |
+| Any other code    | `Unrecognized`   | `failed`, `exit`                |
+| No code           | `None`           | `failed`, `exit`                |
+
+The CLI has no `build-stale` code. The runner gives that
+code no typed value, so it is `Unrecognized` like any other unknown code, and
+no build records a `stale-generated-output` cause.
+
+The [CLI-code fixture](./mokly-fixture-regeneration.md#cli-failure-codes)
+captures the two named codes from the workspace CLI. A contract test fails
+if any mapped code is absent, and fixture drift catches a renamed code before
+a package upgrade can silently change the result.
+
+## Steps
+
+The steps are `checkout`, `install` and `publish`. `R` is
+`/workspace/repo`, `C` is `/home/user/.mokly-git-credentials` and `B` is the
+base branch.
+
+**Install.** Candidate directories are the config file's directory and each
+ancestor up to R. The nearest directory with a tracked lockfile wins; within
+it `pnpm-lock.yaml`, then `yarn.lock`, then `package-lock.json` or
+`npm-shrinkwrap.json`. With no lockfile, no install command runs. A directory
+whose only lockfile is `bun.lock` or `bun.lockb` is `UnsupportedLockfile`. In
+that directory `D` (as cwd): pnpm runs `corepack pnpm install --frozen-lockfile`;
+Yarn runs `corepack yarn --version`, then `corepack yarn install
+--frozen-lockfile --non-interactive` when the major version is 1 and
+`corepack yarn install --immutable` otherwise; npm runs `npm ci --no-audit
+--no-fund`. Lifecycle scripts run: they are the consumer's build.
+No install command omits optional dependencies. The CLI's native binary
+is an optional dependency of `@mokly/mokly`, so an install that omits optional
+dependencies leaves a local CLI without its binary. That CLI fails its version
+probe, and the run ends as `UnsupportedMoklyVersion`.
+A successful Yarn version probe with malformed SemVer is an infrastructure
+failure; the runner does not guess an install generation.
+
+**Publish.** Candidates are the config file's directory and each ancestor up
+to D (or R without an install). The first `node_modules/.bin/mokly` found is
+the repository's CLI. The runner first runs `<that path> --version`; a
+nonzero exit, output that is not a SemVer, or a version below
+`MIN_MOKLY_VERSION` ends the run as `UnsupportedMoklyVersion`.
+Otherwise it runs `<that path> publish --config
+<config_path> --repository github.com/<owner>/<name> <mode>`. When no candidate has a CLI, the runner uses the newest npm release:
+`npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same
+arguments. `--config` names the project's JSON configuration file.
+`<mode>` is `--no-changes` or `--base origin/B`. The environment
+adds `MOKLY_ENDPOINT` (the upload endpoint), `MOKLY_TOKEN` (the upload
+token) and `MOKLY_PROGRESS=redraw`. The runner never runs bare `npx mokly`,
+which can resolve the unregistered unscoped `mokly` name. A fixed release pin
+and the workspace CLI were rejected for this fallback. It must use the newest
+published release.
+The CLI floor is 0.25.0. Releases 0.25.0, 0.25.1, 0.26.0, and 0.27.0 write index 10, which
+the [receiver refuses](./mokly-artifact-compatibility.md#version-boundary).
+Accepted risk: if npm publishes a release whose cloud deploy fails,
+the fallback CLI can be newer than the running cloud until the next deploy.
+The [build toolchain checks](./repository-directories.md#build-toolchain-checks)
+also validate the version in the failure sentence.
+In CI mode a CLI release that reads `MOKLY_PROGRESS` prints progress lines
+that redraw in place, as
+[CLI progress](../mokly-terminal-progress.md#redraw-mode) defines.
+Releases that predate progress ignore the variable.
+Each release keeps the viewer URL and the counted result line, such as
+`Published Mokly catalogue. 3 files uploaded, 41 unchanged.`.
+A replay prints `Mokly catalogue already published for this commit.`
+and the existing viewer URL.
+
+**Comparison.** With `--base origin/B`, the CLI renders both sides from
+sources with its own version: the head from R and the base from the merge
+base's Git tree. When the base's lockfiles or manifests differ
+from the head's, the CLI may install the base's locked dependencies into its
+own cache under the workload user's cache directory, outside R.
+That install reaches the registry through the build profile's public egress.
+It starts from the CLI's own environment allowlist, which holds
+neither token. It runs no lifecycle script unless the
+repository's configuration enables them. The runner passes no
+option that changes that setting. The install runs inside the publish process,
+so it counts against the attempt deadline. A base whose sources
+fail the CLI's current validation makes Changes unavailable, and the CLI then
+uploads the current catalogue without a comparison.
+
+**Clean checkout.** The CLI checks HEAD and Git status before its build
+and again before Plan. The runner adds no files to the
+checked-out worktree. Git setup writes Git metadata only; the credential file
+is at C, outside R. The CLI builds in a private directory outside R and keeps
+its caches outside R. The install step and its lifecycle scripts
+can create or change worktree files. Install output and build output that Git
+does not ignore fail publish with `git-uncommitted`. Mokly excludes its own
+caches and temporary files from this check. The consumer must ignore install
+files and every build output directory before a build can publish.
+
+This CLI code stops before an upload request. Its build cause follows
+the publish-step rule (`docs/protocol/cloud/cloud-build-lifecycle.md#claims-leases-and-retries`).
+
+## Budgets
+
+The attempt deadline is absolute, also across a takeover.
+Idle budgets count time without stdout or stderr bytes. They are two minutes
+for checkout and five minutes for install, bounded by the process deadline.
+
+Decision: publish keeps no idle budget. Rejected: an idle budget, because
+older CLIs print no progress and graph preparation can stay quiet for minutes.
+
+A stream that passes 64 MiB fails the build with `output-limit`. The 64 MiB
+cap is a failure limit for each stream, separate from the [one MiB retained log](./cloud-build-api.md#listbuildlog). Dropping
+retained output alone does not fail a build, including a successful one.

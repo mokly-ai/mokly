@@ -1,0 +1,33 @@
+---
+/**
+ * The Mokly mark, which `Mark.astro` draws, beside the lowercase Geist
+ * wordmark with its signal period. Together they link Home from every page
+ * with the accessible name "Mokly home", and they mark the current page on
+ * the home itself.
+ *
+ * Use: `<Brand route={route} />`, with the rendered route. `size` sets the
+ * mark's size in pixels, 30 by default.
+ */
+import { SITE_PATHS, currentPage } from "../navigation.js";
+
+import Mark from "./Mark.astro";
+
+interface Props {
+  readonly route: string;
+  readonly size?: number;
+}
+
+const { route, size = 30 } = Astro.props;
+---
+
+<a
+  aria-current={currentPage(route, SITE_PATHS.home)}
+  aria-label="Mokly home"
+  class="site-brand"
+  href={SITE_PATHS.home}
+>
+  <Mark size={size} />
+  <span class="site-brand-word">
+    mokly<span class="site-brand-dot">.</span>
+  </span>
+</a>

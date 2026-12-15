@@ -1,0 +1,105 @@
+# CI Test Timing
+
+Status: Follow-up work remains in the viewer clock lint item (`plans/follow-ups/viewer-clock-lint.md`).
+
+Required tests check correctness without depending on machine speed. This
+contract applies to every Node test file that the viewer suite discovers under
+`tests/`, `packages/viewer/tests/`, `packages/ui/tests/`,
+`packages/model/tests/`, and `packages/frame/tests/`, and to the browser specs
+under `tests/browser/`. Rust tests under `crates/` and `xtask/` follow the same
+assertion rule. Their test runner is their hang guard, locally and in CI. Rust
+doc tests, which the runner does not run, keep the job timeout of the
+[CI workflow contract](./ci-workflow.md#job-execution) as their hang guard. It
+supplements [CI suite evidence](./ci-suite-evidence.md).
+
+## Assertion Rule
+
+Tests must not assert elapsed wall-clock time as an upper or lower bound. The
+shared `deterministic-tests` skill gives the evidence methods that replace such
+assertions and the allowed clock uses. This page holds the repository's values.
+
+Waiting for the `Mokly listening at` line of `mokly serve`, or for a frame's
+`ready` reply, is an expected-state wait. Its test-supplied allowance must
+allow at least 10 seconds.
+
+A test that starts a Mokly Cloud server process, the API or the catalogue
+server, waits for the process to report its address. The test waits up to the
+start allowance of 60 seconds for each start. Every test uses the same
+allowance. The wait ends at once when the process exits. A start that passes
+the allowance fails the test. The failure names the allowance and keeps the
+output of the process.
+
+Decision: one start allowance for every server start of the tests, from one
+shared value. A test starts at most three server processes, so at the full
+allowance its starts take at most 180 seconds. On 2026-12-01 a computer with
+about 7 GB of memory ran six of these tests with one test thread and a
+60-second wait. All six passed, and the slowest took 68 seconds, its starts
+included. So 180 seconds of starts and those 68 seconds stay below 250
+seconds, under the 300-second limit of the Rust test runner. At an allowance
+of 80 seconds, three starts and those 68 seconds pass 300 seconds.
+
+A deadline in each test was rejected, because a new start then copied a short
+deadline. On that computer, server starts failed with 15-second deadlines, also
+with one test thread. The test-runner limit alone was rejected, because a hung
+start then fails only at 300 seconds, with no output of the process.
+
+## Hang Guards And Budgets
+
+A test-runner timeout is a hang guard for the whole test. It allows at least
+three times the test's typical duration. CI job timeouts follow the same rule
+for the whole job, including setup and builds. The
+[CI workflow graph](./ci-workflow.md#job-execution) sets them.
+
+The Rust test runner stops and fails each test that runs for 300 seconds. On
+2026-11-30 the slowest Rust test took 39 seconds on the CI runners and 58
+seconds on a loaded local machine. Decision: one limit for every Rust test,
+enforced by the test runner. The CI job timeout alone was rejected, because a
+stalled test then held its job for up to two hours and a local run had no
+limit. Per-test waits alone were rejected, because a hang can come from any
+wait.
+
+The React large-fixture watch journey stays one combined test with a
+300,000 ms runner timeout. One test per edit kind was rejected, because the
+combined journey proves that one Serve process handles the three React edits
+in order.
+
+The two journeys of `tests/browser/serve_removed_evidence.spec.ts` use
+`test.slow()`, a 180,000 ms runner timeout. On a loaded 4-CPU machine the
+longer one takes about 23 seconds, and one Serve process carries each journey
+through its base moves and edits. Shorter tests were rejected, because each
+one would start its own Serve and repeat the base moves. Optimised
+dependencies in the dev profile were rejected, because they slow every clean
+debug build for a gain that no measurement showed.
+
+Full catalogue setup uses a 600,000 ms budget. Isolated catalogue setup uses a
+180,000 ms budget. Their test bodies keep the normal 60,000 ms timeout.
+Fixture phase reporting follows [CI suite evidence](./ci-suite-evidence.md).
+
+## Duration Reporting
+
+Required tests report durations only as text, through
+`tests/helpers/durations.ts`, in `context.diagnostic` or a Playwright
+annotation. A reported duration must never be a failure condition. That helper
+is the only test module that subtracts clock reads.
+
+## Benchmark Boundary
+
+Opt-in benchmarks outside the test directories are outside the assertion rule.
+They can enforce millisecond thresholds. The
+[diagnostics contract](./mokly-timings.md#budgets) owns the large-catalogue
+budgets and their thresholds.
+
+## ESLint Guard
+
+ESLint rejects two elapsed-time patterns in every JavaScript and TypeScript
+file under `tests/`, `packages/viewer/tests/`, `packages/ui/tests/`,
+`packages/model/tests/`, and `packages/frame/tests/`, including browser specs
+and `page.evaluate` callbacks:
+
+- A subtraction with a clock call on the left and a nonliteral operand on the
+  right. The clock calls are `performance.now()`, `Date.now()`, and
+  `process.hrtime.bigint()`.
+- `performance.now()` or `Date.now()` plus a number literal below 10,000.
+
+`tests/helpers/durations.ts` is the only exempt file. Each lint message names
+this page.

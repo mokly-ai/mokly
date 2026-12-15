@@ -2,12 +2,11 @@
    outer edge of the area that holds it: the surface with a 12px radius, a
    hairline ring and the Canvas design's second shadow, which follows the
    colour scheme that the shell root states for its appearance. The catalogue
-   takes the reader's width, 252px by default, and the right panel the width
-   that the root gives it, such as a host tab's, 312px by default; below the
-   73.75rem panel step the catalogue's default is 224px, and the right panel
-   is 28px narrower, 284px by default. The panel draws no clip of its own, so
-   the catalogue's resize separator can straddle its edge; a body that
-   scrolls clips to the radius. */
+   takes the reader's width. The right panel takes the width from the resize
+   control or the current host tab. Below the 73.75rem panel step the defaults
+   narrow and the host tab's width is 28px less. The panel draws no clip of
+   its own, so a resize separator can straddle its edge. A body that scrolls
+   clips to the radius. */
 .mbk-float {
   --mbk-float-lift:
     0 1px 1px
@@ -63,7 +62,7 @@
 
 .mbk-float[data-floating-panel="right"] {
   right: 8px;
-  width: var(--mbk-panel-width, 312px);
+  width: var(--mbk-resized-panel-width, var(--mbk-panel-width, 312px));
 }
 
 .mbk-float-head {
@@ -101,7 +100,68 @@
   }
 
   .mbk-float[data-floating-panel="right"] {
-    width: calc(var(--mbk-panel-width, 312px) - 28px);
+    width: var(
+      --mbk-resized-panel-width,
+      calc(var(--mbk-panel-width, 312px) - 28px)
+    );
+  }
+}
+
+/* The right panel's resize separator straddles its left edge, as the
+   catalogue's straddles its right edge, and draws the same grip. It is
+   absent from the sheet and until a script makes the panel resizable. The
+   resizing class marks the shell root during a drag. */
+.mbk-panel-resize {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  display: none;
+  width: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: col-resize;
+  outline: none;
+  touch-action: none;
+}
+
+.mbk .mbk-float[data-resize-ready] > .mbk-panel-resize {
+  display: block;
+}
+
+.mbk-panel-resize::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 16px);
+  left: 3px;
+  width: 2px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--chrome-border-strong);
+  transition:
+    background 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.mbk-panel-resize:hover::after,
+.mbk-panel-resize:focus-visible::after,
+.mbk.mbk-panel-resizing .mbk-panel-resize::after {
+  background: var(--mokly-accent, var(--_mokly-private-accent-default));
+  box-shadow: 0 0 0 3px
+    var(--mokly-accent-soft, var(--_mokly-private-accent-soft-default));
+}
+
+.mbk-panel-resize:focus-visible {
+  box-shadow: inset 2px 0 0
+    var(--mokly-accent, var(--_mokly-private-accent-default));
+}
+
+@media (forced-colors: active) {
+  .mbk-panel-resize:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 
@@ -141,6 +201,10 @@
 
   .mbk-float-body[data-floating-scroll] {
     border-radius: 0;
+  }
+
+  .mbk .mbk-float[data-resize-ready] > .mbk-panel-resize {
+    display: none;
   }
 
   /* The sheet's head takes the close control at its end. */

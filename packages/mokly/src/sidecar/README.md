@@ -893,7 +893,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   applies an owner alias first, when `ownerAliases` gives one. It then applies
   its own aliases, and tries each importer from
   [`vite-lookup-paths.ts`](./vite-lookup-paths.ts): the original path, its mapped
-  installation path, then `node_modules` at each package root. It records package
+  installation path, then `node_modules` at each package root. On a side whose
+  selected installation is not its source root, such as the base,
+  `viteKeepsResult` checks a result of the original path, in the config,
+  module, external, and stylesheet lookups alike. A repository importer keeps
+  it only inside the source root. An installed importer keeps it only inside
+  the roots that `ModulePaths.location` accepts: the source root, the
+  repository mapping, and the selected dependency roots. Any other result
+  counts as not found, so the lookup goes on to the next importer and the
+  package roots. So a dependency that the package manager nests below an
+  installed package wins over a hoisted copy, and a package root wins over a
+  copy above the installation. It records package
   root candidates. `nodeEntry` asks Vite's server environment for the file that
   Node will load, from an existing importer at or above each candidate. Config
   imports, React peers, and external resolution use it, including when `resolve`

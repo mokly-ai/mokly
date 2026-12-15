@@ -1,0 +1,210 @@
+/* The foundations of the public site mockups, shared by every site screen:
+   the dot-grid canvas behind every page, the type defaults, the focus glow,
+   the shared text, links and badges.
+
+   The site stylesheets are split by owner, and the site screens import
+   them through the style modules in src/screens/design/site/styles/. Each
+   site screen imports the shared module first, then the module of its own
+   area. The shared module holds this file, then the buttons, the Canvas
+   parts, the labels, the people, the panels, the code panel, the document
+   typography, the chrome, the menu and the footer. One area module each
+   holds the files of the legal pages, the home, the documentation, the
+   changelog, pricing and the download page. Each area file holds only
+   rules that its own area uses.
+
+   Site documents draw in the canvas palette, so the --mk-* roles hold the
+   Canvas values and the sans and mono families are Geist and Geist Mono.
+   Every color comes from those roles; this sheet holds no literal color or
+   token declaration. The depicted viewport is selected by
+   data-site-viewport on the root, which the site implements as the 768px
+   breakpoint. */
+
+/* The document root: the renderer's wrapper, which carries the colour
+   scheme, the viewport and the palette scope. */
+:where([data-color-scheme]) {
+  background: var(--mk-color-background);
+}
+
+.site-root *,
+.site-root *::before,
+.site-root *::after {
+  box-sizing: border-box;
+}
+
+/* The canvas: a 24px dot grid on the background role */
+
+.site-root {
+  background-color: var(--mk-color-background);
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    var(--mk-color-dot) 1px,
+    transparent 1.25px
+  );
+  background-position: -1px -1px;
+  background-size: 24px 24px;
+  color: var(--mk-color-text);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mk-font-sans);
+  font-feature-settings: "ss01" on;
+  font-size: var(--mk-type-body-size);
+  line-height: var(--mk-type-body-line);
+  min-height: 100vh;
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The reset of a paragraph weighs no more than the element, as the site's
+   own reset does, so a part's declared margins draw. */
+
+.site-root h1,
+.site-root h2,
+.site-root h3,
+:where(.site-root) p,
+.site-root ul,
+.site-root ol,
+.site-root pre,
+.site-root figure {
+  margin: 0;
+}
+
+.site-root h1,
+.site-root h2,
+.site-root h3 {
+  font-weight: var(--mk-font-semibold);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* Keyboard focus draws the focus glow of @firna/ui in place of an outline:
+   a 4px halo with no blur outside the control, in the signal ink at 75%,
+   which keeps 3:1 against every page surface. A control that draws its own
+   shadow, or sits where an outer halo would be clipped, repeats the glow in
+   its own focus rule. Forced colours drop every shadow, so there focus
+   takes a system outline. */
+
+.site-root :focus-visible {
+  box-shadow: 0 0 0 4px
+    color-mix(in srgb, var(--mk-color-signal-deep) 75%, transparent);
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  .site-root :focus-visible {
+    box-shadow: none;
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Shared text */
+
+.site-accent {
+  color: var(--mk-color-accent);
+  font-style: normal;
+}
+
+.site-eyebrow {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-small-size);
+  line-height: var(--mk-type-small-line);
+}
+
+/* Text that only a screen reader reads, such as the name of an icon, a
+   table caption or the colon after a scope; the site declares the same
+   rule */
+
+.site-visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+/* The head of a depicted list, which the home's catalogue tree and the
+   changelog's release index share */
+
+.site-tree-head {
+  align-items: center;
+  color: var(--mk-color-text-muted);
+  display: flex;
+  font-size: var(--mk-type-ui-label-size);
+  font-weight: var(--mk-font-bold);
+  justify-content: space-between;
+  letter-spacing: 0.08em;
+  padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-2);
+  text-transform: uppercase;
+}
+
+.site-tree-head span {
+  font-size: var(--mk-type-nano-size);
+  font-weight: var(--mk-font-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Links and status badges */
+
+.site-link {
+  align-items: center;
+  border-radius: 6px;
+  color: var(--mk-color-accent);
+  display: inline-flex;
+  gap: var(--mk-space-2);
+  min-height: var(--mk-layout-control-min);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.site-link:hover {
+  color: var(--mk-color-accent-hover);
+  text-decoration-thickness: 2px;
+}
+
+.site-link span {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.site-badge {
+  align-items: center;
+  border-radius: var(--mk-radius-pill);
+  display: inline-flex;
+  font-size: var(--mk-type-caption-size);
+  font-weight: var(--mk-font-medium);
+  gap: var(--mk-space-2);
+  line-height: var(--mk-type-caption-line);
+  padding: var(--mk-space-1) var(--mk-space-3);
+}
+
+.site-badge--success {
+  background: var(--mk-color-success-soft);
+  color: var(--mk-color-success);
+}
+
+.site-badge--neutral {
+  background: var(--mk-color-surface-muted);
+  color: var(--mk-color-text);
+}
+
+.site-badge-dot {
+  background: var(--mk-color-success);
+  border-radius: var(--mk-radius-pill);
+  height: 6px;
+  width: 6px;
+}
+
+/* Every transition and animation honours reduced motion and shows its
+   finished state. */
+
+@media (prefers-reduced-motion: reduce) {
+  .site-root *,
+  .site-root *::before,
+  .site-root *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

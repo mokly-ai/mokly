@@ -1,0 +1,24 @@
+/* The shipped Appearance control: the @mokly/ui stylesheets of the control
+   and of the change mark it renders, then the mockup's compact flag. */
+@import "../../../../packages/ui/src/change-mark/change-mark.css";
+@import "../../../../packages/ui/src/appearance-selector/appearance-selector.css";
+
+/* The wrapper that carries the flag keeps the control its bar's flex item. */
+.mbk-appearance-frame {
+  display: contents;
+}
+
+/* The flag draws the narrow face at every width. Below its breakpoint the
+   package stylesheet draws that face on its own, as the shell does. */
+.mbk-appearance-frame[data-compact] > .mbk-appearance {
+  padding: 0 7px;
+}
+
+.mbk-appearance-frame[data-compact] .mbk-appearance-value {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

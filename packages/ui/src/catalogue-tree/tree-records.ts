@@ -4,6 +4,8 @@
  * reads nothing else.
  */
 
+import type { RowReader } from "../row-readers/row-readers.js";
+
 /** The kind of catalogue entry that a row links to; each has its own glyph. */
 export type NavigationEntryKind =
   "component" | "document" | "page" | "screen" | "use-case";
@@ -32,6 +34,11 @@ export interface NavigationLink {
    */
   current: boolean;
   hidden: boolean;
+  /**
+   * The people who have the entry or one of its variants open, in the order
+   * that the host gives; the row draws them before its changed mark.
+   */
+  readers?: readonly RowReader[] | undefined;
   /** Whether the entry changed, which draws the changed mark. */
   changed: boolean;
   /** Whether a variant of the entry changed, which also draws the mark. */

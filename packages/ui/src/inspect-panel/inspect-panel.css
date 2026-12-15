@@ -137,7 +137,6 @@ h3.mbk-inspect-section-head > .mbk-inspect-count {
   word-break: normal;
 }
 
-.mbk-inspect-rationale,
 .mbk-inspect-hint {
   margin: 0;
   color: var(--cv-text-secondary);

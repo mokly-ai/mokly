@@ -1,0 +1,3 @@
+/* The shipped quiet state of a stage: the @mokly/ui stylesheet of the empty
+   state. */
+@import "../../../../packages/ui/src/empty-state/empty-state.css";

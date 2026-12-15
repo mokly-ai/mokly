@@ -1,24 +1,22 @@
 /**
  * The scroll of a frame's page to the chosen copy of an instance, for a
  * press on its Layers row. The frame scrolls by key to the first rendered
- * copy, so the first copy, a key with one range, and a frame without a
- * checked map scroll by key. A later copy scrolls by element: to its first
- * element, or, for a copy that holds no element, to the numbered child at
- * its recorded place, which comes after the copy, else to the child before
+ * copy, so the first copy, a key with one range, and a frame without listed
+ * layers scroll by key. A later copy scrolls by element: to its first
+ * element, or, for a copy that holds no element, to the child with a layer
+ * at its listed place, which comes after the copy, else to the child before
  * it, else to the place's parent element. A place with no element at all
  * scrolls by key.
  */
 
 import { FrameError } from "@mokly/frame/internal";
-import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
+import type { ComponentRangeRecord } from "@mokly/model";
 
-import {
-  NO_ENTRY,
-  regionElements,
-  type RegionElements,
-} from "./copy_elements.js";
+import { regionElements, type RegionElements } from "./copy_elements.js";
+import { sessionListedElements } from "./frame_element_details.js";
 import { scrollSessionToElement } from "./frame_element_inspection.js";
 import { frameInstanceRef, readyFrameRanges } from "./frame_instances.js";
+import { NO_ENTRY, type FrameLayers } from "./frame_layers.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -26,7 +24,10 @@ import type {
 import { rangeIndex } from "./holding_component.js";
 import { copiesOf } from "./instance_copies.js";
 
-/** Where the frame's page scrolls to bring a copy into view. */
+/**
+ * Where the frame's page scrolls to bring a copy into view: by key, or to an
+ * element by its session id.
+ */
 export type CopyScrollTarget =
   { kind: "key" } | { kind: "element"; element: number };
 
@@ -34,8 +35,8 @@ const BY_KEY: CopyScrollTarget = { kind: "key" };
 
 /**
  * The element beside the place of the region at `index`, whose parent
- * element is `parent`: the numbered child at its position, which comes after
- * the copy, else the child before it, else its parent element.
+ * element is `parent`: the child with a layer at its position, which comes
+ * after the copy, else the child before it, else its parent element.
  */
 function besidePlace(
   elements: RegionElements,
@@ -52,25 +53,26 @@ function besidePlace(
 export function copyScrollTarget({
   copy,
   key,
-  map,
+  layers,
   ranges,
 }: {
   copy: string | undefined;
   key: string;
-  /** The frame's checked map, while it has element details. */
-  map: ElementMapV1 | undefined;
+  /** The frame's listed layers, while it has element details. */
+  layers: FrameLayers | undefined;
   ranges: readonly ComponentRangeRecord[];
 }): CopyScrollTarget {
-  if (!map || copy === undefined || copiesOf(ranges, key).indexOf(copy) < 1)
+  if (!layers || copy === undefined || copiesOf(ranges, key).indexOf(copy) < 1)
     return BY_KEY;
   const index = rangeIndex(copy);
   if (index === undefined) return BY_KEY;
-  const elements = regionElements(map, ranges);
-  const place = map.regions[index]?.[2];
-  const element = place
+  const elements = regionElements(layers, ranges);
+  const place = layers.places[index];
+  const position = place
     ? besidePlace(elements, index, place[0])
     : (elements.first[index] ?? NO_ENTRY);
-  return element === NO_ENTRY ? BY_KEY : { kind: "element", element };
+  const layer = layers.layers[position];
+  return layer ? { kind: "element", element: layer.element } : BY_KEY;
 }
 
 /** Scroll the frame's page to the chosen copy of an instance. */
@@ -80,11 +82,10 @@ export async function scrollToCopy(
   key: string,
   copy: string | undefined,
 ): Promise<void> {
-  const state = registry.elements.getState(session);
   const target = copyScrollTarget({
     copy,
     key,
-    map: state.kind === "ready" ? state.map : undefined,
+    layers: sessionListedElements(registry, session)?.layers,
     ranges: readyFrameRanges(session),
   });
   if (target.kind === "element")

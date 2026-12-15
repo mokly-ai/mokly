@@ -99,6 +99,7 @@ export class ShellFrameMarkers {
 
   demandElements = () =>
     markerElementDemand(
+      this.registry,
       this.invalid || !this.presentation.current() ? [] : this.targets,
       this.sessions(),
     );
@@ -147,6 +148,9 @@ export class ShellFrameMarkers {
       placements.push({
         id: target.id,
         status,
+        ...(measurement?.match && status !== "unavailable"
+          ? { match: measurement.match }
+          : {}),
         ...(rect && status === "visible" ? { rect } : {}),
       });
     }
@@ -212,7 +216,11 @@ export class ShellFrameMarkers {
 
   private publish(placements: readonly MarkerPlacement[]): void {
     this.store.set(placements);
-    const states = placements.map(({ id, status }) => ({ id, status }));
+    const states = placements.map(({ id, status, match }) => ({
+      id,
+      status,
+      ...(match ? { match } : {}),
+    }));
     if (sameStates(this.lastStates, states)) return;
     this.lastStates = states;
     this.events().onMarkerChange?.(states);
@@ -246,7 +254,9 @@ function sameStates(
     previous.length === next.length &&
     previous.every(
       (state, index) =>
-        state.id === next[index]?.id && state.status === next[index]?.status,
+        state.id === next[index]?.id &&
+        state.status === next[index]?.status &&
+        state.match === next[index]?.match,
     ),
   );
 }

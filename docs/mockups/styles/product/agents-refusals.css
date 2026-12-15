@@ -1,0 +1,74 @@
+/* The refusals that the cloud places in the Agent tab, around the
+   write-failure fragment of a refused write. `viewer.css` imports this
+   sheet, so the application and the drawings draw each refusal from the
+   same rules. The cloud's own classes name each place, and a wrapper with
+   that class stands around the fragment at rest too, so the control inside
+   keeps its node and the reader's focus. The wrapper draws no box of its
+   own. Every rule is scoped to the element that carries `data-color-scheme`
+   and styles cloud elements only, never a registered control's own parts or
+   a package part. */
+
+/* A refused write of the tab's head stands around the control that made
+   it: the tab row, for a hide or a show of a session's tab, or the branch
+   line, for Open pull request. The cause stands directly above the control,
+   at the head's side inset, and, through the write-failure fragment,
+   Details directly beneath it. The fragment's parts follow each other with
+   no gap of their own, and the control spans the tab and no wider, so the
+   start branch's name wraps as it does at rest. The head's hairline closes
+   the fragment. A refused GitHub sign-in takes the same shape with no
+   Details. On a phone the cause's link reaches the touch target, as the
+   account family's inline links do. */
+[data-color-scheme] .fo-agent-head-failure {
+  display: contents;
+}
+[data-color-scheme] .fo-agent-head-failure > .fo-write-failure {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 0;
+  padding-bottom: var(--mk-space-1);
+}
+[data-color-scheme]
+  .fo-agent-head-failure
+  > .fo-write-failure
+  > [role="alert"] {
+  flex: none;
+  max-width: none;
+  padding: var(--mk-space-2) var(--mk-space-3) 0;
+}
+[data-color-scheme]
+  .fo-agent-head-failure
+  > .fo-write-failure
+  > .fo-error-details {
+  margin: 0;
+  padding: 0 var(--mk-space-3);
+}
+@media (max-width: 767px) {
+  [data-color-scheme]
+    .fo-agent-head-failure
+    > .fo-write-failure
+    > [role="alert"]
+    a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mk-layout-row-min);
+  }
+}
+
+/* A refused message or start stands around the composer, in the package's
+   refusal frame: the fragment in one column, each part as wide as the frame
+   and 8px apart, and Details with no margin of its own, so the cause stands
+   directly above the composer and Details directly beneath it. */
+[data-color-scheme] .fo-agent-send-failure {
+  display: contents;
+}
+[data-color-scheme] .fo-agent-send-failure > .fo-write-failure {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 8px;
+}
+[data-color-scheme]
+  .fo-agent-send-failure
+  > .fo-write-failure
+  > .fo-error-details {
+  margin-top: 0;
+}

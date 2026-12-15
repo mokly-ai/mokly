@@ -1,10 +1,7 @@
 import path from "node:path";
 
 import { canonicalCandidate } from "./resolution-inputs.js";
-import {
-  viteLookupImporter,
-  viteSourceResolution,
-} from "./vite-lookup-paths.js";
+import { viteKeepsResult, viteLookupImporter } from "./vite-lookup-paths.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteFile } from "./vite-urls.js";
 
@@ -34,20 +31,14 @@ export async function resolveViteStylesheet(
   }
   const target = await lookup.aliased(source, importer);
   const candidates = lookup.importers(target, importer);
-  for (const [index, candidate] of candidates.entries()) {
+  for (const [index, candidate] of candidates.importers.entries()) {
     const resolved =
       index === 0 ? preferred : await resolvePackage(source, candidate);
     if (!resolved) continue;
     const file = viteFile(resolved);
     if (!file) return resolved;
     const selected = await canonicalCandidate(file);
-    if (
-      index === 0 &&
-      candidates.length > 1 &&
-      paths.dependencyRoot &&
-      paths.dependencyRoot !== paths.sourceRoot &&
-      !viteSourceResolution(paths, selected.file)
-    )
+    if (!viteKeepsResult(paths, candidates, index, () => selected.file))
       continue;
     const confined = await lookup.resolveFile(file, target, selected);
     await paths.dependencyUsage.resolved(source, path.dirname(from), confined);

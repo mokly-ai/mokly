@@ -11,9 +11,9 @@
  * alone, from `canvas_use_case_pick.ts`; the others stay mounted out of the
  * section.
  *
- * A host's element pick offers the elements of every step frame, which reads
- * the map of its screen's view, so the pick's hover outline stands on the
- * step frame under the pointer. A use case has no Inspect, so its canvas
+ * A host's element pick offers the elements of every step frame, which lists
+ * the layers of its own page, so the pick's hover outline stands on the step
+ * frame under the pointer. A use case has no Inspect, so its canvas
  * draws no other outline.
  */
 
@@ -25,6 +25,7 @@ import { pickedAlone } from "./canvas_compact.js";
 import { DESKTOP_FRAME_SIZE, MOBILE_FRAME_SIZE } from "./canvas_frame_size.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import { CanvasEntryStage } from "./canvas_stage.js";
+import { stageFrameRef } from "./canvas_stage_geometry.js";
 import { CanvasUseCaseFrame } from "./canvas_use_case_frame.js";
 import {
   useCaseFrames,
@@ -79,6 +80,8 @@ export function CanvasUseCaseStage({
       fitKey={`${entry.path}:${choice.viewport}:${choice.scheme}${one ? `:${picked}` : ""}`}
       frames={(one ? pickedAlone(plans, picked) : plans).map((plan) => ({
         column: plan.column,
+        current: true,
+        frame: stageFrameRef(plan),
         height: size.height,
         hidden: plan.hidden,
         key: plan.key,
@@ -98,6 +101,7 @@ export function CanvasUseCaseStage({
       path={head.path}
       status={publicEntryStatus(entry)}
       title={head.title}
+      useCaseAxes={`${choice.viewport}:${choice.scheme}`}
     />
   );
 }

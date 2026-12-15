@@ -1,0 +1,81 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@mokly-cloud/tokens/*": ["../../packages/tokens/src/*.ts"],
+      "@mokly/mokly": ["../../node_modules/@mokly/mokly/dist/index.js"],
+      "@mokly/viewer": ["../../node_modules/@mokly/viewer/dist/index.js"],
+      "@mokly/viewer/data": ["../../node_modules/@mokly/viewer/dist/data.js"],
+      "@mokly/ui/canvas-dock": [
+        "../../node_modules/@mokly/ui/dist/canvas-dock/canvas-dock.js"
+      ],
+      "@mokly/ui/canvas-frame": [
+        "../../node_modules/@mokly/ui/dist/canvas-frame/canvas-frame.js"
+      ],
+      "@mokly/ui/canvas-section": [
+        "../../node_modules/@mokly/ui/dist/canvas-section/canvas-section.js"
+      ],
+      "@mokly/ui/canvas-stage": [
+        "../../node_modules/@mokly/ui/dist/canvas-stage/canvas-stage.js"
+      ],
+      "@mokly/ui/catalogue-navigation": [
+        "../../node_modules/@mokly/ui/dist/catalogue-navigation/catalogue-navigation.js"
+      ],
+      "@mokly/ui/catalogue-tree": [
+        "../../node_modules/@mokly/ui/dist/catalogue-tree/catalogue-tree.js"
+      ],
+      "@mokly/ui/change-status": [
+        "../../node_modules/@mokly/ui/dist/change-status/change-status.js"
+      ],
+      "@mokly/ui/compare-modes": [
+        "../../node_modules/@mokly/ui/dist/compare-modes/compare-modes.js"
+      ],
+      "@mokly/ui/embedded-layout": [
+        "../../node_modules/@mokly/ui/dist/embedded-layout/embedded-layout.js"
+      ],
+      "@mokly/ui/entry-bar": [
+        "../../node_modules/@mokly/ui/dist/entry-bar/entry-bar.js"
+      ],
+      "@mokly/ui/floating-panel": [
+        "../../node_modules/@mokly/ui/dist/floating-panel/floating-panel.js"
+      ],
+      "@mokly/ui/frames-filter": [
+        "../../node_modules/@mokly/ui/dist/frames-filter/frames-filter.js"
+      ],
+      "@mokly/ui/inspect-panel": [
+        "../../node_modules/@mokly/ui/dist/inspect-panel/inspect-panel.js"
+      ],
+      "@mokly/ui/metadata-row": [
+        "../../node_modules/@mokly/ui/dist/metadata-row/metadata-row.js"
+      ],
+      "@mokly/ui/panel-tabs": [
+        "../../node_modules/@mokly/ui/dist/panel-tabs/panel-tabs.js"
+      ],
+      "@mokly/ui/shell-layout": [
+        "../../node_modules/@mokly/ui/dist/shell-layout/shell-layout.js"
+      ],
+      "@mokly/ui/top-bar": [
+        "../../node_modules/@mokly/ui/dist/top-bar/top-bar.js"
+      ],
+      "@mokly/ui/workspace-layout": [
+        "../../node_modules/@mokly/ui/dist/workspace-layout/workspace-layout.js"
+      ],
+      "react": ["../../node_modules/react/index.js"],
+      "react/*": ["../../node_modules/react/*.js"],
+      "react-dom/*": ["../../node_modules/react-dom/*.js"],
+      "@playwright/test": ["../../node_modules/@playwright/test/index.mjs"],
+      "parse5": ["../../node_modules/parse5/dist/index.js"],
+      "typescript": ["../../node_modules/typescript/lib/typescript.js"],
+      "@firna/ui": ["../../node_modules/@firna/ui/dist/node/index.js"],
+      "@firna/ui/theme": ["../../node_modules/@firna/ui/dist/node/theme.js"],
+      "@firna/ui/*": ["../../node_modules/@firna/ui/dist/node/*/index.js"],
+      "lucide-react-native": [
+        "../../node_modules/lucide-react-native/dist/esm/lucide-react-native.js"
+      ],
+      "react-native": ["../../node_modules/react-native-web/dist/cjs/index.js"],
+      "react-native-web": [
+        "../../node_modules/react-native-web/dist/cjs/index.js"
+      ]
+    }
+  }
+}

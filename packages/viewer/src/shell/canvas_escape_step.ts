@@ -6,20 +6,21 @@
  * entry, it clears the selection. From an instance, it selects the component
  * that holds the chosen copy, with the copy that holds that copy, and from an
  * outermost instance it clears the selection. From a frame, it clears the
- * selection. A step that lacks the usage or the map that it reads clears the
- * selection too, because it cannot know the level above.
+ * selection. A step that lacks the usage or the layers that it reads clears
+ * the selection too, because it cannot know the level above.
  */
 
-import type { CatalogueUsage, ElementMapV1 } from "@mokly/model";
+import type { CatalogueUsage } from "@mokly/model";
 
 import type {
   CanvasSelected,
   CanvasSelectionAction,
   CanvasSelectionState,
 } from "./canvas_selection.js";
-import { checkedElements } from "./frame_element_details.js";
+import { listedElements } from "./frame_element_details.js";
 import type { FrameElementState } from "./frame_element_session.js";
 import { readyFrameUsage } from "./frame_instances.js";
+import { layerOf, type FrameLayers } from "./frame_layers.js";
 import type { ShellFrameSession } from "./frame_registry.js";
 import {
   copyHolder,
@@ -33,8 +34,8 @@ import { copiesOf, keptCopy } from "./instance_copies.js";
 export interface EscapeEvidence {
   /** The frame's ready usage, or none while it is not ready. */
   usage: Extract<CatalogueUsage, { status: "ready" }> | undefined;
-  /** The frame's checked map, while the frame has element details. */
-  map: ElementMapV1 | undefined;
+  /** The frame's listed layers, while the frame has element details. */
+  layers: FrameLayers | undefined;
 }
 
 function holderSelection(
@@ -54,7 +55,7 @@ function holderSelection(
 /** The selection that an Escape steps up to, or none when it clears. */
 export function escapeStep(
   selected: CanvasSelected,
-  { usage, map }: EscapeEvidence,
+  { usage, layers }: EscapeEvidence,
 ): CanvasSelected | undefined {
   if (selected.kind === "frame" || !usage) return undefined;
   const { frame } = selected;
@@ -66,13 +67,13 @@ export function escapeStep(
       ? undefined
       : holderSelection(frame, copyHolder(ranges, index));
   }
-  const parent = map?.rows[selected.element]?.[2];
-  if (!map || parent === undefined) return undefined;
-  const holder = elementHolder(map, ranges, selected.element);
+  const parent = layers && layerOf(layers, selected.element)?.parent;
+  if (!layers || parent === undefined) return undefined;
+  const holder = elementHolder(layers, ranges, selected.element);
   if (
     holder &&
     (parent === null ||
-      elementHolder(map, ranges, parent)?.index !== holder.index)
+      elementHolder(layers, ranges, parent)?.index !== holder.index)
   )
     return holderSelection(frame, holder);
   return parent === null
@@ -82,8 +83,8 @@ export function escapeStep(
 
 /**
  * The action of an Escape on the canvas selection: a step up on the
- * document that holds the selection, with the frame's checked map of
- * `checkedElements`, which shows the Selection section, or a clear.
+ * document that holds the selection, with the frame's listed layers of
+ * `listedElements`, which shows the Selection section, or a clear.
  */
 export function escapeAction(
   state: CanvasSelectionState,
@@ -95,8 +96,8 @@ export function escapeAction(
     session &&
     (state.generation === undefined || state.generation === session.generation);
   const usage = current ? readyFrameUsage(session) : undefined;
-  const map = checkedElements(usage, elements)?.map;
-  const step = selected && usage && escapeStep(selected, { usage, map });
+  const layers = listedElements(usage, elements)?.layers;
+  const step = selected && usage && escapeStep(selected, { usage, layers });
   return step
     ? {
         type: "select",

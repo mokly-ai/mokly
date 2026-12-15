@@ -1,0 +1,231 @@
+//! Private JavaScript recipes retained after catalogue identity resolution.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Debug;
+use std::sync::Arc;
+
+use mokly_model::prop_schema::Primitive;
+use serde_json::Number;
+
+use crate::diagnostic::Issue;
+
+/// Keeps a provider generation alive while catalogue or graph users retain it.
+pub trait GenerationLease: Debug + Send + Sync {}
+
+/// One immutable bundle, evaluated only after the core installs CSS Modules.
+#[derive(Clone, Debug, Default)]
+pub struct JavaScriptGeneration {
+    /// Stable captured toolchain and extra metadata for optional persistent documents.
+    pub persistence_identity: Option<String>,
+    /// Provider-owned lifetime, released after the final graph or request.
+    pub lease: Option<Arc<dyn GenerationLease>>,
+    /// Side-specific bundle identity.
+    pub id: String,
+    /// Digest of the complete CSS Modules table.
+    pub class_maps_digest: String,
+    /// Consumer stylesheet context retained for the graph preparation.
+    pub css_context: String,
+    /// Resolution metadata and missing candidates that must remain observable.
+    pub resolution_files: BTreeSet<String>,
+    /// Consumed-module directories whose file membership can change resolution.
+    pub resolution_directories: BTreeMap<String, BTreeSet<String>>,
+    /// Exact consumed-byte digests; a missing digest remains explicit for static validation.
+    pub module_digests: BTreeMap<String, Option<String>>,
+    /// Logical module paths that used the asset-default loader.
+    pub imported_assets: BTreeSet<String>,
+    /// Logical module paths and ordered imports, including dependencies.
+    pub modules: BTreeMap<String, Vec<String>>,
+    /// Per-folder module and stylesheet inputs when Vite compiles several folders.
+    pub folder_graphs: Arc<[JavaScriptFolderGraph]>,
+    /// Module targets reached by a bundled package-name import.
+    pub package_imports: BTreeSet<String>,
+    /// Digest of the bundle settings without the source root, the selected dependency
+    /// directories, and the resolved runtime packages, shared by every render input key.
+    pub environment: String,
+    /// Present resolution files by logical name without the installed-input prefix.
+    pub resolution_digests: BTreeMap<String, String>,
+    /// Selected previews by folder, with no module name when the graph cannot name it.
+    pub storybook_previews: BTreeMap<String, Option<String>>,
+    /// Digests of Vite stylesheet inputs keyed by the preview module that consumes them.
+    pub preview_stylesheet_digests: BTreeMap<String, String>,
+    /// CSS Modules stylesheet path to the digest of its class map.
+    pub class_map_digests: BTreeMap<String, String>,
+    /// Names of the packages that the sidecar loads at render time and does not bundle.
+    pub runtime_packages: BTreeSet<String>,
+    /// Handles of the definitions that the unattributed API made, whose declaring module
+    /// the sidecar does not report.
+    pub unattributed: BTreeSet<String>,
+    /// Story component registration inputs, in handle order.
+    pub story_registrations: Arc<[StoryRegistration]>,
+}
+
+/// One story component lookup and the module closures that can observe it.
+#[derive(Clone, Debug)]
+pub struct StoryRegistration {
+    /// The stories entry whose binding supplies the resolved path and title.
+    pub handle: String,
+    /// Component identity, or `opaque` when the core uses the stories closure.
+    pub identity: String,
+    /// Whether a use receives implicit content slots.
+    pub content_slots: bool,
+    /// Declaring modules by graph. An empty map addresses the shared render input.
+    pub modules: BTreeMap<String, Vec<String>>,
+}
+
+/// Private render inputs of the graph of the Vite setup that compiles a set of
+/// entries, when the parts of a side have two or more setups.
+#[derive(Clone, Debug)]
+pub struct JavaScriptFolderGraph {
+    /// The setup of the graph, which names the graph: the repository-relative
+    /// Storybook folder of a Storybook setup, or `./` and the repository-relative
+    /// base folder of an app setup.
+    pub folder: String,
+    /// Discovered JavaScript entry and stories modules of this graph.
+    pub roots: BTreeSet<String>,
+    /// Each renderer module that this graph defers, with the outcome of its compile
+    /// in this graph.
+    pub renderers: BTreeMap<String, FolderRenderer>,
+    /// Logical modules and their ordered imports in this graph.
+    pub modules: BTreeMap<String, Vec<String>>,
+    /// Consumed bytes of those modules.
+    pub module_digests: BTreeMap<String, Option<String>>,
+    /// Logical render inputs of the graph and its imported stylesheets.
+    pub resolution_digests: BTreeMap<String, String>,
+    /// CSS Module binding digest by stylesheet.
+    pub class_map_digests: BTreeMap<String, String>,
+    /// Transformed stylesheet input digest by preview module.
+    pub preview_stylesheet_digests: BTreeMap<String, String>,
+    /// Digest of the Vite setup of this graph.
+    pub setup_digest: String,
+}
+
+/// The outcome of the compile of one renderer module in a folder graph.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum FolderRenderer {
+    /// The graph holds the renderer and its imports.
+    Ready,
+    /// The renderer did not compile in the graph.
+    Failed {
+        /// The compile diagnostic.
+        message: String,
+    },
+}
+
+/// A JavaScript definition's rendering operation.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum RenderMethod {
+    /// React screen.
+    #[default]
+    Screen,
+    /// Registered React component.
+    Component,
+    /// Storybook parent or saved story.
+    Story,
+    /// Complete authored document.
+    Page,
+}
+
+/// One entry's resolved callback and saved React slots.
+#[derive(Clone, Debug, Default)]
+pub struct RenderSource {
+    /// Exporting module and export, independent of source attribution.
+    pub handle: String,
+    /// Callback operation.
+    pub method: RenderMethod,
+    /// Slot name to opaque generation-owned React value.
+    pub slots: BTreeMap<String, String>,
+    /// Config-relative public component CSS declarations.
+    pub stylesheets: Vec<String>,
+}
+
+/// JavaScript metadata stays private and never enters the read model.
+#[derive(Clone, Debug, Default)]
+pub struct JavaScriptCatalogue {
+    /// Complete resolved handle table, including non-rendered definitions.
+    pub bindings: BTreeMap<String, ResolvedDefinition>,
+    /// Loaded generation, absent for an HTML-only catalogue.
+    pub generation: Option<JavaScriptGeneration>,
+    /// Effective parent and variant paths to their rendering recipes.
+    pub entries: BTreeMap<String, RenderSource>,
+}
+
+/// Storybook annotations enrich controls and their live bounds without changing the schema.
+#[derive(Clone, Debug, Default)]
+pub struct StoryControlHint {
+    /// Primitive select choices.
+    pub options: Option<Vec<Primitive>>,
+    /// Optional control bounds.
+    pub minimum: Option<Number>,
+    /// Optional control bound.
+    pub maximum: Option<Number>,
+    /// Optional positive step.
+    pub step: Option<Number>,
+    /// Display label.
+    pub label: Option<String>,
+    /// Help text.
+    pub description: Option<String>,
+}
+
+/// Non-data inference diagnostic before its final path exists.
+#[derive(Clone, Debug)]
+pub struct ExcludedProp {
+    /// Saved variant slug, absent for the parent's own props.
+    pub variant: Option<String>,
+    /// Excluded top-level key.
+    pub key: String,
+}
+
+/// Ignored Storybook parameter before its final entry path exists.
+#[derive(Clone, Debug)]
+pub struct IgnoredStoryParameter {
+    /// Dotted parameter path.
+    pub path: String,
+    /// Warning reason text for this value.
+    pub reason: &'static str,
+}
+
+/// A path reference or an imported definition handle.
+#[derive(Clone, Debug)]
+pub enum EntryReference {
+    /// Authored complete or relative path.
+    Path(String),
+    /// Handle resolved after all definitions have their final paths.
+    Handle(String),
+}
+
+/// Provider-only metadata for one exported definition.
+#[derive(Clone, Debug, Default)]
+pub struct ProvidedRendering {
+    /// Source diagnostics retained with invalid but identifiable definitions.
+    pub issues: Vec<DefinitionIssue>,
+    /// Rendering recipes keyed by slug; the empty key selects the parent.
+    pub entries: BTreeMap<String, RenderSource>,
+    /// Per-entry Storybook hints, keyed by slug.
+    pub story_hints: BTreeMap<String, BTreeMap<String, StoryControlHint>>,
+    /// Excluded data keys awaiting identity resolution.
+    pub excluded_props: Vec<ExcludedProp>,
+    /// Ignored Storybook parameters keyed by slug, with the empty key for the parent.
+    pub ignored_parameters: BTreeMap<String, Vec<IgnoredStoryParameter>>,
+    /// Parent and variant flow memberships keyed by slug.
+    pub use_cases: BTreeMap<String, Vec<EntryReference>>,
+    /// Imported screen references in step order.
+    pub steps: Vec<EntryReference>,
+}
+
+/// A definition diagnostic whose optional variant path awaits parent derivation.
+#[derive(Clone, Debug)]
+pub struct DefinitionIssue {
+    /// Saved variant slug, when known.
+    pub variant: Option<String>,
+    /// Original typed authoring issue.
+    pub issue: Issue,
+}
+
+/// Resolved public identity for a described definition handle.
+#[derive(Clone, Debug)]
+pub struct ResolvedDefinition {
+    /// Complete entry or folder path.
+    pub path: String,
+    /// Effective title.
+    pub title: String,
+}

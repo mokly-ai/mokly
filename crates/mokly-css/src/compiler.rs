@@ -1,0 +1,253 @@
+//! Prepare stylesheet closures before the pure lightningcss bundler runs.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use lightningcss::stylesheet::{ParserOptions, StyleSheet};
+use mokly_source_interface::tree::SourceTree;
+
+use crate::error::{AssetFailure, CssError, Result, TransformFailure};
+use crate::resolution::Resolution;
+use crate::resolver::ImportResolver;
+use crate::types::{Bundle, CssProcessor, StylesheetBundler, StylesheetRoot, ViteStylesheetFolder};
+use crate::{delivery, modules, paths, syntax};
+
+/// Source-tree compiler with injected resolution and consumer processing.
+pub struct Compiler {
+    /// Working tree or Git blob source.
+    pub tree: Arc<dyn SourceTree>,
+    /// Tree-local repository identity.
+    pub repo_root: PathBuf,
+    /// Consumer-compatible stylesheet resolver.
+    pub resolver: Arc<dyn ImportResolver>,
+    /// Resolution settings used to identify package-name imports.
+    pub resolution: Resolution,
+    /// Identity or sidecar PostCSS step.
+    pub processor: Arc<dyn CssProcessor>,
+}
+
+pub(crate) struct Preparation<'a> {
+    pub(crate) compiler: &'a Compiler,
+    root: &'a StylesheetRoot,
+    pub(crate) sources: BTreeMap<String, String>,
+    pub(crate) resolutions: BTreeMap<(String, String), String>,
+    pub(crate) result: Bundle,
+}
+
+impl StylesheetBundler for Compiler {
+    fn bundle(&self, root: &StylesheetRoot) -> Result<Bundle> {
+        let mut preparation = self.prepare(root, if root.local_css { "" } else { ".css" })?;
+        for stylesheet in &root.stylesheets {
+            if !root.excluded.contains(stylesheet) {
+                preparation.source(stylesheet, stylesheet)?;
+            }
+        }
+        preparation.finish()
+    }
+}
+
+impl Compiler {
+    pub(crate) fn prepare<'a>(
+        &'a self,
+        root: &'a StylesheetRoot,
+        suffix: &str,
+    ) -> Result<Preparation<'a>> {
+        let mut route = match root
+            .vite_folder
+            .as_ref()
+            .and_then(ViteStylesheetFolder::route_prefix)
+        {
+            Some(folder) => paths::prefixed_renderer_route(folder, &root.path),
+            None => paths::route("styles", &root.path),
+        };
+        if !paths::portable(&route, false) {
+            return Err(CssError::RootRoute {
+                path: root.path.clone(),
+            });
+        }
+        route.push_str(suffix);
+        Ok(Preparation {
+            compiler: self,
+            root,
+            sources: BTreeMap::new(),
+            resolutions: BTreeMap::new(),
+            result: Bundle {
+                resolution_files: Default::default(),
+                resolution_roots: Default::default(),
+                read_evidence: Default::default(),
+                route,
+                css: String::new(),
+                assets: BTreeMap::new(),
+                css_modules: BTreeMap::new(),
+                css_module_named_exports: BTreeMap::new(),
+                inputs: BTreeMap::new(),
+                imported_by: BTreeMap::new(),
+                repository_aliases: Default::default(),
+                dependency_digests: BTreeMap::new(),
+                plugin_inputs: BTreeMap::new(),
+                directories: Vec::new(),
+            },
+        })
+    }
+}
+
+impl Preparation<'_> {
+    pub(crate) fn finish(mut self) -> Result<Bundle> {
+        let root = self.root;
+        let synthetic = format!("{}.mokly-root.css", root.path);
+        let mut imports = String::new();
+        for stylesheet in &root.stylesheets {
+            if root.excluded.contains(stylesheet) {
+                continue;
+            }
+            imports.push_str(&format!("@import \"{}\";\n", stylesheet));
+            self.resolutions
+                .insert((root.path.clone(), stylesheet.clone()), stylesheet.clone());
+            self.resolutions
+                .insert((synthetic.clone(), stylesheet.clone()), stylesheet.clone());
+        }
+        self.sources.insert(synthetic.clone(), imports);
+        self.result.css = delivery::bundle(&synthetic, &self)?;
+        tracing::debug!(
+            root = root.path,
+            inputs = self.result.inputs.len(),
+            "stylesheet bundled"
+        );
+        Ok(self.result)
+    }
+}
+
+impl Preparation<'_> {
+    fn source(&mut self, path: &str, importer: &str) -> Result<()> {
+        if self.sources.contains_key(path) {
+            return Ok(());
+        }
+        let bytes = self.source_bytes(path, importer)?;
+        let source = match String::from_utf8(bytes) {
+            Ok(source) => source,
+            Err(_) => {
+                return Err(CssError::Import {
+                    stylesheet: importer.into(),
+                    specifier: path.into(),
+                });
+            }
+        };
+        self.sources.insert(path.into(), String::new());
+        let mut edits = Vec::new();
+        for reference in syntax::references(&source)
+            .into_iter()
+            .filter(|reference| reference.import && !paths::external(&reference.value))
+        {
+            if reference.late {
+                return Err(CssError::Transform {
+                    kind: TransformFailure::LateImport,
+                    message: format!(
+                        "CSS @import must come before style rules in {path}: {}; move the import before other rules",
+                        reference.value
+                    ),
+                });
+            }
+            let target = self.compiler.resolver.resolve(path, &reference.value)?;
+            if self.root.excluded.contains(&target)
+                && let Some((start, end)) = reference.rule
+            {
+                edits.push((start, end, String::new()));
+            }
+        }
+        let pruned = syntax::replace(path, &source, edits)?;
+        let processed = self
+            .compiler
+            .processor
+            .process(path, &pruned, &self.root.excluded)?;
+        for (file, mut origin) in processed.plugin_inputs {
+            if let Some(prior) = self.result.plugin_inputs.get(&file) {
+                origin.import = origin.import.max(prior.import);
+            }
+            self.result.plugin_inputs.insert(file, origin);
+        }
+        self.result.read_evidence.extend(processed.read_evidence);
+        self.result.directories.extend(processed.directories);
+        self.result.dependency_digests.extend(processed.inputs);
+        let mut edits = Vec::new();
+        for reference in syntax::references(&processed.text) {
+            if reference.image_set_string && !paths::external(&reference.value) {
+                return Err(CssError::Asset {
+                    kind: AssetFailure::ImageSet,
+                    message: format!(
+                        "image-set() string URL is unsupported in {path}: {}; wrap the URL in url() so Mokly can validate and deliver the asset",
+                        reference.value
+                    ),
+                });
+            }
+            if paths::external(&reference.value) {
+                continue;
+            }
+            if reference.import {
+                let target = self.compiler.resolver.resolve(path, &reference.value)?;
+                if self.root.excluded.contains(&target) {
+                    if let Some((start, end)) = reference.rule {
+                        edits.push((start, end, String::new()));
+                    }
+                } else {
+                    self.resolutions
+                        .insert((path.into(), reference.value.clone()), target.clone());
+                    self.source(&target, path)?;
+                    if self
+                        .compiler
+                        .resolution
+                        .is_package_import(path, &reference.value, &target)
+                    {
+                        self.record_package_import(&target);
+                    }
+                }
+            } else {
+                let rewritten = self.asset(path, &reference.value)?;
+                edits.push((
+                    reference.start,
+                    reference.end,
+                    format!("url(\"{rewritten}\")"),
+                ));
+            }
+        }
+        let transformed = syntax::replace(path, &processed.text, edits)?;
+        let transformed = if path.ends_with(".module.css") {
+            let (text, exports) = modules::scope(path, &transformed)?;
+            self.result.css_modules.insert(path.into(), exports);
+            text
+        } else {
+            if let Err(error) = StyleSheet::parse(
+                &transformed,
+                ParserOptions {
+                    filename: path.into(),
+                    ..Default::default()
+                },
+            ) {
+                return Err(CssError::Transform {
+                    kind: TransformFailure::Syntax,
+                    message: format!(
+                        "could not transform CSS {path}: {}; fix the stylesheet and rebuild",
+                        error.kind
+                    ),
+                });
+            }
+            transformed
+        };
+        self.sources.insert(path.into(), transformed);
+        Ok(())
+    }
+
+    pub(crate) fn source_bytes(&mut self, path: &str, importer: &str) -> Result<Vec<u8>> {
+        let bytes = self.read(path).ok_or_else(|| CssError::Import {
+            stylesheet: importer.into(),
+            specifier: path.into(),
+        })?;
+        self.result.inputs.insert(path.into(), bytes.clone());
+        self.alias(path, &bytes, importer);
+        self.result
+            .imported_by
+            .entry(path.into())
+            .or_insert_with(|| importer.into());
+        Ok(bytes)
+    }
+}

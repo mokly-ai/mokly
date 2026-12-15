@@ -1,0 +1,247 @@
+import assert from "node:assert/strict";
+import type { TestContext } from "node:test";
+
+import { act, fireEvent, render } from "@testing-library/react";
+import { createRef } from "react";
+
+import type {
+  Box,
+  ElementLayers,
+  FrameAdapter,
+  FrameEvent,
+  MountedFrame,
+} from "@mokly/frame";
+
+import type {
+  ElementRef,
+  InstanceEvent,
+  InstanceRef,
+  MarkerState,
+  MoklyViewerHandle,
+  PickEnd,
+  ViewerError,
+  ViewerMarker,
+} from "../src/host/types.js";
+import { MoklyViewer } from "../src/viewer/component.js";
+
+import { ORIGIN, registerDom } from "./canvas_frame_fixture.js";
+import {
+  decodedDetailFixtures,
+  rawIndexFixture,
+} from "./catalogue_reader_fixture.js";
+import { flush } from "./data_fakes.js";
+import { fixtureDetailFiles } from "./detail_file_fixture.js";
+import { entryInstanceKey, expectedPropsKey } from "./expected_keys.js";
+import { elementMount, layers, readyUsage } from "./frame_elements_fixture.js";
+
+export const screenPath = "product/browse/home";
+const component = {
+  componentId: "components/action",
+  id: "action",
+  // The keys that the viewer computes when it reads the family file.
+  key: entryInstanceKey("action"),
+  order: 0,
+  owner: { kind: "entry" },
+  props: {},
+  propsKey: expectedPropsKey([]),
+} as const;
+/** The home screen's ready usage: one Action instance with one range. */
+export const usage = {
+  ...readyUsage,
+  instances: [component],
+  ranges: [
+    { id: "r-0", target: { kind: "instance", instanceKey: component.key } },
+  ],
+} satisfies MountedUsage;
+type MountedUsage = Extract<
+  Parameters<FrameAdapter["mount"]>[1]["usage"],
+  { status: "ready" }
+>;
+
+/**
+ * The layers that match `usage`: one `main` with the session id 1 in the
+ * Action's region, whose `class` names `action` first.
+ */
+export const fixtureLayers: ElementLayers = {
+  layers: [
+    { ...layers.layers[0]!, region: "r-0", className: "  action secondary" },
+  ],
+  places: [],
+};
+
+/** A mount whose layer lists answer `list`, the layers of `usage` unless given. */
+export function hostMount(list: ElementLayers = fixtureLayers) {
+  return elementMount(async () => list);
+}
+
+/**
+ * The description of the `main` of `fixtureLayers` in the home screen's
+ * light view of `viewport`: the only top element of the Action's region. A
+ * frame that measures no box for it gives no position.
+ */
+export function mainElement(
+  viewport: "desktop" | "mobile",
+  position: ElementRef["position"] = null,
+): ElementRef {
+  return {
+    screenPath,
+    viewport,
+    colorScheme: "light",
+    owner: { kind: "instance", key: component.key, copy: 0 },
+    path: [0],
+    tag: "main",
+    id: null,
+    className: "  action secondary",
+    text: 2166136261,
+    position,
+  };
+}
+
+/**
+ * A viewer of the home screen whose frames mount through the test's mounts.
+ * `page` gives the screen's usage and the layers that each default mount
+ * lists, and `tab` the tab that the right panel shows.
+ */
+export async function elementHost(
+  t: TestContext,
+  {
+    page = { usage, list: fixtureLayers },
+    mounted = hostMount(page.list),
+    mobileMounted = hostMount(page.list),
+    tab = "Changes",
+    viewport = "desktop",
+  }: {
+    page?: { usage: MountedUsage; list: ElementLayers };
+    mounted?: MountedFrame;
+    mobileMounted?: MountedFrame;
+    tab?: "Changes" | "Inspect";
+    viewport?: "desktop" | "both";
+  } = {},
+) {
+  let unmount = () => {};
+  t.after(() => unmount());
+  registerDom(t);
+  fakeLayout(t);
+  const index = rawIndexFixture();
+  const decoded = decodedDetailFixtures();
+  const home = decoded.current[screenPath]!;
+  home.views = home.views.map((view) => ({ ...view, usage: page.usage }));
+  // The family files of the edited details, by parent path.
+  const details = new Map(
+    fixtureDetailFiles(index, decoded)
+      .filter(([request]) => request.snapshotId === undefined)
+      .map(([request, file]) => [request.path, file]),
+  );
+  const instance: InstanceRef = {
+    screenPath,
+    viewport: "desktop",
+    colorScheme: "light",
+    key: component.key,
+  };
+  const element = mainElement("desktop");
+  const mobileElement = mainElement("mobile");
+  const mounts = new Map<string, (event: FrameEvent) => void>();
+  const adapter: FrameAdapter = {
+    async mount(frame, options) {
+      const axis = frame.dataset["workspaceFrame"]!;
+      mounts.set(axis, options.onEvent!);
+      return axis === "desktop" ? mounted : mobileMounted;
+    },
+  };
+  const errors: ViewerError[] = [];
+  const hovered: InstanceEvent[] = [];
+  const clicked: InstanceEvent[] = [];
+  const picks: ("start" | PickEnd)[] = [];
+  const markerStates: (readonly MarkerState[])[] = [];
+  const ref = createRef<MoklyViewerHandle>();
+  const detail = (path: string) => details.get(path)!;
+  const viewer = (markers?: readonly ViewerMarker[], listens = false) => (
+    <MoklyViewer
+      baseUrl={ORIGIN}
+      defaultSelection={{ screenPath, viewport: "mobile" }}
+      detail={detail}
+      frameAdapter={adapter}
+      index={index}
+      onError={(error) => errors.push(error)}
+      onMarkerChange={(states) => markerStates.push(states)}
+      onPickEnd={(end) => picks.push(end)}
+      onPickStart={() => picks.push("start")}
+      ref={ref}
+      {...(markers ? { markers } : {})}
+      {...(listens
+        ? {
+            onInstanceHover: (event: InstanceEvent) => hovered.push(event),
+            onInstanceClick: (event: InstanceEvent) => clicked.push(event),
+          }
+        : {})}
+    />
+  );
+  const rendered = render(viewer());
+  unmount = rendered.unmount;
+  await act(flush);
+  fireEvent.click(rendered.getByRole("tab", { name: "Changes" }));
+  act(() => ref.current?.select({ viewport }));
+  await act(flush);
+  if (tab === "Inspect") {
+    // Inspect lists the layers of each frame that shows when the tab opens.
+    fireEvent.click(rendered.getByRole("tab", { name: "Inspect" }));
+    await act(flush);
+  }
+  assert.equal(
+    rendered.getByRole("tab", { name: tab }).getAttribute("aria-selected"),
+    "true",
+  );
+  return {
+    clicked,
+    element,
+    mobileElement,
+    errors,
+    hovered,
+    instance,
+    markerStates,
+    picks,
+    rendered,
+    handle: () => {
+      assert.ok(ref.current);
+      return ref.current;
+    },
+    emit: (event: FrameEvent, viewport = "desktop") => {
+      const listener = mounts.get(viewport);
+      assert.ok(listener);
+      act(() => listener(event));
+    },
+    update: (markers?: readonly ViewerMarker[], listens = false) =>
+      rendered.rerender(viewer(markers, listens)),
+  };
+}
+
+export const visibleBox: Box = { x: 20, y: 30, width: 40, height: 20 };
+
+/**
+ * Lay out every element 320 by 240 pixels, and each highlight label 19px
+ * high, as the package's stylesheet draws a label, because the label rule
+ * places a label by its drawn height.
+ */
+function fakeLayout(t: TestContext): void {
+  const rect = new DOMRect(0, 0, 320, 240);
+  const label = new DOMRect(0, 0, 320, 19);
+  document.documentElement.style.visibility = "visible";
+  t.mock.method(
+    HTMLElement.prototype,
+    "getBoundingClientRect",
+    function (this: HTMLElement) {
+      return this.classList.contains("mbk-highlight-label") ? label : rect;
+    },
+  );
+  t.mock.getter(HTMLElement.prototype, "clientWidth", () => 320);
+  t.mock.getter(HTMLElement.prototype, "clientHeight", () => 240);
+  t.mock.method(
+    HTMLIFrameElement.prototype,
+    "getClientRects",
+    function (this: HTMLIFrameElement) {
+      return { length: this.closest("[hidden]") ? 0 : 1, item: () => null };
+    },
+  );
+  t.mock.getter(HTMLIFrameElement.prototype, "offsetWidth", () => 320);
+  t.mock.getter(HTMLIFrameElement.prototype, "offsetHeight", () => 240);
+}

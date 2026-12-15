@@ -1,0 +1,61 @@
+{
+  "config": {
+    "roots": [
+      {
+        "dir": "specs",
+        "files": ["*.screen.html"]
+      },
+      {
+        "dir": ".",
+        "files": ["specs/*/home.screen.html"]
+      }
+    ]
+  },
+  "files": {
+    "specs/home.screen.html": "---\ntitle: Home\n---\n<h1>Home</h1>\n",
+    "specs/𝒜:native.screen.html": "---\ntitle: Native\n---\n<h1>Native</h1>\n"
+  },
+  "nonNative": {
+    "specs/report\\2026.screen.html": "---\ntitle: Report\n---\n<h1>Report</h1>\n",
+    "specs/a\\b/home.screen.html": "---\ntitle: Nested home\n---\n<h1>Nested home</h1>\n",
+    "specs/c:2026.screen.html": "---\ntitle: Year\n---\n<h1>Year</h1>\n",
+    "specs/Ｚ\\old.screen.html": "---\ntitle: Old\n---\n<h1>Old</h1>\n"
+  },
+  "errors": [
+    {
+      "code": "invalid-source-path",
+      "message": "specs/a\\b/home.screen.html: the path has a backslash or a colon; rename the file or its directory",
+      "path": "specs/a\\b/home.screen.html",
+      "line": 0,
+      "column": 0
+    },
+    {
+      "code": "invalid-source-path",
+      "message": "specs/c:2026.screen.html: the path has a backslash or a colon; rename the file or its directory",
+      "path": "specs/c:2026.screen.html",
+      "line": 0,
+      "column": 0
+    },
+    {
+      "code": "invalid-source-path",
+      "message": "specs/report\\2026.screen.html: the path has a backslash or a colon; rename the file or its directory",
+      "path": "specs/report\\2026.screen.html",
+      "line": 0,
+      "column": 0
+    },
+    {
+      "code": "invalid-source-path",
+      "message": "specs/𝒜:native.screen.html: the path has a backslash or a colon; rename the file or its directory",
+      "path": "specs/𝒜:native.screen.html",
+      "line": 0,
+      "column": 0
+    },
+    {
+      "code": "invalid-source-path",
+      "message": "specs/Ｚ\\old.screen.html: the path has a backslash or a colon; rename the file or its directory",
+      "path": "specs/Ｚ\\old.screen.html",
+      "line": 0,
+      "column": 0
+    }
+  ]
+}

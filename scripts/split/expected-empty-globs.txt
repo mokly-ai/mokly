@@ -1,0 +1,7 @@
+# The globs of public-paths.txt that may match no file yet.
+#
+# The split script fails when a glob of public-paths.txt matches no tracked
+# file. For a glob of this list, it only warns. Each glob here is also a line
+# of public-paths.txt, and a comment names the change that creates its path.
+# Remove the glob when that change merges: the script then warns that the glob
+# matches files.

@@ -1,0 +1,883 @@
+name: CI
+on:
+  pull_request: null
+  workflow_dispatch: null
+  push:
+    branches:
+      - main
+permissions:
+  contents: read
+# A push of a Release Please merge gets a group of its own, so a later push to
+# main cannot cancel the run that release preparation takes as its evidence.
+# Release Please titles each release pull request `chore(main): release {version}`,
+# and a squash merge starts its commit message with that title.
+concurrency:
+  group: >-
+    ci-${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(main): release ') && github.sha) || github.ref }}
+  cancel-in-progress: true
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+jobs:
+  profile:
+    name: Runtime profile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      node-24-version: ${{ steps.node-version.outputs.value }}
+      viewer-node-matrix: ${{ steps.profile.outputs.viewer-node-matrix }}
+      verification-runtimes: ${{ steps.profile.outputs.verification-runtimes }}
+      viewer-shards: ${{ steps.shards.outputs.viewer }}
+      viewer-shard-total: ${{ steps.shards.outputs.viewer-total }}
+      browser-shards: ${{ steps.shards.outputs.browser }}
+      browser-shard-total: ${{ steps.shards.outputs.browser-total }}
+    steps:
+      - name: Check out shard totals
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/verification/ci-shards.json
+          sparse-checkout-cone-mode: false
+      # The viewer and browser matrices, the aggregate, and remote
+      # verification all read the shard totals from this one file.
+      - name: Read shard totals
+        id: shards
+        run: |
+          for suite in viewer browser; do
+            total=$(jq --exit-status --arg suite "$suite" '.[$suite] | select(type == "number" and . >= 1 and . == floor)' scripts/verification/ci-shards.json)
+            echo "$suite-total=$total" >> "$GITHUB_OUTPUT"
+            echo "$suite=$(jq --compact-output --null-input --argjson total "$total" '[range(1; $total + 1)]')" >> "$GITHUB_OUTPUT"
+          done
+      # A same-repository release pull request and the push of its merge to
+      # main select the release profile. The push run on the release commit
+      # is the evidence that release preparation waits for.
+      - name: Select Node verification profile
+        id: profile
+        env:
+          RELEASE_PROFILE: |-
+            ${{
+              (
+                github.event_name == 'pull_request' &&
+                github.event.pull_request.head.repo.full_name == github.repository &&
+                (
+                  startsWith(github.event.pull_request.head.ref, 'release-please--') ||
+                  contains(join(github.event.pull_request.labels.*.name, ','), 'autorelease:')
+                )
+              ) || (
+                github.event_name == 'push' &&
+                github.ref == 'refs/heads/main' &&
+                startsWith(github.event.head_commit.message, 'chore(main): release ')
+              )
+            }}
+        run: |
+          if [ "$RELEASE_PROFILE" = "true" ]; then
+            echo 'viewer-node-matrix=["22.15.0","24"]' >> "$GITHUB_OUTPUT"
+            echo 'verification-runtimes=node-22.15.0,node-24' >> "$GITHUB_OUTPUT"
+          else
+            echo 'viewer-node-matrix=["22.15.0"]' >> "$GITHUB_OUTPUT"
+            echo 'verification-runtimes=node-22.15.0' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # Read the exact version that floating Node 24 resolved to; the repository
+      # job and every Node 24 job request it. The `node-version` output of
+      # actions/setup-node holds the same version with a leading `v`; this step
+      # omits the `v`.
+      - name: Capture exact Node.js version
+        id: node-version
+        run: echo "value=$(node --print 'process.versions.node')" >> "$GITHUB_OUTPUT"
+  repository:
+    name: Repository (shard ${{ matrix.shard }})
+    needs:
+      - profile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        # Shard 1 runs every check except the Mokly Rust tests. Shards 2 to 4
+        # each build and run one weighted share of the Rust test targets, and
+        # shard 2 also runs the doc tests.
+        shard: [1/4, 2/4, 3/4, 4/4]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ needs.profile.outputs.node-24-version }}
+          package-manager-cache: false
+      - name: Set up npm
+        run: npm install --global npm@11.21.0
+      - name: Set up Rust
+        run: rustup toolchain install
+      # The checks shard builds Clippy metadata and installs the audit tool. The
+      # test shards build full Mokly test builds. Each keeps its own entry.
+      - name: Restore Rust build cache
+        if: startsWith(matrix.shard, '1/')
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: checks-audit-tool-${{ hashFiles('.cargo/audit-tool/Cargo.lock', 'scripts/verification/rust-audit-tool.mjs') }}
+          cache-directories: .context/rust-audit-tool
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The test shards also build xtask and the native binary, so every Linux
+      # job that builds only those two restores this entry and never saves it.
+      # Of the test shards, only the first saves: its library unit tests and
+      # doc tests build every crates.io dependency of the Rust tests.
+      - name: Restore Rust build cache
+        if: ${{ !startsWith(matrix.shard, '1/') }}
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: mokly-tests
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' && startsWith(matrix.shard, '2/') }}
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.152
+          fallback: none
+      - name: Restore npm download cache
+        id: npm-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Run repository verification
+        env:
+          DEPENDENCY_AUDIT: |-
+            ${{
+              github.event_name == 'pull_request' &&
+              github.event.pull_request.head.repo.full_name == github.repository &&
+              (
+                startsWith(github.event.pull_request.head.ref, 'dependency-audit/') ||
+                contains(github.event.pull_request.labels.*.name, 'dependency-audit') ||
+                startsWith(github.event.pull_request.head.ref, 'release-please--') ||
+                contains(join(github.event.pull_request.labels.*.name, ','), 'autorelease:')
+              ) && 'strict' || 'baseline'
+            }}
+          REPOSITORY_SHARD: ${{ matrix.shard }}
+        run: cargo xtask check --suite repository --shard "$REPOSITORY_SHARD" --dependency-audit "$DEPENDENCY_AUDIT"
+  viewer:
+    name: Viewer (Node ${{ matrix.node }}, shard ${{ matrix.shard }}/${{ needs.profile.outputs.viewer-shard-total }})
+    needs:
+      - profile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ${{ fromJSON(needs.profile.outputs.viewer-node-matrix) }}
+        shard: ${{ fromJSON(needs.profile.outputs.viewer-shards) }}
+    env:
+      MOKLY_VERIFICATION_RUNTIME: node-${{ matrix.node }}
+      MOKLY_VERIFICATION_REPORT: .context/verification-reports/viewer-node-${{ matrix.node }}-shard-${{ matrix.shard }}-of-${{ needs.profile.outputs.viewer-shard-total }}.json
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ matrix.node == '24' && needs.profile.outputs.node-24-version || matrix.node }}
+          package-manager-cache: false
+      - name: Set up npm
+        run: npm install --global npm@11.21.0
+      - name: Set up Rust
+        run: rustup toolchain install
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The Repository test shards build these crates and save the entry.
+          shared-key: mokly-tests
+          cache-bin: false
+          save-if: false
+      - name: Restore npm download cache
+        id: npm-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Save npm download cache
+        if: github.ref == 'refs/heads/main' && steps.npm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.npm
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Run viewer shard
+        env:
+          VIEWER_SHARD: ${{ matrix.shard }}/${{ needs.profile.outputs.viewer-shard-total }}
+        run: cargo xtask check --suite viewer --shard "$VIEWER_SHARD"
+      - name: Retain viewer inventory and timings
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: verification-viewer-node-${{ matrix.node }}-shard-${{ matrix.shard }}
+          path: ${{ env.MOKLY_VERIFICATION_REPORT }}
+          if-no-files-found: error
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 14
+  browser:
+    name: Browser (Node ${{ matrix.node }}, shard ${{ matrix.shard }}/${{ needs.profile.outputs.browser-shard-total }})
+    needs: [profile]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every runtime profile runs the browser suite on Node 22.15.0 only.
+        node: ["22.15.0"]
+        shard: ${{ fromJSON(needs.profile.outputs.browser-shards) }}
+    env:
+      PLAYWRIGHT_CHANNEL: chromium
+      MOKLY_VERIFICATION_RUNTIME: node-${{ matrix.node }}
+      MOKLY_VERIFICATION_REPORT: .context/verification-reports/browser-node-${{ matrix.node }}-shard-${{ matrix.shard }}-of-${{ needs.profile.outputs.browser-shard-total }}.json
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Set up npm
+        run: npm install --global npm@11.21.0
+      - name: Set up Rust
+        run: rustup toolchain install
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The Repository test shards build these crates and save the entry.
+          shared-key: mokly-tests
+          cache-bin: false
+          save-if: false
+      - name: Restore npm download cache
+        id: npm-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        run: npm ci
+      # The packages of `playwright install-deps` follow the Playwright version
+      # and the Ubuntu release of the image.
+      - &chromium-packages-key
+        name: Name the Chromium package cache
+        id: chromium-packages
+        run: &chromium-packages-names |
+          playwright=$(jq --raw-output --exit-status '.packages["node_modules/playwright-core"].version' package-lock.json)
+          echo "key=chromium-packages-$RUNNER_OS-$RUNNER_ARCH-$ImageOS-playwright-$playwright" >> "$GITHUB_OUTPUT"
+          echo "path=$HOME/.cache/mokly-chromium-packages" >> "$GITHUB_OUTPUT"
+      - &chromium-packages-restore
+        name: Restore Chromium package downloads
+        id: chromium-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ steps.chromium-packages.outputs.path }}
+          key: ${{ steps.chromium-packages.outputs.key }}
+      # apt adds only the packages that the image lacks and upgrades none, so
+      # the downloads are one set on every image. It takes a restored package
+      # from its archive folder instead of the mirror. The install runs in the
+      # background while the next step builds. It holds a lock until it ends,
+      # so the wait step blocks on the lock instead of polling. The wait step
+      # streams the install log until the install shell exits, so a stalled
+      # install shows its last output in the job log.
+      - &chromium-install-start
+        name: Start Chromium install
+        env:
+          PACKAGES: ${{ steps.chromium-packages.outputs.path }}
+        run: |
+          echo 'APT::Get::Upgrade "false";' | sudo tee /etc/apt/apt.conf.d/90-mokly-no-upgrade > /dev/null
+          if compgen -G "$PACKAGES/*.deb" > /dev/null; then
+            sudo cp "$PACKAGES"/*.deb /var/cache/apt/archives/
+          fi
+          exec 9> "$RUNNER_TEMP/chromium-install.lock"
+          flock 9
+          nohup bash -c 'npx playwright install --with-deps chromium > "$RUNNER_TEMP/chromium-install.log" 2>&1 9>&-; echo "$?" > "$RUNNER_TEMP/chromium-install.status"' < /dev/null > /dev/null 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/chromium-install.pid"
+      - name: Build native and JavaScript packages
+        run: npm run build
+      # A missing status means that the install stopped before it ended.
+      - &chromium-install-wait
+        name: Wait for Chromium install
+        run: |
+          tail -n +1 -F --pid="$(cat "$RUNNER_TEMP/chromium-install.pid")" "$RUNNER_TEMP/chromium-install.log" 2> /dev/null
+          flock "$RUNNER_TEMP/chromium-install.lock" true
+          test "$(cat "$RUNNER_TEMP/chromium-install.status")" = 0
+      - name: Collect Chromium package downloads
+        id: chromium-downloads
+        if: github.ref == 'refs/heads/main' && matrix.shard == 1 && matrix.node == '22.15.0' && steps.chromium-cache.outputs.cache-hit != 'true'
+        env:
+          PACKAGES: ${{ steps.chromium-packages.outputs.path }}
+        run: |
+          if compgen -G "/var/cache/apt/archives/*.deb" > /dev/null; then
+            mkdir -p "$PACKAGES"
+            cp /var/cache/apt/archives/*.deb "$PACKAGES"/
+            du -sh "$PACKAGES"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save Chromium package downloads
+        if: steps.chromium-downloads.outputs.found == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ steps.chromium-packages.outputs.path }}
+          key: ${{ steps.chromium-packages.outputs.key }}
+      - name: Run browser shard
+        env:
+          BROWSER_SHARD: ${{ matrix.shard }}/${{ needs.profile.outputs.browser-shard-total }}
+        run: cargo xtask check --suite browser --shard "$BROWSER_SHARD"
+      - name: Retain browser inventory and timings
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: verification-browser-node-${{ matrix.node }}-shard-${{ matrix.shard }}
+          path: ${{ env.MOKLY_VERIFICATION_REPORT }}
+          if-no-files-found: error
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 14
+      - name: Retain browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-failures-node-${{ matrix.node }}-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          path: .context/playwright-results/
+          include-hidden-files: true
+          retention-days: 14
+  native:
+    name: Native (${{ matrix.runner }}, shard ${{ matrix.shard }})
+    needs:
+      - profile
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Shard 1 checks formatting and Clippy. Each later shard builds and
+        # runs one weighted share of the Rust test targets of the native test
+        # scope: four on macOS and seven on Windows. Shard 2 also runs the doc
+        # tests.
+        include:
+          - runner: macos-26
+            shard: 1/5
+          - runner: macos-26
+            shard: 2/5
+          - runner: macos-26
+            shard: 3/5
+          - runner: macos-26
+            shard: 4/5
+          - runner: macos-26
+            shard: 5/5
+          - runner: windows-2025
+            shard: 1/8
+          - runner: windows-2025
+            shard: 2/8
+          - runner: windows-2025
+            shard: 3/8
+          - runner: windows-2025
+            shard: 4/8
+          - runner: windows-2025
+            shard: 5/8
+          - runner: windows-2025
+            shard: 6/8
+          - runner: windows-2025
+            shard: 7/8
+          - runner: windows-2025
+            shard: 8/8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22.15.0
+          package-manager-cache: false
+      - name: Set up npm
+        run: npm install --global npm@11.21.0
+      - name: Set up Rust
+        run: rustup toolchain install
+      # Every shard restores the test build entry of its host. Only the first
+      # test shard saves it: its library unit tests and doc tests build every
+      # crates.io dependency of the Rust tests. The lint shard never saves, and
+      # Clippy reuses the build scripts and procedural macros of the entry.
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' && startsWith(matrix.shard, '2/') }}
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.152
+          fallback: none
+      # The Windows runner image moves npm's cache out of the home folder.
+      - name: Locate npm download cache
+        id: npm-cache-path
+        shell: bash
+        run: echo "path=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+      - name: Restore npm download cache
+        id: npm-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ steps.npm-cache-path.outputs.path }}
+          key: npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Save npm download cache
+        if: github.ref == 'refs/heads/main' && steps.npm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ steps.npm-cache-path.outputs.path }}
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
+      # The native suite builds the five npm packages that its Rust tests run
+      # before those tests, so the job builds none of them here.
+      - name: Run native verification
+        shell: bash
+        env:
+          NATIVE_SHARD: ${{ matrix.shard }}
+        run: cargo xtask check --suite native --shard "$NATIVE_SHARD"
+  static-delivery:
+    name: Static delivery (Node ${{ matrix.node }}, ${{ matrix.mode }})
+    needs: [profile]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every runtime profile runs static delivery on Node 22.15.0 only.
+        node: ["22.15.0"]
+        # Each delivery mode runs in its own job on its own fresh build.
+        mode: [static-http, file]
+    env:
+      PLAYWRIGHT_CHANNEL: chromium
+      MOKLY_VERIFICATION_RUNTIME: node-${{ matrix.node }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Set up npm
+        run: npm install --global npm@11.21.0
+      - name: Set up Rust
+        run: rustup toolchain install
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The Repository test shards build these crates and save the entry.
+          shared-key: mokly-tests
+          cache-bin: false
+          save-if: false
+      - name: Restore npm download cache
+        id: npm-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        run: npm ci
+      # The browser job defines these steps, so both jobs use one cache key.
+      - *chromium-packages-key
+      - *chromium-packages-restore
+      - *chromium-install-start
+      - name: Build native and JavaScript packages
+        run: npm run build
+      - *chromium-install-wait
+      - name: Check demo catalogue delivery
+        env:
+          DELIVERY_MODE: ${{ matrix.mode }}
+        run: npm run test:delivery:prepared -- --mode "$DELIVERY_MODE"
+      - name: Retain static delivery evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: static-delivery-node-${{ matrix.node }}-${{ matrix.mode }}
+          path: .context/static-delivery/*.json
+          if-no-files-found: error
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 14
+      - name: Retain static delivery failure evidence
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: static-delivery-failures-node-${{ matrix.node }}-${{ matrix.mode }}-attempt-${{ github.run_attempt }}
+          path: .context/playwright-results/
+          include-hidden-files: true
+          retention-days: 14
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    needs: [profile]
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The public cloud suites run in rows grouped by what they need: the
+          # contract and policy suites, the desktop shell, the app, the
+          # mockups, and the site. A row with rust_cache_key restores the
+          # entry of that key and never saves it, so the row adds no cache
+          # entry. The contracts row builds the public mkc- crates and saves
+          # its own entry. The private suites run in cloud-ci.yml.
+          - name: Workspace checks (contracts)
+            command: cloud-crates
+            additional_suites: cloud-typecheck cloud-openapi cloud-openapi-lint cloud-fixtures cloud-emails toolchain-pins
+            install_dependencies: true
+            browser_workspace: ""
+            nextest: true
+            rust_cache: true
+          # The desktop smoke launches the shell offline under Xvfb.
+          - name: Desktop checks
+            command: cloud-desktop
+            install_dependencies: true
+            browser_workspace: "@mokly-cloud/desktop"
+            rust_cache: true
+            rust_cache_key: mokly-tests
+          # The app logic tests are short, so one job runs the whole suite.
+          - name: App checks
+            command: cloud-app
+            install_dependencies: true
+            browser_workspace: ""
+            rust_cache: true
+            rust_cache_key: mokly-tests
+          - name: Mockup checks 1/5
+            command: cloud-mockups
+            shard: "1/5"
+            install_dependencies: true
+            browser_workspace: ""
+            rust_cache: true
+            rust_cache_key: mokly-tests
+          - name: Mockup checks 2/5
+            command: cloud-mockups
+            shard: "2/5"
+            install_dependencies: true
+            browser_workspace: "@mokly-cloud/mockups"
+            rust_cache: true
+            rust_cache_key: mokly-tests
+          - name: Mockup checks 3/5
+            command: cloud-mockups
+            shard: "3/5"
+            install_dependencies: true
+            browser_workspace: "@mokly-cloud/mockups"
+            rust_cache: true
+            rust_cache_key: mokly-tests
+          - name: Mockup checks 4/5
+            command: cloud-mockups
+            shard: "4/5"
+            install_dependencies: true
+            browser_workspace: "@mokly-cloud/mockups"
+            rust_cache: true
+            rust_cache_key: mokly-tests
+          - name: Mockup checks 5/5
+            command: cloud-mockups
+            shard: "5/5"
+            install_dependencies: true
+            browser_workspace: "@mokly-cloud/mockups"
+            rust_cache: true
+            rust_cache_key: mokly-tests
+          # The site browser suite takes about three minutes, so one job runs
+          # the whole site suite.
+          - name: Site checks
+            command: cloud-site
+            install_dependencies: true
+            browser_workspace: "@mokly-cloud/site"
+            rust_cache: true
+            rust_cache_key: mokly-tests
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: ${{ matrix.command != 'cloud-desktop' && '1' || '' }}
+    steps:
+      - name: Check out the complete history
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+      - name: Install Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install npm
+        run: npm install --global npm@11.21.0
+      - name: Set up Rust
+        run: rustup toolchain install
+      - name: Restore Rust dependencies
+        if: matrix.rust_cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The contracts partition builds the public mkc- crates and saves
+          # its entry. Every other partition restores the entry of
+          # rust_cache_key.
+          shared-key: ${{ matrix.rust_cache_key || matrix.command }}
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' && !matrix.rust_cache_key }}
+      - name: Install cargo-nextest
+        if: matrix.nextest
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.152
+          fallback: none
+      - name: Restore Electron download
+        if: matrix.command == 'cloud-desktop'
+        id: electron-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/electron
+          key: electron-${{ runner.os }}-${{ runner.arch }}-44.11.3
+      - name: Restore npm download cache
+        if: matrix.install_dependencies
+        id: npm-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        if: matrix.install_dependencies
+        run: npm ci
+      # A browser row restores the Chromium package entry that the browser job
+      # saves, and installs as the browser job does. It never saves.
+      - name: Name the Chromium package cache
+        if: matrix.browser_workspace != ''
+        id: chromium-packages
+        run: *chromium-packages-names
+      - name: Restore Chromium package downloads
+        if: matrix.browser_workspace != ''
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ steps.chromium-packages.outputs.path }}
+          key: ${{ steps.chromium-packages.outputs.key }}
+      - name: Install Chromium
+        if: matrix.browser_workspace != ''
+        env:
+          BROWSER_WORKSPACE: ${{ matrix.browser_workspace }}
+          PACKAGES: ${{ steps.chromium-packages.outputs.path }}
+        run: &chromium-workspace-install |
+          echo 'APT::Get::Upgrade "false";' | sudo tee /etc/apt/apt.conf.d/90-mokly-no-upgrade > /dev/null
+          if compgen -G "$PACKAGES/*.deb" > /dev/null; then
+            sudo cp "$PACKAGES"/*.deb /var/cache/apt/archives/
+          fi
+          npm exec --workspace "$BROWSER_WORKSPACE" -- playwright install --with-deps chromium
+      # The desktop smoke saves its login through a throwaway GNOME Keyring.
+      - name: Install virtual display and keyring
+        if: matrix.command == 'cloud-desktop'
+        run: sudo apt-get install -y xvfb dbus-daemon gnome-keyring
+      - name: Verify the partition
+        env:
+          XTASK_COMMAND: ${{ matrix.command }}
+          SHARD: ${{ matrix.shard }}
+          ADDITIONAL_SUITES: ${{ matrix.additional_suites }}
+        run: |
+          shard=()
+          [[ -z "$SHARD" ]] || shard=(--shard "$SHARD")
+          cargo xtask check --suite "$XTASK_COMMAND" "${shard[@]}"
+          for suite in $ADDITIONAL_SUITES; do
+            cargo xtask check --suite "$suite"
+          done
+      # Electron downloads its binary when the desktop tests first start it.
+      - name: Save Electron download
+        if: matrix.command == 'cloud-desktop' && github.ref == 'refs/heads/main' && steps.electron-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/electron
+          key: ${{ steps.electron-cache.outputs.cache-primary-key }}
+
+  site-lighthouse:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    name: Site Lighthouse
+    continue-on-error: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out the complete history
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Set up npm
+        run: npm install --global npm@11.21.0
+      - name: Restore npm download cache
+        id: npm-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Name the Chromium package cache
+        id: chromium-packages
+        run: *chromium-packages-names
+      - name: Restore Chromium package downloads
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ steps.chromium-packages.outputs.path }}
+          key: ${{ steps.chromium-packages.outputs.key }}
+      - name: Install Chromium
+        env:
+          BROWSER_WORKSPACE: "@mokly-cloud/site"
+          PACKAGES: ${{ steps.chromium-packages.outputs.path }}
+        run: *chromium-workspace-install
+      - name: Select Chromium for Lighthouse
+        working-directory: apps/site
+        run: |
+          chrome_path=$(node scripts/chromium-path.mjs)
+          printf 'CHROME_PATH=%s\n' "$chrome_path" >> "$GITHUB_ENV"
+      - name: Set up Rust
+        run: rustup toolchain install
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The Repository test shards build these crates and save the entry.
+          shared-key: mokly-tests
+          cache-bin: false
+          save-if: false
+      - name: Build workspace packages
+        run: npm run build
+      - name: Build site
+        run: npm run site:build
+      - name: Run Lighthouse budget
+        shell: bash
+        run: |
+          mkdir -p test-results/site-lighthouse
+          npm run site:lighthouse 2>&1 | tee test-results/site-lighthouse/report.txt
+      - name: Retain Lighthouse failure evidence
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: site-lighthouse
+          path: test-results/site-lighthouse/
+          if-no-files-found: warn
+          retention-days: 14
+
+  required:
+    name: Required CI
+    if: ${{ always() }}
+    needs:
+      - profile
+      - repository
+      - viewer
+      - browser
+      - native
+      - static-delivery
+      - check
+    runs-on: ubuntu-24.04
+    # The job also waits for the Cloud CI run of its commit, so its limit
+    # covers the 120-minute limit of the longest Cloud CI job.
+    timeout-minutes: 150
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Check out report validator
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ needs.profile.outputs.node-24-version }}
+          package-manager-cache: false
+      - name: Download suite evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: verification-*
+          path: .context/downloaded-verification
+      - name: Require every verification job
+        env:
+          PROFILE_RESULT: ${{ needs.profile.result }}
+          REPOSITORY_RESULT: ${{ needs.repository.result }}
+          VIEWER_RESULT: ${{ needs.viewer.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          NATIVE_RESULT: ${{ needs.native.result }}
+          STATIC_DELIVERY_RESULT: ${{ needs.static-delivery.result }}
+          CHECK_RESULT: ${{ needs.check.result }}
+        run: |
+          test "$PROFILE_RESULT" = success
+          test "$REPOSITORY_RESULT" = success
+          test "$VIEWER_RESULT" = success
+          test "$BROWSER_RESULT" = success
+          test "$NATIVE_RESULT" = success
+          test "$STATIC_DELIVERY_RESULT" = success
+          test "$CHECK_RESULT" = success
+      - name: Require complete suite evidence
+        env:
+          EXPECTED_RUNTIMES: ${{ needs.profile.outputs.verification-runtimes }}
+        run: node scripts/verification/aggregate.mjs --reports .context/downloaded-verification --commit "${GITHUB_SHA}" --runtimes "$EXPECTED_RUNTIMES"
+      # Until the cut, this step requires the Required cloud CI result of the
+      # Cloud CI run that tested the same checkout. Outside the shared
+      # repository, it passes at once.
+      - name: Require the Cloud CI run of this commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CLOUD_CI_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/verification/cloud-ci-wait.mjs
+
+  timing:
+    name: CI timing
+    # Report only: Required CI does not need this job, so it never delays or
+    # gates the branch rule. It runs after every other job, also after a failure.
+    # A failure of this job never fails the run, so release evidence keeps it.
+    if: ${{ always() }}
+    continue-on-error: true
+    needs:
+      - required
+      - site-lighthouse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Check out the timing report
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Download suite evidence
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: verification-*
+          path: .context/downloaded-verification
+      - name: Report job durations against their budgets
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/verification/ci-timing.mjs --reports .context/downloaded-verification --self "CI timing"

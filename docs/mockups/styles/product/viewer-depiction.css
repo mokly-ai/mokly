@@ -1,0 +1,125 @@
+/* The static depiction of the published viewer, which only the catalogue
+   draws: the sample screen inside the package's canvas frames. These rules
+   style cloud elements only, never a package part. The drawing's module
+   imports this stylesheet, so Mokly bundles it into the entries that render
+   the drawing, and the application, which links `viewer.css`, never loads
+   it.
+
+   The sample paints the palette of the view that its frame shows, which can
+   be light in a dark document. `sample-screen.tsx` sets the `--fo-sample-*`
+   properties from the shared tokens of that view's scheme, so this file
+   copies no token value. */
+/* A cover over the preview pane, such as the note over an agent branch's
+   dimmed start screens, over the canvas and the entry bar and under the
+   right panel and the dock. */
+.fo-stage-overlay-static {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+}
+/* The sample fills the frame's document box, which holds the frame's
+   nominal size, so it lays out as the page at that size would and the frame
+   scales it with the canvas's zoom. */
+.fo-sample-screen {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mk-space-6);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: var(--mk-space-5) var(--mk-space-8);
+  background: var(--fo-sample-surface);
+  color: var(--fo-sample-ink);
+  font-family: var(--mk-font-sans);
+}
+.fo-sample-mobile {
+  gap: var(--mk-space-5);
+  padding: var(--mk-space-4) var(--mk-space-5);
+}
+.fo-sample-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-4);
+  padding-bottom: var(--mk-space-4);
+  border-bottom: 1px solid var(--fo-sample-line);
+}
+.fo-sample-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--mk-space-2);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-weight: var(--mk-font-semibold);
+}
+.fo-sample-mark {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--mk-radius-small);
+  background: var(--fo-sample-ink-muted);
+}
+.fo-sample-links {
+  display: flex;
+  gap: var(--mk-space-5);
+  color: var(--fo-sample-ink-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+.fo-sample-menu {
+  width: 18px;
+  height: 12px;
+  border-block: 2px solid var(--fo-sample-ink-muted);
+  background: linear-gradient(
+      var(--fo-sample-ink-muted),
+      var(--fo-sample-ink-muted)
+    )
+    center / 100% 2px no-repeat;
+}
+.fo-sample-hero {
+  display: grid;
+  gap: var(--mk-space-3);
+  max-width: 32rem;
+}
+.fo-sample-title {
+  font-size: var(--mk-type-heading1-size);
+  line-height: var(--mk-type-heading1-line);
+  font-weight: var(--mk-font-semibold);
+}
+.fo-sample-line {
+  display: block;
+  height: 10px;
+  border-radius: var(--mk-radius-pill);
+  background: var(--fo-sample-fill);
+}
+.fo-sample-line-short {
+  width: 60%;
+}
+.fo-sample-action {
+  width: 128px;
+  height: 32px;
+  margin-top: var(--mk-space-2);
+  border-radius: var(--mk-radius-chrome);
+  background: var(--fo-sample-ink-muted);
+}
+/* The hero action as an agent session changed it: the accent fill of the
+   frame's scheme, and wider. */
+.fo-sample-action-edited {
+  width: 160px;
+  background: var(--fo-sample-accent);
+}
+.fo-sample-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--mk-space-4);
+}
+.fo-sample-mobile .fo-sample-cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fo-sample-card {
+  height: 120px;
+  border: 1px solid var(--fo-sample-line);
+  border-radius: var(--mk-radius-medium);
+  background: var(--fo-sample-fill);
+}

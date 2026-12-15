@@ -1,0 +1,424 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v17.6.0/schemas/config.json",
+  "bootstrap-sha": "896a6ecfd26236b1695c7683e7acac73dc4efbc9",
+  "separate-pull-requests": true,
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "component": "mokly",
+      "changelog-path": "/CHANGELOG.md",
+      "include-component-in-tag": false,
+      "include-v-in-tag": true,
+      "bump-minor-pre-major": true,
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "/packages/mokly/package.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['']['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/mokly']['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package.json",
+          "jsonpath": "$['devDependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/ui/package.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['']['devDependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/ui']['version']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/viewer/package.json",
+          "jsonpath": "$['dependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/viewer']['dependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/package.json",
+          "jsonpath": "$['devDependencies']['@mokly/model']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/model/package.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['']['devDependencies']['@mokly/model']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/model']['version']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/viewer/package.json",
+          "jsonpath": "$['dependencies']['@mokly/model']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/viewer']['dependencies']['@mokly/model']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/frame/package.json",
+          "jsonpath": "$['dependencies']['@mokly/model']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/frame']['dependencies']['@mokly/model']"
+        },
+        {
+          "type": "json",
+          "path": "/package.json",
+          "jsonpath": "$['devDependencies']['@mokly/frame']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/frame/package.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['']['devDependencies']['@mokly/frame']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/frame']['version']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/viewer/package.json",
+          "jsonpath": "$['dependencies']['@mokly/frame']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/viewer']['dependencies']['@mokly/frame']"
+        },
+        {
+          "type": "json",
+          "path": "/package.json",
+          "jsonpath": "$['devDependencies']['@mokly/viewer']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/viewer/package.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['']['devDependencies']['@mokly/viewer']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/viewer']['version']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/mokly/package.json",
+          "jsonpath": "$['dependencies']['@mokly/viewer']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/mokly']['dependencies']['@mokly/viewer']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/mokly/package.json",
+          "jsonpath": "$['optionalDependencies'][*]"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/mokly']['optionalDependencies'][*]"
+        },
+        {
+          "type": "json",
+          "path": "/packages/native-darwin-arm64/package.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/native-darwin-arm64']['version']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/native-darwin-x64/package.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/native-darwin-x64']['version']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/native-linux-arm64-gnu/package.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/native-linux-arm64-gnu']['version']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/native-linux-x64-gnu/package.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/native-linux-x64-gnu']['version']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/native-win32-x64-msvc/package.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/native-win32-x64-msvc']['version']"
+        },
+        {
+          "type": "generic",
+          "path": "/docs/guides/start/install.md"
+        },
+        {
+          "type": "generic",
+          "path": "/docs/guides/ci/github-action.md"
+        },
+        {
+          "type": "generic",
+          "path": "/packages/ui/CHANGELOG.md"
+        },
+        {
+          "type": "generic",
+          "path": "/packages/model/CHANGELOG.md"
+        },
+        {
+          "type": "generic",
+          "path": "/packages/frame/CHANGELOG.md"
+        },
+        {
+          "type": "generic",
+          "path": "/packages/viewer/CHANGELOG.md"
+        },
+        {
+          "type": "json",
+          "path": "/packages/app/package.json",
+          "jsonpath": "$['dependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/app']['dependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/app/package.json",
+          "jsonpath": "$['dependencies']['@mokly/viewer']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/app']['dependencies']['@mokly/viewer']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/app/package.json",
+          "jsonpath": "$['dependencies']['@mokly/model']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/app']['dependencies']['@mokly/model']"
+        },
+        {
+          "type": "json",
+          "path": "/apps/mockups/package.json",
+          "jsonpath": "$['devDependencies']['@mokly/mokly']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['apps/mockups']['devDependencies']['@mokly/mokly']"
+        },
+        {
+          "type": "json",
+          "path": "/apps/mockups/package.json",
+          "jsonpath": "$['devDependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['apps/mockups']['devDependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/packages/tokens/package.json",
+          "jsonpath": "$['dependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/tokens']['dependencies']['@mokly/ui']"
+        },
+        {
+          "type": "json",
+          "path": "/apps/mockups/package.json",
+          "jsonpath": "$['devDependencies']['@mokly/viewer']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['apps/mockups']['devDependencies']['@mokly/viewer']"
+        },
+        {
+          "type": "json",
+          "path": "/apps/site/package.json",
+          "jsonpath": "$['devDependencies']['@mokly/mokly']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['apps/site']['devDependencies']['@mokly/mokly']"
+        },
+        {
+          "type": "json",
+          "path": "/apps/site/package.json",
+          "jsonpath": "$['devDependencies']['@mokly/viewer']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['apps/site']['devDependencies']['@mokly/viewer']"
+        }
+      ],
+      "package-name": "@mokly/mokly",
+      "exclude-paths": [
+        "apps",
+        "crates/mkc-agent-sandboxes",
+        "crates/mkc-api",
+        "crates/mkc-api-contract",
+        "crates/mkc-auth",
+        "crates/mkc-billing",
+        "crates/mkc-billing-interface",
+        "crates/mkc-billing-stripe",
+        "crates/mkc-branch-sandbox",
+        "crates/mkc-build-interface",
+        "crates/mkc-build-sandbox",
+        "crates/mkc-catalogue-server",
+        "crates/mkc-config",
+        "crates/mkc-db",
+        "crates/mkc-domain",
+        "crates/mkc-email-interface",
+        "crates/mkc-email-postmark",
+        "crates/mkc-email-templates",
+        "crates/mkc-file-store-gcs",
+        "crates/mkc-file-store-interface",
+        "crates/mkc-file-store-local",
+        "crates/mkc-github",
+        "crates/mkc-github-double",
+        "crates/mkc-github-interface",
+        "crates/mkc-live",
+        "crates/mkc-live-interface",
+        "crates/mkc-live-pg",
+        "crates/mkc-mokly-contract",
+        "crates/mkc-publications",
+        "crates/mkc-session-host",
+        "crates/mkc-store-interface",
+        "crates/mkc-store-pg",
+        "crates/mkc-test-pg",
+        "crates/mkc-test-support",
+        "crates/mkc-title-model",
+        "crates/mkc-upload-memory",
+        "crates/mkc-upload-memory-interface",
+        "crates/mkc-xtask",
+        "packages/app",
+        "packages/desktop",
+        "packages/tokens",
+        "infra",
+        "scripts/cloud",
+        "docs/protocol/cloud",
+        "docs/mockups",
+        "docs/ops",
+        "docs/api",
+        "fixtures",
+        "rules"
+      ]
+    },
+    "packages": {
+      "release-type": "node",
+      "component": "desktop",
+      "package-name": "@mokly-cloud/desktop",
+      "changelog-path": "desktop/CHANGELOG.md",
+      "include-component-in-tag": true,
+      "include-v-in-tag": true,
+      "bump-minor-pre-major": true,
+      "initial-version": "0.1.0",
+      "prerelease": true,
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "/packages/desktop/package.json",
+          "jsonpath": "$['version']"
+        },
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$['packages']['packages/desktop']['version']"
+        }
+      ],
+      "exclude-paths": [
+        "packages/mokly",
+        "packages/native-darwin-arm64",
+        "packages/native-darwin-x64",
+        "packages/native-linux-arm64-gnu",
+        "packages/native-linux-x64-gnu",
+        "packages/native-win32-x64-msvc"
+      ]
+    }
+  }
+}
