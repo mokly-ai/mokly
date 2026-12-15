@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.29.0](https://github.com/mokly-ai/mokly/compare/v0.28.0...v0.29.0) (2026-12-12)
+## 0.29.0 (2026-12-12)
 
 
 ### ⚠ BREAKING CHANGES
@@ -25,7 +25,7 @@
 
 * **viewer:** hold a loading canvas frame so a pinch zooms the canvas ([#826](https://github.com/mokly-ai/mokly-cloud/issues/826)) ([e7888fb](https://github.com/mokly-ai/mokly-cloud/commit/e7888fb0b3d9618245c789b7a33c49ba134ffde1))
 
-## [0.28.0](https://github.com/mokly-ai/mokly/compare/v0.27.0...v0.28.0) (2026-12-10)
+## 0.28.0 (2026-12-10)
 
 
 ### ⚠ BREAKING CHANGES
@@ -146,7 +146,7 @@
 
 * **deps:** resolve dependency audit findings ([4772e92](https://github.com/mokly-ai/mokly-cloud/commit/4772e92154905477141525d59271cf81581f6609))
 
-## [0.27.0](https://github.com/mokly-ai/mokly/compare/v0.26.0...v0.27.0) (2026-12-09)
+## 0.27.0 (2026-12-09)
 
 
 ### Features
@@ -176,7 +176,7 @@
 * cheaper instance props across the sidecar boundary ([#759](https://github.com/mokly-ai/mokly-cloud/issues/759)) ([678f5c3](https://github.com/mokly-ai/mokly-cloud/commit/678f5c30700a8e8de3b5b6c2c88e2f4aff70c991))
 * cut build memory when most views are added ([#769](https://github.com/mokly-ai/mokly-cloud/issues/769)) ([c9e86a6](https://github.com/mokly-ai/mokly-cloud/commit/c9e86a6cbe88cd814daf6d6d49c72c4f59aae92e))
 
-## [0.26.0](https://github.com/mokly-ai/mokly/compare/v0.25.1...v0.26.0) (2026-12-06)
+## 0.26.0 (2026-12-06)
 
 
 ### Features
@@ -209,7 +209,7 @@
 * **render:** win back the build time of the Storybook merge ([#698](https://github.com/mokly-ai/mokly-cloud/issues/698)) ([584b8cb](https://github.com/mokly-ai/mokly-cloud/commit/584b8cb1afde76cd5632109147087ae61dca0548))
 * **sidecar:** cheaper marker reads, source paths, and responses ([#674](https://github.com/mokly-ai/mokly-cloud/issues/674)) ([76ded24](https://github.com/mokly-ai/mokly-cloud/commit/76ded24d712ee91c326526fa42f2b5e457b01439))
 
-## [0.25.1](https://github.com/mokly-ai/mokly/compare/v0.25.0...v0.25.1) (2026-12-02)
+## 0.25.1 (2026-12-02)
 
 
 ### Bug Fixes
@@ -221,7 +221,7 @@
 
 * **static:** skip snapshot renders that the comparison already proved ([#671](https://github.com/mokly-ai/mokly-cloud/issues/671)) ([90509ea](https://github.com/mokly-ai/mokly-cloud/commit/90509eac93d9d857a4079f44803de8762aa53ff0))
 
-## [0.25.0](https://github.com/mokly-ai/mokly/compare/v0.24.0...v0.25.0) (2026-12-02)
+## 0.25.0 (2026-12-02)
 
 
 ### ⚠ BREAKING CHANGES
@@ -252,7 +252,7 @@
 * **sidecar:** splice rendered markup in one pass ([#665](https://github.com/mokly-ai/mokly-cloud/issues/665)) ([3205652](https://github.com/mokly-ai/mokly-cloud/commit/3205652bf6f2c3fdebde808f7934980bd8b1bed8))
 * **static:** project entry workspaces on the render workers ([#652](https://github.com/mokly-ai/mokly-cloud/issues/652)) ([8e8f6a8](https://github.com/mokly-ai/mokly-cloud/commit/8e8f6a8edfd6d2162ff6408920305dc7cff34b7e))
 
-## [0.24.0](https://github.com/mokly-ai/mokly/compare/v0.23.0...v0.24.0) (2026-12-01)
+## 0.24.0 (2026-12-01)
 
 
 ### Features
@@ -277,7 +277,7 @@
 * **frame:** stop large published pages from hanging the frame probe ([#634](https://github.com/mokly-ai/mokly-cloud/issues/634)) ([ab5d858](https://github.com/mokly-ai/mokly-cloud/commit/ab5d858c42825f266af44301bc8296aba6228038))
 * **static:** render assembly views in parallel, write them in order ([#639](https://github.com/mokly-ai/mokly-cloud/issues/639)) ([d215565](https://github.com/mokly-ai/mokly-cloud/commit/d2155653abb85b8434478b4ade71a70f60d72cda))
 
-## [0.23.0](https://github.com/mokly-ai/mokly/compare/v0.22.0...v0.23.0) (2026-11-29)
+## 0.23.0 (2026-11-29)
 
 
 ### Features
@@ -295,7 +295,7 @@
 * **desktop:** show Check for updates in a Help menu on every platform ([#604](https://github.com/mokly-ai/mokly-cloud/issues/604)) ([716a328](https://github.com/mokly-ai/mokly-cloud/commit/716a3285e47ff1e84a6b5d5f86c9f627237af92d))
 * **frame:** name preview pages that an earlier Mokly built ([#602](https://github.com/mokly-ai/mokly-cloud/issues/602)) ([dc1c617](https://github.com/mokly-ai/mokly-cloud/commit/dc1c617cc8080a098867f0644788b8d41d65c2fa))
 
-## [0.22.0](https://github.com/mokly-ai/mokly/compare/v0.21.0...v0.22.0) (2026-11-27)
+## 0.22.0 (2026-11-27)
 
 
 ### ⚠ BREAKING CHANGES
@@ -380,7 +380,7 @@
 * **sidecar:** start the PostCSS child before the bundle cache read ([#470](https://github.com/mokly-ai/mokly-cloud/issues/470)) ([1a2534d](https://github.com/mokly-ai/mokly-cloud/commit/1a2534d03e0764809ef3386bcfbfcceee47cabd3))
 * **viewer:** reuse unchanged data across Serve publications ([#483](https://github.com/mokly-ai/mokly-cloud/issues/483)) ([10800ce](https://github.com/mokly-ai/mokly-cloud/commit/10800cee95451b4da6a584dbef7756cd3cbbfd31))
 
-## [0.21.0](https://github.com/mokly-ai/mokly/compare/v0.20.0...v0.21.0) (2026-11-20)
+## 0.21.0 (2026-11-20)
 
 
 ### Features
@@ -392,7 +392,7 @@
 
 * **viewer:** wait for slow previews and recover focus after Try again ([#428](https://github.com/mokly-ai/mokly-cloud/issues/428)) ([3e09c61](https://github.com/mokly-ai/mokly-cloud/commit/3e09c6150e076abb0caead6fa2af8500087aece9))
 
-## [0.20.0](https://github.com/mokly-ai/mokly/compare/v0.19.0...v0.20.0) (2026-11-20)
+## 0.20.0 (2026-11-20)
 
 
 ### Features
@@ -465,7 +465,7 @@
 * **sidecar:** reduce work in each bundle compile ([#311](https://github.com/mokly-ai/mokly-cloud/issues/311)) ([bc4f4cc](https://github.com/mokly-ai/mokly-cloud/commit/bc4f4cc401f871e2fb3f4fd3be65f2d6533f524f))
 * **sidecar:** warm up returned head processes while Serve is idle ([#351](https://github.com/mokly-ai/mokly-cloud/issues/351)) ([a2f61eb](https://github.com/mokly-ai/mokly-cloud/commit/a2f61eb53ddaa76f5ce08b60a30932207f5b6ebc))
 
-## [0.19.0](https://github.com/mokly-ai/mokly/compare/v0.18.0...v0.19.0) (2026-11-12)
+## 0.19.0 (2026-11-12)
 
 
 ### ⚠ BREAKING CHANGES
@@ -508,7 +508,7 @@
 
 * **viewer:** split the in-frame runtime into a core and a wrapper ([7058b0d](https://github.com/mokly-ai/mokly-cloud/commit/7058b0dde3252d0e982a47e030ebc0238c94f3d8))
 
-## [0.18.0](https://github.com/mokly-ai/mokly/compare/v0.17.0...v0.18.0) (2026-11-01)
+## 0.18.0 (2026-11-01)
 
 
 ### ⚠ BREAKING CHANGES
@@ -537,7 +537,7 @@
 
 * **render:** reuse stylesheet bundles with shared module evidence ([#242](https://github.com/mokly-ai/mokly-cloud/issues/242)) ([ee7d8ea](https://github.com/mokly-ai/mokly-cloud/commit/ee7d8ea739bd103aacd001f8e75e5aa144929348))
 
-## [0.17.0](https://github.com/mokly-ai/mokly/compare/v0.16.1...v0.17.0) (2026-10-29)
+## 0.17.0 (2026-10-29)
 
 
 ### ⚠ BREAKING CHANGES
@@ -578,14 +578,14 @@
 * **serve:** smaller cache charges, cache counts, covered-root recheck ([#222](https://github.com/mokly-ai/mokly-cloud/issues/222)) ([140bb0e](https://github.com/mokly-ai/mokly-cloud/commit/140bb0ef8fbfa3d048303b70588d2a8c5cfd86a4))
 * **sidecar:** resolve bundle imports natively and plan a second compile ([#226](https://github.com/mokly-ai/mokly-cloud/issues/226)) ([3192b19](https://github.com/mokly-ai/mokly-cloud/commit/3192b19b9060f0905d9f573784bce787b4f3707c))
 
-## [0.16.1](https://github.com/mokly-ai/mokly/compare/v0.16.0...v0.16.1) (2026-10-26)
+## 0.16.1 (2026-10-26)
 
 
 ### Bug Fixes
 
 * **release:** verify native packages of other platforms ([#207](https://github.com/mokly-ai/mokly-cloud/issues/207)) ([66e1ba6](https://github.com/mokly-ai/mokly-cloud/commit/66e1ba6afa936d01689a33fd6f1e2d69f983eb47))
 
-## [0.16.0](https://github.com/mokly-ai/mokly/compare/v0.15.0...v0.16.0) (2026-10-25)
+## 0.16.0 (2026-10-25)
 
 
 ### ⚠ BREAKING CHANGES
@@ -902,7 +902,7 @@ The entry also removes `CssPageEvidence`, `CssRuleAttribution`,
 `DependencyAnalysis`, `InsertedComponentStylesheet`, `PageResourceEvidence`,
 `ResourceEvidence`, `cssAnalysis`, and `mergeCssAnalysis`.
 
-## [0.15.0](https://github.com/mokly-ai/mokly/compare/v0.14.0...v0.15.0) (2026-10-12)
+## 0.15.0 (2026-10-12)
 
 
 ### ⚠ BREAKING CHANGES
@@ -1107,7 +1107,7 @@ an earlier main base still succeeds with Changes unavailable. Only the explicit
 writers take the output lock; immutable in-memory route snapshots replace disk
 capture and reject undeclared worker routes.
 
-## [0.14.0](https://github.com/mokly-ai/mokly/compare/v0.13.0...v0.14.0) (2026-10-08)
+## 0.14.0 (2026-10-08)
 
 
 ### ⚠ BREAKING CHANGES
@@ -1225,7 +1225,7 @@ The historical notes retain coverage for earlier releases: `7aba5ec2`
 They describe earlier upgrades, not the current API. The path identity note
 supersedes their identity, navigation and format guidance.
 
-## [0.13.0](https://github.com/mokly-ai/mokly/compare/v0.12.0...v0.13.0) (2026-09-30)
+## 0.13.0 (2026-09-30)
 
 
 ### ⚠ BREAKING CHANGES
@@ -1395,7 +1395,7 @@ opaque identity.
 Release notes and the close-out commit use a `BREAKING CHANGE:` footer naming
 the applicable upgrades above; the release PR owns versions and changelogs.
 
-## [0.12.0](https://github.com/mokly-ai/mokly/compare/v0.11.0...v0.12.0) (2026-09-22)
+## 0.12.0 (2026-09-22)
 
 
 ### Features
@@ -1428,7 +1428,7 @@ the applicable upgrades above; the release PR owns versions and changelogs.
   * dependencies
     * @mokly/viewer bumped from 0.2.0 to 0.3.0
 
-## [0.11.0](https://github.com/mokly-ai/mokly/compare/v0.10.0...v0.11.0) (2026-09-17)
+## 0.11.0 (2026-09-17)
 
 
 ### Features
@@ -1444,7 +1444,7 @@ the applicable upgrades above; the release PR owns versions and changelogs.
   * dependencies
     * @mokly/viewer bumped from 0.1.0 to 0.2.0
 
-## [0.10.0](https://github.com/mokly-ai/mokly/compare/v0.9.0...v0.10.0) (2026-09-17)
+## 0.10.0 (2026-09-17)
 
 
 ### Features
@@ -1467,7 +1467,7 @@ the applicable upgrades above; the release PR owns versions and changelogs.
 * **build:** cache compiled exclusion matchers per config ([7ca301c](https://github.com/mokly-ai/mokly-cloud/commit/7ca301c04ca898db6ff60b110beb213ec740b004))
 * **workspace:** dedupe affected usages in one pass ([7ca301c](https://github.com/mokly-ai/mokly-cloud/commit/7ca301c04ca898db6ff60b110beb213ec740b004))
 
-## [0.9.0](https://github.com/mokly-ai/mokly/compare/v0.8.0...v0.9.0) (2026-09-15)
+## 0.9.0 (2026-09-15)
 
 
 ### ⚠ BREAKING CHANGES
@@ -1504,7 +1504,7 @@ the applicable upgrades above; the release PR owns versions and changelogs.
 * publish under the Mokly npm scope ([#69](https://github.com/mokly-ai/mokly-cloud/issues/69)) ([5b4c647](https://github.com/mokly-ai/mokly-cloud/commit/5b4c647b6138fa08d65a7573f01b1c342ec9b019))
 * **review:** preserve function-name boundaries in CSS serialization ([4869b4a](https://github.com/mokly-ai/mokly-cloud/commit/4869b4a3775a615aa9f65b6038ed9522845a12b7))
 
-## [0.8.0](https://github.com/futex-ai/mokabook/compare/v0.7.1...v0.8.0) (2026-09-11)
+## 0.8.0 (2026-09-11)
 
 
 ### ⚠ BREAKING CHANGES
@@ -1525,14 +1525,14 @@ the applicable upgrades above; the release PR owns versions and changelogs.
 
 * start large catalogues with on-demand previews ([#57](https://github.com/futex-ai/mokabook/issues/57)) ([aab65ab](https://github.com/futex-ai/mokabook/commit/aab65abcb7ae96e111268cf88ba890c82b0c7d2c))
 
-## [0.7.1](https://github.com/futex-ai/mokabook/compare/v0.7.0...v0.7.1) (2026-09-11)
+## 0.7.1 (2026-09-11)
 
 
 ### Bug Fixes
 
 * **ci:** isolate comparison test baselines ([#51](https://github.com/futex-ai/mokabook/issues/51)) ([4d1fb34](https://github.com/futex-ai/mokabook/commit/4d1fb348589255961c9ca37ee833fdcce9860c1a))
 
-## [0.7.0](https://github.com/futex-ai/mokabook/compare/v0.6.0...v0.7.0) (2026-09-10)
+## 0.7.0 (2026-09-10)
 
 
 ### ⚠ BREAKING CHANGES
@@ -1558,7 +1558,7 @@ the applicable upgrades above; the release PR owns versions and changelogs.
 * **shell:** draw copy and expand as legible icons ([#50](https://github.com/futex-ai/mokabook/issues/50)) ([aa5adea](https://github.com/futex-ai/mokabook/commit/aa5adea1b7d00fbfc4c3c3cf5e95c553635ccd2f))
 * **shell:** replace tiny search glyph with a legible search icon ([#43](https://github.com/futex-ai/mokabook/issues/43)) ([bb3a22f](https://github.com/futex-ai/mokabook/commit/bb3a22facae6b98355c4e20effdfd47676f8fdb6))
 
-## [0.6.0](https://github.com/futex-ai/mokabook/compare/v0.5.1...v0.6.0) (2026-08-26)
+## 0.6.0 (2026-08-26)
 
 
 ### Features
@@ -1572,14 +1572,14 @@ the applicable upgrades above; the release PR owns versions and changelogs.
 * **browse:** persist details before navigation ([#32](https://github.com/futex-ai/mokabook/issues/32)) ([9292dbc](https://github.com/futex-ai/mokabook/commit/9292dbcb4b64a685ec64269d55ac0cbcd57bd483))
 * ignore compatibility nav paths in Changed ([#33](https://github.com/futex-ai/mokabook/issues/33)) ([6acfa2a](https://github.com/futex-ai/mokabook/commit/6acfa2a30e4fc920a6daec06ac0a9b4929a0e58e))
 
-## [0.5.1](https://github.com/futex-ai/mokabook/compare/v0.5.0...v0.5.1) (2026-08-11)
+## 0.5.1 (2026-08-11)
 
 
 ### Bug Fixes
 
 * compare branch changes from merge base ([#27](https://github.com/futex-ai/mokabook/issues/27)) ([f2c7dd2](https://github.com/futex-ai/mokabook/commit/f2c7dd26062825b079310438268832324980a882))
 
-## [0.5.0](https://github.com/futex-ai/mokabook/compare/v0.4.0...v0.5.0) (2026-08-07)
+## 0.5.0 (2026-08-07)
 
 
 ### Features
@@ -1593,7 +1593,7 @@ the applicable upgrades above; the release PR owns versions and changelogs.
 * **browse:** remember details disclosure ([#24](https://github.com/futex-ai/mokabook/issues/24)) ([7e12e79](https://github.com/futex-ai/mokabook/commit/7e12e79115010b62b3a19b002ba1defc8731e1f9))
 * **preview:** the static snapshot now rewrites data-fragment-light ([c92e6e5](https://github.com/futex-ai/mokabook/commit/c92e6e5d69445309eb633a43ca69c924da34a0a2))
 
-## [0.4.0](https://github.com/futex-ai/mokabook/compare/v0.3.0...v0.4.0) (2026-07-28)
+## 0.4.0 (2026-07-28)
 
 
 ### Features
@@ -1605,7 +1605,7 @@ the applicable upgrades above; the release PR owns versions and changelogs.
 
 * **review:** speed large catalogue loading ([#23](https://github.com/futex-ai/mokabook/issues/23)) ([bd28247](https://github.com/futex-ai/mokabook/commit/bd28247d88405a9cfb5a94efa9d509bec444a9fd))
 
-## [0.3.0](https://github.com/futex-ai/mokabook/compare/v0.2.0...v0.3.0) (2026-07-23)
+## 0.3.0 (2026-07-23)
 
 
 ### Features
@@ -1618,7 +1618,7 @@ the applicable upgrades above; the release PR owns versions and changelogs.
 * **release:** retry registry propagation ([#16](https://github.com/futex-ai/mokabook/issues/16)) ([c7bbf23](https://github.com/futex-ai/mokabook/commit/c7bbf23429d39f6e1d536b5c23e0e64cf8e83105))
 * **review:** keep served artifacts current ([#20](https://github.com/futex-ai/mokabook/issues/20)) ([8fff547](https://github.com/futex-ai/mokabook/commit/8fff547ba05cd5ff542bb03242d7950e61b681d4))
 
-## [0.2.0](https://github.com/futex-ai/mokabook/compare/v0.1.0...v0.2.0) (2026-07-22)
+## 0.2.0 (2026-07-22)
 
 
 ### Features

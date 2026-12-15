@@ -3,7 +3,6 @@ import type { Release } from "./release";
 /** Releases 0.12.0 to 0.9.0, from the Mokly name to the shared Browse shell. */
 export const earlyReleases = [
   {
-    compare: "https://github.com/mokly-ai/mokly/compare/v0.11.0...v0.12.0",
     date: "2026-09-22",
     groups: [
       {
@@ -43,7 +42,6 @@ export const earlyReleases = [
     version: "0.12.0",
   },
   {
-    compare: "https://github.com/mokly-ai/mokly/compare/v0.10.0...v0.11.0",
     date: "2026-09-17",
     groups: [
       {
@@ -64,7 +62,6 @@ export const earlyReleases = [
     version: "0.11.0",
   },
   {
-    compare: "https://github.com/mokly-ai/mokly/compare/v0.9.0...v0.10.0",
     date: "2026-09-17",
     groups: [
       {
@@ -95,7 +92,6 @@ export const earlyReleases = [
     version: "0.10.0",
   },
   {
-    compare: "https://github.com/mokly-ai/mokly/compare/v0.8.0...v0.9.0",
     date: "2026-09-15",
     groups: [
       {

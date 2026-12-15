@@ -3,7 +3,6 @@ import type { Release } from "./release";
 /** Releases 0.19.0 to 0.16.0, from the native Rust CLI onward. */
 export const nativeReleases = [
   {
-    compare: "https://github.com/mokly-ai/mokly/compare/v0.18.0...v0.19.0",
     date: "2026-11-12",
     groups: [
       {
@@ -57,7 +56,6 @@ export const nativeReleases = [
     version: "0.19.0",
   },
   {
-    compare: "https://github.com/mokly-ai/mokly/compare/v0.17.0...v0.18.0",
     date: "2026-11-01",
     groups: [
       {
@@ -96,7 +94,6 @@ export const nativeReleases = [
     version: "0.18.0",
   },
   {
-    compare: "https://github.com/mokly-ai/mokly/compare/v0.16.1...v0.17.0",
     date: "2026-10-29",
     groups: [
       {
@@ -147,7 +144,6 @@ export const nativeReleases = [
     version: "0.17.0",
   },
   {
-    compare: "https://github.com/mokly-ai/mokly/compare/v0.16.0...v0.16.1",
     date: "2026-10-26",
     groups: [
       {
@@ -160,7 +156,6 @@ export const nativeReleases = [
     version: "0.16.1",
   },
   {
-    compare: "https://github.com/mokly-ai/mokly/compare/v0.15.0...v0.16.0",
     date: "2026-10-25",
     groups: [
       {

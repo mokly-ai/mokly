@@ -10,7 +10,7 @@ Shared release version: 0.29.0
 
 * **viewer:** preserve the `.mbk-body` and `.mbk-details-body` selectors while scoping embedded styles, apply shell-root layout rules, and keep search usable beside compact host slots
 
-## [0.6.0](https://github.com/mokly-ai/mokly/compare/viewer-v0.5.0...viewer-v0.6.0) (2026-10-12)
+## 0.6.0 (2026-10-12)
 
 
 ### ⚠ BREAKING CHANGES
@@ -27,7 +27,7 @@ Shared release version: 0.29.0
 * remove source-path evidence inputs ([#179](https://github.com/mokly-ai/mokly-cloud/issues/179)) ([34e4bb0](https://github.com/mokly-ai/mokly-cloud/commit/34e4bb0324c5e22e98f21120a800e2a165481d34))
 * rename the versioned manifest and review types ([#179](https://github.com/mokly-ai/mokly-cloud/issues/179)) ([34e4bb0](https://github.com/mokly-ai/mokly-cloud/commit/34e4bb0324c5e22e98f21120a800e2a165481d34))
 
-## [0.5.0](https://github.com/mokly-ai/mokly/compare/viewer-v0.4.0...viewer-v0.5.0) (2026-10-08)
+## 0.5.0 (2026-10-08)
 
 
 ### ⚠ BREAKING CHANGES
@@ -54,7 +54,7 @@ Shared release version: 0.29.0
 
 * present moves in the guides and contracts ([c4138a0](https://github.com/mokly-ai/mokly-cloud/commit/c4138a0b9578448d81ce2a2868bd7ec47f5a88c6))
 
-## [0.4.0](https://github.com/mokly-ai/mokly/compare/viewer-v0.3.0...viewer-v0.4.0) (2026-09-30)
+## 0.4.0 (2026-09-30)
 
 
 ### ⚠ BREAKING CHANGES
@@ -76,7 +76,7 @@ Shared release version: 0.29.0
 * align screen variants and history ([#115](https://github.com/mokly-ai/mokly-cloud/issues/115)) ([2ec4d83](https://github.com/mokly-ai/mokly-cloud/commit/2ec4d837df2c2fdbd74453b5844a36bd9b4272bf))
 * **viewer:** resolve effective views ([#112](https://github.com/mokly-ai/mokly-cloud/issues/112)) ([d665d06](https://github.com/mokly-ai/mokly-cloud/commit/d665d066388a1e21efc0016f32536909e040acdd))
 
-## [0.3.0](https://github.com/mokly-ai/mokly/compare/viewer-v0.2.0...viewer-v0.3.0) (2026-09-22)
+## 0.3.0 (2026-09-22)
 
 
 ### Features
@@ -92,7 +92,7 @@ Shared release version: 0.29.0
 * **viewer:** authenticate frame document handoffs ([#99](https://github.com/mokly-ai/mokly-cloud/issues/99)) ([b95ad47](https://github.com/mokly-ai/mokly-cloud/commit/b95ad472c04768e777bc8f2d3b0555380f0e8f61))
 * **viewer:** repair embedded stylesheet layout ([#103](https://github.com/mokly-ai/mokly-cloud/issues/103)) ([dde661c](https://github.com/mokly-ai/mokly-cloud/commit/dde661c7695773170e8c86ee1960bf9e4eab144c))
 
-## [0.2.0](https://github.com/mokly-ai/mokly/compare/viewer-v0.1.0...viewer-v0.2.0) (2026-09-17)
+## 0.2.0 (2026-09-17)
 
 
 ### Features
