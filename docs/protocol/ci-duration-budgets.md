@@ -20,8 +20,8 @@ conclusion, and so the
 [release evidence](./npm-release-evidence.md), never depend on it.
 
 The job reads job and step times and the Actions cache list of the
-repository from the GitHub API with the run's own token. Only it and
-`Required CI` have `actions: read`. It keeps `contents: read`
+repository from the GitHub API with the run's own token. It is the
+only CI job with `actions: read`. It keeps `contents: read`
 and gets no secret. It needs no npm dependencies and no Rust build. Its
 10-minute timeout is a hang guard under the
 [job timeout rule](./ci-workflow.md#job-execution).

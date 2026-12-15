@@ -53,11 +53,6 @@ Public test commands and strict evidence rules live in the
   Save the complete cache list with
   `gh api --paginate --slurp "repos/{owner}/{repo}/actions/caches?per_page=100"`.
   Without `--caches-file`, a local run does not read the cache.
-- [`cloud-ci-wait.mjs`](./cloud-ci-wait.mjs) holds `waitForCloudCi`, which
-  `Required CI` runs until the cut, as
-  [Required CI](../../docs/protocol/ci-workflow.md#required-ci) says.
-  [`cloud-ci-runs.mjs`](./cloud-ci-runs.mjs) finds the Cloud CI run of the
-  tested checkout and reads its job `Required cloud CI`.
 - [`repository-ratchets.mjs`](./repository-ratchets.mjs) holds
   `runRepositoryRatchets`, which runs every maintainability ratchet of the
   Repository suite.
