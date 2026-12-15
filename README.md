@@ -29,8 +29,6 @@
   <img src="./docs/assets/mokly-viewer.png" alt="The Mokly viewer. The catalogue tree is on the left, with Team members selected. The canvas shows the Team members screen in four frames: desktop and mobile, in light and dark. The right panel shows its Browse tab, with the screen's title, description, and Details rows, its comparison details, its variants, the Frames filter, and the Highlight components switch." width="900">
 </p>
 
-Status: This repository still holds the cloud backend. The cut of the private repository (`plans/follow-ups/repository-split-cut-the-private-repository.md`) moves it to the private repository.
-
 Mokly is an open-source toolkit for turning product screens into a searchable
 static catalogue. A screen is an HTML file with YAML front matter, a React
 component, or a Storybook story. Mokly renders every screen at mobile and
@@ -321,10 +319,8 @@ Then install dependencies with `npm ci`, build with `npm run build`, and run
 builds when needed, then serves the example catalogue with watching.
 
 The public gate also runs the public cloud suites, which need no database.
-Until the cut, complete verification also runs `cargo mkc-xtask check`, the
-gate of the private cloud suites. They need more tools, such as Postgres,
-Terraform, and Helm, and they fail when a tool is missing. The private cloud
-crates need `libpq` to build.
+The private repository `mokly-ai/mokly-cloud` runs the private cloud suites
+with its own gate, `cargo mkc-xtask check`.
 [Repository toolchains](./docs/protocol/repository-toolchains.md) pins the
 public tools, and the private Repository layout page
 (`docs/protocol/cloud/repository-layout.md`) pins the private ones.

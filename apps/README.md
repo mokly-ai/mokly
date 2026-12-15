@@ -1,7 +1,5 @@
 # Mokly Cloud npm Projects
 
-Status: The root npm workspace of this repository still holds two private projects beside the five below, the origin router under `apps/worker/` and the app browser suite under `apps/app-browser-tests/`. The cut of the private repository (`plans/follow-ups/repository-split-cut-the-private-repository.md`) moves them to the private repository `mokly-ai/mokly-cloud`.
-
 This README covers the five public npm projects of Mokly Cloud. `apps/` holds
 the public site and the mockup tooling. `packages/app/`, `packages/desktop/`,
 and `packages/tokens/` hold the application, the desktop shell, and the design

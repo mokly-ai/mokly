@@ -1,6 +1,6 @@
 # Repository Layout
 
-Status: These parts are not built yet: the two repositories with the pin, which the cut of the private repository (`plans/follow-ups/repository-split-cut-the-private-repository.md`) completes.
+Status: The bot that moves the pin cannot open its pull request yet, because the organization does not let GitHub Actions create pull requests. The first deploy and release item (`plans/follow-ups/repository-split-watch-first-deploy-and-release.md`) checks the bot after that setting changes.
 
 Mokly is the open-source toolkit: the Rust core, the `mokly` command, and the
 npm packages that build, serve, and view mockup catalogues. Mokly Cloud is its
@@ -13,13 +13,11 @@ the boundary between Mokly and every consumer, the cloud included.
 
 ## Repositories
 
-- Until the cut, one public repository, `mokly-ai/mokly`, holds every path.
-  This page calls it the shared repository.
-- The private repository `mokly-ai/mokly-cloud` holds the private paths. At
-  the cut, the shared repository becomes private and takes this name.
-- The public repository holds the public paths. It is a new repository that
-  takes the name `mokly-ai/mokly` at the cut. It starts with none of the
-  history of the shared repository.
+- The public repository `mokly-ai/mokly` holds the public paths. It started
+  with none of the history of the shared repository, the earlier public
+  repository that held every path.
+- The private repository `mokly-ai/mokly-cloud` holds the private paths. It is
+  the shared repository, made private and renamed.
 
 Decision: the whole backend is private, so that competitors cannot see the
 server code. Closing only the operations, with or without the vendor adapters,
@@ -70,7 +68,7 @@ the site public, and a hand-written API document were rejected.
 | `diesel.toml`             | Private    | The Diesel configuration of the cloud migrations                                                                      |
 | `docker-compose.yml`      | Private    | The local Postgres and mail services of cloud development                                                             |
 
-The Repository column names the repository of each path after the cut. These
+The Repository column names the repository of each path. These
 `mkc-` crates are public: `mkc-api-contract`, `mkc-domain`,
 `mkc-email-templates`, `mkc-live-interface`, `mkc-mokly-contract`,
 `mkc-upload-memory`, and `mkc-upload-memory-interface`. Every other `mkc-`
@@ -121,7 +119,7 @@ their parts, their tests, and the decisions on them.
 ## Workspaces
 
 Each repository has one Cargo workspace and one npm workspace at its root.
-Until the cut, the shared repository has one of each for every path. The Cargo
+The Cargo
 workspace uses resolver 3. `rust-toolchain.toml` pins Rust 1.98.1, and 1.98.1
 is the `rust-version` of every crate. No crate is published to crates.io, so
 the minimum Rust version can rise without a cost to a consumer.
@@ -157,12 +155,11 @@ definitions under `docs/mockups/src/emails/`, the design mockups under
 `LICENSES/AGPL-3.0-only.txt` holds the AGPL-3.0 text once for every AGPL
 path. Each Cargo and npm manifest under an AGPL path sets its license to
 `AGPL-3.0-only`. A third-party file that names its own license, such as a
-notice under an AGPL path, keeps that license. Until the cut, the private
-`mkc-` crates, the private apps under `apps/`, `infra/`, and `scripts/cloud/`
-stay AGPL paths. The split takes back no license: each copy of a path made
-before the cut stays usable under the license that the copy carries. Every
-merge before the cut is public, so sensitive backend work waits until the
-cut. An app store target of the app or the desktop app needs its own license
+notice under an AGPL path, keeps that license. The split takes back no
+license: each copy of a path from the public shared repository stays usable
+under the license that the copy carries. Every merge to the public repository
+is public, so sensitive backend work goes to the private repository. An app
+store target of the app or the desktop app needs its own license
 decision first, because store terms conflict with the AGPL.
 
 Decision: MIT for the public cloud crates, the email definitions, and the
@@ -203,21 +200,17 @@ The public paths never depend on the private paths:
 - The served app bundle and the frame probe build from public paths only.
 - The public repository builds and tests from its public paths alone.
 
-The private paths may use any public path. After the cut, they use it only
-through the pin. A dry run proves the split before the cut: it copies the
-public paths into a temporary folder and runs the public gate there.
-Decision: a dry run, not a new gate in `cargo xtask check`.
+The private paths may use any public path, only through the pin.
 
 ### Workspace Use And The Pin
 
-Until the cut, the cloud uses the workspace `@mokly/*` packages and `mokly-*`
-crates directly, not published npm releases, and the public cloud frontends
-keep that use after it. A Mokly change therefore reaches the cloud without a
-release. While the cutover switch of the private workflows (Forks and
+The public cloud frontends use the workspace `@mokly/*` packages and
+`mokly-*` crates directly, not published npm releases. A Mokly change
+therefore reaches them without a release. While the cutover switch of the private workflows (Forks and
 protection, `docs/protocol/ci-workflow-cloud.md#forks-and-protection`) is on,
 the cloud deploys unreleased Mokly code from `main`.
 
-After the cut, the private repository stores one public commit ID, the pin.
+The private repository stores one public commit ID, the pin.
 Its Rust crates use Cargo git dependencies at that commit. Its CI and its
 Dockerfiles check out that commit, and build the app image and the frame probe
 from it. The private CI deploys the production site from that commit, with the
