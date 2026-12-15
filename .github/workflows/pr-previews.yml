@@ -498,8 +498,8 @@ jobs:
             }
             try {
               for (let page = 1; ; page++) {
-                if (page > 100) throw new Error("deployment pagination exceeded 100 pages; branch deployments retained");
-                const body = await request(root + "/deployments?per_page=100&page=" + page);
+                if (page > 400) throw new Error("deployment pagination exceeded 400 pages; branch deployments retained");
+                const body = await request(root + "/deployments?per_page=25&page=" + page);
                 if (!Array.isArray(body.result)) throw new Error("invalid deployment list");
                 ids.push(...body.result.filter(item => item.deployment_trigger?.metadata?.branch === process.env.PREVIEW_BRANCH).map(item => item.id));
                 const pages = body.result_info?.total_pages;
