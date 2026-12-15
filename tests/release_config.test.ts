@@ -15,6 +15,21 @@ import { repositoryRoot } from "./helpers/fixture.js";
 const json = async (file: string) =>
   JSON.parse(await fs.readFile(path.join(repositoryRoot, file), "utf8"));
 
+const isText = (value: unknown): value is string => typeof value === "string";
+
+/**
+ * The manifests of the workspaces that the root manifest names and the root
+ * release does not publish. The public copy of the split names fewer.
+ */
+async function consumerManifests(): Promise<string[]> {
+  const workspaces: unknown = (await json("package.json")).workspaces;
+  assert.ok(Array.isArray(workspaces) && workspaces.every(isText));
+  const published = new Set(releasePackages().map((item) => item.directory));
+  return workspaces
+    .filter((workspace) => !published.has(workspace))
+    .map((workspace) => `${workspace}/package.json`);
+}
+
 /** Fixed release inputs: after the 0.15.0 release, a breaking release is 0.16.0. */
 const FIXED_MANIFEST = { ".": "0.15.0", "packages/viewer": "0.6.0" };
 
@@ -143,14 +158,7 @@ test("pinned Release Please updates all manifest and lockfile edges and retains 
     );
     const lock = JSON.parse(updates.get("package-lock.json") ?? "null");
     assert.ok(lock);
-    for (const file of [
-      ...["mockups", "site", "worker"].map(
-        (project) => `apps/${project}/package.json`,
-      ),
-      ...["app", "desktop", "tokens"].map(
-        (project) => `packages/${project}/package.json`,
-      ),
-    ]) {
+    for (const file of await consumerManifests()) {
       const content = updates.get(file);
       const before = await json(file);
       const after = content ? JSON.parse(content) : before;

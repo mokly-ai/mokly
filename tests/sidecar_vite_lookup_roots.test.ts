@@ -27,10 +27,13 @@ interface Reader {
 
 /**
  * A base side whose installed `fixture-host` imports two packages. The working
- * tree installs `fixture-nested` only below `fixture-host`. A copy of
- * `fixture-outside` lies above the selected installation, outside the allowed
- * roots, and the configured package root `extra` holds another copy. As in
- * `tests/fixtures/vite_lookup.ts`, the configured root comes first.
+ * tree installs `fixture-nested` below `fixture-host`, and a hoisted copy in
+ * its own `node_modules`, which the package root `working` reaches. The nested
+ * copy must win, because the package roots only "supplement the setup's
+ * lookup as the last fallback" (`docs/protocol/mokly-vite-adapter.md:184-186`).
+ * A copy of `fixture-outside` lies above the selected installation, outside
+ * the allowed roots, and the configured package root `extra` holds another
+ * copy. As in `tests/fixtures/vite_lookup.ts`, the configured root comes first.
  */
 async function baseLayout(context: TestContext) {
   const root = await fs.realpath(
@@ -43,6 +46,7 @@ async function baseLayout(context: TestContext) {
   const host = path.join(working, "node_modules/fixture-host");
   const copies = {
     nested: path.join(host, "node_modules/fixture-nested"),
+    hoisted: path.join(working, "node_modules/fixture-nested"),
     outside: path.join(root, "node_modules/fixture-outside"),
     configured: path.join(extra, "node_modules/fixture-outside"),
   };
@@ -159,7 +163,7 @@ const readers: Record<string, Reader> = {
 
 const cases = [
   {
-    name: "keeps the copy below the importer",
+    name: "keeps the copy below the importer over the hoisted copy, as the package roots come last",
     package: "fixture-nested",
     selects: "nested",
   },
