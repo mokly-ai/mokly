@@ -108,6 +108,7 @@ test("cleanup without total_pages continues until an empty page", async () => {
     { status: 200, body: { success: true } },
   ]);
   assert.equal(result.calls.length, 3);
+  assert.match(result.calls[0]!.url, /\/deployments\?per_page=25&page=1$/);
   assert.ok(result.calls[1]?.url.endsWith("page=2"));
   assert.equal(result.calls[2]?.method, "DELETE");
   assert.deepEqual(result.outputs, ["deleted: 1 branch deployments"]);
@@ -115,14 +116,14 @@ test("cleanup without total_pages continues until an empty page", async () => {
 
 test("cleanup caps pagination and retains all deployments before any delete", async () => {
   const result = await execute(
-    Array.from({ length: 100 }, () => ({
+    Array.from({ length: 400 }, () => ({
       status: 200,
       body: { success: true, result: [deployment("one")] },
     })),
   );
-  assert.equal(result.calls.length, 100);
+  assert.equal(result.calls.length, 400);
   assert.ok(result.calls.every((call) => call.method === "GET"));
   assert.deepEqual(result.outputs, [
-    "retained: deployment pagination exceeded 100 pages; branch deployments retained",
+    "retained: deployment pagination exceeded 400 pages; branch deployments retained",
   ]);
 });
