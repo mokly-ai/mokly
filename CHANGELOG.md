@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.0](https://github.com/mokly-ai/mokly/compare/v0.29.0...v0.30.0) (2026-12-15)
+
+
+### Continuous Integration
+
+* remove the Cloud CI wait from the public Required CI ([#4](https://github.com/mokly-ai/mokly/issues/4)) ([a8cd797](https://github.com/mokly-ai/mokly/commit/a8cd797f0a58c378eb12130094ccefb86d9d072f))
+
 ## 0.29.0 (2026-12-12)
 
 
