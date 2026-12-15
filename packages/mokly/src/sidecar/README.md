@@ -902,15 +902,21 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   repository mapping, and the selected dependency roots. Any other result
   counts as not found, so the lookup goes on to the next importer and the
   package roots. So a dependency that the package manager nests below an
-  installed package wins over a hoisted copy, and a package root wins over a
-  copy above the installation. It records package
-  root candidates. `nodeEntry` asks Vite's server environment for the file that
-  Node will load, from an existing importer at or above each candidate. Config
-  imports, React peers, and external resolution use it, including when `resolve`
-  receives an external result without a file. `mockPackages` and `mockFiles`
-  hold the packages and the files that the selected Storybook preview mocks. An
-  import of one of them resolves to a module that Vite compiles, not to a Node
-  external.
+  installed package wins over a hoisted copy. The result of a later importer
+  always counts. So a package root supplies the package only when no earlier
+  importer reaches the copy above the installation first. An earlier importer
+  usually reaches it first. The core lists the installation root before each
+  configured root that is not an ancestor of the configuration folder. The
+  lookup from the installation root walks up through each parent
+  `node_modules` folder, so it finds the copy above the installation. The
+  boundary check of `ModulePaths.location` then rejects that copy. It records
+  package root candidates. `nodeEntry` asks Vite's server environment for the
+  file that Node will load, from an existing importer at or above each
+  candidate. Config imports, React peers, and external resolution use it,
+  including when `resolve` receives an external result without a file.
+  `mockPackages` and `mockFiles` hold the packages and the files that the
+  selected Storybook preview mocks. An import of one of them resolves to a
+  module that Vite compiles, not to a Node external.
 - [`vite-owner-aliases.ts`](./vite-owner-aliases.ts) holds
   `ViteOwnerAliases`, which maps the parent directory of each Storybook folder
   to the `ViteLookup` of its graph, under the
