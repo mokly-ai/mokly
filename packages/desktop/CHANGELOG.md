@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.6.0...desktop-v0.7.0) (2026-12-15)
+
+
+### Documentation
+
+* **desktop:** point the old release links at the private history ([#5](https://github.com/mokly-ai/mokly/issues/5)) ([48f9a9b](https://github.com/mokly-ai/mokly/commit/48f9a9b6f60317518556a1c97cb2266d2c571384))
+
 ## 0.6.0 (2026-12-10)
 
 
