@@ -1,0 +1,66 @@
+/* The workspace fills the main region: the entry bar of the compact layout,
+   the panes, whose preview pane fills them, and the right panel. */
+.mbk-workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mbk-workspace [hidden] {
+  display: none !important;
+}
+
+.mbk-workspace-panes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+}
+
+.mbk-preview-pane {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mbk-preview-busy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* The status of a render stands at the top of the stage, clear of the zoom
+   pill and the dock at the bottom. */
+.mbk-workspace[data-workspace-canvas] .mbk-edit-status {
+  top: calc(var(--mbk-canvas-inset-top, 0px) + 12px);
+  right: var(--mbk-canvas-inset-end, 0px);
+  bottom: auto;
+  left: var(--mbk-canvas-inset-start, 0px);
+}
+
+@media (width < 56.25rem) {
+  .mbk-workspace[data-workspace-canvas] .mbk-edit-status {
+    left: 0;
+    right: 0;
+  }
+}
+
+/* The comparison details stand in the panel's padding, under a hairline:
+   after the compare modes of the Changes panel, and else after the head. */
+.mbk-float[data-floating-panel="right"] .mbk-comparison-evidence {
+  margin: 0;
+  padding: 14px 16px 20px;
+  border-top: 0;
+  border-bottom: 1px solid var(--cv-border);
+}

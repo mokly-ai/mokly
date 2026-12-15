@@ -1,0 +1,200 @@
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type JSX,
+} from "react";
+
+import { sameOriginAdapter } from "@mokly/frame";
+import { RootState } from "@mokly/ui/shell-layout";
+
+import {
+  MoklyVersionError,
+  VERSION_ERROR_MESSAGE,
+} from "../catalogue/version_error.js";
+import type { MoklyLiveViewerProps, MoklyViewerProps } from "../host/types.js";
+import {
+  CatalogueBoundary,
+  hostErrors,
+  useHostProps,
+} from "../shell/catalogue_boundary.js";
+import { memoryScrollTogether } from "../shell/comparison_scroll_preference.js";
+import { RetryContent, useRetryFocus } from "../shell/retry_focus.js";
+import { normalizeTheme } from "../shell/theme.js";
+
+import {
+  awaitHostBridgeFailureBarrier,
+  consumeHostBridgeFailure,
+} from "./host_bridge_failure.js";
+import { useIndexSource } from "./index_source.js";
+import { ReadyViewer } from "./ready.js";
+
+/** Mount a catalogue with host-owned slots and isolated runtime state. */
+export function MoklyViewer(props: MoklyLiveViewerProps): JSX.Element | null;
+export function MoklyViewer(
+  props: MoklyLiveViewerProps | MoklyViewerProps,
+): JSX.Element | null;
+export function MoklyViewer(props: MoklyViewerProps): JSX.Element | null;
+export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
+  const identifierPrefix = `mokly-${useId().replace(/[^A-Za-z0-9_-]/g, "")}-`;
+  const liveSource = "live" in props ? props.live : undefined;
+  const callbacks = useRef(props);
+  callbacks.current = props;
+  const source = useIndexSource(props.index, props.baseUrl, liveSource, () => {
+    const current = callbacks.current;
+    return "live" in current ? current.transport : undefined;
+  });
+  const [errors] = useState(hostErrors);
+  const hosted = useHostProps(props, errors);
+  const focus = useRetryFocus();
+  const [detailVersion, setDetailVersion] = useState<{
+    key: unknown;
+    error: MoklyVersionError;
+  }>();
+  // A source that the shell cannot render fails until Try again reloads it.
+  const [renderFailure, setRenderFailure] = useState<{ key: unknown }>();
+  const versionError =
+    source.error?.cause instanceof MoklyVersionError
+      ? source.error.cause
+      : detailVersion?.key === source.key
+        ? detailVersion.error
+        : undefined;
+  const failed =
+    source.error !== undefined ||
+    versionError !== undefined ||
+    renderFailure?.key === source.key;
+  const [adapter] = useState(sameOriginAdapter);
+  const [scrollTogether] = useState(memoryScrollTogether);
+  const selectedAdapter = props.frameAdapter ?? adapter;
+  const bridgeOwner = useRef({});
+  const [bridgeFailure, setBridgeFailure] = useState<
+    { drained: boolean; error: unknown } | undefined
+  >();
+  useEffect(() => {
+    let active = true;
+    const owner = bridgeOwner.current;
+    const stop = consumeHostBridgeFailure(owner, (error) => {
+      void awaitHostBridgeFailureBarrier(owner).then(() => {
+        if (active)
+          setBridgeFailure((current) => current ?? { drained: false, error });
+      });
+    });
+    return () => {
+      active = false;
+      stop();
+    };
+  }, []);
+  useEffect(() => {
+    if (bridgeFailure && !bridgeFailure.drained)
+      setBridgeFailure({ ...bridgeFailure, drained: true });
+  }, [bridgeFailure]);
+  const generation = useRef({
+    source: source.key,
+    adapter: selectedAdapter,
+    detail: props.detail,
+    id: 0,
+  });
+  if (
+    generation.current.source !== source.key ||
+    generation.current.adapter !== selectedAdapter ||
+    generation.current.detail !== props.detail
+  )
+    generation.current = {
+      source: source.key,
+      adapter: selectedAdapter,
+      detail: props.detail,
+      id: generation.current.id + 1,
+    };
+  const mountedGeneration = generation.current;
+  const replaced = useCallback(
+    () => generation.current !== mountedGeneration,
+    [mountedGeneration],
+  );
+  const controlled = useRef(props.selection !== undefined);
+  const invalidMode =
+    controlled.current !== (props.selection !== undefined) ||
+    (props.selection !== undefined &&
+      (!props.onSelectionChange || props.defaultSelection !== undefined));
+  const reported = useRef<
+    { key: unknown; invalid: boolean; version: unknown } | undefined
+  >(undefined);
+  useEffect(() => {
+    if (!failed && !invalidMode) {
+      reported.current = undefined;
+      return;
+    }
+    const current = reported.current;
+    if (
+      current?.key === source.key &&
+      current.invalid === invalidMode &&
+      current.version === versionError
+    )
+      return;
+    reported.current = {
+      key: source.key,
+      invalid: invalidMode,
+      version: versionError,
+    };
+    callbacks.current.onError?.({
+      code: invalidMode ? "selection" : versionError ? "version" : "catalogue",
+      message: invalidMode
+        ? "Remount the viewer to change how selection is managed."
+        : versionError
+          ? VERSION_ERROR_MESSAGE
+          : "The catalogue could not be loaded. Try again.",
+      ...(!invalidMode && versionError
+        ? { details: versionError.message }
+        : {}),
+    });
+  }, [failed, source.key, invalidMode, versionError]);
+  if (bridgeFailure?.drained) throw bridgeFailure.error;
+  if (bridgeFailure) return null;
+  const root = {
+    kind: "embedded",
+    theme: normalizeTheme(props.theme),
+  } as const;
+  if (failed || invalidMode)
+    return !invalidMode && versionError ? (
+      <RootState message={VERSION_ERROR_MESSAGE} root={root} state="version" />
+    ) : (
+      <RootState
+        onRetry={focus.retry(source.retry)}
+        root={root}
+        state="failed"
+      />
+    );
+  if (!source.loaded)
+    return <RootState focusRef={focus.status} root={root} state="loading" />;
+  // Each generation gets a new catcher, so a replaced tree's cleanup failure
+  // reaches the host, as before.
+  return (
+    <CatalogueBoundary
+      hostThrew={errors.threw}
+      key={generation.current.id}
+      markCleanup={props.frameAdapter ? errors.mark : undefined}
+      onFailure={() => setRenderFailure({ key: source.key })}
+    >
+      <RetryContent value={focus}>
+        <ReadyViewer
+          {...hosted}
+          loaded={source.loaded}
+          adapter={selectedAdapter}
+          bridgeOwner={bridgeOwner.current}
+          identifierPrefix={identifierPrefix}
+          liveSource={liveSource}
+          onLiveDeploymentChanged={(resume) => {
+            if (!replaced()) source.reload(resume);
+          }}
+          onVersionError={(error) =>
+            setDetailVersion({ key: source.key, error })
+          }
+          replaced={replaced}
+          retained={source.resume}
+          scrollTogether={scrollTogether}
+        />
+      </RetryContent>
+    </CatalogueBoundary>
+  );
+}

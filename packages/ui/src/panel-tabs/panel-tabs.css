@@ -1,0 +1,160 @@
+/* The right panel's tab strip: text tabs that stand on the panel head's
+   hairline. The selected tab is ink at 600 over a 2px signal rule, and each
+   label reserves the width of its bold form, so no tab shifts. Tabs that
+   pass the strip's width scroll sideways, with no scroll bar, and never
+   shrink or wrap. The strip reaches 1px down over the head's hairline, so
+   the rule stays inside the strip that clips it. */
+.mbk-panel-tabs {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+  margin-bottom: -1px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.mbk-panel-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* An edge past which tabs stand fades out over 24px. The strip marks each
+   such edge as it scrolls and as its width changes, so a strip whose tabs
+   fit draws no fade. The mask reads only the alpha of its colours, so it
+   names no palette colour. */
+.mbk-panel-tabs[data-fade-start] {
+  --mbk-panel-tabs-fade-start: 24px;
+}
+
+.mbk-panel-tabs[data-fade-end] {
+  --mbk-panel-tabs-fade-end: 24px;
+}
+
+.mbk-panel-tabs:is([data-fade-start], [data-fade-end]) {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--mbk-panel-tabs-fade-start, 0px),
+    black calc(100% - var(--mbk-panel-tabs-fade-end, 0px)),
+    transparent
+  );
+}
+
+.mbk-panel-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--cv-text-muted);
+  font: 500 13px/1 var(--cv-sans);
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button.mbk-panel-tab:hover {
+  color: var(--cv-text);
+}
+
+/* The picture of a tab in a static depiction acts on nothing, so it keeps
+   its resting look and the default pointer. Its current mark draws the
+   selected tab's look. */
+span.mbk-panel-tab {
+  cursor: default;
+}
+
+.mbk-panel-tab:is([aria-selected="true"], [aria-current="true"]) {
+  color: var(--cv-text);
+  font-weight: 600;
+}
+
+/* The rule lies on the head's hairline, under the selected tab's label. */
+.mbk-panel-tab:is([aria-selected="true"], [aria-current="true"])::after {
+  position: absolute;
+  right: 10px;
+  bottom: 0;
+  left: 10px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--cv-signal);
+  content: "";
+}
+
+/* The strip clips what stands outside it, so the focus glow stands inside
+   the tab. */
+.mbk-panel-tab:focus-visible {
+  box-shadow: var(--mbk-focus-glow-inset);
+}
+
+/* The label keeps the width of its bold form, so no tab shifts. */
+.mbk-panel-tab-label {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.mbk-panel-tab-label::after {
+  height: 0;
+  overflow: hidden;
+  font-weight: 600;
+  content: attr(data-text);
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mbk-panel-tab-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mbk-panel-tab-body[hidden] {
+  display: none;
+}
+
+/* The host's tab fills the panel's body, and its slot fills the tab, so a
+   host's content can fill the panel and scroll its own parts. Content
+   taller than the panel scrolls the slot. The rules lay out the slot's
+   container and never reach into the host's content. */
+.mbk-panel-host-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.mbk-panel-host-body > [data-mokly-slot="hostTab"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* A narrowed panel takes narrower tabs, and a sheet larger ones. */
+@media (width < 73.75rem) {
+  .mbk-panel-tab {
+    padding: 0 8px;
+    font-size: 12.5px;
+  }
+
+  .mbk-panel-tab:is([aria-selected="true"], [aria-current="true"])::after {
+    right: 8px;
+    left: 8px;
+  }
+}
+
+@media (width < 56.25rem) {
+  .mbk-panel-tab {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .mbk-panel-tab:is([aria-selected="true"], [aria-current="true"])::after {
+    right: 12px;
+    left: 12px;
+  }
+}

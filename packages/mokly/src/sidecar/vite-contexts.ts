@@ -1,0 +1,112 @@
+import { randomBytes } from "node:crypto";
+import path from "node:path";
+
+import type { BundleParams } from "../generated/sidecar/BundleParams.js";
+
+import type { ConsumerRequire } from "./paths.js";
+import { ViteContext, viteModulePaths } from "./vite-context.js";
+import { ViteOwnerAliases } from "./vite-owner-aliases.js";
+import type { loadVite } from "./vite-peers.js";
+import type { VitePeers } from "./vite-react-peers.js";
+import type { ViteGraphSetup } from "./vite-setups.js";
+import type { ViteWatchEvent } from "./vite-watch-events.js";
+
+interface GraphRequest {
+  setup: ViteGraphSetup;
+  entry?: string;
+}
+
+export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;
+
+/** Keep server lifetimes and watched events together for one side. */
+export class ViteContexts {
+  private readonly contexts = new Map<string, ViteContext>();
+
+  constructor(private readonly diagnostic: (line: string) => void) {}
+
+  /**
+   * Open the graph of each requested setup and of each setup that this side
+   * opened before, keyed by the name of the graph. The graph named `react`
+   * opens first, so that its setup selects the one React runtime of every
+   * graph. With two or more setups, the graphs share the owner aliases of
+   * their Storybook folders.
+   */
+  async open(
+    vite: Awaited<ReturnType<typeof loadVite>>["api"],
+    require: ConsumerRequire,
+    params: BundleParams,
+    requests: GraphRequest[],
+    react?: string,
+  ): Promise<Map<string, OpenViteGraph>> {
+    const requested = new Map(
+      requests.map((request) => [request.setup.key, request]),
+    );
+    const known: GraphRequest[] = [
+      ...requested.values(),
+      ...[...this.contexts.values()]
+        .filter(({ graph }) => !requested.has(graph.key))
+        .map(({ graph }) => ({ setup: graph })),
+    ];
+    const all = [
+      ...known.filter(({ setup }) => setup.key === react),
+      ...known.filter(({ setup }) => setup.key !== react),
+    ];
+    const changes = new Map(
+      await Promise.all(
+        all.map(async ({ setup }) => {
+          const context = this.context(setup);
+          return [setup.key, await context.changes()] as const;
+        }),
+      ),
+    );
+    const events = new Map<string, ViteWatchEvent>();
+    for (const change of changes.values())
+      for (const [file, event] of change.events) events.set(file, event);
+    let peers: VitePeers | undefined;
+    const runtimeKey = `mokly:runtime:${randomBytes(24).toString("hex")}`;
+    const opened = new Map<string, OpenViteGraph>();
+    const owners = all.length > 1 ? new ViteOwnerAliases() : undefined;
+    for (const { setup, entry } of all) {
+      const graph = await this.context(setup).open(
+        vite,
+        require,
+        params,
+        await viteModulePaths(params),
+        {
+          entry,
+          peers,
+          runtimeKey,
+          changed: changes.get(setup.key)!,
+          events,
+        },
+      );
+      const { lookup } = graph.input;
+      const root = lookup.paths.sourceRoot;
+      if (setup.storybook === undefined)
+        await owners?.app(path.resolve(root, setup.folder), lookup);
+      else
+        await owners?.add(
+          path.dirname(path.resolve(root, setup.storybook)),
+          lookup,
+        );
+      if (entry !== undefined) peers ??= graph.input.peers;
+      if (requested.has(setup.key)) opened.set(setup.key, graph);
+    }
+    for (const { input } of opened.values()) input.lookup.ownerAliases = owners;
+    return opened;
+  }
+
+  context(setup: ViteGraphSetup): ViteContext {
+    let context = this.contexts.get(setup.key);
+    if (!context)
+      this.contexts.set(
+        setup.key,
+        (context = new ViteContext(setup, this.diagnostic)),
+      );
+    return context;
+  }
+
+  async dispose(): Promise<void> {
+    for (const context of this.contexts.values()) await context.dispose();
+  }
+}

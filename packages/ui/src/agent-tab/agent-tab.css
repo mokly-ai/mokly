@@ -1,0 +1,83 @@
+/* The Agent tab's column: it fills the host tab's slot in the right panel,
+   or the panel's sheet on a phone, so its body scrolls and what stands over
+   and under the body stays. */
+.mbk-agent-tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  color: var(--cv-text);
+  font-family: var(--cv-sans);
+}
+
+/* The head ends in a hairline, also where a host's refusal stands around
+   its branch line, so the hairline closes the refusal too. */
+.mbk-agent-tab-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  border-bottom: 1px solid var(--cv-border);
+}
+
+.mbk-agent-tab-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mbk-agent-tab-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+/* The state in the body: centred, with no card of its own, because the
+   panel is already its surface. */
+.mbk-agent-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 16px 32px;
+  overflow-y: auto;
+}
+
+.mbk-agent-state-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.mbk-agent-state-glyph {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--cv-surface-muted);
+  color: var(--cv-text-muted);
+}
+
+.mbk-agent-state-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.mbk-agent-state-detail {
+  max-width: 40ch;
+  margin: 0;
+  color: var(--cv-text-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.mbk-agent-state-action {
+  margin-top: 4px;
+}

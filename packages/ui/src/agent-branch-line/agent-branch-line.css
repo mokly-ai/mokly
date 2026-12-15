@@ -1,0 +1,67 @@
+/* The branch line: the start branch at its start, then the commits and the
+   host's end control on their own row under it, at the line's end. The
+   head of the tab draws the hairline under the line. */
+.mbk-agent-branch {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 36px;
+  padding: 4px 12px;
+  color: var(--cv-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mbk-agent-branch-from,
+.mbk-agent-branch-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The start branch's name is never shortened: a name wider than the line
+   wraps where it must, with the glyph beside its first line. */
+.mbk-agent-branch-from {
+  flex: 1 1 auto;
+  align-items: flex-start;
+}
+
+.mbk-agent-branch-from > .mbk-agent-glyph {
+  height: 18px;
+}
+
+.mbk-agent-branch-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The row of the commits and the end control has one height, the height of
+   a small button, so neither its words nor a change of its control, such as
+   a link with a 44px touch target in a button's place, moves it or the log.
+   A taller control keeps its middle on the row's middle, and its touch area
+   reaches outside the row's box. Below the layout breakpoint a small button
+   takes the 44px touch target, so the row takes that height. */
+.mbk-agent-branch-end {
+  flex: 1 0 100%;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 30px;
+  white-space: nowrap;
+}
+
+/* The name reads in mono at the line's own size, which the base size of
+   code would raise. */
+.mbk-agent-branch-code {
+  color: var(--cv-text);
+  font-family: var(--cv-mono);
+  font-size: inherit;
+}
+
+@media (width < 56.25rem) {
+  .mbk-agent-branch-end {
+    height: 44px;
+  }
+}

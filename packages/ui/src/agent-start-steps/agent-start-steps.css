@@ -1,0 +1,44 @@
+/* The start of the sandbox: its title on the muted surface, then its steps,
+   a done step's glyph in the signal ink and a waiting step in muted ink. */
+.mbk-agent-start {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.mbk-agent-start-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--cv-surface-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.mbk-agent-start-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 4px;
+  list-style: none;
+}
+
+.mbk-agent-start-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mbk-agent-start-step[data-step="done"] > .mbk-agent-glyph {
+  color: var(--cv-signal-deep);
+}
+
+.mbk-agent-start-step[data-step="waiting"] {
+  color: var(--cv-text-muted);
+}

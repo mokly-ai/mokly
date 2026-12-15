@@ -1,0 +1,27 @@
+/* The grid of a comparison's panes: Side by side shows two panes, and the
+   stacked modes show one chrome. */
+.mb-panes:where(.mbk-reset) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+
+.mb-panes[data-compare-mode="overlay"]:where(.mbk-reset),
+.mb-panes[data-compare-mode="difference"]:where(.mbk-reset) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mb-panes[data-compare-mode="overlay"] .mb-pane--after:where(.mbk-reset) {
+  opacity: 0.5;
+}
+
+.mb-panes[data-compare-mode="difference"] .mb-pane--after:where(.mbk-reset) {
+  mix-blend-mode: difference;
+}
+
+@media (width < 56.25rem) {
+  .mb-panes[data-compare-mode="side"]:where(.mbk-reset) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

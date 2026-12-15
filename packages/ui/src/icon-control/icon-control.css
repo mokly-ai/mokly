@@ -1,0 +1,48 @@
+/* The 34px icon control: a button drawn as one glyph. A pressed toggle fills
+   with the accent. */
+.mbk-icon-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 5px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--chrome-ink-2);
+  cursor: pointer;
+}
+
+.mbk-icon-button svg {
+  display: block;
+  flex: none;
+}
+
+.mbk-icon-button:hover {
+  background: var(--chrome-bg);
+}
+
+.mbk-icon-button:focus-visible {
+  box-shadow: var(--mbk-focus-glow);
+}
+
+.mbk-icon-button[aria-pressed="true"] {
+  color: var(--mokly-accent, var(--_mokly-private-accent-default));
+  background: var(
+    --mokly-accent-soft,
+    var(--_mokly-private-accent-soft-default)
+  );
+  border-color: var(--chrome-border);
+}
+
+/* A disabled button dims to 42%, also while it is pressed, as every icon
+   control without a fill or an edge at rest does, such as a step of the
+   change stepper. */
+.mbk-icon-button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}

@@ -1,0 +1,78 @@
+/** The records of the catalogue hierarchy's sections and folders. */
+
+import type {
+  NavigationFolder,
+  NavigationRow,
+  NavigationSection,
+} from "@mokly/ui/catalogue-tree";
+
+import { folderDisclosureKey } from "./disclosure_keys.js";
+import { filterOpen, navLeaf, type NavRowsSource } from "./nav_leaf_rows.js";
+import { navNodeVisible } from "./nav_model.js";
+import type { NavGroupNode, NavNode, NavSectionNode } from "./nav_tree.js";
+
+/**
+ * One authored folder projected into a section as a native disclosure. Its
+ * count is the child rows the active filter keeps, decided by the same rule
+ * as the rows themselves.
+ */
+function navFolder(
+  node: NavGroupNode,
+  depth: number,
+  sectionId: NavSectionNode["id"],
+  source: NavRowsSource,
+): NavigationFolder {
+  const { context, state } = source;
+  const key = folderDisclosureKey(sectionId, node.key);
+  const { selection } = state;
+  return {
+    count: node.children.filter((child) =>
+      navNodeVisible(child, selection, context),
+    ).length,
+    depth,
+    disclosure: key,
+    filterOpen: filterOpen(state, key),
+    hidden: !navNodeVisible(node, selection, context),
+    key: node.key,
+    kind: "folder",
+    label: node.label,
+    open: Boolean(state.disclosures[key]),
+    rows: navRows(node.children, depth + 1, sectionId, source),
+  };
+}
+
+/** Every row at one depth of a section's projected hierarchy. */
+function navRows(
+  nodes: readonly NavNode[],
+  depth: number,
+  sectionId: NavSectionNode["id"],
+  source: NavRowsSource,
+): NavigationRow[] {
+  return nodes.map((node) =>
+    node.kind === "group"
+      ? navFolder(node, depth, sectionId, source)
+      : navLeaf(node, depth, source),
+  );
+}
+
+/**
+ * One top-level section: open unless the reader closed it, and hidden when
+ * the filters hide every row in it.
+ */
+export function navSection(
+  section: NavSectionNode,
+  source: NavRowsSource,
+): NavigationSection {
+  const { context, state } = source;
+  return {
+    disclosure: section.key,
+    filterOpen: filterOpen(state, section.key),
+    hidden: !section.children.some((node) =>
+      navNodeVisible(node, state.selection, context),
+    ),
+    id: section.id,
+    label: section.label,
+    open: Boolean(state.disclosures[section.key]),
+    rows: navRows(section.children, 0, section.id, source),
+  };
+}

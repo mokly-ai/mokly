@@ -1,0 +1,286 @@
+import { realpathSync } from "node:fs";
+import fs from "node:fs/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import type { Alias, DevEnvironment, Rollup } from "vite";
+
+import { missingFile } from "./file-digests.js";
+import type { ModulePaths } from "./module-paths.js";
+import { canonicalCandidate } from "./resolution-inputs.js";
+import type { CanonicalCandidate } from "./resolution-inputs.js";
+import { bareSpecifier } from "./specifier.js";
+import {
+  viteLookupImporters,
+  viteExistingImporter,
+  viteMissingImport,
+  viteSourceResolution,
+} from "./vite-lookup-paths.js";
+import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
+import type { loadVite } from "./vite-peers.js";
+import { viteContainerResolver } from "./vite-resolve-dispatch.js";
+import type { ViteResolve } from "./vite-resolve-dispatch.js";
+import { viteFile } from "./vite-urls.js";
+
+export interface ViteResolution {
+  resolved: Rollup.PartialResolvedId;
+  importer: string;
+  source: string;
+}
+
+/** The setup, modules, peers, and native packages share one lookup policy. */
+export class ViteLookup {
+  private alias: (
+    source: string,
+    importer?: string,
+  ) => Promise<string | undefined> = async () => undefined;
+  private module: ViteResolve = async () => null;
+  private inline: ViteResolve = async () => null;
+  private fetch: DevEnvironment["fetchModule"] | undefined;
+  aliases: readonly Alias[] = [];
+  ownerAliases: ViteOwnerAliases | undefined;
+  ownerAliasManifests = new Map<string, string | null>();
+  mockPackages: ReadonlySet<string> = new Set();
+  mockFiles: ReadonlySet<string> = new Set();
+
+  constructor(
+    public paths: ModulePaths,
+    readonly directory: string,
+  ) {}
+
+  updatePaths(paths: ModulePaths): void {
+    for (const file of this.paths.lookupFiles) paths.lookupFiles.add(file);
+    for (const directory of this.paths.lookupDirectories)
+      paths.lookupDirectories.add(directory);
+    this.paths = paths;
+  }
+
+  bind(
+    vite: Awaited<ReturnType<typeof loadVite>>["api"],
+    environment: DevEnvironment,
+  ): void {
+    const config = {
+      ...environment.getTopLevelConfig(),
+      ...environment.config,
+    };
+    const alias = vite.createIdResolver(config);
+    this.aliases = config.resolve.alias;
+    this.alias = (source, importer) =>
+      alias(environment, source, importer, true);
+    this.module = viteContainerResolver(environment);
+    const inline = vite.createIdResolver(config, {
+      external: [],
+      noExternal: true,
+    });
+    this.inline = async ({ source, candidate }) => {
+      const id = await inline(environment, source, candidate);
+      return id ? { id, external: false } : null;
+    };
+    this.fetch = environment.fetchModule.bind(environment);
+  }
+
+  resolve(
+    source: string,
+    importer?: string,
+    inline?: boolean,
+  ): Promise<ViteResolution | null> {
+    return this.resolveWith(source, importer, this.module, inline);
+  }
+
+  resolveFromHook(
+    source: string,
+    importer: string | undefined,
+    dispatch: ViteResolve,
+  ): Promise<ViteResolution | null> {
+    return this.resolveWith(source, importer, dispatch);
+  }
+
+  private async resolveWith(
+    source: string,
+    importer: string | undefined,
+    dispatch: ViteResolve,
+    inline = this.mockPackages.has(source),
+  ): Promise<ViteResolution | null> {
+    const selectedSource = await this.withOwnerAlias(source, importer);
+    const target = await this.aliased(selectedSource, importer);
+    const candidates = this.importers(target, importer);
+    for (const [index, candidate] of candidates.entries()) {
+      const request = { source: selectedSource, target, candidate, importer };
+      let resolved = await dispatch(request);
+      if (inline && resolved?.external)
+        resolved = viteFile(resolved.id)
+          ? { ...resolved, external: false }
+          : ((await this.inline(request)) ?? resolved);
+      if (resolved?.external && !viteFile(resolved.id)) {
+        const physical = await this.nodeEntry(source, importer);
+        if (!physical) continue;
+        resolved = { ...resolved, id: physical.resolved.id };
+      }
+      if (!resolved || resolved.meta?.["vite:alias"]?.noResolved) continue;
+      const file = viteFile(resolved.id);
+      const selected = file && (await canonicalCandidate(file));
+      if (
+        index === 0 &&
+        candidates.length > 1 &&
+        selected &&
+        this.paths.dependencyRoot &&
+        this.paths.dependencyRoot !== this.paths.sourceRoot &&
+        !viteSourceResolution(this.paths, selected.file)
+      )
+        continue;
+      if (file && selected) {
+        const confined = await this.resolveFile(file, target, selected);
+        if (confined !== file)
+          resolved = {
+            ...resolved,
+            id: confined + (resolved.id.match(/[?#].*$/)?.[0] ?? ""),
+          };
+        if (resolved.external && this.mockFiles.has(confined))
+          resolved = { ...resolved, external: false };
+      }
+      return { resolved, importer: candidate, source: target };
+    }
+    return null;
+  }
+
+  importers(source: string, importer?: string): string[] {
+    return viteLookupImporters(this.paths, this.directory, source, importer);
+  }
+
+  async aliased(source: string, importer?: string): Promise<string> {
+    return (await this.alias(source, importer)) ?? source;
+  }
+
+  async withOwnerAlias(source: string, importer?: string): Promise<string> {
+    return (await this.ownerAliases?.resolve(this, source, importer)) ?? source;
+  }
+
+  resolveFile(
+    file: string,
+    specifier: string,
+    selected?: CanonicalCandidate,
+  ): Promise<string> {
+    return this.paths.resolve(file, specifier, undefined, {
+      mappedTargetHint: true,
+      ...(selected && { selected }),
+    });
+  }
+
+  resolveFileSync(file: string, specifier: string): string {
+    return this.paths.resolveSync(file, specifier, undefined, {
+      mappedTargetHint: true,
+    });
+  }
+
+  async nodeEntry(
+    source: string,
+    importer?: string,
+  ): Promise<ViteResolution | null> {
+    source = await this.withOwnerAlias(source, importer);
+    const target = await this.aliased(source, importer);
+    const file = viteFile(target);
+    if (file) {
+      const info = await fs.stat(file).catch((error: unknown) => {
+        if (!missingFile(error)) throw error;
+        return null;
+      });
+      if (info?.isFile())
+        return {
+          resolved: { id: file, external: true },
+          source: target,
+          importer: importer ?? file,
+        };
+      const resolved = await this.module({
+        source,
+        target,
+        candidate: importer ?? file,
+        importer,
+      });
+      return resolved && !resolved.meta?.["vite:alias"]?.noResolved
+        ? {
+            resolved: { ...resolved, external: true },
+            source: target,
+            importer: importer ?? file,
+          }
+        : null;
+    }
+    if (!this.fetch || !bareSpecifier(target) || target.includes("\0"))
+      return null;
+    const candidates = this.importers(target, importer);
+    for (const [index, candidate] of candidates.entries()) {
+      const anchor = await viteExistingImporter(candidate);
+      if (!anchor) continue;
+      try {
+        const result = await this.fetch(target, anchor, { cached: false });
+        if (!("externalize" in result)) continue;
+        const file = viteFile(result.externalize);
+        if (!file) continue;
+        if (
+          index === 0 &&
+          candidates.length > 1 &&
+          this.paths.dependencyRoot &&
+          this.paths.dependencyRoot !== this.paths.sourceRoot &&
+          !viteSourceResolution(this.paths, realpathSync(file))
+        )
+          continue;
+        return {
+          resolved: { id: file, external: true },
+          importer: anchor,
+          source: target,
+        };
+      } catch (error) {
+        if (!viteMissingImport(error)) throw error;
+      }
+    }
+    return null;
+  }
+
+  sync(
+    source: string,
+    importer: string,
+    resolve: (specifier: string, parent: string) => string,
+  ): string {
+    const url = this.syncTarget(source, importer, resolve);
+    if (!url.startsWith("file:")) return url;
+    const target = new URL(url);
+    const confined = pathToFileURL(
+      this.resolveFileSync(fileURLToPath(target), source),
+    );
+    confined.search = target.search;
+    confined.hash = target.hash;
+    return confined.href;
+  }
+
+  syncTarget(
+    source: string,
+    importer: string,
+    resolve: (specifier: string, parent: string) => string,
+  ): string {
+    let failure: unknown;
+    const candidates = this.importers(source, importer);
+    for (const [index, candidate] of candidates.entries()) {
+      try {
+        const url = resolve(source, pathToFileURL(candidate).href);
+        if (!url.startsWith("file:")) return url;
+        const file = fileURLToPath(url);
+        if (
+          index === 0 &&
+          candidates.length > 1 &&
+          this.paths.dependencyRoot &&
+          this.paths.dependencyRoot !== this.paths.sourceRoot &&
+          !viteSourceResolution(this.paths, realpathSync(file))
+        )
+          continue;
+        return url;
+      } catch (error) {
+        if (!viteMissingImport(error)) throw error;
+        failure = error;
+      }
+    }
+    throw (
+      failure ??
+      Object.assign(new Error(`could not resolve ${source}`), {
+        code: "MODULE_NOT_FOUND",
+      })
+    );
+  }
+}

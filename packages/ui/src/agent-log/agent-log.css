@@ -1,0 +1,100 @@
+/* The log keeps its newest entries at its foot: one column, reversed, so the
+   scroll starts at the end while the entries keep their reading order. */
+.mbk-agent-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The log scrolls and clips, so its focus glow stands inside it. */
+.mbk-agent-log:focus-visible {
+  box-shadow: var(--mbk-focus-glow-inset);
+}
+
+/* The entries fill the log, so a short log starts at its top. */
+.mbk-agent-log-entries {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+/* The member's message: an ink bubble at the log's end, which reads on the
+   raised surface in the dark scheme. */
+.mbk-agent-prompt {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: light-dark(var(--cv-text), var(--cv-surface-raised));
+  color: light-dark(var(--cv-surface), var(--cv-text));
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* The agent's reply, with the names in it in mono. */
+.mbk-agent-reply {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.mbk-agent-reply-text {
+  margin: 0;
+}
+
+.mbk-agent-reply-points {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.mbk-agent-code-name {
+  font-family: var(--cv-mono);
+  font-size: 12px;
+}
+
+.mbk-agent-note {
+  margin: 0;
+  color: var(--cv-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* Working with the turn's time. */
+.mbk-agent-working {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mbk-agent-working-label {
+  font-weight: 500;
+}
+
+/* A turn that failed, on the danger tint. */
+.mbk-agent-failure {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--cv-border);
+  border-radius: 10px;
+  background: var(--mbk-danger-bg);
+}
+
+.mbk-agent-failure-title {
+  margin: 0;
+  color: var(--mbk-danger-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}

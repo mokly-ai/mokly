@@ -1,0 +1,82 @@
+/* The tag button at the end of the catalogue search and the picker that it
+   drops. The picker draws the package's tag chips. The narrow query is the
+   shell's one layout breakpoint, narrower than 900px. */
+.mbk-search-tag {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-right: -5px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--chrome-muted);
+}
+
+/* The pointer and the hover fill mark a link or a button. The picture of a
+   static depiction acts on nothing, so it keeps the resting look. */
+.mbk-search-tag:is(a, button) {
+  cursor: pointer;
+}
+
+.mbk-search-tag:is(a, button):hover {
+  background: var(--chrome-border);
+  color: var(--chrome-ink-2);
+}
+
+/* The picker drops under the search field and keeps the field's end edge. It
+   takes the field's width, at least 280px, which holds two or three tag chips
+   on a row, and at most 440px. So a picker wider than its field grows toward
+   the start of the bar and stays in the window. */
+.mbk-tag-picker {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 7px);
+  right: -1px;
+  left: auto;
+  width: calc(100% + 2px);
+  min-width: 280px;
+  max-width: 440px;
+  padding: 9px 11px 11px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 10px;
+  background: var(--chrome-surface);
+  box-shadow: var(--chrome-shadow);
+}
+
+.mbk-tag-picker-head {
+  margin-bottom: 8px;
+  color: var(--chrome-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The chip row scrolls once it outgrows the picker. Its 4px of padding, which
+   its margin takes back, and its scroll padding keep the whole focus glow of
+   a chip at its edge in view. */
+.mbk-tag-picker .mbk-chips {
+  max-height: 218px;
+  margin: -4px;
+  padding: 4px;
+  scroll-padding: 4px;
+  overflow-y: auto;
+}
+
+/* Below the breakpoint the search field no longer positions the picker, so it
+   opens as a sheet under the top bar, as wide as the bar. */
+@media (width < 56.25rem) {
+  .mbk-tag-picker {
+    top: calc(100% + 1px);
+    right: 0;
+    left: 0;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+  }
+}

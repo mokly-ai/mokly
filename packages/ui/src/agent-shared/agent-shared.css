@@ -1,0 +1,24 @@
+/* The pieces that the parts of the Agent tab share: the frame of a host's
+   glyph, words that only assistive technology reads, and a time in mono. */
+.mbk-agent-glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.mbk-agent-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The time of a turn, which Working and a finished turn's foot show. */
+.mbk-agent-time {
+  color: var(--cv-text-muted);
+  font-family: var(--cv-mono);
+  font-size: 12px;
+}
