@@ -1,6 +1,6 @@
 # Package And Consumer Boundary
 
-Status: No receiver checks the catalogue content of an upload yet. The receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds that check to Mokly Cloud. The private backend still uses the public packages and crates from the workspace, not at the pin. The cut of the private repository (`plans/follow-ups/repository-split-cut-the-private-repository.md`) adds the pin.
+Status: No receiver checks the catalogue content of an upload yet. The receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds that check to Mokly Cloud.
 
 ## Rule
 
