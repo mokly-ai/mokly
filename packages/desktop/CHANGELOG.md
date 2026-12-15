@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.6.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.5.0...desktop-v0.6.0) (2026-12-10)
+## 0.6.0 (2026-12-10)
 
 
 ### ⚠ BREAKING CHANGES
@@ -128,7 +128,7 @@
 * **ui:** let the whole viewer top bar move the Mac window ([#692](https://github.com/mokly-ai/mokly-cloud/issues/692)) ([8e8b3d0](https://github.com/mokly-ai/mokly-cloud/commit/8e8b3d08b91f2374ec895dd2b8f24288cc4f6fe8))
 * **viewer:** zoom the canvas, not the page, for a pinch over the chrome ([#763](https://github.com/mokly-ai/mokly-cloud/issues/763)) ([0a83e6a](https://github.com/mokly-ai/mokly-cloud/commit/0a83e6a0a28bf9e3ff2935b168ec20639ec5de8d))
 
-## [0.5.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.4.1...desktop-v0.5.0) (2026-12-03)
+## 0.5.0 (2026-12-03)
 
 
 ### ⚠ BREAKING CHANGES
@@ -145,7 +145,7 @@
 * **static:** write comparison copies by reference ([#667](https://github.com/mokly-ai/mokly-cloud/issues/667)) ([deb0bcc](https://github.com/mokly-ai/mokly-cloud/commit/deb0bcc133ed55ec72a9b37906b51bd0a0852077))
 * **viewer:** pan the canvas over frames that are not active ([#642](https://github.com/mokly-ai/mokly-cloud/issues/642)) ([30f5f86](https://github.com/mokly-ai/mokly-cloud/commit/30f5f86d77245d820144309255b495c2fd0845e8))
 
-## [0.4.1](https://github.com/mokly-ai/mokly/compare/desktop-v0.4.0...desktop-v0.4.1) (2026-12-01)
+## 0.4.1 (2026-12-01)
 
 
 ### Bug Fixes
@@ -158,7 +158,7 @@
 
 * **frame:** stop large published pages from hanging the frame probe ([#634](https://github.com/mokly-ai/mokly-cloud/issues/634)) ([ab5d858](https://github.com/mokly-ai/mokly-cloud/commit/ab5d858c42825f266af44301bc8296aba6228038))
 
-## [0.4.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.3.0...desktop-v0.4.0) (2026-11-30)
+## 0.4.0 (2026-11-30)
 
 
 ### Features
@@ -172,7 +172,7 @@
 * **desktop:** show Check for updates in a Help menu on every platform ([#604](https://github.com/mokly-ai/mokly-cloud/issues/604)) ([716a328](https://github.com/mokly-ai/mokly-cloud/commit/716a3285e47ff1e84a6b5d5f86c9f627237af92d))
 * **frame:** name preview pages that an earlier Mokly built ([#602](https://github.com/mokly-ai/mokly-cloud/issues/602)) ([dc1c617](https://github.com/mokly-ai/mokly-cloud/commit/dc1c617cc8080a098867f0644788b8d41d65c2fa))
 
-## [0.3.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.2.0...desktop-v0.3.0) (2026-11-27)
+## 0.3.0 (2026-11-27)
 
 
 ### Features
@@ -199,7 +199,7 @@
 
 * **dev:** skip unchanged builds and unused fixtures in local runs ([#536](https://github.com/mokly-ai/mokly-cloud/issues/536)) ([84d9f85](https://github.com/mokly-ai/mokly-cloud/commit/84d9f85ca890efd4d6adbd16749362009bc2edc1))
 
-## [0.2.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.1.0...desktop-v0.2.0) (2026-11-24)
+## 0.2.0 (2026-11-24)
 
 
 ### ⚠ BREAKING CHANGES
