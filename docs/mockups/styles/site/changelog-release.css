@@ -122,6 +122,7 @@
   align-items: center;
   border-radius: 8px;
   display: inline-flex;
+  max-width: 100%;
   min-height: var(--mk-layout-control-min);
   text-decoration: none;
 }
@@ -130,8 +131,10 @@
   border-radius: 8px;
   font-size: 0.84375rem;
   gap: 7px;
+  line-height: 1.25;
   min-height: 32px;
-  padding: 0 11px 0 9px;
+  padding: 4px 11px 4px 9px;
+  white-space: normal;
   transition: box-shadow var(--mk-motion-fast) var(--mk-motion-easing);
 }
 
