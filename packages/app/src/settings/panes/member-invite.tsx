@@ -1,55 +1,41 @@
 import { useCallback, useState } from "react";
-import type { ReactNode } from "react";
 
 import type { Billing, Workspace } from "../../api/types";
 import { Action } from "../../components/action";
-import { Choice } from "../../components/controls";
 import { Field } from "../../components/field";
 import { formFailure } from "../../components/form-failure";
-import { TextBar } from "../../components/placeholders";
 import { inviteMember } from "../../data/workspaces";
 import { useDraft } from "../dirty";
 import { draftKey } from "../drafts";
+import { SettingsModal } from "../modal";
 import { useWrite } from "../write";
 
 import { seatConsequence } from "./billing-facts";
-import { inviteRoles, isInviteRole } from "./member-rows";
+import { RoleField } from "./member-rows";
 import type { InviteRole } from "./member-rows";
 
-/** The invite form's layout, which the form and its wait both draw. */
-function InviteLayout({
-  email,
-  role,
-  seat,
-  send,
-}: {
-  email: ReactNode;
-  role: ReactNode;
-  seat: ReactNode;
-  send: ReactNode;
-}) {
-  return (
-    <div className="fo-form">
-      {email}
-      {role}
-      {seat}
-      {send}
-    </div>
-  );
-}
-
 /**
- * The invite form. The bill is the material consequence of this write, so the
- * seat the chosen role adds is named beside the control that sends it.
+ * The invite form, asked in a modal over the list from Invite in its heading.
+ * The bill is the material consequence of this write, so the seat the chosen
+ * role adds is named above the control that sends it. The address the reader
+ * typed is a settings draft, so it is still there when the modal opens again
+ * after Escape or a press outside, or after a pane change, and leaving
+ * settings asks about it first. Cancel discards it, and a sent invitation
+ * clears it. While the write runs, the fields and Cancel wait disabled and
+ * nothing closes the modal; once it lands the modal closes and the list is
+ * read again. A refusal stays in the modal, on the address where the address
+ * caused it.
  */
-export function InviteForm({
+export function InviteMember({
   workspace,
   costs,
+  onClose,
   onInvited,
 }: {
   workspace: Workspace;
   /** What the workspace's seats cost, where the reader may read it. */
   costs: Billing | undefined;
+  onClose: () => void;
   onInvited: () => void;
 }) {
   const [email, setEmail] = useDraft(
@@ -57,9 +43,14 @@ export function InviteForm({
     "",
   );
   const [role, setRole] = useState<InviteRole>("reviewer");
-  const sending = useWrite(onInvited, email.trim().length > 0);
+  const sending = useWrite(
+    useCallback(() => {
+      onClose();
+      onInvited();
+    }, [onClose, onInvited]),
+    email.trim().length > 0,
+  );
   const seat = seatConsequence(costs, role);
-
   const invite = useCallback(
     () =>
       sending.run(async () => {
@@ -68,38 +59,36 @@ export function InviteForm({
       }),
     [email, role, workspace.id, sending, setEmail],
   );
-
+  // Cancel declines the invitation, so it takes the typed address with it.
+  const discard = useCallback(() => {
+    setEmail("");
+    onClose();
+  }, [setEmail, onClose]);
   const failure = formFailure(sending, {
     "already-member": "email",
     "validation-failed": "email",
   });
   return (
-    <InviteLayout
-      email={
-        <Field
-          label="Email"
-          name="invitation-email"
-          type="email"
-          value={email}
-          onChange={setEmail}
-          disabled={sending.working}
-          error={failure.on("email")}
-        />
-      }
-      role={
-        <Choice
-          label="Invitation role"
-          value={role}
-          options={inviteRoles}
-          onChange={(next) => {
-            if (isInviteRole(next)) setRole(next);
-          }}
-          disabled={sending.working}
-        />
-      }
-      seat={seat && <p className="fo-copy">{seat}</p>}
-      send={failure.around(
-        <div>
+    <SettingsModal
+      title="Invite someone"
+      onClose={onClose}
+      dismissible={!sending.working}
+      testID="invite-member-modal"
+    >
+      <Field
+        label="Email"
+        name="invitation-email"
+        type="email"
+        value={email}
+        onChange={setEmail}
+        autoFocus
+        disabled={sending.working}
+        error={failure.on("email")}
+      />
+      <RoleField value={role} onChange={setRole} disabled={sending.working} />
+      {seat && <p className="fo-copy">{seat}</p>}
+      {failure.around(
+        <div className="review-inline">
           <Action
             label={failure.label("Send invitation", "Sending…")}
             tone="primary"
@@ -109,39 +98,16 @@ export function InviteForm({
             onPress={() => void invite()}
             testID="send-invitation"
           />
+          <Action
+            label="Cancel"
+            tone="quiet"
+            size="md"
+            disabled={sending.working}
+            onPress={discard}
+            testID="cancel-invitation"
+          />
         </div>,
       )}
-    />
-  );
-}
-
-/**
- * The invite form while the members are read: the field waits in its frame,
- * the roles and Send invitation, whose labels are known, draw themselves
- * disabled, and the seat's price, which a read supplies, waits as a bar in its
- * line where the form will name one.
- */
-export function InviteWait({ seat }: { seat: boolean }) {
-  return (
-    <InviteLayout
-      email={
-        <Field label="Email" name="invitation-email" type="email" waiting />
-      }
-      role={
-        <Choice
-          label="Invitation role"
-          value="reviewer"
-          options={inviteRoles}
-          onChange={() => undefined}
-          disabled
-        />
-      }
-      seat={seat && <TextBar className="fo-copy" width="min(19em, 100%)" />}
-      send={
-        <div>
-          <Action label="Send invitation" tone="primary" size="md" disabled />
-        </div>
-      }
-    />
+    </SettingsModal>
   );
 }

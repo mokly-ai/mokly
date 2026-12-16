@@ -7,7 +7,6 @@ export const memberRemovalOwners = {
     region: "pane",
     files: [
       "settings/panes/members-pane.tsx",
-      "settings/panes/member-rows.tsx",
       "settings/panes/member-remove.tsx",
     ],
   },
