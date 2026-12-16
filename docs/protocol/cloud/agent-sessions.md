@@ -12,6 +12,8 @@ This page owns the agent branches, their sessions and the roles.
 [Agent sessions: turns](./agent-sessions-turns.md) owns the turns of each
 session. [Agent sessions: routes](./agent-sessions-routes.md) owns the REST
 routes of agent branches, their sessions and their start branches.
+[Agent sessions: attachments](./agent-sessions-attachments.md) owns the files
+that a starter attaches to a message, and their routes.
 [Agent sessions: the pull request route](./agent-sessions-pull-request-route.md)
 owns Open pull request and its route.
 [Agent sessions: diffs](./agent-sessions-diffs.md) owns the diff read of a

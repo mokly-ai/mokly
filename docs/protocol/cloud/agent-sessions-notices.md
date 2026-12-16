@@ -1,5 +1,7 @@
 # Agent Sessions: Notices
 
+Status: The `attachments` of a `message` event are not built yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds them in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
+
 This is the notices sub-contract of [Agent sessions](./agent-sessions.md): the
 live notices of agent branches and sessions, and the reads of the agents panel
 that follow them.
@@ -29,9 +31,11 @@ message that is dropped, and a message that waits again.
 A hide or a show of a session's tab sends no notice, as
 [Hidden tabs](./agent-sessions-names-and-tabs.md#hidden-tabs) says.
 
-A `message` event takes its `body` from the stored message. The write that
-adds the event also stores the message. No write changes the text of a stored
-message. So the `agent-event` notice covers the `body`.
+A `message` event takes its `body` and its
+[`attachments`](./agent-sessions-attachments.md#attachments-of-a-message) from
+the stored message. The write that adds the event also stores the message with
+its attachments. No write changes the text or the attachments of a stored
+message. So the `agent-event` notice covers the `body` and the `attachments`.
 
 When a branch's sandbox ends, each session of the branch gets one `sandbox`
 event, with the `cause` of the end and no actor. Its `agent-event` notice is

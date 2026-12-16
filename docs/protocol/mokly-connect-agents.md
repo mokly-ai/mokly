@@ -1,5 +1,7 @@
 # Mokly Connect Agents
 
+Status: The runner has no attachments folder yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 6 (`plans/message-attachments.md#milestone-6-the-attachments-folder-of-mokly-connect`).
+
 [`mokly connect`](./mokly-connect.md) links a checkout to a host, so that the
 host can run agent sessions in the checkout. This page gives the requirements
 and the decisions for the agent runner of the command.
@@ -33,6 +35,17 @@ Self-update, ports, skills and the context folder stay off. Decision: these
 features stay off, because the command already knows the port of serve, and a
 source edit needs none of the rest. The host decides on secret runs and
 backend tools, because the runner always offers its `run_with_secrets` tool.
+
+The attachments folder of the runner is the folder `attachments` of the
+private folder of the run, outside the work tree. Only the user of the run can
+read it. The runner writes there each file that the host attaches to a
+message, and the agent gets the path of each file. The folder goes with the
+private folder when the command ends. Decision: a folder outside the work
+tree, rather than the context folder of the runner in the work tree, because
+Git never sees a folder outside the checkout, so no commit and no pull request
+takes an attachment.
+[Agent sessions: attachments](./cloud/agent-sessions-attachments.md#delivery-to-the-agent)
+gives what Mokly Cloud sends.
 
 When the runner stops before the command ends, the command starts it again
 after a delay. The first delay is 1 second. Each stop doubles it, up to 30

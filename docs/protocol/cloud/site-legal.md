@@ -1,5 +1,7 @@
 # Site Legal Documents
 
+Status: The Privacy Policy and the Security page do not state the attachments of agent sessions yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds them in Milestone 7 (`plans/message-attachments.md#milestone-7-legal-pages`).
+
 This contract defines the Terms, Privacy, Complaints and Security documents on
 the public site. [Site](./site.md) owns their routes and shared navigation;
 [Site design](./site-design.md) owns their presentation.
@@ -35,8 +37,9 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
 
 ## Data And Providers
 
-- Production application records, PostgreSQL data and publication files are
-  hosted in Google Cloud's `us-central1` region in Iowa, United States.
+- Production application records, PostgreSQL data, publication files and the
+  attachments of agent sessions are hosted in Google Cloud's `us-central1`
+  region in Iowa, United States.
 - Cloudflare handles the public site, DNS, TLS and limited request metadata at
   its edge. GitHub processes authentication and repository-integration data;
   Postmark processes service email.
@@ -171,6 +174,13 @@ contract and the affected Markdown in the same change.
   sessions and of the kept user token with the lawful basis of contract, and
   retention (`docs/protocol/cloud/persistence-boundaries.md`) of branches and sessions, with their
   messages, logs and turns, until their project or workspace is deleted.
+- [Attachments](./agent-sessions-attachments.md#retention): where Mokly offers
+  agent sessions, the files that a member attaches to a message are agent
+  session data; Mokly keeps a sent attachment until its project or workspace
+  is deleted; an upload that no message names is deleted 24 hours after the
+  upload; the provider soft-delete window and the noncurrent versions of the
+  bucket apply to attachments as they do to publication files; a file that the
+  agent reads reaches Anthropic in the model requests of the turn.
 - [Screen cookie](./catalogue-session-host.md#screen-grants): section 9 of the
   Privacy Policy names the screen cookie of the session host, which lets a
   member view an agent branch's live screens, and says that it is partitioned,

@@ -1,6 +1,6 @@
 # Viewer Chrome: New Branch
 
-Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control.
+Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control. The dialog's clip still opens a popover that says "Coming soon", until the private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds the attachments of the dialog in Milestone 15 (`plans/message-attachments.md#milestone-15-the-new-branch-dialog`).
 
 This is the New branch sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#new-branch): the +
@@ -48,14 +48,17 @@ beside the branch selector and the New branch dialog that it opens.
   sends the message.
 - Create is disabled while the name's read runs and while no start branch is
   known. It is also disabled while the field is blank, that is, empty or only
-  white space, as the [route's rule](./agent-sessions-routes.md) says.
-  Create's Try again follows the same rule, because it sends the field's
-  message.
+  white space, as the [route's rule](./agent-sessions-routes.md) says, and
+  while an attachment holds it, as
+  [The Composer](./agent-sessions-attachments.md#the-composer) says. Create's
+  Try again follows the same rule, because it sends the field's message.
 - While the start runs, Create says "Creating…" with the busy spinner, by the
   [Write in progress](./folio-chrome.md#compositions) rule. A screen reader
   hears "Creating the branch". The field keeps the message, disabled.
-- As in the composer, a press on the dialog's clip opens a small popover that
-  says "Coming soon". The clip attaches nothing.
+- As in the composer, a press on the dialog's clip opens the file picker of
+  the device. The clip, the paste, the drop and the chips follow
+  [The Composer](./agent-sessions-attachments.md#the-composer), and the
+  attachments go with the first message.
 - On a phone, the dialog is a bottom sheet with **Close**.
 - While the workspace gets no new sandbox time, the + still opens the dialog.
   The dialog keeps its top row, and the spent notice of
