@@ -1,6 +1,6 @@
 # Repository Layout
 
-Status: The pin pull request does not merge itself yet. Milestone 2 of the private pin auto-merge plan (`plans/pin-auto-merge.md#milestone-2-workflow-script-and-tests`) builds the merge. The private status line item (`plans/follow-ups/public-pin-status-line-after-auto-merge.md`) removes this line after that change merges.
+Status: The pin pull request does not merge itself yet. The private pin auto-merge change (`mokly-ai/mokly-cloud` pull request 911) builds the merge. The private status line item (`plans/follow-ups/public-pin-status-line-after-auto-merge.md`) removes this line after that change merges.
 
 Mokly is the open-source toolkit: the Rust core, the `mokly` command, and the
 npm packages that build, serve, and view mockup catalogues. Mokly Cloud is its
