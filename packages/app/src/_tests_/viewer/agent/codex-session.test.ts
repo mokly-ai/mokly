@@ -78,7 +78,7 @@ test("a Codex session's log and composer name Codex, and a send that no login ca
     await setImmediate();
     await setImmediate();
   });
-  const notice = screen.getByText("Keep going with your own Codex login");
+  const notice = screen.getByText("Codex runs on your own login");
   const box = notice.closest(".mbk-agent-notice");
   assert.ok(box instanceof HTMLElement);
   assert.deepEqual(

@@ -3,6 +3,7 @@ import type { Viewport } from "@mokly/mokly";
 import { members } from "../../../fixtures/product";
 
 import { namedReader } from "./account-trigger";
+import { DraftMenuScreen } from "./agent-model-screens";
 import { AgentPage, readBranch } from "./agent-page";
 import {
   DraftTabPanel,
@@ -80,25 +81,12 @@ export function AgentDraftAttachScreen({ viewport }: { viewport: Viewport }) {
 
 /**
  * The same draft tab after a press on its model menu: the menu over the
- * face lists the models, Opus, Sonnet and Haiku, then the efforts, Low to
- * Max, with the composer's choice, Opus at High, marked. The face leads back
- * to the draft tab at rest.
+ * face lists Cal's favourites, Opus 5.5 High marked, then All models and
+ * Effort, as the model menu's drawings do. The face leads back to the draft
+ * tab at rest.
  */
 export function AgentDraftModelScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={draftModelPath}
-      stage={{ kind: "live", edited: true }}
-      panel={
-        <DraftTabPanel
-          viewport={viewport}
-          screen={draftModelPath}
-          next={{ composer: { menu: { open: true, to: draftPath } } }}
-        />
-      }
-    />
-  );
+  return <DraftMenuScreen viewport={viewport} screen={draftModelPath} />;
 }
 
 /** The session history open, with Alex's hidden tab listed. */

@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Agents",
   description:
-    "Agents — Cal's own logins in the You section: Claude on his subscription and Codex on an API key, each with its menu. His sessions use them first. Static controls depict the documented action; no live writes occur.",
+    "Agents — Cal's own logins in the You section: Claude on his subscription and Codex on an API key, each with its menu. His sessions use them first. Under them, the Favourites section lists his four favourites, which the model menu lists first. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/settings-dialog.md",
@@ -44,7 +44,7 @@ export default defineScreen({
       slug: "empty",
       title: "Agents · Empty",
       description:
-        "Agents — no login of Cal's own yet: Claude and Codex each offer Connect.",
+        "Agents — no login of Cal's own yet: Claude and Codex each offer Connect. His favourites stay under them.",
       tags: ["product", "folio", "settings", "empty"],
       props: { state: "empty" },
     },
@@ -52,7 +52,7 @@ export default defineScreen({
       slug: "loading",
       title: "Agents · Loading",
       description:
-        "Agents — the logins load: the agents stay as text, and the kind of each login and its control wait.",
+        "Agents — the pane reads Cal's logins, his favourites and the model list together, with one wait: the agents stay as text, and the kind of each login and its control wait. The Favourites section keeps its title and line, and Add a favourite and the list wait.",
       tags: ["product", "folio", "settings", "loading"],
       props: { state: "loading" },
     },
@@ -60,7 +60,7 @@ export default defineScreen({
       slug: "error",
       title: "Agents · Error",
       description:
-        "Agents — the logins couldn’t load, with the reference and Try again.",
+        "Agents — a read of the logins, the favourites or the model list failed: the pane's one failed read, with the reference and Try again, which reads all three again.",
       tags: ["product", "folio", "settings", "error"],
       props: { state: "error" },
     },

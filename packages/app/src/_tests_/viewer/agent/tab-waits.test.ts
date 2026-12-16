@@ -10,11 +10,12 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createElement } from "react";
 
 import { ApiError } from "../../../api/errors";
-import { defaultModelChoice } from "../../../viewer/agent/model";
 import type { AgentView } from "../../../viewer/agent/state";
 import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
 import type { AgentPanelProps } from "../../../viewer/agent-panel";
 import { project } from "../stage-view-fixtures";
+
+import { opusHigh, readModels } from "./model-fixture";
 
 /*
  * The Agent tab's read of the shown branch in a DOM, as the drawings
@@ -49,8 +50,10 @@ function tabState(): AgentTabState {
     closeDraft: nothing,
     text: () => "",
     setText: nothing,
-    model: defaultModelChoice,
-    setModel: nothing,
+    models: readModels,
+    choiceOf: () => opusHigh,
+    agentOf: () => "claude",
+    pick: nothing,
     send: {
       pending: false,
       error: undefined,

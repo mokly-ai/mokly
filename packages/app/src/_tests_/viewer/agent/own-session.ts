@@ -21,6 +21,7 @@ import {
 import { project } from "../stage-view-fixtures";
 
 import { failedTurn, reader } from "./failed-turn-fixture";
+import { readModels } from "./model-fixture";
 
 /*
  * The Agent tab on the reader's own session after a failed turn, in a DOM,
@@ -143,6 +144,8 @@ export async function drawOwnSession(
       apply: nothing,
       onStarted: nothing,
       onSpent: nothing,
+      models: readModels,
+      events: follow.events,
     });
     return createElement(AgentPanel, {
       project,

@@ -128,6 +128,26 @@ export function agentRequests(t: TestContext, ...answers: Response[]) {
   return requests;
 }
 
+/**
+ * Answer the page's configuration read with `answer`, ahead of the answers
+ * that `agentRequests` gives, which then hold only the screen's own reads.
+ * Call it before `agentRequests`.
+ */
+export function answerConfiguration(
+  t: TestContext,
+  answer: Configuration,
+): void {
+  const mock: Middleware = {
+    onRequest({ schemaPath }) {
+      return schemaPath === "/v1/configuration"
+        ? Response.json(answer)
+        : undefined;
+    },
+  };
+  api.use(mock);
+  t.after(() => api.eject(mock));
+}
+
 /** A browser tab double: a visibility change passes listeners a real Event. */
 export function agentSchedule(initiallyVisible = true) {
   let visible = initiallyVisible;

@@ -25,7 +25,6 @@ import { agentCopy } from "./copy";
 import { newBranchShows } from "./new-branch-access";
 import type { NewBranchShows } from "./new-branch-access";
 import { useNoLoginReturn } from "./no-login-return";
-import { draftAgent } from "./session-agent";
 import { agentsPaneOpen, ownFailedTurn } from "./skipped-login";
 import {
   carryAgentTab,
@@ -36,7 +35,10 @@ import {
 import { MountSignal, useStartOpen } from "./start-open";
 import { agentView, sheetHeight } from "./state";
 import type { AgentView, Spent } from "./state";
+import { shownPlace } from "./tab-choices";
 import { useAgentFollow } from "./use-agent-follow";
+import { useAgentModels } from "./use-agent-models";
+import type { ModelSource } from "./use-agent-models";
 import { useAgentTab } from "./use-agent-tab";
 import { useSkippedLogin } from "./use-skipped-login";
 
@@ -84,6 +86,8 @@ export interface ViewerAgent {
   panel: { tab: string | undefined; onChange: (tab: string) => void };
   /** Receives the package's handle once it shows the address's catalogue. */
   viewerRef: RefCallback<MoklyViewerHandle>;
+  /** The model menus' reads, which the New branch dialog shares. */
+  models: ModelSource;
 }
 
 /**
@@ -176,6 +180,7 @@ export function useViewerAgent(input: {
     },
     [router, project.workspaceSlug, project.slug],
   );
+  const models = useAgentModels(session.user.id, access.kind === "can-start");
   const tab = useAgentTab({
     projectId: project.id,
     branchName: branch,
@@ -183,6 +188,8 @@ export function useViewerAgent(input: {
     apply: watch.apply,
     onStarted,
     onSpent,
+    models,
+    events: watch.state?.events,
   });
   const choose = tab.select;
   useEffect(() => {
@@ -212,7 +219,7 @@ export function useViewerAgent(input: {
       : undefined;
   const skipped = useSkippedLogin({
     workspaceId: project.workspaceId,
-    agent: current && "session" in current ? current.session.agent : draftAgent,
+    agent: tab.agentOf(shownPlace(view)),
     composer: open && foot === "composer",
     failedTurn: ownFailedTurn(view, watch.state, session.user.id),
     agentsPane: agentsPaneOpen(search),
@@ -284,5 +291,6 @@ export function useViewerAgent(input: {
         : undefined,
     panel: { tab: opening.named, onChange: setPanelTab },
     viewerRef: opening.viewerRef,
+    models,
   };
 }

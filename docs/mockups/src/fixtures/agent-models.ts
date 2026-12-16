@@ -117,6 +117,16 @@ export const codexChoice: ModelChoice = {
   effort: "high",
 };
 
+/**
+ * The choice that the composer's face shows in a session of each agent,
+ * where a drawing names no other: Opus 5.5 High in a Claude session and
+ * GPT-6.2 Sol High in a Codex session.
+ */
+export const sessionChoices: Record<LoginAgent, ModelChoice> = {
+  Claude: defaultChoice,
+  Codex: codexChoice,
+};
+
 /** Cal's favourites, in the order of the menu. */
 export const favourites: readonly ModelChoice[] = [
   defaultChoice,

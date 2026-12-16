@@ -136,10 +136,17 @@ export function AgentModelNoFavouritesScreen({
 
 /**
  * The menu in a draft tab, which has no message yet: every favourite and
- * every model stays in the tab, so no row ends with the glyph.
+ * every model stays in the tab, so no row ends with the glyph. The face
+ * leads back to the draft tab at rest. `screen` is the drawing that draws
+ * it: this folder's, or the draft tab's own.
  */
-export function AgentModelDraftScreen({ viewport }: { viewport: Viewport }) {
-  const screen = modelPath + "/draft";
+export function DraftMenuScreen({
+  viewport,
+  screen,
+}: {
+  viewport: Viewport;
+  screen: string;
+}) {
   return (
     <AgentPage
       viewport={viewport}
@@ -169,6 +176,11 @@ export function AgentModelDraftScreen({ viewport }: { viewport: Viewport }) {
       }
     />
   );
+}
+
+/** The menu in a draft tab, beside the menu of a session with messages. */
+export function AgentModelDraftScreen({ viewport }: { viewport: Viewport }) {
+  return <DraftMenuScreen viewport={viewport} screen={modelPath + "/draft"} />;
 }
 
 /**

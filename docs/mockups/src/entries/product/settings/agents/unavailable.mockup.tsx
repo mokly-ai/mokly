@@ -5,7 +5,7 @@ import { SettingsAgentsUnavailableScreen } from "../../../../screens/product/set
 export default defineScreen({
   title: "Agents · Opens soon",
   description:
-    "Agents — Cal's pane on a deployment without the key that seals logins, which answers every login read with operation-unavailable: Logins open soon., where the logins would be, with no Try again. Static controls depict the documented action; no live writes occur.",
+    "Agents — Cal's pane on a deployment without the key that seals logins, which answers every login read with operation-unavailable: Logins open soon., where the logins would be, with no Try again. His favourites stand under it. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/settings-dialog.md",

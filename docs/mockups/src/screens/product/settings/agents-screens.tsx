@@ -4,14 +4,15 @@ import { AgentsPane } from "./agents-pane";
 
 /**
  * The four states of each Agents pane, one named component each: Cal's own
- * logins in the You section, and Mokly Team's in the Workspace section. Each
- * pane's fourth variant draws its Claude login after the provider refused
- * it, and a screen beside each pane draws it on a deployment without the key
- * that seals logins. `agents-codex-screens.tsx` draws each pane's Codex login
- * refused.
+ * logins in the You section, with his favourites under them, and Mokly
+ * Team's logins in the Workspace section. Each pane's fourth variant draws
+ * its Claude login after the provider refused it, and a screen beside each
+ * pane draws it on a deployment without the key that seals logins.
+ * `agents-codex-screens.tsx` draws each pane's Codex login refused, and
+ * `agents-favourites-screens.tsx` the states of the Favourites section.
  */
 
-// status: "ahead" (agent sessions, Claude)
+// status: "ahead" (agent sessions, Claude and Codex)
 export function SettingsAgentsScreen({ viewport }: { viewport: Viewport }) {
   return <AgentsPane scope="personal" state="default" viewport={viewport} />;
 }
@@ -24,6 +25,10 @@ export function SettingsAgentsEmptyScreen({
   return <AgentsPane scope="personal" state="empty" viewport={viewport} />;
 }
 
+/**
+ * Cal's pane while it reads his logins, his favourites and the model list
+ * together: one wait for the whole pane.
+ */
 export function SettingsAgentsLoadingScreen({
   viewport,
 }: {
@@ -32,6 +37,10 @@ export function SettingsAgentsLoadingScreen({
   return <AgentsPane scope="personal" state="loading" viewport={viewport} />;
 }
 
+/**
+ * A read of the logins, the favourites or the model list failed: the pane's
+ * one failed read, whose Try again reads all three again.
+ */
 export function SettingsAgentsErrorScreen({
   viewport,
 }: {
@@ -63,7 +72,8 @@ export function SettingsAgentsRefusedScreen({
 /**
  * Cal's pane on a deployment without the key that seals logins, which
  * answers every read of a login with operation-unavailable: the pane says
- * that logins open soon, where they would be, with no Try again.
+ * that logins open soon, where they would be, with no Try again, and his
+ * favourites stand under it.
  */
 export function SettingsAgentsUnavailableScreen({
   viewport,

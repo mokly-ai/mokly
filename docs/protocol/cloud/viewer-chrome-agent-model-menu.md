@@ -1,6 +1,6 @@
 # Viewer Chrome: Model Menu
 
-Status: The composer and the New branch dialog still offer three fixed Claude model IDs under Model and the efforts under Effort, with Opus at High first, and one choice serves every tab. Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` builds this menu, on the routes that Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of that plan serves.
+Status: The composer and the New branch dialog read the model list and the favourites through routes that Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` serves. Until then they show no model menu, and each message and each start carries no model and no effort.
 
 This is the model menu sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md): the menu that sets the
@@ -26,6 +26,11 @@ Favourites section, the only place that changes the favourites.
 - The tab row shows no mark of the agent. Reason: the face names the model,
   and the field names the agent, as
   [The Agent Tab](./viewer-chrome-agent.md#the-agent-tab) says.
+- While the model list does not load, the composer and the dialog show no
+  face and no menu. Each message and each start then carries no model and
+  no effort, so the API uses its default, as
+  [Model And Effort](./agent-sessions-turns.md#model-and-effort) says.
+  Reason: the member can still write, and the API picks a listed model.
 
 ## The Rows
 

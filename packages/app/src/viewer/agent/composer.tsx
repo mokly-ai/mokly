@@ -10,8 +10,8 @@ import type { SessionAgent } from "../../data/agent-sessions";
 import type { Write } from "../../settings/write";
 
 import { ModelMenu, useAttachClip } from "./composer-parts";
+import type { ModelMenuProps } from "./composer-parts";
 import { composerCopy } from "./copy";
-import type { ModelChoice } from "./model";
 
 /**
  * The composer of the Agent tab: the message field over its foot, with the
@@ -42,8 +42,7 @@ export function Composer({
   running,
   send,
   stop,
-  choice,
-  onChoose,
+  menu,
   frame = "panel",
   field,
 }: {
@@ -56,8 +55,8 @@ export function Composer({
   send: ComposerSend;
   /** Stop's write while a turn runs. */
   stop: { write: Write; onStop: () => void } | undefined;
-  choice: ModelChoice;
-  onChoose: (choice: ModelChoice) => void;
+  /** The model menu's reads, the place's choice and its picks. */
+  menu: ModelMenuProps;
   frame?: AgentComposerFrame;
   /** The message field's handle, which the tab row's + focuses. */
   field?: Ref<TextInput>;
@@ -79,7 +78,7 @@ export function Composer({
       }
       attach={attach.clip}
       popover={attach.popover}
-      model={<ModelMenu choice={choice} onChoose={onChoose} />}
+      model={<ModelMenu {...menu} />}
       end={
         <>
           {running &&

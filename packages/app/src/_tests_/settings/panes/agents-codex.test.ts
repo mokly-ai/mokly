@@ -19,7 +19,12 @@ import { createElement } from "react";
 import type { ReactElement } from "react";
 
 import type { AgentLogin, User, Workspace } from "../../../api/types";
-import { agentRequests } from "../../data/agent-fixtures";
+import { ConfigurationProvider } from "../../../data/configuration-provider";
+import {
+  agentRequests,
+  answerConfiguration,
+  configuration,
+} from "../../data/agent-fixtures";
 
 /*
  * Connect on each agent's row of each Agents pane, in a DOM, through the real
@@ -73,7 +78,9 @@ async function drawn(pane: () => Promise<ReactElement>): Promise<void> {
   render(
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
-      children: await pane(),
+      children: createElement(ConfigurationProvider, {
+        children: await pane(),
+      }),
     }),
   );
   await settle();
@@ -104,6 +111,7 @@ function openConnect(agent: "Claude" | "Codex") {
 }
 
 test("each pane lists Claude, then Codex, and Connect Codex offers an API key and an own endpoint, in the words of OpenAI", async (t) => {
+  answerConfiguration(t, configuration({ branchSandboxes: false }));
   agentRequests(t, page(), page());
   for (const pane of [personal, shared]) {
     await drawn(pane);
@@ -150,6 +158,7 @@ test("each pane lists Claude, then Codex, and Connect Codex offers an API key an
 });
 
 test("Connect Claude on the member's own pane still offers a subscription token first, and its API key form names Anthropic", async (t) => {
+  answerConfiguration(t, configuration({ branchSandboxes: false }));
   agentRequests(t, page());
   await drawn(personal);
   const { modal, kinds } = openConnect("Claude");
@@ -176,6 +185,7 @@ test("Connect Codex sends the pasted key to the Codex login route of its pane", 
     state: "ready",
   };
   // Each pane reads its logins, connects, and reads them again.
+  answerConfiguration(t, configuration({ branchSandboxes: false }));
   const requests = agentRequests(
     t,
     ...[0, 1].flatMap(() => [
@@ -220,6 +230,7 @@ test("Remove on Codex's row asks about the Codex login, in the pane's own words,
     kind: "api-key",
     state: "ready",
   };
+  answerConfiguration(t, configuration({ branchSandboxes: false }));
   const requests = agentRequests(
     t,
     ...[0, 1].flatMap(() => [
@@ -239,7 +250,15 @@ test("Remove on Codex's row asks about the Codex login, in the pane's own words,
   for (const [index, [pane, title, route]] of panes.entries()) {
     await drawn(pane);
     fireEvent.click(screen.getByRole("button", { name: "Actions for Codex" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
+    // The menu draws its rows once the package has measured the trigger, in
+    // a timer of its own, so the lookup waits for the row itself.
+    fireEvent.click(
+      await screen.findByRole(
+        "menuitem",
+        { name: "Remove" },
+        { timeout: 10_000 },
+      ),
+    );
     const modal = screen.getByTestId("remove-agent-login-modal");
     assert.ok(within(modal).queryAllByText(title).length > 0, title);
     await settle(() =>

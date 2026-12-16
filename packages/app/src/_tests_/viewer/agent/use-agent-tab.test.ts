@@ -16,6 +16,8 @@ import {
   agentStart,
 } from "../../data/agent-fixtures";
 
+import { readModels } from "./model-fixture";
+
 /*
  * The reader's own state of the Agent tab, through the real `useWrite` and
  * the real API client, whose answers `agentRequests` gives.
@@ -50,6 +52,8 @@ function agentTab(t: TestContext, ...answers: Response[]) {
         apply: () => undefined,
         onStarted: () => undefined,
         onSpent: (fact) => facts.push(fact),
+        models: readModels,
+        events: undefined,
       }),
     { initialProps: "jo/one" },
   );
@@ -93,7 +97,7 @@ test("a branch change starts the Agent tab clean: no open draft, no draft text a
   assert.equal(result.current.sentKey, undefined);
 });
 
-test("each send carries the composer's model and effort: a message, a session from the draft tab and a start from a branch that Mokly did not make", async (t) => {
+test("each send carries its own place's model and effort: a picked one, or the default choice of a draft", async (t) => {
   const created = (body: unknown) => Response.json(body, { status: 201 });
   const { result, requests } = agentTab(
     t,
@@ -107,7 +111,18 @@ test("each send carries the composer's model and effort: a message, a session fr
   };
   const branchDraft: FootPlace = { kind: "branch-draft", branch: "main" };
   act(() =>
-    result.current.setModel({ model: "claude-sonnet-5-5", effort: "max" }),
+    result.current.pick(
+      session,
+      { model: "claude-haiku-5-5", effort: "xhigh" },
+      false,
+    ),
+  );
+  act(() =>
+    result.current.pick(
+      branchDraft,
+      { model: "gpt-6.2-sol", effort: "medium" },
+      false,
+    ),
   );
   act(() => result.current.setText(session, "Make it wider"));
   await sendFrom(result, session);
@@ -119,15 +134,47 @@ test("each send carries the composer's model and effort: a message, a session fr
     requests.map((request): Promise<unknown> => request.clone().json()),
   );
   assert.deepEqual(bodies, [
-    { body: "Make it wider", model: "claude-sonnet-5-5", effort: "max" },
-    { message: "Check the footer", model: "claude-sonnet-5-5", effort: "max" },
+    { body: "Make it wider", model: "claude-haiku-5-5", effort: "xhigh" },
+    { message: "Check the footer", model: "claude-opus-5-5", effort: "high" },
     {
       startBranch: "main",
       message: "Start a branch",
-      model: "claude-sonnet-5-5",
-      effort: "max",
+      model: "gpt-6.2-sol",
+      effort: "medium",
     },
   ]);
+});
+
+test("a pick of the other agent's model in a session moves its text after the draft tab's text, and the session keeps its own choice", (t) => {
+  const { result } = agentTab(t);
+  const session: FootPlace = {
+    kind: "session",
+    session: agentSession({ id: "own", agent: "claude" }),
+  };
+  const haiku = { model: "claude-haiku-5-5", effort: "low" } as const;
+  const sol = { model: "gpt-6.2-sol", effort: "high" } as const;
+  act(() => result.current.pick(session, haiku, false));
+  act(() => result.current.setText(draft, "Keep the header"));
+  act(() => result.current.setText(session, "Make it wider"));
+  act(() => result.current.pick(session, sol, true));
+  assert.deepEqual(
+    {
+      choice: result.current.choice,
+      session: result.current.text(session),
+      draft: result.current.text(draft),
+      sessionChoice: result.current.choiceOf(session),
+      draftChoice: result.current.choiceOf(draft),
+      draftAgent: result.current.agentOf(draft),
+    },
+    {
+      choice: { selected: "draft", draft: true },
+      session: "",
+      draft: "Keep the header\nMake it wider",
+      sessionChoice: haiku,
+      draftChoice: sol,
+      draftAgent: "codex",
+    },
+  );
 });
 
 test("a send that the spent pool refuses writes the spent fact into the project read and keeps the draft's text", async (t) => {

@@ -14,11 +14,25 @@ import type { Owner } from "../app-regions";
  * foot. The bar of a member with no connected GitHub account has no + and no
  * Agent tab, which the application's bar already draws, so the slot bar's
  * files answer for it, as for the other drawings whose subject is the bar.
+ * The composer's model menu writes its words, and the efforts that its face
+ * names, in `viewer/agent/model-copy.ts`, so that file answers wherever a
+ * composer or the dialog's foot shows its face, and alone where the face is
+ * the drawing's only label. A drawing with no composer, or whose notice
+ * stands in place of the composer, answers to the tab's copy alone. The
+ * model of the face is the reader's own data, named by the model list.
  */
-const panel = { region: "agent", files: ["viewer/agent/copy.ts"] } as const;
+const panel = {
+  region: "agent",
+  files: ["viewer/agent/copy.ts", "viewer/agent/model-copy.ts"],
+} as const;
+const panelCopy = { region: "agent", files: ["viewer/agent/copy.ts"] } as const;
+const panelFace = {
+  region: "agent",
+  files: ["viewer/agent/model-copy.ts"],
+} as const;
 const dialog = {
   region: "dialog",
-  files: ["viewer/panels/new-branch-copy.ts", "viewer/agent/copy.ts"],
+  files: ["viewer/panels/new-branch-copy.ts", "viewer/agent/model-copy.ts"],
 } as const;
 const dialogNotice = {
   region: "dialog",
@@ -41,31 +55,18 @@ const dialogRead = {
  */
 const diffRead = {
   region: "agent",
-  files: ["viewer/agent/copy.ts", "viewer/agent/file-diff.tsx"],
-} as const;
-
-/**
- * The model menu with favourites and the face of a model of the model list,
- * which the application draws in Milestone 5 of the Codex sessions plan.
- */
-const modelMenu = {
-  region: "agent",
-  pending: "viewer/agent/model-menu.tsx",
-} as const;
-const dialogModel = {
-  region: "dialog",
-  pending: "viewer/agent/model-menu.tsx",
+  files: [...panel.files, "viewer/agent/file-diff.tsx"],
 } as const;
 
 export const agentPanelOwners = {
   "product/viewer/standalone/agent": panel,
   "product/viewer/standalone/agent/working": panel,
   "product/viewer/standalone/agent/build-failed": panel,
-  "product/viewer/standalone/agent/reading": panel,
-  "product/viewer/standalone/agent/unreadable": panel,
-  "product/viewer/standalone/agent/subagent": panel,
-  "product/viewer/standalone/agent/subagent/open": panel,
-  "product/viewer/standalone/agent/subagent/untitled": panel,
+  "product/viewer/standalone/agent/reading": panelCopy,
+  "product/viewer/standalone/agent/unreadable": panelCopy,
+  "product/viewer/standalone/agent/subagent": panelFace,
+  "product/viewer/standalone/agent/subagent/open": panelFace,
+  "product/viewer/standalone/agent/subagent/untitled": panelFace,
   "product/viewer/standalone/agent/subagent/running": panel,
   "product/viewer/standalone/agent/diff": panel,
   "product/viewer/standalone/agent/diff/reading": diffRead,
@@ -81,14 +82,14 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/draft": panel,
   "product/viewer/standalone/agent/draft/attach": panel,
   "product/viewer/standalone/agent/draft/model": panel,
-  "product/viewer/standalone/agent/draft/spent": panel,
-  "product/viewer/standalone/agent/draft/sign-in": panel,
+  "product/viewer/standalone/agent/draft/spent": panelCopy,
+  "product/viewer/standalone/agent/draft/sign-in": panelCopy,
   "product/viewer/standalone/agent/draft/hidden": panel,
   "product/viewer/standalone/agent/history": panel,
   "product/viewer/standalone/agent/history/refused": panel,
   "product/viewer/standalone/agent/history/all-hidden": panel,
   "product/viewer/standalone/agent/history/reviewer": panel,
-  "product/viewer/standalone/agent/pull-request": panel,
+  "product/viewer/standalone/agent/pull-request": panelFace,
   "product/viewer/standalone/agent/pull-request/sign-in": panel,
   "product/viewer/standalone/agent/pull-request/no-commits": panel,
   "product/viewer/standalone/agent/pull-request/start-branch-missing": panel,
@@ -99,55 +100,50 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/paused": panel,
   "product/viewer/standalone/agent/paused/limit": panel,
   "product/viewer/standalone/agent/lost": panel,
-  "product/viewer/standalone/agent/stopped": panel,
-  "product/viewer/standalone/agent/stopped/time-limit": panel,
-  "product/viewer/standalone/agent/stopped/minutes": panel,
-  "product/viewer/standalone/agent/stopped/credits": panel,
-  "product/viewer/standalone/agent/reader": panel,
+  "product/viewer/standalone/agent/stopped": panelFace,
+  "product/viewer/standalone/agent/stopped/time-limit": panelFace,
+  "product/viewer/standalone/agent/stopped/minutes": panelCopy,
+  "product/viewer/standalone/agent/stopped/credits": panelFace,
+  "product/viewer/standalone/agent/reader": panelCopy,
   "product/viewer/standalone/agent/reviewer": panel,
-  "product/viewer/standalone/agent/reviewer/no-sessions": panel,
+  "product/viewer/standalone/agent/reviewer/no-sessions": panelCopy,
   "product/viewer/standalone/agent/reviewer/hidden": panel,
-  "product/viewer/standalone/agent/no-login": panel,
-  "product/viewer/standalone/agent/sign-in": panel,
-  "product/viewer/standalone/agent/sign-in/reader": panel,
-  "product/viewer/standalone/agent/sign-in/default-branch": panel,
+  "product/viewer/standalone/agent/no-login": panelCopy,
+  "product/viewer/standalone/agent/sign-in": panelCopy,
+  "product/viewer/standalone/agent/sign-in/reader": panelCopy,
+  "product/viewer/standalone/agent/sign-in/default-branch": panelCopy,
   "product/viewer/standalone/agent/refused": panel,
   "product/viewer/standalone/agent/refused/workspace": panel,
   "product/viewer/standalone/agent/codex": panel,
   "product/viewer/standalone/agent/codex/failed": panel,
   "product/viewer/standalone/agent/codex/refused": panel,
   "product/viewer/standalone/agent/codex/workspace": panel,
-  // The Codex no-login title, "Codex runs on your own login", which the
-  // application writes in Milestone 5 of the Codex sessions plan.
-  "product/viewer/standalone/agent/codex/no-login": {
-    region: "agent",
-    pending: "viewer/agent/codex-no-login.ts",
-  },
-  "product/viewer/standalone/agent/model": modelMenu,
-  "product/viewer/standalone/agent/model/all-models": modelMenu,
-  "product/viewer/standalone/agent/model/effort": modelMenu,
-  "product/viewer/standalone/agent/model/no-favourites": modelMenu,
-  "product/viewer/standalone/agent/model/draft": modelMenu,
-  "product/viewer/standalone/agent/draft/codex": modelMenu,
-  "product/viewer/standalone/agent/draft/codex/moved": modelMenu,
-  "product/viewer/standalone/agent/draft/codex/first-session": modelMenu,
+  "product/viewer/standalone/agent/codex/no-login": panelCopy,
+  "product/viewer/standalone/agent/model": panel,
+  "product/viewer/standalone/agent/model/all-models": panel,
+  "product/viewer/standalone/agent/model/effort": panel,
+  "product/viewer/standalone/agent/model/no-favourites": panel,
+  "product/viewer/standalone/agent/model/draft": panel,
+  "product/viewer/standalone/agent/draft/codex": panel,
+  "product/viewer/standalone/agent/draft/codex/moved": panel,
+  "product/viewer/standalone/agent/draft/codex/first-session": panel,
   // The Team card: the tab's copy gives its title, and the one Upgrade of
   // every plan line writes the owner's way on.
   "product/viewer/standalone/agent/plan": {
     region: "agent",
     files: ["viewer/agent/copy.ts", "components/checkout-upgrade.tsx"],
   },
-  "product/viewer/standalone/agent/plan/reader": panel,
+  "product/viewer/standalone/agent/plan/reader": panelCopy,
   "product/viewer/standalone/agent/credits": panel,
   "product/viewer/standalone/agent/credits/low": panel,
-  "product/viewer/standalone/agent/credits/spent": panel,
-  "product/viewer/standalone/agent/credits/spent/reader": panel,
-  "product/viewer/standalone/agent/credits/team-spent": panel,
-  "product/viewer/standalone/agent/credits/team-spent/reader": panel,
+  "product/viewer/standalone/agent/credits/spent": panelCopy,
+  "product/viewer/standalone/agent/credits/spent/reader": panelCopy,
+  "product/viewer/standalone/agent/credits/team-spent": panelCopy,
+  "product/viewer/standalone/agent/credits/team-spent/reader": panelCopy,
   "product/viewer/standalone/agent/credits/overage": panel,
   "product/viewer/standalone/agent/credits/used-up": panel,
-  "product/viewer/standalone/agent/credits/limit": panel,
-  "product/viewer/standalone/agent/credits/limit/reader": panel,
+  "product/viewer/standalone/agent/credits/limit": panelCopy,
+  "product/viewer/standalone/agent/credits/limit/reader": panelCopy,
   "product/viewer/standalone/agent/credits/trial": panel,
   "product/viewer/standalone/agent/new-branch": dialog,
   "product/viewer/standalone/agent/new-branch/start-from": dialog,
@@ -158,8 +154,11 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/new-branch/reading/search": dialogRead,
   "product/viewer/standalone/agent/new-branch/reading/failed": dialog,
   "product/viewer/standalone/agent/new-branch/creating": dialog,
-  "product/viewer/standalone/agent/new-branch/limit": dialog,
-  "product/viewer/standalone/agent/new-branch/codex": dialogModel,
+  "product/viewer/standalone/agent/new-branch/limit": {
+    region: "dialog",
+    files: [...dialog.files, "viewer/agent/copy.ts"],
+  },
+  "product/viewer/standalone/agent/new-branch/codex": dialog,
   // The live screens' refusal is the card that `stage.tsx` writes, in the
   // stage that the application already draws.
   "product/viewer/standalone/agent/live-refused": {

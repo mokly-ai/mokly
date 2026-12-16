@@ -3,6 +3,7 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Circle,
   Coins,
@@ -15,6 +16,7 @@ import {
   GitBranch,
   LoaderCircle,
   MessageSquare,
+  MessageSquarePlus,
   MessageSquareText,
   Paperclip,
   Search,
@@ -69,6 +71,8 @@ const glyphs = {
   branch: GitBranch,
   chevron: ChevronDown,
   disclosure: ChevronRight,
+  back: ChevronLeft,
+  newSession: MessageSquarePlus,
   file: File,
   arrow: ArrowRight,
   enter: CornerDownLeft,
@@ -84,17 +88,18 @@ export type AgentGlyphName = keyof typeof glyphs;
 export function AgentIcon({
   name,
   size = iconSize.row,
+  color = "currentColor",
 }: {
   name: AgentGlyphName;
   size?: number;
+  /**
+   * The ink of a glyph whose box sets no text colour, such as a row of a
+   * menu, which gives its own. Others inherit the text colour.
+   */
+  color?: string;
 }) {
   const Shape = glyphs[name];
   return (
-    <Shape
-      size={size}
-      strokeWidth={iconStroke}
-      color="currentColor"
-      aria-hidden
-    />
+    <Shape size={size} strokeWidth={iconStroke} color={color} aria-hidden />
   );
 }

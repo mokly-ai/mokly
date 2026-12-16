@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import { createAgentBranch } from "../../data/agent-branches";
 import type { AgentFollowWrite } from "../../data/agent-follow-state";
-import type { AgentSession } from "../../data/agent-sessions";
+import type { AgentSession, SessionAgent } from "../../data/agent-sessions";
 import {
   createAgentBranchSession,
   sendAgentSessionMessage,
@@ -11,17 +11,20 @@ import {
 import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 import type { Write } from "../../settings/write";
 
-import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
 import { noteSpent, sendRefusal } from "./refusals";
 import { draftKey, noChoice } from "./row-tabs";
 import type { TabChoice } from "./row-tabs";
 import { placeKey } from "./state";
 import type { FootPlace, PlacedRefusal, Spent } from "./state";
+import { withoutDraft } from "./tab-choices";
+import type { ShownEvents } from "./tab-choices";
+import type { ModelSource } from "./use-agent-models";
+import { usePlaceChoices } from "./use-place-choices";
 
 /**
  * The reader's own state of the Agent tab: the tab that they chose and the
- * draft tab, the text of each place's composer, the model choice, and the
+ * draft tab, the text and the model choice of each place's composer, and the
  * one write that sends a message, starts a session from the draft tab or
  * starts an agent branch from the draft on a branch that Mokly did not make.
  */
@@ -32,8 +35,18 @@ export interface AgentTabState {
   closeDraft: () => void;
   text: (place: FootPlace) => string;
   setText: (place: FootPlace, next: string) => void;
-  model: ModelChoice;
-  setModel: (next: ModelChoice) => void;
+  /** The model menus' reads, which each place's choice comes from. */
+  models: ModelSource;
+  /** The choice of a place, once the model list and its log are read. */
+  choiceOf: (place: FootPlace) => ModelChoice | undefined;
+  /** The agent of a place: its session's, or the agent of a draft's choice. */
+  agentOf: (place: FootPlace) => SessionAgent;
+  /**
+   * A pick in a place's model menu. A pick that opens a new session moves
+   * the place's text to the draft tab with the picked choice, and the place
+   * keeps its own choice.
+   */
+  pick: (place: FootPlace, choice: ModelChoice, newSession: boolean) => void;
   /** The send of the place that the tab shows. */
   send: Write;
   /** Send this place's text. */
@@ -55,11 +68,13 @@ export interface AgentTabState {
 }
 
 /** The state of the tab that belongs to one branch, which a change resets. */
-interface BranchTab {
+export interface BranchTab {
   /** The project and the branch that the state belongs to. */
   scope: string;
   choice: TabChoice;
   texts: Readonly<Record<string, string>>;
+  /** The choice that the reader picked in each place, by its key. */
+  choices: Readonly<Record<string, ModelChoice>>;
   sentKey: string | undefined;
   again: readonly string[] | undefined;
 }
@@ -69,6 +84,7 @@ function cleanTab(scope: string): BranchTab {
     scope,
     choice: noChoice,
     texts: {},
+    choices: {},
     sentKey: undefined,
     again: undefined,
   };
@@ -88,14 +104,16 @@ export function useAgentTab(input: {
   onStarted: (created: AgentBranchCreated) => void;
   /** Write a spent refusal's fact into the viewer's project read. */
   onSpent: (spent: Spent) => void;
+  models: ModelSource;
+  /** The events of the session whose log shows, for its tab's first choice. */
+  events: ShownEvents | undefined;
 }): AgentTabState {
-  const { projectId, branchId, apply } = input;
+  const { projectId, branchId, apply, models, events } = input;
   const { onStarted, onSpent } = input;
   const scope = JSON.stringify([projectId, input.branchName ?? null]);
   const [stored, setStored] = useState(() => cleanTab(scope));
   const held = stored.scope === scope ? stored : cleanTab(scope);
   const shownScope = useRef(scope);
-  const [model, setModel] = useState(defaultModelChoice);
   // Send refuses a blank message itself, so the write can always be sent.
   const send = useWrite(nothingToDo, alwaysSendable);
 
@@ -134,19 +152,20 @@ export function useAgentTab(input: {
   // the answer to the one before it, so the first starts a turn or waits,
   // and each later one steers that turn or waits with it. `sent` hears the
   // messages left after each one that went. Each message and each start
-  // carries the composer's model and effort.
+  // carries the place's model and effort, or neither without the model
+  // list, so the API runs the default of the session's agent.
   const toSession = useCallback(
     async (
       sessionId: string,
       bodies: readonly string[],
+      chosen: ModelChoice | undefined,
       sent?: (rest: readonly string[]) => void,
     ) => {
       for (const [index, body] of bodies.entries()) {
         const event = await noteSpent(
           sendAgentSessionMessage(projectId, sessionId, {
             body,
-            model: model.model,
-            effort: model.effort,
+            ...chosen,
           }),
           onSpent,
         );
@@ -154,8 +173,11 @@ export function useAgentTab(input: {
         sent?.(bodies.slice(index + 1));
       }
     },
-    [projectId, model, onSpent, apply],
+    [projectId, onSpent, apply],
   );
+
+  const choices = usePlaceChoices({ held, change, scope, models, events });
+  const { choiceOf } = choices;
 
   const texts = held.texts;
   const sendFrom = useCallback(
@@ -164,23 +186,24 @@ export function useAgentTab(input: {
       const message = texts[key] ?? "";
       if (message.trim().length === 0) return;
       change(scope, () => ({ sentKey: key, again: undefined }));
-      const { model: chosen, effort } = model;
+      const chosen = choiceOf(place);
       void send.run(async () => {
         if (place.kind === "session") {
-          await toSession(place.session.id, [message]);
+          await toSession(place.session.id, [message], chosen);
         } else if (place.kind === "draft") {
           if (branchId === undefined) return;
           const session = await noteSpent(
             createAgentBranchSession(projectId, branchId, {
               message,
-              model: chosen,
-              effort,
+              ...chosen,
             }),
             onSpent,
           );
           apply({ kind: "session", session });
-          change(scope, () => ({
+          // A later draft starts again at the default choice.
+          change(scope, (tab) => ({
             choice: { selected: session.id, draft: false },
+            choices: withoutDraft(tab.choices),
           }));
         } else {
           onStarted(
@@ -188,8 +211,7 @@ export function useAgentTab(input: {
               createAgentBranch(projectId, {
                 startBranch: place.branch,
                 message,
-                model: chosen,
-                effort,
+                ...chosen,
               }),
               onSpent,
             ),
@@ -202,7 +224,7 @@ export function useAgentTab(input: {
       texts,
       change,
       scope,
-      model,
+      choiceOf,
       send,
       toSession,
       projectId,
@@ -224,13 +246,14 @@ export function useAgentTab(input: {
       if (messages.length === 0 || send.pending) return;
       const key = placeKey({ kind: "session", session });
       change(scope, () => ({ sentKey: key, again: messages }));
+      const chosen = choiceOf({ kind: "session", session });
       void send.run(() =>
-        toSession(session.id, messages, (rest) =>
+        toSession(session.id, messages, chosen, (rest) =>
           change(scope, () => ({ again: rest.length > 0 ? rest : undefined })),
         ),
       );
     },
-    [change, scope, send, toSession],
+    [change, scope, send, toSession, choiceOf],
   );
 
   const sentKey = held.sentKey;
@@ -254,13 +277,17 @@ export function useAgentTab(input: {
       [change, scope],
     ),
     closeDraft: useCallback(
-      () => change(scope, () => ({ choice: noChoice })),
+      () =>
+        change(scope, (tab) => ({
+          choice: noChoice,
+          choices: withoutDraft(tab.choices),
+        })),
       [change, scope],
     ),
     text: (place) => texts[placeKey(place)] ?? "",
     setText,
-    model,
-    setModel,
+    models,
+    ...choices,
     send,
     sendFrom,
     sendAgain,

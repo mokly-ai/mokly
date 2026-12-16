@@ -5,12 +5,14 @@
  * While Remove or Connect runs, the modal's other controls wait disabled. A
  * refused Connect gives the modal back with the pasted token in its field,
  * unmarked. A deployment without the key that seals logins says that logins
- * open soon, where they would be, with nothing to press.
+ * open soon, where they would be, with nothing to press, and the personal
+ * pane keeps its Favourites section under the notice.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { favouritesCopy } from "../fixtures/agent-favourites";
 import { loginCopy, pastedToken } from "../fixtures/agent-logins";
 import type { LoginAgent, LoginScope } from "../fixtures/agent-logins";
 import { sample } from "../fixtures/product";
@@ -223,9 +225,20 @@ test("a deployment without the login key says that logins open soon, with nothin
         at,
       );
       // Nothing failed, so no Try again, and no login or Connect: the notice
-      // takes the place of the whole Logins section.
+      // takes the place of the whole Logins section. The personal pane keeps
+      // its Favourites section under it, whose controls do not read logins.
+      const favourites =
+        scope === "personal" ? byClass(body, "fo-section") : [];
+      const outside = buttonsIn(body).filter(
+        (button) =>
+          !favourites.some((section) => buttonsIn(section).includes(button)),
+      );
       assert.deepEqual(rows(page), [], at);
-      assert.deepEqual(buttonsIn(body).map(label), [], at);
-      assert.deepEqual(sectionHeadings(body), [], at);
+      assert.deepEqual(outside.map(label), [], at);
+      assert.deepEqual(
+        sectionHeadings(body),
+        scope === "personal" ? [favouritesCopy.section] : [],
+        at,
+      );
     }
 });

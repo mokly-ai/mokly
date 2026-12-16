@@ -6,14 +6,17 @@ import {
   listStartBranches,
   suggestAgentBranchName,
 } from "../../data/agent-branches";
+import type { SessionAgent } from "../../data/agent-sessions";
 import { useResource } from "../../data/use-resource";
 import type { Resource } from "../../data/use-resource";
 import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 import type { Write } from "../../settings/write";
-import { defaultModelChoice } from "../agent/model";
+import { defaultChoiceOf } from "../agent/model";
 import type { ModelChoice } from "../agent/model";
 import { noteSpent, sendRefusal } from "../agent/refusals";
 import type { SendRefusal, Spent } from "../agent/state";
+import { choiceAgent } from "../agent/tab-choices";
+import type { ModelSource } from "../agent/use-agent-models";
 
 import { startBranch, startRows } from "./start-from";
 import type { StartPage, StartRow } from "./start-from";
@@ -32,7 +35,8 @@ interface BranchesRead {
  */
 export interface NewBranchDraft {
   message: string;
-  model: ModelChoice;
+  /** The choice that the reader picked, if any. */
+  model: ModelChoice | undefined;
   picked: string | undefined;
 }
 
@@ -44,8 +48,11 @@ export interface NewBranchDraft {
 export interface NewBranchState {
   message: string;
   setMessage: (next: string) => void;
-  model: ModelChoice;
+  /** The dialog's choice, once the model list is read. */
+  model: ModelChoice | undefined;
   setModel: (next: ModelChoice) => void;
+  /** The agent of the dialog's choice, which its field names. */
+  agent: SessionAgent;
   /** The branch that Create starts from, once the reads name it. */
   start: string | undefined;
   pick: (name: string) => void;
@@ -83,11 +90,17 @@ export function useNewBranch(input: {
   onSpent: (spent: Spent) => void;
   /** What a notice's way on kept for this opening, if anything. */
   kept: NewBranchDraft | undefined;
+  models: ModelSource;
 }): NewBranchState {
   const { projectId, named, onStarted, onSpent, kept } = input;
+  const list = input.models.list;
   // The dialog mounts when it opens, so a kept draft fills it once.
   const [message, setMessage] = useState(kept?.message ?? "");
-  const [model, setModel] = useState(kept?.model ?? defaultModelChoice);
+  const [chosen, setModel] = useState(kept?.model);
+  // The dialog starts at the default choice, as a draft does.
+  const model =
+    chosen ??
+    (list.status === "ready" ? defaultChoiceOf(list.value) : undefined);
   const [picked, setPicked] = useState(kept?.picked);
   const [query, setQuery] = useState("");
   const search = query.trim();
@@ -149,9 +162,9 @@ export function useNewBranch(input: {
           createAgentBranch(projectId, {
             startBranch: start,
             message,
-            // The first message carries the composer's model and effort.
-            model: model.model,
-            effort: model.effort,
+            // The first message carries the composer's model and effort,
+            // or neither without the model list: the default choice then.
+            ...model,
             ...(proposed === undefined ? {} : { name: proposed }),
           }),
           onSpent,
@@ -165,6 +178,7 @@ export function useNewBranch(input: {
     setMessage,
     model,
     setModel,
+    agent: choiceAgent(list, { kind: "draft" }, model),
     start,
     pick: setPicked,
     query,
@@ -175,6 +189,6 @@ export function useNewBranch(input: {
     create,
     send,
     refusal: create.error && sendRefusal(create.error),
-    draft: { message, model, picked },
+    draft: { message, model: chosen, picked },
   };
 }

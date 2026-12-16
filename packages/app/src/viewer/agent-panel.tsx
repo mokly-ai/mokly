@@ -26,7 +26,6 @@ import { SessionLog } from "./agent/log";
 import { draftKey } from "./agent/row-tabs";
 import type { RowTab } from "./agent/row-tabs";
 import { SandboxStart } from "./agent/sandbox-start";
-import { placeAgent } from "./agent/session-agent";
 import type { SkippedLogin } from "./agent/skipped-login";
 import { startSteps } from "./agent/start-steps";
 import type { AgentView, FootPlace, TabAccess } from "./agent/state";
@@ -168,7 +167,7 @@ export function AgentPanel(props: AgentPanelProps) {
             />
           }
         >
-          <DraftState branch={undefined} />
+          <DraftState branch={undefined} agent={tab.agentOf(place)} />
         </AgentTab>
       );
     }
@@ -193,14 +192,14 @@ export function AgentPanel(props: AgentPanelProps) {
   // empty body, and the session history brings a tab back.
   const body =
     current === undefined ? undefined : current.key === draftKey ? (
-      <DraftState branch={branch.name} />
+      <DraftState branch={branch.name} agent={tab.agentOf(tabPlace(current))} />
     ) : events === undefined || events.status === "loading" ? (
       <TabWait />
     ) : events.status === "error" ? (
       <TabError error={events.error} onRetry={refresh} />
     ) : (
       <SessionLog
-        agent={placeAgent(tabPlace(current))}
+        agent={tab.agentOf(tabPlace(current))}
         events={events.value}
         readerId={props.readerId}
         onRetry={

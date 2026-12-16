@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { agentCopy, newBranchCopy } from "../fixtures/agent-copy";
+import { defaultChoice, modelMenuCopy } from "../fixtures/agent-models";
 import { keptMessage, sessions, turn } from "../fixtures/agent-session";
 import { failureReference } from "../fixtures/product-states";
 
@@ -38,6 +39,8 @@ import {
   agentBarSituations,
   agentPanelSituations,
 } from "./situations/agent-panel";
+
+const defaultFace = modelMenuCopy.face(defaultChoice);
 
 /** The path of one situation of the agents panel, found by its parent and name. */
 function pathOf(
@@ -82,7 +85,7 @@ const busyWrites = [
   {
     path: pathOf(agentBarSituations, "creating", agentPath + "/new-branch"),
     place: "mbk-agent-composer-foot",
-    controls: [agentCopy.composer.attach, agentCopy.composer.modelName, "busy"],
+    controls: [agentCopy.composer.attach, defaultFace, "busy"],
     working: newBranchCopy.creating,
     heard: newBranchCopy.creatingHeard,
     field: "mkc-new-branch-message-label",

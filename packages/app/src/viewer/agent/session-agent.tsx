@@ -1,9 +1,8 @@
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 
+import type { Every } from "../../api/data-checks";
 import type { SessionAgent } from "../../data/agent-sessions";
-
-import type { FootPlace } from "./state";
 
 /**
  * The agent of the session that the Agent tab shows, Claude or Codex, which
@@ -12,22 +11,22 @@ import type { FootPlace } from "./state";
  * and the no-login notice.
  */
 
-/**
- * The agent of a draft's first message. Every start makes a Claude session,
- * because a member cannot pick the agent of a new session yet.
- */
-export const draftAgent: SessionAgent = "claude";
+const agentList = ["claude", "codex"] as const;
 
-/** The agent of the place under the log: its session's, or a draft's. */
-export function placeAgent(place: FootPlace): SessionAgent {
-  return place.kind === "session" ? place.session.agent : draftAgent;
-}
+/** Every agent of a session, in the order that lists and groups show them. */
+export const sessionAgents: Every<SessionAgent, typeof agentList> = agentList;
+
+/**
+ * The agent of a draft whose choice the model list cannot name, because the
+ * list is not read: Claude, the agent of the composer before the list.
+ */
+export const fallbackAgent: SessionAgent = "claude";
 
 /**
  * The log's agent. `SessionLog` names it for the parts of its turns, which
  * read it without each part handing it on.
  */
-const LogAgentContext = createContext<SessionAgent>(draftAgent);
+const LogAgentContext = createContext<SessionAgent>(fallbackAgent);
 
 /** The parts under it draw the log of a session of this agent. */
 export function LogAgent({

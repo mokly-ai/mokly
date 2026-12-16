@@ -65,7 +65,7 @@ test("each refusal of Open pull request says its cause and keeps or changes the 
   const cases: [string, string, boolean][] = [
     [
       "pull-request-no-commits",
-      "This branch has no new commits on GitHub. Ask Claude to push a change.",
+      "This branch has no new commits on GitHub. Ask the agent to push a change.",
       true,
     ],
     [

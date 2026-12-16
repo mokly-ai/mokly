@@ -1,6 +1,6 @@
 # Agents Settings Panes
 
-Status: The `agents` pane has no Favourites section yet, and it waits for its logins read alone. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) serves the routes of the favourites and the model list, and Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) adds the section, the joint read, and the words "Loading agents" and "Agents couldn’t load" in place of "Loading logins" and "Logins couldn’t load".
+Status: Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` serves the routes of the favourites and the model list. Until then, where the deployment runs branch sandboxes, the joint read of the `agents` pane fails, and the pane says "Agents couldn’t load".
 
 The two Agents panes hold the [agent logins](./agent-logins.md): `agents` the
 member's own, and `workspace-agents` the workspace's. They are panes of the

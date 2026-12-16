@@ -32,8 +32,10 @@ export type SentenceDeclaration =
  * and of the New branch dialog say their messages where the label reader
  * does not look, in a failure title, in the dialog's top row and in its
  * Start from list, or in a refusal's cause, so each drawing declares them.
- * The open model menu draws its groups and its choices as menu rows, which
- * the label comparison does not read, so that drawing names each of them.
+ * The open model menu draws its rows as menu rows, which the label comparison
+ * does not read, so that drawing names the rows whose words the application
+ * writes itself, All models and Effort. The favourites are the reader's own
+ * data, named by the model list, so no source holds them.
  */
 export const sentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
@@ -72,25 +74,13 @@ export const sentences: Partial<
     },
   ],
   "product/settings/billing/unavailable": ["Billing opens soon."],
-  "product/settings/agents/unavailable": ["Logins open soon."],
   "product/settings/workspace-agents/unavailable": ["Logins open soon."],
   "product/settings/workspace-agents/member": [
     "Members without a login of their own use these.",
   ],
   "product/settings/workspace-agents/member/refused": ["Stopped working"],
   "product/viewer/standalone/agent/reviewer": ["Session history"],
-  "product/viewer/standalone/agent/draft/model": [
-    "Model",
-    "Effort",
-    "Opus",
-    "Sonnet",
-    "Haiku",
-    "Low",
-    "Medium",
-    "High",
-    "Extra high",
-    "Max",
-  ],
+  "product/viewer/standalone/agent/draft/model": ["All models", "Effort"],
   "product/viewer/standalone/agent/reviewer/hidden": ["Session history"],
   "product/viewer/standalone/agent/history/reviewer": ["Session history"],
   "product/viewer/standalone/agent/unreadable": [

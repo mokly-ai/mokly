@@ -7,7 +7,8 @@ import {
 import { useResource } from "../../data/use-resource";
 
 import { workspaceLogin } from "./agents-forms";
-import { AgentLogins, LoginsWait } from "./agents-pane";
+import { AgentLogins, LoginsWait } from "./agents-logins";
+import { loginsAnswer, readAs } from "./agents-read";
 import type { LoginScope } from "./agents-rows";
 
 /** What the workspace's pane says of its logins. */
@@ -35,7 +36,10 @@ export function WorkspaceAgentsPane({ workspace }: { workspace: Workspace }) {
   };
   return (
     <AgentLogins
-      read={logins.state}
+      read={readAs(loginsAnswer(logins.state), (answer) => ({
+        logins: answer,
+        after: undefined,
+      }))}
       reload={logins.reload}
       intro={workspaceIntro}
       scope={scope}

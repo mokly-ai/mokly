@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: No member can start a Codex session yet: both starts make Claude sessions, and the composer offers three fixed Claude model IDs only. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) makes a start take the agent of its first message's model and refuses a model of the other agent, Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) builds the model menu that picks the agent, and Milestone 7 (`plans/codex-sessions.md#milestone-7-branch-sandbox-template`) installs Codex in the branch sandbox.
+Status: No member can start a Codex session yet: both starts make Claude sessions, and no route serves the model list that the composer reads. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) serves the model list, makes a start take the agent of its first message's model and refuses a model of the other agent, and Milestone 7 (`plans/codex-sessions.md#milestone-7-branch-sandbox-template`) installs Codex in the branch sandbox.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new

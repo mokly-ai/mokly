@@ -11,13 +11,14 @@ import { createElement } from "react";
 
 import type { AgentFollowState } from "../../../data/agent-follow-state";
 import type { AgentSession } from "../../../data/agent-sessions";
-import { defaultModelChoice } from "../../../viewer/agent/model";
 import type { SkippedLogin } from "../../../viewer/agent/skipped-login";
 import { agentView } from "../../../viewer/agent/state";
 import type { TabAccess } from "../../../viewer/agent/state";
 import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
 import { agentBranch, agentSession } from "../../data/agent-fixtures";
 import { project } from "../stage-view-fixtures";
+
+import { opusHigh, readModels } from "./model-fixture";
 
 /*
  * The lines over the reader's own composer, in a DOM: the line of a skipped
@@ -54,8 +55,10 @@ function tabState(selected: string): AgentTabState {
     closeDraft: nothing,
     text: () => "",
     setText: nothing,
-    model: defaultModelChoice,
-    setModel: nothing,
+    models: readModels,
+    choiceOf: () => opusHigh,
+    agentOf: () => "claude",
+    pick: nothing,
     send: {
       pending: false,
       error: undefined,

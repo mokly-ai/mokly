@@ -1,9 +1,5 @@
 import type { components } from "../../api/generated/schema";
-import type {
-  AgentEffort,
-  AgentModelId,
-  SessionAgent,
-} from "../../data/agent-sessions";
+import type { SessionAgent } from "../../data/agent-sessions";
 
 import type { DiffNote } from "./diff-state";
 
@@ -55,15 +51,19 @@ export const agentCopy = {
     signInLink: "Sign in with GitHub",
     signInAfter: " again to open the pull request.",
     noCommits:
-      "This branch has no new commits on GitHub. Ask Claude to push a change.",
+      "This branch has no new commits on GitHub. Ask the agent to push a change.",
     startBranchMissing:
       "The start branch is no longer on GitHub. Restore it to open the pull request.",
   },
   /** A draft tab on an agent branch. */
   draft: {
     title: "New session",
-    detail: (branch: string) =>
-      `Claude works on ${branch}, in the same sandbox as the other sessions of this branch.`,
+    detail: {
+      claude: (branch: string) =>
+        `Claude works on ${branch}, in the same sandbox as the other sessions of this branch.`,
+      codex: (branch: string) =>
+        `Codex works on ${branch}, in the same sandbox as the other sessions of this branch.`,
+    } satisfies Readonly<Record<SessionAgent, (branch: string) => string>>,
   },
   /** The line over the composer of a draft on a branch that Mokly did not make. */
   startsFrom: (branch: string) => `Starts a new branch from ${branch}`,
@@ -160,29 +160,6 @@ export const composerCopy = {
   stoppingHeard: "Stopping the turn",
   attach: "Attach files",
   attachSoon: "Coming soon",
-  /** The model menu's name, from the model and the effort it shows. */
-  model: (model: string, effort: string) =>
-    `Model and effort: ${model}, ${effort}`,
-  /** The model menu's two groups. */
-  modelGroup: "Model",
-  effortGroup: "Effort",
-  /**
-   * What the model menu calls each model ID and each effort that it offers.
-   * The model IDs are a fixed sample of the deployment's Claude models until
-   * the menu reads the model list (`agent-models.md`).
-   */
-  models: {
-    "claude-opus-5-5": "Opus",
-    "claude-sonnet-5-5": "Sonnet",
-    "claude-haiku-5-5": "Haiku",
-  } satisfies Record<AgentModelId, string>,
-  efforts: {
-    low: "Low",
-    medium: "Medium",
-    high: "High",
-    xhigh: "Extra high",
-    max: "Max",
-  } satisfies Record<AgentEffort, string>,
 } as const;
 
 /** The words of the notices and the lines under the log. */
@@ -196,7 +173,7 @@ export const noticeCopy = {
   noLogin: {
     title: {
       claude: "Keep going with your own Claude login",
-      codex: "Keep going with your own Codex login",
+      codex: "Codex runs on your own login",
     } satisfies ByAgent,
     action: {
       claude: "Connect Claude",

@@ -13,12 +13,14 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
 
 import { api, setCsrfToken } from "../../../api/client";
 import { apiFailure } from "../../api-responses";
+import { readModels } from "../agent/model-fixture";
 import { reduceMotion } from "../agent/own-session";
 import { building } from "../stage-view-fixtures";
 
@@ -100,6 +102,7 @@ async function drawDialog(): Promise<void> {
           spent: null,
         },
         readerId: "reader",
+        models: readModels,
         named: "main",
         kept: undefined,
         onClose: nothing,
@@ -115,9 +118,9 @@ async function drawDialog(): Promise<void> {
   );
 }
 
-/** Write the reader's words in the dialog's message field. */
-function write(words: string): void {
-  fireEvent.change(screen.getByRole("textbox", { name: "Message Claude" }), {
+/** Write the reader's words in the dialog's message field for an agent. */
+function write(words: string, agent: "Claude" | "Codex" = "Claude"): void {
+  fireEvent.change(screen.getByRole("textbox", { name: "Message " + agent }), {
     target: { value: words },
   });
 }
@@ -163,4 +166,71 @@ test("Create is disabled while the message field is blank, empty or only white s
   assert.deepEqual(create(), { label: "Try again", disabled: true });
   write("");
   assert.deepEqual(create(), { label: "Try again", disabled: true });
+});
+
+test("on a phone, All models opens in place under Back, and a pick of a Codex model in it makes the dialog Codex's, and Create sends the picked model at the nearest effort", async (t) => {
+  reduceMotion(t);
+  const starts = answering(t);
+  await drawDialog();
+  await screen.findByText(proposed, {}, { timeout: 10_000 });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Model and effort: Opus 5.5, High" }),
+  );
+  // The menu draws its rows once the package has measured the face, in a
+  // timer of its own, so the lookup waits for the row itself.
+  const all = await screen.findByRole(
+    "menuitem",
+    { name: "All models" },
+    { timeout: 10_000 },
+  );
+  assert.deepEqual(
+    [all.getAttribute("aria-haspopup"), all.getAttribute("aria-expanded")],
+    ["menu", "false"],
+  );
+  fireEvent.click(all);
+  // The test's window is phone-sized, so the submenu takes the menu's
+  // place, under Back.
+  const submenu = await screen.findByRole(
+    "menu",
+    { name: "All models" },
+    { timeout: 10_000 },
+  );
+  assert.deepEqual(
+    within(submenu)
+      .getAllByRole("menuitem")
+      .map((row) => row.textContent),
+    ["Back", "Opus 5.5", "Haiku 5.5", "GPT-6.2 Sol", "GPT-6.2 Astra"],
+  );
+  fireEvent.click(
+    await screen.findByRole(
+      "menuitem",
+      { name: "GPT-6.2 Astra" },
+      { timeout: 10_000 },
+    ),
+  );
+  await screen.findByRole(
+    "button",
+    { name: "Model and effort: GPT-6.2 Astra, High" },
+    { timeout: 10_000 },
+  );
+  write("Give the cards one height", "Codex");
+  await act(async () => {
+    fireEvent.click(screen.getByTestId("new-branch-create"));
+  });
+  await waitFor(() => assert.equal(starts.length, 1), { timeout: 10_000 });
+  const body: unknown = await starts[0]?.clone().json();
+  assert.deepEqual(
+    body !== null && typeof body === "object"
+      ? Object.fromEntries(
+          Object.entries(body).filter(([key]) =>
+            ["message", "model", "effort"].includes(key),
+          ),
+        )
+      : body,
+    {
+      message: "Give the cards one height",
+      model: "gpt-6.2-astra",
+      effort: "high",
+    },
+  );
 });

@@ -15,12 +15,13 @@ import { createElement } from "react";
 import { api, setCsrfToken } from "../../../api/client";
 import type { AgentFollowState } from "../../../data/agent-follow-state";
 import type { AgentSession } from "../../../data/agent-sessions";
-import { defaultModelChoice } from "../../../viewer/agent/model";
 import { agentView } from "../../../viewer/agent/state";
 import type { AgentTabState } from "../../../viewer/agent/use-agent-tab";
 import type { AgentPanelProps } from "../../../viewer/agent-panel";
 import { agentBranch, agentSession } from "../../data/agent-fixtures";
 import { project } from "../stage-view-fixtures";
+
+import { opusHigh, readModels } from "./model-fixture";
 
 /*
  * The tab row of the Agent tab in a DOM: the × of the shown tab and the
@@ -101,8 +102,10 @@ function tabState(): AgentTabState {
     closeDraft: nothing,
     text: () => "",
     setText: nothing,
-    model: defaultModelChoice,
-    setModel: nothing,
+    models: readModels,
+    choiceOf: () => opusHigh,
+    agentOf: () => "claude",
+    pick: nothing,
     send: {
       pending: false,
       error: undefined,

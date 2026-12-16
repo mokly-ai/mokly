@@ -12,6 +12,7 @@ import type { ScreenState } from "../../../fixtures/product-states";
 import { failureReference } from "../../../fixtures/product-states";
 import { Action, Pending, Section, StateMessage } from "../page-parts";
 
+import { FavouritesSection, FavouritesWait } from "./agents-favourites";
 import { LoginRow, WaitingRow } from "./agents-rows";
 import type { LoginReader } from "./agents-rows";
 import { memberHiddenPanes } from "./panes";
@@ -25,7 +26,10 @@ import { SettingsSurface } from "./surface";
  * stopped working, with Replace. Members and reviewers read the workspace's
  * logins with no control, because credential actions are an owner's or an
  * admin's. A deployment without the key that seals logins says that they open
- * soon, where they would be. `agents-rows.tsx` draws the rows.
+ * soon, where they would be. The personal pane holds the Favourites section
+ * under them, and it reads its logins, the favourites and the model list
+ * together, with one wait and one failed read. `agents-rows.tsx` draws the
+ * rows, and `agents-favourites.tsx` the section.
  */
 
 /** The agents that a login connects, in the order the panes list them. */
@@ -68,25 +72,45 @@ export const agentPanes = {
 >;
 
 /**
- * The pane's layout: the agents' logins under their section, then `after`,
- * such as the personal pane's Favourites section.
+ * The pane's layout: `logins`, the agents' logins under their section or the
+ * notice in its place, then `after`, such as the personal pane's Favourites
+ * section.
  */
+function Layout({ logins, after }: { logins: ReactNode; after?: ReactNode }) {
+  return (
+    <div className="fo-stack">
+      {logins}
+      {after}
+    </div>
+  );
+}
+
+/**
+ * What a pane says where its logins would be, on a deployment that cannot
+ * seal a login. Nothing failed and nothing was refused, and every read of a
+ * login says so. The pane says the one thing it knows, flush, with no Try
+ * again, as Billing says that it opens soon.
+ */
+function OpensSoon() {
+  return (
+    <section className="fo-notice" role="status">
+      {loginCopy.opensSoon}
+    </section>
+  );
+}
+
+/** The agents' logins under their section. */
 function Logins({
   scope,
   rows,
-  after,
 }: {
   scope: LoginScope;
   rows: (agent: LoginAgent) => ReactNode;
-  after?: ReactNode;
 }) {
   return (
-    <div className="fo-stack">
-      <Section title={loginCopy.section} description={loginCopy.intro[scope]}>
-        {agents.map((agent) => rows(agent))}
-      </Section>
-      {after}
-    </div>
+    <Section title={loginCopy.section} description={loginCopy.intro[scope]}>
+      {agents.map((agent) => rows(agent))}
+    </Section>
   );
 }
 
@@ -116,10 +140,19 @@ export function AgentsPane({
   refused?: LoginAgent;
   /** Whether the deployment lacks the key that seals logins. */
   unavailable?: boolean;
-  /** The sections under Logins, such as Favourites, once the logins read. */
+  /**
+   * The sections under Logins once the pane reads, in place of the personal
+   * pane's Favourites section with Cal's four favourites.
+   */
   after?: ReactNode;
 }) {
   const pane = agentPanes[scope].id;
+  const personal = scope === "personal";
+  const sections =
+    after ??
+    (personal ? (
+      <FavouritesSection state="saved" viewport={viewport} />
+    ) : undefined);
   const logins = state === "empty" ? {} : connectedLogins[scope];
   return (
     <SettingsSurface
@@ -132,13 +165,11 @@ export function AgentsPane({
       hidden={reader === "member" ? memberHiddenPanes : []}
     >
       {unavailable ? (
-        // Nothing failed and nothing was refused: the deployment cannot seal
-        // a login, and every read says so. The pane says the one thing it
-        // knows, flush, where its logins would be, with no Try again, as
-        // Billing says that it opens soon.
-        <section className="fo-notice" role="status">
-          {loginCopy.opensSoon}
-        </section>
+        sections === undefined ? (
+          <OpensSoon />
+        ) : (
+          <Layout logins={<OpensSoon />} after={sections} />
+        )
       ) : state === "error" ? (
         <StateMessage
           title={loginCopy.readFailed}
@@ -156,30 +187,39 @@ export function AgentsPane({
         />
       ) : state === "loading" ? (
         <Pending label={loginCopy.loading} labelMode="screen-reader-only">
-          <Logins
-            scope={scope}
-            rows={(agent) => <WaitingRow key={agent} agent={agent} />}
+          <Layout
+            logins={
+              <Logins
+                scope={scope}
+                rows={(agent) => <WaitingRow key={agent} agent={agent} />}
+              />
+            }
+            after={personal ? <FavouritesWait /> : undefined}
           />
         </Pending>
       ) : (
-        <Logins
-          scope={scope}
-          after={after}
-          rows={(agent) => {
-            const kind: LoginKind | undefined = logins[agent];
-            return (
-              <LoginRow
-                key={agent}
-                agent={agent}
-                scope={scope}
-                reader={reader}
-                refused={refused === agent}
-                viewport={viewport}
-                connect={agentPanes[scope].connect[agent]}
-                {...(kind === undefined ? {} : { kind })}
-              />
-            );
-          }}
+        <Layout
+          logins={
+            <Logins
+              scope={scope}
+              rows={(agent) => {
+                const kind: LoginKind | undefined = logins[agent];
+                return (
+                  <LoginRow
+                    key={agent}
+                    agent={agent}
+                    scope={scope}
+                    reader={reader}
+                    refused={refused === agent}
+                    viewport={viewport}
+                    connect={agentPanes[scope].connect[agent]}
+                    {...(kind === undefined ? {} : { kind })}
+                  />
+                );
+              }}
+            />
+          }
+          after={sections}
         />
       )}
     </SettingsSurface>

@@ -1,7 +1,5 @@
 # Product Mockups: Settings
 
-Status: The drawings of the member's Agents pane outside `product/settings/agents/favourites` draw no Favourites section, its loading and failed-read drawings included. The Agents panes still wait with "Loading logins" and fail with "Logins couldn’t load". Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` adds the section to each of them, and draws "Loading agents" and "Agents couldn’t load".
-
 This inventory is part of [Product mockups](./product-mockups.md).
 Its paths match the current source and generated catalogue.
 
@@ -26,8 +24,8 @@ beneath is rendered inert with `aria-hidden` and keeps no landmark of its own.
 | `product/settings/account`          | Name, email, GitHub connection, sign out                                                          | No name set; GitHub not connected                | Save refused beside its control      |
 | `product/settings/personal-keys`    | The reader's keys: what each may do, the project that limits it, its end and last use; Create key | Create a personal API key                        | API keys couldn't load; retry        |
 | `product/settings/signed-in-apps`   | Each sign-in: client, device label, what it may do, last use, and the row menu's Revoke           | No signed-in apps                                | Signed-in apps couldn't load; retry  |
-| `product/settings/agents`           | The member's logins for Claude and Codex, with their kinds and row menus                          | Not connected; Connect                           | Logins couldn't load; retry          |
-| `product/settings/workspace-agents` | The workspace's logins for Claude and Codex, with their kinds and row menus                       | Not connected; Connect                           | Logins couldn't load; retry          |
+| `product/settings/agents`           | The member's logins for Claude and Codex, with their kinds and row menus, and the Favourites      | Not connected; Connect                           | Agents couldn't load; retry          |
+| `product/settings/workspace-agents` | The workspace's logins for Claude and Codex, with their kinds and row menus                       | Not connected; Connect                           | Agents couldn't load; retry          |
 | `product/settings/workspace`        | Name, plan, slug/address, GitHub accounts fact and projects overview                              | No projects; the next setup step                 | Projects couldn't load; retry        |
 | `product/settings/github`           | Connected GitHub accounts, each row's three-dot menu, Add GitHub account                          | No GitHub accounts yet; add one                  | GitHub accounts couldn't load; retry |
 | `product/settings/members`          | Members/roles, pending invitations, invite form, selected member                                  | No pending invitations; invite                   | Members couldn't load; retry         |

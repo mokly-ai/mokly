@@ -13,6 +13,7 @@ import type {
   User,
   Workspace,
 } from "../../../api/types";
+import { ConfigurationProvider } from "../../../data/configuration-provider";
 import { tabAt } from "../../page-window";
 import { answers, failures } from "../../resource-doubles";
 import { draw, recordingPage } from "../../server-render";
@@ -74,7 +75,11 @@ async function drawn(
 /** The member's own pane. */
 async function personal(): Promise<ReactElement> {
   const { AgentsPane } = await import("../../../settings/panes/agents-pane");
-  return createElement(AgentsPane, { user });
+  // The configuration answer is never read in a server render, so the pane
+  // reads its logins alone, as it does where no session runs.
+  return createElement(ConfigurationProvider, {
+    children: createElement(AgentsPane, { user }),
+  });
 }
 
 /** The workspace's pane, read by one role. */
@@ -180,25 +185,25 @@ test("a deployment without the login key says that logins open soon, in place of
       refusal("operation-unavailable"),
     );
     assert.ok(html.includes("Logins open soon."));
-    assert.ok(!html.includes("Logins couldn’t load"));
+    assert.ok(!html.includes("Agents couldn’t load"));
     assert.ok(!html.includes("<h2>Logins</h2>"));
     assert.deepEqual(controls, []);
   }
 });
 
-test("a failed read says that the logins couldn’t load, with Try again", async () => {
+test("a failed read says that the agents couldn’t load, with Try again", async () => {
   const { html, controls } = await drawn(personal, refusal("unavailable"));
-  assert.ok(html.includes("Logins couldn’t load"));
+  assert.ok(html.includes("Agents couldn’t load"));
   assert.ok(!html.includes("Logins open soon."));
   assert.deepEqual(controls, ["Try again"]);
 });
 
-test("the logins wait with Claude and Codex named and the read named for screen readers", async () => {
+test("the pane waits with Claude and Codex named and the read named for screen readers", async () => {
   // A member's row has no control, so its wait draws no control placeholder,
   // which the press doubles' Button module cannot size.
   const { html, controls } = await drawn(shared("member"));
   assert.ok(html.includes('aria-busy="true"'));
-  assert.ok(html.includes("Loading logins"));
+  assert.ok(html.includes("Loading agents"));
   assert.deepEqual(rowNames(html), ["Claude", "Codex"]);
   assert.ok(!html.includes("Not connected"));
   assert.deepEqual(controls, []);

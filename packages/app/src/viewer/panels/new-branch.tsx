@@ -18,9 +18,9 @@ import {
   SignInNotice,
   SpentNotice,
 } from "../agent/notices";
-import { draftAgent } from "../agent/session-agent";
 import { agentFoot } from "../agent/state";
 import type { AgentFoot, Spent, TabAccess } from "../agent/state";
+import type { ModelSource } from "../agent/use-agent-models";
 import { ViewerPanel } from "../panel";
 
 import { newBranchCopy } from "./new-branch-copy";
@@ -64,9 +64,11 @@ interface NoticeExits {
  */
 function FirstMessage({
   state,
+  models,
   limit,
 }: {
   state: NewBranchState;
+  models: ModelSource;
   limit: Extract<AgentFoot, { kind: "composer" }>["limit"];
 }) {
   const attach = useAttachClip();
@@ -100,7 +102,7 @@ function FirstMessage({
             frame="plain"
             field={
               <MessageField
-                name={composerCopy.field[draftAgent]}
+                name={composerCopy.field[state.agent]}
                 value={state.message}
                 onChange={state.setMessage}
                 rows={4}
@@ -110,7 +112,14 @@ function FirstMessage({
             }
             attach={attach.clip}
             popover={attach.popover}
-            model={<ModelMenu choice={state.model} onChoose={state.setModel} />}
+            model={
+              <ModelMenu
+                source={models}
+                choice={state.model}
+                sessionAgent={undefined}
+                onPick={state.setModel}
+              />
+            }
             end={
               <Action
                 label={label}
@@ -151,10 +160,12 @@ function FirstMessage({
 function DialogBody({
   foot,
   state,
+  models,
   exits,
 }: {
   foot: AgentFoot;
   state: NewBranchState;
+  models: ModelSource;
   exits: NoticeExits;
 }) {
   switch (foot.kind) {
@@ -173,7 +184,7 @@ function DialogBody({
     case "no-login":
       return (
         <NoLoginNotice
-          agent={draftAgent}
+          agent={state.agent}
           frame="plain"
           data={foot.data}
           owner={foot.owner}
@@ -182,7 +193,7 @@ function DialogBody({
         />
       );
     case "composer":
-      return <FirstMessage state={state} limit={foot.limit} />;
+      return <FirstMessage state={state} models={models} limit={foot.limit} />;
     default:
       return null;
   }
@@ -206,6 +217,7 @@ export function NewBranchDialog({
   onStarted,
   onSpent,
   exits,
+  models,
 }: {
   project: Project;
   access: Extract<TabAccess, { kind: "can-start" }>;
@@ -216,6 +228,8 @@ export function NewBranchDialog({
   onStarted: (created: AgentBranchCreated) => void;
   onSpent: (spent: Spent) => void;
   exits: NewBranchExits;
+  /** The model menu's reads, which the Agent tab shares. */
+  models: ModelSource;
 }) {
   const state = useNewBranch({
     projectId: project.id,
@@ -223,6 +237,7 @@ export function NewBranchDialog({
     onStarted,
     onSpent,
     kept,
+    models,
   });
   const draft = state.draft;
   const noticeExits: NoticeExits = {
@@ -258,7 +273,12 @@ export function NewBranchDialog({
       onClose={onClose}
     >
       <div className="fo-new-branch-body">
-        <DialogBody foot={foot} state={state} exits={noticeExits} />
+        <DialogBody
+          foot={foot}
+          state={state}
+          models={models}
+          exits={noticeExits}
+        />
       </div>
     </ViewerPanel>
   );

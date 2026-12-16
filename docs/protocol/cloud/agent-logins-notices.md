@@ -1,6 +1,6 @@
 # Agent Logins: Notices
 
-Status: The no-login notice of a Codex session still says "Keep going with your own Codex login", and the line over a draft names Claude, until Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`. No member can start a Codex session until Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of that plan makes a start take the agent of its first message's model.
+Status: No member can start a Codex session until Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` makes a start take the agent of its first message's model.
 
 This is the sub-contract of [Agent logins](./agent-logins.md) for what the
 agents panel shows of the logins: the line for a skipped login and the

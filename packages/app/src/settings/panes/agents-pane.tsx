@@ -1,136 +1,99 @@
-import type { ReactNode } from "react";
+import { useCallback } from "react";
 
-import type { Every } from "../../api/data-checks";
-import type {
-  AgentLogin,
-  AgentLoginKind,
-  LoginAgent,
-  User,
-} from "../../api/types";
-import { Pending, Section } from "../../components/page-parts";
-import { PaneResource } from "../../components/resource-state";
+import type { AgentLoginKind, User } from "../../api/types";
 import {
   listAccountAgentLogins,
   removeAccountAgentLogin,
   setAccountAgentLogin,
 } from "../../data/agent-logins";
-import type { Resource } from "../../data/use-resource";
+import { getAgentFavourites, listAgentModels } from "../../data/agent-models";
+import type { AgentChoice, AgentModels } from "../../data/agent-models";
+import { useConfiguration } from "../../data/configuration-provider";
+import { useInvalidateResources } from "../../data/resource-invalidation";
 import { useResource } from "../../data/use-resource";
+import type { Resource } from "../../data/use-resource";
+import { favouritesScope } from "../../viewer/agent/use-agent-models";
 
+import { FavouritesSection, FavouritesWait } from "./agents-favourites";
 import { accountLogin } from "./agents-forms";
-import { LoginRow, WaitingRow } from "./agents-rows";
+import { AgentLogins, LoginsWait } from "./agents-logins";
+import type { PaneAnswer } from "./agents-logins";
+import { jointRead, loginsAnswer, readAs } from "./agents-read";
 import type { LoginScope } from "./agents-rows";
 
 /**
- * The Agents panes hold the logins that pay for the model use of the turns of
- * Claude and Codex: `agents` holds the member's own, which this module draws,
- * and `workspace-agents` the workspace's. Both draw their logins through
- * `AgentLogins`, with the words, the kinds and the writes of their own scope.
+ * The member's own Agents pane: their logins, which their turns use first,
+ * and, where the deployment runs branch sandboxes, the Favourites section
+ * under them. The pane then reads its logins, the favourites and the model
+ * list together, with one wait and one failed read.
  */
-
-const agentList = ["claude", "codex"] as const;
-
-/** Every agent that a login connects, in the order the panes list them. */
-export const loginAgents: Every<LoginAgent, typeof agentList> = agentList;
 
 /** What the member's own pane says of its logins. */
 const personalIntro = "Your sessions use these first.";
 
-/** A pane's layout: each agent's login under Logins, with its own line. */
-function Logins({ intro, children }: { intro: string; children: ReactNode }) {
-  return (
-    <div className="fo-stack">
-      <Section title="Logins" description={intro}>
-        {children}
-      </Section>
-    </div>
-  );
+/** What the Favourites section shows: the model list and the favourites. */
+interface Favourites {
+  list: AgentModels;
+  saved: AgentChoice[];
 }
 
 /**
- * A pane's logins while they are read, which the pane and the settings
- * scope's wait both draw: the known words stay, and the row waits.
+ * Whether the deployment's configuration answer shows the Favourites
+ * section: only where it runs branch sandboxes, because elsewhere no session
+ * runs, so no model menu shows the favourites. A pending or failed answer
+ * shows none, as the agent controls treat one.
  */
-export function LoginsWait({
-  intro,
-  administers,
-}: {
-  intro: string;
-  administers: boolean;
-}) {
+function useFavouritesShown(): boolean {
+  const configuration = useConfiguration();
   return (
-    <Logins intro={intro}>
-      {loginAgents.map((agent) => (
-        <WaitingRow key={agent} agent={agent} administers={administers} />
-      ))}
-    </Logins>
+    configuration.status === "ready" &&
+    configuration.value.branchSandboxes === true
   );
 }
 
 /**
- * One pane's logins in each state of their read. A deployment without the key
- * that seals logins answers the read with `operation-unavailable`, which is
- * not a failure of this pane: nothing was pressed and nothing was refused, so
- * the pane says that logins open soon in place of the whole section, with no
- * Try again, as Billing says that it opens soon.
- */
-export function AgentLogins<K extends AgentLoginKind>({
-  read,
-  reload,
-  intro,
-  scope,
-}: {
-  read: Resource<AgentLogin[]>;
-  /** Read the logins again: Try again, and after a write changed them. */
-  reload: () => void;
-  intro: string;
-  scope: LoginScope<K>;
-}) {
-  if (read.status === "error" && read.error.reason === "operation-unavailable")
-    return (
-      <section className="fo-notice" role="status">
-        Logins open soon.
-      </section>
-    );
-  return (
-    <PaneResource
-      resource={read}
-      waiting={
-        <Pending label="Loading logins" labelMode="screen-reader-only">
-          <LoginsWait intro={intro} administers={scope.administers} />
-        </Pending>
-      }
-      failure="Logins couldn’t load"
-      onRetry={reload}
-    >
-      {(logins) => (
-        <Logins intro={intro}>
-          {loginAgents.map((agent) => (
-            <LoginRow
-              key={agent}
-              agent={agent}
-              login={logins.find((login) => login.agent === agent)}
-              scope={scope}
-              onChanged={reload}
-            />
-          ))}
-        </Logins>
-      )}
-    </PaneResource>
-  );
-}
-
-/**
- * The member's own logins, which their turns use first. A member holds every
- * kind of Claude login, a subscription included, and a Codex API key or own
- * endpoint, because Mokly offers no ChatGPT sign-in yet. A member always acts
- * on their own logins.
+ * The member's own pane. A member holds every kind of Claude login, a
+ * subscription included, and a Codex API key or own endpoint, because Mokly
+ * offers no ChatGPT sign-in yet. A member always acts on their own logins.
  */
 export function AgentsPane({ user }: { user: User }) {
+  const shown = useFavouritesShown();
   const logins = useResource(
     () => listAccountAgentLogins(),
     "agent-logins:" + user.id,
   );
+  const models = useResource(listAgentModels, "agent-models", shown);
+  const favourites = useResource(
+    getAgentFavourites,
+    "agent-favourites:" + user.id,
+    shown,
+    [favouritesScope],
+  );
+  const invalidate = useInvalidateResources();
+  const setFavourites = favourites.set;
+  const saved = useCallback(
+    (next: AgentChoice[]) => {
+      setFavourites(next);
+      // The model menus of the viewer read the favourites again.
+      invalidate([favouritesScope]);
+    },
+    [setFavourites, invalidate],
+  );
+  const reload = () => {
+    logins.reload();
+    if (!shown) return;
+    models.reload();
+    favourites.reload();
+  };
+  const read: Resource<PaneAnswer<Favourites | undefined>> = shown
+    ? readAs(
+        jointRead(loginsAnswer(logins.state), models.state, favourites.state),
+        ([answer, list, saved]) => ({ logins: answer, after: { list, saved } }),
+      )
+    : readAs(loginsAnswer(logins.state), (answer) => ({
+        logins: answer,
+        after: undefined,
+      }));
   const scope: LoginScope<AgentLoginKind> = {
     whose: "your",
     kinds: {
@@ -144,15 +107,32 @@ export function AgentsPane({ user }: { user: User }) {
   };
   return (
     <AgentLogins
-      read={logins.state}
-      reload={logins.reload}
+      read={read}
+      reload={reload}
       intro={personalIntro}
       scope={scope}
+      after={(value) =>
+        value && (
+          <FavouritesSection
+            list={value.list}
+            saved={value.saved}
+            onSaved={saved}
+          />
+        )
+      }
+      afterWait={shown ? <FavouritesWait /> : undefined}
     />
   );
 }
 
 /** The member's own pane while the settings scope loads. */
 export function AgentsWait() {
-  return <LoginsWait intro={personalIntro} administers />;
+  const shown = useFavouritesShown();
+  return (
+    <LoginsWait
+      intro={personalIntro}
+      administers
+      after={shown ? <FavouritesWait /> : undefined}
+    />
+  );
 }

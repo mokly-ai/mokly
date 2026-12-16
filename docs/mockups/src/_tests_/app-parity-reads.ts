@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { favouriteName, sectionFavourites } from "../fixtures/agent-favourites";
+import { modelList } from "../fixtures/agent-models";
 import { manyPeople } from "../fixtures/presence";
 import { sample } from "../fixtures/product";
 import {
@@ -123,8 +125,15 @@ const presenceValues = [
  * configuration answer gives, and the repository step offers the config
  * paths found in the chosen repository.
  * A pull request's pill also carries its number, title, author, and short SHA.
+ * A model menu's face and a favourite name the models of the model list,
+ * and a hidden favourite its model ID.
  */
 const interpolated = [
+  // A favourite's name, its model's label and then its effort, before the
+  // labels alone, and both before the people's initials, which they hold,
+  // so the picker of a favourite is the reader's own data.
+  ...new Set(Object.values(sectionFavourites).flat().map(favouriteName)),
+  ...modelList.map((model) => model.label),
   pullRequest.number + " " + pullRequest.title,
   pullRequest.author + " · ",
   "Mokly Cloud",
@@ -135,8 +144,6 @@ const interpolated = [
   "Alex",
   "jordan.mccallister@example.com",
   "calummoore/sydney-v1",
-  // The model that the composer's model menu names, which the reader picks.
-  "Opus",
   "sydney-v1",
   "GitHub Actions",
   denseViewerChrome.workspace,

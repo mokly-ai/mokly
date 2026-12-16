@@ -29,7 +29,6 @@ import {
   SkippedLoginLine,
   SpentNotice,
 } from "./notices";
-import { placeAgent } from "./session-agent";
 import type { SkippedLogin } from "./skipped-login";
 import { composerLines, placeKey } from "./state";
 import type { AgentFoot, FootPlace } from "./state";
@@ -151,8 +150,13 @@ function OwnComposer({
                 repeats: again !== undefined,
               }}
               stop={{ write: stop, onStop }}
-              choice={tab.model}
-              onChoose={tab.setModel}
+              menu={{
+                source: tab.models,
+                choice: tab.choiceOf(place),
+                sessionAgent: session?.agent,
+                onPick: (choice, newSession) =>
+                  tab.pick(place, choice, newSession),
+              }}
               field={field}
             />,
           )}
@@ -184,7 +188,7 @@ export function Foot({
   /** The composer's message field's handle, where the foot is a composer. */
   field?: Ref<TextInput>;
 }) {
-  const agent = placeAgent(place);
+  const agent = tab.agentOf(place);
   switch (foot.kind) {
     case "none":
       return null;

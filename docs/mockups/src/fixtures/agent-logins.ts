@@ -99,8 +99,12 @@ export const loginCopy = {
   /** Remove's working word, and what screen readers hear while it runs. */
   removing: "Removing…",
   removingHeard: (agent: LoginAgent) => "Removing " + agent + " login",
-  loading: "Loading logins",
-  readFailed: "Logins couldn’t load",
+  /**
+   * A pane's one wait and its one failed read. The personal pane reads its
+   * logins, the favourites and the model list together.
+   */
+  loading: "Loading agents",
+  readFailed: "Agents couldn’t load",
   /**
    * What a pane says where its logins would be, on a deployment without the
    * key that seals logins: nothing failed, so it offers no Try again.

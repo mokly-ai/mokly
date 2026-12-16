@@ -12,7 +12,8 @@ import { NoLoginPanel } from "./agent-wait-panels";
 
 /**
  * The drawings of a Codex session where the Agent tab's words or actions
- * differ from a Claude session's: the composer's field, a failed turn, the
+ * differ from a Claude session's: the composer's field and the face of its
+ * model menu, GPT-6.2 Sol High, a failed turn, the
  * line of a skipped login, the starter's own and the workspace's, and the
  * no-login notice, which offers Connect Codex alone, because Mokly credits
  * serve Claude alone. Every other drawing of the tab is the same for both

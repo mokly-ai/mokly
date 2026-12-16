@@ -10,6 +10,7 @@ import { ErrorDetails } from "../../components/error-details";
 import { Icon, iconSize } from "../../components/icons";
 import { Pending } from "../../components/page-parts";
 import { GlyphPlaceholder } from "../../components/placeholders";
+import type { SessionAgent } from "../../data/agent-sessions";
 
 import { agentCopy, noticeCopy } from "./copy";
 
@@ -110,14 +111,23 @@ export function NoSessions() {
 
 /**
  * A draft's empty session: on an agent branch, with the line that says where
- * Claude works, and on a branch that Mokly did not make, its title alone.
+ * the agent of the draft's choice works, and on a branch that Mokly did not
+ * make, its title alone.
  */
-export function DraftState({ branch }: { branch: string | undefined }) {
+export function DraftState({
+  branch,
+  agent,
+}: {
+  branch: string | undefined;
+  agent: SessionAgent;
+}) {
   return (
     <AgentTabState
       glyph={<AgentIcon name="agent" size={iconSize.state} />}
       title={agentCopy.draft.title}
-      detail={branch === undefined ? undefined : agentCopy.draft.detail(branch)}
+      detail={
+        branch === undefined ? undefined : agentCopy.draft.detail[agent](branch)
+      }
     />
   );
 }

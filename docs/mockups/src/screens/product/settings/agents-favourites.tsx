@@ -23,6 +23,7 @@ import type {
 import { effortLabels, favouriteLimit } from "../../../fixtures/agent-models";
 import { failureReference } from "../../../fixtures/product-states";
 import { Action, Section } from "../page-parts";
+import { ControlPlaceholder, TextBar } from "../placeholders";
 import { FavouritesMenu } from "../viewer/agent-favourites-menu";
 
 import { AddPopover } from "./agents-favourites-add";
@@ -40,6 +41,9 @@ const copy = favouritesCopy;
 export const favouritesPath = "product/settings/agents/favourites";
 const addPath = favouritesPath + "/add";
 const pickerPath = favouritesPath + "/picker";
+
+/** The width of Add a favourite at a section row's size, in px. */
+const addWidth = 136;
 
 /** A row's picker and ×, side by side. */
 const rowLine = {
@@ -215,6 +219,24 @@ export function FavouritesSection({
         </p>
       )}
       {full && <p className="fo-note-detail">{copy.limit}</p>}
+    </Section>
+  );
+}
+
+/**
+ * The section while the pane reads the logins, the favourites and the model
+ * list together: its title and line stay as text, Add a favourite waits in
+ * its box, and one bar stands for the list. The pane's one waiting region
+ * holds it, so it names no wait of its own.
+ */
+export function FavouritesWait() {
+  return (
+    <Section
+      title={copy.section}
+      description={copy.intro}
+      action={<ControlPlaceholder size="sm" width={addWidth} />}
+    >
+      <TextBar className="fo-note-detail" width="16em" />
     </Section>
   );
 }

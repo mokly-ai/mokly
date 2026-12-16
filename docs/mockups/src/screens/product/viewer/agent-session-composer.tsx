@@ -1,4 +1,5 @@
 import { agentCopy } from "../../../fixtures/agent-copy";
+import { sessionChoices } from "../../../fixtures/agent-models";
 import type { ModelChoice } from "../../../fixtures/agent-models";
 import { Action } from "../page-parts";
 
@@ -23,7 +24,10 @@ export interface ComposerState {
   clip?: ClipState;
   /** The model menu of the drawing that draws the open menu. */
   menu?: MenuState;
-  /** The choice that the model menu's face shows, from the model list. */
+  /**
+   * The choice that the model menu's face shows, from the model list: by
+   * default the choice of a session of the session's agent.
+   */
   choice?: ModelChoice;
   /**
    * Whether a refusal that the same send can pass stands around the
@@ -52,8 +56,9 @@ function canSend(value: string, retry: boolean): boolean {
 
 /**
  * The composer under the log: the field, "Message Claude", or "Steer Claude
- * while it works" while a turn runs, each with the session's agent, over the foot with the clip, the model
- * menu, Stop while a turn runs, and Send, an up arrow, which reads Try again
+ * while it works" while a turn runs, each with the session's agent, over the
+ * foot with the clip, the model menu, whose face shows the session's choice,
+ * Stop while a turn runs, and Send, an up arrow, which reads Try again
  * after a refusal that the same send can pass. A message during a turn
  * steers it, so the field stays open while the agent works. Under the log
  * the composer keeps the panel's inset, and inside a refusal that keeps the
@@ -85,8 +90,8 @@ export function SessionComposer({
         />
       }
       {...(clip === undefined ? {} : { clip })}
+      choice={choice ?? sessionChoices[agent]}
       {...(menu === undefined ? {} : { menu })}
-      {...(choice === undefined ? {} : { choice })}
       end={
         <>
           {working && (
