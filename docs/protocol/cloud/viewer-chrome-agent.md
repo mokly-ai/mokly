@@ -105,8 +105,8 @@ beside the branch selector and the New branch dialog.
   full name wraps because phones have no tooltip. At the end, the count
   ("No commits yet", "1 commit" or "{n} commits") and pull request control
   share the name's row if they fit. Otherwise they wrap together below it.
-  They reserve a fixed width for "No commits yet" beside Open pull request.
-  This saves a row for short names like `main` except on the narrowest phones.
+  They reserve space for "No commits yet" beside Open pull request, up to
+  the available width. Short names like `main` save a row in wider panels.
   Changes to the count or button text move neither the controls nor the log.
   Once the branch is on GitHub, **Open pull request** follows the count
   as a secondary button. While the branch has an open pull request,

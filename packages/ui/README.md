@@ -349,11 +349,11 @@ start branch in code type, which wraps and never shortens, then, at the
 line's end, the `commits` words and the host's `end` control. They share the
 name's row while the name leaves room for them, and take a row of their own
 under it otherwise. Their part is 30px high, or 44px below the layout
-breakpoint, and at least 232px wide, whatever the end control is: the width
-holds "No commits yet" beside Open pull request, and a taller control, such
-as a link with a 44px touch target, keeps its middle on the part's and
-reaches outside it. So only the start branch's name decides the rows, and
-the log never moves.
+breakpoint, and reserves 232px or the available width if less, whatever the
+end control is. This fits "No commits yet" beside Open pull request. A
+taller control, such as a link with a 44px touch target, stays centred and
+extends outside the row. Changing the control leaves the rows and log in
+place.
 A refusal of the end control's write stands around the whole line in the
 host's own failure frame.
 

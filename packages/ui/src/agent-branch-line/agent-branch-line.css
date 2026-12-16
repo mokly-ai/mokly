@@ -54,7 +54,9 @@
   flex: 0 0 auto;
   justify-content: flex-end;
   gap: 8px;
-  min-width: 232px;
+  /* A resized panel can leave less space than the usual reservation. */
+  min-width: min(232px, 100%);
+  max-width: 100%;
   height: 30px;
   margin-inline-start: auto;
   white-space: nowrap;

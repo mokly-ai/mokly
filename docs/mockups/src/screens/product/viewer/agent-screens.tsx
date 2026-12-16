@@ -49,8 +49,8 @@ export function AgentScreen({ viewport }: { viewport: Viewport }) {
 
 /**
  * The canonical branch had Cal started it from the default branch, `main`:
- * the start branch's short name leaves room on its row, so the commits and
- * Open pull request stand on that row, at the line's end.
+ * the count and action fit beside the name on the phone and wrap below
+ * it in the narrower desktop panel.
  */
 export function AgentFromMainScreen({ viewport }: { viewport: Viewport }) {
   const screen = agentPath + "/from-main";
