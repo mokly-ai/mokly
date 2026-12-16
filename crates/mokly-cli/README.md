@@ -641,12 +641,14 @@ that answer. In another state, the request changes nothing. When that answer
 passes the 16 MiB limit of waiting answers, the command ends and does not start
 serve. A line with a string `id` and a string `type` that the command does not
 know gets an answer with the code `unknown-request` and the message
-`The request type is not known.` A line with a string `id` and a missing
-`type`, or a `type` that is not a string, gets `invalid-request`. A line with
-no string `id` gets no answer. A request line holds at most 1 MiB (1,048,576
-bytes) before its LF. The command skips a longer line with no answer, writes
-the request line warning on stderr, and reads the next line, as the
-[request rules](../../docs/protocol/mokly-local-host.md#requests) give.
+`The request type is not known.` A line with a readable string `id` gets
+`invalid-request` when the command cannot read the rest of the line. Examples
+are a missing `type`, a `type` that is not a string, a `type` of `1e400`, and a
+repeated `type` member. A line with no readable string `id` gets no answer. A
+repeated `id` member counts as no readable `id`. A request line holds at most
+1 MiB (1,048,576 bytes) before its LF. The command skips a longer line with no
+answer, writes the request line warning on stderr, and reads the next line, as
+the [request rules](../../docs/protocol/mokly-local-host.md#requests) give.
 
 Standard input is the lifeline of the command. The command reads it on the
 `mokly-host-stdin` thread. When a signal interrupts a read, the thread reads
@@ -1146,9 +1148,10 @@ changed.
   a line above 1 MiB, and reads again after an interrupted read. It keeps at
   most 1 MiB of a line in memory.
   [`requests.rs`](./src/host/requests.rs) defines `Request` and `Action`,
-  which read one request line. `Action::Unknown` is a string `type` that the
-  command does not know, and `Action::Invalid` is a missing `type` or one that
-  is not a string.
+  which read one request line. `Request::parse` reads the `id` of the line
+  first. `Action::Unknown` is a string `type` that the command does not know,
+  and `Action::Invalid` is a request whose `id` the command reads but whose
+  `type` it cannot read as one string.
   [`wire.rs`](./src/host/wire.rs) defines `Line`, `ServeState`, and
   `RequestError`, the JSON of version 1 of the protocol. `ServeState::Stopped`
   has no message, and `ServeState::Failed` has an optional message.

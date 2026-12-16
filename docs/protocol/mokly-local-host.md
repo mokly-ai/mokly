@@ -1,6 +1,6 @@
 # Mokly Local Host
 
-Status: Not built. Milestone 4 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-4-host-command-with-serve`) builds the command, its serve and its protocol. Milestone 8 (`plans/desktop-local-mode.md#milestone-8-agents-in-the-host-command`) builds the session lines and requests. An error line longer than 64 KiB ends `M` before that line, and gives a null `M` when it starts the error, until the long error lines item (`plans/follow-ups/host-message-keeps-long-error-lines.md`) keeps its cut start.
+Status: Not built. Milestone 4 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-4-host-command-with-serve`) builds the command, its serve and its protocol. Milestone 8 (`plans/desktop-local-mode.md#milestone-8-agents-in-the-host-command`) builds the session lines and requests. An error line longer than 64 KiB ends `M` before that line, and gives a null `M` when it starts the error, until the long error lines item (`plans/follow-ups/serve-error-long-line-gives-null-message.md`) keeps its cut start.
 
 `mokly host` hosts one checkout for a host program on the same computer. It
 runs a serve for the checkout, the agent runner with the reader's own

@@ -14,6 +14,11 @@ fn host_requests_need_a_string_id_and_a_known_type() {
             r#"{"id":"a","type":{"value":4}}"#,
             Some(("a", Action::Invalid)),
         ),
+        (r#"{"id":"a","type":1e400}"#, Some(("a", Action::Invalid))),
+        (
+            r#"{"id":"a","type":"start-serve","type":"start-serve"}"#,
+            Some(("a", Action::Invalid)),
+        ),
         (
             r#"{"id":"a","type":"start-serve"}"#,
             Some(("a", Action::StartServe)),
