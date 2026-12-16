@@ -50,7 +50,7 @@ export function shownTab(tab: DrawnPanelTab): DrawnPanelTab {
  * screens while an agent branch's sandbox starts.
  *
  * `agentPanel` is the right panel on the cloud's Agent tab, which takes the
- * panel's place while the agents panel is open, at the tab's width, and
+ * panel's place while the agents panel is open, at the panel's width, and
  * `agentTab` says whether the strip lists that tab for a reader on Browse.
  * `edited` draws the screens as an agent session changed them, and `tag`
  * follows the change status in the stage's tag row, in the head's
@@ -136,11 +136,7 @@ export function PublishedWorkspace({
             status: <ChangeStatus status={status} />,
             title: currentScreen.title,
           }}
-          view={canvasView(
-            viewport,
-            frames,
-            agentPanel === undefined ? "inspect" : "agent",
-          )}
+          view={canvasView(viewport, frames)}
         />
       }
       previewStatus={

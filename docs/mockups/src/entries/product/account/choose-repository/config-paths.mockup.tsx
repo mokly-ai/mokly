@@ -1,7 +1,9 @@
 import { defineScreen } from "@mokly/mokly";
 
 import {
+  ChooseRepositoryConfigPathsCustomScreen,
   ChooseRepositoryConfigPathsLoadingScreen,
+  ChooseRepositoryConfigPathsNoneScreen,
   ChooseRepositoryConfigPathsPickedScreen,
   ChooseRepositoryConfigPathsScreen,
 } from "../../../../screens/product/account/choose-repository-screen";
@@ -11,12 +13,14 @@ const screens = {
   default: ChooseRepositoryConfigPathsScreen,
   loading: ChooseRepositoryConfigPathsLoadingScreen,
   picked: ChooseRepositoryConfigPathsPickedScreen,
+  custom: ChooseRepositoryConfigPathsCustomScreen,
+  none: ChooseRepositoryConfigPathsNoneScreen,
 };
 
 export default defineScreen({
   title: "Choose repository · Several config paths",
   description:
-    "The chosen repository holds several configurations: Config path holds the shallowest, and the row beneath it offers every path found, the one in the field pressed. A press on another puts it in the field and moves the pressed state to it. Static controls depict the documented action; no live writes occur.",
+    "The chosen repository holds several configurations: the Config path select holds the shallowest, and lists every path found in the order of the read, then Custom path. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups-account.md",
     "docs/protocol/cloud/product-accounts-and-roles.md",
@@ -27,7 +31,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "loading", "picked"] } },
+    properties: {
+      state: { enum: ["default", "loading", "picked", "custom", "none"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -39,7 +45,7 @@ export default defineScreen({
       slug: "loading",
       title: "Choose repository · Finding config files",
       description:
-        "The chosen repository's configurations being read: Config path holds mokly.config.json and stays editable, with a spinner at its end that screen readers hear as Finding config files, and Create project waits disabled until the read answers. Static controls depict the documented action; no live writes occur.",
+        "The chosen repository's configurations being read: the Config path select holds Finding config files in its waiting form, and Create project waits disabled until the read answers. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "loading"],
       props: { state: "loading" },
     },
@@ -47,9 +53,25 @@ export default defineScreen({
       slug: "picked",
       title: "Choose repository · Another config path picked",
       description:
-        "The reader pressed another path found: it is in the field and pressed, and the row keeps every path in its place, so the pressed control keeps focus. Static controls depict the documented action; no live writes occur.",
+        "The reader chose another path found: the Config path select holds it. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "default"],
       props: { state: "picked" },
+    },
+    {
+      slug: "custom",
+      title: "Choose repository · Custom config path",
+      description:
+        "The reader chose Custom path: a Custom path field beneath the select holds the path the select held, for the reader to change. Static controls depict the documented action; no live writes occur.",
+      tags: ["product", "folio", "account", "default"],
+      props: { state: "custom" },
+    },
+    {
+      slug: "none",
+      title: "Choose repository · No config path found",
+      description:
+        "The chosen repository holds no configuration: the select holds Custom path, and the Custom path field beneath it holds mokly.config.json. Static controls depict the documented action; no live writes occur.",
+      tags: ["product", "folio", "account", "empty"],
+      props: { state: "none" },
     },
   ],
 });

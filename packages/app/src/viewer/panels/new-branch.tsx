@@ -6,7 +6,7 @@ import type { Project } from "../../api/types";
 import { Action } from "../../components/action";
 import { ToneLabel } from "../../components/action-label";
 import { AgentIcon } from "../../components/agent-icons";
-import { MessageField } from "../../components/message-field";
+import { MessageField, sendOnEnter } from "../../components/message-field";
 import { writeFailure } from "../../components/write-failure";
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import { writeLabel } from "../../settings/write";
@@ -86,6 +86,10 @@ function FirstMessage({
     newBranchCopy.creating,
     composerCopy.retry,
   );
+  const refused =
+    state.start === undefined ||
+    state.name.status === "loading" ||
+    state.message.trim() === "";
   return (
     <AgentRefusal
       frame="plain"
@@ -102,6 +106,7 @@ function FirstMessage({
                 name={composerCopy.field}
                 value={state.message}
                 onChange={state.setMessage}
+                onSubmit={sendOnEnter(refused, create, state.send)}
                 rows={4}
                 disabled={create.working}
                 testID="new-branch-message"
@@ -117,11 +122,7 @@ function FirstMessage({
                 size="sm"
                 write={create}
                 operation={newBranchCopy.creatingHeard}
-                disabled={
-                  state.start === undefined ||
-                  state.name.status === "loading" ||
-                  state.message.trim() === ""
-                }
+                disabled={refused}
                 onPress={state.send}
                 testID="new-branch-create"
                 content={

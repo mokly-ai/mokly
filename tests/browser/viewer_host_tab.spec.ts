@@ -1,8 +1,8 @@
 /**
  * The host tabs of an embedded viewer's right panel, under the host tab rules
  * of the viewer API: the host's content fills the panel and scrolls its own
- * parts, content taller than the panel scrolls the tab's slot, the panel
- * takes the width of the current host tab, and in the compact layout the
+ * parts, content taller than the panel scrolls the tab's slot, every tab
+ * shares the panel's one width and its separator, and in the compact layout the
  * dock names the current host tab and opens the sheet on it at its height.
  */
 
@@ -112,86 +112,44 @@ test("content taller than the panel scrolls the host tab's slot", async ({
 });
 
 /**
- * The right panel's widths at each page width: the Agent tab's 440px and
- * then 500px, the Review tab's 380px, each 28px less below the 1180px panel
- * step, and Inspect's own.
+ * The right panel's starting width at each page width, 28px less below the
+ * 1180px panel step, which every tab shares.
  */
 const PANEL_WIDTHS = [
-  { pageWidth: 1280, agent: 440, wider: 500, review: 380, inspect: 312 },
-  { pageWidth: 1100, agent: 412, wider: 472, review: 352, inspect: 284 },
+  { pageWidth: 1280, width: 312 },
+  { pageWidth: 1100, width: 284 },
 ] as const;
 
-/**
- * Give the harness's Agent tab another width. The reader cannot change the
- * app's width, so the host renders the viewer again with the new option.
- */
-async function setAgentWidth(page: Page, width: number) {
-  await page.evaluate((next) => {
-    const host = window.viewerHarness.get("one");
-    const tabs = host.props.slots?.hostTabs;
-    if (!tabs) throw new Error("The harness's viewer has no host tabs");
-    host.props.slots = {
-      ...host.props.slots,
-      hostTabs: tabs.map((tab) =>
-        tab.id === "agent" ? { ...tab, width: next } : tab,
-      ),
-    };
-    host.render();
-  }, width);
-}
-
-for (const {
-  pageWidth,
-  agent: first,
-  wider,
-  review: second,
-  inspect,
-} of PANEL_WIDTHS)
-  test(`at ${pageWidth}px the right panel is ${first}px, then ${wider}px, on the Agent tab, ${second}px on the Review tab and ${inspect}px on Inspect, and the canvas's stage ends 8px before it`, async ({
+for (const { pageWidth, width } of PANEL_WIDTHS)
+  test(`at ${pageWidth}px the right panel is ${width}px on Inspect and on each host tab, and the canvas's stage ends 8px before it`, async ({
     page,
   }) => {
-    await start(page, pageWidth, [
-      agent({ width: 440 }),
-      review({ width: 380 }),
-    ]);
+    await start(page, pageWidth, [agent(), review()]);
     const root = page.locator("#one");
     const tab = (name: string) => root.getByRole("tab", { name, exact: true });
-    await expect
-      .poll(() => panelPlace(root))
-      .toEqual({ gap: 8, width: inspect });
-    await tab("Agent").click();
-    await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: first });
-    await setAgentWidth(page, 500);
-    await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: wider });
-    await tab("Review").click();
-    await expect
-      .poll(() => panelPlace(root))
-      .toEqual({ gap: 8, width: second });
-    await tab("Inspect").click();
-    await expect
-      .poll(() => panelPlace(root))
-      .toEqual({ gap: 8, width: inspect });
+    await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width });
+    for (const name of ["Agent", "Review", "Inspect"]) {
+      await tab(name).click();
+      await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width });
+    }
   });
 
-test("a host tab's width applies while it is selected and the reader's width returns on other tabs", async ({
+test("the separator resizes the panel on a host tab, and every tab keeps that width", async ({
   page,
 }) => {
-  await start(page, 1100, [agent({ width: 440 }), review()]);
+  await start(page, 1100, [agent(), review()]);
   const root = page.locator("#one");
   const tab = (name: string) => root.getByRole("tab", { name, exact: true });
   const separator = root.getByRole("separator", { name: "Resize panel" });
+  await tab("Agent").click();
   await separator.press("ArrowLeft");
   await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: 300 });
 
-  await tab("Agent").click();
-  await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: 412 });
-  await expect(separator).toHaveCount(0);
-
-  await tab("Review").click();
-  await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: 300 });
-  await expect(separator).toHaveAttribute("aria-valuenow", "300");
-  await tab("Inspect").click();
-  await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: 300 });
+  for (const name of ["Review", "Inspect", "Agent"]) {
+    await tab(name).click();
+    await expect.poll(() => panelPlace(root)).toEqual({ gap: 8, width: 300 });
+    await expect(separator).toHaveAttribute("aria-valuenow", "300");
+  }
 });
 
 /**
@@ -215,12 +173,12 @@ function sheetPlace(root: Locator) {
   });
 }
 
-test("in the compact layout the dock names each current host tab and opens the sheet on it at the tab's height, and the sheet spans the viewer whatever the tab's width", async ({
+test("in the compact layout the dock names each current host tab and opens the sheet on it at the tab's height, and the sheet spans the viewer", async ({
   page,
 }) => {
   await start(page, 390, [
-    agent({ width: 320, sheetHeight: "expanded" }),
-    review({ width: 380, sheetHeight: "compact" }),
+    agent({ sheetHeight: "expanded" }),
+    review({ sheetHeight: "compact" }),
   ]);
   const root = page.locator("#one");
   const dock = root.getByRole("group", { name: "Canvas controls" });

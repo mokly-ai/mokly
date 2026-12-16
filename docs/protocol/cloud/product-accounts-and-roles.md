@@ -92,18 +92,18 @@ bound accounts, it opens the `github` settings pane.
 
 Config path, the project address and **Visibility** follow the select.
 Choosing a repository reads its [config paths](./rest-api-config-paths.md#config-paths).
-While reading, Config path stays editable and shows "Finding config files".
+Config path is a select that lists every path found, in result order, then
+Custom path. While reading, the select holds "Finding config files", and
 **Create project** stays disabled so the reader sees the path before sending it.
-The first path fills the field on each repository choice if the reader has
-not edited it. While the field has focus, the fill waits for blur or is dropped
-if the reader types, as for slug fields. The row keeps its shape. With two or
-more paths, "Found:" names a group that lists every path in result order.
-The shown path is selected. Pressing another path fills the field and keeps
-its control on the page. An empty or failed read keeps `mokly.config.json`
-as the default and shows no message. The repository can get a config later.
-**Create project** sends the repository's API identifier, the path shown, and
-the chosen visibility. Config path and the found paths are disabled during
-the write. **Publish with the CLI instead** opens `/:workspace/-/new/cli` for
+Each repository choice selects the first path found, unless the reader chose
+Custom path. Choosing Custom path adds a Custom path field beneath the select.
+The field starts from the path the select held. On another repository, an
+untouched field starts again from `mokly.config.json`, and what the reader
+typed stays. An empty or failed read selects Custom
+path with `mokly.config.json` in its field and shows no message. The
+repository can get a config later. **Create project** sends the repository's
+API identifier, the path chosen or typed, and the chosen visibility. The
+select and the field are disabled during the write. **Publish with the CLI instead** opens `/:workspace/-/new/cli` for
 owners, admins and members. Reviewers get no link. The select lists only
 repositories the App can read. An empty list shows the disabled select over
 "No repositories yet". Authorized roles keep the manage link and the CLI
