@@ -189,6 +189,8 @@ beside the branch selector and the New branch dialog.
 - The composer's field says "Message Claude", which names the field. While a
   turn runs, the field says "Steer Claude while it works", and **Stop** stands
   beside the send button. The send button is an up arrow named "Send".
+- Enter in the field sends, as Send does, and Shift+Enter starts a new line.
+  The field draws no focus ring, because the composer's box frames it.
 - Send is disabled while the field is blank, that is, empty or only white
   space, as the [route's rule](./agent-sessions-routes.md) says. When Send
   reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends kept
