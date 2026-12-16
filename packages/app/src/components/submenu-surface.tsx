@@ -23,6 +23,7 @@ import { submenuPlace } from "./submenu-place";
  * press for the menu. The menu owns the keyboard.
  */
 export function SubmenuSurface({
+  id,
   label,
   entries,
   active,
@@ -32,6 +33,8 @@ export function SubmenuSurface({
   minWidth,
   maxHeight,
 }: {
+  /** The surface's element ID, by which the menu knows its own keys. */
+  id: string;
   label: string;
   entries: DropdownListEntry[];
   /** The keyboard's row. */
@@ -90,6 +93,7 @@ export function SubmenuSurface({
 
   return createPortal(
     <div
+      id={id}
       ref={surface}
       style={{
         position: "fixed",

@@ -91,6 +91,9 @@ Favourites section, the only place that changes the favourites.
   again. Reason: the phone layout has no room for a submenu beside the menu.
 - A row that opens a submenu says so to a screen reader, and the keyboard
   opens it with the right arrow and closes it with the left arrow.
+- The menu takes only the keys of its face and its surfaces. A key in another
+  control, such as Space or Enter in the message field, stays that control's.
+  Tab and Shift+Tab close the menu and move the focus on.
 
 ## A Model Of The Other Agent
 

@@ -17,7 +17,7 @@ import { SubmenuMenu } from "../../components/submenu-menu";
  * A menu whose row opens a submenu beside it, on a pointer surface, in a
  * DOM: the keyboard moves through the menu, opens the submenu with the right
  * arrow, picks in it with Enter, and closes it with the left arrow or Escape
- * before Escape closes the menu.
+ * before Escape closes the menu. Tab and Shift+Tab close the menu and go on.
  */
 
 /** A row that records its press. */
@@ -123,4 +123,25 @@ test("the left arrow and Escape close the submenu and keep the menu, and a secon
   assert.equal(closes.length, 0);
   key("Escape");
   assert.deepEqual({ picks, closes: closes.length }, { picks: [], closes: 1 });
+});
+
+test("Tab and Shift+Tab close the menu and keep their key, so the focus moves on", async (t) => {
+  t.after(cleanup);
+  const kept: Record<string, boolean> = {};
+  const { picks, closes } = await drawn();
+  kept.tab = fireEvent.keyDown(document.body, { key: "Tab" });
+  fireEvent.click(screen.getByRole("button", { name: "Model and effort" }));
+  await screen.findByRole(
+    "menuitem",
+    { name: "All models" },
+    { timeout: 10_000 },
+  );
+  kept.shiftTab = fireEvent.keyDown(document.body, {
+    key: "Tab",
+    shiftKey: true,
+  });
+  assert.deepEqual(
+    { kept, picks, closes: closes.length },
+    { kept: { tab: true, shiftTab: true }, picks: [], closes: 2 },
+  );
 });

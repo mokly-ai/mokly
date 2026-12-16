@@ -23,8 +23,10 @@ import { SubmenuSurface } from "./submenu-surface";
  * takes the menu's place with Back and a line at its top. A row that opens a
  * submenu says so to a screen reader. The keyboard moves with the arrows,
  * opens a submenu with the right arrow, Enter or Space, and closes it with
- * the left arrow or Escape; Escape in the menu closes the menu. A press on
- * any other row runs it and closes the menu.
+ * the left arrow or Escape; Escape in the menu closes the menu, and Tab and
+ * Shift+Tab close it and move the focus on. The menu answers only the keys
+ * of its trigger and its surfaces. A press on any other row runs it and
+ * closes the menu.
  */
 
 /** A submenu: its name, which its row shows, and its rows. */
@@ -75,6 +77,9 @@ export function SubmenuMenu({
   testID?: string;
 }) {
   const listId = useId();
+  // The surfaces' elements, by which the keyboard knows its own keys.
+  const surfaceId = listId + "-surface";
+  const submenuId = listId + "-submenu";
   const [view, setView] = useState<string>();
   const [active, setActive] = useState<string | null>(null);
   const [subActive, setSubActive] = useState<string | null>(null);
@@ -142,6 +147,12 @@ export function SubmenuMenu({
 
   useKeys({
     open,
+    owners: () => [
+      anchorRef.current,
+      document.getElementById(surfaceId),
+      document.getElementById(submenuId),
+    ],
+    onClose,
     menu: { rows: shown, active: shownActive },
     submenu:
       submenu === undefined || compact
@@ -166,7 +177,10 @@ export function SubmenuMenu({
         testID={testID}
       >
         {(placement) => (
-          <PopoverSurface label={inPlace ? submenu.label : label}>
+          <PopoverSurface
+            label={inPlace ? submenu.label : label}
+            nativeID={surfaceId}
+          >
             <DropdownList
               label={inPlace ? submenu.label : label}
               listId={listId}
@@ -187,6 +201,7 @@ export function SubmenuMenu({
       </DropdownPortal>
       {open && submenu !== undefined && !compact && view !== undefined && (
         <SubmenuSurface
+          id={submenuId}
           label={submenu.label}
           entries={subRows}
           active={subActive}
