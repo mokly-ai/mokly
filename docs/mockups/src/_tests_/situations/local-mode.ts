@@ -46,13 +46,15 @@ const worktree = localVariant(start.path, "worktree", true);
 
 /**
  * Local mode of the Mac app: a checkout's live screens, signed in, as the
- * folder's canonical drawing, with the app signed out as its variant. Beside
- * it stand the switcher with its Local group, signed out and offline; the
- * first run with no repository, its read of the configurations, several
- * configurations and none; the host's start, with its failure and the
+ * folder's canonical drawing, with the app signed out and the Repositories
+ * panel as its variants. Beside it stand the switcher with its Local group,
+ * signed out, offline and with no matched project; the first run with no
+ * repository, its read of the configurations, several configurations, none,
+ * and Projects while signed in; the host's start, with its failure and the
  * three states of the checkout's CLI; the local Agent tab with a running
  * turn, `claude` signed out and an API key; and the start place picker,
- * with New worktree chosen, Cloud while signed out and unpushed commits,
+ * with New worktree chosen, Cloud while signed out, unpushed commits and
+ * Cloud with no matched project,
  * and the new worktree's setup, which runs and which failed.
  */
 export const localModeSituations = [
@@ -64,13 +66,16 @@ export const localModeSituations = [
     states: ["default"],
   },
   localVariant(localPath, "signed-out"),
+  localVariant(localPath, "repositories"),
   switcher,
   localVariant(switcher.path, "signed-out"),
   localVariant(switcher.path, "offline"),
+  localVariant(switcher.path, "no-project"),
   firstRun,
   localVariant(firstRun.path, "adding", true),
   localVariant(firstRun.path, "configurations"),
   localVariant(firstRun.path, "no-configuration"),
+  localVariant(firstRun.path, "signed-in"),
   host,
   localVariant(host.path, "failed"),
   localVariant(host.path, "cli-missing"),
@@ -83,6 +88,7 @@ export const localModeSituations = [
   localVariant(start.path, "new-worktree"),
   localVariant(start.path, "cloud-signed-out"),
   localVariant(start.path, "unpushed"),
+  localVariant(start.path, "cloud-no-project"),
   worktree,
   localVariant(worktree.path, "failed"),
 ] as const satisfies readonly ProductSituation[];

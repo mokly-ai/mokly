@@ -1,6 +1,7 @@
 import { defineScreen } from "@mokly/mokly";
 
 import {
+  StartNoProjectScreen,
   StartScreen,
   StartSignedOutScreen,
   StartUnpushedScreen,
@@ -13,6 +14,7 @@ const screens = {
   "new-worktree": StartWorktreeChosenScreen,
   "cloud-signed-out": StartSignedOutScreen,
   unpushed: StartUnpushedScreen,
+  "cloud-no-project": StartNoProjectScreen,
 };
 
 const relatedDocs = [
@@ -33,7 +35,13 @@ export default defineScreen({
     required: ["state"],
     properties: {
       state: {
-        enum: ["default", "new-worktree", "cloud-signed-out", "unpushed"],
+        enum: [
+          "default",
+          "new-worktree",
+          "cloud-signed-out",
+          "unpushed",
+          "cloud-no-project",
+        ],
       },
     },
   } as const,
@@ -90,6 +98,22 @@ export default defineScreen({
         "unpushed",
       ],
       props: { state: "unpushed" },
+    },
+    {
+      slug: "cloud-no-project",
+      title: "Local · Start place · No project",
+      description:
+        "Start place — Cal is signed in, but the repository matches no Mokly project, so the Cloud row is disabled and says that a project makes it available. The picker stays on Local checkout.",
+      tags: [
+        "product",
+        "canvas",
+        "viewer",
+        "mac-app",
+        "local",
+        "start",
+        "cloud-no-project",
+      ],
+      props: { state: "cloud-no-project" },
     },
   ],
 });

@@ -23,9 +23,8 @@ import {
 } from "./local-agent-panel";
 import type { LocalSessionTab } from "./local-agent-panel";
 import { draftTabs, LocalDraftState } from "./local-agent-screens";
-import type { LocalSignIn } from "./local-bar";
 import { StartPlacePicker } from "./local-start-picker";
-import type { StartPlace } from "./local-start-picker";
+import type { CloudAccess, StartPlace } from "./local-start-picker";
 import { LocalViewerPage } from "./local-viewer";
 
 // status: "ahead" (local mode, agent sessions, Claude)
@@ -59,14 +58,14 @@ function StartPage({
   name,
   place,
   open = false,
-  signIn = "signed-in",
+  cloud = "available",
   unpushed = false,
 }: {
   viewport: Viewport;
   name?: string;
   place: StartPlace;
   open?: boolean;
-  signIn?: LocalSignIn;
+  cloud?: CloudAccess;
   unpushed?: boolean;
 }) {
   const screen =
@@ -75,7 +74,7 @@ function StartPage({
     <LocalViewerPage
       viewport={viewport}
       screen={screen}
-      signIn={signIn}
+      signIn={cloud === "signed-out" ? "signed-out" : "signed-in"}
       agent={{
         panel: (
           <LocalAgentPanel
@@ -92,7 +91,7 @@ function StartPage({
                 <StartPlacePicker
                   chosen={place}
                   open={open}
-                  signIn={signIn}
+                  cloud={cloud}
                   {...(open ? {} : { to: localStartPath })}
                 />
               </>
@@ -128,7 +127,20 @@ export function StartSignedOutScreen({ viewport }: { viewport: Viewport }) {
       name="cloud-signed-out"
       place="local"
       open
-      signIn="signed-out"
+      cloud="signed-out"
+    />
+  );
+}
+
+/** Signed in, but the checkout matches no project: Cloud is disabled. */
+export function StartNoProjectScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <StartPage
+      viewport={viewport}
+      name="cloud-no-project"
+      place="local"
+      open
+      cloud="no-project"
     />
   );
 }

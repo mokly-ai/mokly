@@ -28,7 +28,7 @@ import { SwitcherSearch } from "./switcher-screen";
 const switcherPath = localPath + "/switcher";
 
 /** What the switcher can read of the matched project's branches. */
-type CloudRows = "listed" | "signed-out" | "offline";
+type CloudRows = "listed" | "signed-out" | "offline" | "no-project";
 
 /**
  * Where a checkout's row leads: a running checkout's live screens, and a
@@ -89,11 +89,33 @@ function CloudGroups() {
   );
 }
 
+/** The create-project step, which Create project opens. */
+const createProjectPath = "product/account/choose-repository";
+
 /**
  * In place of the published branches: Sign in while the app is signed out,
- * and the offline line with Try again while the read cannot reach Mokly.
+ * Create project while the checkout matches no project, and the offline line
+ * with Try again while the read cannot reach Mokly.
  */
 function CloudMessage({ rows }: { rows: Exclude<CloudRows, "listed"> }) {
+  if (rows === "no-project")
+    return (
+      <StateMessage
+        icon="project"
+        action={
+          <Action
+            instance="local-switcher-create-project"
+            label={localCopy.switcher.createProject}
+            to={createProjectPath}
+            tone="secondary"
+            size="md"
+            icon="start"
+          />
+        }
+      >
+        {localCopy.switcher.noProject}
+      </StateMessage>
+    );
   if (rows === "signed-out")
     return (
       <StateMessage
@@ -203,6 +225,21 @@ export function LocalSwitcherSignedOutScreen({
       viewport={viewport}
       screen={switcherPath + "/signed-out"}
       rows="signed-out"
+    />
+  );
+}
+
+/** Signed in, but the checkout matches no project: Create project. */
+export function LocalSwitcherNoProjectScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <LocalSwitcherPage
+      viewport={viewport}
+      screen={switcherPath + "/no-project"}
+      rows="no-project"
     />
   );
 }

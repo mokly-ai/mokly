@@ -27,6 +27,10 @@ import type { SlotBar } from "./published-bar";
 /** The drawing of the local switcher, which the checkout pill opens. */
 export const localSwitcherPath = "product/viewer/standalone/local/switcher";
 
+/** The drawing of the Repositories panel, which the repository control opens. */
+export const localRepositoriesPath =
+  "product/viewer/standalone/local/repositories";
+
 /** Whether the app is signed in to Mokly, which only the bar's end shows. */
 export type LocalSignIn = "signed-in" | "signed-out";
 
@@ -36,8 +40,9 @@ const signInPath = "product/account/sign-in/mac-app";
 /**
  * The repository on the full bar: the folder glyph, the folder's name and
  * the switcher's chevron, as one quiet Button, in the project trigger's place.
+ * It opens the Repositories panel, which `to` names where a drawing links it.
  */
-function RepositoryTrigger() {
+function RepositoryTrigger({ to }: { to?: string }) {
   return (
     <span className="fo-top-variable-control" title={localRepository.folder}>
       <Action
@@ -48,6 +53,7 @@ function RepositoryTrigger() {
         size="sm"
         block
         singleLine
+        {...(to === undefined ? {} : { to })}
         content={
           <span className="fo-canvas-pill-content">
             <LocalGlyph name="folder" size={14} />
@@ -158,7 +164,8 @@ export function LocalSlotEnd({
  * The cloud's own bar in local mode, over a stage card: the cloud's mark,
  * the repository, the checkout pill and the identity on the full bar, and
  * the mark, the pill and More on the compact bar, in the composition of the
- * cloud's fallback bar. Here the pill opens the local switcher's drawing.
+ * cloud's fallback bar. Here the pill opens the local switcher's drawing, and
+ * the repository the Repositories panel's.
  */
 export function LocalBar({
   viewport,
@@ -197,7 +204,7 @@ export function LocalBar({
       <span className="fo-top-slot">
         <Brand compact />
         <span className="fo-top-project fo-full-bar-only">
-          <RepositoryTrigger />
+          <RepositoryTrigger to={localRepositoriesPath} />
         </span>
       </span>
       <span className="fo-top-slot fo-top-grow fo-full-bar-state">{pills}</span>

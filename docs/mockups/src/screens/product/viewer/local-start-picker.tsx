@@ -15,8 +15,6 @@ import { LocalGlyph } from "../local-icons";
 import type { LocalGlyphName } from "../local-icons";
 import { Action } from "../page-parts";
 
-import type { LocalSignIn } from "./local-bar";
-
 // status: "ahead" (local mode, agent sessions)
 
 /**
@@ -24,14 +22,24 @@ import type { LocalSignIn } from "./local-bar";
  * Local checkout, New worktree or Cloud, as the app last chose it for this
  * repository, and for New worktree its start branch. The face opens a menu
  * above it. Cloud needs a sign-in and a matched project. While the app is
- * signed out, its row is disabled and says why, and the face falls back to
- * Local checkout.
+ * signed out, or the checkout matches no project, its row is disabled and
+ * says what makes it available, and the face falls back to Local checkout.
  */
 
 const copy = localCopy.start;
 
 /** Where a session's work goes. */
 export type StartPlace = "local" | "worktree" | "cloud";
+
+/** Whether Cloud is available: signed in to a matched project, or why not. */
+export type CloudAccess = "available" | "signed-out" | "no-project";
+
+/** What the Cloud row says under its name, by its access. */
+const cloudDetail = {
+  available: copy.cloudDetail,
+  "signed-out": copy.cloudSignedOut,
+  "no-project": copy.cloudNoProject,
+} as const satisfies Record<CloudAccess, string>;
 
 /** The words and glyph of each place. */
 const places = {
@@ -69,11 +77,11 @@ const row: ViewStyle = {
 const anchor: ViewStyle = { position: "relative", flexShrink: 0 };
 
 /** The rows of the open menu, the chosen place marked. */
-function entries(chosen: StartPlace, signIn: LocalSignIn): DropdownListEntry[] {
+function entries(chosen: StartPlace, cloud: CloudAccess): DropdownListEntry[] {
   const detail = {
     local: copy.localDetail(shownCheckout.branch),
     worktree: copy.worktreeDetail,
-    cloud: signIn === "signed-in" ? copy.cloudDetail : copy.cloudSignedOut,
+    cloud: cloudDetail[cloud],
   } as const satisfies Record<StartPlace, string>;
   return (["local", "worktree", "cloud"] as const).map((place) => ({
     id: place,
@@ -85,17 +93,17 @@ function entries(chosen: StartPlace, signIn: LocalSignIn): DropdownListEntry[] {
       <LocalGlyph name={places[place].glyph} color={color} />
     ),
     onPress: staticNoop,
-    ...(place === "cloud" && signIn === "signed-out" ? { disabled: true } : {}),
+    ...(place === "cloud" && cloud !== "available" ? { disabled: true } : {}),
   }));
 }
 
 /** The open menu, named as its face is, its keys on the chosen row. */
 function PlaceMenu({
   chosen,
-  signIn,
+  cloud,
 }: {
   chosen: StartPlace;
-  signIn: LocalSignIn;
+  cloud: CloudAccess;
 }) {
   const chrome = useDropdownSurfaceStyles();
   return (
@@ -108,7 +116,7 @@ function PlaceMenu({
           maxHeight={400}
           onClose={staticNoop}
           onActiveIdChange={staticNoop}
-          entries={entries(chosen, signIn)}
+          entries={entries(chosen, cloud)}
           testID="firna-responsive-menu"
         />
       </PopoverSurface>
@@ -176,12 +184,12 @@ function StartBranch() {
 export function StartPlacePicker({
   chosen,
   open = false,
-  signIn = "signed-in",
+  cloud = "available",
   to,
 }: {
   chosen: StartPlace;
   open?: boolean;
-  signIn?: LocalSignIn;
+  cloud?: CloudAccess;
   to?: string;
 }) {
   return (
@@ -192,7 +200,7 @@ export function StartPlacePicker({
           open={open}
           {...(to === undefined ? {} : { to })}
         />
-        {open && <PlaceMenu chosen={chosen} signIn={signIn} />}
+        {open && <PlaceMenu chosen={chosen} cloud={cloud} />}
       </View>
       {chosen === "worktree" && <StartBranch />}
     </View>

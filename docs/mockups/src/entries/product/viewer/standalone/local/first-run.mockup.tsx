@@ -5,6 +5,7 @@ import {
   FirstRunConfigurationsScreen,
   FirstRunNoConfigurationScreen,
   FirstRunScreen,
+  FirstRunSignedInScreen,
 } from "../../../../../screens/product/viewer/local-first-run-screens";
 
 /** The named screen component that each state draws. */
@@ -13,6 +14,7 @@ const screens = {
   adding: FirstRunAddingScreen,
   configurations: FirstRunConfigurationsScreen,
   "no-configuration": FirstRunNoConfigurationScreen,
+  "signed-in": FirstRunSignedInScreen,
 };
 
 const relatedDocs = [
@@ -40,7 +42,13 @@ export default defineScreen({
     required: ["state"],
     properties: {
       state: {
-        enum: ["default", "adding", "configurations", "no-configuration"],
+        enum: [
+          "default",
+          "adding",
+          "configurations",
+          "no-configuration",
+          "signed-in",
+        ],
       },
     },
   } as const,
@@ -97,6 +105,22 @@ export default defineScreen({
         "no-configuration",
       ],
       props: { state: "no-configuration" },
+    },
+    {
+      slug: "signed-in",
+      title: "Local · First run · Signed in",
+      description:
+        "First run — the app is signed in to Mokly but has no repository. The window opens on Projects, whose footer adds Add repository beside Create project and Create workspace.",
+      tags: [
+        "product",
+        "canvas",
+        "viewer",
+        "mac-app",
+        "local",
+        "first-run",
+        "signed-in",
+      ],
+      props: { state: "signed-in" },
     },
   ],
 });

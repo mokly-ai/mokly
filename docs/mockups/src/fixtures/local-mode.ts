@@ -15,6 +15,16 @@ export const localRepository = {
   folder: "~/code/mokly-cloud",
 } as const;
 
+/** The repositories that Cal added, in the order he added them. */
+export const repositories = [
+  localRepository,
+  { name: "firna-ui", folder: "~/code/firna-ui" },
+] as const;
+
+/** Where the app's New worktree keeps its worktrees, by repository. */
+const worktrees =
+  "~/Library/Application Support/Mokly/worktrees/" + localRepository.name;
+
 /** Whether a checkout's hidden `mokly` host runs, or stopped while idle. */
 export type HostState = "running" | "stopped";
 
@@ -53,8 +63,7 @@ export const checkouts = [
   {
     id: "dark-mode",
     branch: "calummoore/dark-mode",
-    folder:
-      "~/Library/Application Support/Mokly/worktrees/mokly-cloud/dark-mode",
+    folder: worktrees + "/calummoore/dark-mode",
     host: "stopped",
   },
 ] as const satisfies readonly LocalCheckout[];
@@ -72,12 +81,16 @@ export const configurations = [
   "docs/mockups/mokly.config.json",
 ] as const;
 
-/** The branch and folder of the worktree that New worktree makes. */
+/**
+ * The worktree that New worktree makes from the shown checkout's branch. Its
+ * branch is the slug of the first message, after the start branch's first
+ * path segment, and it sits in a folder of that branch's name.
+ */
 export const newWorktree = {
-  branch: "calummoore/hero-copy",
-  from: "main",
-  prompt: "Rewrite the hero copy for the launch",
-  folder: "~/Library/Application Support/Mokly/worktrees/mokly-cloud/hero-copy",
+  branch: "calummoore/rewrite-the-hero-copy",
+  from: publication.branch,
+  prompt: "Rewrite the hero copy",
+  folder: worktrees + "/calummoore/rewrite-the-hero-copy",
 } as const;
 
 /** The versions that the CLI states name. */
@@ -134,7 +147,10 @@ export const localCopy = {
     search: "Find a branch or checkout",
     signedOut: "Sign in to open this project’s published branches.",
     offline: "You’re offline",
+    noProject: "Create a project to publish this repository’s branches.",
+    createProject: "Create project",
   },
+  repositories: "Repositories",
   firstRun: {
     title: "Add a repository",
     choose: "Choose folder",
@@ -164,6 +180,7 @@ export const localCopy = {
     worktreeDetail: "A new branch in its own folder",
     cloudDetail: "A new agent branch on Mokly Cloud",
     cloudSignedOut: "Sign in to use Cloud",
+    cloudNoProject: "Create a project to use Cloud",
     unpushed: (count: number) =>
       String(count) +
       " commits aren’t pushed. Cloud starts from the pushed commit.",

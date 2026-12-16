@@ -13,6 +13,7 @@ import { ConfigPathField } from "../account/config-path-field";
 import { Action } from "../page-parts";
 
 import { LocalLinks, localPath } from "./local-viewer";
+import { ProjectsPage } from "./projects-screen";
 
 // status: "ahead" (local mode)
 
@@ -151,6 +152,33 @@ export function FirstRunConfigurationsScreen(_props: { viewport: Viewport }) {
     >
       <ConfigurationChoice reading={false} />
     </FirstRunPanel>
+  );
+}
+
+/**
+ * Signed in with no repository yet: the Projects panel in the window, whose
+ * footer adds Add repository, which opens the folder dialog.
+ */
+export function FirstRunSignedInScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <>
+      <ProjectsPage
+        state="default"
+        viewport={viewport}
+        screen={firstRunPath + "/signed-in"}
+        macApp
+        extra={
+          <Action
+            instance="local-projects-add-repository"
+            label={localCopy.addRepository}
+            to={firstRunPath + "/adding"}
+            size="md"
+            icon="start"
+          />
+        }
+      />
+      <LocalLinks current={firstRunPath} />
+    </>
   );
 }
 

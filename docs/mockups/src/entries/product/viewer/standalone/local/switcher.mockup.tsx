@@ -1,6 +1,7 @@
 import { defineScreen } from "@mokly/mokly";
 
 import {
+  LocalSwitcherNoProjectScreen,
   LocalSwitcherOfflineScreen,
   LocalSwitcherScreen,
   LocalSwitcherSignedOutScreen,
@@ -11,6 +12,7 @@ const screens = {
   default: LocalSwitcherScreen,
   "signed-out": LocalSwitcherSignedOutScreen,
   offline: LocalSwitcherOfflineScreen,
+  "no-project": LocalSwitcherNoProjectScreen,
 };
 
 const relatedDocs = [
@@ -37,7 +39,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "signed-out", "offline"] } },
+    properties: {
+      state: { enum: ["default", "signed-out", "offline", "no-project"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -76,6 +80,22 @@ export default defineScreen({
         "offline",
       ],
       props: { state: "offline" },
+    },
+    {
+      slug: "no-project",
+      title: "Local · Switcher · No project",
+      description:
+        "Switcher in local mode while Cal is signed in but the repository matches no Mokly project: the checkouts work, and Create project, which opens the create-project step, stands in place of the published branches.",
+      tags: [
+        "product",
+        "canvas",
+        "viewer",
+        "mac-app",
+        "local",
+        "switcher",
+        "no-project",
+      ],
+      props: { state: "no-project" },
     },
   ],
 });

@@ -133,11 +133,17 @@ function WaitingWorkspace() {
 }
 
 /**
- * The panel's footer: Create project and Create workspace. A failed read
- * removes it, so it is in the read's region, and the wait draws both actions
- * disabled.
+ * The panel's footer: Create project and Create workspace, then a host's own
+ * action, such as the Mac app's Add repository. A failed read removes it, so
+ * it is in the read's region, and the wait draws both actions disabled.
  */
-function ProjectsFoot({ waiting = false }: { waiting?: boolean }) {
+function ProjectsFoot({
+  waiting = false,
+  extra,
+}: {
+  waiting?: boolean;
+  extra?: ReactNode;
+}) {
   return (
     <div className="fo-panel-foot">
       <Action
@@ -157,16 +163,28 @@ function ProjectsFoot({ waiting = false }: { waiting?: boolean }) {
         icon="start"
         disabled={waiting}
       />
+      {extra}
     </div>
   );
 }
 
-function ProjectsPage({
+/**
+ * The Projects panel over the ready viewer. A host's drawing names itself
+ * with `screen`, draws the Mac app's window with `macApp`, and adds its own
+ * action to the footer with `extra`.
+ */
+export function ProjectsPage({
   state,
   viewport,
+  screen,
+  macApp = false,
+  extra,
 }: {
   state: ScreenState;
   viewport: Viewport;
+  screen?: string;
+  macApp?: boolean;
+  extra?: ReactNode;
 }) {
   return (
     <ViewerPanelScreen
@@ -174,7 +192,13 @@ function ProjectsPage({
       state={state}
       viewport={viewport}
       title={title}
-      close="product/viewer/standalone"
+      close={
+        macApp
+          ? "product/viewer/standalone/mac-app"
+          : "product/viewer/standalone"
+      }
+      macApp={macApp}
+      {...(screen === undefined ? {} : { screen })}
     >
       <div className="fo-panel-stack">
         {state === "loading" ? (
@@ -204,7 +228,7 @@ function ProjectsPage({
         ) : (
           <>
             <Workspaces state={state} />
-            <ProjectsFoot />
+            <ProjectsFoot extra={extra} />
           </>
         )}
       </div>

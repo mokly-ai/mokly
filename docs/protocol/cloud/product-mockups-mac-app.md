@@ -56,6 +56,10 @@ keeps the pill and More. A checkout whose screens are not live draws the
 cloud's own bar in this composition above one stage card. The first run draws
 the window's account panel, as Sign in in the Mac app does. It picks the
 configuration in the Config path field of the cloud's create-project step.
+The repository control opens Repositories, as the cloud's project control opens
+Projects. Repositories lists each added repository with its folder, marks the
+current one, and offers Add repository. A signed-in app with no repository
+opens on Projects, whose footer offers Add repository too.
 
 The local Agent tab keeps the tab row and leaves out the branch line, because
 the pill names the branch. A session takes its title from its first message.
@@ -64,18 +68,22 @@ row's + draws the start place picker under the composer, and its menu opens
 above the picker. No credit line, spent notice, Team card, sign-in notice or
 sandbox step shows.
 
-| Path                                             | Draws                                                                   | Variants                                       |
-| ------------------------------------------------ | ----------------------------------------------------------------------- | ---------------------------------------------- |
-| `product/viewer/standalone/local`                | A checkout's live screens, signed in                                    | `signed-out`                                   |
-| `product/viewer/standalone/local/switcher`       | The Local group of checkouts above the matched project's branches       | `signed-out`, `offline`                        |
-| `product/viewer/standalone/local/first-run`      | No repository: Choose folder and Sign in                                | `adding`, `configurations`, `no-configuration` |
-| `product/viewer/standalone/local/host`           | The host starts: Starting in the pill and the stage's waiting card      | `failed`, `cli-missing`, `cli-old`, `cli-new`  |
-| `product/viewer/standalone/local/agent`          | A running turn on the reader's Claude subscription                      | `claude-signed-out`, `api-key`                 |
-| `product/viewer/standalone/local/start`          | A draft with the start place picker open on Local checkout              | `new-worktree`, `cloud-signed-out`, `unpushed` |
-| `product/viewer/standalone/local/start/worktree` | The new worktree's setup runs, over the start checkout's dimmed screens | `failed`                                       |
+| Path                                             | Draws                                                                   | Variants                                                           |
+| ------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `product/viewer/standalone/local`                | A checkout's live screens, signed in                                    | `signed-out`, `repositories`                                       |
+| `product/viewer/standalone/local/switcher`       | The Local group of checkouts above the matched project's branches       | `signed-out`, `offline`, `no-project`                              |
+| `product/viewer/standalone/local/first-run`      | No repository: Choose folder and Sign in                                | `adding`, `configurations`, `no-configuration`, `signed-in`        |
+| `product/viewer/standalone/local/host`           | The host starts: Starting in the pill and the stage's waiting card      | `failed`, `cli-missing`, `cli-old`, `cli-new`                      |
+| `product/viewer/standalone/local/agent`          | A running turn on the reader's Claude subscription                      | `claude-signed-out`, `api-key`                                     |
+| `product/viewer/standalone/local/start`          | A draft with the start place picker open on Local checkout              | `new-worktree`, `cloud-signed-out`, `unpushed`, `cloud-no-project` |
+| `product/viewer/standalone/local/start/worktree` | The new worktree's setup runs, over the start checkout's dimmed screens | `failed`                                                           |
 
 The switcher's Local group lists each checkout with its branch, whether its
 host runs or stopped while idle, and its folder. A stopped checkout's row
 leads to the host's start, because opening a checkout starts its host. The
-`signed-out` and `offline` variants keep the Local group and draw Sign in, or
-the offline line with Try again, in place of the published branches.
+`signed-out`, `offline` and `no-project` variants keep the Local group. In
+place of the published branches, they draw Sign in, the offline line with Try
+again, or Create project, which opens the create-project step.
+
+The start place picker disables Cloud while the app is signed out or the
+checkout matches no project, and the row says what makes Cloud available.

@@ -1,5 +1,6 @@
 import { defineScreen } from "@mokly/mokly";
 
+import { LocalRepositoriesScreen } from "../../../../../screens/product/viewer/local-repository-screens";
 import {
   LocalScreen,
   LocalSignedOutScreen,
@@ -9,6 +10,7 @@ import {
 const screens = {
   default: LocalScreen,
   "signed-out": LocalSignedOutScreen,
+  repositories: LocalRepositoriesScreen,
 };
 
 const relatedDocs = [
@@ -27,7 +29,7 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "signed-out"] } },
+    properties: { state: { enum: ["default", "signed-out", "repositories"] } },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -42,6 +44,14 @@ export default defineScreen({
         "Local checkout — the app is not signed in to Mokly. Local mode works the same, and the bar's end holds Sign in, which opens the approval page in the browser.",
       tags: ["product", "canvas", "viewer", "mac-app", "local", "signed-out"],
       props: { state: "signed-out" },
+    },
+    {
+      slug: "repositories",
+      title: "Local checkout · Repositories",
+      description:
+        "Local checkout — the repository control opens Repositories over the live screens, as the cloud's project control opens Projects. Each repository the app has is a row with its folder, mokly-cloud says Current, and Add repository opens the folder dialog.",
+      tags: ["product", "canvas", "viewer", "mac-app", "local", "repositories"],
+      props: { state: "repositories" },
     },
   ],
 });
