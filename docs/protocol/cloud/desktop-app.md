@@ -1,5 +1,7 @@
 # Desktop Application
 
+Status: Local mode is not built. Milestones 4 to 13 of the desktop local mode plan (`plans/desktop-local-mode.md`) build it, and the status line of each local mode page names its milestones.
+
 `packages/desktop` is the installed desktop surface of Mokly Cloud: an Electron
 shell that ships the web application's export inside its package, serves it
 from its own origin and adds the operating-system integration a browser tab
@@ -13,8 +15,7 @@ serves, built with the same two baked origins; the shell adds the window, the
 page's origin, the navigation policy, the scheme handoff, the store of the
 refresh token and the updater. The page holds no session cookie and no CSRF
 token. The product therefore opens
-without the network, which local mode needs. Local mode lands in a later plan
-after Mokly gains a serve contract for a host program.
+without the network, which [local mode](#local-mode) needs.
 
 Read [Web application](./web-app.md) for the export it serves,
 [Desktop sign-in](./desktop-sign-in.md) for the screens of browser sign-in,
@@ -46,7 +47,8 @@ environment override; an unpackaged development run takes
 `MKC_DESKTOP_DIST` and `MKC_DESKTOP_BUILD_CONFIG` to point at a local export
 and its configuration. Its optional `MKC_DESKTOP_CATALOGUE_SOURCE` accepts only
 `http://*.localhost:<port>` for the local catalogue server. Packaged builds
-ignore these three variables and use the app server's production CSP unchanged.
+ignore these three variables and use the app server's production CSP with only
+the loopback sources of [local mode](./desktop-bundle.md#local-mode) added.
 
 ## Bundle And Origin
 
@@ -196,16 +198,31 @@ packaging, the public update feed, release secrets and the tests of the
 
 ## Local Mode
 
-Local mode is the first version's purpose and lands in a later plan, after
-Mokly gains a serve contract for a host program: start and stop, the local
-address, the serving, ready and error states, and change events. The shell
-starts the Mokly CLI for a chosen
-checkout, adds one method to the preload bridge that hands the page the local
-address, and adds
-the loopback origin to the policy its handler sets. The viewer host accepts a
-local source without a session, the branch switcher gains a Local entry and
-Changes compares the local source with the published branch, so the product
-works offline while the cloud controls that need the API show their error
-states. The local server must admit the desktop origin as a frame ancestor
-and for cross-origin reads, and serve the publication layout. Agent editing
-is a separate phase with its own contract.
+Local mode shows the live screens of a checkout on the reader's computer and
+runs Claude sessions in it, with no Mokly sign-in and no Mokly API. The reader
+adds a repository folder and picks one of its checkouts. The shell starts the
+hidden host command of the checkout's own Mokly CLI,
+[Local host](../mokly-local-host.md). The host runs serve, the agent runner
+with the reader's own `claude` login, and the record of the sessions. The
+shell talks to the host over its standard streams and passes it to the page
+through the [bridge](./desktop-bundle.md#local-mode). The cloud viewer shows
+the screens, and the Agent tab runs the sessions. Local mode works offline,
+while the cloud controls that need the API show their error states.
+
+[Desktop local mode](./desktop-local-mode.md) owns the repositories, the
+checkouts, their hosts and the local viewer.
+[Agent sessions: local](./agent-sessions-local.md) owns the local sessions,
+the reader's `claude` login and the start places.
+
+Decision: one hidden command of the `mokly` CLI hosts the checkout, and the
+shell talks to it over its standard streams. Live screens only, with agent
+sessions as later work, was rejected. A receiver of the runner in the
+Electron main process was rejected, because the rules of a turn would then
+exist twice. A shell that hosts the connect link, a backend inside the agent
+runner, a terminal tab with the reader's own `claude`, a Claude driver of the
+app, a local credential sidecar, the reader's computer as a connected machine,
+and a read of Claude Code's own session files were left out.
+
+Decision: no program outside the app opens a checkout. The reader picks the
+checkout in the app. A command-line argument, a `mokly://open` address with or
+without a dialog, and the macOS `open-file` event were rejected.

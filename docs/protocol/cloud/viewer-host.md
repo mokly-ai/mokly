@@ -1,6 +1,6 @@
 # Viewer Host
 
-Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until the late 401 item (`plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`) shares one.
+Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until the late 401 item (`plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`) shares one. The [local screens](#local-screens) source is not built. Milestone 6 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-6-local-source-in-the-app`) builds it.
 
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`
@@ -20,8 +20,8 @@ Changes, its catalogue, frames and their loading, empty and unavailable
 presentation. The cloud owns stage selection, the access exchange, routing
 and the chrome placed in the package slots. The cloud reads the index and
 details for a publication. The package reads the index and details for an
-agent branch's live screens. A ready publication or confirmed live screens
-mount a catalogue. Other stage states show one cloud-owned card beneath the
+agent branch's live screens and for a checkout's local screens. A ready
+publication, confirmed live screens or ready local screens mount a catalogue. Other stage states show one cloud-owned card beneath the
 same slot bar.
 
 The host passes the package a complete selection: an optional entry path, the
@@ -127,6 +127,31 @@ seconds. A successful exchange resets the retry delay.
 A `catalogue` error keeps the live viewer mounted with its own unavailable
 state and **Try again**. The package reloads a replacement Serve deployment
 itself and keeps the selection.
+
+#### Local Screens
+
+In the desktop app's [local mode](./desktop-local-mode.md), the host shows the
+screens of a checkout from the serve of its
+[local host](../mokly-local-host.md). The `url` of the host's `ready` line is
+the serve origin. The host passes `{origin}/mokly-viewer/index.json` as
+`index`, `serveLiveSource({ origin })` as `live` and
+`postMessageAdapter({ frameOrigin: origin })` as `frameAdapter`. The package
+reads the index and the entry details itself, with no credentials, and the
+host passes no host transport. Serve needs no access exchange, because it
+admits the desktop origin as its host origin.
+
+The stage mounts the viewer once the host reports serve as ready. When serve
+stops, the stage shows the host's state. A new `ready` line with another
+origin gives a new source. Decision: the cloud viewer reads the local serve,
+so that local and cloud screens work in the same way. Serve's own viewer in a
+frame, and a discovery record of the serves that agent tools start, were
+rejected.
+
+Changes on local screens is serve's own
+[Changes](../mokly-changes-serving.md), against the Git merge base of `HEAD`
+and the configured `review.base`. Decision: the merge base, rather than the
+latest publication of the branch, because a checkout can have no
+publication, and serve already compares against the merge base.
 
 ### Package Presentation
 

@@ -1,5 +1,7 @@
 # Agent Sessions
 
+Status: The start places are not built. Milestones 11 (`plans/desktop-local-mode.md#milestone-11-start-places`) and 12 (`plans/desktop-local-mode.md#milestone-12-start-place-picker`) of the desktop local mode plan build them.
+
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new
 branch from the branch that the member picks, starts a Mokly sandbox for it,
@@ -43,6 +45,8 @@ Agent sessions: runtime (`docs/protocol/cloud/agent-sessions-runtime.md`)
 owns what Claude may use in a session.
 [Viewer chrome: agents panel](./viewer-chrome-agent.md) owns the + beside the
 branch selector, the New branch dialog, the Agent tab and the live stage.
+[Agent sessions: local](./agent-sessions-local.md) owns the sessions of a
+checkout in the desktop app's local mode.
 
 ## Agent Branches
 
@@ -139,6 +143,26 @@ of any role. Public visibility alone never grants it.
   [Billing](./billing.md#copy).
 - The pools of [Agent usage](./agent-usage.md) bound the sandbox time and the
   Mokly credits that agent branches use.
+
+## Start Places
+
+- In the desktop app's [local mode](./desktop-local-mode.md), a new session
+  starts in one of three places:
+  - **Local checkout**: the checkout that the app shows, on its branch.
+  - **New worktree**: a new branch in a new worktree on the reader's
+    computer.
+  - **Cloud**: a new agent branch of the matched project, with its sandbox,
+    as this page says.
+- The draft of the Agent tab offers the places in a picker.
+  [Start places](./agent-sessions-local.md#start-places) gives each place.
+- The app remembers the last place for each repository. When that place is
+  not available, such as Cloud while the app is signed out, the picker falls
+  back to Local checkout.
+- Outside local mode, every start is a Cloud start.
+- Decision: a picker with the three places, rather than the shown checkout
+  only, a new worktree only, or `git switch -c` in the shown checkout.
+  Reason: the reader picks for each session where the work goes, as
+  comparable local agent apps let them.
 
 ## Turns
 

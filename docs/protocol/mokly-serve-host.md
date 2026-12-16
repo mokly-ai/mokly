@@ -23,9 +23,9 @@ language.
 ## Hosts
 
 Mokly stays host-neutral. Serve takes the host origin as an argument, and no
-Mokly rule names a host or gives one origin a special case. Decision: no
-built-in host origin, because Mokly never depends on the cloud, as the
-[repository layout](./repository-layout.md) says.
+Mokly rule names a host or gives one origin a special case. [Local host](./mokly-local-host.md) is a command that runs Serve for a host program on the same computer.
+Decision: no built-in host origin, because Mokly never depends on the cloud, as
+the [repository layout](./repository-layout.md) says.
 
 ## The Option
 

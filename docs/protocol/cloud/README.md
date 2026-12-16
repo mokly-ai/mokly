@@ -145,11 +145,13 @@ The private repository holds the other cloud protocol pages and their index
   updates and the Electron smoke contract.
 - [Desktop application](./desktop-app.md) — the Electron shell: the bundled
   export and its origin, API and catalogue admission, navigation, browser
-  sign-in and its scheme handoff, web setup, distribution, updates and the
-  deferred local mode; [bundle and origin](./desktop-bundle.md) owns the
-  privileged scheme, the desktop origin, the renderer settings and the window
-  lifecycle, and [sign-in](./desktop-sign-in.md) owns the window's entry
-  screen, the browser step, the scheme handoff and the tokens in the shell.
+  sign-in and its scheme handoff, web setup, distribution, updates and local
+  mode; [bundle and origin](./desktop-bundle.md) owns the
+  privileged scheme, the desktop origin, the renderer settings, the bridges and
+  the window lifecycle, [sign-in](./desktop-sign-in.md) owns the window's entry
+  screen, the browser step, the scheme handoff and the tokens in the shell, and
+  [local mode](./desktop-local-mode.md) owns the repositories, the checkouts,
+  their hosts and the local viewer.
 - [Settings dialog](./settings-dialog.md) — settings panes over the working page, URL grammar, mobile routes;
   [states](./settings-dialog-states.md) owns pane loading, writes, failures and address editing;
   [GitHub accounts](./settings-dialog-github.md) owns the workspace account pane;
@@ -203,8 +205,8 @@ The private repository holds the other cloud protocol pages and their index
   and supersession, with the [runner](./cloud-build-runner.md), the
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
-- [Agent sessions](./agent-sessions.md) — branches, sessions, roles and Open
-  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md) with the [pull request route](./agent-sessions-pull-request-route.md), [diffs](./agent-sessions-diffs.md),
+- [Agent sessions](./agent-sessions.md) — branches, sessions, roles, start
+  places and Open pull request; its [local sessions](./agent-sessions-local.md), [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md) with the [pull request route](./agent-sessions-pull-request-route.md), [diffs](./agent-sessions-diffs.md),
   the sandbox lifecycle in [sandboxes](./agent-sessions-sandbox.md)
   and [ends](./agent-sessions-sandbox-ends.md), [names and tabs](./agent-sessions-names-and-tabs.md)
   and [notices](./agent-sessions-notices.md);

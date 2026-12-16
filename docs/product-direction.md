@@ -30,16 +30,18 @@ is the historical record of that scope.
    follows.
    One runner, `agent-runner` of the public
    [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner)
-   repository, runs the agent in a Mokly sandbox, and later on a team's own
-   server and on a member's computer, where the member runs the same
-   command. The contract is
-   [Agent sessions](./protocol/cloud/agent-sessions.md).
+   repository, runs the agent in a Mokly sandbox, later on a team's own
+   server, and in the desktop app's local mode on a member's computer. The
+   contract is [Agent sessions](./protocol/cloud/agent-sessions.md).
 4. **Native.** Desktop is an Electron shell under `packages/desktop` that ships
    the web build inside the app, serves it from its own origin so the product
    opens offline, and signs in through the browser, which hands a one-use
-   grant to the shell through the `mokly` scheme. It exists for local mode: a
-   checkout's unpublished screens in the same viewer, once the open-source
-   package releases a serve contract for a host program. The contract is
+   grant to the shell through the `mokly` scheme. It exists for local mode:
+   the member adds a repository folder and picks a checkout. The app shows the
+   checkout's unpublished screens in the same viewer, and runs Claude sessions
+   in it with the member's own `claude` login, with no Mokly sign-in. The
+   open-source CLI hosts the checkout through its
+   [local host](./protocol/mokly-local-host.md) command. The contract is
    [Desktop application](./protocol/cloud/desktop-app.md). iOS and Android remain
    the Expo app against the same API, with the viewer hosted in a web view
    and native chrome around it.

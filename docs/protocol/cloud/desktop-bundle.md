@@ -1,6 +1,6 @@
 # Desktop Bundle And Origin
 
-Status: In the Mac window, the focused cloud skip link does not yet take presses where it lies over the free room of the viewer package's top bar. The cloud skip link item (`plans/follow-ups/cloud-skip-link-over-package-bar.md`) adds that.
+Status: In the Mac window, the focused cloud skip link does not yet take presses where it lies over the free room of the viewer package's top bar. The cloud skip link item (`plans/follow-ups/cloud-skip-link-over-package-bar.md`) adds that. The [local mode](#local-mode) bridge and loopback sources are not built. Milestone 5 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-5-desktop-repository-store-host-supervisor-and-bridge`) builds them, and Milestone 9 (`plans/desktop-local-mode.md#milestone-9-local-agent-data-in-the-app`) adds the session methods.
 
 This is the bundle and window sub-contract of
 [Desktop application](./desktop-app.md): the privileged scheme and the
@@ -25,7 +25,8 @@ malformed percent escapes return 400, and only GET and HEAD are answered.
 The app server returns 400 for an escaping path; the shell uses 404 so its
 response does not disclose whether an outside file exists. Every response carries
 `X-Content-Type-Options: nosniff` and the app server's
-`Content-Security-Policy`, with `'self'` now the desktop origin;
+`Content-Security-Policy`, with `'self'` now the desktop origin and the
+loopback sources of [local mode](#local-mode) added;
 nothing is served over a network, so there are no cache headers, and the
 `/_health` and `/_config` routes do not exist.
 
@@ -39,9 +40,9 @@ defines.
 
 Renderer settings are fixed: context isolation on, sandbox on, Node
 integration off, web security on, no `webview` tag, no insecure content, and
-one preload script. Its bridge gives the page the access token of
-[Desktop sign-in](./desktop-sign-in.md#tokens-in-the-shell), and
-[local mode](./desktop-app.md#local-mode) adds one method to it. The shell
+one preload script. Its bridges give the page the access token of
+[Desktop sign-in](./desktop-sign-in.md#tokens-in-the-shell) and the
+[local mode](#local-mode) bridge. The shell
 grants
 `clipboard-sanitized-write` only to the main frame on `mokly-app://desktop`.
 Both permission requests and checks use this rule. All other requests and
@@ -52,8 +53,9 @@ frames or same-origin subframes.
 
 Offline, the page loads and renders. The session read then fails, and the
 application shows its session error state with **Try again**, exactly as it
-does in a browser when the API is unreachable; the local-mode plan adds the
-path that reaches the viewer with a local source and no session.
+does in a browser when the API is unreachable. The
+[local route](./viewer-address-state.md#local-route) reads no session, so a
+checkout opens offline.
 
 The shell takes the single-instance lock, so a second launch hands its
 arguments to the running instance. It remembers the window's size and
@@ -77,6 +79,23 @@ running; configuration and initialization failures still stop startup.
 Main-process warnings emit only a fixed operation label and a safe error code.
 They omit raw messages, URLs, stacks, causes and arbitrary error fields so a
 callback credential cannot enter the log.
+
+## Local Mode
+
+The preload script gives a second bridge, `window.moklyDesktop`, to the main
+frame on the desktop origin only, for
+[local mode](./desktop-local-mode.md). No other frame gets it, the frames of
+catalogues and of serve included. The bridge gives the page the added
+repositories and their checkouts, the state of each checkout's host and its
+serve URL, the branch and the `claude` login of the host, the sessions with
+their events, send and stop, and the start places. The page reaches a host
+only through the bridge.
+
+The shell's `Content-Security-Policy` adds `http://127.0.0.1:*` to
+`frame-src`, `connect-src`, `img-src`, `font-src` and `style-src`, so that the
+page frames the documents of a local serve and reads its catalogue, its events
+and its render route. The app server's policy does not change. Decision: any
+loopback port, because each host starts its serve on port 0.
 
 ## Mac Window
 

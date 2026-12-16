@@ -112,6 +112,7 @@ docs/protocol/verification-*.md
 # docs/protocol/cloud/: each public page
 docs/protocol/cloud/agent-logins.md
 docs/protocol/cloud/agent-sessions-diffs.md
+docs/protocol/cloud/agent-sessions-local.md
 docs/protocol/cloud/agent-sessions.md
 docs/protocol/cloud/agent-sessions-names-and-tabs.md
 docs/protocol/cloud/agent-sessions-notices.md
@@ -141,6 +142,7 @@ docs/protocol/cloud/design-tokens.md
 docs/protocol/cloud/desktop-app.md
 docs/protocol/cloud/desktop-bundle.md
 docs/protocol/cloud/desktop-distribution.md
+docs/protocol/cloud/desktop-local-mode.md
 docs/protocol/cloud/desktop-sign-in.md
 docs/protocol/cloud/email-authoring.md
 docs/protocol/cloud/email.md

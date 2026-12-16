@@ -1,5 +1,7 @@
 # Viewer Address State
 
+Status: The [local route](#local-route) is not built. Milestone 6 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-6-local-source-in-the-app`) builds it.
+
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
 immutable publication addresses, reference alias resolution, URL round trips,
@@ -64,6 +66,18 @@ how many rows it read and offers both ways on. Standalone entry follows the
 same complete branch traversal when the default branch has no ready target.
 History reads one page, as
 [History And Switcher](./viewer-build-navigation.md#history-and-switcher) says.
+
+## Local Route
+
+In the desktop app's [local mode](./desktop-local-mode.md), the address of a
+checkout is `/local/:checkoutId`, with the
+[checkout identity](./desktop-local-mode.md#checkouts). The route reads no
+session and no publication, so it opens signed out and offline. `local` is an
+app first segment, so workspace slug validation reserves it, as
+[Routes and entry](./product-navigation.md#routes-and-entry) says. The address
+carries the viewer selection as a publication address does. A `checkoutId`
+that names no checkout of an added repository shows the app's not-found
+screen.
 
 ## Selection Mapping
 
@@ -163,7 +177,9 @@ included. Neither is a value the host silently resets.
 
 ## Panels, Settings And History
 
-`panel` is `projects`, `switcher`, `history` or `share`; absent means closed.
+`panel` is `projects`, `switcher`, `history` or `share`. On the
+[local route](#local-route), it is `repositories` or `switcher`, and the
+route corrects any other value away. Absent means closed.
 `settings` is owned by the settings dialog. Opening a panel or settings pushes
 one entry. Moving between overlays replaces that entry. Close undoes it, so one
 Back press restores the underlying viewer with its full screen, snapshot, view,

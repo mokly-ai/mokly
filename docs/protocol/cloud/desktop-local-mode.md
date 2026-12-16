@@ -1,0 +1,129 @@
+# Desktop Local Mode
+
+Status: Not built. Milestone 5 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-5-desktop-repository-store-host-supervisor-and-bridge`) builds the repositories and the host supervisor. Milestones 6 (`plans/desktop-local-mode.md#milestone-6-local-source-in-the-app`) and 7 (`plans/desktop-local-mode.md#milestone-7-local-viewer-screens`) build the local viewer.
+
+This is the local mode sub-contract of
+[Desktop application](./desktop-app.md#local-mode): the repositories that the
+reader adds, their checkouts, the host of each checkout, and the local viewer.
+[Agent sessions: local](./agent-sessions-local.md) owns the sessions of a
+checkout. [Desktop bundle](./desktop-bundle.md#local-mode) owns the bridge and
+the page policy.
+
+## Repositories
+
+The reader adds one folder of a repository. The app lists the checkouts of
+that repository from `git worktree list --porcelain`, the main worktree first,
+so the worktrees that other tools made show too. The app names a repository by
+the name of its folder. The shell keeps the added repositories across
+restarts.
+
+Decision: the reader adds the repository, and the app lists its checkouts.
+A pick of each folder by hand, and a watch of the folders of other tools, were
+rejected.
+
+The app finds the configurations of a repository with `git ls-files`. With one
+configuration, the app uses it. With more than one, the reader picks one in the
+Config path field of the create-project step. With none, the app says "Add a
+Mokly configuration", with **Try again** and **Choose another folder**. Each
+repository keeps one configuration path, and every checkout uses it.
+
+The repository control of the bar opens the Repositories panel, as the cloud's
+project control opens Projects. The panel lists each added repository with its
+folder, marks the current one, and offers **Add repository**. On the compact
+bar, **More** holds a repository row in place of the project row, and the row
+opens Repositories.
+
+With no repository, a signed-out app opens on the account panel, titled "Add a
+repository", with **Choose folder** and **Sign in**. A signed-in app with no
+repository opens on Projects, whose footer offers **Add repository**.
+
+## Checkouts
+
+A checkout is one worktree of an added repository. Its identity is the first
+16 hex characters of the SHA-256 of the real path of its work tree root and
+the configuration path, each followed by LF. The app opens a checkout at
+[`/local/{checkoutId}`](./viewer-address-state.md#local-route).
+
+Opening a checkout starts its host when the host is not running. Decision: no
+Start action, because a host starts in a few seconds, so the action adds a
+step and no information.
+
+No program outside the app opens a checkout, as
+[Desktop application](./desktop-app.md#local-mode) says.
+
+## The Host
+
+The shell runs one [local host](../mokly-local-host.md) for each open
+checkout:
+
+- It starts the host from the first `node_modules/.bin/mokly` from the folder
+  of the configuration upward, inside the checkout, never from `PATH`.
+  Decision: the CLI of the checkout, because the Linux package installs the
+  app itself as `mokly`, and the checkout pins its own version.
+- It starts the host with the `PATH` of the reader's login shell, so that a
+  Node of a version manager works.
+- It passes the configuration, the desktop origin as the host origin, and a
+  folder of the checkout under the shell's own data folder as `--state`. The
+  record of the checkout stays across restarts.
+- Its own pipe is the standard input of the host, so the host ends when the
+  app ends in any way.
+- It stops a host after 10 minutes in which the window does not show its
+  checkout and no turn of it runs. It stops every host when the app quits.
+
+The version floor is the first `@mokly/mokly` release with the host command.
+Before a start, the shell reads the version of the checkout's
+`@mokly/mokly`:
+
+| State       | When                                            | The stage says                                |
+| ----------- | ----------------------------------------------- | --------------------------------------------- |
+| CLI missing | The checkout has no `node_modules/.bin/mokly`   | "Install Mokly in this checkout"              |
+| CLI too old | Its version is below the floor                  | "Update Mokly in this checkout"               |
+| CLI too new | Its `hostVersion` is newer than the app knows   | "Update the Mokly app", **Check for updates** |
+| Starting    | The host starts, or serve is not ready          | "Starting Mokly"                              |
+| Failed      | The host exits, or serve stopped with a message | "Mokly couldn’t start", its message           |
+
+CLI missing says "Run npm install in this checkout, then try again." CLI too
+old names the floor and the checkout's version. A `hostVersion` older than the
+app knows also shows CLI too old. **Try again** in the Failed state starts the
+host again, or sends `start-serve` to a running host. The shell gives the
+state of every checkout's host, not only of the open one, for the rows of the
+switcher.
+
+## The Local Viewer
+
+The local viewer is the ready viewer with local mode's content in its bar.
+The bar holds the repository control in the project control's place, the
+checkout pill, and the reader's avatar, or **Sign in** while the app is signed
+out. The pill names the checkout's branch with the Local mark, or with
+Starting or Stopped while its screens are not live. It shows no short SHA. The
+bar has no History, no Share, no + of New branch and no check, because a
+checkout has no publication and its sessions start on the Agent tab. The
+compact bar keeps the pill and **More**.
+
+While the screens are not live, the stage shows the card of the host's state
+under the same bar. [Viewer host](./viewer-host.md#local-screens) gives the
+source of the screens and their Changes.
+
+## The Switcher
+
+The checkout pill opens the switcher. Its Local group lists each checkout of
+the repository with its branch, Live or Stopped, and its folder. A Stopped row
+opens its checkout, which starts its host.
+
+The app matches a checkout to a project that the reader can read when the
+checkout's `origin` remote names the project's repository, by the rules of
+[repository identity](../mokly-upload-manifest.md#repository-and-revision-identity),
+and the configuration path is the project's. The switcher then lists that
+project's branches below the Local group. In their place it shows:
+
+- while signed out, "Sign in to open this project’s published branches." with
+  **Sign in**,
+- while the app cannot reach Mokly, "You’re offline" with **Try again**,
+- with no matched project, "Create a project to publish this repository’s
+  branches." with **Create project**, which opens the create-project step.
+
+## In A Browser
+
+Local mode is not available in a browser, because a browser has no bridge.
+The web app shows no Local group and no **Add repository**, and the local
+route shows the app's not-found screen.
