@@ -1,6 +1,6 @@
 # Repository Layout
 
-Status: The bot that moves the pin cannot open its pull request yet, because the organization does not let GitHub Actions create pull requests. The first deploy and release item (`plans/follow-ups/repository-split-watch-first-deploy-and-release.md`) checks the bot after that setting changes.
+Status: The pin pull request does not merge itself yet. The pin workflow of `mokly-ai/mokly-cloud` (`.github/workflows/public-pin.yml`) adds the merge.
 
 Mokly is the open-source toolkit: the Rust core, the `mokly` command, and the
 npm packages that build, serve, and view mockup catalogues. Mokly Cloud is its
@@ -214,8 +214,11 @@ The private repository stores one public commit ID, the pin.
 Its Rust crates use Cargo git dependencies at that commit. Its CI and its
 Dockerfiles check out that commit, and build the app image and the frame probe
 from it. The private CI deploys the production site from that commit, with the
-Worker and the API. A bot opens a pull request that moves the pin after each
-public push.
+Worker and the API. Each push to public `main` starts the private pin
+workflow, as the
+[cloud workflows](./ci-workflow-cloud-frontends.md#cloud-workflows) say. It
+opens a pull request that moves the pin, and that pull request merges itself
+when the private CI passes.
 
 Decision: the production site deploy is private and runs at the pin, because a
 new site route must reach the Worker and the reserved workspace names before

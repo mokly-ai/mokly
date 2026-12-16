@@ -265,6 +265,7 @@ scripts/verification/**
 .github/actions/**
 .github/workflows/blacksmith-testbox.yml
 .github/workflows/catalogue-preview.yml
+.github/workflows/cloud-pin-trigger.yml
 .github/workflows/ci.yml
 .github/workflows/dependency-audit.yml
 .github/workflows/design-attribution.yml
