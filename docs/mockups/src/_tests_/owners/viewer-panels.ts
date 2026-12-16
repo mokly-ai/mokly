@@ -41,16 +41,14 @@ export const viewerPanelOwners = {
     ],
   },
   // The settings dialog over the viewer, on the Members pane that its rail
-  // opens, which the members pane's own parts draw. Nothing on it has
-  // failed to load and no write has been refused, so neither shared answer is
-  // drawn here, and the pane's own module writes only the waits and the
-  // section headings, which no label on this page compares.
+  // opens, which the pane's list draws: its heading, Invite and the rows.
+  // Nothing on it has failed to load and no write has been refused, so
+  // neither shared answer is drawn here.
   "product/viewer/standalone/settings": {
     region: "pane",
     files: [
+      "settings/panes/members-pane.tsx",
       "settings/panes/member-rows.tsx",
-      "settings/panes/member-invite.tsx",
-      "settings/panes/member-details.tsx",
     ],
   },
   // The bar in the Mac app is this page's whole subject: the cloud's slot

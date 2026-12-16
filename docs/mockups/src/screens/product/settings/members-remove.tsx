@@ -3,14 +3,15 @@ import type { Viewport } from "@mokly/mokly";
 import { membership } from "../../../fixtures/product-states";
 import { Action } from "../page-parts";
 
-import { MembersPane } from "./members-pane";
+import { MembersPane, membersPath } from "./members-pane";
 import { SettingsModal } from "./settings-modal";
 
-const person = membership.selected;
+/** The person whose row menu asked to remove them. */
+const person = membership.managed;
 
 /**
- * Losing access is asked over the person it concerns, so the reader keeps
- * sight of who they are answering for while the list stays where it was.
+ * Losing access is asked over the list, so the reader keeps sight of who they
+ * are answering for while the list stays where it was.
  */
 function RemoveModal({ working }: { working: boolean }) {
   return (
@@ -33,7 +34,7 @@ function RemoveModal({ working }: { working: boolean }) {
           label="Keep access"
           tone="quiet"
           size="md"
-          to="product/settings/members"
+          to={membersPath}
           disabled={working}
         />
       </div>
@@ -50,7 +51,7 @@ export function SettingsMembersRemoveScreen({
     <MembersPane
       viewport={viewport}
       state="default"
-      screen="product/settings/members/remove"
+      screen={membersPath + "/remove"}
       modal={<RemoveModal working={false} />}
     />
   );
@@ -69,7 +70,7 @@ export function SettingsMembersRemoveLoadingScreen({
     <MembersPane
       viewport={viewport}
       state="default"
-      screen="product/settings/members/remove/loading"
+      screen={membersPath + "/remove/loading"}
       modal={<RemoveModal working />}
     />
   );

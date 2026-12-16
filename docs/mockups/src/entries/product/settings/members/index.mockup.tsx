@@ -3,7 +3,6 @@ import { defineScreen } from "@mokly/mokly";
 import {
   SettingsMembersEmptyScreen,
   SettingsMembersErrorScreen,
-  SettingsMembersIdentityScreen,
   SettingsMembersLoadingScreen,
   SettingsMembersScreen,
 } from "../../../../screens/product/settings/members-pane";
@@ -14,13 +13,12 @@ const screens = {
   empty: SettingsMembersEmptyScreen,
   loading: SettingsMembersLoadingScreen,
   error: SettingsMembersErrorScreen,
-  identity: SettingsMembersIdentityScreen,
 };
 
 export default defineScreen({
   title: "Members",
   description:
-    "Members — default scenario. Static controls depict the documented action; no live writes occur.",
+    "Members — everyone in the workspace, then each pending invitation, in one list. Invite opens the invite modal, and each row's three-dot menu holds its actions. Static controls depict the documented action; no live writes occur.",
 
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
@@ -32,7 +30,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "empty", "loading", "error", "identity"] },
+      state: { enum: ["default", "empty", "loading", "error"] },
     },
   } as const,
   props: { state: "default" },
@@ -46,7 +44,7 @@ export default defineScreen({
       slug: "empty",
       title: "Members · Empty",
       description:
-        "Members — empty scenario. Static controls depict the documented action; no live writes occur.",
+        "Members — the reader alone in the workspace with no invitation: their own row and Invite. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "settings", "empty"],
       props: { state: "empty" },
     },
@@ -54,7 +52,7 @@ export default defineScreen({
       slug: "loading",
       title: "Members · Loading",
       description:
-        "Members — the members read: each section keeps its heading, each list draws one placeholder row, the invite form waits in place, nobody is managed yet, and screen readers hear Loading members. Static controls depict the documented action; no live writes occur.",
+        "Members — the members read: the heading stays, Invite waits disabled, one placeholder row stands for the list with a placeholder for its menu, and screen readers hear Loading members. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "settings", "loading"],
       props: { state: "loading" },
     },
@@ -65,14 +63,6 @@ export default defineScreen({
         "Members — error scenario. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "settings", "error"],
       props: { state: "error" },
-    },
-    {
-      slug: "identity",
-      title: "Members · Managed by address",
-      description:
-        "Members — managing someone listed by their email address, which is longer than the panel's column. Static controls depict the documented action; no live writes occur.",
-      tags: ["product", "folio", "settings", "identity"],
-      props: { state: "identity" },
     },
   ],
 });

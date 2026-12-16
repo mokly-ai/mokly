@@ -2,122 +2,96 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
+import { MenuSheet } from "../../../components/responsive-menu";
 import type { ScreenState } from "../../../fixtures/product-states";
-import {
-  failureReference,
-  membership,
-  unnamedMember,
-} from "../../../fixtures/product-states";
-import type { SectionTitle } from "../navigation";
+import { failureReference, membership } from "../../../fixtures/product-states";
 import { Action, Pending, Section, StateMessage } from "../page-parts";
 
-import {
-  InviteForm,
-  Invitations,
-  ManagedMember,
-  People,
-} from "./members-sections";
-import type { Managed } from "./members-sections";
+import { listed, memberMenu, People, readerAlone } from "./members-rows";
+import type { ListedPerson } from "./members-rows";
 import { SettingsSurface } from "./surface";
 
-/** The workspace's name in the pane's headings, which the settings scope supplies. */
-const workspaceName = "Mokly";
+/** The pane's own drawing, which its modals return to. */
+export const membersPath = "product/settings/members";
 
 /**
- * The pane's write that is running: Send invitation, Revoke invitation on the
- * pending invitation's row, or Save role for the person the reader manages.
+ * The pane's one list under its heading, with Invite, which opens the invite
+ * modal. While the list is read, the heading and Invite, whose label is known,
+ * keep their places, and Invite waits disabled.
  */
-type MembersWrite = "invite" | "revoke" | "role";
-
-/**
- * The pane's layout: the people beside the invitations, then the invite form
- * beside the person the reader manages. While the members are read, every
- * part draws its waiting form in its own place, and nobody is managed, because
- * the pane selects nobody until the reader asks. While the settings scope
- * loads too, the workspace's name is not known yet, so each heading that
- * names it keeps its known words beside a bar. While one of the pane's writes
- * runs, its control is busy and the parts around it stay where they were.
- */
-function Members({
-  state,
-  page,
-  managed,
-  scopeLoading = false,
-  writing,
+function PeopleSection({
+  people,
+  opened,
+  waiting = false,
 }: {
-  state: ScreenState;
-  page: string;
-  managed?: Managed;
-  scopeLoading?: boolean;
-  writing?: MembersWrite;
+  people: readonly ListedPerson[];
+  opened?: ListedPerson;
+  waiting?: boolean;
 }) {
-  const waits = state === "loading";
-  const named = (words: string): SectionTitle =>
-    scopeLoading ? { before: words, bar: "3em" } : words + " " + workspaceName;
   return (
     <div className="fo-stack">
-      <div className="fo-two-columns">
-        <Section title={named("People in")}>
-          <People page={page} waiting={waits} />
-        </Section>
-        <Section title="Invitations">
-          <Invitations state={state} revoking={writing === "revoke"} />
-        </Section>
-      </div>
-      <div className="fo-two-columns">
-        <Section title={named("Invite to")}>
-          <InviteForm waiting={waits} sending={writing === "invite"} />
-        </Section>
-        {managed && (
-          <Section title={"Manage " + managed.name}>
-            <ManagedMember person={managed} saving={writing === "role"} />
-          </Section>
-        )}
-      </div>
+      <Section
+        title="People"
+        action={
+          <Action
+            label="Invite"
+            size="sm"
+            icon="start"
+            to={waiting ? undefined : membersPath + "/invite"}
+            disabled={waiting}
+          />
+        }
+      >
+        <People people={people} opened={opened} waiting={waiting} />
+      </Section>
     </div>
   );
 }
 
+/**
+ * The Members pane: everyone in the workspace and every pending invitation in
+ * one list. Inviting, changing a role, removing someone and revoking an
+ * invitation each ask in a modal over the pane, so the list keeps its place.
+ * On mobile a row's open menu is a sheet over the whole layer, so it takes the
+ * same modal slot.
+ */
 export function MembersPane({
   state,
   viewport,
-  managed = membership.selected,
+  menuOpen = false,
   modal,
   screen,
   scopeLoading = false,
-  writing,
 }: {
   state: ScreenState;
   viewport: Viewport;
-  managed?: Managed;
+  /** Whether the managed person's row menu is open. */
+  menuOpen?: boolean;
   /** A question the pane asked over itself, drawn above the frame. */
   modal?: ReactNode;
   screen?: string;
   /** The pane was asked for by its address while the settings scope loads. */
   scopeLoading?: boolean;
-  /** The pane's own write, while it runs. */
-  writing?: MembersWrite;
 }) {
-  const page = screen ?? "product/settings/members";
+  const opened = menuOpen ? membership.managed : undefined;
+  const sheet =
+    opened && viewport === "mobile" ? memberMenu(opened) : undefined;
   return (
     <SettingsSurface
       pane="members"
       state={state}
       screen={screen}
-      modal={modal}
+      modal={sheet ? <MenuSheet {...sheet} /> : modal}
       viewport={viewport}
       title="Members"
     >
       {scopeLoading ? (
-        // The scope read has no text place of its own in the pane: the bar in
-        // each heading stands for the workspace's name, not the read's, so
-        // screen readers hear the read alone.
         <Pending label="Loading settings" labelMode="screen-reader-only">
-          <Members state="loading" page={page} scopeLoading />
+          <PeopleSection people={[]} waiting />
         </Pending>
       ) : state === "loading" ? (
         <Pending label="Loading members" labelMode="screen-reader-only">
-          <Members state={state} page={page} />
+          <PeopleSection people={[]} waiting />
         </Pending>
       ) : state === "error" ? (
         <StateMessage
@@ -127,7 +101,7 @@ export function MembersPane({
           action={
             <Action
               label="Try again"
-              to="product/settings/members"
+              to={membersPath}
               tone="primary"
               size="md"
               icon="retry"
@@ -135,11 +109,9 @@ export function MembersPane({
           }
         />
       ) : (
-        <Members
-          state={state}
-          page={page}
-          managed={managed}
-          writing={writing}
+        <PeopleSection
+          people={state === "empty" ? readerAlone : listed}
+          opened={opened}
         />
       )}
     </SettingsSurface>
@@ -150,6 +122,7 @@ export function SettingsMembersScreen({ viewport }: { viewport: Viewport }) {
   return <MembersPane viewport={viewport} state="default" />;
 }
 
+/** The reader alone: their own row and Invite, with no invitation. */
 export function SettingsMembersEmptyScreen({
   viewport,
 }: {
@@ -175,12 +148,10 @@ export function SettingsMembersErrorScreen({
 }
 
 /**
- * The same pane managing someone who is listed by their address. The panel's
- * column is narrower than the identity, so the role label carries the full
- * address and the removal control says Remove alone; removing them is asked in
- * a modal over the pane.
+ * Alex's row menu, open: a popover under the trigger on desktop and a sheet
+ * over the layer on mobile.
  */
-export function SettingsMembersIdentityScreen({
+export function SettingsMembersMenuScreen({
   viewport,
 }: {
   viewport: Viewport;
@@ -189,8 +160,8 @@ export function SettingsMembersIdentityScreen({
     <MembersPane
       viewport={viewport}
       state="default"
-      managed={unnamedMember}
-      screen="product/settings/members/identity"
+      menuOpen
+      screen={membersPath + "/menu"}
     />
   );
 }
@@ -198,8 +169,7 @@ export function SettingsMembersIdentityScreen({
 /**
  * The pane asked for by its address while the settings scope loads: the rail
  * draws the sections that the address's scope gives an owner, and the pane
- * draws its own wait, whose headings keep their known words beside a bar for
- * the workspace's name, which the scope supplies.
+ * draws its own wait, which names the scope read alone.
  */
 export function SettingsMembersScopeLoadingScreen({
   viewport,
@@ -211,58 +181,7 @@ export function SettingsMembersScopeLoadingScreen({
       viewport={viewport}
       state="loading"
       scopeLoading
-      screen="product/settings/members/scope-loading"
-    />
-  );
-}
-
-/** Send invitation's write: the address and role it sends wait disabled. */
-export function SettingsMembersInvitationSendingScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <MembersPane
-      viewport={viewport}
-      state="default"
-      writing="invite"
-      screen="product/settings/members/invitation-sending"
-    />
-  );
-}
-
-/** Revoke invitation's write, busy on the pending invitation's own row. */
-export function SettingsMembersInvitationRevokingScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <MembersPane
-      viewport={viewport}
-      state="default"
-      writing="revoke"
-      screen="product/settings/members/invitation-revoking"
-    />
-  );
-}
-
-/**
- * Save role's write for the person the reader manages: the role they chose
- * and the removal wait disabled while it runs.
- */
-export function SettingsMembersRoleSavingScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <MembersPane
-      viewport={viewport}
-      state="default"
-      writing="role"
-      screen="product/settings/members/role-saving"
+      screen={membersPath + "/scope-loading"}
     />
   );
 }
