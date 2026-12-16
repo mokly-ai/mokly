@@ -49,15 +49,24 @@ test("with the model menu open and the focus in the message field, Space and Ent
   await drawOwnSession();
   const field = screen.getByRole("textbox", { name: "Message Claude" });
   fireEvent.change(field, { target: { value: "Make it wider" } });
-  fireEvent.click(screen.getByRole("button", { name: /^Model and effort: / }));
+  // A press focuses the face, as a browser does.
+  const opener = screen.getByRole("button", { name: /^Model and effort: / });
+  opener.focus();
+  fireEvent.click(opener);
   await screen.findByRole(
     "menuitem",
     { name: "All models" },
     { timeout: 10_000 },
   );
-  // The menu's own keys open All models on Haiku 5.5, its second model.
-  fireEvent.keyDown(document.body, { key: "ArrowRight" });
-  fireEvent.keyDown(document.body, { key: "ArrowDown" });
+  // The surface takes the focus in a timer of the package's own.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  // The menu's own keys, on the focused element, open All models and move
+  // the focus to Haiku 5.5, its second model.
+  const key = (name: string) =>
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: name });
+  key("ArrowRight");
+  key("ArrowDown");
+  const menuFocus = document.activeElement?.getAttribute("aria-label");
   field.focus();
   const spaceKept = fireEvent.keyDown(field, { key: " " });
   fireEvent.keyDown(field, { key: "Enter" });
@@ -68,11 +77,13 @@ test("with the model menu open and the focus in the message field, Space and Ent
   });
   assert.deepEqual(
     {
+      menuFocus,
       spaceKept,
       face: face(),
       sent: await bodies(held.requests),
     },
     {
+      menuFocus: "Haiku 5.5",
       spaceKept: true,
       face: "Model and effort: Opus 5.5, High",
       sent: [

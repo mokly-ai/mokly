@@ -2,12 +2,13 @@ import {
   DropdownList,
   DropdownPortal,
   dropdownListNavigationItems,
+  dropdownRowDomId,
   selectedDropdownListEntryId,
   selectedOrFirstId,
 } from "@firna/ui/dropdown";
 import type { DropdownListEntry } from "@firna/ui/dropdown";
 import { PopoverSurface } from "@firna/ui/popover";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useState } from "react";
 import type { RefObject } from "react";
 import type { View } from "react-native";
 
@@ -24,7 +25,11 @@ import { SubmenuSurface } from "./submenu-surface";
  * submenu says so to a screen reader. The keyboard moves with the arrows,
  * opens a submenu with the right arrow, Enter or Space, and closes it with
  * the left arrow or Escape; Escape in the menu closes the menu, and Tab and
- * Shift+Tab close it and move the focus on. The menu answers only the keys
+ * Shift+Tab close it and move the focus on. The focus follows the keyboard's
+ * row: each arrow moves it to the row, an opened submenu takes it to its
+ * row, and a closed one gives it back to the row that opened it, so a screen
+ * reader names the row that Enter presses. The package's surface gives it
+ * back to the trigger when the menu closes. The menu answers only the keys
  * of its trigger and its surfaces. A press on any other row runs it and
  * closes the menu.
  */
@@ -36,6 +41,14 @@ export interface Submenu {
 }
 
 const backId = "submenu-back";
+
+/** The row that takes the focus, in the menu's list or the submenu's. */
+interface FocusRow {
+  list: "menu" | "submenu";
+  id: string;
+  /** Each request counts, so a row can take the focus again. */
+  turn: number;
+}
 
 /** The keyboard's row of a list as it shows: its marked row, or its first. */
 function firstActive(entries: DropdownListEntry[]): string | null {
@@ -77,13 +90,22 @@ export function SubmenuMenu({
   testID?: string;
 }) {
   const listId = useId();
-  // The surfaces' elements, by which the keyboard knows its own keys.
+  // The surfaces' elements, by which the keyboard knows its own keys, and
+  // the submenu's list, whose rows the focus reaches by their IDs.
   const surfaceId = listId + "-surface";
   const submenuId = listId + "-submenu";
+  const subListId = listId + "-sublist";
   const [view, setView] = useState<string>();
   const [active, setActive] = useState<string | null>(null);
   const [subActive, setSubActive] = useState<string | null>(null);
+  const [focusRow, setFocusRow] = useState<FocusRow>();
   const submenu = view === undefined ? undefined : submenus[view];
+  // A submenu stands beside the menu on a pointer surface, and in its place
+  // on a phone, where its rows are rows of the menu's list.
+  const focusOn = (list: FocusRow["list"], id: string | null) => {
+    if (id === null) return;
+    setFocusRow((last) => ({ list, id, turn: (last?.turn ?? 0) + 1 }));
+  };
 
   // Each opening starts at the menu, on its marked row. Only an opening
   // resets the rows, so a new list keeps the keyboard's row.
@@ -99,11 +121,25 @@ export function SubmenuMenu({
   const openSubmenu = (id: string) => {
     const next = submenus[id];
     if (next === undefined) return;
+    const first = firstActive(next.entries);
     setActive(id);
     setView(id);
-    setSubActive(firstActive(next.entries));
+    setSubActive(first);
+    focusOn(compact ? "menu" : "submenu", first);
   };
-  const closeSubmenu = () => setView(undefined);
+  const closeSubmenu = () => {
+    if (view !== undefined) focusOn("menu", view);
+    setView(undefined);
+  };
+
+  // The menu's list, and a submenu in its place, take the focus here; a
+  // submenu beside the menu takes it once its surface stands in its place.
+  useLayoutEffect(() => {
+    if (!open || focusRow?.list !== "menu") return;
+    document
+      .getElementById(dropdownRowDomId(listId, focusRow.id) ?? "")
+      ?.focus();
+  }, [open, focusRow, listId]);
 
   // A press on a row: a submenu's row opens or closes it, Back closes the
   // submenu, and every other row runs once the menu has closed.
@@ -159,7 +195,11 @@ export function SubmenuMenu({
         ? undefined
         : { rows: subRows, active: subActive },
     inPlace,
-    onMove: (id) => (submenu === undefined ? setActive(id) : setSubActive(id)),
+    onMove: (id) => {
+      if (submenu === undefined) setActive(id);
+      else setSubActive(id);
+      focusOn(submenu === undefined || compact ? "menu" : "submenu", id);
+    },
     onOpen: (id) => openSubmenu(id),
     onBack: closeSubmenu,
     isSubmenu: (id) => submenus[id] !== undefined,
@@ -206,7 +246,9 @@ export function SubmenuMenu({
           entries={subRows}
           active={subActive}
           onActiveIdChange={setSubActive}
-          listId={listId}
+          listId={subListId}
+          focusRow={focusRow?.list === "submenu" ? focusRow : undefined}
+          menuListId={listId}
           rowId={view}
           minWidth={168}
           maxHeight={maxHeight}

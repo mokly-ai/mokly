@@ -32,15 +32,14 @@ const keys: Readonly<Record<string, Key>> = {
 /**
  * Whether a key comes from the menu's own controls: the trigger, the menu's
  * surface and the submenu's surface, which `owners` gives as elements. The
- * body counts as the menu's, because a press on a row of a submenu leaves
- * the focus on the body.
+ * focus stays on them while the menu works, because it follows the
+ * keyboard's row.
  */
 export function ownsKey(
   target: EventTarget | null,
   owners: readonly unknown[],
 ): boolean {
   if (!(target instanceof Node)) return false;
-  if (target === document.body) return true;
   return owners.some(
     (owner) => owner instanceof Node && owner.contains(target),
   );

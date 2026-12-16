@@ -20,7 +20,9 @@ import { submenuPlace } from "./submenu-place";
  * and takes its place from the menu's list and the row that opened it, which
  * the package names by `listId` and `dropdownRowDomId`. It registers as a
  * surface above the menu's, so a press on one of its rows is no outside
- * press for the menu. The menu owns the keyboard.
+ * press for the menu. The menu owns the keyboard. Its own list has an ID,
+ * so its rows have element IDs, and the row that the menu names takes the
+ * focus once the surface stands in its place.
  */
 export function SubmenuSurface({
   id,
@@ -29,6 +31,8 @@ export function SubmenuSurface({
   active,
   onActiveIdChange,
   listId,
+  focusRow,
+  menuListId,
   rowId,
   minWidth,
   maxHeight,
@@ -40,8 +44,12 @@ export function SubmenuSurface({
   /** The keyboard's row. */
   active: string | null;
   onActiveIdChange: (id: string | null) => void;
-  /** The `listId` of the menu's list. */
+  /** The `listId` of the submenu's own list. */
   listId: string;
+  /** The row that takes the focus, with the count of its request. */
+  focusRow: { id: string; turn: number } | undefined;
+  /** The `listId` of the menu's list. */
+  menuListId: string;
   /** The row of the menu that opened the submenu. */
   rowId: string;
   minWidth: number;
@@ -54,8 +62,10 @@ export function SubmenuSurface({
 
   useLayoutEffect(() => {
     const node = surface.current;
-    const list = document.getElementById(listId);
-    const row = document.getElementById(dropdownRowDomId(listId, rowId) ?? "");
+    const list = document.getElementById(menuListId);
+    const row = document.getElementById(
+      dropdownRowDomId(menuListId, rowId) ?? "",
+    );
     if (!node || !list || !row) return;
     const box = list.getBoundingClientRect();
     const size = node.getBoundingClientRect();
@@ -73,7 +83,16 @@ export function SubmenuSurface({
         inset,
       }),
     );
-  }, [listId, rowId, inset, entries]);
+  }, [menuListId, rowId, inset, entries]);
+
+  // A hidden surface takes no focus, so the row takes it once it is placed.
+  const placed = place !== undefined;
+  useLayoutEffect(() => {
+    if (!placed || focusRow === undefined) return;
+    document
+      .getElementById(dropdownRowDomId(listId, focusRow.id) ?? "")
+      ?.focus();
+  }, [placed, focusRow, listId]);
 
   useLayoutEffect(() => {
     const layer = {
@@ -107,6 +126,7 @@ export function SubmenuSurface({
       <View style={[chrome.surface, { position: "relative", minWidth }]}>
         <DropdownList
           label={label}
+          listId={listId}
           listRole="menu"
           entries={entries}
           activeId={active}
