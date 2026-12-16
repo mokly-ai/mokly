@@ -4,6 +4,7 @@ use std::env;
 #[cfg(target_os = "linux")]
 use std::ffi::OsStr;
 use std::fs;
+use std::net::SocketAddr;
 #[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::symlink;
@@ -14,9 +15,16 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use rustix::fs::{Access, access};
+#[cfg(target_os = "linux")]
+use tokio::io::AsyncBufReadExt;
 use tokio::io::{BufReader, Lines};
+#[cfg(target_os = "linux")]
+use tokio::process::ChildStderr;
 use tokio::process::{ChildStdout, Command};
 use tokio::time::timeout;
+
+#[cfg(target_os = "linux")]
+use super::linux_processes::{Watched, is_child_of, matching_processes};
 
 pub(super) const HANG_GUARD: Duration = Duration::from_secs(30);
 
@@ -85,7 +93,7 @@ pub(super) fn mixed_search_paths(command: &mut Command, home: &Path) -> (PathBuf
 
 /// Check the initial environment of the bundled Serve process on Linux.
 #[cfg(target_os = "linux")]
-pub(super) fn assert_filtered_search_paths(process: &Path, path: &Path, python_path: &Path) {
+fn assert_filtered_search_paths(process: &Path, path: &Path, python_path: &Path) {
     let environment = fs::read(process.join("environ")).unwrap();
     let value = |key: &[u8]| {
         environment
@@ -104,6 +112,72 @@ pub(super) fn assert_filtered_search_paths(process: &Path, path: &Path, python_p
     );
 }
 
+/// Watch the bundled Serve child and check the environment it inherited.
+#[cfg(target_os = "linux")]
+pub(super) fn watch_serve(
+    watched: &mut Watched,
+    root: &Path,
+    parent: u32,
+    path: &Path,
+    python_path: &Path,
+) {
+    let children: Vec<_> = matching_processes(root)
+        .into_iter()
+        .filter(|directory| is_child_of(directory, parent))
+        .collect();
+    assert_eq!(
+        children.len(),
+        1,
+        "expected one serve process: {children:?}"
+    );
+    let pid = children[0]
+        .file_name()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    watched.add("serve", pid);
+    assert_filtered_search_paths(&children[0], path, python_path);
+}
+
+/// Wait for the no-remote Changes error and retain the stderr already read.
+#[cfg(target_os = "linux")]
+pub(super) async fn wait_for_changes_error(stderr: &mut BufReader<ChildStderr>) -> String {
+    let mut text = String::new();
+    let mut line = String::new();
+    let read = async {
+        while stderr.read_line(&mut line).await.unwrap() != 0 {
+            text.push_str(&line);
+            if line.starts_with("[mokly/git-failed] ") {
+                return true;
+            }
+            line.clear();
+        }
+        false
+    };
+    assert_eq!(
+        timeout(HANG_GUARD, read).await.ok(),
+        Some(true),
+        "expected a Changes [mokly/git-failed] line within {HANG_GUARD:?}; stderr: {text}"
+    );
+    text
+}
+
+/// Assert the ready line's shape and return its loopback address.
+pub(super) async fn next_ready(lines: &mut Lines<BufReader<ChildStdout>>) -> SocketAddr {
+    let ready = next(lines, "serve ready").await;
+    let address: SocketAddr = ready
+        .strip_prefix(r#"{"type":"serve","state":"ready","url":"http://"#)
+        .and_then(|rest| rest.strip_suffix(r#""}"#))
+        .unwrap_or_else(|| panic!("expected a ready URL, got {ready}"))
+        .parse()
+        .unwrap();
+    assert!(address.ip().is_loopback(), "{ready}");
+    address
+}
+
+/// Read one host protocol line within the hang guard.
 pub(super) async fn next(lines: &mut Lines<BufReader<ChildStdout>>, expected: &str) -> String {
     timeout(HANG_GUARD, lines.next_line())
         .await

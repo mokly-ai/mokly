@@ -19,7 +19,7 @@ use tokio::process::ChildStdout;
 use crate::connect::lines::Reporter;
 
 use super::process::{ChildExit, ChildProcess, Diagnostics};
-use super::report::JsonReport;
+use super::report::{JsonReport, ReportOutcome};
 use super::select::SelectedCli;
 
 const STOP_LIMIT: Duration = Duration::from_secs(10);
@@ -62,16 +62,19 @@ pub enum ServeEvent {
     Exited {
         /// Whether the process returned status zero.
         success: bool,
-        /// The last error block read from stderr.
+        /// The last stderr error block when the report can attribute it to the exit.
         error: Option<String>,
     },
 }
 
 impl ServeEvent {
-    fn exited(exit: ChildExit) -> Self {
+    fn exited(exit: ChildExit, report: ReportOutcome) -> Self {
         Self::Exited {
             success: exit.status.is_some_and(|status| status.success()),
-            error: exit.error,
+            error: match report {
+                ReportOutcome::Failed | ReportOutcome::NoState => exit.error,
+                ReportOutcome::KnownState => None,
+            },
         }
     }
 }
@@ -181,17 +184,18 @@ struct Running {
 #[async_trait]
 impl ServeProcess for Running {
     async fn event(&mut self) -> ServeEvent {
-        tokio::select! {
+        let exit = tokio::select! {
             biased;
-            exit = self.process.wait() => ServeEvent::exited(exit),
+            exit = self.process.wait() => exit,
             address = self.report.read_ready(&mut self.stdout) => {
                 if let Some(address) = address {
-                    ServeEvent::Ready(address)
-                } else {
-                    ServeEvent::exited(self.process.wait().await)
+                    return ServeEvent::Ready(address);
                 }
+                self.process.wait().await
             }
-        }
+        };
+        let _ = tokio::time::timeout(STOP_LIMIT, self.report.drain(&mut self.stdout)).await;
+        ServeEvent::exited(exit, self.report.outcome())
     }
 
     async fn stop(mut self: Box<Self>) {
@@ -204,3 +208,7 @@ impl ServeProcess for Running {
         let _ = self.process.drain_diagnostics().await;
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/launch_tests.rs"]
+mod launch_tests;

@@ -596,15 +596,23 @@ text to stderr. The `mokly-host-stdout` thread writes stdout, and the
 `mokly-host-stderr` thread writes stderr. The command hands each line to these
 threads and does not wait for the write. Thus a program that stops reading
 cannot block the lifeline, the signals, or the supervision of serve. Each
-thread keeps every line and writes the lines in order. After `hello`, with `hostVersion` 1 and the CLI version, the
-command writes the current `serve` and `branch` lines. Then it writes a new
-line of a type only when its value changes. The `serve` states are `starting`,
+thread keeps every line and writes the lines in order. After `hello`, with
+`hostVersion` 1 and the CLI version, the command writes the current `serve`
+and `branch` lines. Then it writes a new line of a type only when its value
+changes. The `serve` states are `starting`,
 `ready` with the loopback `url`, and `stopped` with `retryInSeconds` and
 `message`. `message` is the last plain error block that serve wrote to stderr
 before a failed exit, redacted and cut at 64 KiB on a UTF-8 boundary. An error
 block starts at a `[mokly/` line that is not a warning, and a warning line or
-the next block ends it. `message` is null after a clean exit, and also when
-serve wrote no error block, for example after a failed launch or a crash.
+the next block ends it. A stderr line longer than 64 KiB becomes one warning
+and ends the block. When that line starts an error, the command keeps no
+block, so `message` is null. The command keeps the block only when serve
+reported the failure with its `failed` JSON line, or when serve wrote no known
+state line, as a refusal before start does. The known state lines are
+`listening`, `ready`, and `stopped`. After a known state line and no `failed`
+line, serve crashed or was killed, and `message` is null, also when stderr
+held an earlier error. `message` is also null after a clean exit, after a
+failed launch, and when serve wrote no error block.
 
 The command starts serve with the rules of connect's serve, which the
 paragraphs above give: the CLI of the checkout or the bundled binary, port 0,
@@ -1260,9 +1268,11 @@ changed.
   Each start gets a clone of the read end as its stdin. A failure of the pipe
   or of the clone is `LaunchError::Lifeline`. A failed `pipe` leaves no pipe,
   so the next start tries again. Its `Running` process holds the `JsonReport`
-  of the start, built with the `Reporter` of that start.
-  `ServeEvent::Exited` tells whether serve exited with status 0, and it carries
-  the last error block of its stderr.
+  of the start, built with the `Reporter` of that start. After the exit,
+  `Running` drains the rest of serve's stdout through that report, for at
+  most the 10-second stop limit. `ServeEvent::Exited` tells whether serve
+  exited with status 0. It carries the last error block of serve's stderr only
+  when the outcome of the report is `Failed` or `NoState`.
   [`src/connect/serve/process.rs`](./src/connect/serve/process.rs) owns the
   process tree of each child. `ChildProcess::start` takes the stdin of the
   child from the caller: serve gets the lifeline, and each CLI probe of
@@ -1278,14 +1288,21 @@ changed.
   [`src/connect/serve/report.rs`](./src/connect/serve/report.rs) defines
   `JsonReport`, which reads the stdout of serve with at most 1,024 bytes of a
   line in memory. It keeps the loopback address of the `listening` line and
-  returns it at the `ready` line. It drops each line over 1,024 bytes, LF
-  included, and writes the `too long to read` warning for it.
+  returns it at the `ready` line. It keeps a partial line in its own state, so
+  a dropped `read_ready` future loses no bytes. It records a `ReportOutcome`:
+  `NoState` before a known state line, `KnownState` after a `listening`,
+  `ready`, or `stopped` line, and `Failed` after a `failed` line, which no
+  later line changes. It drops each line over 1,024 bytes, LF included.
+  `read_ready` writes the `too long to read` warning for such a line. `drain`
+  reads the lines that remain after the exit, records their outcome, and
+  writes no warning.
   [`src/connect/serve/supervisor.rs`](./src/connect/serve/supervisor.rs)
   defines `Supervisor`, which `connect` and `host` share. It starts serve
   again after each exit and gives each `ServeStatus` to its `publish`
   callback. `connect` puts that state on the `StatusBoard` of `mokly-link`,
-  and `host` writes it as a `serve` line. `Stopped` carries the last error
-  block after a failed exit. The `launched` callback reports each start of
+  and `host` writes it as a `serve` line. `Stopped` carries the error block of
+  `ServeEvent::Exited` after a failed exit, so only a block that the report
+  outcome allows. The `launched` callback reports each start of
   serve, and the optional `restart` `Notify` ends the wait before the next
   start. The supervisor gives the host origin, a `HostOrigin` of
   `mokly-model`, to each start: the serialized `hostOrigin` of the exchange in

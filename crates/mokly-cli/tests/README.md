@@ -315,11 +315,17 @@ checks that the state folder exists, and that a `start-serve` request gets its
 answer. It then closes stdin and checks the `goodbye` line, the end of stdout,
 and status 0. On Linux, the test starts the binary with a relative and an
 empty `PATH` entry, a `LD_LIBRARY_PATH` with no absolute entry, and a mixed
-`PYTHONPATH`. It checks that the serve child gets only the absolute entries,
-and that no serve process is left at the end. The
-other test runs each failure before `hello`: `git-failed` outside a work tree,
-with a `core.worktree` that points outside the checkout, and with no commit,
-then `config-missing`, `config-invalid`, and `cli-invalid` for a relative
+`PYTHONPATH`. It checks that the serve child gets only the absolute entries.
+The checkout has no remote, so the Changes comparison of serve writes a
+`[mokly/git-failed]` line on stderr. On Linux, the test waits for that line
+and kills serve with `SIGKILL` through its pidfd. It checks the exact line
+`{"type":"serve","state":"stopped","retryInSeconds":1,"message":null}`. Then
+it checks the `start-serve` answer, the `starting` and `ready` lines of the
+restarted serve, and the environment of the new serve child. At the end, it
+checks that no serve process is left. The other test runs each failure before
+`hello`: `git-failed` outside a work tree, with a `core.worktree` that points
+outside the checkout, and with no commit, then `config-missing`,
+`config-invalid`, and `cli-invalid` for a relative
 `--state`. Each case checks status 1, an empty stdout, and one plain line on
 stderr. [`process_support/checkout.rs`](./process_support/checkout.rs) holds
 the Git helpers `git`, `init`, and `commit`, and `write_viewer`, which writes
@@ -350,6 +356,18 @@ of `--state` and `--config`. It also checks the `host --help` snapshot, that
 list `host`.
 [`diagnostics_tests.rs`](../src/connect/serve/_tests_/diagnostics_tests.rs)
 checks the last redacted error block of serve's stderr and its 64 KiB bound.
+In [`report_tests.rs`](../src/connect/serve/_tests_/report_tests.rs),
+`connect_json_report_records_the_outcome_after_draining` reads serve reports
+with `read_ready` and then `drain`. It checks the outcome `Failed` after a
+`failed` line, `KnownState` after `listening` and `ready`, and `NoState` after
+plain text and an unknown state.
+`connect_json_report_retains_a_split_failure_when_read_ready_is_dropped` drops
+a pending `read_ready` in the middle of a `failed` line. It checks that `drain`
+completes that line and records `Failed`.
+[`launch_tests.rs`](../src/connect/serve/_tests_/launch_tests.rs) holds
+`connect_serve_exit_keeps_only_an_attributed_error`. It checks that a failed
+exit keeps its error block for `Failed` and `NoState`, and has no error for
+`KnownState`.
 [`supervisor_fixture.rs`](../src/connect/serve/_tests_/supervisor_fixture.rs)
 holds the fake serve and pauses of the supervisor tests. This command runs
 every test whose name contains `host`, also some connect and Serve tests whose

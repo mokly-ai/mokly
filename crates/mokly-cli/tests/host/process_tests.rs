@@ -1,7 +1,6 @@
 //! Check the host's real serve, lifeline, and failures before hello.
 
 use std::fs;
-use std::net::SocketAddr;
 use std::path::Path;
 
 use mokly_cli::version::VERSION;
@@ -11,10 +10,10 @@ use tokio::time::timeout;
 
 use super::checkout_fixture::{commit, git, init, write_viewer};
 #[cfg(target_os = "linux")]
-use super::linux_processes::{Watched, is_child_of, matching_processes};
-use super::process_fixture::{HANG_GUARD, command, install_git, next};
+use super::linux_processes::{Watched, matching_processes};
+use super::process_fixture::{HANG_GUARD, command, install_git, next, next_ready};
 #[cfg(target_os = "linux")]
-use super::process_fixture::{assert_filtered_search_paths, mixed_search_paths};
+use super::process_fixture::{mixed_search_paths, wait_for_changes_error, watch_serve};
 
 #[tokio::test]
 async fn host_process_serves_a_local_checkout_until_stdin_closes() {
@@ -32,12 +31,7 @@ async fn host_process_serves_a_local_checkout_until_stdin_closes() {
     let mut child = host.spawn().unwrap();
     let mut stdin = child.stdin.take().unwrap();
     let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
-    let mut stderr = child.stderr.take().unwrap();
-    let diagnostics = tokio::spawn(async move {
-        let mut text = String::new();
-        stderr.read_to_string(&mut text).await.unwrap();
-        text
-    });
+    let mut stderr = BufReader::new(child.stderr.take().unwrap());
     assert_eq!(
         next(&mut lines, "hello").await,
         format!("{{\"type\":\"hello\",\"hostVersion\":1,\"version\":\"{VERSION}\"}}"),
@@ -50,16 +44,12 @@ async fn host_process_serves_a_local_checkout_until_stdin_closes() {
         next(&mut lines, "branch").await,
         r#"{"type":"branch","branch":"main"}"#,
     );
-    let ready = next(&mut lines, "serve ready").await;
-    let address: SocketAddr = ready
-        .strip_prefix(r#"{"type":"serve","state":"ready","url":"http://"#)
-        .and_then(|rest| rest.strip_suffix(r#""}"#))
-        .unwrap_or_else(|| panic!("expected a ready URL, got {ready}"))
-        .parse()
-        .unwrap();
-    assert!(address.ip().is_loopback(), "{ready}");
+    let address = next_ready(&mut lines).await;
     #[cfg(target_os = "linux")]
-    let processes = watch_serve(
+    let mut processes = Watched::default();
+    #[cfg(target_os = "linux")]
+    watch_serve(
+        &mut processes,
         root,
         child.id().unwrap(),
         &expected_path,
@@ -83,6 +73,22 @@ async fn host_process_serves_a_local_checkout_until_stdin_closes() {
         response.headers()["access-control-allow-origin"],
         "mokly-app://desktop"
     );
+    #[cfg(target_os = "linux")]
+    let mut stderr_text = {
+        let text = wait_for_changes_error(&mut stderr).await;
+        processes.kill().unwrap();
+        assert_eq!(
+            next(&mut lines, "serve stopped after SIGKILL").await,
+            r#"{"type":"serve","state":"stopped","retryInSeconds":1,"message":null}"#
+        );
+        text
+    };
+    #[cfg(not(target_os = "linux"))]
+    let mut stderr_text = String::new();
+    let diagnostics = tokio::spawn(async move {
+        stderr.read_to_string(&mut stderr_text).await.unwrap();
+        stderr_text
+    });
     stdin
         .write_all(b"{\"type\":\"start-serve\",\"id\":\"a\"}\n")
         .await
@@ -91,6 +97,21 @@ async fn host_process_serves_a_local_checkout_until_stdin_closes() {
         next(&mut lines, "start-serve answer").await,
         r#"{"type":"answer","id":"a","result":null,"error":null}"#,
     );
+    #[cfg(target_os = "linux")]
+    {
+        assert_eq!(
+            next(&mut lines, "serve starting after the answer").await,
+            r#"{"type":"serve","state":"starting"}"#,
+        );
+        next_ready(&mut lines).await;
+        watch_serve(
+            &mut processes,
+            root,
+            child.id().unwrap(),
+            &expected_path,
+            &expected_python_path,
+        );
+    }
     drop(stdin);
     assert_eq!(next(&mut lines, "goodbye").await, r#"{"type":"goodbye"}"#);
     assert_eq!(
@@ -109,30 +130,6 @@ async fn host_process_serves_a_local_checkout_until_stdin_closes() {
         assert!(survivors.is_empty(), "{survivors:?}\n{stderr}");
         assert!(matching_processes(root).is_empty(), "{stderr}");
     }
-}
-
-#[cfg(target_os = "linux")]
-fn watch_serve(root: &Path, parent: u32, path: &Path, python_path: &Path) -> Watched {
-    let children: Vec<_> = matching_processes(root)
-        .into_iter()
-        .filter(|directory| is_child_of(directory, parent))
-        .collect();
-    assert_eq!(
-        children.len(),
-        1,
-        "expected one serve process: {children:?}"
-    );
-    let mut watched = Watched::default();
-    let pid = children[0]
-        .file_name()
-        .unwrap()
-        .to_str()
-        .unwrap()
-        .parse()
-        .unwrap();
-    watched.add("serve", pid);
-    assert_filtered_search_paths(&children[0], path, python_path);
-    watched
 }
 
 #[tokio::test]
