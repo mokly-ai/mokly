@@ -5,7 +5,7 @@ import { AgentComposer } from "@mokly/ui/agent-composer";
 import type { AgentComposerFrame } from "@mokly/ui/agent-composer";
 
 import { Action } from "../../components/action";
-import { MessageField } from "../../components/message-field";
+import { MessageField, sendOnEnter } from "../../components/message-field";
 import type { SessionAgent } from "../../data/agent-sessions";
 import type { Write } from "../../settings/write";
 
@@ -62,6 +62,8 @@ export function Composer({
   field?: Ref<TextInput>;
 }) {
   const attach = useAttachClip();
+  const refused =
+    (value.trim().length === 0 && send.repeats !== true) || send.held === true;
   return (
     <AgentComposer
       frame={frame}
@@ -70,6 +72,7 @@ export function Composer({
           name={running ? composerCopy.steer[agent] : composerCopy.field[agent]}
           value={value}
           onChange={onChange}
+          onSubmit={sendOnEnter(refused, send.write, send.onSend)}
           rows={2}
           disabled={send.write.working}
           field={field}
@@ -105,10 +108,7 @@ export function Composer({
             size="sm"
             write={send.write}
             operation={composerCopy.sendingHeard}
-            disabled={
-              (value.trim().length === 0 && send.repeats !== true) ||
-              send.held === true
-            }
+            disabled={refused}
             onPress={send.onSend}
             testID="agent-send"
           />

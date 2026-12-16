@@ -235,14 +235,12 @@ export function ChooseRepositoryScreen({
           }
           configPath={
             <ConfigPathField
-              value={configPath.value}
               found={configPath.found}
-              selected={configPath.selected}
+              choice={configPath.choice}
+              custom={configPath.custom}
               reading={configPath.reading}
+              onChoose={configPath.choose}
               onChange={configPath.edit}
-              onFocus={configPath.focus}
-              onBlur={configPath.blur}
-              onPick={configPath.pick}
               disabled={write.working}
             />
           }

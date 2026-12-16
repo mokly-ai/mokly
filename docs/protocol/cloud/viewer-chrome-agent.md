@@ -58,9 +58,9 @@ beside the branch selector and the New branch dialog.
   stage, a right panel that closes while a panel beside the stage is open, or
   a panel that collapses the catalogue. The canvas then keeps its room, and
   Inspect and the agent never show at once.
-- While the Agent tab shows, the right panel is 440px wide in place of 312px.
-  Below 73.75rem, where the package's right panel is 284px, it is 412px wide.
-  Reason: the tab stays 128px wider than Inspect at every width.
+- The Agent tab keeps the right panel's width and its separator, as every
+  tab does. Decision by Cal on 2026-12-16: the reader resizes the panel, not
+  the tab, so a tab switch never changes the width.
 - The tab shows the sessions of the shown branch. The
   [branch selector](#the-branch-selector) lists every agent branch of the
   project.
@@ -189,10 +189,11 @@ beside the branch selector and the New branch dialog.
 - While the sandbox starts, the log shows **Starting the sandbox** with its
   steps: "Created the branch {name}", "Cloning {repository}", "Installing
   dependencies" and "Starting live screens".
-- The composer's field says "Message {agent}", which names the field, with the
-  agent of the session, or of the draft's model, in place of {agent}. While a
-  turn runs, the field says "Steer {agent} while it works", and **Stop**
-  stands beside the send button. The send button is an up arrow named "Send".
+- The field says "Message {agent}" and uses that text as its accessible name.
+  {agent} is the agent of the session or the draft model. During a turn, it
+  says "Steer {agent} while it works". **Stop** stands beside the "Send" up arrow.
+- Enter in the field sends as Send does. Shift+Enter starts a new line.
+  The composer's box frames the field in place of a focus ring.
 - Send is disabled while the field is blank, that is, empty or only white
   space, as the [route's rule](./agent-sessions-routes.md) says. When Send
   reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends kept
@@ -201,9 +202,8 @@ beside the branch selector and the New branch dialog.
 - The composer stays ready while the sandbox starts, as
   [Messages](./agent-sessions-turns.md#messages) says.
 - The composer's foot holds the attach clip and the model menu. The clip's
-  accessible name and its tooltip are "Attach files".
-- A press on the clip opens a small popover that says "Coming soon". The clip
-  attaches nothing.
+  accessible name and tooltip say "Attach files". A press opens a small
+  popover that says "Coming soon". The clip attaches nothing.
 - Decision: no file attaches to a message in this version, rather than
   images only or any file, because the Mokly MCP server already shows the
   agent each screen, and an upload needs its own route, stored files and a

@@ -46,6 +46,8 @@ beside the branch selector and the New branch dialog that it opens.
   the agent of the dialog's model in place of {agent}, as the composer of a
   draft does. The dialog's foot holds the attach clip, named "Attach files",
   the model menu and the filled **Create**, which sends the message.
+- Enter in the field presses Create. Shift+Enter starts a new line, as in the
+  Agent tab's composer.
 - The dialog's [model menu](./viewer-chrome-agent-model-menu.md) is the menu
   of a draft. It starts at the default choice, and no row opens a new
   session. A pick of a model of either agent gives the branch's first session

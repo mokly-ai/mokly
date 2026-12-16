@@ -17,7 +17,6 @@ import {
   FADE,
   nameTab,
   paintedFades,
-  setWidth,
   shownWhole,
   stripPlace,
   wheelStrip,
@@ -148,10 +147,12 @@ test("on a phone the sheet's strip scrolls sideways with no scroll bar, fades on
 test("when the right panel narrows, the strip scrolls to show the selected tab whole", async ({
   page,
 }) => {
-  await start(page, 1280, [AGENT, REVIEW, { ...ACCESSIBILITY, width: 440 }]);
+  await start(page, 1280, [AGENT, REVIEW, ACCESSIBILITY]);
   const root = page.locator("#one");
+  const separator = root.getByRole("separator", { name: "Resize panel" });
+  await separator.press("End");
   await nameTab(page, "accessibility");
-  // The tab's 440px panel holds every tab, so the strip does not scroll.
+  // The widest panel holds every tab, so the strip does not scroll.
   await expect
     .poll(() => stripPlace(root, "Accessibility"))
     .toMatchObject({
@@ -159,7 +160,7 @@ test("when the right panel narrows, the strip scrolls to show the selected tab w
       after: false,
       fade: { left: 0, right: 0 },
     });
-  await setWidth(page, "accessibility", 300);
+  await separator.press("Home");
   await expect
     .poll(() => stripPlace(root, "Accessibility"))
     .toMatchObject({

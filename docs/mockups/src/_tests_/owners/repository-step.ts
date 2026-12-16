@@ -48,15 +48,31 @@ export const repositoryStepOwners = {
       "screens/account/visibility-choice.tsx",
     ],
   },
-  // The paths in the row are the repository's own data.
+  // The paths in the select are the repository's own data. The name of the
+  // read comes from the field's own module.
   "product/account/choose-repository/config-paths": {
+    region: "panelled",
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/config-path-field.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
+  },
+  "product/account/choose-repository/config-paths/picked": {
     region: "panelled",
     files: [
       "screens/account/choose-repository-screen.tsx",
       "screens/account/visibility-choice.tsx",
     ],
   },
-  "product/account/choose-repository/config-paths/picked": {
+  "product/account/choose-repository/config-paths/custom": {
+    region: "panelled",
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
+  },
+  "product/account/choose-repository/config-paths/none": {
     region: "panelled",
     files: [
       "screens/account/choose-repository-screen.tsx",

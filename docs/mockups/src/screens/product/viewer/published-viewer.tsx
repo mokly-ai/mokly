@@ -27,7 +27,6 @@ import {
   catalogueStatus,
 } from "./published-navigation";
 import type { CatalogueView } from "./published-navigation";
-import { agentTabWidth } from "./published-panel";
 import {
   PublishedSlotCenter,
   PublishedSlotEnd,
@@ -117,9 +116,9 @@ const ids = {
  * `access` says what the reader has of the agents panel: New branch's +
  * joined to the pill, and the cloud's Agent tab after Browse, Inspect and
  * Changes in the right panel, the panel's host tab. `agent` opens the panel
- * on that tab: the right panel over the canvas's edge on desktop, which the
- * layout gives the tab's width of `agentTabWidth`, so the canvas keeps its
- * room, and its sheet on a phone, whose dock then names the Agent tab with
+ * on that tab: the right panel over the canvas's edge on desktop, at the
+ * width that every tab shares, and its sheet on a phone, whose dock then
+ * names the Agent tab with
  * its glyph. The stage then shows what the tab's branch gives it.
  */
 export function PublishedViewer({
@@ -191,7 +190,6 @@ export function PublishedViewer({
         }
         mainHref={"#" + ids.main}
         markerLayer={<MarkerLayer markers={[]} />}
-        {...(agent === undefined ? {} : { panelWidth: agentTabWidth })}
         navigation={
           <CatalogueNavigation
             busy={false}

@@ -10,7 +10,6 @@ import {
   dock,
   HOME,
   panel,
-  panelWidth,
   renderHostedViewer,
   reviewTab,
   tab,
@@ -167,34 +166,6 @@ test("a host that names one host tab hears the reader's choice of the other, and
   });
   assert.deepEqual(heard, ["review"]);
   assert.deepEqual(panel(viewer.container).selected, ["Agent"]);
-});
-
-test("the root gives the right panel the width of the current host tab, and a host tab without a width leaves the panel at Inspect's width", async (t) => {
-  const viewer = await renderHostedViewer(t, {
-    defaultSelection: home,
-    slots: {
-      hostTabs: [
-        { ...agentTab, width: 440 },
-        { ...reviewTab, width: 380 },
-        { ...reviewTab, id: "notes", label: "Notes" },
-      ],
-    },
-  });
-  const widths = [panelWidth(viewer.container)];
-  for (const label of [
-    "Agent",
-    "Review",
-    "Changes",
-    "Review",
-    "Notes",
-    "Agent",
-  ]) {
-    await act(async () => {
-      fireEvent.click(tab(viewer.container, label));
-    });
-    widths.push(panelWidth(viewer.container));
-  }
-  assert.deepEqual(widths, ["", "440px", "380px", "", "380px", "", "440px"]);
 });
 
 test("while the second host tab is current, a click on a frame selects the instance, and that host tab stays current", async (t) => {
