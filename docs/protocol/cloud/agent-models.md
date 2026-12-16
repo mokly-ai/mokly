@@ -1,6 +1,6 @@
 # Agent Models
 
-Status: No model list, default choice or favourites exist yet, and a message still names a model alias, such as `opus`. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) adds the contract of the routes of this page, and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) builds the settings and the routes in the private API.
+Status: The API document holds the routes of this page, but no deployment serves the model list, the default choice or the favourites yet, and the API does not check the model ID of a message against a list. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) builds the settings, the check and the routes in the private API.
 
 This page owns the models of agent sessions: the model list, the default
 choice, the favourites of each account, and their routes.
@@ -14,7 +14,8 @@ Favourites section.
 ## Terms
 
 - **Model ID:** the full ID of a model, which the agent program gets
-  unchanged, such as `claude-opus-5-5` or `gpt-6.2-sol`.
+  unchanged, such as `claude-opus-5-5` or `gpt-6.2-sol`. It is a string of 1
+  to 128 UTF-8 bytes with no control characters.
 - **Choice:** a model ID and an effort. The model gives the agent.
 - **Nearest effort:** the nearest effort of a model for an effort is that
   effort when the model offers it. Else it is the nearest lower effort that

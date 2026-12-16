@@ -40,10 +40,14 @@ registerHooks({
   },
 });
 
-const first = { body: "Change the hero button", model: "opus", effort: "high" };
+const first = {
+  body: "Change the hero button",
+  model: "claude-opus-5-5",
+  effort: "high",
+};
 const second = {
   body: "Also update the footer",
-  model: "opus",
+  model: "claude-opus-5-5",
   effort: "high",
 };
 
@@ -159,6 +163,10 @@ test("a press of Try again while the composer's message is on its way sends noth
     await setImmediate();
     await setImmediate();
   });
-  const own = { body: "Keep my own words", model: "opus", effort: "high" };
+  const own = {
+    body: "Keep my own words",
+    model: "claude-opus-5-5",
+    effort: "high",
+  };
   assert.deepEqual(await bodies(held.requests), [own, own]);
 });

@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The composer names the session's agent. The model menu offers the Claude models only, a draft's line and field name Claude, and the cause of `pull-request-no-commits` asks Claude to push a change, until Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` builds them, on the routes of Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of that plan.
+Status: The composer names the session's agent. The model menu offers the Claude models only, a draft's line and field name Claude, and the cause of `pull-request-no-commits` asks Claude to push a change, until Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` builds them, on the routes that Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of that plan serves.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the agent branches of

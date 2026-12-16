@@ -1,12 +1,13 @@
-//! Strict JSON bodies and the event window query of the agent session routes.
+//! Strict JSON bodies and the event window query of the agent session routes. A present
+//! optional field must hold its value: `null` is malformed, as every other wrong type is.
 
-use std::result;
-
-use mkc_domain::values::{AgentEffort, AgentModel};
-use serde::{Deserialize, Deserializer};
+use mkc_domain::values::{AgentEffort, AgentModelId};
+use serde::Deserialize;
 use serde_json::json;
 use utoipa::openapi::schema::{Object, ObjectBuilder, Type};
 use utoipa::{IntoParams, ToSchema};
+
+use crate::input::deserialize_present;
 
 /// The highest event sequence, the largest integer that JSON numbers keep exactly.
 pub const MAX_SEQUENCE: i64 = (1 << 53) - 1;
@@ -21,29 +22,24 @@ pub struct CreateAgentBranch {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub message: String,
-    /// Model of the composer. Defaults to opus.
-    #[serde(default)]
-    #[schema(required = false)]
-    pub model: AgentModel,
-    /// Effort of the composer. Defaults to high.
-    #[serde(default)]
-    #[schema(required = false)]
-    pub effort: AgentEffort,
+    /// Model of the composer, a model ID of the model list. Without it, the first message uses
+    /// the model of the deployment's default choice, and the new session takes its agent.
+    #[schema(nullable = false)]
+    #[serde(default, deserialize_with = "deserialize_present")]
+    pub model: Option<AgentModelId>,
+    /// Effort of the composer, one that the model list gives for the model. Without it, the
+    /// message uses the nearest effort of its model for the effort of the default choice.
+    #[schema(nullable = false)]
+    #[serde(default, deserialize_with = "deserialize_present")]
+    pub effort: Option<AgentEffort>,
     /// A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps
     /// it when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in
     /// lower case, a city of the API's list and four characters from a to z and 0 to 9, and
     /// no agent branch of the project has it. Else the start makes a new name instead of
     /// refusing the request.
     #[schema(nullable = false)]
-    #[serde(default, deserialize_with = "proposed_name")]
+    #[serde(default, deserialize_with = "deserialize_present")]
     pub name: Option<String>,
-}
-
-/// A present `name` must be a string: `null` is malformed, as every other non-string is.
-fn proposed_name<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> result::Result<Option<String>, D::Error> {
-    Ok(Some(String::deserialize(deserializer)?))
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
@@ -53,14 +49,16 @@ pub struct CreateAgentBranchSession {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub message: String,
-    /// Model of the composer. Defaults to opus.
-    #[serde(default)]
-    #[schema(required = false)]
-    pub model: AgentModel,
-    /// Effort of the composer. Defaults to high.
-    #[serde(default)]
-    #[schema(required = false)]
-    pub effort: AgentEffort,
+    /// Model of the composer, a model ID of the model list. Without it, the first message uses
+    /// the model of the deployment's default choice, and the new session takes its agent.
+    #[schema(nullable = false)]
+    #[serde(default, deserialize_with = "deserialize_present")]
+    pub model: Option<AgentModelId>,
+    /// Effort of the composer, one that the model list gives for the model. Without it, the
+    /// message uses the nearest effort of its model for the effort of the default choice.
+    #[schema(nullable = false)]
+    #[serde(default, deserialize_with = "deserialize_present")]
+    pub effort: Option<AgentEffort>,
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
@@ -70,14 +68,16 @@ pub struct SendAgentSessionMessage {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub body: String,
-    /// Model of the composer. Defaults to opus.
-    #[serde(default)]
-    #[schema(required = false)]
-    pub model: AgentModel,
-    /// Effort of the composer. Defaults to high.
-    #[serde(default)]
-    #[schema(required = false)]
-    pub effort: AgentEffort,
+    /// Model of the composer, a model ID of the model list that belongs to the session's
+    /// agent. Without it, the message uses the default model of the session's agent.
+    #[schema(nullable = false)]
+    #[serde(default, deserialize_with = "deserialize_present")]
+    pub model: Option<AgentModelId>,
+    /// Effort of the composer, one that the model list gives for the model. Without it, the
+    /// message uses the nearest effort of its model for the effort of the default choice.
+    #[schema(nullable = false)]
+    #[serde(default, deserialize_with = "deserialize_present")]
+    pub effort: Option<AgentEffort>,
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]

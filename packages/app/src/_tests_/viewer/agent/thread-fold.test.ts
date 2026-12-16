@@ -44,7 +44,7 @@ const description = "Check Home in light and dark";
  */
 function events(...kinds: ("ended" | "turn-ended")[]): AgentSessionEvent[] {
   const fields: Record<string, unknown>[] = [
-    { kind: "turn", model: "opus", effort: "high", messageIds: [] },
+    { kind: "turn", model: "claude-opus-5-5", effort: "high", messageIds: [] },
     { kind: "text", thread: null, messageId: "said", text: "I’ll check Home." },
     tool("home", "Read", "read", "src/home.tsx", null),
     tool("agent", "Agent", "run", "Agent", null),

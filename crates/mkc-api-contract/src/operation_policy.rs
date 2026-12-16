@@ -81,7 +81,10 @@ impl Operation {
             | Self::RemoveWorkspaceAgentLogin => Some(OptionalConfiguration::AgentLogins),
             Self::CreateAgentBranch
             | Self::CreateAgentBranchSession
-            | Self::SendAgentSessionMessage => Some(OptionalConfiguration::BranchSandboxes),
+            | Self::SendAgentSessionMessage
+            | Self::ListAgentModels
+            | Self::GetAgentFavourites
+            | Self::SetAgentFavourites => Some(OptionalConfiguration::BranchSandboxes),
             _ => None,
         }
     }

@@ -5,7 +5,7 @@
 use std::fmt::Debug;
 use std::str::FromStr;
 
-use crate::values::{AgentModel, Error, Plan, Role, SeatKind, SessionAgent, Visibility};
+use crate::values::{AgentModelId, Error, Plan, Role, SeatKind, Visibility};
 
 #[test]
 fn seat_kinds_round_trip_through_stable_values() {
@@ -38,21 +38,36 @@ fn plans_roles_and_visibilities_round_trip_through_stable_values() {
 }
 
 #[test]
-fn agent_model_aliases_map_to_their_agents() {
-    let cases = [
-        ("opus", AgentModel::Opus, SessionAgent::Claude),
-        ("sonnet", AgentModel::Sonnet, SessionAgent::Claude),
-        ("haiku", AgentModel::Haiku, SessionAgent::Claude),
-        ("sol", AgentModel::Sol, SessionAgent::Codex),
-        ("astra", AgentModel::Astra, SessionAgent::Codex),
-    ];
-    for (alias, model, agent) in cases {
-        assert_eq!(alias.parse::<AgentModel>().unwrap(), model);
-        assert_eq!(model.as_str(), alias);
-        assert_eq!(serde_json::to_value(model).unwrap(), alias);
-        assert_eq!(model.agent(), agent, "{alias}");
+fn agent_model_ids_keep_any_text_without_control_characters() {
+    let longest = "é".repeat(64);
+    for id in [
+        "claude-opus-5-5",
+        "gpt-6.2-sol",
+        "us.anthropic.claude-opus-5-5-v1:0",
+        "claude-opus-5-5@20261101",
+        "Org/Model Name",
+        "-model",
+        longest.as_str(),
+    ] {
+        let model = id.parse::<AgentModelId>().unwrap();
+        assert_eq!(model.as_str(), id);
+        assert_eq!(serde_json::to_value(&model).unwrap(), id);
+        assert_eq!(
+            serde_json::from_value::<AgentModelId>(id.into()).unwrap(),
+            model
+        );
     }
-    assert_eq!(AgentModel::default(), AgentModel::Opus);
+    let too_long = format!("{longest}a");
+    for id in ["", too_long.as_str(), "opus\n", "opus\u{7f}", "opus\u{85}"] {
+        assert!(
+            matches!(id.parse::<AgentModelId>(), Err(Error::AgentModelId)),
+            "{id:?}"
+        );
+        assert!(
+            serde_json::from_value::<AgentModelId>(id.into()).is_err(),
+            "{id:?}"
+        );
+    }
 }
 
 fn round_trip<T, const N: usize>(values: [T; N], spelling: fn(T) -> &'static str)

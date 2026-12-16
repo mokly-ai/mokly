@@ -1,6 +1,6 @@
 # Route Scopes
 
-Status: No route serves the model list or the favourites yet. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) adds `GET /v1/agent-models`, `GET /v1/account/agent-favourites` and `PUT /v1/account/agent-favourites` to the OpenAPI document, and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) serves them.
+Status: No deployment serves `GET /v1/agent-models`, `GET /v1/account/agent-favourites` or `PUT /v1/account/agent-favourites` yet, though the OpenAPI document holds them. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) serves them.
 
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the

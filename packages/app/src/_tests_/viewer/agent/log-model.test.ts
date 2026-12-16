@@ -38,7 +38,7 @@ const started = (sequence: number): AgentSessionEvent => ({
   sequence,
   createdAt,
   turnId: "t1",
-  model: "opus",
+  model: "claude-opus-5-5",
   effort: "high",
   messageIds: ["m1"],
 });

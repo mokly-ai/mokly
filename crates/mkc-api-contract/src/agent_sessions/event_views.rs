@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use chrono::{DateTime, Utc};
-use mkc_domain::values::{AgentEffort, AgentModel};
+use mkc_domain::values::{AgentEffort, AgentModelId};
 use serde::Serialize;
 use utoipa::openapi::schema::AdditionalProperties;
 use utoipa::openapi::{RefOr, Schema};
@@ -56,7 +56,7 @@ pub enum EventFields {
         created_at: DateTime<Utc>,
         #[serde(rename = "turnId")]
         turn_id: Uuid,
-        model: AgentModel,
+        model: AgentModelId,
         effort: AgentEffort,
         #[serde(rename = "messageIds")]
         message_ids: Vec<Uuid>,

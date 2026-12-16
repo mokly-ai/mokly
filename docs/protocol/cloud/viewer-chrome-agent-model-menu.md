@@ -1,6 +1,6 @@
 # Viewer Chrome: Model Menu
 
-Status: The composer and the New branch dialog still offer the Claude models under Model and the efforts under Effort, with Opus at High first, and one choice serves every tab. Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` builds this menu, on the routes that Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of that plan add.
+Status: The composer and the New branch dialog still offer three fixed Claude model IDs under Model and the efforts under Effort, with Opus at High first, and one choice serves every tab. Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` builds this menu, on the routes that Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of that plan serves.
 
 This is the model menu sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md): the menu that sets the

@@ -9,7 +9,7 @@ use utoipa::ToSchema;
 
 mod agent;
 
-pub use self::agent::{AgentEffort, AgentModel, SessionAgent};
+pub use self::agent::{AGENT_MODEL_ID_MAX_LENGTH, AgentEffort, AgentModelId, SessionAgent};
 
 /// An invalid finite domain value.
 #[derive(Debug, Error)]
@@ -26,9 +26,9 @@ pub enum Error {
     /// The seat kind is outside the billing seat catalogue.
     #[error("[mkc-domain/values] invalid seat kind")]
     SeatKind,
-    /// The model is outside the supported aliases.
-    #[error("[mkc-domain/values] invalid agent model")]
-    AgentModel,
+    /// The model ID is outside the model ID grammar.
+    #[error("[mkc-domain/values] invalid agent model ID")]
+    AgentModelId,
     /// The effort is outside the supported levels.
     #[error("[mkc-domain/values] invalid agent effort")]
     AgentEffort,

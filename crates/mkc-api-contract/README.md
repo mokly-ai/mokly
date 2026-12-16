@@ -52,7 +52,7 @@ authorization check of `mkc-api` both read it.
 The answer types live beside the area that they describe: `views` for the
 account, workspace, project, grant, API key, OAuth and publish-target
 resources, and the `builds`, `viewer`, `agent_sessions`, `agent_logins`,
-`billing`, `github` and `connect` modules for their areas. `input` and
+`agent_models`, `billing`, `github` and `connect` modules for their areas. `input` and
 `project_input` hold the account, workspace and project inputs.
 `payload::Page` is the envelope for common cursor-paged lists.
 Read the query parameters and response schema for each operation in the
@@ -142,6 +142,7 @@ response rendering or its server values.
 - [viewer/](./src/viewer/) — viewer response types and publication failure codes. Viewer responses use the shared `PublicationState` from `mkc-domain`.
 - [agent_sessions/](./src/agent_sessions/) — the agent branch, session, event, credit, screen grant and file diff answers, and the session inputs.
 - [agent_logins/](./src/agent_logins/), [billing/](./src/billing/) and [github/](./src/github/) — the login, billing and GitHub inputs and answers.
+- [agent_models/](./src/agent_models/) and [openapi/agent_models.rs](./src/openapi/agent_models.rs) — the model list answer, `AgentChoice`, and `AgentFavourites`, the answer and the body of the favourites routes. `AgentFavourites::into_saved` gives the list that a save keeps: the first of the entries with the same model and effort, and then the first five. The contract does not check a model ID against the model list, because that list is a setting of the deployment.
 - [test_support/](./src/test_support/) — the helpers of the `test-support` feature.
 
 ### Related Docs

@@ -26,7 +26,12 @@ function next(fields: Record<string, unknown>): AgentSessionEvent {
 }
 
 const turn = () =>
-  next({ kind: "turn", model: "opus", effort: "high", messageIds: [] });
+  next({
+    kind: "turn",
+    model: "claude-opus-5-5",
+    effort: "high",
+    messageIds: [],
+  });
 
 const tool = (
   id: string,

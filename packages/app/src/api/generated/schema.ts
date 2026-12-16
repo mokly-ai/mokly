@@ -218,6 +218,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agent-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the model list and the default choice of agent sessions.
+         * @description A deployment without a model list and a default choice answers `operation-unavailable`.
+         */
+        get: operations["listAgentModels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/agent-favourites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read your agent favourites.
+         * @description The saved favourites in the order of the model menu, those whose model left the model list included. An account that never saved its favourites reads the starting favourites of the deployment.
+         */
+        get: operations["getAgentFavourites"];
+        /** Replace your agent favourites. */
+        put: operations["setAgentFavourites"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/.well-known/oauth-authorization-server": {
         parameters: {
             query?: never;
@@ -1721,11 +1762,25 @@ export interface components {
             /** @description Latest state of Serve, or null before the first report from the link. */
             serve: ("starting" | "ready" | "stopped") | null;
         };
+        /** @description A model ID with its agent and an effort: the default choice, or a favourite. */
+        AgentChoice: {
+            agent: components["schemas"]["SessionAgent"];
+            model: components["schemas"]["AgentModelId"];
+            effort: components["schemas"]["AgentEffort"];
+        };
         /**
          * @description Model effort selected in the composer.
          * @enum {string}
          */
         AgentEffort: "low" | "medium" | "high" | "xhigh" | "max";
+        /**
+         * @description The favourites in the order of the model menu. The save keeps the first of the entries
+         *     with the same model and effort, and then the first five. It does not check an entry
+         *     against the model list.
+         */
+        AgentFavourites: {
+            favourites: components["schemas"]["AgentChoice"][];
+        };
         /** @description The runner's answer to a file diff read. */
         AgentFileDiffView: {
             /** @description Display path relative to the file root. */
@@ -1785,11 +1840,23 @@ export interface components {
              */
             minutes: number;
         };
-        /**
-         * @description Model alias selected in the composer.
-         * @enum {string}
-         */
-        AgentModel: "opus" | "sonnet" | "haiku" | "sol" | "astra";
+        /** @description One model of the list. */
+        AgentModel: {
+            agent: components["schemas"]["SessionAgent"];
+            model: components["schemas"]["AgentModelId"];
+            /** @description The name that the app shows, such as "Opus 5.5". */
+            label: string;
+            /** @description The efforts that the model accepts, lowest first. */
+            efforts: components["schemas"]["AgentEffort"][];
+        };
+        /** @description The full ID of a model of the deployment's model list, which the agent program gets unchanged: 1 to 128 UTF-8 bytes with no control characters. */
+        AgentModelId: string;
+        /** @description The model list of the deployment, in its order, and its default choice. */
+        AgentModels: {
+            /** @description Each model ID once. The models of each agent stand together, the most able first. */
+            models: components["schemas"]["AgentModel"][];
+            defaultChoice: components["schemas"]["AgentChoice"];
+        };
         /** @description Included agent use and overage of the current pool period. */
         AgentPool: {
             plan: components["schemas"]["Plan"];
@@ -1963,7 +2030,7 @@ export interface components {
             createdAt: string;
             /** Format: uuid */
             turnId: string;
-            model: components["schemas"]["AgentModel"];
+            model: components["schemas"]["AgentModelId"];
             effort: components["schemas"]["AgentEffort"];
             messageIds: string[];
             /** @enum {string} */
@@ -2468,9 +2535,15 @@ export interface components {
             startBranch: string;
             /** @description Non-empty after trimming whitespace. */
             message: string;
-            /** @description Model of the composer. Defaults to opus. */
-            model?: components["schemas"]["AgentModel"];
-            /** @description Effort of the composer. Defaults to high. */
+            /**
+             * @description Model of the composer, a model ID of the model list. Without it, the first message uses
+             *     the model of the deployment's default choice, and the new session takes its agent.
+             */
+            model?: components["schemas"]["AgentModelId"];
+            /**
+             * @description Effort of the composer, one that the model list gives for the model. Without it, the
+             *     message uses the nearest effort of its model for the effort of the default choice.
+             */
             effort?: components["schemas"]["AgentEffort"];
             /**
              * @description A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps
@@ -2484,9 +2557,15 @@ export interface components {
         CreateAgentBranchSession: {
             /** @description Non-empty after trimming whitespace. */
             message: string;
-            /** @description Model of the composer. Defaults to opus. */
-            model?: components["schemas"]["AgentModel"];
-            /** @description Effort of the composer. Defaults to high. */
+            /**
+             * @description Model of the composer, a model ID of the model list. Without it, the first message uses
+             *     the model of the deployment's default choice, and the new session takes its agent.
+             */
+            model?: components["schemas"]["AgentModelId"];
+            /**
+             * @description Effort of the composer, one that the model list gives for the model. Without it, the
+             *     message uses the nearest effort of its model for the effort of the default choice.
+             */
             effort?: components["schemas"]["AgentEffort"];
         };
         CreateGrant: {
@@ -3523,9 +3602,15 @@ export interface components {
         SendAgentSessionMessage: {
             /** @description Non-empty after trimming whitespace. */
             body: string;
-            /** @description Model of the composer. Defaults to opus. */
-            model?: components["schemas"]["AgentModel"];
-            /** @description Effort of the composer. Defaults to high. */
+            /**
+             * @description Model of the composer, a model ID of the model list that belongs to the session's
+             *     agent. Without it, the message uses the default model of the session's agent.
+             */
+            model?: components["schemas"]["AgentModelId"];
+            /**
+             * @description Effort of the composer, one that the model list gives for the model. Without it, the
+             *     message uses the nearest effort of its model for the effort of the default choice.
+             */
             effort?: components["schemas"]["AgentEffort"];
         };
         /** @description A message sent to a project socket in one text frame. */
@@ -4365,6 +4450,85 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    listAgentModels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The model list in its order and the default choice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentModels"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getAgentFavourites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The favourites. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentFavourites"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    setAgentFavourites: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The whole list in the order of the model menu. An empty list is valid. The save does not check an entry against the model list. It keeps the first of the entries with the same model and effort, and then the first five. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentFavourites"];
+            };
+        };
+        responses: {
+            /** @description The saved favourites. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentFavourites"];
+                };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

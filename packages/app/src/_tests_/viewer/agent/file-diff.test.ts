@@ -90,7 +90,7 @@ function turnEvents(
       sequence: 1,
       createdAt,
       turnId: "t1",
-      model: "opus",
+      model: "claude-opus-5-5",
       effort: "high",
       messageIds: [],
     },

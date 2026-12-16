@@ -4,6 +4,7 @@
 #![warn(unreachable_pub)]
 
 pub mod agent_logins;
+pub mod agent_models;
 pub mod agent_session_error;
 pub mod agent_sessions;
 pub mod billing;

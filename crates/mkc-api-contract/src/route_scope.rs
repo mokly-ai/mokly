@@ -128,7 +128,9 @@ impl Operation {
             | Self::GetAgentTurnFileDiff
             | Self::ListStartBranches
             | Self::ListAccountAgentLogins
-            | Self::ListWorkspaceAgentLogins => ScopeRequirement::Required(Scope::AgentsRead),
+            | Self::ListWorkspaceAgentLogins
+            | Self::ListAgentModels
+            | Self::GetAgentFavourites => ScopeRequirement::Required(Scope::AgentsRead),
             Self::CreateAgentBranch
             | Self::OpenAgentBranchPullRequest
             | Self::ReportAgentBranchReader
@@ -139,7 +141,8 @@ impl Operation {
             | Self::SendAgentSessionMessage
             | Self::StopAgentSessionTurn
             | Self::SetAccountAgentLogin
-            | Self::RemoveAccountAgentLogin => ScopeRequirement::Required(Scope::AgentsWrite),
+            | Self::RemoveAccountAgentLogin
+            | Self::SetAgentFavourites => ScopeRequirement::Required(Scope::AgentsWrite),
             Self::SetWorkspaceAgentLogin | Self::RemoveWorkspaceAgentLogin => {
                 ScopeRequirement::WorkspaceWrite(Scope::AgentsWrite)
             }

@@ -106,7 +106,9 @@ test("each send carries the composer's model and effort: a message, a session fr
     session: agentSession({ id: "own" }),
   };
   const branchDraft: FootPlace = { kind: "branch-draft", branch: "main" };
-  act(() => result.current.setModel({ model: "sonnet", effort: "max" }));
+  act(() =>
+    result.current.setModel({ model: "claude-sonnet-5-5", effort: "max" }),
+  );
   act(() => result.current.setText(session, "Make it wider"));
   await sendFrom(result, session);
   act(() => result.current.setText(draft, "Check the footer"));
@@ -117,12 +119,12 @@ test("each send carries the composer's model and effort: a message, a session fr
     requests.map((request): Promise<unknown> => request.clone().json()),
   );
   assert.deepEqual(bodies, [
-    { body: "Make it wider", model: "sonnet", effort: "max" },
-    { message: "Check the footer", model: "sonnet", effort: "max" },
+    { body: "Make it wider", model: "claude-sonnet-5-5", effort: "max" },
+    { message: "Check the footer", model: "claude-sonnet-5-5", effort: "max" },
     {
       startBranch: "main",
       message: "Start a branch",
-      model: "sonnet",
+      model: "claude-sonnet-5-5",
       effort: "max",
     },
   ]);

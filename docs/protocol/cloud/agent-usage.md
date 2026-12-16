@@ -1,6 +1,6 @@
 # Agent Usage
 
-Status: No member can start a Codex session until Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` make a start take the agent of its first message's model, and no turn runs Codex until Milestone 7 (`plans/codex-sessions.md#milestone-7-branch-sandbox-template`) of that plan installs Codex in the branch sandbox.
+Status: No member can start a Codex session until Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` makes a start take the agent of its first message's model, and no turn runs Codex until Milestone 7 (`plans/codex-sessions.md#milestone-7-branch-sandbox-template`) of that plan installs Codex in the branch sandbox.
 
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This

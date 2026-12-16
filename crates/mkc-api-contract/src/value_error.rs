@@ -11,7 +11,7 @@ impl From<values::Error> for ApiError {
             | values::Error::Visibility
             | values::Error::Plan
             | values::Error::SeatKind
-            | values::Error::AgentModel
+            | values::Error::AgentModelId
             | values::Error::AgentEffort => Self::ValidationFailed,
         }
     }

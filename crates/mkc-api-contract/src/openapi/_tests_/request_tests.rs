@@ -2,8 +2,10 @@
 
 #![allow(clippy::unwrap_used)]
 
+use mkc_domain::values::AgentEffort;
 use serde_json::{Value, json};
 
+use crate::agent_sessions::input::{CreateAgentBranch, SendAgentSessionMessage};
 use crate::github::input::{Install, Start};
 use crate::input::MagicLink;
 use crate::test_support::response_validation::{document, validator_at};
@@ -62,6 +64,26 @@ fn serde_optional_inputs_stay_optional_and_nonnullable() {
                 "/components/schemas/{component}/properties/{field}"
             ))
             .is_valid(&Value::Null)
+        );
+    }
+}
+
+#[test]
+fn agent_messages_leave_out_model_and_effort_but_refuse_null() {
+    let message = serde_json::from_value::<SendAgentSessionMessage>(json!({"body": "Hi"})).unwrap();
+    assert_eq!((message.model, message.effort), (None, None));
+    let start = serde_json::from_value::<CreateAgentBranch>(json!({
+        "startBranch": "main", "message": "Hi", "model": "gpt-6.2-sol", "effort": "xhigh"
+    }))
+    .unwrap();
+    assert_eq!(start.model.unwrap().as_str(), "gpt-6.2-sol");
+    assert_eq!(start.effort, Some(AgentEffort::Xhigh));
+    for field in ["model", "effort"] {
+        let mut body = json!({"body": "Hi"});
+        body[field] = Value::Null;
+        assert!(
+            serde_json::from_value::<SendAgentSessionMessage>(body).is_err(),
+            "{field}"
         );
     }
 }

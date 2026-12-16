@@ -28,7 +28,8 @@ optional_configurations!(
     Billing,
     /// Configured key ring for agent logins.
     AgentLogins,
-    /// Configured branch sandboxes, which agent session starts and messages need.
+    /// Configured branch sandboxes, the model list and the default choice, which agent session
+    /// starts and messages, the model list read and the favourites need.
     BranchSandboxes,
 );
 
@@ -236,6 +237,15 @@ pub enum Operation {
     SetWorkspaceAgentLogin,
     #[serde(rename = "removeWorkspaceAgentLogin")]
     RemoveWorkspaceAgentLogin,
+    /// Read the deployment's model list and default choice.
+    #[serde(rename = "listAgentModels")]
+    ListAgentModels,
+    /// Read the reader's agent favourites.
+    #[serde(rename = "getAgentFavourites")]
+    GetAgentFavourites,
+    /// Replace the reader's agent favourites.
+    #[serde(rename = "setAgentFavourites")]
+    SetAgentFavourites,
     #[serde(rename = "listThreads")]
     ListThreads,
     #[serde(rename = "createThread")]

@@ -46,7 +46,10 @@ test("the model menu offers Opus, Sonnet and Haiku, then Low to Max, with a new 
 
 test("a pick in the model menu changes only its own part of the choice", () => {
   const picked: ModelChoice[] = [];
-  const choice: ModelChoice = { model: "sonnet", effort: "xhigh" };
+  const choice: ModelChoice = {
+    model: "claude-sonnet-5-5",
+    effort: "xhigh",
+  };
   const entries = modelMenuEntries(choice, (next) => picked.push(next));
   assert.deepEqual(
     rows(entries).filter(([, , selected]) => selected === true),
@@ -58,7 +61,7 @@ test("a pick in the model menu changes only its own part of the choice", () => {
   press(entries, "Haiku");
   press(entries, "Low");
   assert.deepEqual(picked, [
-    { model: "haiku", effort: "xhigh" },
-    { model: "sonnet", effort: "low" },
+    { model: "claude-haiku-5-5", effort: "xhigh" },
+    { model: "claude-sonnet-5-5", effort: "low" },
   ]);
 });

@@ -6,16 +6,22 @@ import type { AgentEffort } from "../../data/agent-sessions";
 import { composerCopy } from "./copy";
 
 /**
- * The models and efforts that the composer's model menu offers, as the
- * runner offers them (`agent-sessions-turns.md`, "Model And Effort"), and the
- * composer's choice, which each message and each start carries.
+ * The model IDs and efforts that the composer's model menu offers, and the
+ * composer's choice, which each message and each start carries
+ * (`agent-sessions-turns.md`, "Model And Effort"). The model IDs are a fixed
+ * sample of Claude models until the menu reads the model list
+ * (`agent-models.md`).
  */
 export interface ModelChoice {
   model: keyof typeof composerCopy.models;
   effort: AgentEffort;
 }
 
-const modelList = ["opus", "sonnet", "haiku"] as const;
+const modelList = [
+  "claude-opus-5-5",
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+] as const;
 const effortList = ["low", "medium", "high", "xhigh", "max"] as const;
 
 /** Every model the composer offers, the most able first. */
@@ -26,7 +32,7 @@ export const efforts: Every<AgentEffort, typeof effortList> = effortList;
 
 /** The choice of a new composer: Opus at High, which the menu offers first. */
 export const defaultModelChoice: ModelChoice = {
-  model: "opus",
+  model: "claude-opus-5-5",
   effort: "high",
 };
 

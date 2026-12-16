@@ -1,7 +1,7 @@
 import type { components } from "../../api/generated/schema";
 import type {
   AgentEffort,
-  AgentModel,
+  AgentModelId,
   SessionAgent,
 } from "../../data/agent-sessions";
 
@@ -167,15 +167,15 @@ export const composerCopy = {
   modelGroup: "Model",
   effortGroup: "Effort",
   /**
-   * What the model menu calls each model and each effort that it offers. A
-   * model is named by its tier alone, because the runner's pin decides which
-   * model of the tier runs.
+   * What the model menu calls each model ID and each effort that it offers.
+   * The model IDs are a fixed sample of the deployment's Claude models until
+   * the menu reads the model list (`agent-models.md`).
    */
   models: {
-    opus: "Opus",
-    sonnet: "Sonnet",
-    haiku: "Haiku",
-  } satisfies Partial<Record<AgentModel, string>>,
+    "claude-opus-5-5": "Opus",
+    "claude-sonnet-5-5": "Sonnet",
+    "claude-haiku-5-5": "Haiku",
+  } satisfies Record<AgentModelId, string>,
   efforts: {
     low: "Low",
     medium: "Medium",

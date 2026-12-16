@@ -1163,6 +1163,180 @@
         ]
       }
     },
+    "/v1/agent-models": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Read the model list and the default choice of agent sessions.",
+        "description": "A deployment without a model list and a default choice answers `operation-unavailable`.",
+        "operationId": "listAgentModels",
+        "responses": {
+          "200": {
+            "description": "The model list in its order and the default choice.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentModels"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "internal-error",
+          "operation-unavailable",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/account/agent-favourites": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Read your agent favourites.",
+        "description": "The saved favourites in the order of the model menu, those whose model left the model list included. An account that never saved its favourites reads the starting favourites of the deployment.",
+        "operationId": "getAgentFavourites",
+        "responses": {
+          "200": {
+            "description": "The favourites.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFavourites"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "internal-error",
+          "operation-unavailable",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Replace your agent favourites.",
+        "operationId": "setAgentFavourites",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The whole list in the order of the model menu. An empty list is valid. The save does not check an entry against the model list. It keeps the first of the entries with the same model and effort, and then the first five.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentFavourites"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The saved favourites.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFavourites"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "operation-unavailable",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/.well-known/oauth-authorization-server": {
       "get": {
         "tags": [
@@ -9134,6 +9308,27 @@
         },
         "additionalProperties": false
       },
+      "AgentChoice": {
+        "type": "object",
+        "description": "A model ID with its agent and an effort: the default choice, or a favourite.",
+        "required": [
+          "agent",
+          "model",
+          "effort"
+        ],
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/SessionAgent"
+          },
+          "model": {
+            "$ref": "#/components/schemas/AgentModelId"
+          },
+          "effort": {
+            "$ref": "#/components/schemas/AgentEffort"
+          }
+        },
+        "additionalProperties": false
+      },
       "AgentEffort": {
         "type": "string",
         "description": "Model effort selected in the composer.",
@@ -9144,6 +9339,22 @@
           "xhigh",
           "max"
         ]
+      },
+      "AgentFavourites": {
+        "type": "object",
+        "description": "The favourites in the order of the model menu. The save keeps the first of the entries\nwith the same model and effort, and then the first five. It does not check an entry\nagainst the model list.",
+        "required": [
+          "favourites"
+        ],
+        "properties": {
+          "favourites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentChoice"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "AgentFileDiffView": {
         "oneOf": [
@@ -9325,15 +9536,64 @@
         "additionalProperties": false
       },
       "AgentModel": {
+        "type": "object",
+        "description": "One model of the list.",
+        "required": [
+          "agent",
+          "model",
+          "label",
+          "efforts"
+        ],
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/SessionAgent"
+          },
+          "model": {
+            "$ref": "#/components/schemas/AgentModelId"
+          },
+          "label": {
+            "type": "string",
+            "description": "The name that the app shows, such as \"Opus 5.5\".",
+            "minLength": 1
+          },
+          "efforts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentEffort"
+            },
+            "description": "The efforts that the model accepts, lowest first.",
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentModelId": {
         "type": "string",
-        "description": "Model alias selected in the composer.",
-        "enum": [
-          "opus",
-          "sonnet",
-          "haiku",
-          "sol",
-          "astra"
-        ]
+        "description": "The full ID of a model of the deployment's model list, which the agent program gets unchanged: 1 to 128 UTF-8 bytes with no control characters.",
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[^\\x00-\\x1F\\x7F-\\x9F]+$"
+      },
+      "AgentModels": {
+        "type": "object",
+        "description": "The model list of the deployment, in its order, and its default choice.",
+        "required": [
+          "models",
+          "defaultChoice"
+        ],
+        "properties": {
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentModel"
+            },
+            "description": "Each model ID once. The models of each agent stand together, the most able first."
+          },
+          "defaultChoice": {
+            "$ref": "#/components/schemas/AgentChoice"
+          }
+        },
+        "additionalProperties": false
       },
       "AgentPool": {
         "type": "object",
@@ -9846,7 +10106,7 @@
                 "format": "uuid"
               },
               "model": {
-                "$ref": "#/components/schemas/AgentModel"
+                "$ref": "#/components/schemas/AgentModelId"
               },
               "effort": {
                 "$ref": "#/components/schemas/AgentEffort"
@@ -11668,12 +11928,12 @@
             "minLength": 1
           },
           "model": {
-            "$ref": "#/components/schemas/AgentModel",
-            "description": "Model of the composer. Defaults to opus."
+            "$ref": "#/components/schemas/AgentModelId",
+            "description": "Model of the composer, a model ID of the model list. Without it, the first message uses\nthe model of the deployment's default choice, and the new session takes its agent."
           },
           "effort": {
             "$ref": "#/components/schemas/AgentEffort",
-            "description": "Effort of the composer. Defaults to high."
+            "description": "Effort of the composer, one that the model list gives for the model. Without it, the\nmessage uses the nearest effort of its model for the effort of the default choice."
           },
           "name": {
             "type": "string",
@@ -11694,12 +11954,12 @@
             "minLength": 1
           },
           "model": {
-            "$ref": "#/components/schemas/AgentModel",
-            "description": "Model of the composer. Defaults to opus."
+            "$ref": "#/components/schemas/AgentModelId",
+            "description": "Model of the composer, a model ID of the model list. Without it, the first message uses\nthe model of the deployment's default choice, and the new session takes its agent."
           },
           "effort": {
             "$ref": "#/components/schemas/AgentEffort",
-            "description": "Effort of the composer. Defaults to high."
+            "description": "Effort of the composer, one that the model list gives for the model. Without it, the\nmessage uses the nearest effort of its model for the effort of the default choice."
           }
         },
         "additionalProperties": false
@@ -15233,12 +15493,12 @@
             "minLength": 1
           },
           "model": {
-            "$ref": "#/components/schemas/AgentModel",
-            "description": "Model of the composer. Defaults to opus."
+            "$ref": "#/components/schemas/AgentModelId",
+            "description": "Model of the composer, a model ID of the model list that belongs to the session's\nagent. Without it, the message uses the default model of the session's agent."
           },
           "effort": {
             "$ref": "#/components/schemas/AgentEffort",
-            "description": "Effort of the composer. Defaults to high."
+            "description": "Effort of the composer, one that the model list gives for the model. Without it, the\nmessage uses the nearest effort of its model for the effort of the default choice."
           }
         },
         "additionalProperties": false
