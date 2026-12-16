@@ -117,7 +117,12 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/codex/failed": panel,
   "product/viewer/standalone/agent/codex/refused": panel,
   "product/viewer/standalone/agent/codex/workspace": panel,
-  "product/viewer/standalone/agent/codex/no-login": panel,
+  // The Codex no-login title, "Codex runs on your own login", which the
+  // application writes in Milestone 5 of the Codex sessions plan.
+  "product/viewer/standalone/agent/codex/no-login": {
+    region: "agent",
+    pending: "viewer/agent/codex-no-login.ts",
+  },
   "product/viewer/standalone/agent/model": modelMenu,
   "product/viewer/standalone/agent/model/all-models": modelMenu,
   "product/viewer/standalone/agent/model/effort": modelMenu,
@@ -125,6 +130,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/model/draft": modelMenu,
   "product/viewer/standalone/agent/draft/codex": modelMenu,
   "product/viewer/standalone/agent/draft/codex/moved": modelMenu,
+  "product/viewer/standalone/agent/draft/codex/first-session": modelMenu,
   // The Team card: the tab's copy gives its title, and the one Upgrade of
   // every plan line writes the owner's way on.
   "product/viewer/standalone/agent/plan": {

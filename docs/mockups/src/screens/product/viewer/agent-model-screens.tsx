@@ -8,12 +8,19 @@ import {
 import type { ModelChoice } from "../../../fixtures/agent-models";
 import { keptMessage } from "../../../fixtures/agent-session";
 
-import { FinishedPanel } from "./agent-branch-panel";
+import {
+  BranchPanel,
+  bothTabs,
+  FinishedPanel,
+  pushedHead,
+} from "./agent-branch-panel";
 import { FavouritesMenu } from "./agent-favourites-menu";
 import type { MenuView } from "./agent-favourites-menu";
 import { AgentPage } from "./agent-page";
+import { SessionLog } from "./agent-panel";
 import { DraftTabPanel } from "./agent-session-panels";
 import { agentPath } from "./agent-tabs";
+import { FinishedTurn } from "./agent-turns";
 
 /**
  * The drawings of the composer's model menu with favourites, as
@@ -209,6 +216,40 @@ export function AgentDraftCodexMovedScreen({
           agent="Codex"
           next={{ composer: { choice: codexChoice, value: keptMessage } }}
         />
+      }
+    />
+  );
+}
+
+/**
+ * Cal's Claude session right after the move: its composer is empty and
+ * keeps its model, Opus 5.5 High, and the new Codex session stands as a tab
+ * after his others. Neither session links to the other.
+ */
+export function AgentDraftCodexFirstScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  const screen = draftCodexPath + "/first-session";
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={screen}
+      stage={{ kind: "live", edited: true }}
+      panel={
+        <BranchPanel
+          viewport={viewport}
+          head={{
+            ...pushedHead(screen),
+            tabs: [...bothTabs, { session: "draft" }],
+          }}
+          under={{ kind: "composer", composer: { choice: defaultChoice } }}
+        >
+          <SessionLog>
+            <FinishedTurn />
+          </SessionLog>
+        </BranchPanel>
       }
     />
   );

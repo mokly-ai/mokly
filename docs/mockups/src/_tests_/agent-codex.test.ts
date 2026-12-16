@@ -74,7 +74,7 @@ test("no Codex login offers Connect Codex alone, with no line of Mokly credits",
     const notice = only(page.main, "mbk-agent-notice");
     assert.equal(
       label(only(notice, "mbk-agent-notice-title")),
-      "Keep going with your own Codex login",
+      "Codex runs on your own login",
       viewport,
     );
     assert.deepEqual(byClass(notice, "mbk-agent-notice-detail"), [], viewport);

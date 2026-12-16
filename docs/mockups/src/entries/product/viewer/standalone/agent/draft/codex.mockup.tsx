@@ -1,6 +1,7 @@
 import { defineScreen } from "@mokly/mokly";
 
 import {
+  AgentDraftCodexFirstScreen,
   AgentDraftCodexMovedScreen,
   AgentDraftCodexScreen,
 } from "../../../../../../screens/product/viewer/agent-model-screens";
@@ -9,6 +10,7 @@ import {
 const screens = {
   default: AgentDraftCodexScreen,
   moved: AgentDraftCodexMovedScreen,
+  "first-session": AgentDraftCodexFirstScreen,
 };
 
 const relatedDocs = [
@@ -27,7 +29,7 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "moved"] } },
+    properties: { state: { enum: ["default", "moved", "first-session"] } },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -42,6 +44,14 @@ export default defineScreen({
         "Agent — Cal picked GPT-6.2 Sol High in his Claude session after its first turn. A session keeps its agent, so a new Codex session opened as a tab after his others, with his draft in its composer. His Claude session keeps its history.",
       tags: ["product", "canvas", "viewer", "agent", "model"],
       props: { state: "moved" },
+    },
+    {
+      slug: "first-session",
+      title: "Agent · New session · Codex · Claude session after the move",
+      description:
+        "Agent — Cal's Claude session right after his draft moved to the new Codex session. Its composer is empty and keeps Opus 5.5 High, and the Codex session stands as a tab after his others. Neither session links to the other.",
+      tags: ["product", "canvas", "viewer", "agent", "model"],
+      props: { state: "first-session" },
     },
   ],
 });

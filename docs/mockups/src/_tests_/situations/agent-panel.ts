@@ -193,6 +193,7 @@ const agentSessionSituations = [
   variantOf("model", "draft"),
   screenIn("draft", "codex"),
   variantOf("draft/codex", "moved"),
+  variantOf("draft/codex", "first-session"),
 ] as const satisfies readonly ProductSituation[];
 
 /**

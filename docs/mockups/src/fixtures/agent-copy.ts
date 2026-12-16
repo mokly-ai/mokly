@@ -165,8 +165,14 @@ export const agentCopy = {
    * notice has no line.
    */
   noLogin: {
+    /**
+     * Claude's notice follows used Mokly credits. Codex never runs on Mokly
+     * credits, so its notice states the fact that the member acts on.
+     */
     title: (agent: LoginAgent) =>
-      "Keep going with your own " + agent + " login",
+      agent === "Codex"
+        ? "Codex runs on your own login"
+        : "Keep going with your own " + agent + " login",
     detail: "Your trial credit is used.",
     action: (agent: LoginAgent) => "Connect " + agent,
   },
