@@ -64,6 +64,13 @@ beside the branch selector and the New branch dialog that it opens.
 - While the start runs, Create says "Creating…" with the busy spinner, by the
   [Write in progress](./folio-chrome.md#compositions) rule. A screen reader
   hears "Creating the branch". The field keeps the message, disabled.
+- A start owns the model choice that it sends, as a send of the Agent tab
+  does. A pick while the start runs changes the dialog's choice, not the
+  start's. A refusal names the agent of the start that it refused, so the
+  [no-login notice](./agent-logins-notices.md#the-no-login-notice) after a
+  Codex start offers Connect Codex, also when the reader picked a Claude
+  model while it ran. After a refusal, the dialog shows the start's choice
+  again, unless the reader picked another while it ran.
 - As in the composer, a press on the dialog's clip opens a small popover that
   says "Coming soon". The clip attaches nothing.
 - On a phone, the dialog is a bottom sheet with **Close**.

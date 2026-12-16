@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import {
@@ -21,6 +21,17 @@ import type { ModelSource } from "../agent/use-agent-models";
 import { startBranch, startRows } from "./start-from";
 import type { StartPage, StartRow } from "./start-from";
 import { useStartFrom } from "./use-start-from";
+
+/**
+ * What one start sends: its model choice, or none without the model list,
+ * and the agent that the dialog named for it. A pick while the start works
+ * changes neither, so a refusal names the agent of the start that it
+ * refused.
+ */
+interface StartSubmission {
+  choice: ModelChoice | undefined;
+  agent: SessionAgent;
+}
 
 /** One read of the start branches, and the time at which it answered. */
 interface BranchesRead {
@@ -53,6 +64,11 @@ export interface NewBranchState {
   setModel: (next: ModelChoice) => void;
   /** The agent of the dialog's choice, which its field names. */
   agent: SessionAgent;
+  /**
+   * The agent of the last start, which a refusal of it names, such as the
+   * no-login notice; before a start, the dialog's agent.
+   */
+  sentAgent: SessionAgent;
   /** The branch that Create starts from, once the reads name it. */
   start: string | undefined;
   pick: (name: string) => void;
@@ -96,11 +112,20 @@ export function useNewBranch(input: {
   const list = input.models.list;
   // The dialog mounts when it opens, so a kept draft fills it once.
   const [message, setMessage] = useState(kept?.message ?? "");
-  const [chosen, setModel] = useState(kept?.model);
+  const [chosen, setChosen] = useState(kept?.model);
   // The dialog starts at the default choice, as a draft does.
   const model =
     chosen ??
     (list.status === "ready" ? defaultChoiceOf(list.value) : undefined);
+  const agent = choiceAgent(list, { kind: "draft" }, model);
+  // The last start's choice and agent, and whether the reader picked again
+  // while it worked.
+  const [sent, setSent] = useState<StartSubmission>();
+  const pickedSince = useRef(false);
+  const setModel = useCallback((next: ModelChoice) => {
+    pickedSince.current = true;
+    setChosen(next);
+  }, []);
   const [picked, setPicked] = useState(kept?.picked);
   const [query, setQuery] = useState("");
   const search = query.trim();
@@ -156,29 +181,52 @@ export function useNewBranch(input: {
   const proposed = name.state.status === "ready" ? name.state.value : undefined;
   const send = useCallback(() => {
     if (start === undefined || message.trim() === "") return;
-    void create.run(async () =>
-      onStarted(
-        await noteSpent(
-          createAgentBranch(projectId, {
-            startBranch: start,
-            message,
-            // The first message carries the composer's model and effort,
-            // or neither without the model list: the default choice then.
-            ...model,
-            ...(proposed === undefined ? {} : { name: proposed }),
-          }),
-          onSpent,
-        ),
-      ),
-    );
-  }, [create, onStarted, onSpent, projectId, start, message, model, proposed]);
+    // The start owns the choice that it sends.
+    const submission: StartSubmission = { choice: model, agent };
+    setSent(submission);
+    pickedSince.current = false;
+    void create.run(async () => {
+      try {
+        onStarted(
+          await noteSpent(
+            createAgentBranch(projectId, {
+              startBranch: start,
+              message,
+              // The first message carries the composer's model and effort,
+              // or neither without the model list: the default choice then.
+              ...submission.choice,
+              ...(proposed === undefined ? {} : { name: proposed }),
+            }),
+            onSpent,
+          ),
+        );
+      } catch (caught) {
+        // A refused start puts back the choice that it sent, unless the
+        // reader picked another while it worked.
+        if (!pickedSince.current && submission.choice !== undefined)
+          setChosen(submission.choice);
+        throw caught;
+      }
+    });
+  }, [
+    create,
+    onStarted,
+    onSpent,
+    projectId,
+    start,
+    message,
+    model,
+    agent,
+    proposed,
+  ]);
 
   return {
     message,
     setMessage,
     model,
     setModel,
-    agent: choiceAgent(list, { kind: "draft" }, model),
+    agent,
+    sentAgent: sent?.agent ?? agent,
     start,
     pick: setPicked,
     query,

@@ -185,7 +185,7 @@ function DialogBody({
     case "no-login":
       return (
         <NoLoginNotice
-          agent={state.agent}
+          agent={state.sentAgent}
           frame="plain"
           data={foot.data}
           owner={foot.owner}

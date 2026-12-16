@@ -3,26 +3,18 @@ import "../../dom";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
-import type { TestContext } from "node:test";
 
-import { SharedUiThemeProvider } from "@firna/ui/theme";
-import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import {
   act,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
-import type { Middleware } from "openapi-fetch";
-import { createElement } from "react";
 
-import { api, setCsrfToken } from "../../../api/client";
-import { apiFailure } from "../../api-responses";
-import { readModels } from "../agent/model-fixture";
 import { reduceMotion } from "../agent/own-session";
-import { building } from "../stage-view-fixtures";
+
+import { answering, drawDialog, proposed } from "./new-branch-fixture";
 
 /*
  * The New branch dialog in a DOM, with its own state and its one write, and
@@ -44,79 +36,6 @@ registerHooks({
     return next(specifier, context);
   },
 });
-
-/** The name that the API proposes for the new branch. */
-const proposed = "octocat/lisbon-7k2q";
-
-/**
- * Answer the dialog's reads, and refuse each start because Mokly is busy.
- * Return the starts, in order.
- */
-function answering(t: TestContext): Request[] {
-  const starts: Request[] = [];
-  const middleware: Middleware = {
-    onRequest({ request, schemaPath }) {
-      switch (schemaPath) {
-        case "/v1/projects/{projectId}/agent-branches/name-suggestion":
-          return Response.json({ name: proposed });
-        case "/v1/projects/{projectId}/start-branches":
-          return Response.json({
-            items: [{ name: "main", default: true, committedAt: null }],
-            nextCursor: null,
-          });
-        case "/v1/projects/{projectId}/agent-branches": {
-          starts.push(request);
-          const { status, body } = apiFailure("unavailable");
-          return new Response(body, {
-            status,
-            headers: { "content-type": "application/json" },
-          });
-        }
-        default:
-          throw new Error(`[app/tests] the dialog sent ${schemaPath}`);
-      }
-    },
-  };
-  api.use(middleware);
-  setCsrfToken("test-token");
-  t.after(() => {
-    api.eject(middleware);
-    setCsrfToken("");
-  });
-  return starts;
-}
-
-/** The dialog for a reader who can start a branch, on the bar's `main`. */
-async function drawDialog(): Promise<void> {
-  const { NewBranchDialog } = await import("../../../viewer/panels/new-branch");
-  const nothing = () => undefined;
-  render(
-    createElement(SharedUiThemeProvider, {
-      theme: paletteUiTheme("light"),
-      children: createElement(NewBranchDialog, {
-        project: building,
-        access: {
-          kind: "can-start",
-          owner: false,
-          signInRequired: false,
-          spent: null,
-        },
-        readerId: "reader",
-        models: readModels,
-        named: "main",
-        kept: undefined,
-        onClose: nothing,
-        onStarted: nothing,
-        onSpent: nothing,
-        exits: {
-          openBilling: nothing,
-          openAgents: nothing,
-          recheckSpent: nothing,
-        },
-      }),
-    }),
-  );
-}
 
 /** Write the reader's words in the dialog's message field for an agent. */
 function write(words: string, agent: "Claude" | "Codex" = "Claude"): void {
