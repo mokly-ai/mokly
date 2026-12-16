@@ -137,6 +137,7 @@ async function drawLog(
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
       children: createElement(SessionLog, {
+        agent: "claude",
         events,
         readerId: "reader",
         onRetry: undefined,

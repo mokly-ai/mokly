@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import type { Every } from "../../api/data-checks";
 import type {
   AgentLogin,
   AgentLoginKind,
@@ -21,19 +22,21 @@ import { LoginRow, WaitingRow } from "./agents-rows";
 import type { LoginScope } from "./agents-rows";
 
 /**
- * The Agents panes hold the logins that pay for the model use of Claude's
- * turns: `agents` holds the member's own, which this module draws, and
- * `workspace-agents` the workspace's. Both draw their logins through
+ * The Agents panes hold the logins that pay for the model use of the turns of
+ * Claude and Codex: `agents` holds the member's own, which this module draws,
+ * and `workspace-agents` the workspace's. Both draw their logins through
  * `AgentLogins`, with the words, the kinds and the writes of their own scope.
  */
 
-/** Claude, the one agent that the panes list a login for. */
-export const claude: LoginAgent = "claude";
+const agentList = ["claude", "codex"] as const;
+
+/** Every agent that a login connects, in the order the panes list them. */
+export const loginAgents: Every<LoginAgent, typeof agentList> = agentList;
 
 /** What the member's own pane says of its logins. */
 const personalIntro = "Your sessions use these first.";
 
-/** A pane's layout: Claude's login under Logins, with the pane's own line. */
+/** A pane's layout: each agent's login under Logins, with its own line. */
 function Logins({ intro, children }: { intro: string; children: ReactNode }) {
   return (
     <div className="fo-stack">
@@ -57,7 +60,9 @@ export function LoginsWait({
 }) {
   return (
     <Logins intro={intro}>
-      <WaitingRow administers={administers} />
+      {loginAgents.map((agent) => (
+        <WaitingRow key={agent} agent={agent} administers={administers} />
+      ))}
     </Logins>
   );
 }
@@ -100,11 +105,15 @@ export function AgentLogins<K extends AgentLoginKind>({
     >
       {(logins) => (
         <Logins intro={intro}>
-          <LoginRow
-            login={logins.find((login) => login.agent === claude)}
-            scope={scope}
-            onChanged={reload}
-          />
+          {loginAgents.map((agent) => (
+            <LoginRow
+              key={agent}
+              agent={agent}
+              login={logins.find((login) => login.agent === agent)}
+              scope={scope}
+              onChanged={reload}
+            />
+          ))}
         </Logins>
       )}
     </PaneResource>
@@ -113,7 +122,9 @@ export function AgentLogins<K extends AgentLoginKind>({
 
 /**
  * The member's own logins, which their turns use first. A member holds every
- * kind of login, a Claude subscription included, and always acts on their own.
+ * kind of Claude login, a subscription included, and a Codex API key or own
+ * endpoint, because Mokly offers no ChatGPT sign-in yet. A member always acts
+ * on their own logins.
  */
 export function AgentsPane({ user }: { user: User }) {
   const logins = useResource(
@@ -122,11 +133,14 @@ export function AgentsPane({ user }: { user: User }) {
   );
   const scope: LoginScope<AgentLoginKind> = {
     whose: "your",
-    kinds: ["subscription", "api-key", "endpoint"],
+    kinds: {
+      claude: ["subscription", "api-key", "endpoint"],
+      codex: ["api-key", "endpoint"],
+    },
     administers: true,
-    connect: (kind, pasted) =>
-      setAccountAgentLogin(claude, accountLogin(kind, pasted)),
-    remove: () => removeAccountAgentLogin(claude),
+    connect: (agent, kind, pasted) =>
+      setAccountAgentLogin(agent, accountLogin(kind, pasted)),
+    remove: (agent) => removeAccountAgentLogin(agent),
   };
   return (
     <AgentLogins

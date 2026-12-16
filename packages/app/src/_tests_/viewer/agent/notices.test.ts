@@ -96,7 +96,7 @@ test("a refused send shows the notice of its reason, and every other reason stay
   );
 });
 
-test("the no-login notice's line says what is spent, and only an owner at Team's overage limit gets Open billing", () => {
+test("the no-login notice's line says what is spent, only an owner at Team's overage limit gets Open billing, and a Codex session's notice gets neither", () => {
   const free = { plan: "free" as const, creditsSpent: true, resetsAt: null };
   const team = {
     plan: "team" as const,
@@ -106,12 +106,12 @@ test("the no-login notice's line says what is spent, and only an owner at Team's
   const cases: [string, ReturnType<typeof noLoginWords>, unknown][] = [
     [
       "Free with the trial credit used",
-      noLoginWords(free, true),
+      noLoginWords(free, true, "claude"),
       { detail: "Your trial credit is used.", openBilling: false },
     ],
     [
       "an owner at Team's overage limit",
-      noLoginWords(team, true),
+      noLoginWords(team, true, "claude"),
       {
         detail: "This workspace is at its overage limit until 15 Oct.",
         openBilling: true,
@@ -119,7 +119,7 @@ test("the no-login notice's line says what is spent, and only an owner at Team's
     ],
     [
       "a member at Team's overage limit",
-      noLoginWords(team, false),
+      noLoginWords(team, false, "claude"),
       {
         detail: "This workspace is at its overage limit until 15 Oct.",
         openBilling: false,
@@ -127,12 +127,26 @@ test("the no-login notice's line says what is spent, and only an owner at Team's
     ],
     [
       "no spent credits, as on a deployment without Mokly credits",
-      noLoginWords({ ...team, creditsSpent: false, resetsAt: null }, true),
+      noLoginWords(
+        { ...team, creditsSpent: false, resetsAt: null },
+        true,
+        "claude",
+      ),
+      { detail: undefined, openBilling: false },
+    ],
+    [
+      "a Codex session on Free, whose credits serve no Codex turn",
+      noLoginWords(free, true, "codex"),
+      { detail: undefined, openBilling: false },
+    ],
+    [
+      "an owner of a Codex session at Team's overage limit",
+      noLoginWords(team, true, "codex"),
       { detail: undefined, openBilling: false },
     ],
     [
       "a refusal whose data this build cannot read",
-      noLoginWords(undefined, true),
+      noLoginWords(undefined, true, "claude"),
       { detail: undefined, openBilling: false },
     ],
   ];

@@ -3,10 +3,12 @@ import { useCallback, useState } from "react";
 import { AgentThread, AgentWork } from "@mokly/ui/agent-work";
 import type { AgentWorkStep } from "@mokly/ui/agent-work";
 
+import { agentLabels } from "../../api/labels";
 import { AgentIcon } from "../../components/agent-icons";
 
-import { agentCopy, agentName } from "./copy";
+import { agentCopy } from "./copy";
 import { replyBlocks } from "./reply-blocks";
+import { useLogAgent } from "./session-agent";
 import { stepVerb } from "./steps";
 import { stepCounts } from "./turn-steps";
 import type { ThreadView, TurnStep } from "./turn-steps";
@@ -90,6 +92,7 @@ function workSteps(steps: readonly TurnStep[], folds: Folds): AgentWorkStep[] {
  */
 function Thread({ thread, folds }: { thread: ThreadView; folds: Folds }) {
   const key = "thread:" + thread.id;
+  const who = agentLabels[useLogAgent()];
   return (
     <AgentThread
       disclosureGlyph={<AgentIcon name="disclosure" size={14} />}
@@ -99,7 +102,7 @@ function Thread({ thread, folds }: { thread: ThreadView; folds: Folds }) {
       summary={summary(thread.steps)}
       steps={workSteps(thread.steps, folds)}
       reply={thread.reply === undefined ? undefined : replyBlocks(thread.reply)}
-      who={agentName}
+      who={who}
       open={folds.open(key, thread.running)}
       onOpenChange={(open) => folds.change(key, thread.running, open)}
     />
@@ -118,11 +121,12 @@ export function TurnWork({
   running: boolean;
 }) {
   const folds = useFolds();
+  const who = agentLabels[useLogAgent()];
   return (
     <AgentWork
       summary={summary(steps)}
       disclosureGlyph={<AgentIcon name="disclosure" size={14} />}
-      who={agentName}
+      who={who}
       steps={workSteps(steps, folds)}
       open={folds.open("work", running)}
       onOpenChange={(open) => folds.change("work", running, open)}

@@ -10,6 +10,8 @@ import type { components, operations } from "../api/generated/schema";
 
 type Schemas = components["schemas"];
 export type AgentSession = Schemas["AgentSession"];
+/** The agent that runs a session's turns, Claude or Codex. It never changes. */
+export type SessionAgent = Schemas["SessionAgent"];
 export type AgentSessionEvent = Schemas["AgentSessionEvent"];
 /** The model and the effort that a message carries from the composer. */
 export type AgentModel = Schemas["AgentModel"];

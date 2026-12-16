@@ -1,6 +1,7 @@
 import type {
   AgentLoginKind,
   Installation,
+  LoginAgent,
   Plan,
   User,
   Visibility,
@@ -103,6 +104,16 @@ export const accountKindLabels = {
   user: "Personal",
   organization: "Organization",
 } as const satisfies Record<Installation["accountKind"], string>;
+
+/**
+ * How each agent reads: the agent of a session and of a login, Claude or
+ * Codex. Keyed by every agent, so an agent the API adds fails to compile until
+ * it has a name.
+ */
+export const agentLabels = {
+  claude: "Claude",
+  codex: "Codex",
+} as const satisfies Record<LoginAgent, string>;
 
 /**
  * How each kind of agent login reads, which is all that a pane shows of a

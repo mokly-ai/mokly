@@ -1,6 +1,6 @@
 # Agent Logins: Notices
 
-Status: No session runs Codex yet, so the line and the notice name Claude only. Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` names the session's agent in them. The agent that the line of a draft names waits for open decision 3 of that plan, which says where a member picks the agent.
+Status: The line and the notice name the session's agent, but no session runs Codex until Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`. The agent that the line of a draft names waits for open decision 3 of that plan, which says where a member picks the agent.
 
 This is the sub-contract of [Agent logins](./agent-logins.md) for what the
 agents panel shows of the logins: the line for a skipped login and the

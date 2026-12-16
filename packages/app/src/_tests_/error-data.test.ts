@@ -29,6 +29,17 @@ test("sandbox limit data keeps every session activity", () => {
   assert.deepEqual(parsed, activities);
 });
 
+test("sandbox limit data keeps the session of each agent", () => {
+  const agents = ["claude", "codex"];
+  const parsed = agents.map(
+    (agent) =>
+      parseErrorData("agent-sandbox-limit", {
+        branches: [{ ...starting, session: { ...starting.session, agent } }],
+      })["agent-sandbox-limit"]?.branches[0]?.session.agent,
+  );
+  assert.deepEqual(parsed, agents);
+});
+
 test("sandbox limit data keeps zero and positive branch commit counts", () => {
   const counts = [0, 3];
   const parsed = counts.map(
@@ -113,7 +124,7 @@ test("data whose values have another type is dropped, not assumed", () => {
       "agent-sandbox-limit",
       {
         branches: [
-          { ...starting, session: { ...starting.session, agent: "codex" } },
+          { ...starting, session: { ...starting.session, agent: "gemini" } },
         ],
       },
     ],

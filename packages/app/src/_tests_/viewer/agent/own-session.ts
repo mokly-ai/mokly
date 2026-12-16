@@ -9,6 +9,8 @@ import { createElement } from "react";
 
 import { api, setCsrfToken } from "../../../api/client";
 import type { AgentFollowState } from "../../../data/agent-follow-state";
+import type { SessionAgent } from "../../../data/agent-sessions";
+import type { SkippedLogin } from "../../../viewer/agent/skipped-login";
 import { agentView } from "../../../viewer/agent/state";
 import { useAgentTab } from "../../../viewer/agent/use-agent-tab";
 import {
@@ -101,12 +103,21 @@ export function busy(): Response {
 }
 
 /**
- * The Agent tab on the reader's own session, whose log holds the failed
- * turn, with the tab's own state and its one write, as the viewer gives them.
+ * The Agent tab on the reader's own session of `agent`, whose log holds the
+ * failed turn, with the tab's own state and its one write, as the viewer
+ * gives them, and the line of `skipped` over the composer.
  */
-export async function drawOwnSession(): Promise<void> {
+export async function drawOwnSession(
+  agent: SessionAgent = "claude",
+  skipped?: SkippedLogin,
+): Promise<void> {
   const { AgentPanel } = await import("../../../viewer/agent-panel");
-  const own = agentSession({ id: "own", title: "Hero", starter: reader });
+  const own = agentSession({
+    id: "own",
+    title: "Hero",
+    starter: reader,
+    agent,
+  });
   const running = { state: "running", step: null, link: null } as const;
   const follow: AgentFollowState = {
     branchId: "made-branch",
@@ -148,6 +159,7 @@ export async function drawOwnSession(): Promise<void> {
       follow,
       apply: nothing,
       refresh: nothing,
+      skipped,
       onRetryWorkspace: nothing,
       onRetryStart: nothing,
       tab,

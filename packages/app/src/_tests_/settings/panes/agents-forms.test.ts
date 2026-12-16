@@ -31,6 +31,7 @@ async function inputs(kind: AgentLoginKind): Promise<Record<string, Asks>> {
   const { html } = draw(
     recordingPage(tabAt()).page,
     createElement(KindForm, {
+      agent: "claude",
       kind,
       whose: "your",
       pasted: nothingPasted,

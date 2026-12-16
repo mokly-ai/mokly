@@ -43,9 +43,12 @@ const pullStateValues = [
 const pullStates: Every<PullRequest["state"], typeof pullStateValues> =
   pullStateValues;
 
-const agents = [
+const agentValues = [
   "claude",
+  "codex",
 ] as const satisfies readonly BusyAgentSession["agent"][];
+const agents: Every<BusyAgentSession["agent"], typeof agentValues> =
+  agentValues;
 
 const activityValues = [
   "idle",

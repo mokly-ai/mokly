@@ -18,6 +18,7 @@ import {
   SignInNotice,
   SpentNotice,
 } from "../agent/notices";
+import { draftAgent } from "../agent/session-agent";
 import { agentFoot } from "../agent/state";
 import type { AgentFoot, Spent, TabAccess } from "../agent/state";
 import { ViewerPanel } from "../panel";
@@ -99,7 +100,7 @@ function FirstMessage({
             frame="plain"
             field={
               <MessageField
-                name={composerCopy.field}
+                name={composerCopy.field[draftAgent]}
                 value={state.message}
                 onChange={state.setMessage}
                 rows={4}
@@ -172,6 +173,7 @@ function DialogBody({
     case "no-login":
       return (
         <NoLoginNotice
+          agent={draftAgent}
           frame="plain"
           data={foot.data}
           owner={foot.owner}

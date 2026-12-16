@@ -2,6 +2,7 @@ import type { FieldOwner } from "../../api/form-error";
 import type { ApiReason } from "../../api/reasons";
 import type {
   AgentLoginKind,
+  LoginAgent,
   SetAgentLogin,
   SetWorkspaceAgentLogin,
   WorkspaceLoginKind,
@@ -112,13 +113,36 @@ export function accountLogin(
 }
 
 /**
- * The form of one kind of login: what to paste, and where. `whose` names the
- * account an API key belongs to, "your" or the workspace's. While Connect's
+ * The provider of each agent, as `agent-logins.md` ("Kinds Of Login") names
+ * it: whose account an API key belongs to, the page that makes one, and the
+ * API that an own endpoint serves.
+ */
+const providers = {
+  claude: {
+    account: "Anthropic",
+    keys: "https://console.anthropic.com/settings/keys",
+    api: "the Anthropic Messages API",
+  },
+  codex: {
+    account: "OpenAI",
+    keys: "https://platform.openai.com/api-keys",
+    api: "the OpenAI Responses API",
+  },
+} as const satisfies Record<
+  LoginAgent,
+  { account: string; keys: string; api: string }
+>;
+
+/**
+ * The form of one kind of login of one agent: what to paste, and where.
+ * `whose` names the account an API key belongs to, "your" or the
+ * workspace's, and the agent names its provider. While Connect's
  * write runs, every field waits disabled with its value in it, and a value
  * that Mokly refused keeps its place, with the cause on the field that the
  * form gives it.
  */
 export function KindForm({
+  agent,
   kind,
   whose,
   pasted,
@@ -127,6 +151,7 @@ export function KindForm({
   error,
   autoFocus,
 }: {
+  agent: LoginAgent;
   kind: AgentLoginKind;
   whose: string;
   pasted: PastedLogins;
@@ -137,6 +162,7 @@ export function KindForm({
   /** Whether the form's first field takes the focus as it appears. */
   autoFocus: boolean;
 }) {
+  const provider = providers[agent];
   switch (kind) {
     case "subscription":
       return (
@@ -164,15 +190,19 @@ export function KindForm({
       return (
         <>
           <p className="fo-copy">
-            {"Paste an API key of " + whose + " Anthropic account."}
+            {"Paste an API key of " +
+              whose +
+              " " +
+              provider.account +
+              " account."}
           </p>
           <ExternalLink
-            to="https://console.anthropic.com/settings/keys"
-            label="Make one on Anthropic"
+            to={provider.keys}
+            label={"Make one on " + provider.account}
             newTab
           />
           <Field
-            label="Anthropic API key"
+            label={provider.account + " API key"}
             name="agent-login-key"
             type="secret"
             value={pasted["api-key"].apiKey}
@@ -188,7 +218,7 @@ export function KindForm({
       return (
         <>
           <p className="fo-copy">
-            An address that serves the Anthropic Messages API.
+            {"An address that serves " + provider.api + "."}
           </p>
           <Field
             label="Address"

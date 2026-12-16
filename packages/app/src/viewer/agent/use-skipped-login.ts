@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 
+import type { SessionAgent } from "../../data/agent-sessions";
 import { useResource } from "../../data/use-resource";
 
-import { readSkippedLogin } from "./skipped-login";
+import { readLogins, skippedLogin } from "./skipped-login";
 import type { SkippedLogin } from "./skipped-login";
 
 /**
@@ -19,7 +20,8 @@ function onTabShown(change: () => void): () => void {
 }
 
 /**
- * The line of a skipped login over the reader's composer. The logins are
+ * The line of a skipped login of the shown agent over the reader's composer.
+ * The logins are
  * read only while the reader has a composer, their own session's or a
  * draft's, and read again when a turn of the reader's own session ends
  * failed, when an Agents pane closes and when the browser tab shows again,
@@ -28,6 +30,8 @@ function onTabShown(change: () => void): () => void {
  */
 export function useSkippedLogin(input: {
   workspaceId: string;
+  /** The agent of the shown session, or of a draft's first message. */
+  agent: SessionAgent;
   /** Whether the reader has a composer in the shown tab. */
   composer: boolean;
   /** The newest failed turn of the reader's own shown session. */
@@ -35,9 +39,9 @@ export function useSkippedLogin(input: {
   /** Whether an Agents pane is open over the viewer. */
   agentsPane: boolean;
 }): SkippedLogin | undefined {
-  const { workspaceId, composer, failedTurn, agentsPane } = input;
+  const { workspaceId, agent, composer, failedTurn, agentsPane } = input;
   const read = useResource(
-    () => readSkippedLogin(workspaceId),
+    () => readLogins(workspaceId),
     "skipped-login:" + workspaceId,
     composer,
   );
@@ -63,6 +67,6 @@ export function useSkippedLogin(input: {
   );
 
   return composer && read.state.status === "ready"
-    ? read.state.value
+    ? skippedLogin(read.state.value, agent)
     : undefined;
 }

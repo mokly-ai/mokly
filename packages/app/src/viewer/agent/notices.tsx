@@ -6,7 +6,7 @@ import { AgentIcon } from "../../components/agent-icons";
 import { ContentList } from "../../components/controls";
 import { Icon } from "../../components/icons";
 import type { AgentBranch } from "../../data/agent-branches";
-import type { AgentSession } from "../../data/agent-sessions";
+import type { AgentSession, SessionAgent } from "../../data/agent-sessions";
 
 import { agentCopy, noticeCopy } from "./copy";
 import type { CreditWords } from "./credit-line";
@@ -98,17 +98,21 @@ export function SpentNotice({
 
 /**
  * The notice that takes the composer's place when no login can run the next
- * turn, with the way to connect one. Its line says what the refusal's facts
- * say is spent, and an owner of a Team workspace at its overage limit also
- * gets Open billing, which opens Billing at the agent pool.
+ * turn, with the way to connect a login of the session's agent. Its line says
+ * what the refusal's facts say is spent, and an owner of a Team workspace at
+ * its overage limit also gets Open billing, which opens Billing at the agent
+ * pool. A Codex session's notice has neither, as `noLoginWords` says.
  */
 export function NoLoginNotice({
+  agent,
   data,
   owner,
   onConnect,
   onOpenBilling,
   frame,
 }: {
+  /** The agent of the session, or of a draft's first message. */
+  agent: SessionAgent;
   data: LoginRequired | undefined;
   owner: boolean;
   onConnect: () => void;
@@ -116,16 +120,16 @@ export function NoLoginNotice({
   /** `plain` in a dialog's body, such as the New branch dialog's. */
   frame?: AgentNoticeFrame;
 }) {
-  const words = noLoginWords(data, owner);
+  const words = noLoginWords(data, owner, agent);
   return (
     <AgentNotice
       frame={frame}
-      title={noticeCopy.noLogin.title}
+      title={noticeCopy.noLogin.title[agent]}
       detail={words.detail}
       actions={
         <>
           <Action
-            label={noticeCopy.noLogin.action}
+            label={noticeCopy.noLogin.action[agent]}
             tone="primary"
             size="sm"
             onPress={onConnect}
@@ -155,13 +159,16 @@ export function RunsLine({ starter }: { starter: string }) {
 
 /**
  * The line over the reader's composer, in a session or a draft, while the
- * next turn skips a refused login: the reader's own, with Replace, which
- * opens the reader's Agents pane, or the workspace's, with no Replace.
+ * next turn skips a refused login of the session's agent: the reader's own,
+ * with Replace, which opens the reader's Agents pane, or the workspace's,
+ * with no Replace.
  */
 export function SkippedLoginLine({
+  agent,
   scope,
   onReplace,
 }: {
+  agent: SessionAgent;
   scope: "personal" | "workspace";
   onReplace: () => void;
 }) {
@@ -180,7 +187,7 @@ export function SkippedLoginLine({
         )
       }
     >
-      {noticeCopy.skipped[scope]}
+      {noticeCopy.skipped[scope][agent]}
     </AgentLine>
   );
 }

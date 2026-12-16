@@ -19,9 +19,9 @@ import { draw, recordingPage } from "../../server-render";
 
 /**
  * What each Agents pane draws for each answer of its logins read, rendered in
- * Node with the read answered: the row of Claude's login, its badge and the
- * controls that the reader is given, the pane's failed read, and the notice of
- * a deployment without the key that seals logins.
+ * Node with the read answered: the rows of Claude's and Codex's logins, their
+ * badges and the controls that the reader is given, the pane's failed read,
+ * and the notice of a deployment without the key that seals logins.
  */
 
 const user: User = {
@@ -44,8 +44,12 @@ function workspace(role: Role): Workspace {
   };
 }
 
-function login(kind: AgentLoginKind, state: AgentLoginState): AgentLogin {
-  return { agent: "claude", kind, state };
+function login(
+  kind: AgentLoginKind,
+  state: AgentLoginState,
+  agent: AgentLogin["agent"] = "claude",
+): AgentLogin {
+  return { agent, kind, state };
 }
 
 /** The key every logins read starts with, whoever's logins it reads. */
@@ -96,30 +100,60 @@ function refusal(reason: "operation-unavailable" | "unavailable"): ApiError {
 /** The trigger of a row's menu draws an icon alone, so it has no label. */
 const menu = "undefined";
 
-test("a pane without a login offers Connect for Claude", async () => {
+/** The agents that a pane's rows name, in the order it lists them. */
+function rowNames(html: string): string[] {
+  return [...html.matchAll(/<span class="fo-note-title">([^<]*)</g)].map(
+    (title) => title[1],
+  );
+}
+
+test("a pane without a login offers Connect for Claude, then for Codex", async () => {
   const { html, controls } = await drawn(personal, []);
   assert.ok(html.includes("Your sessions use these first."));
-  assert.ok(html.includes("Not connected"));
-  assert.deepEqual(controls, ["Connect"]);
+  assert.deepEqual(rowNames(html), ["Claude", "Codex"]);
+  assert.equal(html.split("Not connected").length - 1, 2);
+  assert.deepEqual(controls, ["Connect", "Connect"]);
 });
 
 test("a connected login reads its kind beside the menu that replaces or removes it", async () => {
   const { html, controls } = await drawn(personal, [
     login("subscription", "ready"),
+    login("api-key", "ready", "codex"),
   ]);
   assert.ok(html.includes("Subscription"));
+  assert.ok(html.includes("API key"));
+  assert.ok(!html.includes("Not connected"));
   assert.ok(!html.includes("Stopped working"));
-  assert.deepEqual(controls, [menu]);
+  assert.deepEqual(controls, [menu, menu]);
 });
 
-test("a refused login says that it stopped working, with Replace beside its menu", async () => {
-  for (const [pane, kind] of [
-    [personal, "subscription"],
-    [shared("admin"), "api-key"],
-  ] as const) {
-    const { html, controls } = await drawn(pane, [login(kind, "refused")]);
-    assert.ok(html.includes("Stopped working"), kind);
-    assert.deepEqual(controls, ["Replace", menu], kind);
+test("a refused login says that it stopped working, with Replace beside its menu, and the other agent's row stays as it is", async () => {
+  const cases = [
+    [
+      personal,
+      [login("subscription", "refused")],
+      ["Replace", menu, "Connect"],
+    ],
+    [
+      shared("admin"),
+      [login("api-key", "refused")],
+      ["Replace", menu, "Connect"],
+    ],
+    [
+      personal,
+      [login("subscription", "ready"), login("api-key", "refused", "codex")],
+      [menu, "Replace", menu],
+    ],
+    [
+      shared("admin"),
+      [login("api-key", "ready"), login("endpoint", "refused", "codex")],
+      [menu, "Replace", menu],
+    ],
+  ] as const;
+  for (const [index, [pane, logins, expected]] of cases.entries()) {
+    const { html, controls } = await drawn(pane, [...logins]);
+    assert.equal(html.split("Stopped working").length - 1, 1, "case " + index);
+    assert.deepEqual(controls, expected, "case " + index);
   }
 });
 
@@ -159,13 +193,13 @@ test("a failed read says that the logins couldn’t load, with Try again", async
   assert.deepEqual(controls, ["Try again"]);
 });
 
-test("the logins wait with Claude named and the read named for screen readers", async () => {
+test("the logins wait with Claude and Codex named and the read named for screen readers", async () => {
   // A member's row has no control, so its wait draws no control placeholder,
   // which the press doubles' Button module cannot size.
   const { html, controls } = await drawn(shared("member"));
   assert.ok(html.includes('aria-busy="true"'));
   assert.ok(html.includes("Loading logins"));
-  assert.ok(html.includes('<span class="fo-note-title">Claude</span>'));
+  assert.deepEqual(rowNames(html), ["Claude", "Codex"]);
   assert.ok(!html.includes("Not connected"));
   assert.deepEqual(controls, []);
 });

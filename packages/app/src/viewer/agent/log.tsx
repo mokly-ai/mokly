@@ -10,20 +10,23 @@ import {
   AgentWorking,
 } from "@mokly/ui/agent-log";
 
+import { agentLabels } from "../../api/labels";
 import { Action } from "../../components/action";
 import { AgentIcon } from "../../components/agent-icons";
 import { ErrorDetails } from "../../components/error-details";
 import type {
   AgentFileDiff,
   AgentSessionEvent,
+  SessionAgent,
 } from "../../data/agent-sessions";
 
-import { agentCopy, agentName, sandboxLines, stopLines } from "./copy";
+import { agentCopy, sandboxLines, stopLines } from "./copy";
 import { TurnFiles } from "./file-diff";
 import type { DiffRead } from "./file-diff";
 import { logEntries, turnTime } from "./log-model";
 import type { LogEntry, TurnView } from "./log-model";
 import { replyBlocks } from "./reply-blocks";
+import { LogAgent, useLogAgent } from "./session-agent";
 import { offersRetry } from "./turn-retry";
 import { TurnWork } from "./work";
 
@@ -64,9 +67,10 @@ function TurnFailure({
   end: NonNullable<TurnView["end"]>;
   onRetry: (() => void) | undefined;
 }) {
+  const agent = useLogAgent();
   return (
     <AgentFailure
-      title={agentCopy.failed.title}
+      title={agentCopy.failed.title[agent]}
       action={
         onRetry &&
         offersRetry(end) && (
@@ -123,7 +127,7 @@ function TurnEnd({
   );
 }
 
-/** One turn: what Claude said first, its work, its reply and its end. */
+/** One turn: what the agent said first, its work, its reply and its end. */
 function Turn({
   turn,
   onRetry,
@@ -133,16 +137,17 @@ function Turn({
   onRetry: (() => void) | undefined;
   readDiff: TurnDiffRead | undefined;
 }) {
+  const who = agentLabels[useLogAgent()];
   return (
     <>
       {turn.lead.map((text, index) => (
-        <AgentReply key={index} who={agentName} blocks={replyBlocks(text)} />
+        <AgentReply key={index} who={who} blocks={replyBlocks(text)} />
       ))}
       {turn.steps.length > 0 && (
         <TurnWork steps={turn.steps} running={turn.end === undefined} />
       )}
       {turn.reply !== undefined && (
-        <AgentReply who={agentName} blocks={replyBlocks(turn.reply)} />
+        <AgentReply who={who} blocks={replyBlocks(turn.reply)} />
       )}
       <TurnEnd
         turn={turn}
@@ -190,18 +195,21 @@ function Entry({
 }
 
 /**
- * The log of one session. `onRetry` sends the messages that started a failed
- * turn again, oldest first, for the session's starter only. `readDiff` reads
- * the diff of a changed file of the session's turns, which every reader of
- * the log may read; without it, the chips open nothing.
+ * The log of one session, which names the session's agent. `onRetry` sends
+ * the messages that started a failed turn again, oldest first, for the
+ * session's starter only. `readDiff` reads the diff of a changed file of the
+ * session's turns, which every reader of the log may read; without it, the
+ * chips open nothing.
  */
 export function SessionLog({
+  agent,
   events,
   readerId,
   onRetry,
   readDiff,
   children,
 }: {
+  agent: SessionAgent;
   events: readonly AgentSessionEvent[];
   readerId: string;
   onRetry: ((messages: readonly string[]) => void) | undefined;
@@ -210,16 +218,18 @@ export function SessionLog({
   children?: ReactNode;
 }) {
   return (
-    <AgentLog label={agentCopy.log}>
-      {logEntries(events, readerId).map((entry) => (
-        <Entry
-          key={entry.key}
-          entry={entry}
-          onRetry={onRetry}
-          readDiff={readDiff}
-        />
-      ))}
-      {children}
-    </AgentLog>
+    <LogAgent agent={agent}>
+      <AgentLog label={agentCopy.log}>
+        {logEntries(events, readerId).map((entry) => (
+          <Entry
+            key={entry.key}
+            entry={entry}
+            onRetry={onRetry}
+            readDiff={readDiff}
+          />
+        ))}
+        {children}
+      </AgentLog>
+    </LogAgent>
   );
 }

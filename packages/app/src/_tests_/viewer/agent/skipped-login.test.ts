@@ -13,61 +13,22 @@ import type { AgentSessionEvent } from "../../../data/agent-sessions";
 import {
   agentsPaneOpen,
   ownFailedTurn,
-  skippedLogin,
 } from "../../../viewer/agent/skipped-login";
 import { agentView } from "../../../viewer/agent/state";
 import { useSkippedLogin } from "../../../viewer/agent/use-skipped-login";
 import {
   agentBranch,
+  agentLogin as login,
   agentMessage,
   agentRequests,
   agentSession,
 } from "../../data/agent-fixtures";
 
 /*
- * The line of a skipped login over the reader's composer: which login it
- * names, and when the tab reads the logins again, through the real API
+ * The line of a skipped login over the reader's composer: when the tab
+ * reads the logins again, and which line the read gives, through the real API
  * client, whose answers `agentRequests` gives.
  */
-
-const login = (state: AgentLogin["state"]): AgentLogin => ({
-  agent: "claude",
-  kind: "subscription",
-  state,
-});
-
-test("the line names the reader's own refused login, or for a reader with none the workspace's refused login, and a ready own login gives none", () => {
-  const cases: [string, AgentLogin[], AgentLogin[], string | undefined][] = [
-    ["own refused", [login("refused")], [], "personal"],
-    [
-      "own refused over a ready workspace login",
-      [login("refused")],
-      [login("ready")],
-      "personal",
-    ],
-    [
-      "own ready over a refused workspace login",
-      [login("ready")],
-      [login("refused")],
-      undefined,
-    ],
-    [
-      "none of their own, the workspace's refused",
-      [],
-      [login("refused")],
-      "workspace",
-    ],
-    [
-      "none of their own, the workspace's ready",
-      [],
-      [login("ready")],
-      undefined,
-    ],
-    ["no login at all", [], [], undefined],
-  ];
-  for (const [name, personal, workspace, line] of cases)
-    assert.equal(skippedLogin({ personal, workspace }), line, name);
-});
 
 test("only the settings key of either Agents pane says that an Agents pane is open", () => {
   assert.equal(agentsPaneOpen("?settings=agents"), true);
@@ -151,6 +112,7 @@ function lineOf(t: TestContext, ...answers: Response[]) {
   const requests = agentRequests(t, ...answers);
   const initialProps: LineProps = {
     workspaceId: "workspace",
+    agent: "claude",
     composer: true,
     failedTurn: undefined,
     agentsPane: false,
@@ -184,6 +146,7 @@ test("the logins are read while the reader has a composer, and again when a turn
   );
   const props: LineProps = {
     workspaceId: "workspace",
+    agent: "claude",
     composer: true,
     failedTurn: undefined,
     agentsPane: false,
@@ -228,6 +191,26 @@ function refused(status: number, reason: string): Response {
     { status },
   );
 }
+
+test("a change of the shown agent changes the line from the logins already read", async (t) => {
+  const { result, rerender, requests } = lineOf(
+    t,
+    page(login("refused"), login("ready", "codex")),
+    page(),
+  );
+  const props: LineProps = {
+    workspaceId: "workspace",
+    agent: "claude",
+    composer: true,
+    failedTurn: undefined,
+    agentsPane: false,
+  };
+  await settle();
+  assert.equal(result.current, "personal");
+  await settle(() => rerender({ ...props, agent: "codex" }));
+  assert.equal(result.current, undefined);
+  assert.equal(requests.length, 2);
+});
 
 test("a read of the workspace's logins that the API refuses, as for a project guest, reads as no workspace login", async (t) => {
   const { result } = lineOf(

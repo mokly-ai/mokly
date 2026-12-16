@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
-import { loginKindLabels } from "../../api/labels";
-import type { AgentLoginKind } from "../../api/types";
+import { agentLabels, loginKindLabels } from "../../api/labels";
+import type { AgentLoginKind, LoginAgent } from "../../api/types";
 import { Action } from "../../components/action";
 import { Choice } from "../../components/controls";
 import { formFailure } from "../../components/form-failure";
@@ -12,10 +12,19 @@ import { fieldOwners, filled, KindForm, nothingPasted } from "./agents-forms";
 import type { PastedLogins } from "./agents-forms";
 
 /**
- * Connect Claude: the kinds of login that the pane offers, and the form of the
- * chosen kind, which the modal's own Connect sends. Replace opens the same
- * modal on the kind of the stored login, because a replace stores a new login
- * the way a first connect does.
+ * What assistive technology hears while Connect's write runs, a whole literal
+ * for each agent, as the label comparison of the catalogue reads it.
+ */
+const connectingHeard = {
+  claude: "Connecting Claude",
+  codex: "Connecting Codex",
+} as const satisfies Record<LoginAgent, string>;
+
+/**
+ * Connect Claude or Connect Codex: the kinds of login that the pane offers for
+ * the row's agent, and the form of the chosen kind, which the modal's own
+ * Connect sends. Replace opens the same modal on the kind of the stored login,
+ * because a replace stores a new login the way a first connect does.
  *
  * What the reader pastes belongs to the modal, so Cancel, Escape and a press
  * outside discard it. While Connect's write runs, the modal holds still: the
@@ -25,6 +34,7 @@ import type { PastedLogins } from "./agents-forms";
  * kind forgets it.
  */
 export function ConnectLogin<K extends AgentLoginKind>({
+  agent,
   kinds,
   start,
   whose,
@@ -32,6 +42,8 @@ export function ConnectLogin<K extends AgentLoginKind>({
   onClose,
   onConnected,
 }: {
+  /** The agent the login connects, which the modal names. */
+  agent: LoginAgent;
   /** The kinds the pane offers, in the order the switch offers them. */
   kinds: readonly [K, ...K[]];
   /** The kind the modal opens on. */
@@ -57,7 +69,7 @@ export function ConnectLogin<K extends AgentLoginKind>({
   const failure = formFailure(connection, fieldOwners[kind]);
   return (
     <SettingsModal
-      title="Connect Claude"
+      title={"Connect " + agentLabels[agent]}
       onClose={onClose}
       dismissible={!connection.working}
       actions={
@@ -90,6 +102,7 @@ export function ConnectLogin<K extends AgentLoginKind>({
           disabled={connection.working}
         />
         <KindForm
+          agent={agent}
           kind={kind}
           whose={whose}
           pasted={pasted}
@@ -105,7 +118,7 @@ export function ConnectLogin<K extends AgentLoginKind>({
               tone="primary"
               size="md"
               write={connection}
-              operation="Connecting Claude"
+              operation={connectingHeard[agent]}
               onPress={() => void connection.run(() => send(kind, pasted))}
               testID="connect-agent-login"
             />

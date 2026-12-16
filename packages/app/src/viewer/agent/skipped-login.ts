@@ -4,6 +4,7 @@ import {
   listAccountAgentLogins,
   listWorkspaceAgentLogins,
 } from "../../data/agent-logins";
+import type { SessionAgent } from "../../data/agent-sessions";
 import { readQuery } from "../../navigation/query";
 import type { SurfaceId } from "../../settings/panes";
 
@@ -16,24 +17,34 @@ import type { AgentView } from "./state";
  */
 export type SkippedLogin = "personal" | "workspace";
 
-/** The Claude login of one list, if the owner has one. */
-function claude(logins: readonly AgentLogin[]): AgentLogin | undefined {
-  return logins.find((login) => login.agent === "claude");
+/** The reader's own logins and the workspace's, which every member reads. */
+export interface ReadLogins {
+  personal: readonly AgentLogin[];
+  workspace: readonly AgentLogin[];
+}
+
+/** The login of one agent in one list, if the owner has one. */
+function loginOf(
+  logins: readonly AgentLogin[],
+  agent: SessionAgent,
+): AgentLogin | undefined {
+  return logins.find((login) => login.agent === agent);
 }
 
 /**
- * The line that the logins give: the reader's own Claude login while Mokly
- * marks it refused, or, for a reader with no login of their own, the
- * workspace's while Mokly marks it refused. A ready login of the reader's
- * own gives no line, because the next turn runs on it.
+ * The line that the logins of the session's agent give: the reader's own
+ * login of that agent while Mokly marks it refused, or, for a reader with no
+ * login of their own for that agent, the workspace's while Mokly marks it
+ * refused. A ready login of the reader's own gives no line, because the next
+ * turn runs on it. The logins of the other agent give no line.
  */
-export function skippedLogin(logins: {
-  personal: readonly AgentLogin[];
-  workspace: readonly AgentLogin[];
-}): SkippedLogin | undefined {
-  const own = claude(logins.personal);
+export function skippedLogin(
+  logins: ReadLogins,
+  agent: SessionAgent,
+): SkippedLogin | undefined {
+  const own = loginOf(logins.personal, agent);
   if (own) return own.state === "refused" ? "personal" : undefined;
-  return claude(logins.workspace)?.state === "refused"
+  return loginOf(logins.workspace, agent)?.state === "refused"
     ? "workspace"
     : undefined;
 }
@@ -45,14 +56,12 @@ export function skippedLogin(logins: {
  * line never says more than the reader's own logins give. A read of the
  * reader's own that fails fails the read, which shows no line.
  */
-export async function readSkippedLogin(
-  workspaceId: string,
-): Promise<SkippedLogin | undefined> {
+export async function readLogins(workspaceId: string): Promise<ReadLogins> {
   const [personal, workspace] = await Promise.all([
     listAccountAgentLogins(),
     listWorkspaceAgentLogins(workspaceId).catch((): AgentLogin[] => []),
   ]);
-  return skippedLogin({ personal, workspace });
+  return { personal, workspace };
 }
 
 /** The panes whose close may have replaced or removed a refused login. */

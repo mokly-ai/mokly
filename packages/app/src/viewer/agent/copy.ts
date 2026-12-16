@@ -1,5 +1,9 @@
 import type { components } from "../../api/generated/schema";
-import type { AgentEffort, AgentModel } from "../../data/agent-sessions";
+import type {
+  AgentEffort,
+  AgentModel,
+  SessionAgent,
+} from "../../data/agent-sessions";
 
 import type { DiffNote } from "./diff-state";
 
@@ -7,16 +11,18 @@ import type { DiffNote } from "./diff-state";
  * The words of the Agent tab, as `viewer-chrome-agent.md`, the agent session
  * pages and `agent-usage-notices.md` give them. The catalogue's drawings
  * draw the same words from `docs/mockups/src/fixtures/agent-copy.ts`, and the
- * label comparison reads them here, so each one is a whole literal.
+ * label comparison reads them here, so each one is a whole literal. A word
+ * that names the session's agent, Claude or Codex, is a whole literal for
+ * each agent.
  */
+
+/** One whole literal for each agent of a session. */
+type ByAgent = Readonly<Record<SessionAgent, string>>;
 
 /** A count with its noun, such as `1 commit` or `7 tool calls`. */
 function counted(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
-
-/** The agent of every session, whose name the log and the composer say. */
-export const agentName = "Claude";
 
 /** The words of the tab, its head and its log. */
 export const agentCopy = {
@@ -121,7 +127,10 @@ export const agentCopy = {
     retry: "Try again",
   },
   failed: {
-    title: "Claude couldn’t finish this turn",
+    title: {
+      claude: "Claude couldn’t finish this turn",
+      codex: "Codex couldn’t finish this turn",
+    } satisfies ByAgent,
     action: "Try again",
     working: "Sending…",
     heard: "Sending the message again",
@@ -134,8 +143,14 @@ export const agentCopy = {
 
 /** The words of the composer. */
 export const composerCopy = {
-  field: "Message Claude",
-  steer: "Steer Claude while it works",
+  field: {
+    claude: "Message Claude",
+    codex: "Message Codex",
+  } satisfies ByAgent,
+  steer: {
+    claude: "Steer Claude while it works",
+    codex: "Steer Codex while it works",
+  } satisfies ByAgent,
   send: "Send",
   sending: "Sending…",
   sendingHeard: "Sending the message",
@@ -179,8 +194,14 @@ export const noticeCopy = {
   signingIn: "Opening GitHub…",
   signingInHeard: "Opening GitHub",
   noLogin: {
-    title: "Keep going with your own Claude login",
-    action: "Connect Claude",
+    title: {
+      claude: "Keep going with your own Claude login",
+      codex: "Keep going with your own Codex login",
+    } satisfies ByAgent,
+    action: {
+      claude: "Connect Claude",
+      codex: "Connect Codex",
+    } satisfies ByAgent,
     trial: "Your trial credit is used.",
     limit: (date: string) =>
       `This workspace is at its overage limit until ${date}.`,
@@ -197,8 +218,14 @@ export const noticeCopy = {
     askOwnerTeam: "Ask an owner to raise the overage limit.",
   },
   skipped: {
-    personal: "Your Claude login stopped working",
-    workspace: "This workspace’s Claude login stopped working",
+    personal: {
+      claude: "Your Claude login stopped working",
+      codex: "Your Codex login stopped working",
+    } satisfies ByAgent,
+    workspace: {
+      claude: "This workspace’s Claude login stopped working",
+      codex: "This workspace’s Codex login stopped working",
+    } satisfies ByAgent,
     action: "Replace",
   },
   /** The credit line over the starter's composer while turns run on Mokly credits. */

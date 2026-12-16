@@ -7,7 +7,7 @@ import {
 import { useResource } from "../../data/use-resource";
 
 import { workspaceLogin } from "./agents-forms";
-import { AgentLogins, claude, LoginsWait } from "./agents-pane";
+import { AgentLogins, LoginsWait } from "./agents-pane";
 import type { LoginScope } from "./agents-rows";
 
 /** What the workspace's pane says of its logins. */
@@ -15,10 +15,10 @@ const workspaceIntro = "Members without a login of their own use these.";
 
 /**
  * The workspace's logins, which serve the members who have none of their
- * own. A workspace login is an API key or an own endpoint, never a
- * subscription, which is for one person. Every member reads it; owners and
- * admins connect, replace and remove it, because credential actions are
- * theirs, so everyone else reads the same row with no control.
+ * own. A workspace login of either agent is an API key or an own endpoint,
+ * never a subscription, which is for one person. Every member reads them;
+ * owners and admins connect, replace and remove them, because credential
+ * actions are theirs, so everyone else reads the same rows with no control.
  */
 export function WorkspaceAgentsPane({ workspace }: { workspace: Workspace }) {
   const logins = useResource(
@@ -27,15 +27,11 @@ export function WorkspaceAgentsPane({ workspace }: { workspace: Workspace }) {
   );
   const scope: LoginScope<WorkspaceLoginKind> = {
     whose: workspace.name + "’s",
-    kinds: ["api-key", "endpoint"],
+    kinds: { claude: ["api-key", "endpoint"], codex: ["api-key", "endpoint"] },
     administers: workspace.role === "owner" || workspace.role === "admin",
-    connect: (kind, pasted) =>
-      setWorkspaceAgentLogin(
-        workspace.id,
-        claude,
-        workspaceLogin(kind, pasted),
-      ),
-    remove: () => removeWorkspaceAgentLogin(workspace.id, claude),
+    connect: (agent, kind, pasted) =>
+      setWorkspaceAgentLogin(workspace.id, agent, workspaceLogin(kind, pasted)),
+    remove: (agent) => removeWorkspaceAgentLogin(workspace.id, agent),
   };
   return (
     <AgentLogins

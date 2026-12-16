@@ -174,6 +174,7 @@ export const places: Place[] = [
       const { ConnectLogin } = await import("../settings/panes/agents-connect");
       const close = () => undefined;
       return createElement(ConnectLogin, {
+        agent: "claude",
         kinds: ["subscription", "api-key", "endpoint"] as const,
         start: "subscription",
         whose: "your",
@@ -190,6 +191,7 @@ export const places: Place[] = [
       const { RemoveLogin } = await import("../settings/panes/agents-remove");
       const close = () => undefined;
       return createElement(RemoveLogin, {
+        agent: "claude",
         whose: "your",
         remove: async () => undefined,
         onClose: close,

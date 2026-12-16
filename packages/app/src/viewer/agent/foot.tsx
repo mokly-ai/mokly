@@ -8,6 +8,7 @@ import { formError, nonRetryable } from "../../api/form-error";
 import { writeFailure } from "../../components/write-failure";
 import type { AgentFollowWrite } from "../../data/agent-follow-state";
 import { stopAgentSessionTurn } from "../../data/agent-sessions";
+import type { SessionAgent } from "../../data/agent-sessions";
 import type { SettingsSection } from "../../settings/routes";
 import {
   alwaysSendable,
@@ -28,6 +29,7 @@ import {
   SkippedLoginLine,
   SpentNotice,
 } from "./notices";
+import { placeAgent } from "./session-agent";
 import type { SkippedLogin } from "./skipped-login";
 import { composerLines, placeKey } from "./state";
 import type { AgentFoot, FootPlace } from "./state";
@@ -48,6 +50,7 @@ export interface FootExits {
  * with Details beneath it.
  */
 function OwnComposer({
+  agent,
   projectId,
   place,
   foot,
@@ -57,6 +60,7 @@ function OwnComposer({
   onReplace,
   field,
 }: {
+  agent: SessionAgent;
   projectId: string;
   place: FootPlace;
   foot: Extract<AgentFoot, { kind: "composer" }>;
@@ -105,7 +109,12 @@ function OwnComposer({
   const credit = session?.credits ? creditLine(session.credits) : undefined;
   const lines = composerLines({
     skipped: skipped && (
-      <SkippedLoginLine key="skipped" scope={skipped} onReplace={onReplace} />
+      <SkippedLoginLine
+        key="skipped"
+        agent={agent}
+        scope={skipped}
+        onReplace={onReplace}
+      />
     ),
     credit: credit && <CreditLine key="credit" line={credit} />,
   });
@@ -125,6 +134,7 @@ function OwnComposer({
             cause,
             shown,
             <Composer
+              agent={agent}
               frame="box"
               value={tab.text(place)}
               onChange={(next) => tab.setText(place, next)}
@@ -174,6 +184,7 @@ export function Foot({
   /** The composer's message field's handle, where the foot is a composer. */
   field?: Ref<TextInput>;
 }) {
+  const agent = placeAgent(place);
   switch (foot.kind) {
     case "none":
       return null;
@@ -198,6 +209,7 @@ export function Foot({
     case "no-login":
       return (
         <NoLoginNotice
+          agent={agent}
           data={foot.data}
           owner={foot.owner}
           onConnect={exits.openAgents}
@@ -207,6 +219,7 @@ export function Foot({
     case "composer":
       return (
         <OwnComposer
+          agent={agent}
           projectId={projectId}
           place={place}
           foot={foot}

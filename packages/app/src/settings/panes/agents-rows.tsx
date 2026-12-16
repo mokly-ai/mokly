@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
-import { loginKindLabels } from "../../api/labels";
-import type { AgentLogin, AgentLoginKind } from "../../api/types";
+import { agentLabels, loginKindLabels } from "../../api/labels";
+import type { AgentLogin, AgentLoginKind, LoginAgent } from "../../api/types";
 import { Action } from "../../components/action";
 import { StatusBadge } from "../../components/controls";
 import { ControlPlaceholder, TextBar } from "../../components/placeholders";
@@ -13,41 +13,48 @@ import type { PastedLogins } from "./agents-forms";
 import { RemoveLogin } from "./agents-remove";
 
 /**
- * What one Agents pane gives the row of its login: whose login it is, the
- * kinds of login it offers, whether the reader acts on it, and the pane's own
- * writes.
+ * What one Agents pane gives the rows of its logins: whose logins they are,
+ * the kinds of login it offers for each agent, whether the reader acts on
+ * them, and the pane's own writes.
  */
 export interface LoginScope<K extends AgentLoginKind> {
   /** "your", or the workspace's name with its possessive. */
   whose: string;
-  /** The kinds the pane offers, in the order Connect offers them. */
-  kinds: readonly [K, ...K[]];
-  /** Whether the reader connects, replaces and removes the login. */
+  /** The kinds the pane offers for each agent, in Connect's order. */
+  kinds: Readonly<Record<LoginAgent, readonly [K, ...K[]]>>;
+  /** Whether the reader connects, replaces and removes the logins. */
   administers: boolean;
-  /** Connect or replace the login from one kind's form. */
-  connect: (kind: K, pasted: PastedLogins) => Promise<unknown>;
-  /** Remove the login. */
-  remove: () => Promise<unknown>;
+  /** Connect or replace one agent's login from one kind's form. */
+  connect: (
+    agent: LoginAgent,
+    kind: K,
+    pasted: PastedLogins,
+  ) => Promise<unknown>;
+  /** Remove one agent's login. */
+  remove: (agent: LoginAgent) => Promise<unknown>;
 }
 
 /** The width in px of Connect at a section row's size. */
 const connectWidth = 84;
 
 /**
- * Claude over the kind of its login, with the menu that replaces or removes
- * it, or over Not connected, with Connect. A login that its provider refused
- * says so beside Claude, as a suspended GitHub account does, and Replace
- * stands in Connect's place before the menu. A compact row cannot hold
+ * One agent over the kind of its login, with the menu that replaces or
+ * removes it, or over Not connected, with Connect. A login that its provider
+ * refused says so beside the agent, as a suspended GitHub account does, and
+ * Replace stands in Connect's place before the menu. A compact row cannot hold
  * Replace and the menu beside the badge, so there Replace stands under the
  * kind. Connect and every Replace open the Connect modal, Replace on the
  * stored kind. A reader who does not administer the login reads the same row
  * with no control.
  */
 export function LoginRow<K extends AgentLoginKind>({
+  agent,
   login,
   scope,
   onChanged,
 }: {
+  agent: LoginAgent;
+  /** The agent's login, or nothing where the scope has none. */
   login: AgentLogin | undefined;
   scope: LoginScope<K>;
   /** Read the logins again after a write changed them. */
@@ -59,16 +66,16 @@ export function LoginRow<K extends AgentLoginKind>({
   const [removing, setRemoving] = useState(false);
   const closeConnect = useCallback(() => setConnecting(undefined), []);
   const closeRemove = useCallback(() => setRemoving(false), []);
+  const name = agentLabels[agent];
+  const kinds = scope.kinds[agent];
   // The stored kind where the pane offers it, else the first kind it offers.
   const openConnect = () =>
-    setConnecting(
-      scope.kinds.find((kind) => kind === login?.kind) ?? scope.kinds[0],
-    );
+    setConnecting(kinds.find((kind) => kind === login?.kind) ?? kinds[0]);
   const refused = login?.state === "refused";
   const replace = refused && scope.administers && (
     <Action
       label="Replace"
-      accessibilityLabel="Replace Claude"
+      accessibilityLabel={"Replace " + name}
       size="sm"
       onPress={openConnect}
       testID="agent-login-replace"
@@ -76,8 +83,8 @@ export function LoginRow<K extends AgentLoginKind>({
   );
   const menu = (
     <RowMenu
-      label="Actions for Claude"
-      title="Claude"
+      label={"Actions for " + name}
+      title={name}
       testID="agent-login-actions"
       entries={[
         {
@@ -97,11 +104,11 @@ export function LoginRow<K extends AgentLoginKind>({
     />
   );
   return (
-    <div className="fo-note" data-testid="agent-login-claude">
+    <div className="fo-note" data-testid={"agent-login-" + agent}>
       <div className="fo-note-actions">
         <div className="fo-note-facts">
           <div className="fo-note-head">
-            <span className="fo-note-title">Claude</span>
+            <span className="fo-note-title">{name}</span>
             {refused && (
               <StatusBadge label="Stopped working" tone="warning" dot />
             )}
@@ -119,7 +126,7 @@ export function LoginRow<K extends AgentLoginKind>({
         ) : (
           <Action
             label="Connect"
-            accessibilityLabel="Connect Claude"
+            accessibilityLabel={"Connect " + name}
             size="sm"
             onPress={openConnect}
             testID="agent-login-connect"
@@ -128,18 +135,20 @@ export function LoginRow<K extends AgentLoginKind>({
       </div>
       {connecting !== undefined && (
         <ConnectLogin
-          kinds={scope.kinds}
+          agent={agent}
+          kinds={kinds}
           start={connecting}
           whose={scope.whose}
-          send={scope.connect}
+          send={(kind, pasted) => scope.connect(agent, kind, pasted)}
           onClose={closeConnect}
           onConnected={onChanged}
         />
       )}
       {removing && (
         <RemoveLogin
+          agent={agent}
           whose={scope.whose}
-          remove={scope.remove}
+          remove={() => scope.remove(agent)}
           onClose={closeRemove}
           onRemoved={onChanged}
         />
@@ -149,18 +158,24 @@ export function LoginRow<K extends AgentLoginKind>({
 }
 
 /**
- * Claude's row while the logins are read: the agent is known, so it stays
+ * One agent's row while the logins are read: the agent is known, so it stays
  * text, and the kind of its login waits as a bar. The row's control waits in
  * Connect's box for a reader who administers the login; everyone else's row
  * has none.
  */
-export function WaitingRow({ administers }: { administers: boolean }) {
+export function WaitingRow({
+  agent,
+  administers,
+}: {
+  agent: LoginAgent;
+  administers: boolean;
+}) {
   return (
     <div className="fo-note">
       <div className="fo-note-actions">
         <div className="fo-note-facts fo-wait-lines">
           <div className="fo-note-head">
-            <span className="fo-note-title">Claude</span>
+            <span className="fo-note-title">{agentLabels[agent]}</span>
           </div>
           <TextBar className="fo-note-detail" width="8em" />
         </div>

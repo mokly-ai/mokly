@@ -25,6 +25,7 @@ import { agentCopy } from "./copy";
 import { newBranchShows } from "./new-branch-access";
 import type { NewBranchShows } from "./new-branch-access";
 import { useNoLoginReturn } from "./no-login-return";
+import { draftAgent } from "./session-agent";
 import { agentsPaneOpen, ownFailedTurn } from "./skipped-login";
 import {
   carryAgentTab,
@@ -211,6 +212,7 @@ export function useViewerAgent(input: {
       : undefined;
   const skipped = useSkippedLogin({
     workspaceId: project.workspaceId,
+    agent: current && "session" in current ? current.session.agent : draftAgent,
     composer: open && foot === "composer",
     failedTurn: ownFailedTurn(view, watch.state, session.user.id),
     agentsPane: agentsPaneOpen(search),

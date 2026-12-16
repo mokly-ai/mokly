@@ -4,7 +4,7 @@ import type { TestContext } from "node:test";
 import type { Middleware } from "openapi-fetch";
 
 import { api, setCsrfToken } from "../../api/client";
-import type { Configuration } from "../../api/types";
+import type { AgentLogin, Configuration } from "../../api/types";
 import type {
   AgentBranch,
   AgentBranchCreated,
@@ -36,6 +36,18 @@ export function agentBranch(over: Partial<AgentBranch> = {}): AgentBranch {
     pullRequest: null,
     sandbox: { state: "starting", step: "cloning", link: null },
     ...over,
+  };
+}
+
+/** A login of one agent: a Claude subscription, or a Codex API key. */
+export function agentLogin(
+  state: AgentLogin["state"],
+  agent: AgentLogin["agent"] = "claude",
+): AgentLogin {
+  return {
+    agent,
+    kind: agent === "claude" ? "subscription" : "api-key",
+    state,
   };
 }
 

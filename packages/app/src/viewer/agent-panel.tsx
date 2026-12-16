@@ -26,6 +26,7 @@ import { SessionLog } from "./agent/log";
 import { draftKey } from "./agent/row-tabs";
 import type { RowTab } from "./agent/row-tabs";
 import { SandboxStart } from "./agent/sandbox-start";
+import { placeAgent } from "./agent/session-agent";
 import type { SkippedLogin } from "./agent/skipped-login";
 import { startSteps } from "./agent/start-steps";
 import type { AgentView, FootPlace, TabAccess } from "./agent/state";
@@ -199,6 +200,7 @@ export function AgentPanel(props: AgentPanelProps) {
       <TabError error={events.error} onRetry={refresh} />
     ) : (
       <SessionLog
+        agent={placeAgent(tabPlace(current))}
         events={events.value}
         readerId={props.readerId}
         onRetry={

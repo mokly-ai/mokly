@@ -6,6 +6,7 @@ import type { AgentComposerFrame } from "@mokly/ui/agent-composer";
 
 import { Action } from "../../components/action";
 import { MessageField } from "../../components/message-field";
+import type { SessionAgent } from "../../data/agent-sessions";
 import type { Write } from "../../settings/write";
 
 import { ModelMenu, useAttachClip } from "./composer-parts";
@@ -15,7 +16,8 @@ import type { ModelChoice } from "./model";
 /**
  * The composer of the Agent tab: the message field over its foot, with the
  * attach clip, the model menu, Stop while a turn runs, and Send. A message
- * during a turn steers it, so the field stays open while Claude works.
+ * during a turn steers it, so the field stays open while the agent works.
+ * The field names the session's agent.
  */
 
 /** What the composer sends and how it says so. */
@@ -34,6 +36,7 @@ export interface ComposerSend {
 }
 
 export function Composer({
+  agent,
   value,
   onChange,
   running,
@@ -44,6 +47,8 @@ export function Composer({
   frame = "panel",
   field,
 }: {
+  /** The agent of the session, or of a draft's first message. */
+  agent: SessionAgent;
   value: string;
   onChange: (next: string) => void;
   /** Whether a turn of the session runs, which Stop and the field show. */
@@ -63,7 +68,7 @@ export function Composer({
       frame={frame}
       field={
         <MessageField
-          name={running ? composerCopy.steer : composerCopy.field}
+          name={running ? composerCopy.steer[agent] : composerCopy.field[agent]}
           value={value}
           onChange={onChange}
           rows={2}

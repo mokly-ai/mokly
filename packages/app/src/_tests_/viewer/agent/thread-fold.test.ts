@@ -122,6 +122,7 @@ async function log(input: AgentSessionEvent[]) {
   return createElement(SharedUiThemeProvider, {
     theme: paletteUiTheme("light"),
     children: createElement(SessionLog, {
+      agent: "claude",
       events: input,
       readerId: "reader",
       onRetry: undefined,
