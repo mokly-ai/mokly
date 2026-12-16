@@ -16,8 +16,9 @@ test("every earlier entry has its exact file-derived path and variant slug", () 
   // with the site's pricing page, `product/account/callback/preview-invalid`
   // and its failure left with the preview's sign-in link, and
   // `product/viewer/standalone/catalogue/comparison` left with the private
-  // comparison overlay.
-  assert.equal(new Set(mapping.map(({ oldId }) => oldId)).size, 272);
+  // comparison overlay. `product/settings/danger` and its three variants left
+  // when Delete project moved into the Project pane.
+  assert.equal(new Set(mapping.map(({ oldId }) => oldId)).size, 268);
   for (const expected of mapping) {
     assert.ok(isEntryPath(expected.path), expected.path);
     const entry = entries.get(expected.path);

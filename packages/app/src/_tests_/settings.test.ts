@@ -15,7 +15,7 @@ import { scope } from "./settings/scope";
 
 test("every pane is registered once, in one of the three sections", () => {
   assert.equal(new Set(panes.map((pane) => pane.id)).size, panes.length);
-  assert.equal(panes.length, 13);
+  assert.equal(panes.length, 12);
   for (const pane of panes) {
     assert.ok(sections.includes(pane.section), pane.section);
   }
@@ -35,7 +35,6 @@ test("the route and query forms address the same pane", () => {
     project: "/acme/website/settings",
     "project-keys": "/acme/website/settings/project-keys",
     access: "/acme/website/settings/access",
-    danger: "/acme/website/settings/danger",
   };
   for (const pane of panes) {
     assert.equal(paneRoute(pane.id, scope), routes[pane.id], pane.id);
@@ -95,7 +94,6 @@ test("project panes appear only when a project is in scope", () => {
       "project",
       "project-keys",
       "access",
-      "danger",
     ],
   );
   assert.equal(
@@ -202,8 +200,10 @@ test("an empty value shows the index and an unknown one opens the first pane", (
 });
 
 test("only registered identifiers are pane values", () => {
-  assert.equal(isPaneId("danger"), true);
+  assert.equal(isPaneId("access"), true);
   assert.equal(isPaneId("workspace"), true);
+  // Delete project is a section of the Project pane, not a pane of its own.
+  assert.equal(isPaneId("danger"), false);
   assert.equal(isPaneId("sections"), false);
   assert.equal(isPaneId("organization"), false);
 });

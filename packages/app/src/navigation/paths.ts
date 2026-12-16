@@ -143,7 +143,7 @@ export type SettingsPathTarget =
       workspaceSlug: string;
     }
   | {
-      pane: "project" | "project-keys" | "access" | "danger";
+      pane: "project" | "project-keys" | "access";
       workspaceSlug: string;
       projectSlug: string;
     };

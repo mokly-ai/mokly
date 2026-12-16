@@ -58,7 +58,7 @@ test("the settings index waits with every section and pane an owner sees", () =>
       byClass(loaded.main, "content-list-row").map(label),
       where,
     );
-    assert.equal(rowLinks(loaded).length, 13, where);
+    assert.equal(rowLinks(loaded).length, 12, where);
     assert.deepEqual(rowLinks(page).map(destination), [], where);
     assert.equal(byClass(held, "fo-wait-text").length, 0, where);
   }
@@ -140,7 +140,6 @@ test("a pane asked for by its address waits with the scope's text as bars", () =
     "Project",
     "Project API keys",
     "Access",
-    "Delete project",
   ]);
   assert.deepEqual(
     panes
@@ -213,31 +212,5 @@ test("a pane that reads nothing of its own waits for the scope in its own layout
   for (const entry of paneWaits) {
     const id = "product/settings/" + entry.pane + "/scope-loading";
     assert.deepEqual(currentPane(drawnPage(id, "desktop")), [entry.current]);
-  }
-});
-
-test("a waiting label keeps its known words beside a bar for the scope's name", () => {
-  for (const viewport of viewports) {
-    const where = "product/settings/danger/scope-loading " + viewport;
-    const held = waitRegion(
-      drawnPage("product/settings/danger/scope-loading", viewport),
-      where,
-    );
-    // The field is named by its label row, whose bar stands for the project.
-    const [input] = elements(held, (element) => element.tagName === "input");
-    const named = elements(
-      held,
-      (element) =>
-        attribute(element, "id") === attribute(input, "aria-labelledby"),
-    );
-    assert.deepEqual(named.map(label), ["Type to confirm"], where);
-    assert.equal(byClass(named[0], "fo-wait-text").length, 1, where);
-    // The question keeps its known word beside a bar for the project's name.
-    const [question] = elements(held, (element) => element.tagName === "h2");
-    assert.deepEqual(
-      [label(question), byClass(question, "fo-wait-text").length],
-      ["Delete", 1],
-      where,
-    );
   }
 });

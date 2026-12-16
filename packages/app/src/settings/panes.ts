@@ -100,14 +100,6 @@ export const panes = [
     summary: "Who can open this project",
     scope: "project",
   },
-  {
-    id: "danger",
-    title: "Delete project",
-    section: "Project",
-    icon: "danger",
-    summary: "Remove this project and its publications",
-    scope: "project",
-  },
 ] as const satisfies readonly {
   id: string;
   title: string;

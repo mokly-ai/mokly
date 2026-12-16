@@ -219,7 +219,6 @@ test("the settings index lists the panes available in each scope", () => {
       "product/settings/project",
       "product/settings/project-keys",
       "product/settings/access",
-      "product/settings/danger",
     ],
   );
   const accountIndex = drawnPage("product/settings/sections/empty", "mobile");

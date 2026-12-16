@@ -30,10 +30,9 @@ beneath is rendered inert with `aria-hidden` and keeps no landmark of its own.
 | `product/settings/github`           | Connected GitHub accounts, each row's three-dot menu, Add GitHub account                          | No GitHub accounts yet; add one                  | GitHub accounts couldn't load; retry |
 | `product/settings/members`          | Members/roles, pending invitations, invite form, selected member                                  | No pending invitations; invite                   | Members couldn't load; retry         |
 | `product/settings/billing`          | Plan, Editors and Collaborators in use, monthly total, Manage billing, the agent pool             | Free plan; Upgrade to Team with prices and trial | Billing couldn't load; retry         |
-| `product/settings/project`          | Name, slug/address, repository/config, visibility, Automatic builds switch                        | No editable changes                              | Save failed; retain values           |
+| `product/settings/project`          | Name, slug/address, repository/config, visibility, Automatic builds switch, Delete project        | No editable changes                              | Save failed; retain values           |
 | `product/settings/project-keys`     | The project's keys: what each may do, its end and last use; Create key and each row's menu        | Create a project API key                         | API keys couldn't load; retry        |
 | `product/settings/access`           | Inherited workspace access and project grants                                                     | No additional project grants                     | Access couldn't load; retry          |
-| `product/settings/danger`           | Consequences, name confirmation and Delete project                                                | Empty confirmation; disabled delete              | Deletion failed; retain name         |
 
 `product/settings/sections` is the settings index. Mobile presents it at the
 `/settings` route, and the desktop dialog shows it when no pane is named.
@@ -76,6 +75,7 @@ five drawings:
 | `product/settings/project/no-builds`                 | `product/settings/project`                  | Variant  | A project that cannot build, with one sentence where the Automatic builds switch would be          |
 | `product/settings/project/builds-saving`             | `product/settings/project`                  | Screen   | The Automatic builds switch saving: "Saving…" beside its label, the switch disabled                |
 | `product/settings/project/scope-loading`             | `product/settings/project`                  | Screen   | The pane asked for by address while the scope loads: bars for its facts, controls waiting          |
+| `product/settings/project/delete`                    | `product/settings/project`                  | Screen   | The delete question over the pane with the name typed; empty, in flight and refused as variants    |
 | `product/settings/project-keys/member`               | `product/settings/project-keys`             | Screen   | The keys read by a member or a reviewer, with no Create key and no row menu                        |
 | `product/settings/project-keys/member/empty`         | `product/settings/project-keys/member`      | Variant  | A project with no key, read by a member or a reviewer: who makes one, with no Create key           |
 | `product/settings/project-keys/create`               | `product/settings/project-keys`             | Screen   | Naming a key, its end and its access in the create modal, with its working and name-refused states |
@@ -149,7 +149,6 @@ five drawings:
 | `product/settings/workspace-agents/remove`           | `product/settings/workspace-agents`         | Screen   | The remove question over the workspace's login, read by an owner, with its working state           |
 | `product/settings/workspace-agents/member`           | `product/settings/workspace-agents`         | Screen   | The workspace's logins read by a member or a reviewer, with no row menu and no Connect             |
 | `product/settings/workspace-agents/member/refused`   | `product/settings/workspace-agents/member`  | Variant  | Its refused login, read by a member or a reviewer: Stopped working, no Replace, no row menu        |
-| `product/settings/danger/scope-loading`              | `product/settings/danger`                   | Variant  | The pane asked for by address while the scope loads: bars for the project's name                   |
 
 The Account and GitHub accounts panes each carry a fourth variant, `desktop`,
 which draws their GitHub action in the desktop app's window;
@@ -163,8 +162,11 @@ The Project folder holds the pane with its three states and
 for the Automatic builds switch while it saves,
 `product/settings/project/visibility` with both free-plan refusals and the
 Make private write as its variants, `product/settings/project/scope-loading`
-for the pane asked for by address while the settings scope loads, and
-`product/settings/project/slug` with its states and the conflict. The pane draws the administrator's Automatic builds switch beneath
+for the pane asked for by address while the settings scope loads,
+`product/settings/project/slug` with its states and the conflict, and
+`product/settings/project/delete`, the delete question over the pane with its
+name typed, whose variants are the question as it opens, the deletion in
+flight and the refused deletion. The pane draws the administrator's Automatic builds switch beneath
 the project's facts, in a section of its own because it writes without Save. The Workspace pane carries the plan as a fact in
 every drawing; its empty state is still the workspace with no project, which
 starts on Free. Its downgraded owner drawing offers Upgrade; its member drawing
@@ -218,6 +220,6 @@ define those panes' fields, permissions and revoke confirmations.
 
 A refused write draws the registered `write-failure` fragment described in
 [Folio chrome](./folio-chrome.md#compositions), and a failure Mokly answered
-closes with its reference in a collapsed `Details` disclosure. The Project and
-Delete project panes draw it in their error entries; every other control that
+closes with its reference in a collapsed `Details` disclosure. The Project pane
+and the Delete project question draw it in their error entries; every other control that
 writes references the same fragment.

@@ -187,7 +187,6 @@ test("the Billing route's wait draws each pane it has no address for disabled, w
     ["Project", "true", ""],
     ["Project API keys", "true", ""],
     ["Access", "true", ""],
-    ["Delete project", "true", ""],
   ]);
   assert.deepEqual(currentPane(drawnPage(id, "desktop")), ["Billing"]);
 });

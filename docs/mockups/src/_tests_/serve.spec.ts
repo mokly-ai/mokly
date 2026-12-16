@@ -84,7 +84,6 @@ test("every settings pane is reachable from the dialog rail", async ({
     ["Project", "project"],
     ["Project API keys", "project-keys"],
     ["Access", "access"],
-    ["Delete project", "danger"],
     ["Account", "account"],
   ] as const) {
     const frame = canvasFrame(page, "Desktop · Light");
