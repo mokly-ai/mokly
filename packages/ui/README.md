@@ -635,10 +635,9 @@ embedded root's rail host with its slots, floats over it in a
 follows. The main region is the containing block of a view's right panel and
 entry bar. The canvas's end inset follows the right panel's width. The
 standalone root's `panelWidth` and the embedded root's `resizedPanelWidth`
-give the panel the width from the resize control. An embedded root's
-`panelWidth`, such as the current host tab's, takes precedence. The panel
-uses that width at and above the panel step and 28px less below it. With
-neither width, the right panel starts at 312px, or 284px below the step.
+give the panel the width from the resize control, which every tab of the
+panel shares. Without it, the right panel starts at 312px, or 284px below
+the step.
 Without `catalogueSheet` the navigation stands in a column. `HomeState` and
 `MissingRouteState` with
 `canvas` stand in a card on the canvas. Its `topBar` function receives the

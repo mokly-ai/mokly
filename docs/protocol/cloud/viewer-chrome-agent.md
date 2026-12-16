@@ -56,9 +56,9 @@ beside the branch selector and the New branch dialog.
   stage, a right panel that closes while a panel beside the stage is open, or
   a panel that collapses the catalogue. The canvas then keeps its room, and
   Inspect and the agent never show at once.
-- While the Agent tab shows, the right panel is 440px wide in place of 312px.
-  Below 73.75rem, where the package's right panel is 284px, it is 412px wide.
-  Reason: the tab stays 128px wider than Inspect at every width.
+- The Agent tab keeps the right panel's width and its separator, as every
+  tab does. Decision by Cal on 2026-12-16: the reader resizes the panel, not
+  the tab, so a tab switch never changes the width.
 - The tab shows the sessions of the shown branch. The
   [branch selector](#the-branch-selector) lists every agent branch of the
   project.
@@ -101,16 +101,14 @@ beside the branch selector and the New branch dialog.
 - The tab row is the control of the × and of the history's writes, by the
   [Write in progress and Write failure](./folio-chrome.md#compositions) rules.
   Screen readers hear a hide as "Closing the tab", a show as "Showing the tab".
-- Under the tab row, the branch line says "From {start branch}" at its start.
-  Its end gives the branch's commits: "No commits yet", "1 commit" or
-  "{n} commits". The commits and what the line offers of the pull request
-  stand at the line's end: on the start branch's row while the name leaves
-  room for them, else on their own row under it. Their part keeps one width,
-  which holds "No commits yet" beside Open pull request, so only the name
-  decides the rows. Reason: a short name, such as `main`, leaves no empty
-  row, except on the narrowest phones, and no change of their words, such as Open pull request's working
-  word, moves them or the log. The line never shortens the start branch's name, and a
-  name wider than the line wraps. Reason: a phone shows no tooltip. Once the branch is on GitHub, **Open pull request** follows,
+- Below the tabs, the branch line starts with "From {start branch}". The
+  full name wraps because phones have no tooltip. At the end, the count
+  ("No commits yet", "1 commit" or "{n} commits") and pull request control
+  share the name's row if they fit. Otherwise they wrap together below it.
+  They reserve a fixed width for "No commits yet" beside Open pull request.
+  This saves a row for short names like `main` except on the narrowest phones.
+  Changes to the count or button text move neither the controls nor the log.
+  Once the branch is on GitHub, **Open pull request** follows the count
   as a secondary button. While the branch has an open pull request,
   "Pull request #{number}" takes its place and links to it. After a press,
   the line links the pull request that the
@@ -192,6 +190,8 @@ beside the branch selector and the New branch dialog.
 - The composer's field says "Message Claude", which names the field. While a
   turn runs, the field says "Steer Claude while it works", and **Stop** stands
   beside the send button. The send button is an up arrow named "Send".
+- Enter in the field sends, as Send does, and Shift+Enter starts a new line.
+  The field draws no focus ring, because the composer's box frames it.
 - Send is disabled while the field is blank, that is, empty or only white
   space, as the [route's rule](./agent-sessions-routes.md) says. When Send
   reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends kept

@@ -3,11 +3,7 @@ import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
-import type {
-  ViewerHostTab,
-  ViewerPanelTab,
-  ViewerSelection,
-} from "../src/host/types.js";
+import type { ViewerPanelTab, ViewerSelection } from "../src/host/types.js";
 
 import { flush } from "./data_fakes.js";
 import {
@@ -15,10 +11,9 @@ import {
   dock,
   HOME,
   panel,
-  panelWidth,
+  panelResize,
   renderHostedViewer,
   tab,
-  type HostProps,
 } from "./host_tab_fixture.js";
 
 const home = { screenPath: HOME, viewport: "desktop" } as const;
@@ -135,42 +130,19 @@ test("without a host tab, the panel and the dock hold no host tab", async (t) =>
   assert.deepEqual(dock(viewer.container), ["Catalogue", "Browse", "Fit"]);
 });
 
-test("while the host tab is current, the root gives the right panel the tab's width, and Inspect and Changes keep their own", async (t) => {
+test("every tab, also the host tab, keeps the right panel's one width and its separator", async (t) => {
   const viewer = await renderHostedViewer(t, {
     defaultSelection: home,
-    slots: { hostTabs: [{ ...agentTab, width: 440 }] },
+    slots: { hostTabs: [agentTab] },
   });
-  const widths = [panelWidth(viewer.container)];
+  const first = panelResize(viewer.container);
+  assert.notEqual(first.width, "");
+  assert.equal(first.separators, 1);
   for (const label of ["Agent", "Changes", "Agent", "Inspect"]) {
     await act(async () => {
       fireEvent.click(tab(viewer.container, label));
     });
-    widths.push(panelWidth(viewer.container));
-  }
-  assert.deepEqual(widths, ["", "440px", "", "440px", ""]);
-});
-
-test("the root gives the right panel each width that the host tab takes, and a host tab without a positive finite width leaves the panel at Inspect's width", async (t) => {
-  const props = (hostTab: ViewerHostTab): HostProps => ({
-    defaultSelection: home,
-    onPanelTabChange: () => undefined,
-    panelTab: "agent",
-    slots: { hostTabs: [hostTab] },
-  });
-  const viewer = await renderHostedViewer(
-    t,
-    props({ ...agentTab, width: 440 }),
-  );
-  assert.equal(panelWidth(viewer.container), "440px");
-  await viewer.rerender(props({ ...agentTab, width: 400 }));
-  assert.equal(panelWidth(viewer.container), "400px");
-  for (const hostTab of [
-    agentTab,
-    { ...agentTab, width: 0 },
-    { ...agentTab, width: Number.POSITIVE_INFINITY },
-  ]) {
-    await viewer.rerender(props(hostTab));
-    assert.equal(panelWidth(viewer.container), "", String(hostTab.width));
+    assert.deepEqual(panelResize(viewer.container), first, label);
   }
 });
 

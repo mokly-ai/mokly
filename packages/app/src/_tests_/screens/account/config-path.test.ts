@@ -5,17 +5,18 @@ import { unexpectedError } from "../../../api/errors";
 import type { ConfigPaths } from "../../../api/types";
 import type { Resource } from "../../../data/use-resource";
 import {
-  blurConfigPath,
+  chooseConfigPath,
   chooseConfigRepository,
+  configPathChoice,
+  configPathMode,
   configPathValue,
+  customConfigPath,
+  customConfigPathValue,
   detectedConfigPaths,
   editConfigPath,
-  focusConfigPath,
   foundConfigPaths,
   initialConfigPath,
-  pickConfigPath,
   readingConfigPaths,
-  selectedConfigPath,
   settleConfigPaths,
 } from "../../../screens/account/config-path";
 import type { ConfigPathState } from "../../../screens/account/config-path";
@@ -24,18 +25,20 @@ const web = "apps/web/mokly.config.json";
 const emails = "packages/emails/mokly.config.json";
 const ui = "packages/ui/mokly.config.json";
 const several = [web, emails, ui];
+const typedPath = "tools/mokly.config.json";
 
-/** What the reader sees: the value, the row, its selection and the loader. */
+/** What the reader sees and what the form sends. */
 function seen(state: ConfigPathState) {
   return {
     value: configPathValue(state),
     found: [...foundConfigPaths(state)],
-    selected: selectedConfigPath(state),
+    choice: configPathChoice(state),
+    custom: customConfigPathValue(state),
     reading: readingConfigPaths(state),
   };
 }
 
-/** The field with repository `id` chosen and its read settled with `paths`. */
+/** The select with repository `id` chosen and its read settled with `paths`. */
 function settled(
   paths: readonly string[],
   id = "first",
@@ -44,194 +47,156 @@ function settled(
   return settleConfigPaths(chooseConfigRepository(from, id), id, paths);
 }
 
-test("an untouched field holds the default, offers nothing and reads nothing", () => {
+test("with no repository chosen, Custom path holds the default and nothing is read", () => {
   assert.deepEqual(seen(initialConfigPath()), {
     value: "mokly.config.json",
     found: [],
-    selected: undefined,
+    choice: customConfigPath,
+    custom: "mokly.config.json",
     reading: false,
   });
 });
 
-test("a chosen repository is read with the default in the field", () => {
+test("while a chosen repository is read, the select holds nothing", () => {
   const chosen = chooseConfigRepository(initialConfigPath(), "first");
-  assert.deepEqual(seen(chosen), {
-    value: "mokly.config.json",
-    found: [],
-    selected: undefined,
-    reading: true,
-  });
+  assert.equal(configPathChoice(chosen), undefined);
+  assert.equal(readingConfigPaths(chosen), true);
 });
 
-test("a result fills an unedited field with its first path and offers every path", () => {
+test("a result chooses its first path and lists every path", () => {
   assert.deepEqual(seen(settled(several)), {
     value: web,
     found: [web, emails, ui],
-    selected: web,
+    choice: web,
+    custom: "mokly.config.json",
     reading: false,
   });
 });
 
-test("one detected path fills the field and offers nothing", () => {
-  assert.deepEqual(seen(settled([web])), {
-    value: web,
-    found: [],
-    selected: web,
-    reading: false,
+test("an empty or failed read chooses Custom path with the default", () => {
+  const failed = detectedConfigPaths({
+    status: "error",
+    error: unexpectedError(),
   });
-});
-
-test("a manual edit survives a later result, whose row selects nothing", () => {
-  const chosen = chooseConfigRepository(initialConfigPath(), "first");
-  const edited = editConfigPath(chosen, "custom/mokly.config.json");
-  assert.deepEqual(seen(settleConfigPaths(edited, "first", several)), {
-    value: "custom/mokly.config.json",
-    found: [web, emails, ui],
-    selected: undefined,
-    reading: false,
-  });
-});
-
-test("an answer that lands while the field has focus waits, and fills on blur", () => {
-  const chosen = chooseConfigRepository(initialConfigPath(), "first");
-  const focused = focusConfigPath(chosen, "mokly.config.json");
-  const waiting = settleConfigPaths(focused, "first", several);
-  assert.deepEqual(
-    seen(waiting),
-    {
-      value: "mokly.config.json",
-      found: [web, emails, ui],
-      selected: undefined,
-      reading: false,
-    },
-    "the row shows at once, and the field keeps its text",
-  );
-  assert.deepEqual(seen(blurConfigPath(waiting)), {
-    value: web,
-    found: [web, emails, ui],
-    selected: web,
-    reading: false,
-  });
-});
-
-test("an answer that waits for the blur is dropped when the reader types", () => {
-  const chosen = chooseConfigRepository(initialConfigPath(), "first");
-  const focused = focusConfigPath(chosen, "mokly.config.json");
-  const waiting = settleConfigPaths(focused, "first", several);
-  const typed = editConfigPath(waiting, "custom/mokly.config.json");
-  const left = blurConfigPath(typed);
-  assert.equal(configPathValue(left), "custom/mokly.config.json");
-  assert.equal(selectedConfigPath(left), undefined);
-  assert.equal(
-    configPathValue(settleConfigPaths(left, "first", [ui])),
-    "custom/mokly.config.json",
-    "a repeated answer does not fill it either",
-  );
-});
-
-test("a repository change resets an unedited field at once and reads again", () => {
-  const second = chooseConfigRepository(settled(several), "second");
-  assert.deepEqual(
-    seen(second),
-    {
+  for (const paths of [[], failed ?? ["unsettled"]])
+    assert.deepEqual(seen(settled(paths)), {
       value: "mokly.config.json",
       found: [],
-      selected: undefined,
-      reading: true,
-    },
-    "the path detected in the first repository is not kept for the second",
-  );
-  assert.deepEqual(seen(settleConfigPaths(second, "second", [ui])), {
-    value: ui,
-    found: [],
-    selected: ui,
-    reading: false,
-  });
+      choice: customConfigPath,
+      custom: "mokly.config.json",
+      reading: false,
+    });
 });
 
-test("a repository change keeps an edited field, and its result does not fill it", () => {
-  const edited = editConfigPath(settled(several), "custom/mokly.config.json");
-  const second = chooseConfigRepository(edited, "second");
-  assert.equal(configPathValue(second), "custom/mokly.config.json");
-  assert.equal(
-    configPathValue(settleConfigPaths(second, "second", [ui])),
-    "custom/mokly.config.json",
-  );
-});
-
-test("pressing another path fills the field, moves the selection and keeps the row", () => {
-  const pressed = pickConfigPath(settled(several), ui);
-  assert.deepEqual(seen(pressed), {
-    value: ui,
-    found: [web, emails, ui],
-    selected: ui,
-    reading: false,
-  });
-  const second = chooseConfigRepository(pressed, "second");
+test("choosing another path found sends it, and a new repository chooses again", () => {
+  const picked = chooseConfigPath(settled(several), ui);
+  assert.equal(configPathValue(picked), ui);
+  assert.equal(configPathChoice(picked), ui);
+  const second = chooseConfigRepository(picked, "second");
+  assert.equal(configPathChoice(second), undefined);
   assert.equal(
     configPathValue(settleConfigPaths(second, "second", [emails])),
     emails,
-    "a press is a fill, so the next repository fills again",
   );
 });
 
-test("pressing the selected path changes nothing", () => {
-  const typed = editConfigPath(settled(several), emails);
-  assert.equal(selectedConfigPath(typed), emails);
-  const pressed = pickConfigPath(typed, emails);
-  assert.equal(pressed, typed);
-  const second = chooseConfigRepository(pressed, "second");
+test("choosing Custom path starts its field from the path the select held", () => {
+  const custom = chooseConfigPath(
+    chooseConfigPath(settled(several), emails),
+    customConfigPath,
+  );
+  assert.equal(configPathChoice(custom), customConfigPath);
+  assert.equal(customConfigPathValue(custom), emails);
+  assert.equal(configPathValue(editConfigPath(custom, typedPath)), typedPath);
+});
+
+test("a typed custom path survives other choices, and Custom path brings it back", () => {
+  const typed = editConfigPath(
+    chooseConfigPath(settled(several), customConfigPath),
+    typedPath,
+  );
+  const away = chooseConfigPath(typed, ui);
+  assert.equal(configPathValue(away), ui);
+  const back = chooseConfigPath(away, customConfigPath);
+  assert.equal(configPathValue(back), typedPath);
+});
+
+test("Custom path stays chosen with its path across repositories", () => {
+  const typed = editConfigPath(settled([]), typedPath);
+  const second = chooseConfigRepository(typed, "second");
+  assert.equal(configPathChoice(second), customConfigPath);
   assert.equal(
-    configPathValue(settleConfigPaths(second, "second", [ui])),
-    emails,
-    "the typed path stays the reader's own",
+    configPathValue(settleConfigPaths(second, "second", several)),
+    typedPath,
   );
 });
 
-test("pressing another path after an edit lets the next repository fill", () => {
-  const edited = editConfigPath(settled(several), "custom/mokly.config.json");
-  const pressed = pickConfigPath(edited, emails);
-  const second = chooseConfigRepository(pressed, "second");
-  assert.equal(configPathValue(settleConfigPaths(second, "second", [ui])), ui);
+test("an untouched Custom path field starts again from the default", () => {
+  const custom = chooseConfigPath(settled(several), customConfigPath);
+  const picked = chooseConfigPath(custom, emails);
+  const second = settled([], "second", picked);
+  assert.equal(configPathChoice(second), customConfigPath);
+  assert.equal(configPathValue(second), "mokly.config.json");
 });
 
-test("an empty result keeps the default, also after another repository's fill", () => {
-  const empty = {
-    value: "mokly.config.json",
-    found: [],
-    selected: undefined,
-    reading: false,
-  };
-  assert.deepEqual(seen(settled([])), empty);
-  assert.deepEqual(seen(settled([], "second", settled(several))), empty);
+test("an untouched Custom path keeps no path from the repository left behind", () => {
+  const custom = chooseConfigPath(settled(several), customConfigPath);
+  assert.equal(customConfigPathValue(custom), web);
+  for (const paths of [[], [ui]]) {
+    const second = settled(paths, "second", custom);
+    assert.equal(configPathChoice(second), customConfigPath);
+    assert.equal(configPathValue(second), "mokly.config.json");
+  }
+});
+
+test("a typed path that the select holds with nothing found survives a reload", () => {
+  const typed = editConfigPath(
+    chooseConfigPath(settled(several), customConfigPath),
+    typedPath,
+  );
+  const none = settled([], "second", chooseConfigPath(typed, ui));
+  assert.equal(configPathValue(none), typedPath);
+  const restored = initialConfigPath("second", {
+    configPath: configPathValue(none),
+    configPathMode: configPathMode(none),
+  });
+  assert.equal(
+    configPathValue(settleConfigPaths(restored, "second", [])),
+    typedPath,
+  );
+});
+
+test("choosing the path the select holds changes nothing", () => {
+  const filled = settled(several);
+  assert.equal(chooseConfigPath(filled, web), filled);
 });
 
 test("a result for a repository the reader has left changes nothing", () => {
   const first = chooseConfigRepository(initialConfigPath(), "first");
   const second = chooseConfigRepository(first, "second");
   const stale = settleConfigPaths(second, "first", several);
-  assert.deepEqual(seen(stale), {
-    value: "mokly.config.json",
-    found: [],
-    selected: undefined,
-    reading: true,
-  });
+  assert.equal(stale, second);
   assert.equal(configPathValue(settleConfigPaths(stale, "second", [ui])), ui);
 });
 
-test("a second result for the same repository does not fill the field again", () => {
-  const pressed = pickConfigPath(settled(several), ui);
-  assert.deepEqual(seen(settleConfigPaths(pressed, "first", [web])), {
-    value: ui,
-    found: [web, emails, ui],
-    selected: ui,
-    reading: false,
-  });
+test("a second result for the same repository changes nothing", () => {
+  const picked = chooseConfigPath(settled(several), ui);
+  assert.equal(settleConfigPaths(picked, "first", [web]), picked);
 });
 
-test("choosing the same repository again keeps the field and its row", () => {
+test("choosing the same repository again keeps the select", () => {
   const filled = settled(several);
   assert.equal(chooseConfigRepository(filled, "first"), filled);
+});
+
+test("a restored pick that the read did not find moves to Custom path", () => {
+  const restored = initialConfigPath("first", {
+    configPath: typedPath,
+    configPathMode: "picked",
+  });
+  const first = settleConfigPaths(restored, "first", several);
+  assert.equal(configPathChoice(first), customConfigPath);
+  assert.equal(configPathValue(first), typedPath);
 });
 
 test("the read settles with its paths, with none when it fails, and not while it runs", () => {
@@ -259,17 +224,4 @@ test("the read settles with its paths, with none when it fails, and not while it
   ];
   for (const { name, read, paths } of cases)
     assert.deepEqual(detectedConfigPaths(read), paths, name);
-});
-
-test("a failed read keeps the default, offers nothing and ends the wait", () => {
-  const failed = detectedConfigPaths({
-    status: "error",
-    error: unexpectedError(),
-  });
-  assert.deepEqual(seen(settled(failed ?? ["unsettled"])), {
-    value: "mokly.config.json",
-    found: [],
-    selected: undefined,
-    reading: false,
-  });
 });

@@ -209,14 +209,17 @@ test("with the catalogue's sheet, the root gives the floating panels their width
       },
       dock: <div data-dock="" />,
       navigationWidth: 260,
-      panelWidth: 440,
+      resizedPanelWidth: 440.4,
       slots: { railStart: "Above", sidePanel: { content: "Side", width: 200 } },
     }),
   );
   const root = container.firstElementChild as HTMLElement;
   assert.equal(root.getAttribute("data-canvas-layout"), "");
   assert.equal(root.style.getPropertyValue("--mbk-nav-width"), "260px");
-  assert.equal(root.style.getPropertyValue("--mbk-panel-width"), "440px");
+  assert.equal(
+    root.style.getPropertyValue("--mbk-resized-panel-width"),
+    "440px",
+  );
   const rail = container.querySelector(".mokly-rail-host");
   assertSameElement(
     rail?.parentElement?.parentElement,

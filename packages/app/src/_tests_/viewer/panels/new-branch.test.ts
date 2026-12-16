@@ -164,3 +164,36 @@ test("Create is disabled while the message field is blank, empty or only white s
   write("");
   assert.deepEqual(create(), { label: "Try again", disabled: true });
 });
+
+/** Press Enter in the message field. Return whether the press may start a line. */
+function enter(shiftKey = false): boolean {
+  return fireEvent.keyDown(
+    screen.getByRole("textbox", { name: "Message Claude" }),
+    { key: "Enter", shiftKey },
+  );
+}
+
+test("Enter in the message field presses Create, Shift+Enter starts a line, and Enter does nothing while Create is disabled", async (t) => {
+  reduceMotion(t);
+  const starts = answering(t);
+  await drawDialog();
+  await screen.findByText(proposed, {}, { timeout: 10_000 });
+  await screen.findByRole(
+    "button",
+    { name: "Start from main" },
+    { timeout: 10_000 },
+  );
+
+  assert.equal(enter(), false, "Enter starts no line in a blank field");
+  write("Give the cards one height");
+  assert.equal(enter(true), true, "Shift+Enter starts a line");
+  assert.equal(starts.length, 0, "neither press sends");
+
+  await act(async () => {
+    assert.equal(enter(), false, "Enter starts no line");
+  });
+  await waitFor(() => assert.equal(create().label, "Try again"), {
+    timeout: 10_000,
+  });
+  assert.equal(starts.length, 1, "Enter sends the message once");
+});

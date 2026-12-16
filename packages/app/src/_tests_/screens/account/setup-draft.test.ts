@@ -3,11 +3,11 @@ import { test } from "node:test";
 
 import {
   chooseConfigRepository,
+  configPathChoice,
   configPathMode,
   configPathValue,
   editConfigPath,
   initialConfigPath,
-  selectedConfigPath,
   settleConfigPaths,
 } from "../../../screens/account/config-path";
 import {
@@ -205,7 +205,7 @@ test("a saved pick survives the read in its own repository and resets on a new c
     configPathMode: "picked",
   });
   const first = settleConfigPaths(restored, "first", [web, emails, ui]);
-  assert.equal(selectedConfigPath(first), ui);
+  assert.equal(configPathChoice(first), ui);
   const second = chooseConfigRepository(first, "second");
   assert.equal(
     configPathValue(settleConfigPaths(second, "second", [emails])),
