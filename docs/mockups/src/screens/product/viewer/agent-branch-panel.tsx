@@ -46,6 +46,8 @@ export interface BranchHead {
   screen: string;
   commits: number;
   pullRequest: PullRequestOffer;
+  /** The start branch, when it is not Cal's `calummoore/sydney-v1`. */
+  from?: string;
   /**
    * The refusal of the last press on Open pull request, if one stands,
    * which the branch line draws around itself in place of `pullRequest`.
@@ -121,7 +123,11 @@ export function BranchPanel({
         <>
           {head.rowRefused === true ? <RefusedRow>{row}</RefusedRow> : row}
           {head.refusal === undefined ? (
-            <BranchLine commits={head.commits} pullRequest={head.pullRequest} />
+            <BranchLine
+              commits={head.commits}
+              pullRequest={head.pullRequest}
+              {...(head.from === undefined ? {} : { from: head.from })}
+            />
           ) : (
             <RefusedBranchLine refusal={head.refusal} commits={head.commits} />
           )}
@@ -151,15 +157,17 @@ export function pushedHead(screen: string): BranchHead {
  * files. `shown` shows Alex's own session after his turn instead, for Alex as
  * the reader. `open` names the file whose diff shows under the turn, with
  * what it shows, `after` adds what followed the turn in the log,
- * `pullRequest` what the branch line offers, `refusal` the refusal of Open
- * pull request around the branch line, `rowRefused` the refusal of a hide
- * around the tab row, and `under` what stands under the log.
+ * `pullRequest` what the branch line offers, `from` the start branch that
+ * it names, `refusal` the refusal of Open pull request around the branch
+ * line, `rowRefused` the refusal of a hide around the tab row, and `under`
+ * what stands under the log.
  */
 export function FinishedPanel({
   viewport,
   screen,
   shown = "wider",
   pullRequest = "offered",
+  from,
   refusal,
   rowRefused = false,
   open,
@@ -172,6 +180,7 @@ export function FinishedPanel({
   /** The session that the tab shows: Cal's first one, or Alex's. */
   shown?: "wider" | "dark";
   pullRequest?: PullRequestOffer;
+  from?: string;
   refusal?: PullRequestRefusal;
   rowRefused?: boolean;
   open?: OpenDiff;
@@ -187,6 +196,7 @@ export function FinishedPanel({
         current: shown === "dark" ? 1 : 0,
         pullRequest,
         rowRefused,
+        ...(from === undefined ? {} : { from }),
         ...(refusal === undefined ? {} : { refusal }),
       }}
       {...(under === undefined ? {} : { under })}

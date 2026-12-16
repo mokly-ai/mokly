@@ -345,11 +345,15 @@ optional line and optional action that the body shows where it holds no log.
 tab on the surface with the host's `close` control, the other tabs that
 shorten first, and the host's `end` controls; a tab reports its key through
 `onSelect`. `AgentBranchLine` draws the branch line: its `from` word and the
-start branch in code type, which wraps and never shortens, then, on a row of
-its own at the line's end, the `commits` words and the host's `end` control.
-That row is 30px high, or 44px below the layout breakpoint, whatever the end
-control is: a taller control, such as a link with a 44px touch target, keeps
-its middle on the row's and reaches outside the row, so the log never moves.
+start branch in code type, which wraps and never shortens, then, at the
+line's end, the `commits` words and the host's `end` control. They share the
+name's row while the name leaves room for them, and take a row of their own
+under it otherwise. Their part is 30px high, or 44px below the layout
+breakpoint, and at least 224px wide, whatever the end control is: the width
+holds "No commits yet" beside Open pull request, and a taller control, such
+as a link with a 44px touch target, keeps its middle on the part's and
+reaches outside it. So only the start branch's name decides the rows, and
+the log never moves.
 A refusal of the end control's write stands around the whole line in the
 host's own failure frame.
 

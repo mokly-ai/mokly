@@ -104,9 +104,12 @@ beside the branch selector and the New branch dialog.
 - Under the tab row, the branch line says "From {start branch}" at its start.
   Its end gives the branch's commits: "No commits yet", "1 commit" or
   "{n} commits". The commits and what the line offers of the pull request
-  stand on their own row under the start branch, at the line's end. Reason:
-  no change of their words, such as Open pull request's working word, moves
-  them or the log. The line never shortens the start branch's name, and a
+  stand at the line's end: on the start branch's row while the name leaves
+  room for them, else on their own row under it. Their part keeps one width,
+  which holds "No commits yet" beside Open pull request, so only the name
+  decides the rows. Reason: a short name, such as `main`, leaves no empty
+  row, and no change of their words, such as Open pull request's working
+  word, moves them or the log. The line never shortens the start branch's name, and a
   name wider than the line wraps. Reason: a phone shows no tooltip. Once the branch is on GitHub, **Open pull request** follows,
   as a secondary button. While the branch has an open pull request,
   "Pull request #{number}" takes its place and links to it. After a press,

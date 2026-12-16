@@ -17,6 +17,12 @@ const STYLES = readFileSync(
   "utf8",
 );
 
+/** The least width and the height of an element, as its style gives them. */
+function size(element: Element): string {
+  const style = getComputedStyle(element);
+  return style.minWidth + " × " + style.height;
+}
+
 function line(end?: ReactNode) {
   return (
     <AgentBranchLine
@@ -29,7 +35,7 @@ function line(end?: ReactNode) {
   );
 }
 
-test("the branch line names the start branch in code type, then the commits and the end control on their own row", () => {
+test("the branch line names the start branch in code type, then the commits and the end control at its end", () => {
   const { container } = render(
     line(<button type="button">Open pull request</button>),
   );
@@ -56,17 +62,17 @@ test("the branch line names the start branch in code type, then the commits and 
   );
 });
 
-test("the row of the commits keeps one height whether it holds a button or a 44px link", () => {
+test("the part of the commits keeps one size whether it holds a button, a 44px link or nothing", () => {
   const style = document.createElement("style");
   style.textContent = STYLES;
   document.head.append(style);
   try {
-    const heights: string[] = [];
+    const sizes: string[] = [];
     const { container, rerender } = render(
       line(<button type="button">Open pull request</button>),
     );
     const row = () => container.firstElementChild!.lastElementChild!;
-    heights.push(getComputedStyle(row()).height);
+    sizes.push(size(row()));
     rerender(
       line(
         <a href="https://github.com/o/r/pull/7" style={{ minHeight: 44 }}>
@@ -74,10 +80,12 @@ test("the row of the commits keeps one height whether it holds a button or a 44p
         </a>,
       ),
     );
-    heights.push(getComputedStyle(row()).height);
+    sizes.push(size(row()));
     rerender(line());
-    heights.push(getComputedStyle(row()).height);
-    assert.deepEqual(heights, ["30px", "30px", "30px"]);
+    sizes.push(size(row()));
+    // The least width, not the words, decides whether the part shares the
+    // start branch's row, so no change of the end control moves the line.
+    assert.deepEqual(sizes, ["224px × 30px", "224px × 30px", "224px × 30px"]);
   } finally {
     style.remove();
   }

@@ -2,11 +2,12 @@
  * The branch line under the session tab row: the host's glyph, its word
  * before the start branch, such as "From", and the start branch in code
  * type, which never shortens and wraps where it must, so a reader who cannot
- * hover reads the whole name. Under it, on its own row at the line's end,
- * stand the commits and the host's end control, such as Open pull request,
- * its busy form, or the link to the pull request. That row keeps one height
- * whatever the end control is, so no change of the end control moves the log
- * under the line. A refusal of the end control's write stands around the
+ * hover reads the whole name. At the line's end stand the commits and the
+ * host's end control, such as Open pull request, its busy form, or the link
+ * to the pull request: on the name's row while the name leaves room for
+ * them, else on their own row under it. Their part keeps one height and one
+ * least width whatever the end control is, so only the name decides the
+ * rows, and no change of the end control moves the log under the line. A refusal of the end control's write stands around the
  * whole line in the host's own failure frame, so the line takes none.
  */
 
