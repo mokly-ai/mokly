@@ -75,7 +75,9 @@ keeps credential actions from them.
   save that the account took, also when a later change failed. The cause,
   "The change wasn’t saved. Try again.", stands above the list, and Details
   with the request's reference beneath it, by the
-  [Write failure](./folio-chrome.md#compositions) rule. A later move, removal
+  [Write failure](./folio-chrome.md#compositions) rule. When the saved list
+  is empty, as after a refused first favourite, the cause and Details stand
+  around the line in its place. A later move, removal
   or pick saves the list again. Reason: the section then never shows
   favourites that the account does not hold.
 - Decision: the Write failure rule, rather than a line under the list as

@@ -4,9 +4,9 @@ import type { ProductSituation } from "../product-situation";
  * The Favourites section under Logins in the member's own Agents pane: a
  * screen beside the pane, because the pane's page holds four variants, with
  * no favourite as its state; Add a favourite's list open; five favourites,
- * where Add a favourite stays off; and a save that failed. A pick that added
- * nothing, a row's open picker and a favourite that the model menu hides
- * are screens in its folder.
+ * where Add a favourite stays off; and a save that failed. A failed save of
+ * the first favourite, a pick that added nothing, a row's open picker and a
+ * favourite that the model menu hides are screens in its folder.
  */
 export const agentFavouriteSituations = [
   {
@@ -41,6 +41,15 @@ export const agentFavouriteSituations = [
     screen: "agents",
     name: "failed",
     parent: "product/settings/agents/favourites",
+    states: ["default"],
+  },
+  {
+    path: "product/settings/agents/favourites/failed-empty",
+    family: "settings",
+    screen: "agents",
+    name: "failed-empty",
+    parent: "product/settings/agents/favourites",
+    sibling: true,
     states: ["default"],
   },
   {

@@ -112,6 +112,24 @@ export function SettingsAgentsFavouritesFailedScreen({
 }
 
 /**
+ * Cal's first favourite, which the account did not save: the empty line
+ * stays, with the cause above it and Details beneath it.
+ */
+export function SettingsAgentsFavouritesFailedEmptyScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <FavouritesPane
+      state="failed-empty"
+      viewport={viewport}
+      screen={favouritesPath + "/failed-empty"}
+    />
+  );
+}
+
+/**
  * Cal picked Haiku 5.5 in Add a favourite while Haiku 5.5 is a favourite at
  * each of its efforts: the pick added nothing, and a line says why.
  */

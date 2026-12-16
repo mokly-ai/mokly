@@ -147,14 +147,16 @@ export function FavouritesSection({
       description={copy.intro}
       action={<AddFavourite list={list} full={full} onPick={add} />}
     >
-      {shown.length === 0 ? (
-        <p className="fo-note-detail">{copy.empty}</p>
-      ) : (
-        writeFailure(
-          write.error === undefined ? undefined : copy.notSaved,
-          write.error,
-          rows,
-        )
+      {/* One failure frame for either state, so a refused first favourite
+          shows its cause and reference above and beneath the empty line. */}
+      {writeFailure(
+        write.error === undefined ? undefined : copy.notSaved,
+        write.error,
+        shown.length === 0 ? (
+          <p className="fo-note-detail">{copy.empty}</p>
+        ) : (
+          rows
+        ),
       )}
       {taken !== undefined && (
         <p className="fo-note-detail" role="status">

@@ -97,6 +97,7 @@ export const agentLoginOwners = {
   "product/settings/agents/favourites/add": favourites,
   "product/settings/agents/favourites/limit": favourites,
   "product/settings/agents/favourites/failed": favourites,
+  "product/settings/agents/favourites/failed-empty": favourites,
   "product/settings/agents/favourites/no-free-effort": favourites,
   "product/settings/agents/favourites/picker": favourites,
   "product/settings/agents/favourites/hidden": favourites,

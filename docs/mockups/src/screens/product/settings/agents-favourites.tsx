@@ -168,7 +168,8 @@ function FavouriteList({
  * the list's place. A pick of Add a favourite that added nothing leaves a
  * line under the list that says why, and Add a favourite is off while the
  * list holds five, with a line that says so. A failed save keeps the saved
- * list, with the cause above it and the reference beneath it.
+ * list, or the empty line after a refused first favourite, with the cause
+ * above it and the reference beneath it.
  */
 export function FavouritesSection({
   state,
@@ -180,7 +181,13 @@ export function FavouritesSection({
   const list = sectionFavourites[state];
   const full = list.length >= favouriteLimit;
   const adding = state === "add";
-  const rows = <FavouriteList list={list} state={state} viewport={viewport} />;
+  // One failure frame stands around either the list or the empty line.
+  const body =
+    list.length === 0 ? (
+      <p className="fo-note-detail">{copy.empty}</p>
+    ) : (
+      <FavouriteList list={list} state={state} viewport={viewport} />
+    );
   return (
     <Section
       title={copy.section}
@@ -201,17 +208,15 @@ export function FavouritesSection({
         </div>
       }
     >
-      {list.length === 0 ? (
-        <p className="fo-note-detail">{copy.empty}</p>
-      ) : state === "failed" ? (
+      {state === "failed" || state === "failed-empty" ? (
         <WriteFailure
           moklyInstance="favourites-failure"
           cause={copy.notSaved}
           reference={failureReference}
-          control={rows}
+          control={body}
         />
       ) : (
-        rows
+        body
       )}
       {state === "no-free-effort" && (
         <p className="fo-note-detail" role="status">

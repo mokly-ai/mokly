@@ -101,6 +101,7 @@ export type FavouritesState =
   | "full"
   | "no-free-effort"
   | "failed"
+  | "failed-empty"
   | "picker"
   | "hidden";
 
@@ -127,6 +128,7 @@ export const sectionFavourites: Record<
     { model: "claude-haiku-5-5", effort: "max" },
   ],
   failed: favourites,
+  "failed-empty": [],
   picker: favourites,
   hidden: favourites.map((favourite, index) =>
     index === 1 ? retiredFavourite : favourite,

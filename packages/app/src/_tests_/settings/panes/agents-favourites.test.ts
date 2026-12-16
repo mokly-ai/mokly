@@ -188,6 +188,33 @@ test("a failed save keeps the saved list, with the cause above it", async (t) =>
   ]);
 });
 
+test("a failed save of the first favourite shows the empty line, with the cause above it and Details beneath it", async (t) => {
+  t.after(cleanup);
+  const { saves } = paneRoutes(t, { save: () => failed("unavailable") });
+  await drawPane();
+  await add("Opus 5.5");
+  assert.deepEqual(saves, [{ favourites: [opusHigh] }]);
+  // The cause, the empty line and Details stand in one failure frame.
+  const cause = screen.queryByRole("alert");
+  const frame = cause?.parentElement ?? document.body;
+  assert.deepEqual(
+    {
+      cause: cause?.textContent,
+      empty: within(frame).queryByText(
+        "Add a favourite to show it first in the model menu.",
+      )?.tagName,
+      details: within(frame).queryByText("Details")?.tagName,
+      rows: pickers(),
+    },
+    {
+      cause: "The change wasn’t saved. Try again.",
+      empty: "P",
+      details: "SUMMARY",
+      rows: [],
+    },
+  );
+});
+
 test("after a save that the account took and a later one that failed, the section shows the list of the save that it took", async (t) => {
   t.after(cleanup);
   const haikuHigh: AgentChoice = { ...opusHigh, model: "claude-haiku-5-5" };
