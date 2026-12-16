@@ -15,12 +15,13 @@ import { agentPath } from "./agent-tabs";
 
 /**
  * The agents panel's canonical drawing and its states: Cal's agent branch
- * after a finished turn, the draft on a branch that Mokly did not make, the
- * start of the branch's sandbox, a failed turn and a running one, the
- * running turn while serve's newest rebuild failed, the same branch with a
- * changed file's diff open, and the same branch on a phone with the tab's
- * sheet closed. Each is one screen component that renders in both
- * viewports. `agent-diff-screens.tsx` draws the diff's other answers.
+ * after a finished turn, the same branch started from `main`, the draft on a
+ * branch that Mokly did not make, the start of the branch's sandbox, a
+ * failed turn and a running one, the running turn while serve's newest
+ * rebuild failed, the same branch with a changed file's diff open, and the
+ * same branch on a phone with the tab's sheet closed. Each is one screen
+ * component that renders in both viewports. `agent-diff-screens.tsx` draws
+ * the diff's other answers.
  */
 
 /** The default branch, with its publication on the stage, which no session edited. */
@@ -42,6 +43,29 @@ export function AgentScreen({ viewport }: { viewport: Viewport }) {
       screen={agentPath}
       stage={{ kind: "live", edited: true }}
       panel={<FinishedPanel viewport={viewport} screen={agentPath} />}
+    />
+  );
+}
+
+/**
+ * The canonical branch had Cal started it from the default branch, `main`:
+ * the count and action fit beside the name on the phone and wrap below
+ * it in the narrower desktop panel.
+ */
+export function AgentFromMainScreen({ viewport }: { viewport: Viewport }) {
+  const screen = agentPath + "/from-main";
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={screen}
+      stage={{ kind: "live", edited: true }}
+      panel={
+        <FinishedPanel
+          viewport={viewport}
+          screen={screen}
+          from={defaultBranch.name}
+        />
+      }
     />
   );
 }

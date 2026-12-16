@@ -275,3 +275,18 @@ test("the frames stay clear of the right panel on Inspect and the Agent tab", as
       .toEqual([]);
   }
 });
+
+test("the narrowest Agent panel shows the full pull request action", async ({
+  page,
+}) => {
+  const path = "product/viewer/standalone/agent/from-main";
+  await page.goto(pathToFileURL(screenFile(path, "desktop")).href);
+  const panel = page.locator('[data-floating-panel="right"]');
+  // The static drawing has no drag handler. Apply the viewer's minimum width.
+  await panel.evaluate((node) =>
+    node.style.setProperty("--mbk-resized-panel-width", "240px"),
+  );
+  await expect(panel).toHaveCSS("width", "240px");
+  const action = panel.getByRole("link", { name: "Open pull request" });
+  await expect(action).toBeInViewport({ ratio: 1 });
+});
