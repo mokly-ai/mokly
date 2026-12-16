@@ -100,7 +100,7 @@ h3.mbk-inspect-section-head > .mbk-inspect-count {
 .mbk-inspect-description[data-folded] {
   max-height: 4.5em;
   overflow: hidden;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - 1.5em), transparent);
 }
 
 .mbk-inspect-description-toggle {
