@@ -101,13 +101,14 @@ beside the branch selector and the New branch dialog.
 - The tab row is the control of the × and of the history's writes, by the
   [Write in progress and Write failure](./folio-chrome.md#compositions) rules.
   Screen readers hear a hide as "Closing the tab", a show as "Showing the tab".
-- Under the tab row, the branch line says "From {start branch}" at its start.
-  Its end gives the branch's commits: "No commits yet", "1 commit" or
-  "{n} commits". The commits and what the line offers of the pull request
-  stand on their own row under the start branch, at the line's end. Reason:
-  no change of their words, such as Open pull request's working word, moves
-  them or the log. The line never shortens the start branch's name, and a
-  name wider than the line wraps. Reason: a phone shows no tooltip. Once the branch is on GitHub, **Open pull request** follows,
+- Below the tabs, the branch line starts with "From {start branch}". The
+  full name wraps because phones have no tooltip. At the end, the count
+  ("No commits yet", "1 commit" or "{n} commits") and pull request control
+  share the name's row if they fit. Otherwise they wrap together below it.
+  They reserve space for "No commits yet" beside Open pull request, up to
+  the available width. Short names like `main` save a row in wider panels.
+  Changes to the count or button text move neither the controls nor the log.
+  Once the branch is on GitHub, **Open pull request** follows the count
   as a secondary button. While the branch has an open pull request,
   "Pull request #{number}" takes its place and links to it. After a press,
   the line links the pull request that the

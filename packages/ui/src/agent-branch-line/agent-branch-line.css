@@ -1,6 +1,7 @@
 /* The branch line: the start branch at its start, then the commits and the
-   host's end control on their own row under it, at the line's end. The
-   head of the tab draws the hairline under the line. */
+   host's end control at the line's end, on the same row while the name
+   leaves room for them and on their own row under it otherwise. The head of
+   the tab draws the hairline under the line. */
 .mbk-agent-branch {
   display: flex;
   flex: none;
@@ -38,17 +39,26 @@
   overflow-wrap: anywhere;
 }
 
-/* The row of the commits and the end control has one height, the height of
-   a small button, so neither its words nor a change of its control, such as
-   a link with a 44px touch target in a button's place, moves it or the log.
-   A taller control keeps its middle on the row's middle, and its touch area
-   reaches outside the row's box. Below the layout breakpoint a small button
-   takes the 44px touch target, so the row takes that height. */
+/* The part of the commits and the end control has one height, the height
+   of a small button, and one least width, which holds the widest of its
+   usual words and controls, "No commits yet" beside Open pull request, with
+   a few pixels to spare for the host's font. So
+   neither its words nor a change of its control, such as a link with a 44px
+   touch target in a button's place, moves it, moves the start branch to or
+   from its own row, or moves the log. Only the start branch's name decides
+   whether the part shares the name's row. A taller control keeps its middle
+   on the part's middle, and its touch area reaches outside the part's box.
+   Below the layout breakpoint a small button takes the 44px touch target,
+   so the part takes that height. */
 .mbk-agent-branch-end {
-  flex: 1 0 100%;
+  flex: 0 0 auto;
   justify-content: flex-end;
   gap: 8px;
+  /* A resized panel can leave less space than the usual reservation. */
+  min-width: min(232px, 100%);
+  max-width: 100%;
   height: 30px;
+  margin-inline-start: auto;
   white-space: nowrap;
 }
 
