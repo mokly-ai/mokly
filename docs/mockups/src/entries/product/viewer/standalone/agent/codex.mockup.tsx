@@ -26,7 +26,7 @@ const relatedDocs = [
 export default defineScreen({
   title: "Agent · Codex",
   description:
-    "Agent — Cal's session on Codex after a finished turn: the log names Codex, and the composer's field says Message Codex. Every other drawing of the Agent tab is the same for Claude and Codex but the name. The composer's model menu still shows Claude's models until the agent choice is decided.",
+    "Agent — Cal's session on Codex after a finished turn: the log names Codex, and the composer's field says Message Codex. Every other drawing of the Agent tab is the same for Claude and Codex but the name. The composer's face keeps today's Opus High until the app reads the model list; the Model menu and the Codex draft drawings show the faces of the list, such as GPT-6.2 Sol High.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "default"],
   propSchema: {

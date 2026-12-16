@@ -12,6 +12,12 @@ import type { AgentComposerFrame } from "@mokly/ui/agent-composer";
 
 import { Textarea } from "../../../entries/design/textarea.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
+import {
+  effortLabels,
+  modelLabel,
+  modelMenuCopy,
+} from "../../../fixtures/agent-models";
+import type { ModelChoice } from "../../../fixtures/agent-models";
 import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
@@ -133,6 +139,12 @@ function AttachClip({
 export interface MenuState {
   open: boolean;
   to: string;
+  /**
+   * The open menu that the drawing draws, such as the menu with
+   * favourites. Without it, the open menu lists the models, then the
+   * efforts.
+   */
+  popover?: ReactNode;
 }
 
 /**
@@ -141,25 +153,46 @@ export interface MenuState {
  */
 const menuAnchor: ViewStyle = { position: "relative", flexShrink: 0 };
 
+/** What a face shows: the model and the effort, and its name. */
+function faceWords(choice?: ModelChoice) {
+  return choice === undefined
+    ? { model: copy.model, effort: copy.effort, name: copy.modelName }
+    : {
+        model: modelLabel(choice),
+        effort: effortLabels[choice.effort],
+        name: modelMenuCopy.face(choice),
+      };
+}
+
 /**
  * The model menu: the package's face of the model, its effort in muted ink
  * and the menu's chevron, named by the model and the effort, with Opus at
- * High first. `menu` is the drawing's menu that leads to another drawing,
- * and draws the open menu above the face while it shows.
+ * High first, or `choice` where the drawing gives one from the model list.
+ * `menu` is the drawing's menu that leads to another drawing, and draws the
+ * open menu above the face while it shows.
  */
-function ModelMenu({ instance, menu }: { instance: string; menu?: MenuState }) {
+function ModelMenu({
+  instance,
+  menu,
+  choice,
+}: {
+  instance: string;
+  menu?: MenuState;
+  choice?: ModelChoice;
+}) {
+  const words = faceWords(choice);
   const face = (
     <Action
       instance={instance}
-      label={copy.modelName}
+      label={words.name}
       tone="quiet"
       size="sm"
       singleLine
       content={
         <AgentModelFace
           chevron={<AgentGlyph name="chevron" size={12} />}
-          effort={copy.effort}
-          model={copy.model}
+          effort={words.effort}
+          model={words.model}
         />
       }
       {...(menu === undefined ? {} : { to: menu.to })}
@@ -169,7 +202,7 @@ function ModelMenu({ instance, menu }: { instance: string; menu?: MenuState }) {
   return (
     <View style={menuAnchor}>
       {face}
-      {menu.open && <ModelMenuPopover />}
+      {menu.open && (menu.popover ?? <ModelMenuPopover />)}
     </View>
   );
 }
@@ -178,7 +211,7 @@ function ModelMenu({ instance, menu }: { instance: string; menu?: MenuState }) {
  * The package's composer frame with the registered controls of one
  * composer, whose instance keys start with `prefix`: the field, the clip
  * with its popover while that shows, the model menu, open while `menu` says
- * so, and `end`, the send controls at the foot's end.
+ * so and showing `choice`, and `end`, the send controls at the foot's end.
  */
 export function ComposerFrame({
   prefix,
@@ -186,6 +219,7 @@ export function ComposerFrame({
   field,
   clip,
   menu,
+  choice,
   end,
 }: {
   prefix: string;
@@ -193,6 +227,7 @@ export function ComposerFrame({
   field: ReactNode;
   clip?: ClipState;
   menu?: MenuState;
+  choice?: ModelChoice;
   end: ReactNode;
 }) {
   return (
@@ -210,6 +245,7 @@ export function ComposerFrame({
         <ModelMenu
           instance={prefix + "-model"}
           {...(menu === undefined ? {} : { menu })}
+          {...(choice === undefined ? {} : { choice })}
         />
       }
       end={end}

@@ -67,19 +67,25 @@ export const agentPanes = {
   }
 >;
 
-/** The pane's layout: the agents' logins under their section. */
+/**
+ * The pane's layout: the agents' logins under their section, then `after`,
+ * such as the personal pane's Favourites section.
+ */
 function Logins({
   scope,
   rows,
+  after,
 }: {
   scope: LoginScope;
   rows: (agent: LoginAgent) => ReactNode;
+  after?: ReactNode;
 }) {
   return (
     <div className="fo-stack">
       <Section title={loginCopy.section} description={loginCopy.intro[scope]}>
         {agents.map((agent) => rows(agent))}
       </Section>
+      {after}
     </div>
   );
 }
@@ -97,6 +103,7 @@ export function AgentsPane({
   reader = "administrator",
   refused,
   unavailable = false,
+  after,
 }: {
   scope: LoginScope;
   state: ScreenState;
@@ -109,6 +116,8 @@ export function AgentsPane({
   refused?: LoginAgent;
   /** Whether the deployment lacks the key that seals logins. */
   unavailable?: boolean;
+  /** The sections under Logins, such as Favourites, once the logins read. */
+  after?: ReactNode;
 }) {
   const pane = agentPanes[scope].id;
   const logins = state === "empty" ? {} : connectedLogins[scope];
@@ -155,6 +164,7 @@ export function AgentsPane({
       ) : (
         <Logins
           scope={scope}
+          after={after}
           rows={(agent) => {
             const kind: LoginKind | undefined = logins[agent];
             return (

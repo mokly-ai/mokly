@@ -14,6 +14,7 @@ import {
   pushedHead,
 } from "./agent-branch-panel";
 import { SessionLog } from "./agent-panel";
+import { useSessionAgent } from "./agent-session-agent";
 import type { ComposerState } from "./agent-session-composer";
 import type { StopNotice } from "./agent-stop-notices";
 import { readerTabs, reviewerReader, starterReader } from "./agent-tabs";
@@ -147,13 +148,17 @@ function draftUnder(
     : { kind: "notice", notice: next.notice };
 }
 
-/** A draft's empty session, with the line that says where Claude works. */
+/**
+ * A draft's empty session, with the line that says where the agent of its
+ * model works.
+ */
 export function DraftState() {
+  const agent = useSessionAgent();
   return (
     <AgentTabState
       glyph={<AgentGlyph name="agent" size={iconSize.state} />}
       title={agentCopy.draft.title}
-      detail={agentCopy.draft.detail(agentBranch.name)}
+      detail={agentCopy.draft.detail(agent, agentBranch.name)}
     />
   );
 }
@@ -164,12 +169,14 @@ export function DraftState() {
  * lead to the drawings of their popovers, or show them. While the workspace
  * gets no new sandbox time, the spent notice takes the composer's place, and
  * while Mokly cannot use the reader's GitHub token, the sign-in notice does.
+ * A draft takes the agent of its model, Claude unless `agent` says Codex.
  */
 export function DraftTabPanel({
   viewport,
   screen,
   next,
   pullRequest = "offered",
+  agent,
 }: {
   viewport: Viewport;
   screen: string;
@@ -177,10 +184,12 @@ export function DraftTabPanel({
   next: { composer: ComposerState } | { notice: StopNotice };
   /** What the branch line offers of the pull request. */
   pullRequest?: PullRequestOffer;
+  agent?: LoginAgent;
 }) {
   return (
     <BranchPanel
       viewport={viewport}
+      {...(agent === undefined ? {} : { agent })}
       head={{
         ...pushedHead(screen),
         tabs: [...bothTabs, { session: "draft" }],

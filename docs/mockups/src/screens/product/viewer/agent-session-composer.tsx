@@ -1,4 +1,5 @@
 import { agentCopy } from "../../../fixtures/agent-copy";
+import type { ModelChoice } from "../../../fixtures/agent-models";
 import { Action } from "../page-parts";
 
 import { ComposerFrame, MessageField } from "./agent-composer";
@@ -22,6 +23,8 @@ export interface ComposerState {
   clip?: ClipState;
   /** The model menu of the drawing that draws the open menu. */
   menu?: MenuState;
+  /** The choice that the model menu's face shows, from the model list. */
+  choice?: ModelChoice;
   /**
    * Whether a refusal that the same send can pass stands around the
    * composer, so that Send reads Try again, as the Write failure rule asks.
@@ -61,6 +64,7 @@ export function SessionComposer({
   value = "",
   clip,
   menu,
+  choice,
   retry = false,
   sendFollowsText = false,
   frame = "panel",
@@ -82,6 +86,7 @@ export function SessionComposer({
       }
       {...(clip === undefined ? {} : { clip })}
       {...(menu === undefined ? {} : { menu })}
+      {...(choice === undefined ? {} : { choice })}
       end={
         <>
           {working && (

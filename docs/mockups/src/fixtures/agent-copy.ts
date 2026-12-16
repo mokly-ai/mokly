@@ -1,6 +1,5 @@
 import { loginCopy } from "./agent-logins";
 import type { LoginAgent, LoginScope } from "./agent-logins";
-import { agentName } from "./agent-session";
 import { billing } from "./product-states";
 
 /**
@@ -49,18 +48,23 @@ export const agentCopy = {
       link: "Sign in with GitHub",
       after: " again to open the pull request.",
     },
+    /**
+     * The branch's refusal, which names no agent, because sessions of both
+     * agents can share a branch.
+     */
     noCommits:
-      "This branch has no new commits on GitHub. Ask " +
-      agentName +
-      " to push a change.",
+      "This branch has no new commits on GitHub. Ask the agent to push a change.",
     startBranchMissing:
       "The start branch is no longer on GitHub. Restore it to open the pull request.",
   },
-  /** A draft tab on an agent branch, and a draft on another branch. */
+  /**
+   * A draft tab on an agent branch, and a draft on another branch. Its line
+   * names the agent of the draft's model.
+   */
   draft: {
     title: "New session",
-    detail: (branch: string) =>
-      agentName +
+    detail: (agent: LoginAgent, branch: string) =>
+      agent +
       " works on " +
       branch +
       ", in the same sandbox as the other sessions of this branch.",
@@ -218,8 +222,11 @@ export const newBranchCopy = {
   title: "New branch",
   control: (branch: string) => "Start from " + branch,
   to: "new branch",
-  /** The dialog's message field reads as the composer's of a Claude session. */
-  field: agentCopy.composer.field(agentName),
+  /**
+   * The dialog's message field reads as the composer's of a session of the
+   * agent of its model: Claude for the default model.
+   */
+  field: agentCopy.composer.field,
   create: "Create",
   /**
    * Create's working word while its write runs, and the operation that a

@@ -2,6 +2,7 @@ import type { productStates } from "./product-families";
 import type { ProductSituation } from "./product-situation";
 import { accountEntrySituations } from "./situations/account-entry";
 import { accountSettingsSituations } from "./situations/account-settings";
+import { agentFavouriteSituations } from "./situations/agent-favourites";
 import { agentLoginSituations } from "./situations/agent-logins";
 import {
   agentBarSituations,
@@ -40,6 +41,7 @@ export const productSituations = [
   ...agentBarSituations,
   ...agentStageSituations,
   ...agentLoginSituations,
+  ...agentFavouriteSituations,
 ] as const satisfies readonly ProductSituation[];
 
 /**

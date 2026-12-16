@@ -105,6 +105,49 @@ export function ToneLabel({
 }
 
 /**
+ * A label that muted words follow, such as a model and then its effort in a
+ * model picker: the label in its tone's ink and the Button's weight, the
+ * words in the muted text role at the regular weight, then the switcher's
+ * chevron, each on one line. The words keep their width, and the label is
+ * cut with an ellipsis first.
+ */
+export function TrailLabel({
+  label,
+  trail,
+  tone,
+  size,
+}: {
+  label: string;
+  trail: string;
+  tone: ButtonTone;
+  size: "sm" | "md" | "lg";
+}) {
+  const theme = useSharedUiTheme();
+  const type = useMemo(
+    () => createButtonStyles(theme, size).label,
+    [theme, size],
+  );
+  const muted = {
+    color: resolveTypographyColor(theme.colors, "muted"),
+    fontWeight: "400",
+  } as const;
+  const ink = { color: resolveTypographyColor(theme.colors, labelRoles[tone]) };
+  return (
+    <>
+      <Text numberOfLines={1} style={[type, ink, yields.label]}>
+        {label}
+      </Text>
+      <Text numberOfLines={1} style={[type, muted, yields.fixed]}>
+        {" " + trail}
+      </Text>
+      <View aria-hidden style={[yields.fixed, { pointerEvents: "none" }]}>
+        <Icon name="switcher" size={14} />
+      </View>
+    </>
+  );
+}
+
+/**
  * Whether an element around the Button already holds the icon-only form's
  * tooltip, as a catalogue link's holder does, because the link takes the
  * control itself as its child.

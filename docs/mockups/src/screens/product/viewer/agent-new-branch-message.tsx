@@ -1,6 +1,8 @@
 import { ToneLabel } from "../../../components/button-parts";
 import { newBranchCopy } from "../../../fixtures/agent-copy";
-import { turn } from "../../../fixtures/agent-session";
+import { agentOf } from "../../../fixtures/agent-models";
+import type { ModelChoice } from "../../../fixtures/agent-models";
+import { agentName, turn } from "../../../fixtures/agent-session";
 import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
@@ -63,24 +65,31 @@ function CreateControl({ state }: { state: CreateState }) {
 /**
  * The field with Cal's first message and the dialog's foot: the clip, which
  * leads to `clip`'s drawing where it has one, the model menu and Create.
- * While Create's write runs, the field keeps the message, disabled.
+ * While Create's write runs, the field keeps the message, disabled. The
+ * field names the agent of `choice`, the model that Cal picked, or Claude,
+ * the agent of the default model.
  */
 export function FirstMessage({
   create = "ready",
   clip,
+  choice,
 }: {
   create?: CreateState;
   clip?: ClipState;
+  choice?: ModelChoice;
 }) {
   return (
     <ComposerFrame
       prefix="new-branch"
       frame="plain"
+      {...(choice === undefined ? {} : { choice })}
       field={
         <MessageField
           instance="new-branch-message"
           labelId="mkc-new-branch-message-label"
-          name={newBranchCopy.field}
+          name={newBranchCopy.field(
+            choice === undefined ? agentName : agentOf(choice),
+          )}
           rows={4}
           value={turn.prompt}
           disabled={create === "creating"}

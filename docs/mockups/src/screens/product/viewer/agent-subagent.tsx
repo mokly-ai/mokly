@@ -4,7 +4,6 @@ import { AgentThread, AgentWork } from "@mokly/ui/agent-work";
 import type { AgentWorkStep } from "@mokly/ui/agent-work";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
-import { agentName } from "../../../fixtures/agent-session";
 import { runningSubagent } from "../../../fixtures/agent-subagent";
 import type {
   ParentStep,
@@ -15,6 +14,7 @@ import { AgentGlyph } from "../agent-icons";
 
 import { TurnFoot } from "./agent-files";
 import { TurnReply, TurnWorking, workStep } from "./agent-log";
+import { useSessionAgent } from "./agent-session-agent";
 
 /**
  * A turn of Cal's session whose work started a subagent, in the package's
@@ -52,6 +52,7 @@ function SubagentFold({
     thread.reply === undefined
       ? undefined
       : [{ kind: "paragraph", parts: thread.reply }];
+  const agent = useSessionAgent();
   return (
     <AgentThread
       disclosureGlyph={<AgentGlyph name="disclosure" size={14} />}
@@ -61,7 +62,7 @@ function SubagentFold({
       summary={counted(thread.steps)}
       steps={thread.steps.map(workStep)}
       {...(reply === undefined ? {} : { reply })}
-      who={agentName}
+      who={agent}
       open={open}
     />
   );
@@ -79,11 +80,12 @@ function ParentWork({
   steps: readonly ParentStep[];
   threadOpen: boolean;
 }) {
+  const agent = useSessionAgent();
   return (
     <AgentWork
       summary={counted(steps)}
       disclosureGlyph={<AgentGlyph name="disclosure" size={14} />}
-      who={agentName}
+      who={agent}
       steps={steps.map((step): AgentWorkStep =>
         step.kind === "thread"
           ? {

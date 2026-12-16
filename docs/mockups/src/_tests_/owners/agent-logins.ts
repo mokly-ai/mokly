@@ -59,6 +59,15 @@ const member = {
   ],
 } as const;
 
+/**
+ * The Favourites section of the member's own pane, which the application
+ * draws in Milestone 5 of the Codex sessions plan.
+ */
+const favourites = {
+  region: "pane",
+  pending: "settings/panes/agents-favourites.tsx",
+} as const;
+
 export const agentLoginOwners = {
   "product/settings/agents": panes,
   "product/settings/agents/refused": refused,
@@ -74,6 +83,13 @@ export const agentLoginOwners = {
   "product/settings/agents/connect-codex/endpoint": connect,
   "product/settings/agents/remove-codex": remove,
   "product/settings/agents/refused-codex": refused,
+  "product/settings/agents/favourites": favourites,
+  "product/settings/agents/favourites/empty": favourites,
+  "product/settings/agents/favourites/add": favourites,
+  "product/settings/agents/favourites/limit": favourites,
+  "product/settings/agents/favourites/failed": favourites,
+  "product/settings/agents/favourites/no-free-effort": favourites,
+  "product/settings/agents/favourites/picker": favourites,
   "product/settings/workspace-agents": panes,
   "product/settings/workspace-agents/refused": refused,
   "product/settings/workspace-agents/unavailable": unavailable,

@@ -1,12 +1,14 @@
 import type { Viewport } from "@mokly/mokly";
 
+import { codexChoice } from "../../../fixtures/agent-models";
+
 import { dialogPath, NewBranchDialog } from "./agent-new-branch";
 
 /**
  * The drawings of the New branch dialog in the folder of its drawing at
  * rest: its reads while they run and the Start from list's failed read,
- * Create while its write runs, and the start that the workspace's limit of
- * two refuses. Each is one screen component that renders in both viewports.
+ * Create while its write runs, the start that the workspace's limit of
+ * two refuses, and the dialog with a Codex model. Each is one screen component that renders in both viewports.
  */
 
 /** The drawing of the dialog's reads, whose variants open the list. */
@@ -110,6 +112,28 @@ export function AgentNewBranchLimitScreen({
       screen={dialogPath + "/limit"}
       top={{ kind: "ready", open: false }}
       body="limit"
+    />
+  );
+}
+
+/**
+ * The dialog after Cal picked GPT-6.2 Sol at High in its model menu: the
+ * new branch's first session takes Codex, the agent of that model, so the
+ * field is named Message Codex, and the face shows the model.
+ */
+// status: "ahead" (agent sessions, Codex)
+export function AgentNewBranchCodexScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <NewBranchDialog
+      viewport={viewport}
+      screen={dialogPath + "/codex"}
+      top={{ kind: "ready", open: false }}
+      body="ready"
+      choice={codexChoice}
     />
   );
 }

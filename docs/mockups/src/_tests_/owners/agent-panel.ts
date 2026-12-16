@@ -44,6 +44,19 @@ const diffRead = {
   files: ["viewer/agent/copy.ts", "viewer/agent/file-diff.tsx"],
 } as const;
 
+/**
+ * The model menu with favourites and the face of a model of the model list,
+ * which the application draws in Milestone 5 of the Codex sessions plan.
+ */
+const modelMenu = {
+  region: "agent",
+  pending: "viewer/agent/model-menu.tsx",
+} as const;
+const dialogModel = {
+  region: "dialog",
+  pending: "viewer/agent/model-menu.tsx",
+} as const;
+
 export const agentPanelOwners = {
   "product/viewer/standalone/agent": panel,
   "product/viewer/standalone/agent/working": panel,
@@ -105,6 +118,13 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/codex/refused": panel,
   "product/viewer/standalone/agent/codex/workspace": panel,
   "product/viewer/standalone/agent/codex/no-login": panel,
+  "product/viewer/standalone/agent/model": modelMenu,
+  "product/viewer/standalone/agent/model/all-models": modelMenu,
+  "product/viewer/standalone/agent/model/effort": modelMenu,
+  "product/viewer/standalone/agent/model/no-favourites": modelMenu,
+  "product/viewer/standalone/agent/model/draft": modelMenu,
+  "product/viewer/standalone/agent/draft/codex": modelMenu,
+  "product/viewer/standalone/agent/draft/codex/moved": modelMenu,
   // The Team card: the tab's copy gives its title, and the one Upgrade of
   // every plan line writes the owner's way on.
   "product/viewer/standalone/agent/plan": {
@@ -133,6 +153,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/new-branch/reading/failed": dialog,
   "product/viewer/standalone/agent/new-branch/creating": dialog,
   "product/viewer/standalone/agent/new-branch/limit": dialog,
+  "product/viewer/standalone/agent/new-branch/codex": dialogModel,
   // The live screens' refusal is the card that `stage.tsx` writes, in the
   // stage that the application already draws.
   "product/viewer/standalone/agent/live-refused": {

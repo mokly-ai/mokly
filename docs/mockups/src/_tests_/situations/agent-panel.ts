@@ -182,6 +182,17 @@ const agentSessionSituations = [
   variantOf("codex", "refused"),
   variantOf("codex", "workspace"),
   variantOf("codex", "no-login"),
+  // The model menu with favourites in Cal's Claude session, with All models
+  // and Effort open, with no favourite, and in a draft tab; and a draft that
+  // took Codex, also as the new tab that a Codex pick in a session with
+  // messages opens with the draft.
+  besideAgent("model"),
+  variantOf("model", "all-models"),
+  variantOf("model", "effort"),
+  variantOf("model", "no-favourites"),
+  variantOf("model", "draft"),
+  screenIn("draft", "codex"),
+  variantOf("draft/codex", "moved"),
 ] as const satisfies readonly ProductSituation[];
 
 /**
@@ -219,6 +230,8 @@ export const agentBarSituations = [
   // refuses, by the Write failure rule around the field and the foot.
   { ...screenIn("new-branch", "creating"), pending: true },
   screenIn("new-branch", "limit"),
+  // The dialog after a pick of a Codex model, whose field names Codex.
+  screenIn("new-branch", "codex"),
   besideAgent("no-github"),
 ] as const satisfies readonly ProductSituation[];
 

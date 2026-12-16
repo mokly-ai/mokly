@@ -3,6 +3,7 @@ import type { Viewport } from "@mokly/mokly";
 import { LayerBeneath } from "../../../components/layer-beneath";
 import { Panel } from "../../../entries/design/panel.mockup";
 import { newBranchCopy } from "../../../fixtures/agent-copy";
+import type { ModelChoice } from "../../../fixtures/agent-models";
 import { Action } from "../page-parts";
 
 import { FirstMessage, LimitedMessage } from "./agent-new-branch-message";
@@ -58,11 +59,16 @@ export type DialogBody =
   | "creating"
   | "limit";
 
-/** The message and the foot, by what the body holds. */
+/**
+ * The message and the foot, by what the body holds, with the model that Cal
+ * picked, `choice`, where the drawing gives one.
+ */
 function MessageBody({
   body,
+  choice,
 }: {
   body: Exclude<DialogBody, "spent" | "sign-in">;
+  choice?: ModelChoice;
 }) {
   switch (body) {
     case "message":
@@ -73,10 +79,11 @@ function MessageBody({
             open: body === "attach",
             to: body === "attach" ? dialogPath : attachPath,
           }}
+          {...(choice === undefined ? {} : { choice })}
         />
       );
     case "ready":
-      return <FirstMessage />;
+      return <FirstMessage {...(choice === undefined ? {} : { choice })} />;
     case "waiting":
       return <FirstMessage create="waiting" />;
     case "creating":
@@ -110,11 +117,14 @@ export function NewBranchDialog({
   screen,
   top,
   body = "message",
+  choice,
 }: {
   viewport: Viewport;
   screen: string;
   top: TopState;
   body?: DialogBody;
+  /** The model that Cal picked in the dialog's model menu. */
+  choice?: ModelChoice;
 }) {
   return (
     <div className="folio-root fo-viewer-screen" data-mkc-screen={screen}>
@@ -148,7 +158,10 @@ export function NewBranchDialog({
             {body === "spent" || body === "sign-in" ? (
               <DialogNotice body={body} />
             ) : (
-              <MessageBody body={body} />
+              <MessageBody
+                body={body}
+                {...(choice === undefined ? {} : { choice })}
+              />
             )}
           </div>
         </Panel>
