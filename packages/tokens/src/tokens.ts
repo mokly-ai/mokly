@@ -6,7 +6,10 @@ export type TokenColorScheme = "light" | "dark";
 /** The two viewports the type ramp and generated documents are sized for. */
 export type TokenViewport = "mobile" | "desktop";
 
-/** Canvas roles and their cloud semantic names share one palette source. */
+/**
+ * Canvas roles and their cloud semantic names share one palette source. The
+ * focus indicator is the accent ink, as the Browse shell's focus ring is.
+ */
 function canvasTokens(scheme: TokenColorScheme) {
   const color = palettes.canvas[scheme];
   return {
@@ -17,6 +20,7 @@ function canvasTokens(scheme: TokenColorScheme) {
     accentSolid: color.signalFill,
     onAccent: color.onSignalFill,
     accentSoft: color.signalSoft,
+    focus: color.signalDeep,
   };
 }
 
@@ -25,7 +29,6 @@ export const tokens = {
   color: {
     light: {
       ...canvasTokens("light"),
-      focus: "#0b6bcb",
       success: "#2f5945",
       successSoft: "#e3eee6",
       warning: "#80570c",
@@ -50,7 +53,6 @@ export const tokens = {
     },
     dark: {
       ...canvasTokens("dark"),
-      focus: "#83baff",
       success: "#a3cdb4",
       successSoft: "#223029",
       warning: "#f4cd75",
