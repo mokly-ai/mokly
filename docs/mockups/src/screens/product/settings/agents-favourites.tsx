@@ -1,35 +1,31 @@
-import { DropdownList, useDropdownSurfaceStyles } from "@firna/ui/dropdown";
-import { PopoverSurface } from "@firna/ui/popover";
 import { SortableList } from "@firna/ui/sortable-list";
 import { View } from "react-native";
-import type { ViewStyle } from "react-native";
 
 import type { Viewport } from "@mokly/mokly";
 
 import { TrailLabel } from "../../../components/button-parts";
 import { staticNoop } from "../../../components/static-controls";
-import { Button } from "../../../entries/design/button.mockup";
-import { Panel } from "../../../entries/design/panel.mockup";
 import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import {
+  favouriteFace,
+  favouriteModel,
+  favouriteName,
   favouritesCopy,
+  isHidden,
   pickedRow,
   sectionFavourites,
   takenModel,
 } from "../../../fixtures/agent-favourites";
-import type { FavouritesState } from "../../../fixtures/agent-favourites";
-import {
-  choiceName,
-  effortLabels,
-  favouriteLimit,
-  modelLabel,
-  modelMenuCopy,
-} from "../../../fixtures/agent-models";
-import type { ModelChoice } from "../../../fixtures/agent-models";
+import type {
+  FavouritesState,
+  SavedFavourite,
+} from "../../../fixtures/agent-favourites";
+import { effortLabels, favouriteLimit } from "../../../fixtures/agent-models";
 import { failureReference } from "../../../fixtures/product-states";
 import { Action, Section } from "../page-parts";
 import { FavouritesMenu } from "../viewer/agent-favourites-menu";
-import { addFavouriteEntries } from "../viewer/agent-model-rows";
+
+import { AddPopover } from "./agents-favourites-add";
 
 /**
  * The Favourites section of the personal Agents pane, under Logins, as
@@ -45,70 +41,25 @@ export const favouritesPath = "product/settings/agents/favourites";
 const addPath = favouritesPath + "/add";
 const pickerPath = favouritesPath + "/picker";
 
-/**
- * Where the live portal places the list of Add a favourite: below the
- * button by the package's 6px gutter, its end edge on the button's.
- */
-const addPlacement: ViewStyle = {
-  position: "absolute",
-  top: "100%",
-  right: 0,
-  marginTop: 6,
-  minWidth: 200,
-};
-
-/** The list of Add a favourite, in one group for each agent. */
-function AddList({ marked }: { marked: boolean }) {
-  const entries = addFavouriteEntries();
-  return (
-    <DropdownList
-      label={copy.add}
-      listRole="menu"
-      activeId={marked ? (entries[1]?.id ?? null) : null}
-      highlightVariant="ringFill"
-      maxHeight={400}
-      onClose={staticNoop}
-      onActiveIdChange={staticNoop}
-      entries={entries}
-      testID="firna-responsive-menu"
-    />
-  );
-}
-
-/** The list open below Add a favourite on a computer. */
-function AddPopover() {
-  const chrome = useDropdownSurfaceStyles();
-  return (
-    <View style={[chrome.surface, addPlacement]}>
-      <PopoverSurface label={copy.add}>
-        <AddList marked />
-      </PopoverSurface>
-    </View>
-  );
-}
+/** A row's picker and ×, side by side. */
+const rowLine = {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 8,
+} as const;
 
 /**
- * The list of Add a favourite in a bottom sheet, as a phone opens a menu of
- * a settings section, titled Add a favourite, with Cancel. The pane draws it
- * in its modal slot, so the frame beneath is inert.
+ * The line under a hidden favourite: why the model menu leaves it out, with
+ * its model ID as code, because the model list gives no label for it.
  */
-export function AddFavouriteSheet() {
+function HiddenLine({ model }: { model: string }) {
   return (
-    <Panel
-      moklyInstance="add-favourite-sheet"
-      label={copy.add}
-      header={<span className="fo-viewer-panel-title">{copy.add}</span>}
-      actions={
-        <Button
-          moklyInstance="add-favourite-cancel"
-          label="Cancel"
-          tone="quiet"
-          size="sm"
-        />
-      }
-    >
-      <AddList marked={false} />
-    </Panel>
+    <p className="fo-note-detail fo-favourite-hidden">
+      {copy.hidden.before}
+      <code>{model}</code>
+      {copy.hidden.after}
+    </p>
   );
 }
 
@@ -116,64 +67,64 @@ export function AddFavouriteSheet() {
  * One favourite: the picker, which names the model and its effort in muted
  * ink and opens the menu with no favourites, because the row sets one
  * favourite; then ×, named after the favourite. The list draws the handle.
+ * A hidden favourite draws its picker greyed, and it still works, so a
+ * pick of a listed model shows the favourite in the menu again. A line
+ * under the row says why the menu leaves it out.
  */
 function FavouriteRow({
   favourite,
   open,
   viewport,
 }: {
-  favourite: ModelChoice;
+  favourite: SavedFavourite;
   open: boolean;
   viewport: Viewport;
 }) {
-  const name = choiceName(favourite);
+  const name = favouriteName(favourite);
   const instance =
     "favourite-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const hidden = isHidden(favourite);
   return (
-    <View
-      style={{
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
-      }}
-    >
-      <div className="fo-row-menu">
+    <View style={{ flex: 1, gap: 2 }}>
+      <View style={rowLine}>
+        <div className="fo-row-menu">
+          <Action
+            instance={instance}
+            label={favouriteFace(favourite)}
+            tone="quiet"
+            size="sm"
+            hasPopup="menu"
+            expanded={open}
+            to={open ? favouritesPath : pickerPath}
+            content={
+              <TrailLabel
+                label={favouriteModel(favourite)}
+                trail={effortLabels[favourite.effort]}
+                tone="quiet"
+                size="sm"
+                greyed={hidden}
+              />
+            }
+          />
+          {open && !hidden && (
+            <FavouritesMenu
+              choice={favourite}
+              favourites={[]}
+              viewport={viewport}
+              side="below"
+            />
+          )}
+        </div>
         <Action
-          instance={instance}
-          label={modelMenuCopy.face(favourite)}
+          instance={instance + "-remove"}
+          label={copy.remove(name)}
+          icon="close"
+          iconOnly
           tone="quiet"
           size="sm"
-          hasPopup="menu"
-          expanded={open}
-          to={open ? favouritesPath : pickerPath}
-          content={
-            <TrailLabel
-              label={modelLabel(favourite)}
-              trail={effortLabels[favourite.effort]}
-              tone="quiet"
-              size="sm"
-            />
-          }
         />
-        {open && (
-          <FavouritesMenu
-            choice={favourite}
-            favourites={[]}
-            viewport={viewport}
-            side="below"
-          />
-        )}
-      </div>
-      <Action
-        instance={instance + "-remove"}
-        label={copy.remove(name)}
-        icon="close"
-        iconOnly
-        tone="quiet"
-        size="sm"
-      />
+      </View>
+      {hidden && <HiddenLine model={favourite.model} />}
     </View>
   );
 }
@@ -184,7 +135,7 @@ function FavouriteList({
   state,
   viewport,
 }: {
-  list: readonly ModelChoice[];
+  list: readonly SavedFavourite[];
   state: FavouritesState;
   viewport: Viewport;
 }) {
@@ -193,7 +144,7 @@ function FavouriteList({
       accessibilityLabel={copy.section}
       items={[...list]}
       itemKey={(favourite) => favourite.model + ":" + favourite.effort}
-      itemLabel={(favourite) => choiceName(favourite)}
+      itemLabel={(favourite) => favouriteName(favourite)}
       handle="start"
       size="sm"
       onReorder={staticNoop}

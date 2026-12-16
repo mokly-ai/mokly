@@ -80,3 +80,13 @@
   display: grid;
   gap: var(--mk-space-1);
 }
+/* The line under a favourite that the model menu hides: level with the
+   words of the row's picker, past the small Button's padding and border,
+   with the model ID as code in the line's own size, on one line. */
+.fo-favourite-hidden {
+  padding-inline-start: calc(var(--mk-space-3) + 1px);
+}
+.fo-favourite-hidden code {
+  font-size: inherit;
+  white-space: nowrap;
+}

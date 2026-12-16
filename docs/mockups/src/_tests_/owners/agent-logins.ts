@@ -90,6 +90,7 @@ export const agentLoginOwners = {
   "product/settings/agents/favourites/failed": favourites,
   "product/settings/agents/favourites/no-free-effort": favourites,
   "product/settings/agents/favourites/picker": favourites,
+  "product/settings/agents/favourites/hidden": favourites,
   "product/settings/workspace-agents": panes,
   "product/settings/workspace-agents/refused": refused,
   "product/settings/workspace-agents/unavailable": unavailable,

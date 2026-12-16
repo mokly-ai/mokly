@@ -5,7 +5,8 @@ import type { ProductSituation } from "../product-situation";
  * screen beside the pane, because the pane's page holds four variants, with
  * no favourite as its state; Add a favourite's list open; five favourites,
  * where Add a favourite stays off; and a save that failed. A pick that added
- * nothing and a row's open picker are screens in its folder.
+ * nothing, a row's open picker and a favourite that the model menu hides
+ * are screens in its folder.
  */
 export const agentFavouriteSituations = [
   {
@@ -60,5 +61,14 @@ export const agentFavouriteSituations = [
     sibling: true,
     states: ["default"],
     overlay: true,
+  },
+  {
+    path: "product/settings/agents/favourites/hidden",
+    family: "settings",
+    screen: "agents",
+    name: "hidden",
+    parent: "product/settings/agents/favourites",
+    sibling: true,
+    states: ["default"],
   },
 ] as const satisfies readonly ProductSituation[];

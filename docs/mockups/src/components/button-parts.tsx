@@ -109,18 +109,22 @@ export function ToneLabel({
  * model picker: the label in its tone's ink and the Button's weight, the
  * words in the muted text role at the regular weight, then the switcher's
  * chevron, each on one line. The words keep their width, and the label is
- * cut with an ellipsis first.
+ * cut with an ellipsis first. `greyed` steps both down one text role, the
+ * label to muted and the words to placeholder, for a control that still
+ * works but whose choice is out of use.
  */
 export function TrailLabel({
   label,
   trail,
   tone,
   size,
+  greyed = false,
 }: {
   label: string;
   trail: string;
   tone: ButtonTone;
   size: "sm" | "md" | "lg";
+  greyed?: boolean;
 }) {
   const theme = useSharedUiTheme();
   const type = useMemo(
@@ -128,10 +132,18 @@ export function TrailLabel({
     [theme, size],
   );
   const muted = {
-    color: resolveTypographyColor(theme.colors, "muted"),
+    color: resolveTypographyColor(
+      theme.colors,
+      greyed ? "placeholder" : "muted",
+    ),
     fontWeight: "400",
   } as const;
-  const ink = { color: resolveTypographyColor(theme.colors, labelRoles[tone]) };
+  const ink = {
+    color: resolveTypographyColor(
+      theme.colors,
+      greyed ? "muted" : labelRoles[tone],
+    ),
+  };
   return (
     <>
       <Text numberOfLines={1} style={[type, ink, yields.label]}>

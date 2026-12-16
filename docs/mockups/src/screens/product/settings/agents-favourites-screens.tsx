@@ -2,11 +2,8 @@ import type { Viewport } from "@mokly/mokly";
 
 import type { FavouritesState } from "../../../fixtures/agent-favourites";
 
-import {
-  AddFavouriteSheet,
-  favouritesPath,
-  FavouritesSection,
-} from "./agents-favourites";
+import { favouritesPath, FavouritesSection } from "./agents-favourites";
+import { AddFavouriteSheet } from "./agents-favourites-add";
 import { AgentsPane } from "./agents-pane";
 
 /**
@@ -146,6 +143,25 @@ export function SettingsAgentsFavouritesPickerScreen({
       state="picker"
       viewport={viewport}
       screen={favouritesPath + "/picker"}
+    />
+  );
+}
+
+/**
+ * The model list no longer holds Opus 5.1, so Cal's old Opus 5.1 Max stays
+ * saved and the model menu leaves it out: its row is greyed, with a line
+ * under it that names the model ID. Its handle, its picker and × work.
+ */
+export function SettingsAgentsFavouritesHiddenScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <FavouritesPane
+      state="hidden"
+      viewport={viewport}
+      screen={favouritesPath + "/hidden"}
     />
   );
 }
