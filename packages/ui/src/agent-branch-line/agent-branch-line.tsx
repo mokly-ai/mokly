@@ -7,8 +7,9 @@
  * to the pull request: on the name's row while the name leaves room for
  * them, else on their own row under it. Their part keeps one height and one
  * least width whatever the end control is, so only the name decides the
- * rows, and no change of the end control moves the log under the line. A refusal of the end control's write stands around the
- * whole line in the host's own failure frame, so the line takes none.
+ * rows, and no change of the end control moves the log under the line. A
+ * refusal of the end control's write stands around the whole line in the
+ * host's own failure frame, so the line takes none.
  */
 
 import type { ReactNode } from "react";

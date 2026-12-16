@@ -129,7 +129,11 @@ export function BranchPanel({
               {...(head.from === undefined ? {} : { from: head.from })}
             />
           ) : (
-            <RefusedBranchLine refusal={head.refusal} commits={head.commits} />
+            <RefusedBranchLine
+              refusal={head.refusal}
+              commits={head.commits}
+              {...(head.from === undefined ? {} : { from: head.from })}
+            />
           )}
         </>
       }

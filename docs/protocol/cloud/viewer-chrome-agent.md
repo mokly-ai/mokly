@@ -108,7 +108,7 @@ beside the branch selector and the New branch dialog.
   room for them, else on their own row under it. Their part keeps one width,
   which holds "No commits yet" beside Open pull request, so only the name
   decides the rows. Reason: a short name, such as `main`, leaves no empty
-  row, and no change of their words, such as Open pull request's working
+  row, except on the narrowest phones, and no change of their words, such as Open pull request's working
   word, moves them or the log. The line never shortens the start branch's name, and a
   name wider than the line wraps. Reason: a phone shows no tooltip. Once the branch is on GitHub, **Open pull request** follows,
   as a secondary button. While the branch has an open pull request,

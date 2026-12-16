@@ -85,7 +85,7 @@ test("the part of the commits keeps one size whether it holds a button, a 44px l
     sizes.push(size(row()));
     // The least width, not the words, decides whether the part shares the
     // start branch's row, so no change of the end control moves the line.
-    assert.deepEqual(sizes, ["224px × 30px", "224px × 30px", "224px × 30px"]);
+    assert.deepEqual(sizes, ["232px × 30px", "232px × 30px", "232px × 30px"]);
   } finally {
     style.remove();
   }

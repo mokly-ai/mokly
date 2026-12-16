@@ -41,7 +41,8 @@
 
 /* The part of the commits and the end control has one height, the height
    of a small button, and one least width, which holds the widest of its
-   usual words and controls: "No commits yet" beside Open pull request. So
+   usual words and controls, "No commits yet" beside Open pull request, with
+   a few pixels to spare for the host's font. So
    neither its words nor a change of its control, such as a link with a 44px
    touch target in a button's place, moves it, moves the start branch to or
    from its own row, or moves the log. Only the start branch's name decides
@@ -53,7 +54,7 @@
   flex: 0 0 auto;
   justify-content: flex-end;
   gap: 8px;
-  min-width: 224px;
+  min-width: 232px;
   height: 30px;
   margin-inline-start: auto;
   white-space: nowrap;
