@@ -4,8 +4,9 @@
 CSS custom properties and `@firna/ui` control themes. The catalogue, application
 and static site import this private npm workspace package. Canvas is the default
 family. Its shared colors and sans and mono font stacks come from
-`@mokly/ui/palette`, with no copied values. The package owns the focus, status,
-paper, art and window colors, the display serif, and the other token tables.
+`@mokly/ui/palette`, with no copied values. The focus color is the Canvas accent
+ink, `signalDeep`. The package owns the status, paper, art and window colors,
+the display serif, and the other token tables.
 
 The contract is [Design tokens](../../docs/protocol/cloud/design-tokens.md)
 with its [color tables](../../docs/protocol/cloud/design-tokens-color.md).
