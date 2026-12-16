@@ -65,10 +65,9 @@ The separator is named `Resize panel` and names the panel that it resizes.
 It shares the [catalogue separator](./mokly-shell-design-navigation.md#catalogue-panel)'s
 grip, drag, keys, double click, and remembered width. Left widens the panel.
 
-The current host tab can set the width under the
-[host tab rules](./mokly-viewer-api.md#host-tab). While that width applies,
-the separator is absent and the reader's chosen width stays saved for the
-other tabs.
+Every tab of the panel, also a
+[host tab](./mokly-viewer-api.md#host-tab), shares this width and the
+separator. A change of the current tab never changes the width.
 
 Decision by Cal on 2026-12-11: the right panel resizes as the catalogue
 does, because a deep Layers tree or a long prop value needs the width. Its

@@ -56,9 +56,9 @@ beside the branch selector and the New branch dialog.
   stage, a right panel that closes while a panel beside the stage is open, or
   a panel that collapses the catalogue. The canvas then keeps its room, and
   Inspect and the agent never show at once.
-- While the Agent tab shows, the right panel is 440px wide in place of 312px.
-  Below 73.75rem, where the package's right panel is 284px, it is 412px wide.
-  Reason: the tab stays 128px wider than Inspect at every width.
+- The Agent tab keeps the right panel's width and its separator, as every
+  tab does. Decision by Cal on 2026-12-16: the reader resizes the panel, not
+  the tab, so a tab switch never changes the width.
 - The tab shows the sessions of the shown branch. The
   [branch selector](#the-branch-selector) lists every agent branch of the
   project.

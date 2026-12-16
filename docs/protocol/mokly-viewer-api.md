@@ -90,7 +90,6 @@ interface ViewerHostTab {
   label: string;
   icon: ReactNode;
   content: ReactNode;
-  width?: number;
   sheetHeight?: "compact" | "expanded";
 }
 interface ViewerSlots {
@@ -190,13 +189,10 @@ Without it, or with an empty list, the panel has no host tab.
 - Each tab's body holds its `content` as a host slot. As in every slot, the
   shell never reaches into its DOM or event handlers, and the package's rules
   do not style it, so the content keeps the host's own look and focus marks.
-- While a host tab is current, the right panel is that tab's `width` CSS
-  pixels wide, 28px narrower below the 73.75rem
-  [panel step](./mokly-shell-device-chrome.md#responsive-behavior), as for the
-  other tabs, and the [stage](./mokly-shell-canvas-stage.md#canvas) keeps
-  clear of it. A tab whose `width` is absent or not a finite positive number
-  keeps the panel's width. No `width` changes the panel's sheet in the
-  [compact layout](./mokly-shell-device-chrome.md#compact-layout).
+- A host tab keeps the right panel's
+  [width](./mokly-shell-canvas-stage.md#right-panel-width) and its separator,
+  as every tab does. A change of the current tab never changes the panel's
+  width.
 - In the compact layout, the panel's sheet holds the host tabs too. While a
   host tab is current, the dock's control for the current tab draws that
   tab's `icon` and `label`, and it opens the sheet on that tab.
@@ -221,9 +217,11 @@ Decision 2800 A, by Cal on 2026-12-10: a host names any tab through
 `panelTab` and adds more than one tab of its own, not `panelTab` for one host
 tab alone, nor no prop for the tab, so a host's control opens any tab. Host
 tabs share the right panel, beside `sidePanel`, so the canvas keeps its room.
-The host sets each tab's width, not the viewer through a fixed wider panel or
-a named size, and one number keeps a tab the same amount wider than Inspect
-on each side of the step.
+
+Decision by Cal on 2026-12-16: the right panel has one width for all its
+tabs, which the reader sets with the panel's separator, not a width that each
+host tab sets. Reason: the separator belongs to the panel, not to a tab, so a
+tab switch never changes the width or hides the separator.
 
 Decision: the sheet follows a change of `sheetHeight` down as well as up, not
 only up, so that the stage shows again once the host's content no longer

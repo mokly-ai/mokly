@@ -1,6 +1,6 @@
 /**
- * The helpers of the right panel's tab strip spec: they name a tab and set a
- * tab's width as the host, turn the reader's wheel over the strip, and read
+ * The helpers of the right panel's tab strip spec: they name a tab as the
+ * host, turn the reader's wheel over the strip, and read
  * where the strip shows a tab and where it paints its fade.
  */
 
@@ -26,27 +26,6 @@ export async function nameTab(page: Page, panelTab: string) {
     Object.assign(host.props, { panelTab: next });
     host.render();
   }, panelTab);
-}
-
-/**
- * Give the harness's host tab `id` another width. The reader cannot change
- * the app's width, so the host renders the viewer again with the new option.
- */
-export async function setWidth(page: Page, id: string, width: number) {
-  await page.evaluate(
-    ([tab, next]) => {
-      const host = window.viewerHarness.get("one");
-      const tabs = host.props.slots?.hostTabs ?? [];
-      host.props.slots = {
-        ...host.props.slots,
-        hostTabs: tabs.map((each) =>
-          each.id === tab ? { ...each, width: next } : each,
-        ),
-      };
-      host.render();
-    },
-    [id, width] as const,
-  );
 }
 
 /**

@@ -5,7 +5,6 @@ import type { CanvasRect, CanvasView } from "@mokly/ui/canvas-stage";
 
 import { frameSizes } from "./published-frames";
 import type { ScreenFrame } from "./published-frames";
-import { agentTabWidth } from "./published-panel";
 
 /** The top bar above the canvas. */
 const barHeight = 48;
@@ -18,16 +17,13 @@ const barHeight = 48;
 const catalogueRoom = 268;
 
 /**
- * The room that the right panel takes at a desktop canvas's end: its 312px,
- * or the Agent tab's width while that tab shows, its 8px margin and an 8px
- * gap, as the Canvas layout's end inset leaves it. Mokly's desktop frame is
- * wider than the package's 73.75rem panel step, where both panels narrow by
- * 28px, so the narrower widths take no room here.
+ * The room that the right panel takes at a desktop canvas's end on every
+ * tab: its 312px, its 8px margin and an 8px gap, as the Canvas layout's end
+ * inset leaves it. Mokly's desktop frame is wider than the package's
+ * 73.75rem panel step, where the panel narrows by 28px, so the narrower
+ * width takes no room here.
  */
-const panelRooms = { inspect: 312 + 16, agent: agentTabWidth + 16 } as const;
-
-/** Which width the right panel takes: Inspect's and Changes', or the Agent tab's. */
-export type PanelWidth = keyof typeof panelRooms;
+const panelRoom = 312 + 16;
 
 /** The zoom pill's room at a desktop stage's bottom: 12px and the 36px pill. */
 const pillRoom = 48;
@@ -46,12 +42,12 @@ const dockRoom = 76;
  * the floating controls around the frames. A phone's right panel is a sheet
  * over the canvas, so its width takes no room there.
  */
-function stage(viewport: Viewport, panel: PanelWidth): CanvasRect {
+function stage(viewport: Viewport): CanvasRect {
   return viewport === "desktop"
     ? {
         left: catalogueRoom,
         top: 0,
-        width: frameSizes.desktop.width - catalogueRoom - panelRooms[panel],
+        width: frameSizes.desktop.width - catalogueRoom - panelRoom,
         height: frameSizes.desktop.height - barHeight - pillRoom,
       }
     : {
@@ -72,10 +68,9 @@ function stage(viewport: Viewport, panel: PanelWidth): CanvasRect {
 export function canvasView(
   viewport: Viewport,
   frames: readonly ScreenFrame[],
-  panel: PanelWidth,
 ): CanvasView {
   const compact = viewport === "mobile";
-  const room = stage(viewport, panel);
+  const room = stage(viewport);
   const cells = frames.map(({ column, row, viewport: size }) => ({
     column,
     row,

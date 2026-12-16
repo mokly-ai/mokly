@@ -2,7 +2,8 @@
  * The host's tabs of the right panel, under the
  * [host tab](../../../../docs/protocol/mokly-viewer-api.md#host-tab) rules:
  * the panel lists them after Browse, Inspect and Changes, in the host's
- * order, and the dock names the current one, as the panel takes its width.
+ * order, and the dock names the current one. The panel keeps its one width
+ * and its separator on every tab.
  * The shell passes each tab's content to the panel and never reads it. A
  * host's value names a tab of the panel: `browse`, `inspect`, `changes`, or
  * a host tab's `id`. Any other value names Inspect. The shell's tab of the
@@ -105,21 +106,6 @@ export function panelTabOf(
 ): PanelStripTab {
   if (isShellTab(value)) return value;
   return hostTabOf(value, tabs) === undefined ? "inspect" : value;
-}
-
-/**
- * The right panel's width while `tab` is the panel's tab: the host tab's
- * `width` while a host tab is current, where it is a positive finite
- * number. Otherwise nothing, and the panel keeps its own width.
- */
-export function hostTabWidth(
-  tab: PanelStripTab,
-  tabs: readonly ViewerHostTab[],
-): number | undefined {
-  const width = hostTabOf(tab, tabs)?.width;
-  return width !== undefined && Number.isFinite(width) && width > 0
-    ? width
-    : undefined;
 }
 
 /**
