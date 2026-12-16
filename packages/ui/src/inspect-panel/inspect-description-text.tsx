@@ -50,12 +50,23 @@ export function InspectDescriptionText({
   useLayoutEffect(() => {
     const element = own.current;
     if (!element) return;
-    const measure = () => setLong(takesMoreLines(element));
+    let live = true;
+    const measure = () => {
+      if (live) setLong(takesMoreLines(element));
+    };
     measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const resize = new ResizeObserver(measure);
-    resize.observe(element);
-    return () => resize.disconnect();
+    // A web font that loads later can change the count of lines, and a
+    // folded description keeps its size, so no resize says so.
+    void document.fonts?.ready.then(measure);
+    const resize =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(measure);
+    resize?.observe(element);
+    return () => {
+      live = false;
+      resize?.disconnect();
+    };
   }, [description]);
 
   return (
