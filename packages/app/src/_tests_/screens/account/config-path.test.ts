@@ -8,6 +8,7 @@ import {
   chooseConfigPath,
   chooseConfigRepository,
   configPathChoice,
+  configPathMode,
   configPathValue,
   customConfigPath,
   customConfigPathValue,
@@ -136,6 +137,33 @@ test("an untouched Custom path field starts again from the default", () => {
   const second = settled([], "second", picked);
   assert.equal(configPathChoice(second), customConfigPath);
   assert.equal(configPathValue(second), "mokly.config.json");
+});
+
+test("an untouched Custom path keeps no path from the repository left behind", () => {
+  const custom = chooseConfigPath(settled(several), customConfigPath);
+  assert.equal(customConfigPathValue(custom), web);
+  for (const paths of [[], [ui]]) {
+    const second = settled(paths, "second", custom);
+    assert.equal(configPathChoice(second), customConfigPath);
+    assert.equal(configPathValue(second), "mokly.config.json");
+  }
+});
+
+test("a typed path that the select holds with nothing found survives a reload", () => {
+  const typed = editConfigPath(
+    chooseConfigPath(settled(several), customConfigPath),
+    typedPath,
+  );
+  const none = settled([], "second", chooseConfigPath(typed, ui));
+  assert.equal(configPathValue(none), typedPath);
+  const restored = initialConfigPath("second", {
+    configPath: configPathValue(none),
+    configPathMode: configPathMode(none),
+  });
+  assert.equal(
+    configPathValue(settleConfigPaths(restored, "second", [])),
+    typedPath,
+  );
 });
 
 test("choosing the path the select holds changes nothing", () => {

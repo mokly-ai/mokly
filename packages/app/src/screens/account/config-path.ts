@@ -87,9 +87,16 @@ export function configPathValue(state: ConfigPathState): string {
   return choice === customConfigPath ? customConfigPathValue(state) : choice;
 }
 
-/** Keep the source when a draft restores the select. */
+/**
+ * Keep the source when a draft restores the select. A typed path that the
+ * select holds through Custom path is the reader's own, also when no path
+ * was found, so a reload keeps it.
+ */
 export function configPathMode(state: ConfigPathState): ConfigPathMode {
-  return state.mode;
+  const typed =
+    configPathChoice(state) === customConfigPath &&
+    editedSuggestedValue(state.custom);
+  return typed ? "manual" : state.mode;
 }
 
 /**
@@ -104,11 +111,9 @@ export function chooseConfigRepository(
   repositoryId: string,
 ): ConfigPathState {
   if (repositoryId === state.repositoryId) return state;
-  if (state.mode === "manual")
-    return { repositoryId, mode: "manual", custom: state.custom };
   return {
     repositoryId,
-    mode: "automatic",
+    mode: state.mode === "manual" ? "manual" : "automatic",
     custom: editedSuggestedValue(state.custom)
       ? state.custom
       : createSuggestedValue(defaultConfigPath),

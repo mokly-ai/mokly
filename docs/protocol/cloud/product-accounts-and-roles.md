@@ -97,8 +97,9 @@ Custom path. While reading, the select holds "Finding config files", and
 **Create project** stays disabled so the reader sees the path before sending it.
 Each repository choice selects the first path found, unless the reader chose
 Custom path. Choosing Custom path adds a Custom path field beneath the select.
-The field starts from the path the select held, and what the reader types
-there stays across repository choices. An empty or failed read selects Custom
+The field starts from the path the select held. On another repository, an
+untouched field starts again from `mokly.config.json`, and what the reader
+typed stays. An empty or failed read selects Custom
 path with `mokly.config.json` in its field and shows no message. The
 repository can get a config later. **Create project** sends the repository's
 API identifier, the path chosen or typed, and the chosen visibility. The
