@@ -9,6 +9,11 @@ import {
 import { getAgentFavourites, listAgentModels } from "../../data/agent-models";
 import type { AgentChoice, AgentModels } from "../../data/agent-models";
 import { useConfiguration } from "../../data/configuration-provider";
+import {
+  saveFavourites,
+  useFavouritesSaves,
+} from "../../data/favourites-saves";
+import type { FavouritesSave } from "../../data/favourites-saves";
 import { useInvalidateResources } from "../../data/resource-invalidation";
 import { useResource } from "../../data/use-resource";
 import type { Resource } from "../../data/use-resource";
@@ -70,12 +75,16 @@ export function AgentsPane({ user }: { user: User }) {
     "agent-favourites:" + user.id,
     shown,
   );
+  // The member's saves outlive the pane, so an opening shows the save that
+  // runs, and takes its answer, also when an earlier opening started it.
+  const saves = useFavouritesSaves(user.id, favourites.set);
   const invalidate = useInvalidateResources();
   // The model menus of the viewer read the favourites again, once, when a
-  // run of saves ends.
-  const settled = useCallback(
-    () => invalidate([favouritesScope]),
-    [invalidate],
+  // save that the account took ends.
+  const save = useCallback(
+    (next: FavouritesSave) =>
+      saveFavourites(user.id, next, () => invalidate([favouritesScope])),
+    [user.id, invalidate],
   );
   const reload = () => {
     logins.reload();
@@ -114,8 +123,8 @@ export function AgentsPane({ user }: { user: User }) {
           <FavouritesSection
             list={value.list}
             saved={value.saved}
-            onSaved={favourites.set}
-            onSettled={settled}
+            saves={saves}
+            onSave={save}
           />
         )
       }

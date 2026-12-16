@@ -20,6 +20,15 @@ export const favouritesCopy = {
   notSaved: "The change wasn’t saved. Try again.",
   /** The name of a row's ×, from the favourite's words. */
   remove: (name: string) => `Remove ${name}`,
+  /** The working words of the control that a save started. */
+  adding: "Adding…",
+  removing: "Removing…",
+  saving: "Saving…",
+  /** What a screen reader hears while a save runs, from the favourite's words. */
+  addingHeard: (name: string) => `Adding ${name}`,
+  removingHeard: (name: string) => `Removing ${name}`,
+  savingHeard: (name: string) => `Saving ${name}`,
+  movingHeard: (name: string) => `Moving ${name}`,
   /** The line under a hidden favourite, around its model ID as code. */
   hidden: {
     before: "Hidden from the model menu, because ",

@@ -75,6 +75,21 @@ keeps credential actions from them.
   favourite of each model and effort, at most five. So a pick in the picker
   of a row of the choice of another row leaves one row. A row keeps its
   place and its focus while its choice changes.
+- One save runs at a time. While it runs, the control that started it keeps
+  its place with its working word and the busy spinner, by the
+  [Write in progress](./folio-chrome.md#compositions) rule: Add a favourite
+  says "Adding…", the picker of a row "Saving…", and the × of a removed row
+  "Removing…". The removed row stays in its place, greyed. A moved row stays
+  in its new place with its handle off and "Saving…" beside its picker,
+  because a handle has no words. A screen reader hears the change once, such
+  as "Removing GPT-6.2 Sol High". Every other control of the section is off
+  until the save ends. Decision: one save at a time, rather than a queue of
+  changes, because the pressed control then carries the wait, and each change
+  starts from the list that the account saved.
+- The saves belong to the signed-in member, not to one opening of the pane. A
+  pane that opens while a save runs shows that save. A save that fails after
+  the pane closed shows its failure when the pane opens again, until the next
+  save.
 - When a save fails, the section keeps the saved list: the list of the last
   save that the account took, also when a later change failed. The cause,
   "The change wasn’t saved. Try again.", stands above the list, and Details

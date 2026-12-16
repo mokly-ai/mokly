@@ -3,6 +3,7 @@ import type {
   AgentModels,
   ListedModel,
 } from "../../data/agent-models";
+import type { FavouriteItem } from "../../data/favourites-saves";
 import { efforts, listedModel, nearestEffort } from "../../viewer/agent/model";
 
 /**
@@ -17,16 +18,6 @@ export const favouriteLimit = 5;
 /** A favourite's choice in the list: its model and its effort. */
 function choiceKey(favourite: AgentChoice): string {
   return favourite.model + ":" + favourite.effort;
-}
-
-/**
- * A favourite as a row of the section: its choice, and a local ID that names
- * the row while its model and effort change, so a pick in the row's own
- * picker keeps the row, and its picker, in place.
- */
-export interface FavouriteItem {
-  id: string;
-  choice: AgentChoice;
 }
 
 /** The number of the newest row ID. */

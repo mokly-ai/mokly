@@ -13,16 +13,24 @@ import { favouritesCopy } from "./favourites-copy";
  * Add a favourite and its list: every model of the model list, in one group
  * for each agent, as All models shows them, with no mark and no efforts. A
  * computer opens the list below the button, and a phone in a sheet. The
- * button is off while the section holds the most favourites.
+ * button is off while the section holds the most favourites, and while a
+ * save runs. While the save of its add runs, it says Adding… and a screen
+ * reader hears the favourite that it adds.
  */
 export function AddFavourite({
   list,
   full,
+  off,
+  adding,
   onPick,
 }: {
   list: AgentModels;
   /** Whether the section holds the most favourites. */
   full: boolean;
+  /** Whether a save runs. */
+  off: boolean;
+  /** The words of the favourite whose add saves, while it saves. */
+  adding: string | undefined;
   onPick: (model: ListedModel) => void;
 }) {
   const anchor = useRef<View>(null);
@@ -44,12 +52,16 @@ export function AddFavourite({
   return (
     <div className="fo-row-menu">
       <Action
-        label={favouritesCopy.add}
+        label={
+          adding === undefined ? favouritesCopy.add : favouritesCopy.adding
+        }
         icon="start"
         size="sm"
         hasPopup="menu"
         expanded={open}
-        disabled={full}
+        write={{ working: adding !== undefined, sendable: true }}
+        operation={favouritesCopy.addingHeard(adding ?? "")}
+        disabled={full || off}
         buttonRef={anchor}
         onPress={() => setOpen((current) => !current)}
       />
@@ -57,7 +69,7 @@ export function AddFavourite({
         label={favouritesCopy.add}
         title={favouritesCopy.add}
         anchorRef={anchor}
-        open={open && !full}
+        open={open && !full && !off}
         onClose={close}
         entries={entries}
         maxHeight={400}

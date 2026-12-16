@@ -14,6 +14,7 @@ import { ResourceInvalidationProvider } from "../../../data/resource-invalidatio
 import { apiFailure } from "../../api-responses";
 import { answerConfiguration, configuration } from "../../data/agent-fixtures";
 import { modelList } from "../../viewer/agent/model-fixture";
+import { reduceMotion } from "../../viewer/agent/own-session";
 
 /**
  * The member's own Agents pane in a DOM, on a deployment that runs branch
@@ -22,13 +23,24 @@ import { modelList } from "../../viewer/agent/model-fixture";
  * favourites is recorded with its body.
  */
 
-const user: User = {
-  id: "01994f10-0000-7000-8000-000000000061",
-  name: "Cal",
-  email: "cal@example.com",
-  githubConnected: false,
-  githubTokenUsable: false,
-};
+/** The number of the newest member that `member` gave. */
+let members = 0;
+
+/**
+ * A new signed-in member. The saves of the favourites belong to each member
+ * for the life of the app, so each test draws the pane for a member of its
+ * own, unless it opens the pane again for the same member.
+ */
+export function member(): User {
+  members += 1;
+  return {
+    id: "01994f10-0000-7000-8000-" + String(members).padStart(12, "0"),
+    name: "Cal",
+    email: "cal@example.com",
+    githubConnected: false,
+    githubTokenUsable: false,
+  };
+}
 
 /** An answer of a route: a body, a failure, or a wait that the test ends. */
 export type Answer = () => Response | Promise<Response>;
@@ -59,8 +71,12 @@ export interface PaneRoutes {
   save?: (body: unknown) => Response | Promise<Response>;
 }
 
-/** Answer the pane's routes, and record each read and each saved list. */
+/**
+ * Answer the pane's routes, and record each read and each saved list. The
+ * window asks for reduced motion, so a busy control's spinner stands still.
+ */
 export function paneRoutes(t: TestContext, routes: PaneRoutes) {
+  reduceMotion(t);
   const reads: string[] = [];
   const saves: unknown[] = [];
   answerConfiguration(t, configuration());
@@ -106,10 +122,13 @@ export function favouritesAnswer(favourites: AgentChoice[]): Answer {
   return () => Response.json({ favourites });
 }
 
-/** Draw the member's own pane, and let its first reads answer. */
-export async function drawPane(): Promise<void> {
+/**
+ * Draw the member's own pane, a new member's unless the test names one, and
+ * let its first reads answer. Answer what closes the pane.
+ */
+export async function drawPane(user: User = member()): Promise<() => void> {
   const { AgentsPane } = await import("../../../settings/panes/agents-pane");
-  render(
+  const { unmount } = render(
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
       children: createElement(ResourceInvalidationProvider, {
@@ -120,6 +139,7 @@ export async function drawPane(): Promise<void> {
     }),
   );
   await settle();
+  return unmount;
 }
 
 /** Let the reads and the writes that a change started answer. */

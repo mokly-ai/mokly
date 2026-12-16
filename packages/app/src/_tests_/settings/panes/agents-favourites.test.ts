@@ -231,9 +231,10 @@ test("after a save that the account took and a later one that failed, the sectio
   await drawPane();
   const remove = (name: string) =>
     settle(() => fireEvent.click(screen.getByRole("button", { name })));
+  // One save runs at a time, so the second removal waits for the first.
   await remove("Remove Opus 5.5 High");
-  await remove("Remove GPT-6.2 Sol High");
   await settle(release);
+  await remove("Remove GPT-6.2 Sol High");
   assert.deepEqual(saves, [
     { favourites: [solHigh, haikuHigh] },
     { favourites: [haikuHigh] },
