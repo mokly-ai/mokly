@@ -1,6 +1,6 @@
 # Repository Layout
 
-Status: The bot that moves the pin cannot open its pull request yet, because the organization does not let GitHub Actions create pull requests. The first deploy and release item (`plans/follow-ups/repository-split-watch-first-deploy-and-release.md`) checks the bot after that setting changes.
+Status: The bot that moves the pin cannot open its pull request yet, because the organization does not let GitHub Actions create pull requests. The first deploy and release item (`plans/follow-ups/repository-split-watch-first-deploy-and-release.md`) checks the bot after that setting changes. The `skills/` folder does not exist yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-4-agent-skill` in `mokly-ai/mokly-cloud`) adds it.
 
 Mokly is the open-source toolkit: the Rust core, the `mokly` command, and the
 npm packages that build, serve, and view mockup catalogues. Mokly Cloud is its
@@ -47,6 +47,7 @@ the site public, and a hand-written API document were rejected.
 | `apps/app-browser-tests/` | Private    | The app browser specs and their server helpers                                                                        |
 | `examples/`               | Public     | The Mokly example catalogues: the demo screens that Mokly's product tests use                                         |
 | `tests/`                  | Public     | The Mokly tooling tests and browser specs                                                                             |
+| `skills/`                 | Public     | The Mokly agent skill, which ships with `@mokly/mokly`                                                                |
 | `docs/guides/`            | Public     | The Mokly user guides, which ship with `@mokly/mokly`                                                                 |
 | `docs/protocol/`          | Public     | The Mokly protocol docs and this contract                                                                             |
 | `docs/protocol/cloud/`    | Both       | The cloud protocol docs                                                                                               |

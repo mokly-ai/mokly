@@ -1,12 +1,13 @@
 # CLI Terminal Compatibility And Errors
 
-Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The Serve base diagnostics item (`plans/follow-ups/serve-hides-base-diagnostics.md`) shows each issue. Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until the location item (`plans/follow-ups/catalogue-diagnostics-print-location-twice.md`) prints it once. The error line of the `gh` helper of `connect` still lets a short secret change its fixed words, until the `gh` helper error item (`plans/follow-ups/gh-helper-error-redacts-its-own-words.md`) keeps them fixed.
+Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The Serve base diagnostics item (`plans/follow-ups/serve-hides-base-diagnostics.md`) shows each issue. Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until the location item (`plans/follow-ups/catalogue-diagnostics-print-location-twice.md`) prints it once. The error line of the `gh` helper of `connect` still lets a short secret change its fixed words, until the `gh` helper error item (`plans/follow-ups/gh-helper-error-redacts-its-own-words.md`) keeps them fixed. `mokly init` and its three codes do not exist yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-3-mokly-init` in `mokly-ai/mokly-cloud`) adds them.
 
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
-statuses of `serve`, `build`, `publish`, `connect`, `login`, and `logout`. The
-[connect output contract](./mokly-connect-output.md) gives the stdout lines and
-the warnings of `connect`.
+statuses of `init`, `serve`, `build`, `publish`, `connect`, `login`, and
+`logout`. The [connect output contract](./mokly-connect-output.md) gives the
+stdout lines and the warnings of `connect`, and the
+[init contract](./mokly-init.md#output) gives those of `init`.
 
 ## Plain Compatibility
 
@@ -127,6 +128,14 @@ the cause. A failed revoke does not fail
 branches on the code. Rejected: `cli-invalid` and `upload-unauthorized` with
 new messages, because each code would then have two meanings.
 
+## Init Failures
+
+`init-package-missing`, `init-package-invalid` and `init-path-conflict` cover
+the [failures of `init`](./mokly-init.md#failures). Each detail names the
+path. Decision: each init failure has its own code, because automation
+branches on the code. Rejected: `cli-invalid` and `config-invalid` with new
+messages, because each code would then have two meanings.
+
 ## Rich Errors
 
 Rich errors use `✖ <headline>  [mokly/<code>]`, with the code dimmed, followed
@@ -161,6 +170,9 @@ repeat the same sentence.
 | `export-invalid`               | The static output could not be written.       | Fix the reported output directory or input and retry.    |
 | `git-failed`                   | Git information could not be read.            | Check the repository and configured base.                |
 | `git-uncommitted`              | The checkout has uncommitted changes.         | Commit, stash or ignore these files, then publish again. |
+| `init-package-invalid`         | The package.json file is invalid.             | Fix the reported package.json and retry.                 |
+| `init-package-missing`         | No package.json was found.                    | Run `npm init -y`, or pass `--config` inside a package.  |
+| `init-path-conflict`           | A setup file could not be written.            | Move or fix the reported path and retry.                 |
 | `login-failed`                 | The sign-in did not complete.                 | Run `mokly login` again.                                 |
 | `publish-target-invalid`       | No single project to publish to was found.    | Pass `--project`, or a full Plan URL in `--endpoint`.    |
 | `review-invalid`               | The comparison could not be created.          | Fix the reported comparison input and retry.             |

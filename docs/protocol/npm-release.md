@@ -21,7 +21,7 @@ the viewer with the CLI, using one shared version:
 
 `packages/mokly/package.json` describes the public ESM package `@mokly/mokly`:
 managed version, MIT license, Mokly authorship, exact repository metadata, the
-Node range of the [package contract](./mokly-package.md#node-support), the
+Node range of the [Node support contract](./mokly-node-support.md), the
 `mokly` bin, the authoring export with its types, the configuration JSON Schema
 at `config.schema.json`, and the file allowlist. It lists the five platform
 packages as exact

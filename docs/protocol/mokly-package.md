@@ -1,5 +1,7 @@
 # Mokly Package And Authoring Contract
 
+Status: `mokly init` and the agent skill do not exist yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-3-mokly-init` in `mokly-ai/mokly-cloud`) adds `init`, and its Milestone 4 (`plans/agent-first-onboarding.md#milestone-4-agent-skill` in `mokly-ai/mokly-cloud`) adds the skill.
+
 ## Scope
 
 Mokly is shared developer tooling for repositories that keep visual mockups
@@ -13,11 +15,11 @@ screens may exist only under examples and test fixtures.
 
 ## Packages
 
-| Package                  | Contents                                                                                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@mokly/mokly`           | the Node shim that resolves and runs the `mokly` binary, the render sidecar entry, the JavaScript authoring API, the guides, and the Mokly protocol documents; cloud protocols are excluded |
-| `@mokly/native-<target>` | one `mokly` binary per platform: `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64`, and `win32-x64-msvc`                                                                     |
-| `@mokly/viewer`          | the Browse shell, rendered in the browser, and the readers of the catalogue index and entry detail                                                                                          |
+| Package                  | Contents                                                                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@mokly/mokly`           | the Node shim that resolves and runs the `mokly` binary, the render sidecar entry, the JavaScript authoring API, the guides, the agent skill, and the Mokly protocol documents; cloud protocols are excluded |
+| `@mokly/native-<target>` | one `mokly` binary per platform: `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64`, and `win32-x64-msvc`                                                                                      |
+| `@mokly/viewer`          | the Browse shell, rendered in the browser, and the readers of the catalogue index and entry detail                                                                                                           |
 
 `@mokly/mokly` lists the five platform packages as exact optional dependencies and depends on the
 exact coordinated `@mokly/viewer` version. It declares `react` and `react-dom` `>=19.0.0` as peer
@@ -27,7 +29,7 @@ catalogue starts the sidecar.
 It also declares `vite` as an optional peer dependency with no version range. The
 [Vite adapter](./mokly-vite-adapter.md#loading-vite) names its supported range in its messages.
 Decision: the `vite` peer names no range, so that a project that compiles with esbuild installs Mokly with any Vite release. A peer with the supported range was rejected, because npm then fails such an install with `ERESOLVE`.
-The shim requires a version in the [supported Node range](#node-support) and
+The shim requires a version in the [supported Node range](./mokly-node-support.md) and
 rejects another version with an actionable error before it starts the binary.
 It resolves the platform package for the current platform, requires its version
 to equal the CLI package version, and runs the binary with inherited standard streams; it never
@@ -35,25 +37,6 @@ falls back to a JavaScript implementation. The binary owns every command and eve
 the [Rust core architecture](../architecture/rust-core.md), and it starts the
 [render sidecar](./mokly-sidecar.md) only under the sidecar start rules.
 The [package boundary](../architecture/package-boundary.md) names what each package may depend on.
-
-## Node Support
-
-The supported range is `>=22.15.0 <23.0.0 || >=24.0.0 <24.14.0 || >=24.19.0`.
-Node 23 is unsupported. The shim rejects it before package lookup or native
-execution, so accepted runtimes retain the PostCSS dependency evidence hooks.
-The floor is 22.15.0. Node 24.14.0 through 24.18.x are also unsupported.
-The [CI workflow contract](./ci-workflow.md#runtime-profiles) defines the tested representatives.
-
-Node 24.14.0 through 24.18.x can abort concurrent ESM-to-CommonJS loading before
-JavaScript can handle an error. The upstream
-[`cjs_lexer::Parse` empty-`MaybeLocal` fix](https://github.com/nodejs/node/pull/63885)
-shipped in Node 24.19.0. The shim and sidecar run on the consumer's Node, so
-the shim rejects affected versions before it resolves the binary.
-
-The published `engines` range is `>=22.14.0`, the lowest floor of any earlier
-release. The shim's rejection names the Node version to install. The exact
-range is rejected for `engines`: npm installs the newest release whose `engines`
-accept the running Node, so it would install an older Mokly without an error.
 
 ## Package Identity
 
@@ -76,9 +59,12 @@ The public commands are:
 
 ```text
 mokly                 Alias for `mokly serve`
+mokly init            Set up Mokly in this repository
 mokly serve           Serve the catalogue and comparisons; watch by default
 mokly build           Validate, render every view, and write the static site
 mokly publish         Build into a private directory and upload
+mokly login           Sign the CLI in to a receiver
+mokly logout          Sign the CLI out of a receiver
 mokly --help          Show commands, options, and config discovery
 mokly --version       Show the installed package version
 ```
@@ -101,7 +87,9 @@ directory. Every warning follows the count and failure boundary in
 [Build Warnings](./mokly-build-warnings.md).
 
 The [help and version contract](./mokly-terminal-help.md) gives the options of
-each command. The [sidecar contract](./mokly-sidecar.md) defines `--sidecars`,
+each command. The [init contract](./mokly-init.md) defines `init`, and the
+[CLI login contract](./mokly-login.md) defines `login` and `logout`.
+The [sidecar contract](./mokly-sidecar.md) defines `--sidecars`,
 and the [diagnostic contract](./mokly-timings.md) defines the opt-in
 `--debug-timings`. `publish` has no `--out`, and `--out` on `serve` is
 rejected. Screen comparisons are requested from the catalogue. A flag after the
@@ -120,19 +108,25 @@ port advances one at a time through `65535` until binding succeeds;
 exhausting that range fails. Port `0` delegates free-port selection to the
 operating system.
 
-Unknown commands, invalid values, absent configuration, and invalid catalogue
-data exit non-zero. Expected author errors do not print stacks unless
-diagnostic output is explicitly requested.
-
-No command writes into the repository except `build` into its output
-directory. The [runtime contract](./mokly-runtime.md#render-graph-and-cache)
-owns the caches outside the repository.
+Unknown commands, invalid values, an absent configuration of a command that
+reads one, and invalid catalogue data exit non-zero. Expected author errors do
+not print stacks unless diagnostic output is explicitly requested.
 
 The [terminal output contract](./mokly-terminal-output.md) defines plain
 output compatibility, rich progress, errors and
 [build warnings](./mokly-build-warnings.md), watched lifecycle events,
 keyboard shortcuts, and browser opening. `--help` and `--version` print
 plain text and do not render progress in either output mode.
+
+### Repository Writes
+
+Two commands write into the repository. `build` writes its output directory.
+`init` writes the [setup files](./mokly-init.md#write-set): the
+configuration, a first screen, a `.gitignore` line, a dependency and two
+scripts in `package.json`, the two copies of the agent skill, and the
+`AGENTS.md` block. No other command writes into the repository. The
+[runtime contract](./mokly-runtime.md#render-graph-and-cache) owns the caches
+outside the repository.
 
 ## Configuration Discovery
 
@@ -201,8 +195,9 @@ diagnostics; it never fails the current output.
 
 ## Packaged Documentation
 
-The `@mokly/mokly` package ships the CLI guides and the protocol documents, and
-the package version is the documentation version. The
+The `@mokly/mokly` package ships the CLI guides, the protocol documents, and
+the [agent skill](./mokly-agent-skill.md), and the package version is the
+documentation version. The
 [guides contract](./mokly-guides.md) defines the source tree,
 frontmatter, sections, link mapping, published Reference allowlist,
 release-managed version literals, and package boundary.
@@ -222,6 +217,8 @@ release-managed version literals, and package boundary.
 - [Build and Browse runtime](./mokly-runtime.md)
 - [Static build](./mokly-export.md) and [upload](./mokly-upload.md)
 - [Packaged CLI guides](./mokly-guides.md)
+- [Mokly init](./mokly-init.md) and the [agent skill](./mokly-agent-skill.md)
+- [Node support](./mokly-node-support.md)
 - [CI and npm release](./npm-release.md)
 
 ## Native Runtime Inputs
