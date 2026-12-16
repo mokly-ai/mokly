@@ -1,6 +1,6 @@
 # Agent Sessions: Turns
 
-Status: The follow-up item Stop misses a turn after its token expired (`plans/follow-ups/stop-misses-turn-after-token-expiry.md`) adds the Stop of a turn whose turn token expired before Mokly ended it.
+Status: The follow-up item Stop misses a turn after its token expired (`plans/follow-ups/stop-misses-turn-after-token-expiry.md`) adds the Stop of a turn whose turn token expired before Mokly ended it. No turn runs Codex yet. Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` add the Codex models and turns. The model of a Codex message that names no model, and the answer to a message that names a model of the other agent, wait for open decision 5 of that plan, which Milestone 4 then builds.
 
 This is the turns sub-contract of [Agent sessions](./agent-sessions.md). It
 owns how a message starts, steers or waits for a turn, and Stop. It also owns
@@ -16,7 +16,7 @@ runner that runs the turns.
 
 ## Messages
 
-A turn is Claude's work on one or more messages of a session's starter. A
+A turn is the agent's work on one or more messages of a session's starter. A
 session runs at most one turn at a time.
 
 - A message steers the running turn of its session while that turn has no
@@ -70,11 +70,16 @@ session runs at most one turn at a time.
 ## Model And Effort
 
 - Each message carries the model and the effort of the composer.
-- The model is `opus`, `sonnet` or `haiku`. Each value names the newest model
-  of its tier that the runner's pinned Claude Code knows.
-- The effort is `low`, `medium`, `high`, `xhigh` or `max`.
-- A message without a model uses `opus`, and a message without an effort uses
-  `high`, because the composer offers Opus at High first.
+- Each model belongs to one agent. The model of a Claude session is `opus`,
+  `sonnet` or `haiku`. Each value names the newest model of its tier that the
+  runner's pinned Claude Code knows.
+- The model of a Codex session is `sol` or `astra`. `sol` runs GPT-6.2 Sol,
+  and `astra` runs GPT-6.2 Astra, at the runner's pinned Codex.
+- The effort is `low`, `medium`, `high`, `xhigh` or `max`, for both agents. A
+  Codex turn passes its effort to Codex unchanged.
+- A message of a Claude session without a model uses `opus`. A message
+  without an effort uses `high`. Reason: the composer offers Opus at High
+  first.
 - Fast mode stays off.
 - Decision: these five efforts, rather than also `none` or `ultra`. `none`
   leaves the effort to Claude Code, and `ultra` turns on a Claude Code mode
@@ -94,7 +99,7 @@ at the log's foot. Every event has `kind`, `sequence` and `createdAt`.
   `thread`, `messageId` and `text`.
 - `reply`: a whole reply. It holds `turnId`, `thread`, `messageId`, `text` and
   `answers`, the IDs of the member's messages that the reply answers.
-- `tool`: a step of Claude. It holds `turnId`, `thread` and `tool`, with the
+- `tool`: a step of the agent. It holds `turnId`, `thread` and `tool`, with the
   step's `id`, `name`, `kind`, `target` and `state`.
 - `subagent`: a subagent started. It holds `turnId`, the parent turn, `thread`,
   the child thread, `parentThread` and `description`.
@@ -103,7 +108,7 @@ at the log's foot. Every event has `kind`, `sequence` and `createdAt`.
 The fields have these values:
 
 - In each kind other than `turn`, `turnId` is a string, as the runner gives
-  it. `messageId` is a string that names Claude's reply.
+  it. `messageId` is a string that names the agent's reply.
 - `thread` is null for the session's own thread. In the events of a subagent,
   `thread` names the child thread.
 - `parentThread` is null when the parent of the subagent is the session's own
@@ -145,7 +150,8 @@ A turn shows the line of its cause:
 | `credits`    | "This turn stopped when the Mokly credits ran out."       |
 | `sandbox`    | The line of the sandbox's end, which the next event gives |
 
-- A failed turn with no cause says "Claude couldn’t finish this turn", with
+- A failed turn with no cause says "{agent} couldn’t finish this turn", with
+  the name of the session's agent, Claude or Codex, in place of {agent}, and
   its error's `message` in a closed **Details**. It offers **Try again**
   unless its error code is `login-required`, `permission-denied` or
   `plan-required`, or a message that started it is not in the log.

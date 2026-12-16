@@ -1,5 +1,7 @@
 # Viewer Chrome: Agents Panel
 
+Status: No session runs Codex yet, so the composer names Claude only. Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` names the session's agent. The model menu still offers the Claude models only, and a draft's line still names Claude, until open decision 3 of that plan says where a member picks the agent.
+
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the agent branches of
 the branch selector, the Agent tab of the viewer's right panel, and the live
@@ -186,9 +188,10 @@ beside the branch selector and the New branch dialog.
 - While the sandbox starts, the log shows **Starting the sandbox** with its
   steps: "Created the branch {name}", "Cloning {repository}", "Installing
   dependencies" and "Starting live screens".
-- The composer's field says "Message Claude", which names the field. While a
-  turn runs, the field says "Steer Claude while it works", and **Stop** stands
-  beside the send button. The send button is an up arrow named "Send".
+- The composer's field says "Message {agent}", which names the field, with the
+  session's agent, Claude or Codex, in place of {agent}. While a turn runs,
+  the field says "Steer {agent} while it works", and **Stop** stands beside the
+  send button. The send button is an up arrow named "Send".
 - Send is disabled while the field is blank, that is, empty or only white
   space, as the [route's rule](./agent-sessions-routes.md) says. When Send
   reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends kept
@@ -213,18 +216,18 @@ beside the branch selector and the New branch dialog.
   the sheet.
 - The tab's body scrolls between the branch line and what stays under the
   body, from the top: the
-  [line for a skipped login](./agent-logins.md#login-order), the
+  [line for a skipped login](./agent-logins-notices.md#the-line-for-a-skipped-login), the
   [credit line](./agent-usage-notices.md#the-credit-line) and the composer. After
   a message that the [limit of two](./agent-sessions-sandbox.md#the-limit-of-two)
   refuses, that refusal stands around the composer, under the two lines. Its
   log is a region named "Conversation" that a keyboard reader can scroll.
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
-  compact height, so that a strip of the stage stays visible while Claude
+  compact height, so that a strip of the stage stays visible while the agent
   changes the screens. It takes its expanded height only while a notice or a
   refusal takes the place of the reader's own composer or stands around it:
   the sign-in notice in the reader's own session or draft, a
   [spent notice](./agent-usage-notices.md#the-spent-notice), the
-  [no-login notice](./agent-logins.md#login-order) and the refusal at the
+  [no-login notice](./agent-logins-notices.md#the-no-login-notice) and the refusal at the
   [limit of two](./agent-sessions-sandbox.md#the-limit-of-two). When that
   notice or refusal goes, the sheet takes its compact height again. The
   reader can still drag the sheet.

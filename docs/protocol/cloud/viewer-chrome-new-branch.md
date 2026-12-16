@@ -1,6 +1,6 @@
 # Viewer Chrome: New Branch
 
-Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control.
+Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control. The dialog's field says "Message Claude", and its model menu offers the Claude models only, until open decision 3 of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` says where a member picks the agent, and Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of that plan builds that choice.
 
 This is the New branch sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#new-branch): the +

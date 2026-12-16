@@ -1,5 +1,7 @@
 # Program Lookup
 
+Status: The command does not find `codex` yet. Milestone 3 (`plans/codex-sessions.md#milestone-3-connect-offers-codex`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` adds `codex` to the programs that Mokly finds by this rule.
+
 This page gives the one rule by which Mokly finds each program that it starts
 by name.
 
@@ -13,8 +15,9 @@ by name.
   [base dependencies](./mokly-base-dependencies.md).
 - The package managers `npm`, `pnpm` and `yarn` of a
   [base install](./mokly-base-install-processes.md#manager-executables).
-- `claude`, for the [agent programs](./mokly-connect-agents.md#agent-programs)
-  of `mokly connect`.
+- `claude` and `codex`, for the
+  [agent programs](./mokly-connect-agents.md#agent-programs) of
+  `mokly connect`.
 - `gh`, for the `gh` wrapper of the agent processes of `mokly connect`, as
   [Runner Helpers](./mokly-connect-agents.md#runner-helpers) says.
 
@@ -46,7 +49,7 @@ missing program does. Each command then reports its normal error:
 - A sidecar start fails with
   `[mokly-sidecar/sidecar-unavailable] node is unavailable`.
 - A probe or an install gives its command-unavailable result.
-- `mokly connect` offers no `claude`.
+- `mokly connect` offers no `claude`, or no `codex`, whichever is missing.
 - `mokly connect` gives its agent processes no `gh` wrapper, and warns
   nothing.
 

@@ -1,5 +1,7 @@
 # Agent Usage
 
+Status: No turn runs Codex yet. Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` adds Codex turns, which Mokly credits do not serve.
+
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This
 page owns the pools, the overage and its limit.
@@ -15,7 +17,9 @@ what readers see of the pools.
 - **Session minutes:** the time that the
   [branch sandboxes](./agent-sessions-sandbox.md) run unpaused.
 - **Mokly credit:** US dollars of model use at the provider's list price, with
-  no markup.
+  no markup. Mokly credits serve Claude turns only. A Codex turn runs only on
+  a personal or a workspace login, as
+  [Login Order](./agent-logins.md#login-order) says.
 - **Pool:** the session minutes and the Mokly credits that a workspace can use
   in one period: a calendar month on Free, and a billing period on Team.
 - **Overage:** the use of a Team workspace past its pool.
@@ -134,7 +138,10 @@ what readers see of the pools.
   fixed allowance that Mokly absorbs, a stop of new turns only, and a second
   owner cap for the minutes were not chosen.
 - A turn on a personal or a workspace login uses no Mokly credits, so it goes
-  on when the Mokly credits are spent. It still uses session minutes.
+  on when the Mokly credits are spent. It still uses session minutes. So a
+  Codex turn uses session minutes and never Mokly credits.
+- Decision: Mokly credits serve Claude only, rather than Codex too, so that
+  Codex ships before Mokly meters model use at OpenAI's prices.
 - When the Mokly credits of a turn are spent, the gateway refuses the turn's
   requests, as Model gateway (`docs/protocol/cloud/model-gateway.md#metering`) says, and the API
   stops the turn. On Team, they are spent when the pool's credits are spent

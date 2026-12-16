@@ -22,7 +22,7 @@ and the spent notices.
   because a trial and an overage price that Stripe cannot bill also leave no
   overage room.
 - Decision: the used-up pool is a line over the composer, rather than the
-  [no-login notice](./agent-logins.md#login-order) in the composer's place,
+  [no-login notice](./agent-logins-notices.md#the-no-login-notice) in the composer's place,
   because the session read cannot tell whether a login can run the next turn.
   A message that no login can run gets that notice from its refusal.
 - The credit line stays under a finished turn that ran on Mokly credits,
@@ -115,8 +115,8 @@ and the spent notices.
   owner can raise the overage limit. A starter who is not an owner reads "Ask
   an owner to raise the overage limit." in its place.
 - Decision: Team gets a spent notice of its own, rather than the no-login
-  notice with **Connect Claude**, because a login brings back no sandbox
-  time, and only an owner can raise the limit.
+  notice with its **Connect**, because a login brings back no sandbox time,
+  and only an owner can raise the limit.
 - A reader who can start sees the spent notice before a send, from the
   [spent fact](./agent-usage.md#the-minutes-refusal) of the project read: in
   the Agent tab, in a draft tab of the tab row's +, and in the New branch
@@ -127,17 +127,17 @@ and the spent notices.
   minute, and the composer comes back once the read gives no spent fact.
   Reason: an owner can raise the limit in another window, and a pool resets
   with no write that sends a notice.
-- The spent notice comes before the no-login notice of
-  [Agent logins](./agent-logins.md#login-order), as the
+- The spent notice comes before the
+  [no-login notice](./agent-logins-notices.md#the-no-login-notice), as the
   [minutes refusal](./agent-usage.md#the-minutes-refusal) comes first.
 - When a Team workspace's Mokly credits and overage limit are both spent, a
   turn that no login of the member's own or of the workspace's can run gets
-  the notice of [Agent logins](./agent-logins.md#login-order).
+  the [no-login notice](./agent-logins-notices.md#the-no-login-notice).
 
 ## Drafts After A Notice
 
 In the New branch dialog, each action on the
-[no-login notice](./agent-logins.md#login-order) or the spent notice closes
+[no-login notice](./agent-logins-notices.md#the-no-login-notice) or the spent notice closes
 the dialog. It keeps the message, the model and the start branch that the
 reader picked while the viewer stays open under the settings dialog. The next
 opening of the dialog shows them once. The dialog's own close drops them.

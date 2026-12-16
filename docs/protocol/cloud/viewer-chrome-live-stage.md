@@ -84,7 +84,7 @@ the stage and the publication pill show on an agent branch.
   (call 2810).
 - The tag is its words alone, with no control, no tooltip and none of serve's
   errors. Decision: the words alone, rather than the errors of the build state
-  behind the tag, because the reader acts through Claude, whose
+  behind the tag, because the reader acts through the agent, whose
   Mokly MCP server (`docs/protocol/cloud/agent-sessions-sandbox-tools.md#the-mokly-mcp-server`)
   reads the same errors, and the errors are a developer's detail that
   [Product copy](./product-copy.md#voice) keeps out of primary copy

@@ -53,15 +53,18 @@ We collect and process these categories where relevant:
   turn's model, effort, login, times and reason for stopping; and usage
   records of turns on Mokly credits, the model use that Mokly pays for with
   its own Anthropic API keys.
-- **Agent logins and tokens:** each agent login that a member saves: a Claude
-  subscription token, an Anthropic API key, or an own endpoint, stored as the
-  address of a service that serves the Anthropic Messages API together with
-  that service's key; each agent login that an owner or an admin saves for a
-  workspace: an Anthropic API key, or an own endpoint, stored as its address
-  together with its key; and, where Mokly offers agent sessions or agent
-  logins, your GitHub user access token, its refresh token and its expiry, and
-  the short-lived GitHub tokens that Mokly makes for agent turns that need
-  GitHub access.
+- **Agent logins and tokens:** each agent login that a member saves for
+  Claude: a Claude subscription token, an Anthropic API key, or an own
+  endpoint, stored as the address of a service that serves the Anthropic
+  Messages API together with that service's key; each agent login that a
+  member saves for Codex: an OpenAI API key, or an own endpoint, stored as the
+  address of a service that serves the OpenAI Responses API together with that
+  service's key; each agent login that an owner or an admin saves for a
+  workspace: an Anthropic API key for Claude, an OpenAI API key for Codex, or
+  an own endpoint, stored as its address together with its key; and, where
+  Mokly offers agent sessions or agent logins, your GitHub user access token,
+  its refresh token and its expiry, and the short-lived GitHub tokens that
+  Mokly makes for agent turns that need GitHub access.
 - **Support and complaint data:** messages, feedback, screenshots, documents
   and other details you send when asking for help, exercising a right or making
   a complaint.
@@ -149,8 +152,8 @@ Cloudflare provides DNS and TLS transport and may process limited request
 metadata at its global edge. It is not the system of record for customer
 content. GitHub and Postmark process the account, integration and email data
 needed to provide their services. Where Mokly offers agent sessions, Anthropic
-processes the turns of agent sessions and the requests that name them, as
-section 6 describes.
+processes the turns of Claude sessions and the requests that name sessions,
+and OpenAI processes the turns of Codex sessions, as section 6 describes.
 
 Because Firna Ltd is in the United Kingdom and providers
 may process data elsewhere, personal data can be transferred outside the UK.
@@ -170,8 +173,10 @@ Recipients may include:
   installation, and when an agent session pushes its branch or opens a pull
   request;
 - **Postmark**, for magic links, invitations and other service email;
-- **Anthropic**, where Mokly offers agent sessions, for the turns of agent
+- **Anthropic**, where Mokly offers agent sessions, for the turns of Claude
   sessions and to name sessions;
+- **OpenAI**, where Mokly offers agent sessions, for the turns of Codex
+  sessions;
 - professional advisers, insurers, auditors, banks or accountants where
   reasonably needed;
 - courts, regulators, law enforcement or public authorities where required or
@@ -183,13 +188,17 @@ We require providers to protect personal data and use it only for the services
 they provide to us. We may also share data when you direct us to or when a
 project's public visibility makes published content available to anyone.
 
-Each turn of an agent session uses the first of these that it can use: the
-personal agent login of the member who started it, the workspace login, or
-Mokly credits. Anthropic serves each turn that runs on a Claude subscription,
-an Anthropic API key or Mokly credits. A turn on a saved Claude subscription or
-Anthropic API key runs under the account with Anthropic of the member or
-workspace that saved it. A turn on an own endpoint goes to the service at the
-address saved with that login, as the person who saved that login directs.
+Each agent session runs Claude or Codex. Each turn of an agent session uses the
+first of these that it can use: the personal agent login for the session's agent
+of the member who started it, the workspace login for that agent, or Mokly
+credits. Mokly credits serve Claude turns only. Anthropic serves each turn that
+runs on a Claude subscription, an Anthropic API key or Mokly credits. A turn on
+a saved Claude subscription or Anthropic API key runs under the account with
+Anthropic of the member or workspace that saved it. OpenAI serves each Codex
+turn that runs on a saved OpenAI API key, under the account with OpenAI of the
+member or workspace that saved it. A turn on an own endpoint goes to the service
+at the address saved with that login, as the person who saved that login
+directs.
 
 A turn's model requests carry the messages of the session and the repository
 files, command output and other content that the agent reads or writes in its
@@ -199,13 +208,13 @@ GitHub login when the account has no usable display name, and the account's
 GitHub no-reply address.
 
 Where Mokly names agent sessions with Anthropic's model, it sends Anthropic at
-most the first 4,000 characters of the first message of each session, to name
-the session, and no other part of the session. Mokly makes that request with
-its own key, not with a saved agent login. When that request fails or
-Anthropic refuses it, the title is the first line of the first message. Where
-Mokly does not name sessions with Anthropic's model, the title is also the
-first line of the first message, and Mokly sends Anthropic no part of the
-message for the title.
+most the first 4,000 characters of the first message of each session, Claude or
+Codex, to name the session, and no other part of the session. Mokly makes that
+request with its own key, not with a saved agent login. When that request fails
+or Anthropic refuses it, the title is the first line of the first message. Where
+Mokly does not name sessions with Anthropic's model, the title is also the first
+line of the first message, and Mokly sends Anthropic no part of the message for
+the title.
 
 ## 7. Retention
 

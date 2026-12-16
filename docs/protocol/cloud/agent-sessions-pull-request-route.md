@@ -18,9 +18,9 @@ cache headers and error envelopes. It needs
 - The pull request route answers 201 with a new pull request, in the shape of
   `pullRequest`.
 - When the branch already has an open pull request into the base, the route
-  answers 200 with that pull request. Claude can have opened it with `gh`.
+  answers 200 with that pull request. The agent can have opened it with `gh`.
 - Decision: a press that finds the open pull request answers it, rather than a
-  refusal. A double press, or a pull request that Claude opened, then gives
+  refusal. A double press, or a pull request that the agent opened, then gives
   the member the pull request (decision 1500 F).
 - The pull request route checks, in this order: a signed-in reader, CSRF, the
   empty body, member access, the role that a start needs, the branch, the
@@ -76,13 +76,13 @@ cache headers and error envelopes. It needs
   the base is the base of that merged pull request, as
   [GitHub App requests](./github-app-requests.md#open-pull-request) says.
 - While the start branch is the base, the pull request carries only the
-  commits that Claude pushed.
+  commits that the agent pushed.
 - Decision: a control in the branch line, rather than a pull request that
-  Claude opens when asked, or a draft pull request after the first push, so
+  the agent opens when asked, or a draft pull request after the first push, so
   that a member opens the pull request with one press and no turn.
 - The branch read gives one pull request of the agent branch, or none. Its
   head is the agent branch in the project's linked repository, never in a
-  fork. It can be a pull request that Claude opened with `gh`.
+  fork. It can be a pull request that the agent opened with `gh`.
 - The read gives an open pull request into the start branch first. Else it
   gives the newest open pull request. Without an open pull request, it gives
   the newest pull request of the branch.

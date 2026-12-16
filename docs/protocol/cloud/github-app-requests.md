@@ -10,7 +10,7 @@ and Open pull request in the agents panel.
 
 ## Agent Branches
 
-Claude commits and pushes an [agent branch](./agent-sessions.md#agent-branches)
+The agent commits and pushes an [agent branch](./agent-sessions.md#agent-branches)
 with `git` and `gh` in its branch sandbox.
 
 - The author and the committer of each commit of a turn is the turn's
@@ -45,6 +45,6 @@ with `git` and `gh` in its branch sandbox.
 - Its title is the title of the branch's first session. Until that session
   has a title, the title is the first line of text in the session's first
   message. Mokly cuts the title to 256 characters, GitHub's limit of a title.
-- The branch read gives the branch's pull request, also one that Claude
+- The branch read gives the branch's pull request, also one that the agent
   opened with `gh`, as [Open pull request](./agent-sessions-pull-request-route.md#open-pull-request)
   says.

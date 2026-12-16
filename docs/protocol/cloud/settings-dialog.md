@@ -114,11 +114,11 @@ preserves byte for byte.
 | You       | `account`          | Name, email, GitHub connection, sign out                                                     |
 | You       | `personal-keys`    | Personal API keys, a three-dot row menu, modal create/reveal/revoke                          |
 | You       | `signed-in-apps`   | The CLI and apps the reader allowed, a three-dot row menu, modal revoke                      |
-| You       | `agents`           | The member's own Claude login                                                                |
+| You       | `agents`           | The member's own agent logins                                                                |
 | Workspace | `workspace`        | Name, plan, slug/address, GitHub accounts fact, projects overview                            |
 | Workspace | `github`           | GitHub accounts, account actions and connection states                                       |
 | Workspace | `members`          | Members and roles, pending invitations, invite form, member details                          |
-| Workspace | `workspace-agents` | The workspace's Claude login                                                                 |
+| Workspace | `workspace-agents` | The workspace's agent logins                                                                 |
 | Workspace | `billing`          | Plan, seats in use, renewal and trial facts, the agent pool, Upgrade to Team, Manage billing |
 | Project   | `project`          | Name, slug/address, repository and config path, visibility, Automatic builds                 |
 | Project   | `project-keys`     | Project API keys, a three-dot row menu, modal create/reveal/revoke                           |

@@ -1,5 +1,7 @@
 # Mokly Connect Output
 
+Status: The command does not find `codex` yet. Milestone 3 (`plans/codex-sessions.md#milestone-3-connect-offers-codex`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` adds the `codex` lookup and the Codex `agent` lines.
+
 This page gives the stdout lines of [`mokly connect`](./mokly-connect.md), its
 stderr warnings but one in [Ends](./mokly-connect.md#ends), and their decision.
 
@@ -12,15 +14,18 @@ Mokly connect serve: checkout <version>
 Mokly connect serve: bundled <version>
 Mokly connect agent claude <version>: offered
 Mokly connect agent claude: not offered, needs <version>
+Mokly connect agent codex <version>: offered
+Mokly connect agent codex: not offered, needs <version>
 Mokly connect branch name not sent: it breaks the branch grammar
 Mokly connect linked: <viewer-url>
 Mokly connect reconnecting in <seconds> s
 Mokly connect ended by the host: <reason>
 ```
 
-The `serve` line names the CLI that serves, each time serve starts. The
-`agent` line comes once, when the runner sends its first `hello`. Its second
-form gives the version that works, also when `claude` is missing. The `branch`
+The `serve` line names the CLI that serves, each time serve starts. Each
+agent program, `claude` and `codex`, gets one `agent` line, once, when the
+runner sends its first `hello`. Its second form gives the version that works,
+also when the program is missing. The `branch`
 line comes when the name of the branch breaks the grammar, at the exchange and
 after each change of the branch. The `linked` line comes after each opened
 socket. `<reason>` is the close reason of the host, with control characters

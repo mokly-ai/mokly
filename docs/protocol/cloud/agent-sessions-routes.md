@@ -1,6 +1,6 @@
 # Agent Sessions: Routes
 
-Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report.
+Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report. Both starts make Claude sessions only, and no session answer gives `codex` yet. How a start takes the agent of its session waits for open decision 3 of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, and its Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) builds that choice and the Codex form of `agent-login-required`.
 
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
@@ -161,8 +161,10 @@ A supplied invalid or expired credential gets the refusal that
   new event of the session or with the session's `agent-session` notice, as
   [Notices](./agent-sessions-notices.md#notice-kinds) says. A turn whose turn token
   expired keeps its `activity` until Mokly ends it, within a minute.
-- Reason: the composer shows Stop and "Steer Claude while it works" from one
+- Reason: the composer shows Stop and "Steer {agent} while it works" from one
   read.
+- Every session answer gives `agent`, the session's agent: `claude` or
+  `codex`. It never changes, as [Sessions](./agent-sessions.md#sessions) says.
 - Every session answer gives `credits`: the facts of the credit line for the
   session's starter, or null, as
   [The Credit Facts](./agent-usage-notices.md#the-credit-facts) says.
@@ -193,12 +195,15 @@ A supplied invalid or expired credential gets the refusal that
   and model use as a start does. A turn that already runs goes on until it
   ends.
 - `agent-login-required`, `failed-precondition` 400, refuses a message that no
-  login can run, as [Login Order](./agent-logins.md#login-order) says. Its
-  data holds `plan`, `creditsSpent` and `resetsAt`.
+  login of the session's agent can run, as
+  [Login Order](./agent-logins.md#login-order) says. Its data holds `plan`,
+  `creditsSpent` and `resetsAt`.
 - `creditsSpent` is true when the deployment serves Mokly credits and the
   Mokly credits of the [payer](./agent-usage.md#terms) are spent.
 - `resetsAt` is the renewal of the Team period when the Team credits are
   spent. Else it is null.
+- For a message of a Codex session, `creditsSpent` is false and `resetsAt` is
+  null, because Mokly credits serve no Codex turn.
 - Decision: a reason of its own, as the minutes refusal has, whose data gives
   the facts of the no-login notice. Not chosen: `permission-denied`, because
   the member can act, and `plan-required`, because the app reads it as the

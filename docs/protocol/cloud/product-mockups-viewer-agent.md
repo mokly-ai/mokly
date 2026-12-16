@@ -1,5 +1,7 @@
 # Product Mockups: Agents Panel
 
+Status: The Codex drawings still show Claude's models in the composer's model menu, and no drawing marks the agent of a session or names Codex in the New branch dialog. Both wait for open decision 3 of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, whose Milestone 1 (`plans/codex-sessions.md#milestone-1-mockups`) then draws them.
+
 This inventory is part of [Product mockups: viewer](./product-mockups-viewer.md).
 It lists the drawings of the agents panel of [Agent sessions](./agent-sessions.md).
 Its paths match the current source and generated catalogue.
@@ -46,6 +48,10 @@ any send: in the composer's place of the Agent tab and of a draft tab, and in
 the New branch dialog in place of its field and its foot. The sign-in notice
 of a GitHub token that Mokly cannot use stands in the same places, and over
 the line that names the starter in another member's session.
+Each drawing shows a Claude session, but `product/viewer/standalone/agent/codex`
+and its variants, which show a Codex session where the words or the actions
+differ by agent: the composer, a failed turn, the line of each skipped login
+and the no-login notice.
 The flow `flows/product-agent` steps from the ready viewer through the New
 branch dialog, the start and a working turn to the finished turn.
 
@@ -139,3 +145,8 @@ dimmed. Every other situation is a variant or a screen beside it, as the
 | `product/viewer/standalone/agent/credits/limit`                     | `product/viewer/standalone/agent/credits`            | Screen   | A message that no login can run at the overage limit: Connect Claude, and an owner's Open billing                                                                                                                        |
 | `product/viewer/standalone/agent/credits/limit/reader`              | `product/viewer/standalone/agent/credits/limit`      | Variant  | The same notice read by a member who is not an owner: Connect Claude alone                                                                                                                                               |
 | `product/viewer/standalone/agent/credits/trial`                     | `product/viewer/standalone/agent/credits`            | Variant  | A Free turn on the member's own trial credit                                                                                                                                                                             |
+| `product/viewer/standalone/agent/codex`                             | `product/viewer/standalone/agent`                    | Screen   | Cal's Codex session after a finished turn: the log names Codex, and the composer's field says Message Codex                                                                                                              |
+| `product/viewer/standalone/agent/codex/failed`                      | `product/viewer/standalone/agent/codex`              | Variant  | The first Codex turn failed: Codex couldn’t finish this turn, with Try again and Details                                                                                                                                 |
+| `product/viewer/standalone/agent/codex/refused`                     | `product/viewer/standalone/agent/codex`              | Variant  | A Codex turn that skipped the starter's refused Codex login and ran on the workspace's: the line names that login, with Replace                                                                                          |
+| `product/viewer/standalone/agent/codex/workspace`                   | `product/viewer/standalone/agent/codex`              | Variant  | The workspace's refused Codex login failed the turn of a starter with no Codex login: the line with no Replace and no credit line                                                                                        |
+| `product/viewer/standalone/agent/codex/no-login`                    | `product/viewer/standalone/agent/codex`              | Variant  | No Codex login can run the next message: the notice in the composer's place offers Connect Codex alone, with no line and no Open billing                                                                                 |

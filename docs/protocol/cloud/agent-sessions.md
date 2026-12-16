@@ -1,12 +1,14 @@
 # Agent Sessions
 
+Status: Every session runs Claude. Codex sessions come with Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`. Where a member picks the agent of a session waits for open decision 3 of that plan.
+
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new
 branch from the branch that the member picks, starts a Mokly sandbox for it,
-and starts a Claude session there. Claude edits the mockup source in the
-sandbox, the stage shows the branch's live screens, and Claude commits and
-pushes with `git` and `gh`. **Open pull request** opens the branch's pull
-request.
+and starts a session of an agent, Claude or Codex, there. The agent edits the
+mockup source in the sandbox, the stage shows the branch's live screens, and
+the agent commits and pushes with `git` and `gh`. **Open pull request** opens
+the branch's pull request.
 
 This page owns the agent branches, their sessions and the roles.
 [Agent sessions: turns](./agent-sessions-turns.md) owns the turns of each
@@ -40,13 +42,13 @@ author and the pull request. GitHub App requests: server
 (`docs/protocol/cloud/github-app-requests-server.md#the-github-token-of-a-turn`)
 owns the GitHub token of a turn.
 Agent sessions: runtime (`docs/protocol/cloud/agent-sessions-runtime.md`)
-owns what Claude may use in a session.
+owns what the agent may use in a session.
 [Viewer chrome: agents panel](./viewer-chrome-agent.md) owns the + beside the
 branch selector, the New branch dialog, the Agent tab and the live stage.
 
 ## Agent Branches
 
-- An agent branch is a Git branch that Mokly makes for Claude. It belongs to
+- An agent branch is a Git branch that Mokly makes for agent sessions. It belongs to
   one project, and it has a start branch and the member who made it.
 - Each agent branch has one Mokly sandbox, and any number of sessions run on
   the branch in that sandbox.
@@ -58,10 +60,10 @@ branch selector, the New branch dialog, the Agent tab and the live stage.
   the dialog, because the first message starts the work and an empty record
   would need a cleanup of its own. A draft lives in the app only.
 - The agent branch starts at the newest commit of its start branch. A start
-  needs no publication of the start branch. Claude works on the agent branch,
-  not on the start branch.
+  needs no publication of the start branch. The agent works on the agent
+  branch, not on the start branch.
 - Decision: each change goes to a new agent branch, rather than to the branch
-  on screen through Publish by the GitHub App, so that Claude commits and
+  on screen through Publish by the GitHub App, so that the agent commits and
   pushes with `git` and `gh`, and the change reaches its start branch only
   through a pull request.
 - [Branch names](./agent-sessions-names-and-tabs.md#branch-names) owns the
@@ -75,8 +77,13 @@ branch selector, the New branch dialog, the Agent tab and the live stage.
 - A session is one runner (`docs/protocol/cloud/agent-sessions-sandbox-runtime.md#the-runner`) thread in
   the sandbox of its agent branch. Its starter is the member whose first
   message started it.
-- Each session runs Claude. Decision: Claude only, rather than a choice of
-  Claude or Codex, so that the first version ships sooner.
+- Each session runs one agent, Claude or Codex, and keeps that agent for its
+  whole life. Sessions of both agents can run on one agent branch, in its one
+  sandbox.
+- Decision: a choice of Claude or Codex, rather than Claude only, so that a
+  member runs the agent that they use and pay for. A Codex session runs only
+  on a Codex login of the member or of the workspace, as
+  [Login Order](./agent-logins.md#login-order) says.
 - [Session titles](./agent-sessions-names-and-tabs.md#session-titles) owns
   the title of each session, and
   [Hidden tabs](./agent-sessions-names-and-tabs.md#hidden-tabs) the × of a
@@ -103,7 +110,7 @@ of any role. Public visibility alone never grants it.
   the branch is shared work. Only the starter sends, so that each turn's
   login is its starter's, and each turn's GitHub token comes from its
   starter's user token.
-- A start needs a connected GitHub account, because Claude pushes with a
+- A start needs a connected GitHub account, because the agent pushes with a
   GitHub token that Mokly makes from the user token of each turn's starter,
   as GitHub App requests (`docs/protocol/cloud/github-app-requests-server.md#the-github-token-of-a-turn`)
   says. A reader without a connected GitHub account sees no + and no Agent

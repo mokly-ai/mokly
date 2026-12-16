@@ -110,6 +110,7 @@ docs/protocol/repository-*.md
 docs/protocol/verification-*.md
 
 # docs/protocol/cloud/: each public page
+docs/protocol/cloud/agent-logins-notices.md
 docs/protocol/cloud/agent-logins.md
 docs/protocol/cloud/agent-sessions-diffs.md
 docs/protocol/cloud/agent-sessions.md

@@ -1,8 +1,12 @@
 # Agent Logins
 
-A login pays for the model use of Claude's turns. This page owns the logins
-that Mokly stores for sessions in Mokly sandboxes, their routes, the mark of
-a refused login, and the order in which a turn picks one.
+Status: No Codex login exists yet. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) adds `codex` to the routes, and Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) stores Codex logins and gives each agent its own login order.
+
+A login pays for the model use of the turns of Claude or Codex. This page owns
+the logins that Mokly stores for sessions in Mokly sandboxes, their routes,
+the mark of a refused login, and the order in which a turn picks one.
+[Agent logins: notices](./agent-logins-notices.md) owns the line for a skipped
+login and the no-login notice of the agents panel.
 Agent logins: storage (`docs/protocol/cloud/agent-logins-storage.md`) owns
 where they live.
 [Agent sessions](./agent-sessions.md) owns the sessions and their turns,
@@ -12,20 +16,23 @@ request, [Agent usage](./agent-usage.md) the Mokly credits and their pools, and
 
 ## Kinds Of Login
 
-- A login connects Claude, the one agent of sessions.
+- A login connects one agent: Claude or Codex.
 - A personal login belongs to one member. A member holds at most one personal
-  login, in the Agents pane of the You section. Only that member's turns use
-  it.
-- A personal login is a Claude subscription token, an Anthropic API key, or an
+  login for each agent, in the Agents pane of the You section. Only that
+  member's turns use it.
+- A personal Claude login is a Claude subscription token, an Anthropic API
+  key, or an own endpoint. A personal Codex login is an OpenAI API key or an
   own endpoint.
 - A workspace login belongs to the workspace. A workspace holds at most one
-  login, in the Agents pane of the Workspace section. Owners and admins
-  connect, replace and remove it.
-- A workspace login is an Anthropic API key of the workspace's account or an
-  own endpoint. Decision: a subscription is never a workspace login, because
-  the vendors' consumer terms forbid sharing an account.
-- An own endpoint is the address of a service that serves the Anthropic
-  Messages API, with the key of that service.
+  login for each agent, in the Agents pane of the Workspace section. Owners
+  and admins connect, replace and remove it.
+- A workspace login is an API key of the workspace's account, an Anthropic
+  key for Claude and an OpenAI key for Codex, or an own endpoint. Decision: a
+  subscription is never a workspace login, because the vendors' consumer terms
+  forbid sharing an account.
+- An own endpoint is the address of a service that serves the API of the
+  agent, with the key of that service: the Anthropic Messages API for Claude,
+  and the OpenAI Responses API for Codex.
 - A Claude subscription token is the token that `claude setup-token` prints.
   The member pastes it to connect a subscription, and pastes a new one when it
   stops working. The gateway never renews it, as
@@ -36,9 +43,15 @@ request, [Agent usage](./agent-usage.md) the Mokly credits and their pools, and
   Claude Code's sign-in from Mokly's servers, a second sign-in asks the member
   for three values, and a false refresh token makes the gateway try to renew a
   token that cannot renew.
+- No Codex login is a subscription. Decision: a ChatGPT plan serves Codex only
+  after OpenAI approves Mokly in writing, because Mokly has no such approval.
+  Its sign-in is then a device-code sign-in with Codex's own sign-in client,
+  rather than a pasted `auth.json` of a second sign-in, as the Codex ChatGPT
+  sign-in item (`plans/follow-ups/codex-chatgpt-sign-in.md`) says.
 - Mokly credits are Mokly's own API keys, which the gateway holds as hidden
   logins. They are API keys, never subscriptions. No pane shows them, and no
-  read returns them.
+  read returns them. They serve Claude only, as
+  [Agent usage](./agent-usage.md#terms) says.
 - Decision: the gateway carries a member's stored Claude subscription, beside
   API keys, own endpoints and Mokly credits, rather than holding
   subscriptions back until Anthropic confirms Mokly in writing, so that a
@@ -48,7 +61,7 @@ request, [Agent usage](./agent-usage.md) the Mokly credits and their pools, and
 ## Routes
 
 The routes follow [REST transport](./rest-transport.md) for bodies, CSRF,
-cache headers and error envelopes. `{agent}` is `claude`.
+cache headers and error envelopes. `{agent}` is `claude` or `codex`.
 
 - The API checks the caller's credential and its
   [Agents scope](./scope-routes.md#agents) before these routes check roles.
@@ -74,7 +87,9 @@ cache headers and error envelopes. `{agent}` is `claude`.
   `apiKey` fields. On the account path, it also takes a subscription token
   with `kind` set to `subscription` and the `token` field. The workspace path
   takes no subscription token, and a subscription body there gets
-  `validation-failed`. See the [OpenAPI document](../../api/openapi.json) for
+  `validation-failed`. A Codex body with `kind` set to `subscription` gets
+  `validation-failed` on both paths, because no Codex login is a subscription.
+  See the [OpenAPI document](../../api/openapi.json) for
   the exact request shape. A successful request returns 200 with the login.
 - `DELETE` answers 204, also when no login exists.
 - A key and a subscription token each have 1 to 4096 visible ASCII
@@ -110,20 +125,24 @@ cache headers and error envelopes. `{agent}` is `claude`.
 
 ## Login Order
 
-- Each turn picks its login when it starts: the starter's personal login,
-  then the workspace login, then Mokly credits.
+- Each turn picks a login of its session's agent when it starts: the
+  starter's personal login, then the workspace login, then Mokly credits.
+  Each agent has its own order. Mokly credits serve Claude only, so the order
+  of a Codex turn ends at the workspace login.
 - A message that starts a turn also picks its login at its send. The first
   message of a start does the same. A message that steers a running turn
   picks no login.
 - When the order gives Mokly credits and the deployment holds none of Mokly's own API keys,
   no login can run the message. The same holds when the payer has no Mokly
-  credits.
+  credits. For a message of a Codex session, no login can run it when neither
+  the starter nor the workspace has a Codex login.
 - A message that no login can run gets `agent-login-required`, as
   [Agent sessions: routes](./agent-sessions-routes.md) says. The
   [minutes refusal](./agent-usage.md#the-minutes-refusal) comes before it.
 - Each turn picks its login again when it starts. When the order then gives
   Mokly credits and the deployment holds none of Mokly's own API keys, the turn fails with the
-  error code `login-required`. Its waiting messages belong to that turn. A
+  error code `login-required`. A Codex turn whose order then gives no login
+  fails the same way. Its waiting messages belong to that turn. A
   turn on spent Mokly credits starts, and the
   [credits stop](./agent-sessions-turns.md#ends-of-a-turn) ends it.
 - Reason: only a login removed in the seconds between a send and the turn's
@@ -162,67 +181,13 @@ cache headers and error envelopes. `{agent}` is `claude`.
   needs a usage limit that the pinned gateway does not report.
 - The order counts a refused login as none. A refused personal login lets the
   workspace login or Mokly credits serve, and a refused workspace login lets
-  Mokly credits serve.
+  Mokly credits serve a Claude turn.
+- A Codex turn has nothing after the workspace login. So when the starter has
+  no Codex login, a refused workspace Codex login lets no login serve: the
+  turn that meets the refusal fails, and the next message gets
+  `agent-login-required` and the
+  [no-login notice](./agent-logins-notices.md#the-no-login-notice).
 - Decision: a turn skips a refused login, rather than a mark that stops the
   next turns until a person acts, a cause named only in the failed turn, or no
   mark. Reason: a refused login then never blocks the workspace login or Mokly
   credits, and the member's work goes on.
-- While the starter's personal login is refused, the panel's line for a
-  skipped login stands over its composer. It says "Your Claude login stopped
-  working". For a starter with no personal login, the line stands while the
-  workspace login is refused. It then says "This workspace’s Claude login
-  stopped working". The line has the look of the credit line, with the
-  warning glyph in the warning ink.
-- The line stands from the failed turn that marked the login, so that it also
-  explains that failure. It goes with the mark, when that login is replaced or
-  removed, as [Refused Logins](#refused-logins) says. When no login can run
-  the next turn, the notice below takes the composer's place, with no line
-  over it.
-- Only the session's starter reads the line, as only the starter has the
-  composer.
-- The line also stands over the composer of each draft, for its reader, with
-  the reader in the starter's place. A draft is the draft tab of the tab
-  row's +, or the draft on a branch that Mokly did not make. There the line
-  stands while the login is refused, because the draft has no failed turn.
-  Reason: the draft's first message starts a turn that skips the refused
-  login, so **Replace** helps before the send.
-- [The Agent Tab](./viewer-chrome-agent.md#the-agent-tab) gives its place in
-  the tab and the height of the sheet on a phone.
-- **Replace** ends the line of the starter's personal login and opens the
-  starter's Agents pane, because the starter can always replace their own
-  login. The workspace login's line has no **Replace**, whatever the
-  starter's role. Decision: no Replace there, rather than a Replace for owners
-  and admins alone, because they replace that login in the workspace's Agents
-  pane, which shows the mark.
-- The line names no payer, because
-  [product copy](./product-copy.md#minimum-necessary-copy) narrates no
-  fallback.
-- When no login can run the next turn, a notice takes the place of the
-  panel's composer: "Keep going with your own Claude login", with
-  **Connect Claude**, which opens the member's Agents pane. On Free, its line
-  says "Your trial credit is used." when the member's trial credit is spent.
-  While the workspace gets no new sandbox time, the spent notice of
-  [Agent usage](./agent-usage-notices.md#the-spent-notice) takes the composer's
-  place instead, because the minutes refusal comes first.
-- On Team, its line says "This workspace is at its overage limit until
-  {date}." when the Mokly credits and the overage limit are both spent. The
-  date is the day on which the billing period renews, because a Team pool
-  follows its billing period.
-- In that Team notice, an owner also gets **Open billing** in the secondary
-  tone beside **Connect Claude**. It opens Billing at the agent pool, where
-  the owner can raise the limit. Everyone else gets **Connect Claude** alone.
-  Decision: Open billing for owners only, rather than Connect alone, or Open
-  billing with a further line for everyone else, because only an owner can
-  raise the limit.
-- The notice comes from the refusal of a send or a start. When the settings
-  dialog closes over the Agent tab's notice, the composer comes back with the
-  reader's message, and its field takes the focus. The next send asks Mokly
-  again. A send that no login can run brings the notice back, with the
-  message kept.
-- Decision: the composer comes back when the settings dialog closes, rather
-  than when a read says that a login can run the next turn, because no read
-  says so, and the refusal at the send stays the check. The accepted cost:
-  after the dialog closes with no change, the composer shows until the next
-  send.
-- [Drafts after a notice](./agent-usage-notices.md#drafts-after-a-notice)
-  describes what the New branch dialog keeps when its notice opens Settings.

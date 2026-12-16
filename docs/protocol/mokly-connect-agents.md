@@ -1,5 +1,7 @@
 # Mokly Connect Agents
 
+Status: The command does not find `codex` yet. Milestone 3 (`plans/codex-sessions.md#milestone-3-connect-offers-codex`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` adds the `codex` lookup and its `agent` line.
+
 [`mokly connect`](./mokly-connect.md) links a checkout to a host, so that the
 host can run agent sessions in the checkout. This page gives the requirements
 and the decisions for the agent runner of the command.
@@ -51,11 +53,12 @@ it starts no runner. The link and serve keep working.
 
 ## Agent Programs
 
-The command finds `claude` by the
-[program lookup rule](./mokly-program-lookup.md) and gives its path to the
-runner. The runner offers an agent program only at the version that the
-runner checks. The command offers no other agent program. It prints one line
-for each agent program, as [Output](./mokly-connect-output.md#lines) says.
+The command finds `claude` and `codex` by the
+[program lookup rule](./mokly-program-lookup.md) and gives the path of each to
+the runner. The runner offers an agent program only at the version that the
+runner checks, its pinned version. The command offers no other agent program.
+It prints one line for each agent program, as
+[Output](./mokly-connect-output.md#lines) says.
 
 ## Mokly MCP Server
 

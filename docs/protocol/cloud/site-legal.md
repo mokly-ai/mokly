@@ -1,5 +1,7 @@
 # Site Legal Documents
 
+Status: The Privacy Policy names Codex logins and OpenAI before Mokly stores a Codex login or runs a Codex turn. Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` stores Codex logins and sends Codex turns to OpenAI.
+
 This contract defines the Terms, Privacy, Complaints and Security documents on
 the public site. [Site](./site.md) owns their routes and shared navigation;
 [Site design](./site-design.md) owns their presentation.
@@ -143,25 +145,30 @@ contract and the affected Markdown in the same change.
   also after a project or workspace deletion; Mokly retries a failed
   revocation.
 - [Saved agent logins](./agent-logins.md): a member's Claude subscription token,
-  Anthropic API key or own endpoint, and a workspace's API key or own endpoint,
-  saved by an owner or an admin; an own endpoint is stored as its address and
-  its key; Mokly encrypts these logins and both GitHub tokens with AES-256-GCM
+  Anthropic API key or own endpoint for Claude, a member's OpenAI API key or
+  own endpoint for Codex, and a workspace's API key or own endpoint for each
+  agent, saved by an owner or an admin; an own endpoint is stored as its
+  address and its key, and serves the Anthropic Messages API for Claude or the
+  OpenAI Responses API for Codex; Mokly encrypts these logins and both GitHub tokens with AES-256-GCM
   beside the provider's encryption at rest, and only the API receives the keys;
   a read never returns the key, the token or the address; Mokly sends no login
   into a sandbox and adds it to each model request outside it; a login stays
   until it is replaced or removed, or its account or workspace is deleted.
-- Recipients of a turn: Anthropic (`docs/protocol/cloud/model-gateway.md`) is a provider and a
-  recipient; a turn uses the starter's login, the workspace login, then Mokly
-  credits; Anthropic serves turns on a subscription, an API key or credits, a
-  saved subscription or key under the Anthropic account of its member or
-  workspace, and an own endpoint sends the turn to its service; a turn's model
+- Recipients of a turn: Anthropic and OpenAI (`docs/protocol/cloud/model-gateway.md`) are providers
+  and recipients; a turn uses the starter's login, the workspace login, then
+  Mokly credits, each of its session's agent, and Mokly credits serve Claude
+  only; Anthropic serves Claude turns on a subscription, an API key or
+  credits, a saved subscription or key under the Anthropic account of its
+  member or workspace; OpenAI serves Codex turns on a saved OpenAI API key,
+  under the OpenAI account of its member or workspace; and an own endpoint
+  sends the turn to its service; a turn's model
   requests carry the session's messages and the content that the agent reads or
   writes in its sandbox; [GitHub](./github-app-requests.md#agent-branches)
   receives the pushes and pull requests; each commit's author and committer is
   the display name of the starter's GitHub account, or its GitHub login when
   the account has no usable display name, with the account's no-reply address.
 - [Session titles](./agent-sessions-names-and-tabs.md#session-titles): where
-  Mokly names sessions with Anthropic's model, which needs a title key, Mokly
+  Mokly names sessions of either agent with Anthropic's model, which needs a title key, Mokly
   sends Anthropic at most the first 4,000 characters of the first message and
   nothing else, with its own key, never a saved login, and a request that fails
   or that Anthropic refuses gives the first-line title; where Mokly does not

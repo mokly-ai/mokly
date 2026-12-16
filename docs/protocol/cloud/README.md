@@ -209,7 +209,7 @@ The private repository holds the other cloud protocol pages and their index
   and [ends](./agent-sessions-sandbox-ends.md), [names and tabs](./agent-sessions-names-and-tabs.md)
   and [notices](./agent-sessions-notices.md);
   [agent logins](./agent-logins.md) the model credentials, their routes and the
-  login order, and [agent usage](./agent-usage.md) the pools, the overage and
+  login order, with their [notices](./agent-logins-notices.md), and [agent usage](./agent-usage.md) the pools, the overage and
   its [notices](./agent-usage-notices.md).
 - [Connected machines: routes and notices](./connected-machines-routes.md) —
   the host side of `mokly connect`: the exchange, the link upgrade and the

@@ -149,7 +149,7 @@ owns the GitHub token of a turn.
 - The live screens never wait for a push, because serve reads the files of
   the sandbox.
 - Decision: the stage shows live serve, rather than a publication that each
-  turn uploads, so that the screens change as Claude edits, with no commit
+  turn uploads, so that the screens change as the agent edits, with no commit
   and no build.
 - [The live stage](./viewer-chrome-agent.md#the-live-stage) says what the
   stage shows while the sandbox starts and while it is paused.
