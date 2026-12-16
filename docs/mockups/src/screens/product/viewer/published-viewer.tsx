@@ -70,6 +70,17 @@ export interface AgentTab {
   cover?: ReactNode;
 }
 
+/**
+ * The cloud's content of the package top bar's three host slots, which a
+ * drawing passes in place of the publication's, as local mode does with the
+ * repository, the checkout pill and the identity.
+ */
+export interface BarSlots {
+  start: ReactNode;
+  center: ReactNode;
+  end: ReactNode;
+}
+
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
   meta: { state: "ready", detail: "Ready", sha: publication.sha },
@@ -121,6 +132,8 @@ const ids = {
  * layout gives the tab's width of `agentTabWidth`, so the canvas keeps its
  * room, and its sheet on a phone, whose dock then names the Agent tab with
  * its glyph. The stage then shows what the tab's branch gives it.
+ *
+ * `bar` replaces the publication's slot content, as local mode's bar does.
  */
 export function PublishedViewer({
   viewport,
@@ -133,6 +146,7 @@ export function PublishedViewer({
   presence,
   access = "start",
   agent,
+  bar,
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
@@ -147,6 +161,8 @@ export function PublishedViewer({
   access?: AgentAccess;
   /** The open agents panel on its tab, and the stage under it. */
   agent?: AgentTab;
+  /** The slot content in place of the publication's. */
+  bar?: BarSlots;
 }) {
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "browse";
@@ -207,14 +223,14 @@ export function PublishedViewer({
           />
         }
         slots={{
-          topBarStart: (
+          topBarStart: bar?.start ?? (
             <PublishedSlotStart
               viewport={viewport}
               workspace={workspace}
               project={project}
             />
           ),
-          topBarCenter: (
+          topBarCenter: bar?.center ?? (
             <PublishedSlotCenter
               viewport={viewport}
               subject={subject}
@@ -222,7 +238,7 @@ export function PublishedViewer({
               newBranch={access === "start"}
             />
           ),
-          topBarEnd: (
+          topBarEnd: bar?.end ?? (
             <PublishedSlotEnd
               viewport={viewport}
               account={account}

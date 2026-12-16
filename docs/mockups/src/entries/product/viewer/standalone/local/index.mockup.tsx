@@ -1,0 +1,47 @@
+import { defineScreen } from "@mokly/mokly";
+
+import {
+  LocalScreen,
+  LocalSignedOutScreen,
+} from "../../../../../screens/product/viewer/local-viewer";
+
+/** The named screen component that each state draws. */
+const screens = {
+  default: LocalScreen,
+  "signed-out": LocalSignedOutScreen,
+};
+
+const relatedDocs = [
+  "docs/protocol/cloud/product-mockups-mac-app.md",
+  "docs/protocol/cloud/desktop-app.md",
+  "docs/protocol/cloud/viewer-chrome.md",
+];
+
+export default defineScreen({
+  title: "Local checkout",
+  description:
+    "Local checkout — the Mac app shows the live screens of a checkout on Cal's computer, calummoore/sydney-v1 in a Conductor worktree of mokly-cloud. The bar holds the repository, the checkout pill with its branch and the Local mark, and Cal's avatar. History, Share and New branch's + are left out, and the Changes tab has no Mokly check, because a checkout has no publication. The right panel keeps Browse, Inspect, Changes and the Agent tab.",
+  relatedDocs,
+  tags: ["product", "canvas", "viewer", "mac-app", "local", "default"],
+  propSchema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["state"],
+    properties: { state: { enum: ["default", "signed-out"] } },
+  } as const,
+  props: { state: "default" },
+  render: ({ state }, { viewport }) => {
+    const Screen = screens[state];
+    return <Screen viewport={viewport} />;
+  },
+  variants: [
+    {
+      slug: "signed-out",
+      title: "Local checkout · Signed out",
+      description:
+        "Local checkout — the app is not signed in to Mokly. Local mode works the same, and the bar's end holds Sign in, which opens the approval page in the browser.",
+      tags: ["product", "canvas", "viewer", "mac-app", "local", "signed-out"],
+      props: { state: "signed-out" },
+    },
+  ],
+});

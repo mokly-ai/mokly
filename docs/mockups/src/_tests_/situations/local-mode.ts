@@ -1,0 +1,88 @@
+import type { ProductSituation } from "../product-situation";
+
+/** The folder of local mode's drawings. */
+const localPath = "product/viewer/standalone/local";
+
+/**
+ * One screen of local mode, with its path as a literal, which the owner
+ * table's keys read. A screen with situations of its own becomes a screen
+ * beside local mode's canonical drawing.
+ */
+function localScreen<const Name extends string>(name: Name, pending = false) {
+  return {
+    path: `${localPath}/${name}` as const,
+    family: "viewer",
+    screen: "standalone",
+    name,
+    parent: localPath,
+    states: ["default"],
+    ...(pending ? { pending: true } : {}),
+  } as const satisfies ProductSituation;
+}
+
+/** One variant of a screen of local mode, with its path as a literal. */
+function localVariant<const Parent extends string, const Name extends string>(
+  parent: Parent,
+  name: Name,
+  pending = false,
+) {
+  return {
+    path: `${parent}/${name}` as const,
+    family: "viewer",
+    screen: "standalone",
+    name,
+    parent,
+    states: ["default"],
+    ...(pending ? { pending: true } : {}),
+  } as const satisfies ProductSituation;
+}
+
+const switcher = localScreen("switcher");
+const firstRun = localScreen("first-run");
+const host = localScreen("host", true);
+const agent = localScreen("agent");
+const start = localScreen("start");
+const worktree = localVariant(start.path, "worktree", true);
+
+/**
+ * Local mode of the Mac app: a checkout's live screens, signed in, as the
+ * folder's canonical drawing, with the app signed out as its variant. Beside
+ * it stand the switcher with its Local group, signed out and offline; the
+ * first run with no repository, its read of the configurations, several
+ * configurations and none; the host's start, with its failure and the
+ * three states of the checkout's CLI; the local Agent tab with a running
+ * turn, `claude` signed out and an API key; and the start place picker,
+ * with New worktree chosen, Cloud while signed out and unpushed commits,
+ * and the new worktree's setup, which runs and which failed.
+ */
+export const localModeSituations = [
+  {
+    path: localPath,
+    family: "viewer",
+    screen: "standalone",
+    name: "local",
+    states: ["default"],
+  },
+  localVariant(localPath, "signed-out"),
+  switcher,
+  localVariant(switcher.path, "signed-out"),
+  localVariant(switcher.path, "offline"),
+  firstRun,
+  localVariant(firstRun.path, "adding", true),
+  localVariant(firstRun.path, "configurations"),
+  localVariant(firstRun.path, "no-configuration"),
+  host,
+  localVariant(host.path, "failed"),
+  localVariant(host.path, "cli-missing"),
+  localVariant(host.path, "cli-old"),
+  localVariant(host.path, "cli-new"),
+  agent,
+  localVariant(agent.path, "claude-signed-out"),
+  localVariant(agent.path, "api-key"),
+  start,
+  localVariant(start.path, "new-worktree"),
+  localVariant(start.path, "cloud-signed-out"),
+  localVariant(start.path, "unpushed"),
+  worktree,
+  localVariant(worktree.path, "failed"),
+] as const satisfies readonly ProductSituation[];

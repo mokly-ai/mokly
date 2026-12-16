@@ -20,7 +20,8 @@ other screen with a top bar uses one of these compositions.
 
 The viewer and sign-in drawings are screens beside their owners. The
 settings drawing is a variant of its owner, after its three states. Each
-drawing links to the other two below its screen.
+drawing links to the other two below its screen, and to local mode's
+canonical drawing.
 
 The desktop view of each drawing is a wide window. The mobile view is a narrow
 window, because the window can be narrower than the breakpoint and then shows
@@ -34,3 +35,47 @@ a drawing.
 The registered `design/window-controls` illustration draws the buttons. It is
 decorative, hidden from assistive technology, and coloured with the window
 button tokens of [Design tokens: colour](./design-tokens-color.md).
+
+## Local Mode
+
+Local mode shows the live screens of a checkout on the reader's computer, as
+[Desktop application](./desktop-app.md#local-mode) describes. Its drawings sit
+in `product/viewer/standalone/local`, in the Mac app's window, and link to each
+other below their screens. The screen modules are the `local-*.tsx` modules under
+`src/screens/product/viewer/`, with their words and data in
+`src/fixtures/local-mode.ts`.
+
+The ready local viewer is the ready viewer with local mode's content in its
+bar. The full bar holds the repository's folder in the project trigger's
+place, the checkout pill and the reader's avatar, or Sign in while the app is
+signed out. The pill names the checkout's branch with the Local mark, or with
+Starting or Stopped while the checkout's screens are not live. It draws no
+short SHA. History, Share and New branch's + are left out, and the Changes tab
+has no Mokly check, because a checkout has no publication. The compact bar
+keeps the pill and More. A checkout whose screens are not live draws the
+cloud's own bar in this composition above one stage card. The first run draws
+the window's account panel, as Sign in in the Mac app does. It picks the
+configuration in the Config path field of the cloud's create-project step.
+
+The local Agent tab keeps the tab row and leaves out the branch line, because
+the pill names the branch. A session takes its title from its first message.
+The line over the composer names the kind of Claude login. A draft from the
+row's + draws the start place picker under the composer, and its menu opens
+above the picker. No credit line, spent notice, Team card, sign-in notice or
+sandbox step shows.
+
+| Path                                             | Draws                                                                   | Variants                                       |
+| ------------------------------------------------ | ----------------------------------------------------------------------- | ---------------------------------------------- |
+| `product/viewer/standalone/local`                | A checkout's live screens, signed in                                    | `signed-out`                                   |
+| `product/viewer/standalone/local/switcher`       | The Local group of checkouts above the matched project's branches       | `signed-out`, `offline`                        |
+| `product/viewer/standalone/local/first-run`      | No repository: Choose folder and Sign in                                | `adding`, `configurations`, `no-configuration` |
+| `product/viewer/standalone/local/host`           | The host starts: Starting in the pill and the stage's waiting card      | `failed`, `cli-missing`, `cli-old`, `cli-new`  |
+| `product/viewer/standalone/local/agent`          | A running turn on the reader's Claude subscription                      | `claude-signed-out`, `api-key`                 |
+| `product/viewer/standalone/local/start`          | A draft with the start place picker open on Local checkout              | `new-worktree`, `cloud-signed-out`, `unpushed` |
+| `product/viewer/standalone/local/start/worktree` | The new worktree's setup runs, over the start checkout's dimmed screens | `failed`                                       |
+
+The switcher's Local group lists each checkout with its branch, whether its
+host runs or stopped while idle, and its folder. A stopped checkout's row
+leads to the host's start, because opening a checkout starts its host. The
+`signed-out` and `offline` variants keep the Local group and draw Sign in, or
+the offline line with Try again, in place of the published branches.

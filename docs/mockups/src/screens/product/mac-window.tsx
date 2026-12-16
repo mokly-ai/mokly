@@ -29,6 +29,10 @@ const macDrawings = [
     path: "product/settings/sections/mac-app",
     label: "Settings in the Mac app",
   },
+  {
+    path: "product/viewer/standalone/local",
+    label: "Local checkout in the Mac app",
+  },
 ] as const;
 
 /** Links below a Mac drawing to the other Mac drawings. */

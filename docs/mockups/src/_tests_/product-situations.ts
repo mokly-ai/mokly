@@ -10,6 +10,7 @@ import {
 } from "./situations/agent-panel";
 import { billingSituations } from "./situations/billing";
 import { buildSituations } from "./situations/build";
+import { localModeSituations } from "./situations/local-mode";
 import { memberRemovalSituations } from "./situations/member-removal";
 import { memberSituations } from "./situations/members";
 import { onboardingSituations } from "./situations/onboarding";
@@ -40,6 +41,7 @@ export const productSituations = [
   ...agentBarSituations,
   ...agentStageSituations,
   ...agentLoginSituations,
+  ...localModeSituations,
 ] as const satisfies readonly ProductSituation[];
 
 /**

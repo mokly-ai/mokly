@@ -38,21 +38,24 @@ const searchLabel = "Find a branch or pull request";
  * is something to search. It draws no ring of its own: the active row draws
  * the focus, and the caret marks it while no row is listed.
  */
-function SwitcherSearch({
+export function SwitcherSearch({
   value,
   disabled,
   viewport,
+  label = searchLabel,
 }: {
   value: string;
   disabled: boolean;
   viewport: Viewport;
+  /** What the search finds, when the switcher lists more than references. */
+  label?: string;
 }) {
   return (
     <div className={disabled ? "fo-canvas-search-off" : undefined}>
       <InputFrame
         nativeID="publication-search"
-        accessibilityLabel={searchLabel}
-        placeholder={searchLabel}
+        accessibilityLabel={label}
+        placeholder={label}
         prefixIcon={icons.search}
         variant="plain"
         focusIndicator="none"

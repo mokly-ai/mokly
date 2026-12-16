@@ -99,7 +99,7 @@ export function TurnWorking({ time }: { time: string }) {
 }
 
 /** The package's glyph of each state of a step of the start. */
-const stepGlyphs = {
+export const stepGlyphs = {
   done: <AgentGlyph name="done" size={13} />,
   running: <AgentGlyph name="running" size={14} />,
   waiting: <AgentGlyph name="next" size={13} />,
