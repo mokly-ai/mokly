@@ -37,10 +37,11 @@ import {
  * the whole list at once, through the member's one owner of the saves in
  * `data/favourites-saves.ts`, and the section shows the list that it sends
  * until the account answers. One save runs at a time: while it runs, the
- * pressed control keeps its place with its working word, the other controls
- * are off, and a screen reader hears the change once. A failed save shows
- * the list that the account saved, with the cause above it and the reference
- * beneath it, also when it failed after the section closed.
+ * pressed control keeps its place with its working word, a moved row's
+ * handle keeps the focus and refuses a move, the other controls are off,
+ * and a screen reader hears the change once. A failed save shows the list
+ * that the account saved, with the cause above it and the reference beneath
+ * it, also when it failed after the section closed.
  */
 
 const copy = favouritesCopy;
@@ -89,6 +90,7 @@ export function FavouritesSection({
 }) {
   const { saving, failure } = saves;
   const off = saving !== undefined;
+  const moving = saving?.edit === "move";
   const [taken, setTaken] = useState<string>();
   const [focusKey, setFocusKey] = useState<string>();
   const shown = useShownItems(saved, saving?.shown);
@@ -149,12 +151,15 @@ export function FavouritesSection({
       items={shown}
       itemKey={itemId}
       itemLabel={(item) => favouriteName(list, item.choice)}
-      itemDisabled={() => off}
+      // The moved row's handle stays on, so it keeps the focus, and refuses
+      // a move while the save runs. Every other handle is off.
+      itemDisabled={(item) => off && !(moving && saving.row === item.id)}
       handle="start"
       size="sm"
-      onReorder={(move) =>
-        save("move", move.key, applySortableMove(shown, move, itemId))
-      }
+      onReorder={(move) => {
+        if (off) return;
+        save("move", move.key, applySortableMove(shown, move, itemId));
+      }}
       renderItem={(item) => (
         <FavouriteRow
           list={list}

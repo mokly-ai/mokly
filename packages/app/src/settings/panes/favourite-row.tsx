@@ -29,7 +29,7 @@ import { isHidden } from "./favourites-rules";
  * While a save runs, the row of the change keeps its place and shows the
  * work: a removed row stays greyed with Removing… on its ×, a picked row
  * says Saving… on its picker, and a moved row says Saving… beside its
- * picker, because its handle has no words. A screen reader hears the change
+ * picker, because its handle has no words, and its handle keeps the focus. A screen reader hears the change
  * once. Every other control of the row is off.
  */
 

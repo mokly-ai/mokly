@@ -130,26 +130,36 @@ test("while a removal saves, its × says Removing… beside the greyed row, the 
   });
 });
 
-test("while a move saves, the moved row stays in its new place with its handles off and Saving…, and a screen reader hears the move once", async (t) => {
+test("while a move saves, the moved row stays in its new place with Saving…, its handle keeps the focus and refuses a move, the other handles are off, and a screen reader hears the move once", async (t) => {
   t.after(cleanup);
   const save = held();
-  paneRoutes(t, {
+  const { saves } = paneRoutes(t, {
     favourites: favouritesAnswer([opusHigh, solHigh]),
     save: () => save.answer(),
   });
   await drawPane();
   const handle = screen.getByRole("button", { name: "Reorder Opus 5.5 High" });
   handle.focus();
-  await settle(() => {
-    fireEvent.keyDown(handle, { key: " " });
-    fireEvent.keyDown(handle, { key: "ArrowDown" });
-    fireEvent.keyDown(handle, { key: " " });
+  const move = (key: string) =>
+    settle(() => {
+      fireEvent.keyDown(handle, { key: " " });
+      fireEvent.keyDown(handle, { key });
+      fireEvent.keyDown(handle, { key: " " });
+    });
+  /** The handles that a reader can reach, and the focused element's name. */
+  const handles = () => ({
+    handles: screen.queryAllByRole("button", { name: /^Reorder / }).map(nameOf),
+    focused: document.activeElement?.getAttribute("aria-label"),
   });
+  await move("ArrowDown");
+  // A second move while the save runs saves nothing.
+  await move("ArrowUp");
   assert.deepEqual(
     {
       ...section(),
-      handles: screen.queryAllByRole("button", { name: /^Reorder / }).length,
+      ...handles(),
       word: screen.queryAllByText("Saving…").length,
+      saves: saves.length,
     },
     {
       rows: [
@@ -166,13 +176,19 @@ test("while a move saves, the moved row stays in its new place with its handles 
       ],
       heard: ["status: Moving Opus 5.5 High…"],
       cause: undefined,
-      handles: 0,
+      handles: ["Reorder Opus 5.5 High"],
+      focused: "Reorder Opus 5.5 High",
       word: 1,
+      saves: 1,
     },
   );
   await settle(() =>
     save.end(Response.json({ favourites: [solHigh, opusHigh] })),
   );
+  assert.deepEqual(handles(), {
+    handles: ["Reorder GPT-6.2 Sol High", "Reorder Opus 5.5 High"],
+    focused: "Reorder Opus 5.5 High",
+  });
 });
 
 test("a pane that opens again while a save runs shows that save, takes no change until it ends, and then saves the later change", async (t) => {

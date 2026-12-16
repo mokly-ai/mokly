@@ -80,8 +80,9 @@ keeps credential actions from them.
   [Write in progress](./folio-chrome.md#compositions) rule: Add a favourite
   says "Adding…", the picker of a row "Saving…", and the × of a removed row
   "Removing…". The removed row stays in its place, greyed. A moved row stays
-  in its new place with its handle off and "Saving…" beside its picker,
-  because a handle has no words. A screen reader hears the change once, such
+  in its new place with "Saving…" beside its picker, because a handle has no
+  words. Its handle keeps the focus and refuses a move until the save ends.
+  The other handles are off. A screen reader hears the change once, such
   as "Removing GPT-6.2 Sol High". Every other control of the section is off
   until the save ends. Decision: one save at a time, rather than a queue of
   changes, because the pressed control then carries the wait, and each change
