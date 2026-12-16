@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: No member can start a Codex session yet: the start routes of Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` wait for open decision 3 of that plan, which says where a member picks the agent.
+Status: No member can start a Codex session yet: both starts make Claude sessions, and the composer offers the Claude models only. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) make a start take the agent of its first message's model and refuse a model of the other agent, Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) builds the model menu that picks the agent, and Milestone 7 (`plans/codex-sessions.md#milestone-7-branch-sandbox-template`) installs Codex in the branch sandbox.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new
@@ -30,6 +30,8 @@ name of each agent branch, the title of each session, the hidden tabs and the
 session history, and their routes.
 [Agent sessions: notices](./agent-sessions-notices.md) owns the live notices of
 agent branches and sessions, and the panel's reads that follow them.
+[Agent models](./agent-models.md) owns the model list, the default choice and
+the favourites.
 [Agent logins](./agent-logins.md) owns the logins that pay for each turn.
 Model gateway (`docs/protocol/cloud/model-gateway.md`) adds a login to each
 model request. [Agent usage](./agent-usage.md) owns the pools and the overage.
@@ -84,6 +86,22 @@ branch selector, the New branch dialog, the Agent tab and the live stage.
   member runs the agent that they use and pay for. A Codex session runs only
   on a Codex login of the member or of the workspace, as
   [Login Order](./agent-logins.md#login-order) says.
+- The model of a session's first message chooses its agent, as
+  [Agent sessions: routes](./agent-sessions-routes.md) says. The composer's
+  [model menu](./viewer-chrome-agent-model-menu.md) offers the models of both
+  agents.
+- A session never changes its agent. A message whose model belongs to the
+  other agent gets `validation-failed`, as
+  [Model And Effort](./agent-sessions-turns.md#model-and-effort) says, and the
+  model menu opens a new session for such a model. Reason: neither agent
+  program can switch agents inside one session (Codex sessions decision 5 A).
+- A draft has no messages, and it lives in the app only. It takes the agent
+  of its model, and a pick of a model of the other agent changes its agent.
+- Decision: the model chooses the agent, as Conductive does, rather than an
+  agent switch on a new session, the New branch dialog for every session of
+  the branch, a workspace setting, or a second runner thread in one session
+  (Codex sessions decision 3 A). Reason: one menu picks a full choice, and
+  sessions of both agents share one branch.
 - [Session titles](./agent-sessions-names-and-tabs.md#session-titles) owns
   the title of each session, and
   [Hidden tabs](./agent-sessions-names-and-tabs.md#hidden-tabs) the × of a

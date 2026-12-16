@@ -1,6 +1,6 @@
 # REST API Surface
 
-Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first.
+Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first. `branchSandboxes` does not read the model list or the default choice yet, until Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` adds them.
 
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 
@@ -186,8 +186,9 @@ configuration of the operation gate that answers 503 `operation-unavailable`:
 configuration is present, and `previewPassword` follows
 [Preview sign-in](./preview-sign-in.md#configuration-answer). `agentLogins`
 reads the key that seals [agent logins](./agent-logins.md#routes).
-`branchSandboxes` is true only with both the branch sandbox settings and the
-key that seals agent logins, which
+`branchSandboxes` is true only with the branch sandbox settings, the key that
+seals agent logins, and the model list and the default choice of
+[Agent models](./agent-models.md#routes), which
 [agent session starts and messages](./agent-sessions-routes.md) need.
 A PR preview with a verifier answers
 `{"github": false, "billing": false, "agentLogins": true, "branchSandboxes": false, "previewPassword": {"account": "preview@mokly.ai"}}`.

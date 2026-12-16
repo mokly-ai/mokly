@@ -1,7 +1,5 @@
 # Mokly Connect Agents
 
-Status: The command does not find `codex` yet. Milestone 3 (`plans/codex-sessions.md#milestone-3-connect-offers-codex`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` adds the `codex` lookup and its `agent` line.
-
 [`mokly connect`](./mokly-connect.md) links a checkout to a host, so that the
 host can run agent sessions in the checkout. This page gives the requirements
 and the decisions for the agent runner of the command.

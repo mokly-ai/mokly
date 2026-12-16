@@ -153,7 +153,7 @@ The private repository holds the other cloud protocol pages and their index
 - [Settings dialog](./settings-dialog.md) — settings panes over the working page, URL grammar, mobile routes;
   [states](./settings-dialog-states.md) owns pane loading, writes, failures and address editing;
   [GitHub accounts](./settings-dialog-github.md) owns the workspace account pane;
-  [Agents panes](./settings-dialog-agents.md) owns the two panes of agent logins.
+  [Agents panes](./settings-dialog-agents.md) owns the two panes of agent logins and the Favourites section.
 - [Settings mockups](./settings-mockups.md) — pane paths, states and modal/layer drawings.
 - [Viewer](./viewer.md) — the viewer as the application, the private artifact
   limit and catalogue isolation; [Viewer host](./viewer-host.md) owns the
@@ -168,7 +168,7 @@ The private repository holds the other cloud protocol pages and their index
   [switcher](./viewer-chrome-switcher.md) owns the search, the rows and the keys
   of the publication switcher, and [agents panel](./viewer-chrome-agent.md) the
   [+ beside the branch selector and the New branch dialog](./viewer-chrome-new-branch.md),
-  the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md) and the [live stage](./viewer-chrome-live-stage.md).
+  the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md) and its [model menu](./viewer-chrome-agent-model-menu.md), and the [live stage](./viewer-chrome-live-stage.md).
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
@@ -209,7 +209,8 @@ The private repository holds the other cloud protocol pages and their index
   and [ends](./agent-sessions-sandbox-ends.md), [names and tabs](./agent-sessions-names-and-tabs.md)
   and [notices](./agent-sessions-notices.md);
   [agent logins](./agent-logins.md) the model credentials, their routes and the
-  login order, with their [notices](./agent-logins-notices.md), and [agent usage](./agent-usage.md) the pools, the overage and
+  login order, with their [notices](./agent-logins-notices.md), [agent models](./agent-models.md) the model list, the
+  default choice, the favourites and their routes, and [agent usage](./agent-usage.md) the pools, the overage and
   its [notices](./agent-usage-notices.md).
 - [Connected machines: routes and notices](./connected-machines-routes.md) —
   the host side of `mokly connect`: the exchange, the link upgrade and the

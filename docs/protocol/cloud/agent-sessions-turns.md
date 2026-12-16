@@ -1,6 +1,6 @@
 # Agent Sessions: Turns
 
-Status: The follow-up item Stop misses a turn after its token expired (`plans/follow-ups/stop-misses-turn-after-token-expiry.md`) adds the Stop of a turn whose turn token expired before Mokly ended it. No turn runs Codex yet. No member can start a Codex session yet: the start routes of Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` wait for open decision 3 of that plan, which says where a member picks the agent. The model of a Codex message that names no model, and the answer to a message that names a model of the other agent, wait for open decision 5 of that plan, which Milestone 4 then builds.
+Status: The follow-up item Stop misses a turn after its token expired (`plans/follow-ups/stop-misses-turn-after-token-expiry.md`) adds the Stop of a turn whose turn token expired before Mokly ended it. A message still names a model alias, `opus`, `sonnet`, `haiku`, `sol` or `astra`, in place of a model ID of the model list, and a message without a model uses `opus`. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) check each model against the list, give a message without a model the default model of its session's agent, and refuse a model of the other agent. No turn runs Codex until Milestone 7 (`plans/codex-sessions.md#milestone-7-branch-sandbox-template`) installs Codex in the branch sandbox.
 
 This is the turns sub-contract of [Agent sessions](./agent-sessions.md). It
 owns how a message starts, steers or waits for a turn, and Stop. It also owns
@@ -69,17 +69,32 @@ session runs at most one turn at a time.
 
 ## Model And Effort
 
-- Each message carries the model and the effort of the composer.
-- Each model belongs to one agent. The model of a Claude session is `opus`,
-  `sonnet` or `haiku`. Each value names the newest model of its tier that the
-  runner's pinned Claude Code knows.
-- The model of a Codex session is `sol` or `astra`. `sol` runs GPT-6.2 Sol,
-  and `astra` runs GPT-6.2 Astra, at the runner's pinned Codex.
+- Each message carries a choice of the composer: a model and an effort, as
+  [Agent models](./agent-models.md#terms) defines them.
+- The model is a model ID of the [model list](./agent-models.md#the-model-list),
+  and the effort is one of the efforts that the list gives for that model. The
+  agent program gets the model ID unchanged.
+- The model of a message belongs to its session's agent. A message whose
+  model belongs to the other agent gets `validation-failed`, and so does a
+  model that the list does not hold or an effort that the list does not give
+  for the model.
+- Decision: `validation-failed`, rather than the default model of the
+  session's agent or a new session that the API makes (Codex sessions
+  decision 5 A). Reason: a session keeps its agent, as
+  [Sessions](./agent-sessions.md#sessions) says, and a silent change of the
+  model would run a model that the member did not pick. The
+  [model menu](./viewer-chrome-agent-model-menu.md#a-model-of-the-other-agent)
+  opens a new session for such a model.
+- A message without a model uses the
+  [default model](./agent-models.md#the-default-choice) of its session's
+  agent. A message without an effort uses the
+  [nearest effort](./agent-models.md#terms) of its model for the effort of the
+  default choice.
+- The first message of a start without a model uses the model of the default
+  choice, and the new session takes its agent, as
+  [Agent sessions: routes](./agent-sessions-routes.md) says.
 - The effort is `low`, `medium`, `high`, `xhigh` or `max`, for both agents. A
   Codex turn passes its effort to Codex unchanged.
-- A message of a Claude session without a model uses `opus`. A message
-  without an effort uses `high`. Reason: the composer offers Opus at High
-  first.
 - Fast mode stays off.
 - Decision: these five efforts, rather than also `none` or `ultra`. `none`
   leaves the effort to Claude Code, and `ultra` turns on a Claude Code mode
@@ -93,8 +108,9 @@ at the log's foot. Every event has `kind`, `sequence` and `createdAt`.
 [Notices](./agent-sessions-notices.md#notice-kinds) owns the `message`, `stop` and
 `sandbox` events. A turn writes these kinds:
 
-- `turn`: a turn started. It holds `turnId`, the turn's UUID, its `model` and
-  `effort`, and `messageIds`, the UUIDs of the messages that started the turn.
+- `turn`: a turn started. It holds `turnId`, the turn's UUID, its `model`, a
+  model ID, its `effort`, and `messageIds`, the UUIDs of the messages that
+  started the turn.
 - `text`: the next part of a reply, as it streams. It holds `turnId`,
   `thread`, `messageId` and `text`.
 - `reply`: a whole reply. It holds `turnId`, `thread`, `messageId`, `text` and

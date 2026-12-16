@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The composer names the session's agent. The model menu offers the Claude models only, and a draft's line names Claude, until open decision 3 of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` says where a member picks the agent. Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of that plan then build it.
+Status: The composer names the session's agent. The model menu offers the Claude models only, a draft's line and field name Claude, and the cause of `pull-request-no-commits` asks Claude to push a change, until Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` builds them, on the routes of Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of that plan.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the agent branches of
@@ -95,8 +95,8 @@ beside the branch selector and the New branch dialog.
   session history, and an empty body.
 - The + of the row opens a draft tab, "Untitled", on the same branch, or moves
   the focus to the draft's field while the draft tab shows. The draft's body
-  says "New session" and "Claude works on {branch}, in the same sandbox as the
-  other sessions of this branch." Its first message starts the session.
+  says "New session" and "{agent} works on {branch}, in the same sandbox as
+  the other sessions of this branch." Its first message starts the session.
 - The session history lists every session of the branch, newest first, with
   its starter. A hidden session also says Hidden, and a press on it shows its
   tab again.
@@ -124,7 +124,8 @@ beside the branch selector and the New branch dialog.
   line as the control: the cause directly above the branch line, announced as
   an alert, and Details with the request reference beneath it.
   - `pull-request-no-commits`: "This branch has no new commits on GitHub. Ask
-    Claude to push a change."
+    the agent to push a change." It names no agent, because sessions of both
+    agents can share the branch.
   - `start-branch-missing`: "The start branch is no longer on GitHub. Restore
     it to open the pull request."
   - `permission-denied` and every other reason say the shared copy of their
@@ -189,9 +190,9 @@ beside the branch selector and the New branch dialog.
   steps: "Created the branch {name}", "Cloning {repository}", "Installing
   dependencies" and "Starting live screens".
 - The composer's field says "Message {agent}", which names the field, with the
-  session's agent, Claude or Codex, in place of {agent}. While a turn runs,
-  the field says "Steer {agent} while it works", and **Stop** stands beside the
-  send button. The send button is an up arrow named "Send".
+  agent of the session, or of the draft's model, in place of {agent}. While a
+  turn runs, the field says "Steer {agent} while it works", and **Stop**
+  stands beside the send button. The send button is an up arrow named "Send".
 - Send is disabled while the field is blank, that is, empty or only white
   space, as the [route's rule](./agent-sessions-routes.md) says. When Send
   reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends kept
@@ -207,8 +208,8 @@ beside the branch selector and the New branch dialog.
   images only or any file, because the Mokly MCP server already shows the
   agent each screen, and an upload needs its own route, stored files and a
   folder for them in the sandbox. The clip stays, with its popover.
-- The model menu offers the Claude models and efforts that the runner offers,
-  with Opus at High first.
+- [Viewer chrome: model menu](./viewer-chrome-agent-model-menu.md) defines the
+  model menu and its face.
 - Only a session's starter has its composer. A reviewer's tab has no + and no
   composer.
 - The tab has no close control of its own: the reader leaves it through the

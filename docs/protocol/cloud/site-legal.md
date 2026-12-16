@@ -1,6 +1,6 @@
 # Site Legal Documents
 
-Status: The Privacy Policy names OpenAI as the recipient of Codex turns before Mokly runs one. No member can start a Codex session yet: the start routes of Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` wait for open decision 3 of that plan, which says where a member picks the agent.
+Status: The Privacy Policy names OpenAI as the recipient of Codex turns before Mokly runs one. No member can start a Codex session until Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` make a start take the agent of its first message's model, and no turn runs Codex until Milestone 7 (`plans/codex-sessions.md#milestone-7-branch-sandbox-template`) of that plan installs Codex in the branch sandbox.
 
 This contract defines the Terms, Privacy, Complaints and Security documents on
 the public site. [Site](./site.md) owns their routes and shared navigation;

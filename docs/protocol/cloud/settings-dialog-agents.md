@@ -1,9 +1,12 @@
 # Agents Settings Panes
 
+Status: The `agents` pane has no Favourites section yet, and it waits for its logins read alone. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) add the routes of the favourites and the model list, and Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) adds the section, the joint read, and the words "Loading agents" and "Agents couldn’t load" in place of "Loading logins" and "Logins couldn’t load".
+
 The two Agents panes hold the [agent logins](./agent-logins.md): `agents` the
 member's own, and `workspace-agents` the workspace's. They are panes of the
 [settings dialog](./settings-dialog.md), which gives their sections and their
-routes.
+routes. The `agents` pane also holds the member's
+[favourites](./agent-models.md#favourites).
 
 ## Logins
 
@@ -15,6 +18,68 @@ connected" and **Connect**.
 Members and reviewers read `workspace-agents` with no Connect, Replace or
 Remove, because the [settings dialog](./settings-dialog.md#sections-and-panes)
 keeps credential actions from them.
+
+## Favourites
+
+- The `agents` pane holds a **Favourites** section under Logins. Its line
+  says "The model menu lists these first, in this order.". The
+  `workspace-agents` pane has no such section, because the favourites belong
+  to the account.
+- The section shows only where the
+  [configuration answer](./rest-api-surface.md#configuration-answer) says
+  `branchSandboxes: true`. Reason: elsewhere no session runs, so no model menu
+  shows the favourites.
+- The section is the only place that adds, orders and removes favourites.
+  Decision: no row of the model menu adds a favourite, rather than an "Add to
+  favourites" row, because the member sets up the favourites in advance, and
+  such a row adds a line to each menu. Decision: the section stands in the
+  `agents` pane, because Mokly has no pane of preferences.
+- The section lists the favourites in the order of the menu. Each row has a
+  handle, the picker of the favourite and ×. The handle moves the row by a
+  drag or by the keyboard, and it is named "Reorder {favourite}", such as
+  "Reorder Opus 5.5 High". × removes the favourite, and it is named "Remove
+  {favourite}".
+- The face of a row's picker shows the label of its model, its effort in the
+  muted ink, and a chevron. It is named as the composer's face, such as
+  "Model and effort: Opus 5.5, High". The picker opens the
+  [model menu](./viewer-chrome-agent-model-menu.md#the-rows) with no
+  favourites, All models then Effort, because the row sets one favourite.
+- **Add a favourite** opens the list of every model of the list, in one group
+  for each agent, as All models shows them. The list marks no model and has
+  no efforts. A computer opens it below the button, and a phone in a sheet.
+- A pick adds that model at the end of the list, at the
+  [nearest effort](./agent-models.md#terms) of the model for the effort of the
+  default choice. When that choice is already a favourite, the pick takes the
+  nearest effort of the model that no favourite holds, lower efforts first.
+  The keyboard's focus then moves to the picker of the new row.
+- When no effort of the model is free, the pick adds nothing and saves
+  nothing. A muted line under the list says "{model} is already a favourite at
+  every effort.", with the label of the model in place of {model}, until the
+  next pick or change. A screen reader reads the line out.
+- Add a favourite is off while the list holds five. A muted line then says
+  "The model menu shows five favourites at most. Remove one to add another.".
+- With no favourite, the line "Add a favourite to show it first in the model
+  menu." stands in place of the list, and Add a favourite is on.
+- A [hidden favourite](./agent-models.md#hidden-favourites) shows greyed. A
+  line under its row says "Hidden from the model menu, because {model ID} is
+  no longer available.", with the model ID in code style. The line names the
+  model ID, because the list gives no label for a model that it does not hold.
+- A greyed row keeps its handle, its picker and ×. Its picker shows greyed,
+  and it still works, so a pick of a model of the list shows the favourite in
+  the menu again. Decision: a picker that works, rather than a picker that is
+  off, because the member would then have to remove the favourite and add
+  another to change it.
+- A move, a removal and a pick in the picker of a row each save the whole list
+  at once, through the [favourites route](./agent-models.md#routes).
+- When a save fails, the section keeps the saved list. The cause, "The change
+  wasn’t saved. Try again.", stands above the list, and Details with the
+  request's reference beneath it, by the
+  [Write failure](./folio-chrome.md#compositions) rule. A later move, removal
+  or pick saves the list again. Reason: the section then never shows
+  favourites that the account does not hold.
+- Decision: the Write failure rule, rather than a line under the list as
+  Conductive draws it, because every control of the settings dialog reports a
+  refused write by that one rule.
 
 ## Refused Logins
 
@@ -70,8 +135,13 @@ closed menu has no control beside which its failure can stand.
 
 ## States
 
-The panes wait with "Loading logins", and a failed read says "Logins couldn’t
-load". Without the key that seals logins, the login reads answer
+The panes wait with "Loading agents", and a failed read says "Agents couldn’t
+load". Where the `agents` pane shows the Favourites section, it waits for its
+logins read, the read of the favourites and the read of the model list
+together. A failure of any of them shows the pane's failed read, and its Try
+again reads all three again. Decision: one wait and one failure for the
+whole pane, rather than a section that waits and fails on its own, so that
+the pane shows once, whole, with one Try again. Without the key that seals logins, the login reads answer
 `operation-unavailable`, as [Agent logins](./agent-logins.md#routes) says.
 Each pane then says "Logins open soon." in place of its whole **Logins**
 section, the heading and the line under it included. Every reader sees the

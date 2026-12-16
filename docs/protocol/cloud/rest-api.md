@@ -38,8 +38,10 @@ agent branches, their sessions and their start branches,
 [Agent sessions: the pull request route](./agent-sessions-pull-request-route.md)
 the route of Open pull request,
 [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
-the routes of branch names and session tabs, and
-[Agent logins](./agent-logins.md#routes) the routes of agent logins.
+the routes of branch names and session tabs,
+[Agent logins](./agent-logins.md#routes) the routes of agent logins, and
+[Agent models](./agent-models.md#routes) the routes of the model list and the
+favourites.
 
 ## Requests And Responses
 

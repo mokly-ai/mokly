@@ -1,5 +1,7 @@
 # Route Scopes
 
+Status: No route serves the model list or the favourites yet. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) adds `GET /v1/agent-models`, `GET /v1/account/agent-favourites` and `PUT /v1/account/agent-favourites` to the OpenAPI document, and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) serves them.
+
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the
 operation names. A credential-only route takes its own credential and names
@@ -168,7 +170,10 @@ means a missing or ended credential.
 
 | Method and path                                                                             | Scope            |
 | ------------------------------------------------------------------------------------------- | ---------------- |
+| `GET /v1/account/agent-favourites`                                                          | `agents:read`    |
+| `PUT /v1/account/agent-favourites`                                                          | `agents:write`   |
 | `GET /v1/account/agent-logins`                                                              | `agents:read`    |
+| `GET /v1/agent-models`                                                                      | `agents:read`    |
 | `DELETE /v1/account/agent-logins/{agent}`                                                   | `agents:write`   |
 | `PUT /v1/account/agent-logins/{agent}`                                                      | `agents:write`   |
 | `GET /v1/projects/{projectId}/agent-branches`                                               | `agents:read`    |

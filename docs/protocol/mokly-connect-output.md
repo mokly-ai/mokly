@@ -1,7 +1,5 @@
 # Mokly Connect Output
 
-Status: The command does not find `codex` yet. Milestone 3 (`plans/codex-sessions.md#milestone-3-connect-offers-codex`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` adds the `codex` lookup and the Codex `agent` lines.
-
 This page gives the stdout lines of [`mokly connect`](./mokly-connect.md), its
 stderr warnings but one in [Ends](./mokly-connect.md#ends), and their decision.
 

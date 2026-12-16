@@ -1,11 +1,11 @@
 # Agent Logins: Notices
 
-Status: The line and the notice name the session's agent. No member can start a Codex session yet: the start routes of Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` wait for open decision 3 of that plan, which says where a member picks the agent. The agent that the line of a draft names waits for the same decision.
+Status: The no-login notice of a Codex session still says "Keep going with your own Codex login", and the line over a draft names Claude, until Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`. No member can start a Codex session until Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of that plan make a start take the agent of its first message's model.
 
 This is the sub-contract of [Agent logins](./agent-logins.md) for what the
 agents panel shows of the logins: the line for a skipped login and the
 no-login notice. In their words, {agent} is the session's agent, Claude or
-Codex. [Login Order](./agent-logins.md#login-order) says when a login is
+Codex, and in a draft the agent of the draft's model. [Login Order](./agent-logins.md#login-order) says when a login is
 skipped and when no login can run a turn.
 
 ## The Line For A Skipped Login
@@ -44,8 +44,13 @@ skipped and when no login can run a turn.
 ## The No-Login Notice
 
 - When no login can run the next turn, a notice takes the place of the
-  panel's composer: "Keep going with your own {agent} login", with
-  **Connect {agent}**, which opens the member's Agents pane. On Free, its line
+  panel's composer, with **Connect {agent}**, which opens the member's Agents
+  pane. Its title is "Keep going with your own Claude login" in a Claude
+  session, and "Codex runs on your own login" in a Codex session.
+- Decision: the Codex title states the fact that the member acts on, rather
+  than "Keep going with your own Codex login". Reason: Codex never runs on
+  Mokly credits, so "Keep going" reads wrongly on the first message of a new
+  Codex session. On Free, its line
   says "Your trial credit is used." when the member's trial credit is spent.
   While the workspace gets no new sandbox time, the spent notice of
   [Agent usage](./agent-usage-notices.md#the-spent-notice) takes the composer's

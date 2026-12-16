@@ -1,6 +1,6 @@
 # Viewer Chrome: New Branch
 
-Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control. The dialog's field says "Message Claude", and its model menu offers the Claude models only, until open decision 3 of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` says where a member picks the agent, and Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of that plan builds that choice.
+Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control. The dialog's field says "Message Claude", and its model menu offers the Claude models only, until Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` builds the model menu, on the routes of Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) of that plan.
 
 This is the New branch sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#new-branch): the +
@@ -42,10 +42,18 @@ beside the branch selector and the New branch dialog that it opens.
 - While the dialog reads the proposed name and the start branches, the
   branch control draws its placeholder form and the name a bar. The field and
   the foot stay ready. A failed read of the name shows "new branch" alone.
-- The dialog's field takes the first message. It says "Message Claude", as
-  the composer of the Agent tab does. The dialog's foot holds the attach
-  clip, named "Attach files", the model menu and the filled **Create**, which
-  sends the message.
+- The dialog's field takes the first message. It says "Message {agent}", with
+  the agent of the dialog's model in place of {agent}, as the composer of a
+  draft does. The dialog's foot holds the attach clip, named "Attach files",
+  the model menu and the filled **Create**, which sends the message.
+- The dialog's [model menu](./viewer-chrome-agent-model-menu.md) is the menu
+  of a draft. It starts at the default choice, and no row opens a new
+  session. A pick of a model of either agent gives the branch's first session
+  the agent of that model, as
+  [Agent sessions: routes](./agent-sessions-routes.md) says. Decision: the
+  model of the first message chooses the agent, rather than an agent control
+  of the dialog for every session of the branch, because sessions of both
+  agents share one branch (Codex sessions decision 3 A).
 - Create is disabled while the name's read runs and while no start branch is
   known. It is also disabled while the field is blank, that is, empty or only
   white space, as the [route's rule](./agent-sessions-routes.md) says.

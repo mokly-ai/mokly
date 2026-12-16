@@ -1,6 +1,6 @@
 # Agent Sessions: Routes
 
-Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report. Both starts make Claude sessions only, and no session answer gives `codex` yet. How a start takes the agent of its session waits for open decision 3 of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, and its Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) builds that choice and the Codex form of `agent-login-required`.
+Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report. Both starts make Claude sessions only, and a message names a model alias in place of a model ID. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 10 (`plans/codex-sessions.md#milestone-10-private-model-list-favourites-and-start-routes`) make a start take the agent of its first message's model, or of the default choice, and refuse a message whose model belongs to the other agent.
 
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
@@ -25,8 +25,8 @@ A supplied invalid or expired credential gets the refusal that
 - `POST /v1/projects/{projectId}/agent-branches` starts an agent branch. It
   takes the start branch and the first message, as `startBranch` and
   `message`, and an optional proposed name. It makes the agent branch, its
-  first session with the agent `claude`, and the message together, or none of
-  them, and it starts the branch's [sandbox](./agent-sessions-sandbox.md#start).
+  first session, and the message together, or none of them, and it starts the
+  branch's [sandbox](./agent-sessions-sandbox.md#start).
   It answers 201 with the branch and the session, as `branch` and `session`.
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions` adds a
   session to an agent branch. It takes the first message, as `message`, and
@@ -34,6 +34,14 @@ A supplied invalid or expired credential gets the refusal that
 - Both starts also take an optional `model` and an optional `effort` for the
   first message, as
   [Model And Effort](./agent-sessions-turns.md#model-and-effort) defines them.
+- The new session takes the agent of the first message's model. A first
+  message without a model uses the model of the
+  [default choice](./agent-models.md#the-default-choice), and the session
+  takes the agent of that model. Decision: the model gives the agent, rather
+  than an `agent` field, so that no field can disagree with the model.
+- The check of the body gives `validation-failed` to a first message whose
+  model the list does not hold, or whose effort the list does not give for
+  that model.
 - The first message of a new session, and each later message, resumes the
   branch's paused sandbox. For a branch with no sandbox, such as after a
   loss, it starts a new one. A sandbox that starts or runs stays as it is, as
@@ -179,6 +187,11 @@ A supplied invalid or expired credential gets the refusal that
 - The message route needs the starter's credential, any required CSRF and
   the route's scope. Another reader gets
   `permission-denied`.
+- Directly after the starter, the message route checks the model: a model of
+  the other agent than the session's, a model that the list does not hold,
+  and an effort that the list does not give for the model each get
+  `validation-failed`, as
+  [Model And Effort](./agent-sessions-turns.md#model-and-effort) says.
 - After the starter, the message route checks, in this order: the role that a
   start needs, the Free rule, the
   [pool](./agent-usage.md#the-minutes-refusal), the

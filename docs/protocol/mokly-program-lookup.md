@@ -1,7 +1,5 @@
 # Program Lookup
 
-Status: The command does not find `codex` yet. Milestone 3 (`plans/codex-sessions.md#milestone-3-connect-offers-codex`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` adds `codex` to the programs that Mokly finds by this rule.
-
 This page gives the one rule by which Mokly finds each program that it starts
 by name.
 
