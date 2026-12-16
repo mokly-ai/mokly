@@ -63,21 +63,19 @@ export function AgentsPane({ user }: { user: User }) {
     "agent-logins:" + user.id,
   );
   const models = useResource(listAgentModels, "agent-models", shown);
+  // The pane holds each saved list from its save's answer, so it does not
+  // take the scope that tells the model menus to read the favourites again.
   const favourites = useResource(
     getAgentFavourites,
     "agent-favourites:" + user.id,
     shown,
-    [favouritesScope],
   );
   const invalidate = useInvalidateResources();
-  const setFavourites = favourites.set;
-  const saved = useCallback(
-    (next: AgentChoice[]) => {
-      setFavourites(next);
-      // The model menus of the viewer read the favourites again.
-      invalidate([favouritesScope]);
-    },
-    [setFavourites, invalidate],
+  // The model menus of the viewer read the favourites again, once, when a
+  // run of saves ends.
+  const settled = useCallback(
+    () => invalidate([favouritesScope]),
+    [invalidate],
   );
   const reload = () => {
     logins.reload();
@@ -116,7 +114,8 @@ export function AgentsPane({ user }: { user: User }) {
           <FavouritesSection
             list={value.list}
             saved={value.saved}
-            onSaved={saved}
+            onSaved={favourites.set}
+            onSettled={settled}
           />
         )
       }

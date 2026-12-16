@@ -68,9 +68,9 @@ async function add(label: string): Promise<void> {
   await settle(() => fireEvent.click(row));
 }
 
-test("× saves the list without its favourite, and the section shows the saved list", async (t) => {
+test("× saves the list without its favourite, and the section shows the saved list without reading it again", async (t) => {
   t.after(cleanup);
-  const { saves } = paneRoutes(t, {
+  const { saves, reads } = paneRoutes(t, {
     favourites: favouritesAnswer([opusHigh, solHigh]),
   });
   await drawPane();
@@ -85,6 +85,10 @@ test("× saves the list without its favourite, and the section shows the saved l
   );
   assert.deepEqual(saves, [{ favourites: [solHigh] }]);
   assert.deepEqual(pickers(), ["Model and effort: GPT-6.2 Sol, High"]);
+  assert.equal(
+    reads.filter((path) => path === "/v1/account/agent-favourites").length,
+    1,
+  );
 });
 
 test("the keyboard moves a favourite by its handle, and the move saves the list in its new order", async (t) => {
@@ -181,6 +185,39 @@ test("a failed save keeps the saved list, with the cause above it", async (t) =>
   assert.deepEqual(pickers(), [
     "Model and effort: Opus 5.5, High",
     "Model and effort: GPT-6.2 Sol, High",
+  ]);
+});
+
+test("after a save that the account took and a later one that failed, the section shows the list of the save that it took", async (t) => {
+  t.after(cleanup);
+  const haikuHigh: AgentChoice = { ...opusHigh, model: "claude-haiku-5-5" };
+  let release: () => void = () => undefined;
+  const firstWaits = new Promise<void>((resolve) => (release = resolve));
+  const { saves } = paneRoutes(t, {
+    favourites: favouritesAnswer([opusHigh, solHigh, haikuHigh]),
+    save: async (body) => {
+      if (saves.length > 1) return failed("unavailable");
+      await firstWaits;
+      return Response.json(body);
+    },
+  });
+  await drawPane();
+  const remove = (name: string) =>
+    settle(() => fireEvent.click(screen.getByRole("button", { name })));
+  await remove("Remove Opus 5.5 High");
+  await remove("Remove GPT-6.2 Sol High");
+  await settle(release);
+  assert.deepEqual(saves, [
+    { favourites: [solHigh, haikuHigh] },
+    { favourites: [haikuHigh] },
+  ]);
+  assert.equal(
+    screen.getByRole("alert").textContent,
+    "The change wasn’t saved. Try again.",
+  );
+  assert.deepEqual(pickers(), [
+    "Model and effort: GPT-6.2 Sol, High",
+    "Model and effort: Haiku 5.5, High",
   ]);
 });
 

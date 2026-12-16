@@ -71,9 +71,10 @@ keeps credential actions from them.
   another to change it.
 - A move, a removal and a pick in the picker of a row each save the whole list
   at once, through the [favourites route](./agent-models.md#routes).
-- When a save fails, the section keeps the saved list. The cause, "The change
-  wasn’t saved. Try again.", stands above the list, and Details with the
-  request's reference beneath it, by the
+- When a save fails, the section keeps the saved list: the list of the last
+  save that the account took, also when a later change failed. The cause,
+  "The change wasn’t saved. Try again.", stands above the list, and Details
+  with the request's reference beneath it, by the
   [Write failure](./folio-chrome.md#compositions) rule. A later move, removal
   or pick saves the list again. Reason: the section then never shows
   favourites that the account does not hold.

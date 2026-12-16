@@ -29,8 +29,8 @@ import {
  * this order (`settings-dialog-agents.md`, "Favourites"). It is the only
  * place that adds, orders and removes them. Each move, removal and pick saves
  * the whole list at once, and the section shows the list that it sends until
- * the account answers. A failed save keeps the saved list, with the cause
- * above it and the reference beneath it.
+ * the account answers. A failed save shows the list of the last save that the
+ * account took, with the cause above it and the reference beneath it.
  */
 
 const copy = favouritesCopy;
@@ -42,12 +42,18 @@ export function FavouritesSection({
   list,
   saved,
   onSaved,
+  onSettled,
 }: {
   list: AgentModels;
   /** The account's favourites, in the order of the menu. */
   saved: readonly AgentChoice[];
-  /** The list that the account saved, from the answer to a save. */
+  /**
+   * The list that the account saved, from the answer to each save that it
+   * took, also while a later change waits to be sent.
+   */
   onSaved: (favourites: AgentChoice[]) => void;
+  /** The saves of a run of changes ended, after the account took one. */
+  onSettled: () => void;
 }) {
   const write = useWrite(nothingToDo, alwaysSendable);
   // The list that a save sends, which the section shows until the answer.
@@ -68,14 +74,18 @@ export function FavouritesSection({
       return;
     }
     busy.current = true;
+    // Each answer is the saved list, so a later failure shows it.
+    let took = false;
     void write
       .run(async () => {
         let sent = next;
         for (;;) {
           const answer = await setAgentFavourites(sent);
+          took = true;
+          onSaved(answer);
           const after = queued.current;
           queued.current = undefined;
-          if (after === undefined) return onSaved(answer);
+          if (after === undefined) return;
           sent = after;
         }
       })
@@ -83,6 +93,7 @@ export function FavouritesSection({
         busy.current = false;
         queued.current = undefined;
         setSending(undefined);
+        if (took) onSettled();
       });
   };
 

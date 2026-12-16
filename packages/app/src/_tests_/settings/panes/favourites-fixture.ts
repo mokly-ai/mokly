@@ -10,6 +10,7 @@ import { api, setCsrfToken } from "../../../api/client";
 import type { User } from "../../../api/types";
 import type { AgentChoice } from "../../../data/agent-models";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
+import { ResourceInvalidationProvider } from "../../../data/resource-invalidation";
 import { apiFailure } from "../../api-responses";
 import { answerConfiguration, configuration } from "../../data/agent-fixtures";
 import { modelList } from "../../viewer/agent/model-fixture";
@@ -55,7 +56,7 @@ export interface PaneRoutes {
   models?: Answer;
   favourites?: Answer;
   /** Each save, which answers the list that it sent, unless it says otherwise. */
-  save?: () => Response;
+  save?: (body: unknown) => Response | Promise<Response>;
 }
 
 /** Answer the pane's routes, and record each read and each saved list. */
@@ -71,7 +72,7 @@ export function paneRoutes(t: TestContext, routes: PaneRoutes) {
       ) {
         const body: unknown = await request.clone().json();
         saves.push(body);
-        return routes.save?.() ?? Response.json(body);
+        return routes.save?.(body) ?? Response.json(body);
       }
       reads.push(schemaPath);
       switch (schemaPath) {
@@ -111,8 +112,10 @@ export async function drawPane(): Promise<void> {
   render(
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
-      children: createElement(ConfigurationProvider, {
-        children: createElement(AgentsPane, { user }),
+      children: createElement(ResourceInvalidationProvider, {
+        children: createElement(ConfigurationProvider, {
+          children: createElement(AgentsPane, { user }),
+        }),
       }),
     }),
   );
