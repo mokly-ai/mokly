@@ -71,8 +71,9 @@ function personal(owner: { region: "pane"; files: readonly string[] }) {
 
 /**
  * The drawings of the Favourites section, whose labels its words write: Add
- * a favourite, and each favourite's picker, which names the reader's own
- * favourite. The logins above it draw no label of their own there.
+ * a favourite, each favourite's picker, which names the reader's own
+ * favourite, and the working word of a removal that saves. The logins above
+ * it draw no label of their own there.
  */
 const favourites = { region: "pane", files: [favouritesCopy] } as const;
 
@@ -101,6 +102,7 @@ export const agentLoginOwners = {
   "product/settings/agents/favourites/no-free-effort": favourites,
   "product/settings/agents/favourites/picker": favourites,
   "product/settings/agents/favourites/hidden": favourites,
+  "product/settings/agents/favourites/saving": favourites,
   "product/settings/workspace-agents": panes,
   "product/settings/workspace-agents/refused": refused,
   "product/settings/workspace-agents/unavailable": unavailable,

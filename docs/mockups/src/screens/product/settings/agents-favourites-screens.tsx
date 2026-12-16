@@ -2,7 +2,8 @@ import type { Viewport } from "@mokly/mokly";
 
 import type { FavouritesState } from "../../../fixtures/agent-favourites";
 
-import { favouritesPath, FavouritesSection } from "./agents-favourites";
+import { favouritesPath } from "./agents-favourite-row";
+import { FavouritesSection } from "./agents-favourites";
 import { AddFavouriteSheet } from "./agents-favourites-add";
 import { AgentsPane } from "./agents-pane";
 
@@ -180,6 +181,25 @@ export function SettingsAgentsFavouritesHiddenScreen({
       state="hidden"
       viewport={viewport}
       screen={favouritesPath + "/hidden"}
+    />
+  );
+}
+
+/**
+ * Cal removed Opus 5.5 Max, and the account still saves the list: the row
+ * stays greyed with its × busy, and the handles, the pickers, the other ×
+ * and Add a favourite are off until the save ends.
+ */
+export function SettingsAgentsFavouritesSavingScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <FavouritesPane
+      state="saving"
+      viewport={viewport}
+      screen={favouritesPath + "/saving"}
     />
   );
 }

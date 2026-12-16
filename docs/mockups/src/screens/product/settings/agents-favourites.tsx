@@ -1,18 +1,14 @@
 import { SortableList } from "@firna/ui/sortable-list";
-import { View } from "react-native";
 
 import type { Viewport } from "@mokly/mokly";
 
-import { TrailLabel } from "../../../components/button-parts";
 import { staticNoop } from "../../../components/static-controls";
 import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import {
-  favouriteFace,
-  favouriteModel,
   favouriteName,
   favouritesCopy,
-  isHidden,
   pickedRow,
+  removedRow,
   sectionFavourites,
   takenModel,
 } from "../../../fixtures/agent-favourites";
@@ -20,12 +16,12 @@ import type {
   FavouritesState,
   SavedFavourite,
 } from "../../../fixtures/agent-favourites";
-import { effortLabels, favouriteLimit } from "../../../fixtures/agent-models";
+import { favouriteLimit } from "../../../fixtures/agent-models";
 import { failureReference } from "../../../fixtures/product-states";
 import { Action, Section } from "../page-parts";
 import { ControlPlaceholder, TextBar } from "../placeholders";
-import { FavouritesMenu } from "../viewer/agent-favourites-menu";
 
+import { FavouriteRow, favouritesPath } from "./agents-favourite-row";
 import { AddPopover } from "./agents-favourites-add";
 
 /**
@@ -37,103 +33,15 @@ import { AddPopover } from "./agents-favourites-add";
 
 const copy = favouritesCopy;
 
-/** The drawings of the section, which its controls lead to. */
-export const favouritesPath = "product/settings/agents/favourites";
 const addPath = favouritesPath + "/add";
-const pickerPath = favouritesPath + "/picker";
 
 /** The width of Add a favourite at a section row's size, in px. */
 const addWidth = 136;
 
-/** A row's picker and ×, side by side. */
-const rowLine = {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 8,
-} as const;
-
 /**
- * The line under a hidden favourite: why the model menu leaves it out, with
- * its model ID as code, because the model list gives no label for it.
+ * The favourites in the order of the menu, each with its handle. While a
+ * removal saves, every handle is off.
  */
-function HiddenLine({ model }: { model: string }) {
-  return (
-    <p className="fo-note-detail fo-favourite-hidden">
-      {copy.hidden.before}
-      <code>{model}</code>
-      {copy.hidden.after}
-    </p>
-  );
-}
-
-/**
- * One favourite: the picker, which names the model and its effort in muted
- * ink and opens the menu with no favourites, because the row sets one
- * favourite; then ×, named after the favourite. The list draws the handle.
- * A hidden favourite draws its picker greyed, and it still works, so a
- * pick of a listed model shows the favourite in the menu again. A line
- * under the row says why the menu leaves it out.
- */
-function FavouriteRow({
-  favourite,
-  open,
-  viewport,
-}: {
-  favourite: SavedFavourite;
-  open: boolean;
-  viewport: Viewport;
-}) {
-  const name = favouriteName(favourite);
-  const instance =
-    "favourite-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  const hidden = isHidden(favourite);
-  return (
-    <View style={{ flex: 1, gap: 2 }}>
-      <View style={rowLine}>
-        <div className="fo-row-menu">
-          <Action
-            instance={instance}
-            label={favouriteFace(favourite)}
-            tone="quiet"
-            size="sm"
-            hasPopup="menu"
-            expanded={open}
-            to={open ? favouritesPath : pickerPath}
-            content={
-              <TrailLabel
-                label={favouriteModel(favourite)}
-                trail={effortLabels[favourite.effort]}
-                tone="quiet"
-                size="sm"
-                greyed={hidden}
-              />
-            }
-          />
-          {open && !hidden && (
-            <FavouritesMenu
-              choice={favourite}
-              favourites={[]}
-              viewport={viewport}
-              side="below"
-            />
-          )}
-        </div>
-        <Action
-          instance={instance + "-remove"}
-          label={copy.remove(name)}
-          icon="close"
-          iconOnly
-          tone="quiet"
-          size="sm"
-        />
-      </View>
-      {hidden && <HiddenLine model={favourite.model} />}
-    </View>
-  );
-}
-
-/** The favourites in the order of the menu, each with its handle. */
 function FavouriteList({
   list,
   state,
@@ -143,6 +51,7 @@ function FavouriteList({
   state: FavouritesState;
   viewport: Viewport;
 }) {
+  const saving = state === "saving";
   return (
     <SortableList
       accessibilityLabel={copy.section}
@@ -151,11 +60,14 @@ function FavouriteList({
       itemLabel={(favourite) => favouriteName(favourite)}
       handle="start"
       size="sm"
+      itemDisabled={() => saving}
       onReorder={staticNoop}
       renderItem={(favourite, index) => (
         <FavouriteRow
           favourite={favourite}
           open={state === "picker" && index === pickedRow}
+          off={saving}
+          removing={saving && index === removedRow}
           viewport={viewport}
         />
       )}
@@ -169,7 +81,8 @@ function FavouriteList({
  * line under the list that says why, and Add a favourite is off while the
  * list holds five, with a line that says so. A failed save keeps the saved
  * list, or the empty line after a refused first favourite, with the cause
- * above it and the reference beneath it.
+ * above it and the reference beneath it. While a removal saves, the
+ * removed row stays with its × busy, and Add a favourite is off.
  */
 export function FavouritesSection({
   state,
@@ -201,7 +114,7 @@ export function FavouritesSection({
             size="sm"
             hasPopup="menu"
             expanded={adding}
-            disabled={full}
+            disabled={full || state === "saving"}
             to={adding ? favouritesPath : addPath}
           />
           {adding && viewport === "desktop" && <AddPopover />}

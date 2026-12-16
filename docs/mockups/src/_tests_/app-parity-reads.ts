@@ -182,11 +182,16 @@ function writtenByTemplate(label: string, source: string): boolean {
     let end = 0;
     let matches = true;
     for (const [index, part] of parts.entries()) {
-      const start = label.indexOf(part, end);
+      // The last part closes the label, so it is found at the label's end.
+      // An empty one, after a closing interpolation, is found there too.
+      const last = index === parts.length - 1;
+      const start = last
+        ? label.length - part.length
+        : label.indexOf(part, end);
       if (
-        start < 0 ||
+        start < end ||
         (index === 0 && start !== 0) ||
-        (index === parts.length - 1 && start + part.length !== label.length)
+        !label.startsWith(part, start)
       ) {
         matches = false;
         break;

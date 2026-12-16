@@ -78,6 +78,20 @@ test("pending labels belong to their real owning sources", () => {
     ),
     [],
   );
+  assert.deepEqual(
+    unwrittenLabels(
+      ["Removing Opus 5.5 Max"],
+      "const heard = (name) => `Removing ${name}`;",
+    ),
+    [],
+  );
+  assert.deepEqual(
+    unwrittenLabels(
+      ["Removed Opus 5.5 Max"],
+      "const heard = (name) => `Removing ${name}`;",
+    ),
+    ["Removed Opus 5.5 Max"],
+  );
 });
 
 test("pending label presentation matches the application or names its follow-up", () => {

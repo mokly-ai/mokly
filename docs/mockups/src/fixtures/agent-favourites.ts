@@ -29,6 +29,10 @@ export const favouritesCopy = {
   notSaved: "The change wasn’t saved. Try again.",
   /** The name of a row's ×, from the favourite's words. */
   remove: (name: string) => "Remove " + name,
+  /** The working word of a row's × while its removal saves. */
+  removing: "Removing…",
+  /** What a screen reader hears while a removal saves. */
+  removingHeard: (name: string) => "Removing " + name,
   /**
    * The line under a hidden favourite, around its model ID, which the
    * section draws as code.
@@ -92,7 +96,7 @@ export const retiredFavourite: HiddenFavourite = {
  * What a drawing of the section shows: Cal's saved favourites, no
  * favourite, the list of Add a favourite open, five favourites, a pick of
  * Add a favourite that added nothing, a failed save, the open picker of
- * one row, or a favourite that the model menu hides.
+ * one row, a favourite that the model menu hides, or a removal that saves.
  */
 export type FavouritesState =
   | "saved"
@@ -103,7 +107,8 @@ export type FavouritesState =
   | "failed"
   | "failed-empty"
   | "picker"
-  | "hidden";
+  | "hidden"
+  | "saving";
 
 /** The fifth favourite, which fills the list. */
 const fifth: ModelChoice = { model: "gpt-6.2-astra", effort: "medium" };
@@ -133,6 +138,7 @@ export const sectionFavourites: Record<
   hidden: favourites.map((favourite, index) =>
     index === 1 ? retiredFavourite : favourite,
   ),
+  saving: favourites,
 };
 
 /** The model whose pick added nothing in the no-free-effort drawing. */
@@ -143,3 +149,6 @@ export const takenModel = "Haiku 5.5";
  * last, whose menu opens below it over no other row.
  */
 export const pickedRow = 3;
+
+/** The row whose removal the saving drawing holds: Opus 5.5 Max. */
+export const removedRow = 1;
