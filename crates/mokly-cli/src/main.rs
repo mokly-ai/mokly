@@ -28,6 +28,8 @@ mod diagnostic_lines;
 mod entry;
 mod entry_build;
 mod entry_connect;
+#[cfg(unix)]
+mod entry_host;
 mod entry_login;
 #[cfg(unix)]
 mod entry_mcp;

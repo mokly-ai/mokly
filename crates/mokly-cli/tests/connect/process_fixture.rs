@@ -12,7 +12,7 @@ use rustix::process::{Pid, Signal, kill_process};
 use tempfile::TempDir;
 use tokio::process::{ChildStderr, ChildStdout};
 
-use super::checkout_tests::{commit, git, init};
+use super::checkout_fixture::{commit, git, init, write_viewer};
 use super::host::CODE;
 use super::process_path::{Tool, child_path_entries};
 
@@ -80,27 +80,7 @@ impl Drop for Owned {
 
 /// Create an initialized repository that the bundled CLI can serve.
 pub(super) fn checkout_with_viewer(root: &Path) {
-    write(root, "mokly.config.json", "{}");
-    write(
-        root,
-        "specs/home.screen.html",
-        "---\ntitle: Home\n---\n<h1>Home</h1>",
-    );
-    write(
-        root,
-        "viewer/browser.manifest.json",
-        r#"{"schemaVersion":1,"modules":["shell.js","frame-probe.js"]}"#,
-    );
-    for path in [
-        "viewer/browser/shell.js",
-        "viewer/browser/frame-probe.js",
-        "viewer/shell.css",
-        "viewer/assets/fonts/Geist-Variable.woff2",
-        "viewer/assets/fonts/GeistMono-Variable.woff2",
-        "viewer/assets/brand.svg",
-    ] {
-        write(root, path, "");
-    }
+    write_viewer(root);
     init(root);
     commit(root);
     git(
@@ -112,12 +92,6 @@ pub(super) fn checkout_with_viewer(root: &Path) {
             "https://git.example/team/site.git",
         ],
     );
-}
-
-fn write(root: &Path, name: &str, contents: &str) {
-    let path = root.join(name);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, contents).unwrap();
 }
 
 /// Start the real binary with an isolated home, declared tools, and optional Claude stub.

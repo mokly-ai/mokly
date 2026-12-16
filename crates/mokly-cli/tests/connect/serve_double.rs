@@ -51,7 +51,7 @@ impl Started {
     }
 
     pub(super) fn crash(&self) {
-        self.events.send(ServeEvent::Exited).unwrap();
+        self.events.send(crashed()).unwrap();
     }
 
     pub(super) async fn finish(self) {
@@ -69,11 +69,18 @@ struct FakeServe {
 #[async_trait]
 impl ServeProcess for FakeServe {
     async fn event(&mut self) -> ServeEvent {
-        self.events.recv().await.unwrap_or(ServeEvent::Exited)
+        self.events.recv().await.unwrap_or_else(crashed)
     }
 
     async fn stop(self: Box<Self>) {
         let _ = self.stopping.send(());
         let _ = self.done.await;
+    }
+}
+
+fn crashed() -> ServeEvent {
+    ServeEvent::Exited {
+        success: false,
+        error: None,
     }
 }

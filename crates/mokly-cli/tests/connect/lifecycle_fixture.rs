@@ -152,8 +152,8 @@ impl RunningLifecycle {
                 runner: runner.as_ref(),
                 mcp: &SystemMcpFile,
                 checkout_reader: Arc::new(BranchSource(Mutex::new((
-                    prepared.checkout.head_contents.clone().unwrap(),
-                    prepared.checkout.branch.clone(),
+                    prepared.checkout.local.head_contents.clone().unwrap(),
+                    prepared.checkout.local.branch.clone(),
                 )))),
                 link_pause: &TokioPause,
                 serve_pause: &TokioPause,

@@ -18,7 +18,7 @@ use tokio::process::ChildStdout;
 
 use crate::connect::lines::Reporter;
 
-use super::process::{ChildProcess, Diagnostics};
+use super::process::{ChildExit, ChildProcess, Diagnostics};
 use super::report::JsonReport;
 use super::select::SelectedCli;
 
@@ -54,12 +54,26 @@ impl LaunchError {
 }
 
 /// Observable events from one serve process.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ServeEvent {
     /// Serve reports its loopback listening address.
     Ready(SocketAddr),
     /// The serve process exited.
-    Exited,
+    Exited {
+        /// Whether the process returned status zero.
+        success: bool,
+        /// The last error block read from stderr.
+        error: Option<String>,
+    },
+}
+
+impl ServeEvent {
+    fn exited(exit: ChildExit) -> Self {
+        Self::Exited {
+            success: exit.status.is_some_and(|status| status.success()),
+            error: exit.error,
+        }
+    }
 }
 
 /// An owned serve process. Dropping it must stop the process tree.
@@ -169,13 +183,12 @@ impl ServeProcess for Running {
     async fn event(&mut self) -> ServeEvent {
         tokio::select! {
             biased;
-            _ = self.process.wait() => ServeEvent::Exited,
+            exit = self.process.wait() => ServeEvent::exited(exit),
             address = self.report.read_ready(&mut self.stdout) => {
                 if let Some(address) = address {
                     ServeEvent::Ready(address)
                 } else {
-                    self.process.wait().await;
-                    ServeEvent::Exited
+                    ServeEvent::exited(self.process.wait().await)
                 }
             }
         }
@@ -188,6 +201,6 @@ impl ServeProcess for Running {
             tokio::join!(self.process.wait(), io::copy(&mut self.stdout, &mut sink))
         })
         .await;
-        self.process.drain_diagnostics().await;
+        let _ = self.process.drain_diagnostics().await;
     }
 }

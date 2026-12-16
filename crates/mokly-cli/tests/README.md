@@ -248,7 +248,8 @@ each marked sidecar is a child of serve. It then kills the binary with
 seconds. It fails with the names of the processes that survive.
 [`connect/linux_processes.rs`](./connect/linux_processes.rs) holds
 `is_child_of` and `matching_processes`, which find the processes of a checkout
-in `/proc`. These tests and `process_tests.rs` use them. Its `Watched` holds a
+in `/proc`. These tests, `process_tests.rs`, and the host process tests use
+them. Its `Watched` holds a
 pidfd for each process, registered with the `AsyncFd` of Tokio, so a reused PID
 never takes the place of a process. It waits for the end of each process. When
 it drops, it kills each process that still runs through its pidfd. These tests
@@ -300,6 +301,50 @@ fails when the file name of a listed library starts with `libz.` or
 `libgit2.`, so a library such as `libzstd.so.1` passes. The test needs
 `readelf` or `otool`. The names of these two tests do not contain `connect`,
 so the command above does not select them.
+
+The host tests build one test binary, [`host_tests.rs`](./host_tests.rs), from
+the modules in [`host/`](./host/). The binary runs only on Unix.
+[`host/process_tests.rs`](./host/process_tests.rs) runs the real `mokly host`
+binary through [`host/process_fixture.rs`](./host/process_fixture.rs), with a
+cleared environment, its own temporary home, and only `git` on its `PATH`. The
+environment asks for rich output, which the command must not use. One test
+runs the binary in a temporary Git checkout with a stub viewer until stdin
+closes. It checks the `hello`, `serve` and `branch` lines, the loopback URL of
+the ready line, and the allowed origin header of a response from serve. It
+checks that the state folder exists, and that a `start-serve` request gets its
+answer. It then closes stdin and checks the `goodbye` line, the end of stdout,
+and status 0. On Linux, the test starts the binary with a relative and an
+empty `PATH` entry, a `LD_LIBRARY_PATH` with no absolute entry, and a mixed
+`PYTHONPATH`. It checks that the serve child gets only the absolute entries,
+and that no serve process is left at the end. The
+other test runs each failure before `hello`: `git-failed` outside a work tree,
+with a `core.worktree` that points outside the checkout, and with no commit,
+then `config-missing`, `config-invalid`, and `cli-invalid` for a relative
+`--state`. Each case checks status 1, an empty stdout, and one plain line on
+stderr. [`process_support/checkout.rs`](./process_support/checkout.rs) holds
+the Git helpers `git`, `init`, and `commit`, and `write_viewer`, which writes
+the stub viewer. The connect tests and the host tests share it.
+
+Unit tests under [`src/host/_tests_/`](../src/host/_tests_/) check the exact
+JSON of each line, which request lines get an answer, and that `Lines` writes
+no repeated state, no line after `goodbye`, and the next line after a failed
+write. Their run tests drive the serve states through a fake serve. They check
+that `start-serve` starts serve only during the wait before the next start,
+that `goodbye` comes before serve stops, and that a forced stop does not wait
+for serve. [`host_grammar_tests.rs`](../src/_tests_/host_grammar_tests.rs)
+checks the required options, a relative state, an invalid origin, and the
+option forms of `--state` and `--config`. It also checks the `host --help`
+snapshot, and that the top-level help does not list `host`.
+[`diagnostics_tests.rs`](../src/connect/serve/_tests_/diagnostics_tests.rs)
+checks the last redacted error block of serve's stderr and its 64 KiB bound.
+[`supervisor_fixture.rs`](../src/connect/serve/_tests_/supervisor_fixture.rs)
+holds the fake serve and pauses of the supervisor tests. This command runs
+every test whose name contains `host`, also some connect and Serve tests whose
+names contain the word:
+
+```bash
+cargo nextest run -p mokly-cli -E 'test(host)'
+```
 
 A test that publishes only to reach the upload step uses
 `rejecting_endpoint()` in [`publish_support`](./publish_support/mod.rs). Its

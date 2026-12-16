@@ -5,7 +5,8 @@ Mokly Rust core. It owns argument parsing and terminal presentation, and it
 wires the other core crates into the `serve`, `build`, `publish`, `login`, and
 `logout` commands.
 It also holds the hidden `connect` command, which links a checkout to a host,
-and the hidden `mcp` command, which serves the Mokly MCP tools.
+the hidden `mcp` command, which serves the Mokly MCP tools, and the hidden
+`host` command, which hosts a checkout for a program on the same computer.
 The npm shim in `@mokly/mokly` starts this binary with inherited streams. No
 other crate depends on it.
 
@@ -36,6 +37,9 @@ other crate depends on it.
   serve process, and run the embedded agent runner over the link.
 - Serve the Mokly MCP tools of a running serve on standard input and output
   with the hidden `mcp` command.
+- Host a checkout for a program on the same computer with the hidden `host`
+  command: supervise its serve and write its state as JSON lines on standard
+  output.
 
 ## What This Crate Does
 
@@ -558,6 +562,66 @@ start, or when standard input or standard output fails. The
 [MCP pictures](../../docs/protocol/mokly-mcp-pictures.md) give its
 requirements.
 
+The hidden `host` command hosts one checkout for a program on the same
+computer, such as
+`mokly host --host-origin app://example --state /data/host/3f2a`. The
+[local host contract](../../docs/protocol/mokly-local-host.md) gives its
+requirements. The command runs serve and talks to the program in JSON lines
+over its standard streams. It runs no agent runner and keeps no record of
+agent sessions, so it writes no `agent` or `event` line and takes no session
+request. The top-level help and the CLI guides do not list the command.
+`mokly host --help` prints its own help, and a snapshot test checks it. Like
+`mcp`, it builds only on Unix, and on another platform `mokly host` fails with
+`cli-invalid` as an unknown command.
+
+`--host-origin` and `--state` are required. The grammar parses
+`--host-origin` with the host origin rule of Serve, so each error of that rule
+has the same detail. A missing value, or a `--state` that is not absolute,
+fails with `cli-invalid`. `--config` and configuration discovery work as in
+Serve. The checkout is the Git work tree that holds the configuration. The
+command fails with `git-failed` outside a work tree, when the configuration is
+outside the work tree that Git reports, and in a repository with no commit.
+The other failures before `hello` are `config-missing`, `config-invalid`, and
+`server-failed`. Each failure prints one plain error on stderr and exits with
+status 1. Before `hello`, the command creates the `--state` folder. When it
+cannot create the folder, it writes a warning on stderr and continues.
+
+Stderr always uses plain mode, also with `MOKLY_OUTPUT=rich` or a terminal.
+Stdout carries only the protocol lines. Each line is one JSON object, ended by
+LF, and the command flushes stdout after each line. The command writes these
+lines directly to stdout, not through the redactor, so the `id` of a request
+comes back as the same JSON string. The shared serve code writes all its other
+text to stderr. After `hello`, with `hostVersion` 1 and the CLI version, the
+command writes the current `serve` and `branch` lines. Then it writes a new
+line of a type only when its value changes. The `serve` states are `starting`,
+`ready` with the loopback `url`, and `stopped` with `retryInSeconds` and
+`message`. `message` is the last plain error block that serve wrote to stderr
+before a failed exit, redacted and cut at 64 KiB on a UTF-8 boundary. An error
+block starts at a `[mokly/` line that is not a warning, and a warning line or
+the next block ends it. `message` is null after a clean exit, and also when
+serve wrote no error block, for example after a failed launch or a crash.
+
+The command starts serve with the rules of connect's serve, which the
+paragraphs above give: the CLI of the checkout or the bundled binary, port 0,
+the value of `--host-origin`, the JSON reporter, a lifeline pipe, and the
+restart delays of connect. A `start-serve` request with a string `id` gets
+`{"type":"answer","id":I,"result":null,"error":null}`. When serve waits for its
+next start, serve starts at once after that answer. In another state, the
+request changes nothing. A line with a string `id` and an unknown or missing
+`type` gets an answer with the code `invalid-request`. A line with no string
+`id` gets no answer.
+
+Standard input is the lifeline of the command. The command reads it on the
+`mokly-host-stdin` thread. End-of-file or a read error ends the command as
+`SIGTERM` does. On `SIGINT`, `SIGTERM`, `SIGHUP`, or the end of standard
+input, the command writes `goodbye`, stops serve, and exits with status 0. It
+writes no line after `goodbye`. A second signal within one second is a copy of
+the first, as in `connect`. A later signal ends serve at once. Before the
+command starts, the binary removes `MOKLY_LIFELINE` from its environment, so
+no child inherits it. In the same step, it keeps only the absolute entries of
+each search variable, with the rule of `connect`, so serve and Git get no
+relative or empty entry.
+
 ## Quick Start
 
 ```bash
@@ -607,7 +671,14 @@ changed.
   hold a `mokly_publish::redaction::Secret`, so `Debug` output never shows a
   token. `Serve.host_origin` holds the `HostHeaders` of `mokly-server` that
   the grammar builds from the `HostOrigin` of `mokly-model` for
-  `--host-origin`.
+  `--host-origin`. [`src/grammar/hidden.rs`](./src/grammar/hidden.rs) defines
+  `Connect`, `Mcp`, and `Host`, the options of the hidden commands.
+  `Host.host_origin` holds the `HostOrigin` that `host_origin_value` of
+  [`src/grammar/values.rs`](./src/grammar/values.rs) parses with the same rule
+  as the `--host-origin` of Serve. [`src/parsing.rs`](./src/parsing.rs) lists
+  `--state` as a value option. `Failure` of [`src/errors.rs`](./src/errors.rs)
+  gives the `cli-invalid` failures `HostOriginRequired`, `HostStateRequired`,
+  and `HostStateAbsolute` of `host`.
 - [`src/build_prepare.rs`](./src/build_prepare.rs) prepares the head graph,
   records the input digests, and captures the head for head-only builds.
 - [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
@@ -961,8 +1032,9 @@ changed.
   starts `connect` before `options::validate`, so `Settings::new` checks the
   connect values. Its `prepare_connect_environment` runs before any thread
   starts. It removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from the process
-  environment, filters each set variable of `SEARCH_PATHS` with
-  `absolute_entries`, and returns the endpoint.
+  environment, calls `filter_child_search_paths`, and returns the endpoint.
+  `filter_child_search_paths` filters each set variable of `SEARCH_PATHS` with
+  `absolute_entries`. The dispatch of `host` calls it too.
   [`src/connect/environment.rs`](./src/connect/environment.rs) defines
   `SEARCH_PATHS`, the table of the search variables of the children. Each
   variable has a `SearchPathForm`: `List` with its separators, `Value` for
@@ -973,7 +1045,7 @@ changed.
   order and joins them with `:`. It keeps a `Value` only when it is absolute. It
   keeps a `BashEnv` value only when it is absolute and holds no `$` and no
   backquote, because Bash expands the value before it reads the file. It returns
-  `None` when nothing is left, and `prepare_connect_environment` then removes
+  `None` when nothing is left, and `filter_child_search_paths` then removes
   the variable.
 - [`src/entry_mcp.rs`](./src/entry_mcp.rs) runs the hidden `mcp` command. It
   first installs the `WarningLayer` with `PlainWarnings`, which writes each
@@ -987,6 +1059,36 @@ changed.
   the stop future of the server. After the serve, it gives blocking work up to
   two seconds, so that a read of standard input that never ends cannot hold
   the exit.
+- [`src/entry_host.rs`](./src/entry_host.rs) runs the hidden `host` command.
+  It installs the `WarningLayer` with a `WarningSink`, checks the `Settings`,
+  loads the configuration, reads the checkout, and runs `CommandLifecycle`
+  with `SystemSignals` and `StandardInput`. The lifecycle gets the stdout of
+  the process for the protocol lines. Its `TerminalOutput` is the `Output` of
+  the shared connect code, and it sends all text of that code to stderr.
+  [`src/entry.rs`](./src/entry.rs) selects plain mode when the first argument
+  is `host`. It removes `MOKLY_LIFELINE`, calls `filter_child_search_paths`,
+  and dispatches `Verb::Host` to `entry_host::run`.
+- [`src/host/`](./src/host/) holds the `host` command.
+  [`settings.rs`](./src/host/settings.rs) defines `Settings`, which checks the
+  required options. [`checkout.rs`](./src/host/checkout.rs) defines
+  `checkout_detail`, the fixed text of each checkout failure.
+  [`run.rs`](./src/host/run.rs) defines `Prepared`, the checked inputs,
+  `HostRun`, and `Services`, which `HostRun` implements. `Services` runs the
+  shared serve `Supervisor` and the branch watcher, answers each request, and
+  writes `goodbye` before it stops serve.
+  [`lifecycle.rs`](./src/host/lifecycle.rs) defines `Lifecycle`,
+  `CommandLifecycle`, and `StartupError`. `CommandLifecycle::run` opens the
+  stop signals, builds the runtime with 2 worker threads, opens the input, and
+  creates the state folder before the first line. A failure of one of these
+  services is a `StartupError`, which the entry prints as `server-failed`.
+  [`input.rs`](./src/host/input.rs) defines `InputSource` and
+  `StandardInput`, which reads the lines of standard input on the
+  `mokly-host-stdin` thread. [`requests.rs`](./src/host/requests.rs) defines
+  `Request` and `Action`, which read one request line.
+  [`wire.rs`](./src/host/wire.rs) defines `Line`, `ServeState`, and
+  `RequestError`, the JSON of version 1 of the protocol.
+  [`lines.rs`](./src/host/lines.rs) defines `Lines`, which writes and flushes
+  each line, skips a repeated state, and writes no line after `goodbye`.
 - [`src/connect/lifecycle.rs`](./src/connect/lifecycle.rs) defines `Lifecycle`
   and `CommandLifecycle`. `CommandLifecycle::run` opens the stop signals before
   it builds the runtime with 2 worker threads, and it runs the command in that
@@ -1008,8 +1110,11 @@ changed.
 - [`src/connect/run.rs`](./src/connect/run.rs) defines `Prepared`, the checked
   inputs, `Services`, the injected boundaries, and `ConnectRun`, which
   `Services` implements. `Services` opens the fixed origin and exchanges the
-  code, then runs the link, the serve and runner supervisors, and the branch
-  watcher together, so that serve stops only after the runner. `Services::run`
+  code. Then `Services::connected` of
+  [`src/connect/session.rs`](./src/connect/session.rs) runs the link, the
+  serve and runner supervisors, and the branch watcher together, so that serve
+  stops only after the runner. Its `serve_state` turns each `ServeStatus` of
+  the supervisor into the serve state of the link. `Services::run`
   awaits `EmbeddedRunner::force_stop_agents` before it returns, after a forced
   stop, a graceful stop, an end from the host, a refused exchange, or a stop
   before the exchange. A forced stop drops the session first.
@@ -1020,7 +1125,12 @@ changed.
   [`src/connect/settings.rs`](./src/connect/settings.rs) checks the endpoint,
   the code, and the label.
   [`src/connect/checkout.rs`](./src/connect/checkout.rs) reads the Git checkout
-  through `CheckoutReader`. [`src/connect/state.rs`](./src/connect/state.rs)
+  through `CheckoutReader`. Its `LocalCheckout` holds the work tree, the
+  configuration, the branch, and the `HEAD` file, which `connect` and `host`
+  share. `Checkout` adds the identity of the exchange to `Checkout.local`.
+  `GitCheckout::read_local` reads only a `LocalCheckout`, and it fails with
+  `CheckoutError::WorkTree` when the configuration is outside the work tree
+  that Git reports. [`src/connect/state.rs`](./src/connect/state.rs)
   keeps the machine ID file and derives the checkout ID.
 - [`src/connect/exchange.rs`](./src/connect/exchange.rs) defines `Exchange` and
   `HttpExchange`, which sends one bounded exchange request and classifies the
@@ -1109,12 +1219,12 @@ changed.
   `MOKLY_SERVER` is the name of that entry.
 - [`src/warnings.rs`](./src/warnings.rs) defines `WarningLayer`, which writes
   each WARN and ERROR event with a message of a `runner_` or `mokly_` target
-  through a `Warnings` writer. `connect` and `mcp` install it.
+  through a `Warnings` writer. `connect`, `mcp`, and `host` install it.
   [`src/connect/warnings.rs`](./src/connect/warnings.rs) defines the
-  `WarningSink` of `connect`, which writes each warning through the current
-  `Reporter`, as one input part, and switches to the reporter with the link
-  token after the exchange. It also carries the warnings of the origin
-  listener and of the cleanup after the run.
+  `WarningSink` of `connect` and `host`, which writes each warning through the
+  current `Reporter`, as one input part. In `connect`, it switches to the
+  reporter with the link token after the exchange. It also carries the
+  warnings of the origin listener and of the cleanup after the run.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
   running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
@@ -1126,31 +1236,48 @@ changed.
   or of the clone is `LaunchError::Lifeline`. A failed `pipe` leaves no pipe,
   so the next start tries again. Its `Running` process holds the `JsonReport`
   of the start, built with the `Reporter` of that start.
+  `ServeEvent::Exited` tells whether serve exited with status 0, and it carries
+  the last error block of its stderr.
   [`src/connect/serve/process.rs`](./src/connect/serve/process.rs) owns the
   process tree of each child. `ChildProcess::start` takes the stdin of the
   child from the caller: serve gets the lifeline, and each CLI probe of
   `select.rs` gets `Stdio::null()`. It removes `MOKLY_CONNECT_CODE` and
   `MOKLY_ENDPOINT` from the environment of the child. It also owns the stderr
-  of each child: a CLI probe gets none, and serve's stderr passes line by line
-  through the redactor, which holds the code and the link token, to the
-  command output. It reads to the end of the stream, also during a stop.
+  of each child: a CLI probe gets none. `ChildProcess::wait` returns a
+  `ChildExit`, with the exit status and the last error block of stderr.
+  [`src/connect/serve/diagnostics.rs`](./src/connect/serve/diagnostics.rs)
+  reads serve's stderr. It passes each line through the redactor, which holds
+  the code and the link token in `connect`, to the command output. It reads to
+  the end of the stream, also during a stop. It keeps the redacted text of the
+  last error block, at most 64 KiB, cut between UTF-8 characters.
   [`src/connect/serve/report.rs`](./src/connect/serve/report.rs) defines
   `JsonReport`, which reads the stdout of serve with at most 1,024 bytes of a
   line in memory. It keeps the loopback address of the `listening` line and
   returns it at the `ready` line. It drops each line over 1,024 bytes, LF
   included, and writes the `too long to read` warning for it.
-  [`src/connect/serve/supervisor.rs`](./src/connect/serve/supervisor.rs) starts
-  serve again after each exit and puts its state on the `StatusBoard` of
-  `mokly-link`. It gives the serialized `hostOrigin` of the exchange, a
-  `HostOrigin` of `mokly-model`, to each start.
+  [`src/connect/serve/supervisor.rs`](./src/connect/serve/supervisor.rs)
+  defines `Supervisor`, which `connect` and `host` share. It starts serve
+  again after each exit and gives each `ServeStatus` to its `publish`
+  callback. `connect` puts that state on the `StatusBoard` of `mokly-link`,
+  and `host` writes it as a `serve` line. `Stopped` carries the last error
+  block after a failed exit. The `launched` callback reports each start of
+  serve, and the optional `restart` `Notify` ends the wait before the next
+  start. The supervisor gives the host origin, a `HostOrigin` of
+  `mokly-model`, to each start: the serialized `hostOrigin` of the exchange in
+  `connect`, and the value of `--host-origin` in `host`.
 - [`src/connect/branch.rs`](./src/connect/branch.rs) reads the `HEAD` file
-  every 2 seconds and puts each branch change on the status board.
+  every 2 seconds and gives each branch change to its `publish` callback.
+  `connect` puts the change on the status board, and `host` writes it as a
+  `branch` line.
   [`src/connect/lines.rs`](./src/connect/lines.rs) defines `Output` and writes
   the redacted output lines and refusal errors. Its `Reporter` holds the
   output, the style, and the redactor with the code and the link token. The
   serve and runner supervisors, `JsonReport`, the warning layer, and each child
   process write their warnings and serve's stderr through it.
-  [`src/connect/stop.rs`](./src/connect/stop.rs) defines `Stop`. Its `follow`
+  `Reporter::write_warning` writes a warning of fixed words and input, and
+  `Reporter::serve_stderr` returns the redacted line that it writes.
+  [`src/connect/stop.rs`](./src/connect/stop.rs) defines `Stop`, which
+  `connect` and `host` share. Its `follow`
   turns the first stop signal into a stop request. A signal that arrives less
   than `SIGNAL_COPY_WINDOW` (one second) after the first is a copy of it, and
   `follow` ignores it. The first signal at or after that window forces the
@@ -1190,4 +1317,5 @@ changed.
   [connect agents](../../docs/protocol/mokly-connect-agents.md), the
   [Mokly MCP server](../../docs/protocol/mokly-mcp.md), and its
   [pictures](../../docs/protocol/mokly-mcp-pictures.md).
+- [Mokly local host](../../docs/protocol/mokly-local-host.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

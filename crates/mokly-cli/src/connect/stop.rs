@@ -12,13 +12,15 @@ pub const SIGNAL_COPY_WINDOW: Duration = Duration::from_millis(1_000);
 /// The first signal requests a goodbye. A later signal forces exit once the window ends.
 #[derive(Clone, Default)]
 pub struct Stop {
-    pub(super) requested: CancellationToken,
-    pub(super) forced: CancellationToken,
+    /// Cancelled when the command must begin orderly shutdown.
+    pub(crate) requested: CancellationToken,
+    /// Cancelled when orderly shutdown must end at once.
+    pub(crate) forced: CancellationToken,
 }
 
 impl Stop {
     /// Follow the signal source until a signal forces exit or the source ends.
-    pub(super) async fn follow(&self, signals: &mut dyn StopSignals) {
+    pub(crate) async fn follow(&self, signals: &mut dyn StopSignals) {
         let Some(first) = signals.next().await else {
             return;
         };

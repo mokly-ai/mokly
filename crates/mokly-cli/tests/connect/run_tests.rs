@@ -184,7 +184,7 @@ async fn connect_reports_branch_changes_and_warns_for_each_invalid_name() {
     guarded(async {
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
         let mut input = prepared(&host.endpoint);
-        input.checkout.branch = BranchValue::Invalid(b"invalid first name".to_vec());
+        input.checkout.local.branch = BranchValue::Invalid(b"invalid first name".to_vec());
         let mut run = Running::start(input);
         let captured = host.requests.recv().await.unwrap();
         assert_eq!(

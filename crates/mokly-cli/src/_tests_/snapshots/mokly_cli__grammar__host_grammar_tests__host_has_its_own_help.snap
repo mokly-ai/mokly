@@ -1,0 +1,15 @@
+---
+source: crates/mokly-cli/src/_tests_/host_grammar_tests.rs
+expression: help
+---
+Host this checkout for a program on this computer
+
+Usage: mokly host [OPTIONS]
+
+Options:
+      --config <PATH>         Configuration JSON path; otherwise search upward
+  -v, --version               Show the installed package version
+      --host-origin <ORIGIN>  Required origin of the program that reads and frames the catalogue
+      --state <FOLDER>        Required absolute folder for local host state
+      --debug-timings         Write timing JSON to stderr and select plain output
+  -h, --help                  Print help

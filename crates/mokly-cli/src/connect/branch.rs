@@ -3,21 +3,19 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use mokly_link::machine::StatusBoard;
 use tokio_util::sync::CancellationToken;
 
 use super::backoff::Pause;
-use super::checkout::{BranchValue, Checkout, CheckoutReader};
-use super::lines::Lines;
+use super::checkout::{BranchValue, CheckoutReader, LocalCheckout};
 
 const POLL: Duration = Duration::from_secs(2);
 
-pub(super) async fn watch(
+/// Publish each branch change after the work tree's HEAD file changes.
+pub(crate) async fn watch(
     reader: Arc<dyn CheckoutReader>,
-    checkout: &Checkout,
-    board: &StatusBoard,
+    checkout: &LocalCheckout,
+    publish: &(dyn Fn(&BranchValue) + Send + Sync),
     pause: &dyn Pause,
-    lines: Lines<'_>,
     stop: &CancellationToken,
 ) {
     let Some(directory) = checkout.config.parent() else {
@@ -42,10 +40,7 @@ pub(super) async fn watch(
             Some(Ok(Some((head, branch)))) => {
                 previous_head = Some(head);
                 if branch != previous_branch {
-                    if matches!(branch, BranchValue::Invalid(_)) {
-                        lines.branch_invalid();
-                    }
-                    board.set_branch(branch.wire());
+                    publish(&branch);
                     previous_branch = branch;
                 }
             }

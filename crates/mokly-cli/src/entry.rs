@@ -15,6 +15,8 @@ use mokly_cli::connect::{
 use mokly_cli::fixed;
 use mokly_cli::grammar::Verb;
 use mokly_cli::options::{Environment, validate};
+#[cfg(unix)]
+use mokly_cli::output::Mode;
 use mokly_cli::output::{Style, select};
 use mokly_cli::parsing::{ParseError, parse};
 #[cfg(unix)]
@@ -24,12 +26,12 @@ use mokly_cli::version::MoklyVersion;
 use mokly_publish::redaction::Secret;
 use terminal_size::{Width, terminal_size};
 
-#[cfg(unix)]
-use crate::entry_mcp;
 use crate::serve_lifeline::{self, Lifeline};
 use crate::serve_terminal::ServeTerminal;
 use crate::terminal::{SystemTerminal, Terminal};
 use crate::{entry_connect, entry_login, entry_publish, entry_serve};
+#[cfg(unix)]
+use crate::{entry_host, entry_mcp};
 
 pub(super) fn main() -> ExitCode {
     let terminal: Arc<dyn Terminal> = Arc::new(SystemTerminal::default());
@@ -78,6 +80,15 @@ pub(super) fn main() -> ExitCode {
         columns: crate::test_faults::columns(style.columns),
         ..style
     };
+    #[cfg(unix)]
+    let style = if arguments.get(1).is_some_and(|argument| argument == "host") {
+        Style {
+            mode: Mode::Plain,
+            ..style
+        }
+    } else {
+        style
+    };
     let mut cli = match parsed {
         Ok(cli) => cli,
         Err(ParseError::Help(help)) => {
@@ -106,6 +117,12 @@ pub(super) fn main() -> ExitCode {
             redactor.as_ref(),
             terminal,
         );
+    }
+    #[cfg(unix)]
+    if let Some(Verb::Host(options)) = &cli.command {
+        let _ = take_lifeline();
+        filter_child_search_paths();
+        return entry_host::run(options, &style, &redactor, terminal);
     }
     if let Some(status) = entry_login::run(cli.command.as_ref(), &style, &redactor, &terminal) {
         return status;
@@ -167,12 +184,11 @@ impl Display for HelpText<'_> {
 /// keeps its bytes.
 impl Computed for HelpText<'_> {}
 
-/// Read the host's lifeline request and remove it, so that no child of Serve inherits it.
+/// Read the lifeline request and remove it, so that no child inherits it.
 fn take_lifeline() -> Option<OsString> {
     let value = env::var_os(serve_lifeline::VARIABLE);
-    // SAFETY: Only the binary's main thread is running here. Serve starts its
-    // threads, builds its Tokio runtime, and starts all child processes after
-    // this call.
+    // SAFETY: Only the binary's main thread is running here. Serve and Host
+    // start all threads, build their runtimes, and start children after this call.
     unsafe {
         env::remove_var(serve_lifeline::VARIABLE);
     }
@@ -227,14 +243,26 @@ pub(super) fn prepare_connect_environment() -> Option<String> {
     unsafe {
         env::remove_var("MOKLY_CONNECT_CODE");
         env::remove_var("MOKLY_ENDPOINT");
-        for (name, form) in SEARCH_PATHS {
-            if let Some(value) = env::var_os(name) {
-                match absolute_entries(&value, form) {
-                    Some(entries) => env::set_var(name, entries),
-                    None => env::remove_var(name),
-                }
+    }
+    filter_child_search_paths();
+    endpoint
+}
+
+/// Keep the absolute search paths that the command passes to its children.
+#[cfg(unix)]
+fn filter_child_search_paths() {
+    for (name, form) in SEARCH_PATHS {
+        let Some(value) = env::var_os(name) else {
+            continue;
+        };
+        let entries = absolute_entries(&value, form);
+        // SAFETY: Connect and Host call this only on the binary's main thread,
+        // before either starts a thread, runtime or child process.
+        unsafe {
+            match entries {
+                Some(entries) => env::set_var(name, entries),
+                None => env::remove_var(name),
             }
         }
     }
-    endpoint
 }

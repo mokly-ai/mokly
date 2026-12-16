@@ -1,35 +1,35 @@
 //! Drive serve crashes and ready time through a fake process.
 
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::pin::pin;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::task::Poll;
 use std::time::Duration;
 
-use async_trait::async_trait;
 use futures_util::poll;
 use mokly_link::wire::CliVersion;
 use mokly_link::wire::status::{ServeSource, ServeState};
 use mokly_model::host_origin::HostOrigin;
-use mokly_model::output::repository::Repository;
-use tokio::sync::{Semaphore, mpsc};
 use tokio::time::advance;
 use tokio_util::sync::CancellationToken;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::connect::backoff::Pause;
-use crate::connect::checkout::{BranchValue, Checkout};
+use crate::connect::checkout::{BranchValue, LocalCheckout};
 use crate::connect::lines::{Output, Reporter};
-use crate::connect::serve::launch::{
-    LaunchError, ServeEvent, ServeLauncher, ServeLauncherMock, ServeProcess,
-};
+use crate::connect::serve::launch::{LaunchError, ServeEvent, ServeLauncherMock};
 use crate::connect::serve::select::{CliProbeMock, SelectedCli};
+use crate::connect::session::serve_state;
 use crate::output::{Mode, Style};
-use crate::redaction::{Redactor, SafeText};
+use crate::redaction::Redactor;
 
 use super::{ServeAddress, Supervisor};
+
+#[path = "supervisor_fixture.rs"]
+mod supervisor_fixture;
+
+use self::supervisor_fixture::{Capture, FakeLauncher, Observed, Waiting};
 
 #[tokio::test(start_paused = true)]
 async fn connect_supervisor_caps_crash_delays_and_resets_after_healthy_ready_time() {
@@ -47,6 +47,8 @@ async fn connect_supervisor_caps_crash_delays_and_resets_after_healthy_ready_tim
         checkout: &checkout(),
         host_origin: &host_origin(),
         publish: &|_| {},
+        launched: &|cli| reporter.lines().serve(cli.source, &cli.version),
+        restart: None,
         address: &address,
         reporter: &reporter,
     };
@@ -68,7 +70,10 @@ async fn connect_supervisor_caps_crash_delays_and_resets_after_healthy_ready_tim
         assert_eq!(poll!(&mut run), Poll::Pending);
         assert_eq!(address.get(), Some(loopback));
         advance(Duration::from_secs(seconds_ready)).await;
-        launcher.event(ServeEvent::Exited);
+        launcher.event(ServeEvent::Exited {
+            success: false,
+            error: None,
+        });
         assert_eq!(poll!(&mut run), Poll::Pending);
         assert_eq!(address.get(), None);
         assert_eq!(
@@ -108,7 +113,15 @@ async fn connect_supervisor_warns_before_publishing_failed_serve_retry() {
         pause: &pause,
         checkout: &checkout(),
         host_origin: &host_origin(),
-        publish: &|state| output.0.lock().unwrap().push(Observed::Status(state)),
+        publish: &|state| {
+            output
+                .0
+                .lock()
+                .unwrap()
+                .push(Observed::Status(serve_state(state)));
+        },
+        launched: &|cli| reporter.lines().serve(cli.source, &cli.version),
+        restart: None,
         address: &ServeAddress::default(),
         reporter: &reporter,
     };
@@ -180,118 +193,12 @@ fn bundled() -> SelectedCli {
     }
 }
 
-fn checkout() -> Checkout {
-    Checkout {
+fn checkout() -> LocalCheckout {
+    LocalCheckout {
         root: "/site".into(),
         config: "/site/mokly.config.json".into(),
-        config_path: "mokly.config.json".into(),
-        repository: Repository {
-            host: "git.example".into(),
-            owner: "team".into(),
-            name: "site".into(),
-        },
-        head_sha: "0123456789abcdef0123456789abcdef01234567".into(),
         branch: BranchValue::Detached,
         head_file: "/site/.git/HEAD".into(),
         head_contents: None,
-    }
-}
-
-#[derive(Default)]
-struct FakeLauncher {
-    current: Mutex<Option<mpsc::UnboundedSender<ServeEvent>>>,
-    terminated: std::sync::Arc<AtomicUsize>,
-}
-
-impl FakeLauncher {
-    fn event(&self, event: ServeEvent) {
-        self.current
-            .lock()
-            .unwrap()
-            .as_ref()
-            .unwrap()
-            .send(event)
-            .unwrap();
-    }
-}
-
-impl ServeLauncher for FakeLauncher {
-    fn start(
-        &self,
-        _: &SelectedCli,
-        _: &Path,
-        _: &HostOrigin,
-        _: Arc<Reporter>,
-    ) -> Result<Box<dyn ServeProcess>, LaunchError> {
-        let (send, receive) = mpsc::unbounded_channel();
-        *self.current.lock().unwrap() = Some(send);
-        Ok(Box::new(FakeProcess {
-            receive,
-            terminated: self.terminated.clone(),
-        }))
-    }
-}
-
-struct FakeProcess {
-    receive: mpsc::UnboundedReceiver<ServeEvent>,
-    terminated: std::sync::Arc<AtomicUsize>,
-}
-
-#[async_trait]
-impl ServeProcess for FakeProcess {
-    async fn event(&mut self) -> ServeEvent {
-        self.receive.recv().await.unwrap()
-    }
-
-    async fn stop(self: Box<Self>) {
-        self.terminated.fetch_add(1, Ordering::SeqCst);
-    }
-}
-
-struct Waiting {
-    durations: Mutex<Vec<Duration>>,
-    release: Semaphore,
-}
-
-impl Waiting {
-    fn new() -> Self {
-        Self {
-            durations: Mutex::new(Vec::new()),
-            release: Semaphore::new(0),
-        }
-    }
-}
-
-#[async_trait]
-impl Pause for Waiting {
-    async fn wait(&self, delay: Duration) {
-        self.durations.lock().unwrap().push(delay);
-        self.release.acquire().await.unwrap().forget();
-    }
-}
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-enum Observed {
-    Stdout(String),
-    Stderr(String),
-    Status(ServeState),
-}
-
-#[derive(Default)]
-struct Capture(Mutex<Vec<Observed>>);
-
-impl Output for Capture {
-    fn stdout(&self, text: &SafeText) {
-        self.0
-            .lock()
-            .unwrap()
-            .push(Observed::Stdout(text.to_string()));
-    }
-
-    fn stderr(&self, text: &SafeText) {
-        self.0
-            .lock()
-            .unwrap()
-            .push(Observed::Stderr(text.to_string()));
     }
 }

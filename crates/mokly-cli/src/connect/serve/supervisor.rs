@@ -1,16 +1,17 @@
 //! Publish the serve state and keep one live loopback address for requests.
 
 use std::net::SocketAddr;
+use std::pin::pin;
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
-use mokly_link::wire::status::ServeState;
 use mokly_model::host_origin::HostOrigin;
+use tokio::sync::Notify;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
 use crate::connect::backoff::{Backoff, Pause};
-use crate::connect::checkout::Checkout;
+use crate::connect::checkout::LocalCheckout;
 use crate::connect::lines::Reporter;
 use crate::connect::own_warnings::ConnectWarning;
 
@@ -20,9 +21,11 @@ use super::select::{CliProbe, SelectedCli, select};
 const HEALTHY: Duration = Duration::from_secs(60);
 
 #[derive(Clone, Default)]
-pub(in crate::connect) struct ServeAddress(Arc<RwLock<Option<SocketAddr>>>);
+/// The current live address, shared with callers that forward requests.
+pub(crate) struct ServeAddress(Arc<RwLock<Option<SocketAddr>>>);
 
 impl ServeAddress {
+    /// Return the address only while serve is ready.
     pub(in crate::connect) fn get(&self) -> Option<SocketAddr> {
         *self.0.read().unwrap_or_else(PoisonError::into_inner)
     }
@@ -32,27 +35,63 @@ impl ServeAddress {
     }
 }
 
-pub(in crate::connect) struct Supervisor<'a> {
-    pub(in crate::connect) launcher: &'a dyn ServeLauncher,
-    pub(in crate::connect) probe: &'a dyn CliProbe,
-    pub(in crate::connect) pause: &'a dyn Pause,
-    pub(in crate::connect) bundled: &'a SelectedCli,
-    pub(in crate::connect) checkout: &'a Checkout,
-    /// The browser origin that the host supplied with the exchange, in its serialized form.
-    pub(in crate::connect) host_origin: &'a HostOrigin,
-    pub(in crate::connect) publish: &'a (dyn Fn(ServeState) + Send + Sync),
-    pub(in crate::connect) address: &'a ServeAddress,
-    pub(in crate::connect) reporter: &'a Arc<Reporter>,
+/// State shared before each command converts it to its own wire format.
+pub(crate) enum ServeStatus<'a> {
+    /// The CLI is being selected or is waiting to report ready.
+    Starting,
+    /// Serve can answer requests.
+    Ready {
+        /// The CLI that runs serve.
+        cli: &'a SelectedCli,
+        /// The address of serve's HTTP listener.
+        address: SocketAddr,
+    },
+    /// Serve ended or failed to start.
+    Stopped {
+        /// Delay in whole seconds before the next start.
+        retry_in_seconds: u64,
+        /// Last redacted serve error after a failed exit, when available.
+        message: Option<String>,
+    },
+}
+
+/// Start serve for one checkout and restart it when it exits.
+pub(crate) struct Supervisor<'a> {
+    /// Start each selected serve process.
+    pub(crate) launcher: &'a dyn ServeLauncher,
+    /// Find and check a CLI installed in the checkout.
+    pub(crate) probe: &'a dyn CliProbe,
+    /// Wait between attempts.
+    pub(crate) pause: &'a dyn Pause,
+    /// CLI to use when the checkout has no compatible install.
+    pub(crate) bundled: &'a SelectedCli,
+    /// Work tree and configuration to serve.
+    pub(crate) checkout: &'a LocalCheckout,
+    /// The browser origin supplied by the host, in its serialized form.
+    pub(crate) host_origin: &'a HostOrigin,
+    /// Publish each serve status to the caller.
+    pub(crate) publish: &'a (dyn Fn(ServeStatus<'_>) + Send + Sync),
+    /// Report a successful launch before waiting for readiness.
+    pub(crate) launched: &'a (dyn Fn(&SelectedCli) + Send + Sync),
+    /// End only the current retry pause, when the caller supports that request.
+    pub(crate) restart: Option<&'a Notify>,
+    /// Live address for callers that forward requests.
+    pub(crate) address: &'a ServeAddress,
+    /// Relay the child's diagnostics and warnings.
+    pub(crate) reporter: &'a Arc<Reporter>,
 }
 
 impl Supervisor<'_> {
-    pub(in crate::connect) async fn run(&self, stop: &CancellationToken) {
+    /// Supervise serve until the caller requests shutdown.
+    pub(crate) async fn run(&self, stop: &CancellationToken) {
         let Some(directory) = self.checkout.config.parent() else {
             return;
         };
         let mut backoff = Backoff::default();
+        let disabled = Notify::new();
+        let restart = self.restart.unwrap_or(&disabled);
         loop {
-            (self.publish)(ServeState::Starting);
+            (self.publish)(ServeStatus::Starting);
             let selection = select(
                 self.probe,
                 self.bundled,
@@ -63,28 +102,37 @@ impl Supervisor<'_> {
             let Some(cli) = stop.run_until_cancelled(selection).await else {
                 break;
             };
-            let ready_for = self.serve_once(&cli, stop).await;
+            let outcome = self.serve_once(&cli, stop).await;
             if stop.is_cancelled() {
                 break;
             }
-            if matches!(ready_for, Ok(Some(elapsed)) if elapsed >= HEALTHY) {
+            if matches!(&outcome, Ok(exit) if exit.ready_for.is_some_and(|elapsed| elapsed >= HEALTHY))
+            {
                 backoff.reset();
             }
             let wait = backoff.next();
             let retry_in_seconds = wait.as_secs();
-            if let Err(error) = ready_for {
-                self.reporter.warning(ConnectWarning::ServeStartFailed {
-                    reason: error.reason(),
-                    retry_in_seconds,
-                });
-            }
-            (self.publish)(ServeState::Stopped { retry_in_seconds });
-            if stop
-                .run_until_cancelled(self.pause.wait(wait))
-                .await
-                .is_none()
-            {
-                break;
+            let message = match outcome {
+                Ok(exit) => exit.message,
+                Err(error) => {
+                    self.reporter.warning(ConnectWarning::ServeStartFailed {
+                        reason: error.reason(),
+                        retry_in_seconds,
+                    });
+                    None
+                }
+            };
+            let mut start_now = pin!(restart.notified());
+            start_now.as_mut().enable();
+            (self.publish)(ServeStatus::Stopped {
+                retry_in_seconds,
+                message,
+            });
+            tokio::select! {
+                biased;
+                _ = stop.cancelled() => break,
+                _ = &mut start_now => {}
+                _ = self.pause.wait(wait) => {}
             }
         }
     }
@@ -93,14 +141,14 @@ impl Supervisor<'_> {
         &self,
         cli: &SelectedCli,
         stop: &CancellationToken,
-    ) -> Result<Option<Duration>, LaunchError> {
+    ) -> Result<ServeOutcome, LaunchError> {
         let mut process = self.launcher.start(
             cli,
             &self.checkout.config,
             self.host_origin,
             self.reporter.clone(),
         )?;
-        self.reporter.lines().serve(cli.source, &cli.version);
+        (self.launched)(cli);
         let mut ready = None;
         loop {
             tokio::select! {
@@ -108,26 +156,32 @@ impl Supervisor<'_> {
                 _ = stop.cancelled() => {
                     self.address.set(None);
                     process.stop().await;
-                    return Ok(None);
+                    return Ok(ServeOutcome::default());
                 }
                 event = process.event() => match event {
                     ServeEvent::Ready(address) if address.ip().is_loopback() && ready.is_none() => {
                         self.address.set(Some(address));
-                        (self.publish)(ServeState::Ready {
-                            source: cli.source,
-                            version: cli.version.clone(),
-                        });
+                        (self.publish)(ServeStatus::Ready { cli, address });
                         ready = Some(Instant::now());
                     }
                     ServeEvent::Ready(_) => {}
-                    ServeEvent::Exited => {
+                    ServeEvent::Exited { success, error } => {
                         self.address.set(None);
-                        return Ok(ready.map(|since: Instant| since.elapsed()));
+                        return Ok(ServeOutcome {
+                            ready_for: ready.map(|since: Instant| since.elapsed()),
+                            message: if success { None } else { error },
+                        });
                     }
                 }
             }
         }
     }
+}
+
+#[derive(Default)]
+struct ServeOutcome {
+    ready_for: Option<Duration>,
+    message: Option<String>,
 }
 
 #[cfg(test)]

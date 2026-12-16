@@ -28,7 +28,20 @@ pub(super) fn positive(value: &str) -> std::result::Result<usize, String> {
     }
 }
 
+/// Parse a serve origin and build its response headers.
 pub(super) fn host_origin(value: &str) -> std::result::Result<HostHeaders, String> {
+    let (_, headers) = parse_host_origin(value)?;
+    Ok(headers)
+}
+
+/// Parse a host origin with the same rules as the serve option.
+#[cfg(unix)]
+pub(super) fn host_origin_value(value: &str) -> std::result::Result<HostOrigin, String> {
+    let (origin, _) = parse_host_origin(value)?;
+    Ok(origin)
+}
+
+fn parse_host_origin(value: &str) -> std::result::Result<(HostOrigin, HostHeaders), String> {
     let invalid =
         "host origin must have the form scheme://host[:port] and must not be a file: origin";
     let origin = match value.parse::<HostOrigin>() {
@@ -42,7 +55,7 @@ pub(super) fn host_origin(value: &str) -> std::result::Result<HostHeaders, Strin
         }
     };
     match HostHeaders::new(&origin) {
-        Ok(headers) => Ok(headers),
+        Ok(headers) => Ok((origin, headers)),
         Err(HostHeadersError::HeaderValue) => Err(invalid.into()),
     }
 }

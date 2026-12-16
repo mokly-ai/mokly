@@ -9,7 +9,7 @@ use std::process::{Command, Output};
 use tempfile::TempDir;
 use tokio::sync::mpsc::error::TryRecvError;
 
-use super::checkout_tests::{commit, git, init};
+use super::checkout_fixture::{commit, git, init};
 use super::host::{CODE, TestHost};
 use super::http::guarded;
 use super::parallel;

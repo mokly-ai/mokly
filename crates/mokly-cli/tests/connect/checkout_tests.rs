@@ -7,7 +7,6 @@ use std::fs;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::Arc;
 
 use mokly_cli::connect::checkout::{BranchValue, CheckoutError, CheckoutReader, GitCheckout};
@@ -20,44 +19,7 @@ use mokly_platform::processes::SystemProcessGroups;
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
-pub(super) fn git(root: &Path, args: &[&str]) -> String {
-    let result = Command::new("git")
-        .current_dir(root)
-        .args(args)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("LC_ALL", "C")
-        .output()
-        .unwrap();
-    assert!(
-        result.status.success(),
-        "{args:?}: {}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    String::from_utf8_lossy(&result.stdout).into_owned()
-}
-
-pub(super) fn init(root: &Path) {
-    git(root, &["init", "--initial-branch=main"]);
-}
-
-pub(super) fn commit(root: &Path) -> String {
-    git(
-        root,
-        &[
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.test",
-            "commit",
-            "--no-gpg-sign",
-            "--allow-empty",
-            "-m",
-            "Fixture commit",
-        ],
-    );
-    git(root, &["rev-parse", "HEAD"]).trim_end().into()
-}
+use super::checkout_fixture::{commit, git, init};
 
 pub(super) fn reader() -> Arc<dyn CheckoutReader> {
     Arc::new(GitCheckout {
@@ -106,12 +68,12 @@ fn connect_reads_the_real_nested_checkout_and_uses_origin_or_sole_remote() {
         ],
     );
     let checkout = reader.read(&config).unwrap();
-    assert_eq!(checkout.root, root.canonicalize().unwrap());
-    assert_eq!(checkout.config, config.canonicalize().unwrap());
+    assert_eq!(checkout.local.root, root.canonicalize().unwrap());
+    assert_eq!(checkout.local.config, config.canonicalize().unwrap());
     assert_eq!(checkout.config_path, "docs/mokly.config.json");
     assert_eq!(checkout.head_sha, head);
     assert_eq!(
-        checkout.branch,
+        checkout.local.branch,
         BranchValue::Named(Branch::new("main").unwrap())
     );
     assert_eq!(
@@ -123,10 +85,13 @@ fn connect_reads_the_real_nested_checkout_and_uses_origin_or_sole_remote() {
         }
     );
     assert_eq!(
-        checkout.head_contents.as_deref(),
+        checkout.local.head_contents.as_deref(),
         Some(b"ref: refs/heads/main\n".as_slice())
     );
-    assert_eq!(checkout.head_file, checkout.root.join(".git/HEAD"));
+    assert_eq!(
+        checkout.local.head_file,
+        checkout.local.root.join(".git/HEAD")
+    );
 
     git(&root, &["remote", "rename", "origin", "elsewhere"]);
     assert_eq!(reader.read(&config).unwrap_err(), CheckoutError::Repository);
@@ -155,12 +120,15 @@ fn connect_distinguishes_no_work_tree_no_commit_detached_and_invalid_branch() {
     let invalid = format!("topic/{}/suffix", "a".repeat(248));
     git(root, &["branch", "-m", &invalid]);
     let checkout = reader.read(&config).unwrap();
-    assert_eq!(checkout.branch, BranchValue::Invalid(invalid.into_bytes()));
-    assert_eq!(checkout.branch.wire(), None);
+    assert_eq!(
+        checkout.local.branch,
+        BranchValue::Invalid(invalid.into_bytes())
+    );
+    assert_eq!(checkout.local.branch.wire(), None);
     git(root, &["checkout", "--detach", &head]);
     let checkout = reader.read(&config).unwrap();
-    assert_eq!(checkout.branch, BranchValue::Detached);
-    assert_eq!(checkout.branch.wire(), None);
+    assert_eq!(checkout.local.branch, BranchValue::Detached);
+    assert_eq!(checkout.local.branch.wire(), None);
 }
 
 #[test]

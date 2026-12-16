@@ -10,7 +10,7 @@ use mokly_link::wire::status::{ServeSource, ServeState};
 use tempfile::TempDir;
 use tokio::io::AsyncReadExt;
 
-use super::checkout_tests::{commit, git, init};
+use super::checkout_fixture::{commit, git, init};
 use super::host::{CODE, ExchangeReply, TOKEN, TestHost, UpgradeReply};
 use super::http::guarded;
 use super::process_fixture::start;
