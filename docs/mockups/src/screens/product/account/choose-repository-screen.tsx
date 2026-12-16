@@ -175,8 +175,8 @@ export function ChooseRepositoryOneAccountScreen(_props: {
 }
 
 /**
- * A repository with several configurations: Config path holds the first, and
- * every path found is offered beneath it, the first pressed.
+ * A repository with several configurations: the Config path select holds the
+ * first, and lists every path found, then Custom path.
  */
 export function ChooseRepositoryConfigPathsScreen(_props: {
   viewport: Viewport;
@@ -191,9 +191,8 @@ export function ChooseRepositoryConfigPathsScreen(_props: {
 }
 
 /**
- * The chosen repository's configurations being read: Config path holds the
- * default name, editable, with the spinner at its end, and Create project
- * waits disabled until the read answers.
+ * The chosen repository's configurations being read: the Config path select
+ * holds the read's name, and Create project waits disabled until it answers.
  */
 export function ChooseRepositoryConfigPathsLoadingScreen(_props: {
   viewport: Viewport;
@@ -207,10 +206,7 @@ export function ChooseRepositoryConfigPathsLoadingScreen(_props: {
   );
 }
 
-/**
- * The reader pressed another path found: it is in the field, it is the
- * pressed one, and the row keeps every path in its place.
- */
+/** The reader chose another path found: the select holds it. */
 export function ChooseRepositoryConfigPathsPickedScreen(_props: {
   viewport: Viewport;
 }) {
@@ -219,6 +215,38 @@ export function ChooseRepositoryConfigPathsPickedScreen(_props: {
       state="default"
       configPaths="picked"
       screen="product/account/choose-repository/config-paths/picked"
+    />
+  );
+}
+
+/**
+ * The reader chose Custom path: the field beneath the select holds the path
+ * the select held, for the reader to change.
+ */
+export function ChooseRepositoryConfigPathsCustomScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      configPaths="custom"
+      screen="product/account/choose-repository/config-paths/custom"
+    />
+  );
+}
+
+/**
+ * A repository with no configuration found: the select holds Custom path, and
+ * the field beneath it holds the default name.
+ */
+export function ChooseRepositoryConfigPathsNoneScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      configPaths="none"
+      screen="product/account/choose-repository/config-paths/none"
     />
   );
 }

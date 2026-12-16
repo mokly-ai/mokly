@@ -99,12 +99,29 @@ export const onboardingSituations = [
     sibling: true,
     states: ["default", "loading"],
   },
-  // After a press on another path found, the selection moves within the row.
+  // Another path found chosen, Custom path chosen, and a repository with no
+  // configuration found, whose select holds Custom path.
   {
     path: "product/account/choose-repository/config-paths/picked",
     family: "account",
     screen: "choose-repository",
     name: "picked",
+    parent: "product/account/choose-repository/config-paths",
+    states: ["default"],
+  },
+  {
+    path: "product/account/choose-repository/config-paths/custom",
+    family: "account",
+    screen: "choose-repository",
+    name: "custom",
+    parent: "product/account/choose-repository/config-paths",
+    states: ["default"],
+  },
+  {
+    path: "product/account/choose-repository/config-paths/none",
+    family: "account",
+    screen: "choose-repository",
+    name: "none",
     parent: "product/account/choose-repository/config-paths",
     states: ["default"],
   },

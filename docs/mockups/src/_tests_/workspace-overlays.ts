@@ -33,6 +33,7 @@ export function workspaceOverlayTests({
       await page.goto(url("product/account/choose-repository/open"));
       const trigger = page
         .getByTestId("firna-selector")
+        .filter({ hasText: "Repository" })
         .locator('[aria-haspopup="listbox"]');
       const list = page.getByTestId("firna-options-list");
       await expect(list).toBeVisible();
