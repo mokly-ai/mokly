@@ -108,6 +108,12 @@ Favourites section, the only place that changes the favourites.
 - The composer of the first session then empties and keeps its own choice.
   The new session has no link to the first session, and the first session
   keeps its log.
+- A send takes its text and its choice out of the composer when it goes, so
+  its field empties. A pick while the send waits moves none of that text. A
+  refused send puts its text back in front of any newer text, on a new line,
+  with its choice. A draft that got text or a pick while its first message
+  went stays open and shown after the session starts. Reason: a send clears
+  only what it carried, so no text is lost.
 - Decision: the draft moves to a new session, rather than the API changing
   the model or making the session (Codex sessions decision 5 A). Reason:
   neither agent program can switch agents inside one session.

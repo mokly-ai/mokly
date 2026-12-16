@@ -17,7 +17,8 @@ import type { BranchTab } from "./use-agent-tab";
  * changes the place's choice or, for a model of the other agent in a session
  * with messages, moves the place's text to the draft tab with that choice.
  * The draft tab keeps any text that it held, and the session's composer
- * empties and keeps its own choice.
+ * empties and keeps its own choice. Text that a send carries is out of its
+ * composer, so a pick moves none of it.
  */
 export function usePlaceChoices(input: {
   held: BranchTab;
@@ -33,10 +34,16 @@ export function usePlaceChoices(input: {
   const { held, change, scope, events } = input;
   const list = input.models.list;
   const picked = held.choices;
+  const sending = held.sending;
+  // While a send works, its place shows the choice that the send carries,
+  // until the reader picks another.
   const choiceOf = useCallback(
-    (place: FootPlace) =>
-      placeChoice({ list, place, picked: picked[placeKey(place)], events }),
-    [list, picked, events],
+    (place: FootPlace) => {
+      const key = placeKey(place);
+      const sent = sending?.key === key ? sending.choice : undefined;
+      return placeChoice({ list, place, picked: picked[key] ?? sent, events });
+    },
+    [list, picked, sending, events],
   );
   const agentOf = useCallback(
     (place: FootPlace) => choiceAgent(list, place, choiceOf(place)),

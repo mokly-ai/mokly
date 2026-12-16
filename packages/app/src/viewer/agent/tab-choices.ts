@@ -7,7 +7,6 @@ import type { Resource } from "../../data/use-resource";
 
 import { agentOf, defaultChoiceOf, newestTurn, sessionChoice } from "./model";
 import type { ModelChoice } from "./model";
-import { draftKey } from "./row-tabs";
 import { fallbackAgent } from "./session-agent";
 import type { AgentView, FootPlace } from "./state";
 
@@ -73,12 +72,16 @@ export function movedText(held: string, moved: string): string {
   return held + "\n" + moved;
 }
 
-/** The picked choices without the draft tab's, so a new draft starts again. */
-export function withoutDraft(
+/**
+ * The picked choices without one place's, which then starts again at its
+ * first choice: a new draft at the default choice.
+ */
+export function withoutChoice(
   choices: Readonly<Record<string, ModelChoice>>,
+  place: string,
 ): Record<string, ModelChoice> {
   return Object.fromEntries(
-    Object.entries(choices).filter(([key]) => key !== draftKey),
+    Object.entries(choices).filter(([key]) => key !== place),
   );
 }
 
