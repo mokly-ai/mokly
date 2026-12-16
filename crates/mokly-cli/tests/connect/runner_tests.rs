@@ -17,7 +17,9 @@ use super::run_tests::next_serve;
 use super::runner_backend::{
     accept, completed, hello, numbered, open, open_with_request, ready, turn, turn_end, welcome,
 };
-use super::runner_fixture::{Fixture, UNUSED_GATEWAY, agent_lines, finish, host, offered};
+use super::runner_fixture::{
+    Fixture, UNUSED_GATEWAY, agent_lines, codex_not_offered, finish, host, offered,
+};
 
 #[tokio::test]
 async fn connect_runner_hello_reaches_the_receiver_with_checkout_and_claude() {
@@ -47,7 +49,7 @@ async fn connect_runner_hello_reaches_the_receiver_with_checkout_and_claude() {
                 login_kinds: vec![LoginKind::Token, LoginKind::ApiKey],
             }]
         );
-        assert_eq!(agent_lines(&run), [offered()]);
+        assert_eq!(agent_lines(&run), [offered(), codex_not_offered()]);
         finish(run, serve).await;
     })
     .await;
@@ -146,7 +148,7 @@ async fn connect_runner_replays_unconfirmed_events_after_socket_reconnect() {
         for event in unconfirmed {
             assert_eq!(numbered(transport.as_ref()).await, event);
         }
-        assert_eq!(agent_lines(&run), [offered()]);
+        assert_eq!(agent_lines(&run), [offered(), codex_not_offered()]);
         finish(run, serve).await;
     })
     .await;
@@ -224,7 +226,7 @@ async fn connect_runner_uses_the_same_mcp_origin_before_ready_and_after_restart(
 }
 
 #[tokio::test]
-async fn connect_runner_reports_claude_not_offered_when_missing() {
+async fn connect_runner_reports_agents_not_offered_when_missing() {
     guarded(async {
         let mut host = host(vec![UpgradeReply::Open]).await;
         let fixture = Fixture::start(&host.endpoint, None);
@@ -235,9 +237,10 @@ async fn connect_runner_reports_claude_not_offered_when_missing() {
         assert_eq!(receiver.hello().agents, []);
         assert_eq!(
             agent_lines(&run),
-            [format!(
-                "Mokly connect agent claude: not offered, needs {CLAUDE_VERSION}\n"
-            )]
+            [
+                format!("Mokly connect agent claude: not offered, needs {CLAUDE_VERSION}\n"),
+                codex_not_offered(),
+            ]
         );
         finish(run, serve).await;
     })

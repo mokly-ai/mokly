@@ -13,9 +13,10 @@ use std::time::Duration;
 use mokly_link::wire::CliVersion;
 use mokly_link::wire::exchange::LinkToken;
 use mokly_link::wire::status::ServeSource;
-use runner_agents::CLAUDE_VERSION;
+use runner_agents::{CLAUDE_VERSION, CODEX_VERSION};
 use runner_core::OutputFilter;
 use runner_core::protocol::sensitive::SensitiveString;
+use runner_core::protocol::turns::Agent;
 
 use crate::fixed;
 use crate::output::{Style, warning_line};
@@ -170,17 +171,22 @@ impl Lines<'_> {
         self.status(Message::new().fixed(fixed!("linked: ")).input(url));
     }
 
-    /// Say whether the agent runner offers Claude. The offered version is
-    /// input. The version that Mokly needs is the computed [`ClaudeVersion`].
-    pub(super) fn agent(&self, offered: Option<&str>) {
+    /// Say whether the runner offers this agent. The offered version is
+    /// input. The version that Mokly needs comes from the runner's pin.
+    pub(super) fn agent(&self, agent: Agent, offered: Option<&str>) {
+        let name = match agent {
+            Agent::Claude => fixed!("claude"),
+            Agent::Codex => fixed!("codex"),
+        };
+        let line = Message::from(fixed!("agent ")).fixed(name);
         self.status(match offered {
-            Some(version) => Message::new()
-                .fixed(fixed!("agent claude "))
+            Some(version) => line
+                .fixed(fixed!(" "))
                 .input(version)
                 .fixed(fixed!(": offered")),
-            None => Message::new()
-                .fixed(fixed!("agent claude: not offered, needs "))
-                .computed(ClaudeVersion),
+            None => line
+                .fixed(fixed!(": not offered, needs "))
+                .computed(AgentVersion(agent)),
         });
     }
 
@@ -222,21 +228,22 @@ impl Lines<'_> {
     }
 }
 
-/// The Claude version that the agent runner needs: `CLAUDE_VERSION` of the
-/// `runner-agents` crate, such as `2.1.318`.
+/// The version that the agent runner needs for this agent.
 #[derive(Clone, Copy, Debug)]
-struct ClaudeVersion;
+struct AgentVersion(Agent);
 
-impl fmt::Display for ClaudeVersion {
+impl fmt::Display for AgentVersion {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(CLAUDE_VERSION)
+        formatter.write_str(match self.0 {
+            Agent::Claude => CLAUDE_VERSION,
+            Agent::Codex => CODEX_VERSION,
+        })
     }
 }
 
-/// The text is `CLAUDE_VERSION`, a string literal of the `runner-agents`
-/// crate at the Git revision that the workspace manifest pins. It is
-/// compiled into the binary, so it holds no input.
-impl Computed for ClaudeVersion {}
+/// Both versions are string literals compiled from the pinned `runner-agents`
+/// crate, so they hold no input.
+impl Computed for AgentVersion {}
 
 #[cfg(test)]
 #[path = "_tests_/lines_tests.rs"]

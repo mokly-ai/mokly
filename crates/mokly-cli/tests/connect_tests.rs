@@ -3,12 +3,14 @@
 #![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+#[path = "connect/agent_lookup_tests.rs"]
+mod agent_lookup_tests;
 #[path = "connect/checkout_tests.rs"]
 mod checkout_tests;
 #[path = "connect/claude.rs"]
 mod claude;
-#[path = "connect/claude_lookup_tests.rs"]
-mod claude_lookup_tests;
+#[path = "connect/codex.rs"]
+mod codex;
 #[path = "connect/doubles.rs"]
 mod doubles;
 #[path = "connect/exchange_tests.rs"]

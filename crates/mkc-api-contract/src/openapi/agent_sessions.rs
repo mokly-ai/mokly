@@ -36,7 +36,7 @@ pub(super) struct Doc;
     path = "/v1/projects/{projectId}/agent-branches",
     operation_id = "createAgentBranch",
     tag = "Workspace",
-    summary = "Create an agent branch and its first Claude session with a message.",
+    summary = "Create an agent branch and its first session with a message.",
     params(("projectId" = String, Path, format = "uuid"), Csrf, Origin),
     request_body(content = CreateAgentBranch, content_type = "application/json"),
     responses(
@@ -68,7 +68,7 @@ fn create_branch() {}
     path = "/v1/projects/{projectId}/agent-branches/{branchId}/sessions",
     operation_id = "createAgentBranchSession",
     tag = "Workspace",
-    summary = "Add a Claude session and its first message to an agent branch.",
+    summary = "Add a session and its first message to an agent branch.",
     params(("projectId" = String, Path, format = "uuid"), ("branchId" = String, Path, format = "uuid"), Csrf, Origin),
     request_body(content = CreateAgentBranchSession, content_type = "application/json"),
     responses(

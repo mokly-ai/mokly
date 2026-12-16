@@ -58,7 +58,11 @@ fn list_account_logins() {}
     tag = "Account",
     summary = "Connect or replace your agent login.",
     params(("agent" = SessionAgent, Path), Csrf, Origin),
-    request_body(content = SetAgentLogin, content_type = "application/json"),
+    request_body(
+        content = SetAgentLogin,
+        content_type = "application/json",
+        description = "Use an API key or an endpoint for Codex. A Codex subscription returns `validation-failed`."
+    ),
     responses(
         (status = 200, description = "Login metadata.", body = AgentLoginView, content_type = "application/json"),
         (status = "4XX", response = ErrorResponse),

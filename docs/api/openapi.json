@@ -789,6 +789,7 @@
           }
         ],
         "requestBody": {
+          "description": "Use an API key or an endpoint for Codex. A Codex subscription returns `validation-failed`.",
           "content": {
             "application/json": {
               "schema": {
@@ -5340,7 +5341,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Create an agent branch and its first Claude session with a message.",
+        "summary": "Create an agent branch and its first session with a message.",
         "operationId": "createAgentBranch",
         "parameters": [
           {
@@ -5434,7 +5435,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Add a Claude session and its first message to an agent branch.",
+        "summary": "Add a session and its first message to an agent branch.",
         "operationId": "createAgentBranchSession",
         "parameters": [
           {
@@ -9325,11 +9326,13 @@
       },
       "AgentModel": {
         "type": "string",
-        "description": "Claude model alias selected in the composer.",
+        "description": "Model alias selected in the composer.",
         "enum": [
           "opus",
           "sonnet",
-          "haiku"
+          "haiku",
+          "sol",
+          "astra"
         ]
       },
       "AgentPool": {
@@ -15327,9 +15330,10 @@
       },
       "SessionAgent": {
         "type": "string",
-        "description": "Agent selected at session start.",
+        "description": "Agent of a session or login.",
         "enum": [
-          "claude"
+          "claude",
+          "codex"
         ]
       },
       "SessionIssued": {
@@ -15387,7 +15391,7 @@
             "additionalProperties": false
           }
         ],
-        "description": "A new personal credential, with subscription support."
+        "description": "A new personal credential for an agent."
       },
       "SetAgentOverageLimit": {
         "type": "object",

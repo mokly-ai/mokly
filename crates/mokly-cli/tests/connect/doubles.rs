@@ -62,7 +62,7 @@ pub(super) fn prepared(endpoint: &str) -> Prepared {
             source: ServeSource::Bundled,
         },
         checkout_id: checkout_id.into(),
-        runner: Some(RunnerInputs::new(None).unwrap()),
+        runner: Some(RunnerInputs::new(None, None).unwrap()),
     }
 }
 

@@ -1073,10 +1073,11 @@ changed.
   to the group of each registered agent process. That call returns after each
   of those processes has exited and been reaped, and after the runner has tried
   to remove the private files of each one. It has no time limit.
-  [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
-  `PathClaude`, and `RunnerInputs`, the private folder of the run with the
-  state and MCP paths. `PathClaude::find` finds `claude` with
-  `mokly_platform::programs::find`. It builds the runner `Settings` from `Prepared`.
+  [`settings.rs`](./src/connect/runner/settings.rs) defines `AgentLookup`,
+  `PathAgent`, and `RunnerInputs`. `PathAgent::find` finds `claude` and `codex`
+  on the absolute entries of `PATH` with `mokly_platform::programs::find`.
+  `RunnerInputs` holds the agent paths and the private state and MCP paths.
+  The module builds the runner `Settings` from `Prepared`.
   `RunnerInputs::wrap_gh` writes the `gh` wrapper into the run folder through a
   `GhWrapper`, and it keeps the environment file for `AgentSettings.env_file`.
   `RunnerInputs::delete` removes that folder and returns the error when the

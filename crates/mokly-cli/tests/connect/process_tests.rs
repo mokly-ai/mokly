@@ -17,10 +17,12 @@ use mokly_cli::version::VERSION;
 use mokly_link::socket::{Close, CloseCode, LinkEnd};
 use mokly_link::wire::CliVersion;
 use mokly_link::wire::status::{ServeSource, ServeState, StatusLine};
+use runner_agents::CODEX_VERSION;
 use tempfile::TempDir;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 
 use super::claude::{self, ClaudeMode};
+use super::codex;
 use super::gh;
 use super::host::{CODE, ExchangeReply, TestHost, UpgradeReply};
 use super::http::{full, guarded};
@@ -38,6 +40,7 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
         let state = TempDir::new().unwrap();
         let stub_bin = state.path().join("bin");
         claude::install(&stub_bin, ClaudeMode::Helpers);
+        codex::install(&stub_bin);
         gh::install(&stub_bin, 0);
         checkout_with_viewer(checkout.path());
         let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
@@ -139,6 +142,17 @@ async fn connect_process_uses_bundled_serve_and_cleans_up_on_sigterm() {
             lines.push(line);
         }
         assert!(lines.contains(&bundled), "{lines:?}");
+        let codex_lines: Vec<_> = lines
+            .iter()
+            .filter(|line| line.starts_with("Mokly connect agent codex"))
+            .cloned()
+            .collect();
+        assert_eq!(
+            codex_lines,
+            [format!(
+                "Mokly connect agent codex {CODEX_VERSION}: offered"
+            )]
+        );
         assert!(!stderr.contains(CODE), "{stderr}");
         #[cfg(target_os = "linux")]
         assert!(matching_processes(checkout.path()).is_empty());

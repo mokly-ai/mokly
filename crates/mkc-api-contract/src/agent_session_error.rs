@@ -16,13 +16,13 @@ pub enum AgentSessionError {
         message = "This workspace is out of session minutes."
     )]
     MinutesSpent(AgentMinutesSpent),
-    /// No available Claude login can run the message.
+    /// No login of the session's agent can run the message.
     #[error("[mkc-api-contract/agent_session_error] agent-login-required")]
     #[rpc_error(
         code = "failed-precondition",
         severity = "warn",
         reason = "agent-login-required",
-        message = "Connect a Claude login to continue."
+        message = "Connect a login for this agent to continue."
     )]
     LoginRequired(AgentLoginRequired),
     /// Two other branches of the workspace hold the two places of unpaused

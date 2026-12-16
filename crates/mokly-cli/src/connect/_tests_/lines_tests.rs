@@ -5,7 +5,8 @@ use std::io;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use runner_agents::CLAUDE_VERSION;
+use runner_agents::{CLAUDE_VERSION, CODEX_VERSION};
+use runner_core::protocol::turns::Agent;
 
 use crate::output::{Mode, Style};
 use crate::redaction::{Redactor, SafeText};
@@ -28,10 +29,22 @@ fn status_lines_keep_mokly_words_and_numbers_for_a_short_code_and_redact_input()
             expected: "Mokly connect reconnecting in 5 s\n".into(),
         },
         StatusCase {
-            name: "agent not offered",
-            code: version_digit(),
-            write: |lines| lines.agent(None),
+            name: "Claude not offered",
+            code: version_digit(CLAUDE_VERSION),
+            write: |lines| lines.agent(Agent::Claude, None),
             expected: format!("Mokly connect agent claude: not offered, needs {CLAUDE_VERSION}\n"),
+        },
+        StatusCase {
+            name: "Codex offered",
+            code: "e",
+            write: |lines| lines.agent(Agent::Codex, Some("1.2.3-e")),
+            expected: "Mokly connect agent codex 1.2.3-[redacted]: offered\n".into(),
+        },
+        StatusCase {
+            name: "Codex not offered",
+            code: version_digit(CODEX_VERSION),
+            write: |lines| lines.agent(Agent::Codex, None),
+            expected: format!("Mokly connect agent codex: not offered, needs {CODEX_VERSION}\n"),
         },
         StatusCase {
             name: "ended with a rejected token",
@@ -63,13 +76,12 @@ fn status_lines_keep_mokly_words_and_numbers_for_a_short_code_and_redact_input()
     }
 }
 
-/// A one-digit code that occurs in `CLAUDE_VERSION`. It comes from the
-/// constant, so the case still covers a digit of the version after a bump.
-fn version_digit() -> &'static str {
-    let start = CLAUDE_VERSION
+/// Return a code that matches a digit even after the runner's pin changes.
+fn version_digit(version: &str) -> &str {
+    let start = version
         .find(|character: char| character.is_ascii_digit())
-        .expect("CLAUDE_VERSION holds a digit");
-    &CLAUDE_VERSION[start..=start]
+        .expect("a pinned version holds a digit");
+    &version[start..=start]
 }
 
 #[test]

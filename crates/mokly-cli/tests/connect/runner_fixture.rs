@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use mokly_cli::connect::runner::supervisor::{ComposedRunner, EmbeddedRunner};
-use runner_agents::CLAUDE_VERSION;
+use runner_agents::{CLAUDE_VERSION, CODEX_VERSION};
 use tempfile::TempDir;
 
 use super::claude::{self, ClaudeMode};
@@ -99,4 +99,8 @@ pub(super) fn agent_lines(run: &Running) -> Vec<String> {
 
 pub(super) fn offered() -> String {
     format!("Mokly connect agent claude {CLAUDE_VERSION}: offered\n")
+}
+
+pub(super) fn codex_not_offered() -> String {
+    format!("Mokly connect agent codex: not offered, needs {CODEX_VERSION}\n")
 }

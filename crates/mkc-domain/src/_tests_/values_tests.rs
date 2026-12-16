@@ -5,7 +5,7 @@
 use std::fmt::Debug;
 use std::str::FromStr;
 
-use crate::values::{Error, Plan, Role, SeatKind, Visibility};
+use crate::values::{AgentModel, Error, Plan, Role, SeatKind, SessionAgent, Visibility};
 
 #[test]
 fn seat_kinds_round_trip_through_stable_values() {
@@ -35,6 +35,24 @@ fn plans_roles_and_visibilities_round_trip_through_stable_values() {
         "internal".parse::<Visibility>(),
         Err(Error::Visibility)
     ));
+}
+
+#[test]
+fn agent_model_aliases_map_to_their_agents() {
+    let cases = [
+        ("opus", AgentModel::Opus, SessionAgent::Claude),
+        ("sonnet", AgentModel::Sonnet, SessionAgent::Claude),
+        ("haiku", AgentModel::Haiku, SessionAgent::Claude),
+        ("sol", AgentModel::Sol, SessionAgent::Codex),
+        ("astra", AgentModel::Astra, SessionAgent::Codex),
+    ];
+    for (alias, model, agent) in cases {
+        assert_eq!(alias.parse::<AgentModel>().unwrap(), model);
+        assert_eq!(model.as_str(), alias);
+        assert_eq!(serde_json::to_value(model).unwrap(), alias);
+        assert_eq!(model.agent(), agent, "{alias}");
+    }
+    assert_eq!(AgentModel::default(), AgentModel::Opus);
 }
 
 fn round_trip<T, const N: usize>(values: [T; N], spelling: fn(T) -> &'static str)

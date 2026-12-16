@@ -92,12 +92,15 @@ impl Transport for HelloWatcher {
         if let Message::Hello(hello) = message
             && !self.announced.swap(true, Ordering::Relaxed)
         {
-            let offered = hello
-                .agents
-                .iter()
-                .find(|offer| offer.agent == Agent::Claude)
-                .map(|offer| offer.version.as_str());
-            self.reporter.lines().agent(offered);
+            let lines = self.reporter.lines();
+            for agent in [Agent::Claude, Agent::Codex] {
+                let offered = hello
+                    .agents
+                    .iter()
+                    .find(|offer| offer.agent == agent)
+                    .map(|offer| offer.version.as_str());
+                lines.agent(agent, offered);
+            }
         }
         self.transport.send(message).await
     }

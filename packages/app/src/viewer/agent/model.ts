@@ -1,7 +1,7 @@
 import type { DropdownListEntry } from "@firna/ui/dropdown";
 
 import type { Every } from "../../api/data-checks";
-import type { AgentEffort, AgentModel } from "../../data/agent-sessions";
+import type { AgentEffort } from "../../data/agent-sessions";
 
 import { composerCopy } from "./copy";
 
@@ -11,15 +11,15 @@ import { composerCopy } from "./copy";
  * composer's choice, which each message and each start carries.
  */
 export interface ModelChoice {
-  model: AgentModel;
+  model: keyof typeof composerCopy.models;
   effort: AgentEffort;
 }
 
 const modelList = ["opus", "sonnet", "haiku"] as const;
 const effortList = ["low", "medium", "high", "xhigh", "max"] as const;
 
-/** Every model, the most able first, checked against the generated type. */
-export const models: Every<AgentModel, typeof modelList> = modelList;
+/** Every model the composer offers, the most able first. */
+export const models: Every<ModelChoice["model"], typeof modelList> = modelList;
 
 /** Every effort, from the lowest up, checked against the generated type. */
 export const efforts: Every<AgentEffort, typeof effortList> = effortList;

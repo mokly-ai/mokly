@@ -10,6 +10,7 @@ use hyper::body::Incoming;
 use hyper::service::service_fn;
 use mokly_cli::connect::runner::gh_helper::NO_GITHUB_TOKEN;
 use mokly_link::host::HostLink;
+use runner_agents::CODEX_VERSION;
 use runner_core::protocol::turn_events::TurnEndState;
 use runner_core::protocol::turns::Agent;
 use runner_core::protocol::wire::Count;
@@ -65,6 +66,15 @@ pub(super) async fn exercise_helpers(
             .iter()
             .any(|offer| offer.agent == Agent::Claude),
         "the child PATH must let Claude start"
+    );
+    assert_eq!(
+        hello
+            .agents
+            .iter()
+            .find(|offer| offer.agent == Agent::Codex)
+            .map(|offer| offer.version.as_str()),
+        Some(CODEX_VERSION),
+        "the child PATH must also let the runner offer Codex"
     );
     welcome(transport.as_ref(), &hello, Count::ZERO).await;
     ready(transport.as_ref()).await;

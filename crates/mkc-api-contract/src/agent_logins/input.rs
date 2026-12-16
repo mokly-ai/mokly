@@ -2,18 +2,31 @@
 
 use std::borrow::Cow;
 
+use mkc_domain::values::SessionAgent;
 use serde::Deserialize;
 use utoipa::openapi::schema::AdditionalProperties;
 use utoipa::openapi::{RefOr, Schema};
 use utoipa::{PartialSchema, ToSchema};
 
-/// A new personal credential, with subscription support.
+use crate::error::{ApiError, Result};
+
+/// A new personal credential for an agent.
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
 #[derive(Deserialize, ToSchema)]
 #[serde(untagged)]
 pub enum SetAgentLogin {
     Shared(SetWorkspaceAgentLogin),
     Subscription(#[schema(inline)] SubscriptionLogin),
+}
+
+impl SetAgentLogin {
+    /// Check that the credential kind is available for the agent in the path.
+    pub fn validate_for_agent(&self, agent: SessionAgent) -> Result<()> {
+        if matches!(self, Self::Subscription(_)) && agent != SessionAgent::Claude {
+            return Err(ApiError::ValidationFailed);
+        }
+        Ok(())
+    }
 }
 
 /// The subscription request uses one setup token.
@@ -82,3 +95,7 @@ impl ToSchema for SetWorkspaceAgentLogin {
         CredentialInput::schemas(schemas);
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/input_tests.rs"]
+mod input_tests;

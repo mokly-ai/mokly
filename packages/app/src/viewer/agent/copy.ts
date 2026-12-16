@@ -160,7 +160,7 @@ export const composerCopy = {
     opus: "Opus",
     sonnet: "Sonnet",
     haiku: "Haiku",
-  } satisfies Record<AgentModel, string>,
+  } satisfies Partial<Record<AgentModel, string>>,
   efforts: {
     low: "Low",
     medium: "Medium",

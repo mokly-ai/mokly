@@ -28,7 +28,7 @@ use {
     mokly_cli::connect::run::{Prepared, Services},
     mokly_cli::connect::runner::gh_wrapper::{GhWrapper, SystemGhWrapper},
     mokly_cli::connect::runner::mcp::SystemMcpFile,
-    mokly_cli::connect::runner::settings::{ClaudeLookup, PathClaude, RunnerInputs},
+    mokly_cli::connect::runner::settings::{AgentLookup, PathAgent, RunnerInputs},
     mokly_cli::connect::runner::supervisor::ComposedRunner,
     mokly_cli::connect::serve::launch::SystemLauncher,
     mokly_cli::connect::serve::select::{SelectedCli, SystemProbe},
@@ -210,9 +210,10 @@ fn prepare(
         source: ServeSource::Bundled,
     };
     let path = env::var_os("PATH");
-    let lookup: &dyn ClaudeLookup = &PathClaude;
-    let claude = path.as_deref().and_then(|path| lookup.find(path));
-    let runner = match RunnerInputs::new(claude) {
+    let lookup: &dyn AgentLookup = &PathAgent;
+    let claude = path.as_deref().and_then(|path| lookup.find("claude", path));
+    let codex = path.as_deref().and_then(|path| lookup.find("codex", path));
+    let runner = match RunnerInputs::new(claude, codex) {
         Ok(mut inputs) => {
             let wrapper: &dyn GhWrapper = &SystemGhWrapper;
             if let Some(path) = &path

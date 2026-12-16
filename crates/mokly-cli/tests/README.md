@@ -161,10 +161,13 @@ blocked. It checks that the two signals still force the stop and that the run
 folder is gone.
 
 The runner tests in [`connect/runner_tests.rs`](./connect/runner_tests.rs) run
-the real composition of agent-runner with a stub `claude`. Each test writes
-the stub into its own folder through [`connect/claude.rs`](./connect/claude.rs),
-from [`connect/fixtures/claude.py`](./connect/fixtures/claude.py), with the
-pinned version of Claude. The stub needs `python3`.
+the real composition of agent-runner. Each test that needs Claude writes its
+stub through [`connect/claude.rs`](./connect/claude.rs) into its own folder.
+The stub needs `python3`. The Codex stub in
+[`connect/fixtures/codex.sh`](./connect/fixtures/codex.sh) answers the runner's
+version probe. Each stub reports the runner's pinned version.
+[`connect/agent_lookup_tests.rs`](./connect/agent_lookup_tests.rs) checks that
+only absolute `PATH` entries can supply either agent program.
 [`connect/runner_backend.rs`](./connect/runner_backend.rs) drives the runner
 protocol from the test host, over the runner channel of the link.
 [`connect/runner_shutdown_tests.rs`](./connect/runner_shutdown_tests.rs) stops
@@ -176,12 +179,13 @@ runs that composition through a restart of the runner.
 
 [`connect/process_tests.rs`](./connect/process_tests.rs) runs the real `mokly`
 binary in a temporary Git checkout, with a stub viewer and its own temporary
-home. It sends one screen request through the link to the bundled serve and
-checks the allowed origin in its response. On Linux it checks the host origin
-option and JSON reporter setting of the child process. The binary starts with
-relative and empty entries in `PATH`, `LD_LIBRARY_PATH`, and `PYTHONPATH`. The
-test reads the environment of the serve child. It checks that the child gets
-only their absolute entries, and no connect code or endpoint.
+home. It checks that the runner offers Codex from `PATH` and that Connect
+prints the Codex offer once. It sends one screen request through the link to
+the bundled serve and checks the allowed origin in its response. On Linux it
+checks the host origin option and JSON reporter setting of the child process.
+The binary starts with relative and empty entries in `PATH`, `LD_LIBRARY_PATH`,
+and `PYTHONPATH`. The test checks that the serve child gets only the absolute
+entries. It also checks that Connect removes the connect code and endpoint.
 [`connect/process_runner.rs`](./connect/process_runner.rs) then runs one turn.
 The stub of that turn calls both helpers of the real binary, and `gh` by name
 with two arguments. A fake real `gh` sits in the stub folder. It comes from

@@ -925,7 +925,7 @@ export interface paths {
         /** List a project's agent branches, newest first. */
         get: operations["listAgentBranches"];
         put?: never;
-        /** Create an agent branch and its first Claude session with a message. */
+        /** Create an agent branch and its first session with a message. */
         post: operations["createAgentBranch"];
         delete?: never;
         options?: never;
@@ -942,7 +942,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add a Claude session and its first message to an agent branch. */
+        /** Add a session and its first message to an agent branch. */
         post: operations["createAgentBranchSession"];
         delete?: never;
         options?: never;
@@ -1786,10 +1786,10 @@ export interface components {
             minutes: number;
         };
         /**
-         * @description Claude model alias selected in the composer.
+         * @description Model alias selected in the composer.
          * @enum {string}
          */
-        AgentModel: "opus" | "sonnet" | "haiku";
+        AgentModel: "opus" | "sonnet" | "haiku" | "sol" | "astra";
         /** @description Included agent use and overage of the current pool period. */
         AgentPool: {
             plan: components["schemas"]["Plan"];
@@ -3544,16 +3544,16 @@ export interface components {
             workspaceIds: string[];
         };
         /**
-         * @description Agent selected at session start.
+         * @description Agent of a session or login.
          * @enum {string}
          */
-        SessionAgent: "claude";
+        SessionAgent: "claude" | "codex";
         SessionIssued: {
             session: components["schemas"]["Session"];
             returnTo: string;
         };
         SessionRead: components["schemas"]["Session"] | components["schemas"]["BearerSession"];
-        /** @description A new personal credential, with subscription support. */
+        /** @description A new personal credential for an agent. */
         SetAgentLogin: components["schemas"]["SetWorkspaceAgentLogin"] | {
             /** @enum {string} */
             kind: "subscription";
@@ -4225,6 +4225,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Use an API key or an endpoint for Codex. A Codex subscription returns `validation-failed`. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetAgentLogin"];
