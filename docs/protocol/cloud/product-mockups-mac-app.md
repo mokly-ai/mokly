@@ -59,7 +59,9 @@ configuration in the Config path field of the cloud's create-project step.
 The repository control opens Repositories, as the cloud's project control opens
 Projects. Repositories lists each added repository with its folder, marks the
 current one, and offers Add repository. A signed-in app with no repository
-opens on Projects, whose footer offers Add repository too.
+opens on Projects, whose footer offers Add repository too. On the compact bar,
+More holds the repository in the cloud's project row, which opens
+Repositories, above the account rows.
 
 The local Agent tab keeps the tab row and leaves out the branch line, because
 the pill names the branch. A session takes its title from its first message.
@@ -70,7 +72,7 @@ sandbox step shows.
 
 | Path                                             | Draws                                                                   | Variants                                                           |
 | ------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `product/viewer/standalone/local`                | A checkout's live screens, signed in                                    | `signed-out`, `repositories`                                       |
+| `product/viewer/standalone/local`                | A checkout's live screens, signed in                                    | `signed-out`, `repositories`, `more`                               |
 | `product/viewer/standalone/local/switcher`       | The Local group of checkouts above the matched project's branches       | `signed-out`, `offline`, `no-project`                              |
 | `product/viewer/standalone/local/first-run`      | No repository: Choose folder and Sign in                                | `adding`, `configurations`, `no-configuration`, `signed-in`        |
 | `product/viewer/standalone/local/host`           | The host starts: Starting in the pill and the stage's waiting card      | `failed`, `cli-missing`, `cli-old`, `cli-new`                      |

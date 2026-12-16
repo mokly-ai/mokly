@@ -32,6 +32,7 @@ const localDrawings = [
   { path: localPath, label: "Local checkout" },
   { path: localPath + "/switcher", label: "Switcher" },
   { path: localPath + "/repositories", label: "Repositories" },
+  { path: localPath + "/more", label: "More" },
   { path: localPath + "/first-run", label: "First run" },
   { path: localPath + "/host", label: "Host states" },
   { path: localPath + "/agent", label: "Agent tab" },

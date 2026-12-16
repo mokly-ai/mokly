@@ -198,11 +198,21 @@ export function AccountMenu({ scheme }: { scheme: ColorScheme }) {
   );
 }
 
-/** More, open under its trigger in a narrow desktop window's compact bar. */
-export function MorePopover({ scheme }: { scheme: ColorScheme }) {
+/**
+ * More, open under its trigger in a narrow desktop window's compact bar.
+ * `rows` replaces More's own rows, as local mode's repository row does, and
+ * marks its own first row.
+ */
+export function MorePopover({
+  scheme,
+  rows,
+}: {
+  scheme: ColorScheme;
+  rows?: ReactNode;
+}) {
   return (
     <Popover label="More">
-      <MoreRows marked />
+      {rows ?? <MoreRows marked />}
       <span className="fo-canvas-menu-rule" />
       <AccountRows scheme={scheme} instance="more-menu" marked={false} />
     </Popover>
@@ -211,12 +221,18 @@ export function MorePopover({ scheme }: { scheme: ColorScheme }) {
 
 /**
  * More's rows in the phone's bottom sheet, where each row is a 44px touch
- * target.
+ * target. `rows` replaces More's own rows, which the sheet does not mark.
  */
-export function MoreSheetRows({ scheme }: { scheme: ColorScheme }) {
+export function MoreSheetRows({
+  scheme,
+  rows,
+}: {
+  scheme: ColorScheme;
+  rows?: ReactNode;
+}) {
   return (
     <div className="fo-canvas-menu-body fo-canvas-menu-sheet">
-      <MoreRows marked={false} />
+      {rows ?? <MoreRows marked={false} />}
       <span className="fo-canvas-menu-rule" />
       <AccountRows scheme={scheme} instance="more-sheet" marked={false} />
     </div>

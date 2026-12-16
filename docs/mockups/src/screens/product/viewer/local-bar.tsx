@@ -27,6 +27,9 @@ import type { SlotBar } from "./published-bar";
 /** The drawing of the local switcher, which the checkout pill opens. */
 export const localSwitcherPath = "product/viewer/standalone/local/switcher";
 
+/** The drawing of local mode's open More, which the compact bar's More opens. */
+export const localMorePath = "product/viewer/standalone/local/more";
+
 /** The drawing of the Repositories panel, which the repository control opens. */
 export const localRepositoriesPath =
   "product/viewer/standalone/local/repositories";
@@ -195,7 +198,7 @@ export function LocalBar({
           {pills}
         </span>
         <span className="fo-top-slot fo-top-trail">
-          <MoreTrigger />
+          <MoreTrigger to={localMorePath} />
         </span>
       </div>
     );
@@ -213,7 +216,7 @@ export function LocalBar({
           <Identity signIn={signIn} link />
         </span>
         <span className="fo-top-fixed fo-compact-bar-only">
-          <MoreTrigger />
+          <MoreTrigger to={localMorePath} />
         </span>
       </span>
     </div>

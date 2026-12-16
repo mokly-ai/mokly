@@ -1,5 +1,6 @@
 import { defineScreen } from "@mokly/mokly";
 
+import { LocalMoreScreen } from "../../../../../screens/product/viewer/local-more-screens";
 import { LocalRepositoriesScreen } from "../../../../../screens/product/viewer/local-repository-screens";
 import {
   LocalScreen,
@@ -11,6 +12,7 @@ const screens = {
   default: LocalScreen,
   "signed-out": LocalSignedOutScreen,
   repositories: LocalRepositoriesScreen,
+  more: LocalMoreScreen,
 };
 
 const relatedDocs = [
@@ -29,7 +31,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "signed-out", "repositories"] } },
+    properties: {
+      state: { enum: ["default", "signed-out", "repositories", "more"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -52,6 +56,14 @@ export default defineScreen({
         "Local checkout — the repository control opens Repositories over the live screens, as the cloud's project control opens Projects. Each repository the app has is a row with its folder, mokly-cloud says Current, and Add repository opens the folder dialog.",
       tags: ["product", "canvas", "viewer", "mac-app", "local", "repositories"],
       props: { state: "repositories" },
+    },
+    {
+      slug: "more",
+      title: "Local checkout · More",
+      description:
+        "Local checkout — More open on the compact bar of a narrow Mac window, and as a bottom sheet on a phone. Its first row is the repository in the cloud's project row, which opens Repositories, then the account rows. History and Share are left out. On the full bar, the avatar opens the account menu.",
+      tags: ["product", "canvas", "viewer", "mac-app", "local", "more"],
+      props: { state: "more" },
     },
   ],
 });

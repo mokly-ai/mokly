@@ -46,8 +46,8 @@ const worktree = localVariant(start.path, "worktree", true);
 
 /**
  * Local mode of the Mac app: a checkout's live screens, signed in, as the
- * folder's canonical drawing, with the app signed out and the Repositories
- * panel as its variants. Beside it stand the switcher with its Local group,
+ * folder's canonical drawing, with the app signed out, the Repositories
+ * panel and the open More as its variants. Beside it stand the switcher with its Local group,
  * signed out, offline and with no matched project; the first run with no
  * repository, its read of the configurations, several configurations, none,
  * and Projects while signed in; the host's start, with its failure and the
@@ -67,6 +67,7 @@ export const localModeSituations = [
   },
   localVariant(localPath, "signed-out"),
   localVariant(localPath, "repositories"),
+  localVariant(localPath, "more"),
   switcher,
   localVariant(switcher.path, "signed-out"),
   localVariant(switcher.path, "offline"),

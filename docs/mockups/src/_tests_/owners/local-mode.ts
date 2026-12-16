@@ -38,6 +38,7 @@ export const localModeOwners = {
   "product/viewer/standalone/local": bar,
   "product/viewer/standalone/local/signed-out": bar,
   "product/viewer/standalone/local/repositories": repositories,
+  "product/viewer/standalone/local/more": bar,
   "product/viewer/standalone/local/switcher": switcher,
   "product/viewer/standalone/local/switcher/signed-out": switcher,
   "product/viewer/standalone/local/switcher/offline": switcher,
