@@ -222,9 +222,8 @@ renews, and the overage limit, which an owner sets with Save limit and every
 other reader reads as a fact. On Free it shows the session minutes and the
 reset day, the first of the next calendar month. The pane's waits draw the
 pool as bars. `product/settings/agents/favourites` and its folder draw the
-[Favourites section](./settings-dialog-agents.md#favourites) on screens beside
-the member's pane, because the pane's other drawings compare their words with
-the app, which has no section yet.
+states of the [Favourites section](./settings-dialog-agents.md#favourites),
+which every drawing of the member's pane also shows.
 
 `product/account/choose-repository` requires a project slug suggested from the
 repository and config path and previews the resulting address. Its Visibility
