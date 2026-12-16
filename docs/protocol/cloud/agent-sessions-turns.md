@@ -89,7 +89,8 @@ session runs at most one turn at a time.
   [default model](./agent-models.md#the-default-choice) of its session's
   agent. A message without an effort uses the
   [nearest effort](./agent-models.md#terms) of its model for the effort of the
-  default choice.
+  default choice. A message without a model gets `validation-failed` when the
+  model list holds no model of its session's agent.
 - The first message of a start without a model uses the model of the default
   choice, and the new session takes its agent, as
   [Agent sessions: routes](./agent-sessions-routes.md) says.
