@@ -24,9 +24,8 @@ differences:
 - Git and `gh` use the reader's own saved logins. The command gives no Git
   credential route, and it puts no `gh` wrapper on the `PATH` of an agent
   process.
-- A turn keeps the environment of the command, `CLAUDE_CONFIG_DIR` and
-  `ANTHROPIC_API_KEY` included, so that `claude` acts as it does in the
-  reader's terminal.
+- A turn keeps the [environment](./mokly-local-host.md#environment) of the
+  command, `CLAUDE_CONFIG_DIR` and `ANTHROPIC_API_KEY` included.
 
 Decision: an agent acts with the reader's full rights, with no prompts.
 A one-time notice, an approval before each risky step, and a mode picker with
@@ -45,7 +44,8 @@ When the runner starts with its machine-login setting, it runs
 login kind `machine` for `claude`. The command sends each turn with that kind,
 with no token and no gateway URL. A login that ended fails at its first model
 request, and the runner ends the turn with the error code `no-login`. A
-`check-login` request runs the check again.
+`check-login` request runs the check again. While `claude` is missing, it
+first finds `claude` again, and the runner checks its version.
 
 ## Record
 
@@ -76,8 +76,8 @@ The `agent` line gives the state of `claude`:
 
 An `event` line gives one new event of a session, with its number. The events
 are the reader's messages, the start of each turn, Claude's text, its tool
-steps, its subagent threads with their steps, and the end of each turn. A turn
-end holds its state, `finished`, `stopped` or `failed`, its cause, `member`,
+steps, its subagent threads with their steps, and the end of each turn. Each
+event of a turn carries the turn's ID. A turn end holds its state, `finished`, `stopped` or `failed`, its cause, `member`,
 `time-limit` or null, its duration, its changed files with their added and
 removed line counts, and the `code` and `message` of a failed turn. The types
 are Mokly's own, and they name no host.
@@ -91,6 +91,7 @@ are Mokly's own, and they name no host.
 | `{"type":"send","id":I,"session":S,"text":T,"model":M,"effort":F}` | The session that takes the message          |
 | `{"type":"stop","id":I,"session":S}`                               | null                                        |
 | `{"type":"check-login","id":I}`                                    | null, before the new `agent` line           |
+| `{"type":"diff","id":I,"session":S,"turn":T,"file":N}`             | The [diff](#diffs) of one changed file      |
 
 A `send` with a null `session` starts a new session. A `send` to a session
 whose turn runs steers that turn. A `send` with blank text gets
@@ -99,3 +100,21 @@ and one while it is missing gets `agent-missing`. A request that names a
 session that the record does not hold gets `session-not-found`. A program that
 missed `event` lines, or a page that loads again, reads the events after its
 last number with `events`.
+
+## Diffs
+
+A `diff` request reads the diff of one changed file of a turn. `N` is the
+place of the file, from 0, in the changed files of the turn's end. The host
+reads the diff from Git through the runner: the diff of the file now against
+the branch's base. The result `kind` is one of these:
+
+- `diff`, with the file's `path`, the `baseBranch` or null, the `patch` text,
+  and `binary`, true for a binary file.
+- `file-not-found`, `file-unavailable` or `file-too-large`, the runner's
+  failures, with nothing more.
+
+A turn that the session does not hold, a turn whose end the runner did not
+give, and a place with no file get `file-not-found`. Decision: the host reads
+the diff, rather than the program with its own Git read, so that the rules of
+a turn's files live in one place. Changed files that do not open were
+rejected.
