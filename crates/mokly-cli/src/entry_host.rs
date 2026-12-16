@@ -1,9 +1,10 @@
 //! Compose the platform services for the hidden Host command.
 
 use std::env;
-use std::io;
+use std::io::{self, Write};
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::time::Duration;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
 use mokly_catalogue::working_tree::WorkingTree;
@@ -21,9 +22,10 @@ use mokly_cli::fixed;
 use mokly_cli::grammar::Host;
 use mokly_cli::host::checkout_detail;
 use mokly_cli::host::input::StandardInput;
-use mokly_cli::host::lifecycle::{CommandLifecycle, Lifecycle};
+use mokly_cli::host::lifecycle::{CommandLifecycle, Lifecycle, RunExit};
 use mokly_cli::host::run::{Prepared, Services};
 use mokly_cli::host::settings::Settings;
+use mokly_cli::host::writers::{Drain, Queue, queued_stdout, spawn};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_cli::version::VERSION;
@@ -37,6 +39,8 @@ use tracing_subscriber::{Registry, layer::SubscriberExt};
 
 use crate::terminal::Terminal;
 
+const OUTPUT_DRAIN: Duration = Duration::from_secs(1);
+
 /// Start the host with plain diagnostics and a raw stdout protocol.
 pub(super) fn run(
     options: &Host,
@@ -48,7 +52,53 @@ pub(super) fn run(
         mode: Mode::Plain,
         ..style.clone()
     };
-    let output: Arc<dyn Output> = Arc::new(TerminalOutput(terminal));
+    let (stderr, stderr_drain) = match TerminalOutput::start(terminal.clone()) {
+        Ok(output) => output,
+        Err(_) => {
+            terminal.stderr(&style.error(
+                Code::ServerFailed,
+                fixed!("The host command could not start its standard error writer."),
+                redactor,
+            ));
+            return ExitCode::FAILURE;
+        }
+    };
+    let (stdout, stdout_drain) = match queued_stdout(io::stdout()) {
+        Ok(output) => output,
+        Err(_) => {
+            stderr.stderr(&style.error(
+                Code::ServerFailed,
+                fixed!("The host command could not start its standard output writer."),
+                redactor,
+            ));
+            stderr_drain.finish(OUTPUT_DRAIN);
+            return ExitCode::FAILURE;
+        }
+    };
+    let exit = run_host(
+        options,
+        &style,
+        redactor,
+        Arc::new(stderr),
+        Box::new(stdout),
+    );
+    let allowance = if exit.as_ref().is_some_and(|exit| exit.forced) {
+        Duration::ZERO
+    } else {
+        OUTPUT_DRAIN
+    };
+    stdout_drain.finish(allowance);
+    stderr_drain.finish(allowance);
+    exit.map_or(ExitCode::FAILURE, |exit| ExitCode::from(exit.status))
+}
+
+fn run_host(
+    options: &Host,
+    style: &Style,
+    redactor: &Redactor,
+    output: Arc<dyn Output>,
+    stdout: Box<dyn Write + Send>,
+) -> Option<RunExit> {
     let reporter = Arc::new(Reporter::new(
         output.clone(),
         style.clone(),
@@ -65,10 +115,7 @@ pub(super) fn run(
             groups: groups.clone(),
         }),
     });
-    let Some(prepared) = prepare(options, &checkout_reader, &style, redactor, output.as_ref())
-    else {
-        return ExitCode::FAILURE;
-    };
+    let prepared = prepare(options, &checkout_reader, style, redactor, output.as_ref())?;
     let command = Services {
         launcher: &SystemLauncher::new(groups.clone()),
         probe: &SystemProbe { groups },
@@ -83,11 +130,11 @@ pub(super) fn run(
         input: &StandardInput,
         reporter: &reporter,
     };
-    match lifecycle.run(&prepared, Box::new(io::stdout())) {
-        Ok(status) => ExitCode::from(status),
+    match lifecycle.run(&prepared, stdout) {
+        Ok(exit) => Some(exit),
         Err(error) => {
             output.stderr(&style.error(Code::ServerFailed, error.detail(), redactor));
-            ExitCode::FAILURE
+            None
         }
     }
 }
@@ -151,14 +198,28 @@ fn prepare(
 }
 
 /// Route any terminal text from the shared serve code to stderr.
-struct TerminalOutput(Arc<dyn Terminal>);
+struct TerminalOutput(Queue<SafeText>);
+
+impl TerminalOutput {
+    fn start(terminal: Arc<dyn Terminal>) -> io::Result<(Self, Drain<SafeText>)> {
+        let (queue, drain) = spawn("mokly-host-stderr", move |text: SafeText| {
+            terminal.stderr(&text);
+            Ok(())
+        })?;
+        Ok((Self(queue), drain))
+    }
+}
 
 impl Output for TerminalOutput {
     fn stdout(&self, text: &SafeText) {
-        self.0.stderr(text);
+        self.stderr(text);
     }
 
     fn stderr(&self, text: &SafeText) {
-        self.0.stderr(text);
+        self.0.send(text.clone());
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/entry_host_tests.rs"]
+mod entry_host_tests;

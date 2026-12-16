@@ -13,8 +13,12 @@ use crate::version::VERSION;
 use super::super::protocol_capture::Capture;
 use super::HostRun;
 
+#[path = "run_branch_tests.rs"]
+mod run_branch_tests;
 #[path = "run_fixture.rs"]
 mod run_fixture;
+#[path = "run_output_tests.rs"]
+mod run_output_tests;
 
 use self::run_fixture::{Fixture, prepared, start_request};
 

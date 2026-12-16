@@ -11,5 +11,4 @@ Options:
   -v, --version               Show the installed package version
       --host-origin <ORIGIN>  Required origin of the program that reads and frames the catalogue
       --state <FOLDER>        Required absolute folder for local host state
-      --debug-timings         Write timing JSON to stderr and select plain output
   -h, --help                  Print help

@@ -1,5 +1,7 @@
 //! Complete end-state command grammar.
 
+#[cfg(unix)]
+use clap::Command;
 use clap::{ArgAction, Args, Parser, Subcommand};
 use mokly_publish::redaction::Secret;
 use mokly_server::host_origin::HostHeaders;
@@ -189,10 +191,16 @@ pub enum Verb {
     #[cfg(unix)]
     #[command(
         hide = true,
+        defer(host_help),
         about = "Host this checkout for a program on this computer"
     )]
     /// Host this checkout for a program on this computer.
     Host(Host),
+}
+
+#[cfg(unix)]
+fn host_help(command: Command) -> Command {
+    command.mut_arg("debug_timings", |argument| argument.hide(true))
 }
 
 impl Verb {

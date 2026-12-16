@@ -43,10 +43,22 @@ impl StartupError {
     }
 }
 
+/// The command status and whether a later signal forced shutdown.
+pub struct RunExit {
+    /// Process exit status.
+    pub status: u8,
+    /// Whether a forced stop cut short the usual cleanup.
+    pub forced: bool,
+}
+
 /// Run a prepared host from startup through shutdown.
 pub trait Lifecycle {
     /// Start the services, then run the protocol.
-    fn run(&self, prepared: &Prepared, output: Box<dyn Write + Send>) -> Result<u8, StartupError>;
+    fn run(
+        &self,
+        prepared: &Prepared,
+        output: Box<dyn Write + Send>,
+    ) -> Result<RunExit, StartupError>;
 }
 
 /// Own the runtime and signal handlers for one host process.
@@ -62,7 +74,11 @@ pub struct CommandLifecycle<'a> {
 }
 
 impl Lifecycle for CommandLifecycle<'_> {
-    fn run(&self, prepared: &Prepared, output: Box<dyn Write + Send>) -> Result<u8, StartupError> {
+    fn run(
+        &self,
+        prepared: &Prepared,
+        output: Box<dyn Write + Send>,
+    ) -> Result<RunExit, StartupError> {
         let mut signals = match self.signals.open() {
             Ok(signals) => signals,
             Err(error) => return Err(StartupError::Signals(error)),
@@ -89,12 +105,13 @@ impl Lifecycle for CommandLifecycle<'_> {
                 status = &mut command => status,
             }
         });
-        if stop.forced.is_cancelled() {
+        let forced = stop.forced.is_cancelled();
+        if forced {
             runtime.shutdown_background();
         } else {
             runtime.shutdown_timeout(Duration::from_secs(1));
         }
-        Ok(status)
+        Ok(RunExit { status, forced })
     }
 }
 

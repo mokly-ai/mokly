@@ -69,6 +69,18 @@ fn host_has_its_own_help() {
         panic!("expected Host help");
     };
     insta::assert_snapshot!(help);
+    assert!(
+        invocation(&[
+            "--host-origin",
+            "app://example",
+            "--state",
+            "/state",
+            "--debug-timings",
+        ])
+        .unwrap()
+        .common()
+        .debug_timings
+    );
 }
 
 fn invocation(options: &[&str]) -> Result<Cli, ParseError> {

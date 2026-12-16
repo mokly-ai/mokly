@@ -570,8 +570,9 @@ requirements. The command runs serve and talks to the program in JSON lines
 over its standard streams. It runs no agent runner and keeps no record of
 agent sessions, so it writes no `agent` or `event` line and takes no session
 request. The top-level help and the CLI guides do not list the command.
-`mokly host --help` prints its own help, and a snapshot test checks it. Like
-`mcp`, it builds only on Unix, and on another platform `mokly host` fails with
+`mokly host --help` prints its own help, and a snapshot test checks it. The
+help hides the global `--debug-timings`. The command accepts that flag and
+ignores it. Like `mcp`, it builds only on Unix, and on another platform `mokly host` fails with
 `cli-invalid` as an unknown command.
 
 `--host-origin` and `--state` are required. The grammar parses
@@ -591,7 +592,11 @@ Stdout carries only the protocol lines. Each line is one JSON object, ended by
 LF, and the command flushes stdout after each line. The command writes these
 lines directly to stdout, not through the redactor, so the `id` of a request
 comes back as the same JSON string. The shared serve code writes all its other
-text to stderr. After `hello`, with `hostVersion` 1 and the CLI version, the
+text to stderr. The `mokly-host-stdout` thread writes stdout, and the
+`mokly-host-stderr` thread writes stderr. The command hands each line to these
+threads and does not wait for the write. Thus a program that stops reading
+cannot block the lifeline, the signals, or the supervision of serve. Each
+thread keeps every line and writes the lines in order. After `hello`, with `hostVersion` 1 and the CLI version, the
 command writes the current `serve` and `branch` lines. Then it writes a new
 line of a type only when its value changes. The `serve` states are `starting`,
 `ready` with the loopback `url`, and `stopped` with `retryInSeconds` and
@@ -614,8 +619,10 @@ request changes nothing. A line with a string `id` and an unknown or missing
 Standard input is the lifeline of the command. The command reads it on the
 `mokly-host-stdin` thread. End-of-file or a read error ends the command as
 `SIGTERM` does. On `SIGINT`, `SIGTERM`, `SIGHUP`, or the end of standard
-input, the command writes `goodbye`, stops serve, and exits with status 0. It
-writes no line after `goodbye`. A second signal within one second is a copy of
+input, the command hands `goodbye` to its stdout thread, stops serve, and
+exits with status 0. It writes no line after `goodbye`. Before it exits, it
+waits up to one second for each output thread to finish its writes. After a
+forced stop, it does not wait. A second signal within one second is a copy of
 the first, as in `connect`. A later signal ends serve at once. Before the
 command starts, the binary removes `MOKLY_LIFELINE` from its environment, so
 no child inherits it. In the same step, it keeps only the absolute entries of
@@ -678,7 +685,8 @@ changed.
   as the `--host-origin` of Serve. [`src/parsing.rs`](./src/parsing.rs) lists
   `--state` as a value option. `Failure` of [`src/errors.rs`](./src/errors.rs)
   gives the `cli-invalid` failures `HostOriginRequired`, `HostStateRequired`,
-  and `HostStateAbsolute` of `host`.
+  and `HostStateAbsolute` of `host`. `host_help` hides the global
+  `--debug-timings` in the help of `host`.
 - [`src/build_prepare.rs`](./src/build_prepare.rs) prepares the head graph,
   records the input digests, and captures the head for head-only builds.
 - [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
@@ -1060,11 +1068,17 @@ changed.
   two seconds, so that a read of standard input that never ends cannot hold
   the exit.
 - [`src/entry_host.rs`](./src/entry_host.rs) runs the hidden `host` command.
-  It installs the `WarningLayer` with a `WarningSink`, checks the `Settings`,
-  loads the configuration, reads the checkout, and runs `CommandLifecycle`
-  with `SystemSignals` and `StandardInput`. The lifecycle gets the stdout of
-  the process for the protocol lines. Its `TerminalOutput` is the `Output` of
-  the shared connect code, and it sends all text of that code to stderr.
+  It first starts the two output threads: `TerminalOutput::start` for stderr
+  and `queued_stdout` for stdout. When a thread cannot start, the command
+  fails with `server-failed`. Then it installs the `WarningLayer` with a
+  `WarningSink`, checks the `Settings`, loads the configuration, reads the
+  checkout, and runs `CommandLifecycle` with `SystemSignals` and
+  `StandardInput`. The lifecycle gets the stdout queue for the protocol lines.
+  `TerminalOutput` is the `Output` of the shared connect code. It sends each
+  text of that code, of the reporter, and of the tracing warnings, and each
+  failure before `hello`, to the stderr queue. Before the exit, the entry
+  calls `Drain::finish` on both queues, with up to one second each, or no
+  wait after a forced stop.
   [`src/entry.rs`](./src/entry.rs) selects plain mode when the first argument
   is `host`. It removes `MOKLY_LIFELINE`, calls `filter_child_search_paths`,
   and dispatches `Verb::Host` to `entry_host::run`.
@@ -1077,10 +1091,13 @@ changed.
   shared serve `Supervisor` and the branch watcher, answers each request, and
   writes `goodbye` before it stops serve.
   [`lifecycle.rs`](./src/host/lifecycle.rs) defines `Lifecycle`,
-  `CommandLifecycle`, and `StartupError`. `CommandLifecycle::run` opens the
-  stop signals, builds the runtime with 2 worker threads, opens the input, and
-  creates the state folder before the first line. A failure of one of these
-  services is a `StartupError`, which the entry prints as `server-failed`.
+  `CommandLifecycle`, `StartupError`, and `RunExit`. `CommandLifecycle::run`
+  opens the stop signals, builds the runtime with 2 worker threads, opens the
+  input, and creates the state folder before the first line. A failure of the
+  signals, the runtime, or the input is a `StartupError`, which the entry
+  prints as `server-failed`. When the command cannot create the state folder,
+  it writes a warning on stderr and continues. `run` returns a `RunExit`,
+  which holds the exit status and whether a later signal forced the stop.
   [`input.rs`](./src/host/input.rs) defines `InputSource` and
   `StandardInput`, which reads the lines of standard input on the
   `mokly-host-stdin` thread. [`requests.rs`](./src/host/requests.rs) defines
@@ -1089,6 +1106,14 @@ changed.
   `RequestError`, the JSON of version 1 of the protocol.
   [`lines.rs`](./src/host/lines.rs) defines `Lines`, which writes and flushes
   each line, skips a repeated state, and writes no line after `goodbye`.
+  [`writers.rs`](./src/host/writers.rs) defines `Queue`, `Drain`, `spawn`,
+  and `queued_stdout`. `spawn` starts one named thread that writes the queued
+  units in order. `Queue::send` hands a unit to that thread and returns at
+  once. The queue has no bound and keeps every unit. After a write error, the
+  thread discards the later units. `Drain::finish` closes the queue and waits
+  up to an allowance for the thread to finish. `queued_stdout` gives the
+  protocol writer, which hands one unit to the `mokly-host-stdout` thread for
+  each flushed line.
 - [`src/connect/lifecycle.rs`](./src/connect/lifecycle.rs) defines `Lifecycle`
   and `CommandLifecycle`. `CommandLifecycle::run` opens the stop signals before
   it builds the runtime with 2 worker threads, and it runs the command in that

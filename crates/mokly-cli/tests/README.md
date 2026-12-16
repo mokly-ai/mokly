@@ -331,10 +331,23 @@ no repeated state, no line after `goodbye`, and the next line after a failed
 write. Their run tests drive the serve states through a fake serve. They check
 that `start-serve` starts serve only during the wait before the next start,
 that `goodbye` comes before serve stops, and that a forced stop does not wait
-for serve. [`host_grammar_tests.rs`](../src/_tests_/host_grammar_tests.rs)
-checks the required options, a relative state, an invalid origin, and the
-option forms of `--state` and `--config`. It also checks the `host --help`
-snapshot, and that the top-level help does not list `host`.
+for serve.
+[`run_output_tests.rs`](../src/host/_tests_/run_output_tests.rs) blocks the
+stdout writer. It checks that the run stops serve and returns 0 while the
+writer is blocked. After the release, it checks that the lines arrive in
+order, with `goodbye` last.
+[`run_branch_tests.rs`](../src/host/_tests_/run_branch_tests.rs) controls
+each pause of the branch poll. It checks that a changed branch gives a new
+`branch` line. It also checks that a branch name that the wire cannot carry
+gives `null` and no stderr line.
+[`entry_host_tests.rs`](../src/_tests_/entry_host_tests.rs) blocks the
+terminal. It checks that host stderr text returns at once. After the release,
+it checks that the text arrives in order.
+[`host_grammar_tests.rs`](../src/_tests_/host_grammar_tests.rs) checks the
+required options, a relative state, an invalid origin, and the option forms
+of `--state` and `--config`. It also checks the `host --help` snapshot, that
+`host` still accepts `--debug-timings`, and that the top-level help does not
+list `host`.
 [`diagnostics_tests.rs`](../src/connect/serve/_tests_/diagnostics_tests.rs)
 checks the last redacted error block of serve's stderr and its 64 KiB bound.
 [`supervisor_fixture.rs`](../src/connect/serve/_tests_/supervisor_fixture.rs)
