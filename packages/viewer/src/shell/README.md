@@ -303,8 +303,7 @@ content to the head that names the entry through the provider of
 canvas, and the entry bar of `entry_bar.tsx` in the compact layout, so one
 head holds it at a time. It gives the host's tabs
 to the right panel and the dock through the provider of `host_tab.tsx`, and
-the right panel places each tab's content. While a host tab is current, it
-gives that tab's width to the layout's root; the standalone shell has
+the right panel places each tab's content; the standalone shell has
 no slots. `useHostProps` of `catalogue_boundary.tsx` keeps the first host tab
 of each `id` that no shell tab has, and `useLeftOutWarnings` of
 `host_tab.tsx` writes the console warning for each `id` that it leaves out. `right_panel.tsx` renders
@@ -538,11 +537,8 @@ tab. The panel's tab is a shell tab's name or a host tab's `id`, which the
 host hears as it is. Each host tab's body is a `hostTab`
 container of `PanelHostTabBody`, which the shell registers as a host slot by
 the tab's `id`, and the dock names the current host tab by its icon and
-label. While a host tab is current, `hostTabWidth` of `host_tab.tsx` gives
-the layout that tab's `width`, where it is a positive finite number. The
-right panel takes it, 28px less below the panel step, and the canvas's end
-inset follows the panel. The resize separator is absent while that width
-applies. A tab without a valid host width uses the reader's width. Each host
+label. Every tab, also a host tab, keeps the reader's width and the resize
+separator, so a change of tab never changes the panel's width. Each host
 tab follows Inspect's canvas rules where
 the entry has Inspect, through `tabCanvasMode` of `canvas_modes.ts`, so the
 panel asks the frames for their elements and their Inspect state while it

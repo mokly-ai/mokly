@@ -12,8 +12,8 @@
  * each host tab, where a click selects as in Inspect, and whose highlights
  * only draw while the Browse tab shows. The bodies of the other tabs stay
  * mounted and hidden, so their folded sections, their fields and the host's
- * content keep their state. The left-edge separator resizes the panel while
- * the current tab uses the shared width.
+ * content keep their state. The left-edge separator resizes the panel, and
+ * every tab, also a host tab, shares the one width.
  */
 
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
@@ -35,7 +35,6 @@ import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import {
   hostTabOf,
   hostTabSlot,
-  hostTabWidth,
   panelTabKey,
   useHostTabs,
 } from "./host_tab.js";
@@ -111,9 +110,7 @@ export function EntryRightPanel({
   // Each host tab follows Inspect's canvas rules, so it reads elements too.
   const selecting = tabCanvasMode(tab, offered.inspect) === "inspect";
   const registry = useOptionalShellFrameRegistry();
-  const panelResize = useRightPanelResize();
-  const resize =
-    hostTabWidth(tab, hostTabs) === undefined ? panelResize : undefined;
+  const resize = useRightPanelResize();
   useLayoutEffect(() => {
     if (!registry) return;
     registry.elements.setDemand({ inspect: selecting });

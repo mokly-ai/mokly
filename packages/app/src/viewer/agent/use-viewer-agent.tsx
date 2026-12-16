@@ -42,9 +42,6 @@ import { useSkippedLogin } from "./use-skipped-login";
 /** The Agent tab's name in the right panel's strip. */
 export const agentTabId = "agent";
 
-/** The right panel's width in CSS pixels while the Agent tab is current. */
-export const agentTabWidth = 440;
-
 /**
  * The branch whose agent sessions the tab shows: the branch that the address
  * names, or the branch of the publication that it names. A pull request's
@@ -232,7 +229,6 @@ export function useViewerAgent(input: {
           id: agentTabId,
           label: agentCopy.tab,
           icon: <AgentIcon name="agent" size={16} />,
-          width: agentTabWidth,
           sheetHeight:
             view.kind === "agent-branch" || view.kind === "branch-draft"
               ? sheetHeight(view.foot)
