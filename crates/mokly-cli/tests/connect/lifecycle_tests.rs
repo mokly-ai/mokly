@@ -2,11 +2,17 @@
 
 use std::fs;
 use std::future::ready;
+use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use futures_util::StreamExt;
+use mokly_cli::connect::runner::supervisor::EmbeddedRunner;
 use mokly_link::socket::{LinkEnd, Lost};
 use mokly_link::wire::status::{ServeState, StatusLine};
+use runner_core::{
+    Connector, Error, FileSettings, HelperCommands, OutputFilter, Settings, Shutdown,
+};
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
@@ -16,6 +22,46 @@ use super::http::guarded;
 use super::lifecycle_fixture::{AgentDrop, HeldRunner, RunningLifecycle, run_folder};
 use super::run_tests::next_serve;
 use super::signal_fixture::{ControlledSignals, UnavailableSignals};
+
+#[tokio::test]
+async fn connect_runner_uses_private_attachments_folder_and_removes_it_at_exit() {
+    guarded(async {
+        let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
+        let inputs = prepared(&host.endpoint);
+        let run_folder = run_folder(&inputs).to_owned();
+        let attachments_dir = run_folder.join("attachments");
+        let (report, mut settings) = mpsc::unbounded_channel();
+        let (source, signals, _deliveries) = ControlledSignals::channel(CancellationToken::new());
+        let mut run = RunningLifecycle::start(
+            inputs,
+            Arc::new(ReportFileSettings(report)),
+            Box::new(source),
+            Arc::new(AgentDrop::default()),
+        );
+        let serve = run.starts.recv().await.unwrap();
+        let _link = host.opened.recv().await.unwrap();
+        let files = settings.recv().await.unwrap();
+        let metadata = fs::metadata(&attachments_dir).unwrap();
+        fs::write(attachments_dir.join("message.txt"), b"attachment").unwrap();
+
+        signals.send(0).unwrap();
+        serve.finish().await;
+        let finished = run.finished.await.unwrap();
+        run.thread.join().unwrap();
+
+        assert_eq!(
+            files.attachments_dir.as_deref(),
+            Some(attachments_dir.as_path())
+        );
+        assert!(!files.context_folder);
+        assert!(metadata.is_dir());
+        assert_eq!(metadata.permissions().mode() & 0o7777, 0o700);
+        assert_eq!(finished.status, 0);
+        assert!(!attachments_dir.try_exists().unwrap());
+        assert!(!run_folder.try_exists().unwrap());
+    })
+    .await;
+}
 
 #[tokio::test]
 async fn connect_second_signal_waits_for_force_stopped_agents_before_deleting_run_folder() {
@@ -105,7 +151,7 @@ async fn connect_warns_with_the_cause_when_it_cannot_delete_the_run_folder() {
         let host = TestHost::start(vec![ExchangeReply::Status(403, None)], vec![]).await;
         let inputs = prepared(&host.endpoint);
         let run_folder = run_folder(&inputs).to_owned();
-        fs::remove_dir(&run_folder).unwrap();
+        fs::remove_dir_all(&run_folder).unwrap();
         fs::write(&run_folder, "").unwrap();
 
         let (source, _signals, _deliveries) = ControlledSignals::channel(CancellationToken::new());
@@ -171,4 +217,27 @@ async fn connect_fails_with_server_failed_before_the_exchange_when_signals_canno
         assert!(!run_folder.try_exists().unwrap());
     })
     .await;
+}
+
+/// Capture the file settings at runner startup and wait for shutdown.
+struct ReportFileSettings(mpsc::UnboundedSender<FileSettings>);
+
+#[async_trait]
+impl EmbeddedRunner for ReportFileSettings {
+    async fn run(
+        &self,
+        settings: Settings,
+        _: Arc<dyn Connector>,
+        _: HelperCommands,
+        _: Arc<OutputFilter>,
+        shutdown: Shutdown,
+    ) -> Result<(), Error> {
+        self.0.send(settings.files).unwrap();
+        shutdown.await;
+        Ok(())
+    }
+
+    async fn force_stop_agents(&self) {}
+
+    async fn force_stop_agents_for_restart(&self) {}
 }

@@ -1074,13 +1074,16 @@ changed.
   of those processes has exited and been reaped, and after the runner has tried
   to remove the private files of each one. It has no time limit.
   [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
-  `PathClaude`, and `RunnerInputs`, the private folder of the run with the
-  state and MCP paths. `PathClaude::find` finds `claude` with
-  `mokly_platform::programs::find`. It builds the runner `Settings` from `Prepared`.
+  `PathClaude`, and `RunnerInputs`. `RunnerInputs` prepares the state and MCP
+  paths in the private run folder. It creates `attachments` there with mode
+  `0700`. `PathClaude::find` finds `claude` with `mokly_platform::programs::find`.
+  The `settings` function builds the runner `Settings` from `Prepared`.
+  It sets `files.attachments_dir` to the `attachments` folder and
+  `files.context_folder` to `false`.
   `RunnerInputs::wrap_gh` writes the `gh` wrapper into the run folder through a
   `GhWrapper`, and it keeps the environment file for `AgentSettings.env_file`.
-  `RunnerInputs::delete` removes that folder and returns the error when the
-  removal fails.
+  `RunnerInputs::delete` removes the run folder and its contents. It returns
+  an error if removal fails.
   [`gh_wrapper.rs`](./src/connect/runner/gh_wrapper.rs) defines `GhWrapper`
   and `SystemGhWrapper`, which finds the real `gh` with
   `mokly_platform::programs::find` and writes the wrapper script and the

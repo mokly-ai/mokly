@@ -1,15 +1,16 @@
 //! Prepare the run's private paths and configure the runner from the checkout.
 
 use std::ffi::OsStr;
-use std::fs::Permissions;
+use std::fs::{self, DirBuilder, Permissions};
 use std::io;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
 use mokly_platform::programs;
 use runner_core::protocol::ids::{RootId, RunnerId};
 use runner_core::{
-    AgentProgram, AgentSettings, Error, RootSettings, RunnerSettings, Settings, UpdateSettings,
+    AgentProgram, AgentSettings, Error, FileSettings, RootSettings, RunnerSettings, Settings,
+    UpdateSettings,
 };
 use tempfile::{Builder, TempDir};
 
@@ -42,6 +43,7 @@ pub struct RunnerInputs {
     pub state_file: PathBuf,
     /// File with the Mokly MCP registration for this run.
     pub mcp_file: PathBuf,
+    attachments_dir: PathBuf,
     /// File with the environment additions of each agent process, when the
     /// `gh` wrapper of the run is ready.
     env_file: Option<PathBuf>,
@@ -49,16 +51,20 @@ pub struct RunnerInputs {
 }
 
 impl RunnerInputs {
-    /// Own the private runner state and MCP file for one Connect invocation.
+    /// Prepare the private runner paths for one Connect invocation.
     pub fn new(claude: Option<PathBuf>) -> io::Result<Self> {
         let run_folder = Builder::new()
             .prefix("mokly-connect-")
             .permissions(Permissions::from_mode(0o700))
             .tempdir()?;
+        let attachments_dir = run_folder.path().join("attachments");
+        DirBuilder::new().mode(0o700).create(&attachments_dir)?;
+        fs::set_permissions(&attachments_dir, Permissions::from_mode(0o700))?;
         Ok(Self {
             claude,
             state_file: run_folder.path().join("runner-state.json"),
             mcp_file: run_folder.path().join("mcp.json"),
+            attachments_dir,
             env_file: None,
             run_folder,
         })
@@ -114,7 +120,10 @@ pub(super) fn settings(
             },
             ..AgentSettings::default()
         },
-        files: Default::default(),
+        files: FileSettings {
+            context_folder: false,
+            attachments_dir: Some(inputs.attachments_dir.clone()),
+        },
         boat: Default::default(),
         stats: Default::default(),
         ports: Default::default(),
