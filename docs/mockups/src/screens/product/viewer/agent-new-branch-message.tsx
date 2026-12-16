@@ -4,8 +4,9 @@ import { turn } from "../../../fixtures/agent-session";
 import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
+import { holdsSend } from "./agent-attachment-chips";
 import { ComposerFrame, MessageField } from "./agent-composer";
-import type { ClipState } from "./agent-composer";
+import type { ComposerAttachments } from "./agent-composer";
 import { LimitRefusal } from "./agent-notices";
 import { agentPath } from "./agent-tabs";
 
@@ -63,15 +64,25 @@ function CreateControl({ state }: { state: CreateState }) {
 /**
  * The field with Cal's first message and the dialog's foot: the clip, which
  * leads to `clip`'s drawing where it has one, the model menu and Create.
- * While Create's write runs, the field keeps the message, disabled.
+ * While Create's write runs, the field keeps the message, disabled. With
+ * `attachments`, their chips stand over the field, and Create waits disabled
+ * while the field is blank or a chip holds the send, as Send does.
  */
 export function FirstMessage({
   create = "ready",
   clip,
+  value = turn.prompt,
+  attachments,
 }: {
   create?: CreateState;
-  clip?: ClipState;
+  /** The drawing that a press on the clip leads to. */
+  clip?: string;
+  value?: string;
+  attachments?: ComposerAttachments;
 }) {
+  const held =
+    attachments !== undefined &&
+    (value.trim() === "" || holdsSend(attachments.chips ?? []));
   return (
     <ComposerFrame
       prefix="new-branch"
@@ -82,12 +93,13 @@ export function FirstMessage({
           labelId="mkc-new-branch-message-label"
           name={newBranchCopy.field}
           rows={4}
-          value={turn.prompt}
+          value={value}
           disabled={create === "creating"}
         />
       }
       {...(clip === undefined ? {} : { clip })}
-      end={<CreateControl state={create} />}
+      {...(attachments === undefined ? {} : { attachments })}
+      end={<CreateControl state={held ? "waiting" : create} />}
     />
   );
 }

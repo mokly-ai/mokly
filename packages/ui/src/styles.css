@@ -63,6 +63,7 @@
 @import "./agent-log/agent-log.css";
 @import "./agent-work/agent-work.css";
 @import "./agent-files/agent-files.css";
+@import "./agent-attachment/agent-attachment.css";
 @import "./agent-start-steps/agent-start-steps.css";
 @import "./agent-notices/agent-notices.css";
 @import "./agent-composer/agent-composer.css";

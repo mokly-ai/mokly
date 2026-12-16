@@ -1,16 +1,26 @@
 /**
- * The frame of the Agent tab's composer: the host's message field over a
- * foot that holds the host's attach clip, with the clip's popover above it,
- * the host's model menu, and at the foot's end the host's send controls. The
- * frame takes no word of its own, so a dialog that writes a first message,
- * such as a new branch's, reuses it. Two faces draw what a host's control
- * shows inside it: the model menu's face, and the one-line status of the
- * clip's popover.
+ * The frame of the Agent tab's composer: the host's attachments over the
+ * host's message field, over a foot that holds the host's attach clip, with
+ * the clip's popover above it, the host's model menu, and at the foot's end
+ * the host's send controls. While the reader drags files over the composer,
+ * the host's drop zone covers it. The frame takes no word of its own, so a
+ * dialog that writes a first message, such as a new branch's, reuses it. Two
+ * faces draw what a host's control shows inside it: the model menu's face,
+ * and the one-line status of the clip's popover.
+ * `agent-composer-attachments.tsx` draws the attachments and the drop zone.
  */
 
 import type { ReactNode } from "react";
 
 import { AgentGlyph, filled } from "../agent-shared/agent-shared.js";
+
+export {
+  AgentComposerAttachments,
+  AgentDropZone,
+  type AgentDraftAttachment,
+  type AgentDraftAttachmentState,
+  type AgentUploadProgress,
+} from "./agent-composer-attachments.js";
 
 /**
  * Where the composer stands: `panel` under the log with the panel's inset,
@@ -22,6 +32,8 @@ export type AgentComposerFrame = "box" | "panel" | "plain";
 
 export function AgentComposer({
   attach,
+  attachments,
+  drop,
   end,
   field,
   frame = "panel",
@@ -30,6 +42,16 @@ export function AgentComposer({
 }: {
   /** The host's attach clip. */
   attach?: ReactNode;
+  /**
+   * The host's attachments of the message, such as its
+   * `AgentComposerAttachments`, over the field.
+   */
+  attachments?: ReactNode;
+  /**
+   * The host's drop zone, such as its `AgentDropZone`, which covers the
+   * composer while the reader drags files over it.
+   */
+  drop?: ReactNode;
   /** The host's controls at the foot's end, such as Stop and Send. */
   end?: ReactNode;
   /** The host's message field. */
@@ -45,6 +67,7 @@ export function AgentComposer({
 }) {
   const content = (
     <>
+      {attachments}
       {field}
       <div className="mbk-agent-composer-foot mbk-reset">
         {filled(attach) && (
@@ -62,6 +85,9 @@ export function AgentComposer({
           <span className="mbk-agent-composer-end mbk-reset">{end}</span>
         )}
       </div>
+      {filled(drop) && (
+        <div className="mbk-agent-composer-drop mbk-reset">{drop}</div>
+      )}
     </>
   );
   if (frame === "plain")

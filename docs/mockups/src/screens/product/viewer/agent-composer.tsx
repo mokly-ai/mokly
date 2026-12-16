@@ -1,27 +1,30 @@
-import { useDropdownSurfaceStyles } from "@firna/ui/dropdown";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { ViewStyle } from "react-native";
 
 import {
   AgentComposer,
+  AgentDropZone,
   AgentModelFace,
-  AgentPopoverStatus,
 } from "@mokly/ui/agent-composer";
 import type { AgentComposerFrame } from "@mokly/ui/agent-composer";
 
 import { Textarea } from "../../../entries/design/textarea.mockup";
+import { attachmentCopy } from "../../../fixtures/agent-attachments";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
+import { DraftChips } from "./agent-attachment-chips";
+import type { DraftChip } from "./agent-attachment-chips";
 import { ModelMenuPopover } from "./agent-model-menu";
 
 /**
  * The registered controls that the Agent tab's composer and the New branch
- * dialog share, in the slots of the package's composer frame: the message
- * field over the foot, with the attach clip and its popover, the model menu
- * and the send controls. The field's placeholder names it, so it draws no
+ * dialog share, in the slots of the package's composer frame: the chips of
+ * the message's attachments over the message field, over the foot, with the
+ * attach clip, the model menu and the send controls, and the drop zone over
+ * them while files are dragged over the composer. The field's placeholder names it, so it draws no
  * label row. `agent-session-composer.tsx` draws the Agent tab's composer.
  */
 
@@ -66,52 +69,11 @@ export function MessageField({
 }
 
 /**
- * The clip of a drawing that draws the clip's popover: whether the popover
- * shows, and the drawing that a press on the clip leads to, the popover's
- * own or, from there, the drawing at rest.
+ * The attach clip, which opens the device's file picker. `to` is the drawing
+ * that a press leads to, which shows the chips of the files that the reader
+ * picked.
  */
-export interface ClipState {
-  open: boolean;
-  to: string;
-}
-
-/**
- * The popover's surface keeps 4px above and below its one line, 2px less
- * than its 6px around a menu's rows, so that it stays clear of the
- * composer's first line. The package's frame places the popover over the
- * clip, so the surface stands in the frame's flow, not at a place of its own.
- */
-const popoverSurface: ViewStyle = {
-  position: "relative",
-  paddingVertical: 4,
-};
-
-/**
- * The clip's popover in the package's surface chrome, as the open select and
- * the session history draw it, around the package's one-line status:
- * "Coming soon".
- */
-function SoonPopover() {
-  const chrome = useDropdownSurfaceStyles();
-  return (
-    <View style={[chrome.surface, popoverSurface]}>
-      <AgentPopoverStatus>{copy.attachSoon}</AgentPopoverStatus>
-    </View>
-  );
-}
-
-/**
- * The attach clip, which attaches nothing: a press opens its popover, which
- * says "Coming soon", so no drawing shows an attached file. `clip` is the
- * drawing's clip that leads to another drawing.
- */
-function AttachClip({
-  instance,
-  clip,
-}: {
-  instance: string;
-  clip?: ClipState;
-}) {
+function AttachClip({ instance, to }: { instance: string; to?: string }) {
   return (
     <Action
       instance={instance}
@@ -120,9 +82,18 @@ function AttachClip({
       iconOnly
       tone="quiet"
       size="sm"
-      {...(clip === undefined ? {} : { to: clip.to })}
+      {...(to === undefined ? {} : { to })}
     />
   );
+}
+
+/**
+ * What a composer holds of its attachments: the chips over its field, and
+ * whether the reader drags files over it, so that the drop zone covers it.
+ */
+export interface ComposerAttachments {
+  chips?: readonly DraftChip[];
+  drop?: boolean;
 }
 
 /**
@@ -176,9 +147,10 @@ function ModelMenu({ instance, menu }: { instance: string; menu?: MenuState }) {
 
 /**
  * The package's composer frame with the registered controls of one
- * composer, whose instance keys start with `prefix`: the field, the clip
- * with its popover while that shows, the model menu, open while `menu` says
- * so, and `end`, the send controls at the foot's end.
+ * composer, whose instance keys start with `prefix`: the chips of its
+ * attachments, the field, the clip, which leads to `clip`, the model menu,
+ * open while `menu` says so, `end`, the send controls at the foot's end, and
+ * the drop zone while files are dragged over it.
  */
 export function ComposerFrame({
   prefix,
@@ -187,25 +159,37 @@ export function ComposerFrame({
   clip,
   menu,
   end,
+  attachments = {},
 }: {
   prefix: string;
   frame: AgentComposerFrame;
   field: ReactNode;
-  clip?: ClipState;
+  /** The drawing that a press on the clip leads to. */
+  clip?: string;
   menu?: MenuState;
   end: ReactNode;
+  attachments?: ComposerAttachments;
 }) {
+  const { chips = [], drop = false } = attachments;
   return (
     <AgentComposer
       frame={frame}
       field={field}
+      attachments={chips.length > 0 ? <DraftChips chips={chips} /> : undefined}
+      drop={
+        drop ? (
+          <AgentDropZone
+            glyph={<AgentGlyph name="drop" size={16} />}
+            label={attachmentCopy.drop}
+          />
+        ) : undefined
+      }
       attach={
         <AttachClip
           instance={prefix + "-attach"}
-          {...(clip === undefined ? {} : { clip })}
+          {...(clip === undefined ? {} : { to: clip })}
         />
       }
-      popover={clip?.open === true ? <SoonPopover /> : undefined}
       model={
         <ModelMenu
           instance={prefix + "-model"}

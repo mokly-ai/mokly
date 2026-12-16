@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
+import { LayerBeneath } from "../../../components/layer-beneath";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { agentBranch } from "../../../fixtures/agent-session";
 import { sample } from "../../../fixtures/product";
@@ -9,8 +10,9 @@ import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import { BuildFailedTag, LiveTag, StartCover } from "./agent-stage";
+import { ViewerChrome } from "./chrome";
 import type { PublishedSubject } from "./published-slots";
-import type { AgentAccess } from "./published-viewer";
+import type { AgentAccess, AgentTab } from "./published-viewer";
 import { ViewerScreen } from "./screen";
 
 /**
@@ -98,6 +100,20 @@ function stageEdited(stage: AgentStage): boolean {
   }
 }
 
+/** The Agent tab of a drawing: its panel over the stage that `stage` names. */
+function agentTab(stage: AgentStage, panel: ReactNode): AgentTab {
+  return {
+    panel,
+    edited: stageEdited(stage),
+    ...(stage.kind === "live"
+      ? { tag: stage.build === "failed" ? <BuildFailedTag /> : <LiveTag /> }
+      : {}),
+    ...(stage.kind === "starting"
+      ? { cover: <StartCover from={agentBranch.from} /> }
+      : {}),
+  };
+}
+
 /**
  * One drawing of the agents panel: the ready viewer with its right panel on
  * the Agent tab, 440px wide, or 412px below the package's 73.75rem panel
@@ -140,18 +156,48 @@ export function AgentPage({
       published
       publishedSubject={shown}
       access={access}
-      agent={{
-        panel,
-        edited: stageEdited(stage),
-        ...(stage.kind === "live"
-          ? {
-              tag: stage.build === "failed" ? <BuildFailedTag /> : <LiveTag />,
-            }
-          : {}),
-        ...(stage.kind === "starting"
-          ? { cover: <StartCover from={agentBranch.from} /> }
-          : {}),
-      }}
+      agent={agentTab(stage, panel)}
     />
+  );
+}
+
+/**
+ * A drawing of the agents panel with a dialog open over it, such as the
+ * larger view of a picture: the dialog takes the document's main landmark
+ * and heading, and the viewer with its Agent tab stays beneath it, inert, as
+ * `ViewerPanelScreen` hosts a panel. `dialog` is the registered panel frame
+ * with its content.
+ */
+// status: "ahead" (agent sessions, Claude)
+export function AgentLayerPage({
+  viewport,
+  screen,
+  panel,
+  stage,
+  dialog,
+}: {
+  viewport: Viewport;
+  /** The drawing's own entry path. */
+  screen: string;
+  /** The Agent tab beneath the dialog. */
+  panel: ReactNode;
+  stage: AgentStage;
+  dialog: ReactNode;
+}) {
+  return (
+    <div className="folio-root fo-viewer-screen" data-mkc-screen={screen}>
+      <LayerBeneath className="fo-viewer-backdrop">
+        <ViewerChrome
+          viewport={viewport}
+          published
+          layered
+          publishedSubject={stageSubject(stage)}
+          agent={agentTab(stage, panel)}
+        />
+      </LayerBeneath>
+      <div id="main" role="main" className="fo-viewer-surface fo-canvas-panel">
+        {dialog}
+      </div>
+    </div>
   );
 }

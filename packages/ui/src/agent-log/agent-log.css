@@ -98,3 +98,26 @@
   font-weight: 600;
   line-height: 20px;
 }
+
+/* The chips of a message's attachments stand under its bubble, at the log's
+   end, closer to it than to the next entry. */
+.mbk-agent-sent-attachments {
+  align-self: flex-end;
+  justify-content: flex-end;
+  max-width: 88%;
+  margin-top: -6px;
+}
+
+/* The larger view of a picture: the host's picture centred on the muted
+   surface of its dialog. */
+.mbk-agent-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--cv-surface-muted);
+}

@@ -57,8 +57,9 @@ function screenIn<const Screen extends string, const Name extends string>(
  * beside it: the running turn while serve's newest rebuild failed, the tab's
  * read of the branch and its failed read, a turn that started a subagent, a
  * changed file's open diff with each other answer of its read, a draft tab
- * with its clip's popover, on a spent pool and
- * as the only tab, the session history with a refused hide, the opened pull request with
+ * on a spent pool and as the only tab, the composer with attachments in
+ * each state of their upload, the chips of a sent message in the log, the
+ * session history with a refused hide, the opened pull request with
  * each refusal of Open pull request around the branch line and the press
  * while its request runs, the phone's
  * closed sheet, a paused sandbox with the refusal at the workspace's limit,
@@ -112,17 +113,34 @@ const agentSessionSituations = [
   screenIn("diff", "paused"),
   variantOf("diff/paused", "lost"),
   variantOf("diff/paused", "failed"),
-  // A draft tab, the popover that a press on its composer's clip opens, the
-  // spent notice and the sign-in notice in the composer's place before any
-  // send, and the draft as the row's only tab after Cal hid every tab. The
-  // open model menu is a screen beside them in the draft's folder, because
-  // the draft holds four variants.
+  // A draft tab, the spent notice and the sign-in notice in the composer's
+  // place before any send, and the draft as the row's only tab after Cal hid
+  // every tab. The open model menu is a screen beside them in the draft's
+  // folder.
   besideAgent("draft"),
-  variantOf("draft", "attach"),
   variantOf("draft", "spent"),
   variantOf("draft", "sign-in"),
   variantOf("draft", "hidden"),
   screenIn("draft", "model"),
+  // The composer with the files that the canonical drawing's clip picked,
+  // while one uploads, after its upload failed, beside a file above the
+  // size limit and over a blank field, each of which holds Send, and the
+  // files of a long paste and of a dragged file, beside them in their
+  // folder. Then the chips of a sent message in the log, as a reviewer
+  // reads them, with the screenshot's thumbnail that could not load and
+  // with a message that a Stop dropped. The larger view of the screenshot
+  // is a dialog over the tab, in `agentDialogSituations`.
+  besideAgent("attachments"),
+  { ...variantOf("attachments", "uploading"), pending: true },
+  { ...variantOf("attachments", "failed"), gated: "Send" },
+  { ...variantOf("attachments", "too-large"), gated: "Send" },
+  { ...variantOf("attachments", "no-text"), gated: "Send" },
+  screenIn("attachments", "paste"),
+  screenIn("attachments", "drop"),
+  besideAgent("attached"),
+  variantOf("attached", "reader"),
+  variantOf("attached", "unloaded"),
+  variantOf("attached", "dropped"),
   // The session history, the home of hidden tabs, a hide that Mokly refused
   // around the tab row, and the history that the clock opens for Cal and for
   // Sam, a reviewer, after each hid every tab.
@@ -186,8 +204,9 @@ export const agentPanelSituations = [
 /**
  * The bar's way into the agents panel, which shows no Agent tab: the New
  * branch dialog that its + opens over the viewer, at rest, with its Start
- * from list open, with its clip's popover open, on a spent pool with the
- * spent notice in place of its field, and with the sign-in notice there;
+ * from list open, on a spent pool with the spent notice in place of its
+ * field, and with the sign-in notice there; the dialog with attachments, in
+ * the states of the Agent tab's composer, where Create waits as Send does;
  * the screens in its folder of its reads, of Create while its write runs
  * and of a start that the limit of two refuses; and the viewer of a
  * member with no connected GitHub account, whose bar has no + and whose
@@ -196,7 +215,6 @@ export const agentPanelSituations = [
 export const agentBarSituations = [
   besideAgent("new-branch"),
   variantOf("new-branch", "start-from"),
-  variantOf("new-branch", "attach"),
   variantOf("new-branch", "spent"),
   variantOf("new-branch", "sign-in"),
   // The dialog's reads of the proposed name and the start branches, the
@@ -209,7 +227,22 @@ export const agentBarSituations = [
   // refuses, by the Write failure rule around the field and the foot.
   { ...screenIn("new-branch", "creating"), pending: true },
   screenIn("new-branch", "limit"),
+  screenIn("new-branch", "attachments"),
+  { ...variantOf("new-branch/attachments", "uploading"), pending: true },
+  { ...variantOf("new-branch/attachments", "failed"), gated: "Create" },
+  { ...variantOf("new-branch/attachments", "too-large"), gated: "Create" },
+  { ...variantOf("new-branch/attachments", "no-text"), gated: "Create" },
+  screenIn("new-branch/attachments", "paste"),
+  screenIn("new-branch/attachments", "drop"),
   besideAgent("no-github"),
+] as const satisfies readonly ProductSituation[];
+
+/**
+ * A dialog over the Agent tab, which takes the page's main landmark while the
+ * tab stays beneath it: the larger view of a sent screenshot.
+ */
+export const agentDialogSituations = [
+  variantOf("attached", "preview"),
 ] as const satisfies readonly ProductSituation[];
 
 /**

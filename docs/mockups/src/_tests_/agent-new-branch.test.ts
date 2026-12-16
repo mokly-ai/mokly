@@ -2,9 +2,9 @@
  * The New branch dialog that the bar's + opens over the viewer. Each of its
  * drawings holds Cal's first message in its field, and each control leads
  * to the drawing that it opens: the branch control to the Start from list or
- * back, the clip to its popover or back, Create to the Agent tab where the
- * branch starts, and on a phone the sheet's Close back to the viewer. The
- * clip's popover is checked in `agent-attach.test.ts`.
+ * back, the clip to the drawing of the files that it picked, Create to the
+ * Agent tab where the branch starts, and on a phone the sheet's Close back
+ * to the viewer. The attachments are checked in `agent-attach.test.ts`.
  */
 
 import assert from "node:assert/strict";
@@ -41,7 +41,7 @@ const drawings = [
     dialog,
     [
       [branchControl, dialog + "/start-from"],
-      [clip, dialog + "/attach"],
+      [clip, dialog + "/attachments"],
       [newBranchCopy.create, loading],
     ],
   ],
@@ -49,15 +49,7 @@ const drawings = [
     dialog + "/start-from",
     [
       [branchControl, dialog],
-      [clip, dialog + "/attach"],
-      [newBranchCopy.create, loading],
-    ],
-  ],
-  [
-    dialog + "/attach",
-    [
-      [branchControl, dialog + "/start-from"],
-      [clip, dialog],
+      [clip, dialog + "/attachments"],
       [newBranchCopy.create, loading],
     ],
   ],

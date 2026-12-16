@@ -35,6 +35,26 @@ const dialogRead = {
   files: [...dialog.files, "viewer/panels/start-from-list.tsx"],
 } as const;
 /**
+ * The drawings of attachments, which the app does not draw yet, as the plan
+ * `plans/message-attachments.md` of `mokly-ai/mokly-cloud` says: the chips
+ * of the composer and of the log will come in `viewer/agent/attachments.tsx`,
+ * and the larger view of a picture in `viewer/agent/attachment-view.tsx`.
+ * Until then the app parity check waits for them.
+ */
+const attachments = {
+  region: "agent",
+  pending: "viewer/agent/attachments.tsx",
+} as const;
+const dialogAttachments = {
+  region: "dialog",
+  pending: "viewer/agent/attachments.tsx",
+} as const;
+const pictureView = {
+  region: "dialog",
+  pending: "viewer/agent/attachment-view.tsx",
+} as const;
+
+/**
  * The wait of a changed file's diff: `viewer/agent/file-diff.tsx`, which
  * draws the diff of a pressed chip, writes the name of its wait, and the
  * tab's copy answers for every other word of the tab's region.
@@ -66,8 +86,19 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/diff/paused/lost": panel,
   "product/viewer/standalone/agent/diff/paused/failed": panel,
   "product/viewer/standalone/agent/draft": panel,
-  "product/viewer/standalone/agent/draft/attach": panel,
   "product/viewer/standalone/agent/draft/model": panel,
+  "product/viewer/standalone/agent/attachments": attachments,
+  "product/viewer/standalone/agent/attachments/uploading": attachments,
+  "product/viewer/standalone/agent/attachments/failed": attachments,
+  "product/viewer/standalone/agent/attachments/too-large": attachments,
+  "product/viewer/standalone/agent/attachments/no-text": attachments,
+  "product/viewer/standalone/agent/attachments/paste": attachments,
+  "product/viewer/standalone/agent/attachments/drop": attachments,
+  "product/viewer/standalone/agent/attached": attachments,
+  "product/viewer/standalone/agent/attached/reader": attachments,
+  "product/viewer/standalone/agent/attached/preview": pictureView,
+  "product/viewer/standalone/agent/attached/unloaded": attachments,
+  "product/viewer/standalone/agent/attached/dropped": attachments,
   "product/viewer/standalone/agent/draft/spent": panel,
   "product/viewer/standalone/agent/draft/sign-in": panel,
   "product/viewer/standalone/agent/draft/hidden": panel,
@@ -120,7 +151,6 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/credits/trial": panel,
   "product/viewer/standalone/agent/new-branch": dialog,
   "product/viewer/standalone/agent/new-branch/start-from": dialog,
-  "product/viewer/standalone/agent/new-branch/attach": dialog,
   "product/viewer/standalone/agent/new-branch/spent": dialogNotice,
   "product/viewer/standalone/agent/new-branch/sign-in": dialogNotice,
   "product/viewer/standalone/agent/new-branch/reading": dialogRead,
@@ -128,6 +158,19 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/new-branch/reading/failed": dialog,
   "product/viewer/standalone/agent/new-branch/creating": dialog,
   "product/viewer/standalone/agent/new-branch/limit": dialog,
+  "product/viewer/standalone/agent/new-branch/attachments": dialogAttachments,
+  "product/viewer/standalone/agent/new-branch/attachments/uploading":
+    dialogAttachments,
+  "product/viewer/standalone/agent/new-branch/attachments/failed":
+    dialogAttachments,
+  "product/viewer/standalone/agent/new-branch/attachments/too-large":
+    dialogAttachments,
+  "product/viewer/standalone/agent/new-branch/attachments/no-text":
+    dialogAttachments,
+  "product/viewer/standalone/agent/new-branch/attachments/paste":
+    dialogAttachments,
+  "product/viewer/standalone/agent/new-branch/attachments/drop":
+    dialogAttachments,
   // The live screens' refusal is the card that `stage.tsx` writes, in the
   // stage that the application already draws.
   "product/viewer/standalone/agent/live-refused": {

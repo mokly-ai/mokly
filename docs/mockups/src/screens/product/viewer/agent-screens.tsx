@@ -2,6 +2,7 @@ import type { Viewport } from "@mokly/mokly";
 
 import { defaultBranch, turn } from "../../../fixtures/agent-session";
 
+import { attachmentsPath } from "./agent-attachment-screens";
 import { FinishedPanel } from "./agent-branch-panel";
 import { AgentPage } from "./agent-page";
 import type { ShownBranch } from "./agent-page";
@@ -33,7 +34,8 @@ export const mainBranch: ShownBranch = {
 /**
  * The canonical drawing: Cal's agent branch with its two session tabs after
  * a turn that changed two files and pushed one commit, with Open pull
- * request, and its live screens on the stage.
+ * request, and its live screens on the stage. Its clip leads to the drawing
+ * of the files that the device's file picker gave.
  */
 export function AgentScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -41,7 +43,13 @@ export function AgentScreen({ viewport }: { viewport: Viewport }) {
       viewport={viewport}
       screen={agentPath}
       stage={{ kind: "live", edited: true }}
-      panel={<FinishedPanel viewport={viewport} screen={agentPath} />}
+      panel={
+        <FinishedPanel
+          viewport={viewport}
+          screen={agentPath}
+          under={{ kind: "composer", composer: { clip: attachmentsPath } }}
+        />
+      }
     />
   );
 }
