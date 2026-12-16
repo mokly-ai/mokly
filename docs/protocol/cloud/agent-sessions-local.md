@@ -41,6 +41,13 @@ differences:
   switches `claude` to API billing.
 - The model menu offers the models and the efforts that the host's runner
   offers.
+- A press on a changed file's chip opens its diff, as on the cloud. The diff
+  comes from the host's [diff request](../mokly-local-host-agents.md#diffs).
+- The × of a tab and the session history work as on the cloud, for the one
+  reader of the app. The shell keeps the hidden tabs of each checkout in its
+  repository store, across restarts. Decision: the shell keeps them, because
+  they are view state of the reader. Hide and show requests of the host, and
+  no × in local mode, were rejected.
 
 ## The Claude Login
 
@@ -48,6 +55,11 @@ While `claude` is signed out, the composer's place says "Sign in to Claude"
 and "Run claude /login in a terminal, then try again.", with **Try again**.
 Try again asks the host to check the login again. A login that ended fails
 its turn with the error code `no-login`.
+
+While the host reports `claude` as missing, the composer's place says
+"Install Claude Code" and "Install or update it, then try again.", with
+**Try again**. Try again asks the host to check again. Reason: the
+signed-out hint would be wrong when no usable `claude` exists.
 
 Decision: the runner asks `claude` for its login state, and the reader signs
 in with `claude /login`. A start with no check, a control where the reader
@@ -92,14 +104,33 @@ starts the session there. The branch starts at the selected start branch on
 
 ### Cloud
 
-Cloud is available when the app is signed in, and the checkout matches a
-project that the reader can read, by the
-[match rule](./desktop-local-mode.md#the-switcher). It makes an agent branch
-of that project from the checkout's branch on GitHub, through the
-[agent branch route](./agent-sessions-routes.md), and opens that branch in the
-app.
+Cloud makes an agent branch of the matched project from the checkout's branch
+on GitHub, through the [agent branch route](./agent-sessions-routes.md), and
+opens that branch in the app. The picker offers Cloud only when that start
+can succeed. Otherwise it disables Cloud with one reason line, the first of
+these that applies:
 
-- While Cloud is not available, the picker disables it and says what makes it
-  available: "Sign in to use Cloud" or "Create a project to use Cloud".
-- When the checkout's branch has commits that are not pushed, the picker
-  says "{n} commits aren’t pushed. Cloud starts from the pushed commit."
+| When                                                                          | The line says                                |
+| ----------------------------------------------------------------------------- | -------------------------------------------- |
+| The app is signed out                                                         | "Sign in to use Cloud"                       |
+| No project matches, by the [match rule](./desktop-local-mode.md#the-switcher) | "Create a project to use Cloud"              |
+| The project read's `canStartAgents` is false                                  | "Ask an owner or admin to make you a member" |
+| The project read's `repositoryConnected` is false                             | "Connect this repository to use Cloud"       |
+| The reader has no connected GitHub account                                    | "Connect GitHub to use Cloud"                |
+| The API cannot use the reader's GitHub token                                  | "Sign in with GitHub again to use Cloud"     |
+| The project's plan allows no agent branch                                     | "Upgrade to Team to use Cloud"               |
+| The checkout's branch is not on GitHub                                        | "Push this branch to use Cloud"              |
+
+Decision: Cloud is disabled with its reason, rather than offered with a
+refusal after the press, because the panel never offers a start that must
+fail. The rights are those of [Roles](./agent-sessions.md#roles) and
+[Limits](./agent-sessions.md#limits).
+
+In a deployment where agent branches or their sandboxes are off, the picker
+shows no Cloud row. That is a deployment whose
+[configuration answer](./rest-api-surface.md#configuration-answer) says
+`agentLogins: false`, or does not say `branchSandboxes: true`. Decision: no
+row, rather than a reason line, because the reader cannot fix it.
+
+When the checkout's branch has commits that are not pushed, the picker says
+"{n} commits aren’t pushed. Cloud starts from the pushed commit."

@@ -57,6 +57,17 @@ host origin as `--host-origin`, the JSON reporter and a lifeline. It starts
 serve again after an exit, with the delays of connect. A `start-serve`
 request starts a stopped serve at once.
 
+## Environment
+
+Serve and each agent process keep the environment of the command, so that
+`claude`, `git` and `gh` act as they do in the reader's terminal. The path
+variables follow the absolute-entries rule of
+[connect's secrets](./mokly-connect.md#secrets): each child gets only the
+absolute entries of `PATH` and of the loader and module path variables that
+the rule names. Decision: the rule stays, so that a relative or empty entry
+cannot run a program of the work tree. An unchanged environment was rejected
+for that reason.
+
 ## Protocol
 
 The program writes requests to the standard input of the command. The command

@@ -51,9 +51,10 @@ function draftDetail(place: StartPlace): string {
 /**
  * The draft tab with the chosen place: its empty session, then the note of
  * unpushed commits when Cloud is chosen and the checkout has some, the
- * composer, and the picker under it, open or not.
+ * composer, and the picker under it, open or not. `name` is the drawing's
+ * path below the start place's.
  */
-function StartPage({
+export function StartPage({
   viewport,
   name,
   place,
@@ -117,32 +118,6 @@ export function StartWorktreeChosenScreen({
   viewport: Viewport;
 }) {
   return <StartPage viewport={viewport} name="new-worktree" place="worktree" />;
-}
-
-/** Signed out: Cloud is disabled, and the picker fell back to Local checkout. */
-export function StartSignedOutScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <StartPage
-      viewport={viewport}
-      name="cloud-signed-out"
-      place="local"
-      open
-      cloud="signed-out"
-    />
-  );
-}
-
-/** Signed in, but the checkout matches no project: Cloud is disabled. */
-export function StartNoProjectScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <StartPage
-      viewport={viewport}
-      name="cloud-no-project"
-      place="local"
-      open
-      cloud="no-project"
-    />
-  );
 }
 
 /** Cloud chosen while the checkout has commits that are not pushed. */
