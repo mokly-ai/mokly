@@ -1,6 +1,6 @@
 # Site Legal Documents
 
-Status: The Privacy Policy names Codex logins and OpenAI before Mokly stores a Codex login or runs a Codex turn. Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` stores Codex logins and sends Codex turns to OpenAI.
+Status: The Privacy Policy names OpenAI as the recipient of Codex turns before Mokly runs one. No member can start a Codex session yet: the start routes of Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` wait for open decision 3 of that plan, which says where a member picks the agent.
 
 This contract defines the Terms, Privacy, Complaints and Security documents on
 the public site. [Site](./site.md) owns their routes and shared navigation;

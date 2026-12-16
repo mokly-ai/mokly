@@ -1,7 +1,5 @@
 # Agents Settings Panes
 
-Status: The panes draw the Codex rows, Connect Codex and the Codex form of Remove, but the API stores no Codex login until Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`.
-
 The two Agents panes hold the [agent logins](./agent-logins.md): `agents` the
 member's own, and `workspace-agents` the workspace's. They are panes of the
 [settings dialog](./settings-dialog.md), which gives their sections and their

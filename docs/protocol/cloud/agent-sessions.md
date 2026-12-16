@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: Every session runs Claude. Codex sessions come with Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`. Where a member picks the agent of a session waits for open decision 3 of that plan.
+Status: No member can start a Codex session yet: the start routes of Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` wait for open decision 3 of that plan, which says where a member picks the agent.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new

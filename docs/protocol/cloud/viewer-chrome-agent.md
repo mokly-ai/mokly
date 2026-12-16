@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The composer names the session's agent, but no session runs Codex until Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`. The model menu still offers the Claude models only, and a draft's line still names Claude, until open decision 3 of that plan says where a member picks the agent.
+Status: The composer names the session's agent. The model menu offers the Claude models only, and a draft's line names Claude, until open decision 3 of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` says where a member picks the agent. Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 5 (`plans/codex-sessions.md#milestone-5-app`) of that plan then build it.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the agent branches of

@@ -1,7 +1,5 @@
 # Agent Logins
 
-Status: No Codex login exists yet. In the Codex sessions plan of the private repository `mokly-ai/mokly-cloud`, Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) adds `codex` to the routes, and Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) stores Codex logins and gives each agent its own login order.
-
 A login pays for the model use of the turns of Claude or Codex. This page owns
 the logins that Mokly stores for sessions in Mokly sandboxes, their routes,
 the mark of a refused login, and the order in which a turn picks one.

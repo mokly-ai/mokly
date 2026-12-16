@@ -1,6 +1,6 @@
 # Agent Sessions: Turns
 
-Status: The follow-up item Stop misses a turn after its token expired (`plans/follow-ups/stop-misses-turn-after-token-expiry.md`) adds the Stop of a turn whose turn token expired before Mokly ended it. No turn runs Codex yet. Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) and Milestone 6 (`plans/codex-sessions.md#milestone-6-private-api-and-gateway`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` add the Codex models and turns. The model of a Codex message that names no model, and the answer to a message that names a model of the other agent, wait for open decision 5 of that plan, which Milestone 4 then builds.
+Status: The follow-up item Stop misses a turn after its token expired (`plans/follow-ups/stop-misses-turn-after-token-expiry.md`) adds the Stop of a turn whose turn token expired before Mokly ended it. No turn runs Codex yet. No member can start a Codex session yet: the start routes of Milestone 4 (`plans/codex-sessions.md#milestone-4-domain-and-api-contract`) of the Codex sessions plan of the private repository `mokly-ai/mokly-cloud` wait for open decision 3 of that plan, which says where a member picks the agent. The model of a Codex message that names no model, and the answer to a message that names a model of the other agent, wait for open decision 5 of that plan, which Milestone 4 then builds.
 
 This is the turns sub-contract of [Agent sessions](./agent-sessions.md). It
 owns how a message starts, steers or waits for a turn, and Stop. It also owns
