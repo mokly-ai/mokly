@@ -71,6 +71,10 @@ keeps credential actions from them.
   another to change it.
 - A move, a removal and a pick in the picker of a row each save the whole list
   at once, through the [favourites route](./agent-models.md#routes).
+- The section shows and sends the list that the route keeps: the first
+  favourite of each model and effort, at most five. So a pick in the picker
+  of a row of the choice of another row leaves one row. A row keeps its
+  place and its focus while its choice changes.
 - When a save fails, the section keeps the saved list: the list of the last
   save that the account took, also when a later change failed. The cause,
   "The change wasn’t saved. Try again.", stands above the list, and Details

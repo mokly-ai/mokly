@@ -14,9 +14,67 @@ import { efforts, listedModel, nearestEffort } from "../../viewer/agent/model";
 /** The most favourites that the model menu shows, and the section keeps. */
 export const favouriteLimit = 5;
 
-/** A favourite's identity in the list: its model and its effort. */
-export function favouriteKey(favourite: AgentChoice): string {
+/** A favourite's choice in the list: its model and its effort. */
+function choiceKey(favourite: AgentChoice): string {
   return favourite.model + ":" + favourite.effort;
+}
+
+/**
+ * A favourite as a row of the section: its choice, and a local ID that names
+ * the row while its model and effort change, so a pick in the row's own
+ * picker keeps the row, and its picker, in place.
+ */
+export interface FavouriteItem {
+  id: string;
+  choice: AgentChoice;
+}
+
+/** The number of the newest row ID. */
+let lastRowId = 0;
+
+/**
+ * The rows of a list of favourites: each favourite takes the ID of the first
+ * row of `previous` with its model and effort that no earlier favourite took,
+ * or a new ID. So a saved list keeps the IDs of the rows that it answers.
+ */
+export function withRowIds(
+  previous: readonly FavouriteItem[],
+  choices: readonly AgentChoice[],
+): FavouriteItem[] {
+  const free = [...previous];
+  return choices.map((choice) => {
+    const at = free.findIndex(
+      (item) => choiceKey(item.choice) === choiceKey(choice),
+    );
+    const id = at === -1 ? undefined : free.splice(at, 1)[0]?.id;
+    return id === undefined ? newFavouriteItem(choice) : { id, choice };
+  });
+}
+
+/** A new row of the section, such as a favourite that Add a favourite adds. */
+export function newFavouriteItem(choice: AgentChoice): FavouriteItem {
+  lastRowId += 1;
+  return { id: "favourite-" + lastRowId, choice };
+}
+
+/**
+ * The list that the section shows and sends after a change: the first row of
+ * each model and effort, at most five, as the favourites route keeps them
+ * (`agent-models.md`, "Routes"). So no two rows show one choice while
+ * the save waits.
+ */
+export function keptFavourites(
+  items: readonly FavouriteItem[],
+): FavouriteItem[] {
+  const seen = new Set<string>();
+  return items
+    .filter((item) => {
+      const key = choiceKey(item.choice);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, favouriteLimit);
 }
 
 /** Whether a favourite's model left the list, so the menu leaves it out. */

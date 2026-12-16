@@ -1,5 +1,5 @@
 import { SortableList, applySortableMove } from "@firna/ui/sortable-list";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Section } from "../../components/page-parts";
 import { ControlPlaceholder, TextBar } from "../../components/placeholders";
@@ -19,9 +19,12 @@ import { AddFavourite } from "./favourites-add";
 import { favouritesCopy } from "./favourites-copy";
 import {
   addedFavourite,
-  favouriteKey,
   favouriteLimit,
+  keptFavourites,
+  newFavouriteItem,
+  withRowIds,
 } from "./favourites-rules";
+import type { FavouriteItem } from "./favourites-rules";
 
 /**
  * The Favourites section of the personal Agents pane, under Logins: up to
@@ -37,6 +40,28 @@ const copy = favouritesCopy;
 
 /** The width of Add a favourite at a section row's size, in px. */
 const addWidth = 136;
+
+/** A row's ID, which names it to the sortable list. */
+const itemId = (item: FavouriteItem) => item.id;
+
+/**
+ * The rows that the section shows: the list that a save sends, or the saved
+ * list. A row of the saved list keeps the ID of the row that the section
+ * showed last with its model and effort, so the answer to a save keeps each
+ * row, and its focus, in place.
+ */
+function useShownItems(
+  saved: readonly AgentChoice[],
+  sending: FavouriteItem[] | undefined,
+): FavouriteItem[] {
+  const last = useRef<readonly FavouriteItem[]>([]);
+  const fromSaved = useMemo(() => withRowIds(last.current, saved), [saved]);
+  const shown = sending ?? fromSaved;
+  useLayoutEffect(() => {
+    last.current = shown;
+  });
+  return shown;
+}
 
 export function FavouritesSection({
   list,
@@ -57,16 +82,19 @@ export function FavouritesSection({
 }) {
   const write = useWrite(nothingToDo, alwaysSendable);
   // The list that a save sends, which the section shows until the answer.
-  const [sending, setSending] = useState<AgentChoice[]>();
+  const [sending, setSending] = useState<FavouriteItem[]>();
   // A change made while a save runs, which the section sends after it.
-  const queued = useRef<AgentChoice[]>(undefined);
+  const queued = useRef<FavouriteItem[]>(undefined);
   const busy = useRef(false);
   const [taken, setTaken] = useState<string>();
   const [focusKey, setFocusKey] = useState<string>();
-  const shown = sending ?? [...saved];
+  const shown = useShownItems(saved, sending);
   const full = shown.length >= favouriteLimit;
 
-  const save = (next: AgentChoice[]) => {
+  // The section shows and sends the same list: the first row of each model
+  // and effort, at most five.
+  const save = (edited: FavouriteItem[]) => {
+    const next = keptFavourites(edited);
     setTaken(undefined);
     setSending(next);
     if (busy.current) {
@@ -80,7 +108,9 @@ export function FavouritesSection({
       .run(async () => {
         let sent = next;
         for (;;) {
-          const answer = await setAgentFavourites(sent);
+          const answer = await setAgentFavourites(
+            sent.map((item) => item.choice),
+          );
           took = true;
           onSaved(answer);
           const after = queued.current;
@@ -98,24 +128,32 @@ export function FavouritesSection({
   };
 
   const add = (model: ListedModel) => {
-    const added = addedFavourite(list, shown, model);
+    const added = addedFavourite(
+      list,
+      shown.map((item) => item.choice),
+      model,
+    );
     if (added === undefined) {
       setTaken(model.label);
       return;
     }
-    setFocusKey(favouriteKey(added));
-    save([...shown, added]);
+    const item = newFavouriteItem(added);
+    setFocusKey(item.id);
+    save([...shown, item]);
   };
-  const change = (index: number, choice: ModelChoice) =>
+  const change = (id: string, choice: ModelChoice) =>
     save(
-      shown.map((favourite, at) =>
-        at === index
+      shown.map((item) =>
+        item.id === id
           ? {
-              ...choice,
-              // A hidden model keeps the favourite's own agent.
-              agent: agentOf(list, choice.model) ?? favourite.agent,
+              id,
+              choice: {
+                ...choice,
+                // A hidden model keeps the favourite's own agent.
+                agent: agentOf(list, choice.model) ?? item.choice.agent,
+              },
             }
-          : favourite,
+          : item,
       ),
     );
   const focused = useCallback(() => setFocusKey(undefined), []);
@@ -124,19 +162,19 @@ export function FavouritesSection({
     <SortableList
       accessibilityLabel={copy.section}
       items={shown}
-      itemKey={favouriteKey}
-      itemLabel={(favourite) => favouriteName(list, favourite)}
+      itemKey={itemId}
+      itemLabel={(item) => favouriteName(list, item.choice)}
       handle="start"
       size="sm"
-      onReorder={(move) => save(applySortableMove(shown, move, favouriteKey))}
-      renderItem={(favourite, index) => (
+      onReorder={(move) => save(applySortableMove(shown, move, itemId))}
+      renderItem={(item) => (
         <FavouriteRow
           list={list}
-          favourite={favourite}
-          focus={focusKey === favouriteKey(favourite)}
+          favourite={item.choice}
+          focus={focusKey === item.id}
           onFocused={focused}
-          onChange={(choice) => change(index, choice)}
-          onRemove={() => save(shown.filter((_, at) => at !== index))}
+          onChange={(choice) => change(item.id, choice)}
+          onRemove={() => save(shown.filter((row) => row.id !== item.id))}
         />
       )}
     />
