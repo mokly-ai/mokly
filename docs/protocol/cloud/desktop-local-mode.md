@@ -74,13 +74,13 @@ The version floor is the first `@mokly/mokly` release with the host command.
 Before a start, the shell reads the version of the checkout's
 `@mokly/mokly`:
 
-| State       | When                                            | The stage says                                |
-| ----------- | ----------------------------------------------- | --------------------------------------------- |
-| CLI missing | The checkout has no `node_modules/.bin/mokly`   | "Install Mokly in this checkout"              |
-| CLI too old | Its version is below the floor                  | "Update Mokly in this checkout"               |
-| CLI too new | Its `hostVersion` is newer than the app knows   | "Update the Mokly app", **Check for updates** |
-| Starting    | The host starts, or serve is not ready          | "Starting Mokly"                              |
-| Failed      | The host exits, or serve stopped with a message | "Mokly couldn’t start", its message           |
+| State       | When                                                                         | The stage says                                |
+| ----------- | ---------------------------------------------------------------------------- | --------------------------------------------- |
+| CLI missing | The checkout has no `node_modules/.bin/mokly`                                | "Install Mokly in this checkout"              |
+| CLI too old | Its version is below the floor                                               | "Update Mokly in this checkout"               |
+| CLI too new | Its `hostVersion` is newer than the app knows                                | "Update the Mokly app", **Check for updates** |
+| Starting    | The host starts, or serve is not ready                                       | "Starting Mokly"                              |
+| Failed      | The host exits, or serve reports [`failed`](../mokly-local-host.md#protocol) | "Mokly couldn’t start", its message           |
 
 CLI missing says "Run npm install in this checkout, then try again." CLI too
 old names the floor and the checkout's version. A `hostVersion` older than the

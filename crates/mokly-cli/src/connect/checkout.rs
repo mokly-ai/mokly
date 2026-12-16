@@ -1,4 +1,4 @@
-//! Read the repository and revision that the exchange describes.
+//! Read a local Git work tree and, for Connect, its exchange identity.
 
 use std::ffi::{OsStr, OsString};
 use std::fs;
@@ -40,25 +40,32 @@ impl BranchValue {
     }
 }
 
-/// A checkout and the configuration that connect serves.
+/// The work tree, configuration and branch shared by both serve hosts.
 #[derive(Clone, Debug)]
-pub struct Checkout {
+pub struct LocalCheckout {
     /// Physical Git work tree root.
     pub root: PathBuf,
     /// Physical configuration file.
     pub config: PathBuf,
-    /// Configuration path relative to the work tree root.
-    pub config_path: String,
-    /// Normalized remote identity, without credentials.
-    pub repository: Repository,
-    /// The commit of HEAD.
-    pub head_sha: String,
     /// Branch to report when the command starts.
     pub branch: BranchValue,
     /// HEAD file in this Git work tree's Git directory.
     pub head_file: PathBuf,
     /// Bytes sampled before the first symbolic branch read.
     pub head_contents: Option<Vec<u8>>,
+}
+
+/// A checkout and the additional identity that Connect exchanges.
+#[derive(Clone, Debug)]
+pub struct Checkout {
+    /// Work tree that Connect serves.
+    pub local: LocalCheckout,
+    /// Configuration path relative to the work tree root.
+    pub config_path: String,
+    /// Normalized remote identity, without credentials.
+    pub repository: Repository,
+    /// The commit of HEAD.
+    pub head_sha: String,
 }
 
 /// Why the command cannot describe a checkout to the host.
@@ -109,6 +116,7 @@ impl CheckoutError {
 }
 
 /// Read checkout identity and detect changes without using CI variables.
+#[cfg_attr(test, unimock::unimock(api = CheckoutReaderMock))]
 pub trait CheckoutReader: Send + Sync {
     /// Read the initial checkout and validate its exchange fields.
     fn read(&self, config: &Path) -> Result<Checkout, CheckoutError>;
@@ -126,25 +134,8 @@ pub struct GitCheckout {
 
 impl CheckoutReader for GitCheckout {
     fn read(&self, config: &Path) -> Result<Checkout, CheckoutError> {
-        let Ok(config) = config.canonicalize() else {
-            return Err(CheckoutError::ConfigPath);
-        };
-        let directory = config.parent().ok_or(CheckoutError::ConfigPath)?;
-        let root = match self.run(directory, &["rev-parse", "--show-toplevel"]) {
-            Ok(bytes) => raw_path(&bytes),
-            Err(_) => return Err(CheckoutError::WorkTree),
-        };
-        let Ok(root) = root.canonicalize() else {
-            return Err(CheckoutError::WorkTree);
-        };
-        let Ok(head_sha) = self.run(directory, &["rev-parse", "--verify", "HEAD^{commit}"]) else {
-            return Err(CheckoutError::Commit);
-        };
-        let head_sha = text_line(&head_sha)
-            .filter(|line| hexadecimal(line, &[40, 64]))
-            .ok_or(CheckoutError::Commit)?
-            .to_owned();
-        let repository = self.repository(directory)?;
+        let (root, config, head_sha) = self.work_tree(config)?;
+        let repository = self.repository(config.parent().ok_or(CheckoutError::ConfigPath)?)?;
         let config_path = config
             .strip_prefix(&root)
             .ok()
@@ -152,25 +143,11 @@ impl CheckoutReader for GitCheckout {
             .filter(|path| portable_path(path).is_ok())
             .ok_or(CheckoutError::ConfigPath)?
             .to_owned();
-        let Ok(git_dir) = self.run(directory, &["rev-parse", "--absolute-git-dir"]) else {
-            return Err(CheckoutError::GitDirectory);
-        };
-        let git_dir = raw_path(&git_dir);
-        if !git_dir.is_absolute() {
-            return Err(CheckoutError::GitDirectory);
-        }
-        let head_file = git_dir.join("HEAD");
-        let head_contents = self.head(&head_file).ok();
-        let branch = self.branch(directory)?;
         Ok(Checkout {
-            root,
-            config,
+            local: self.read_branch(root, config)?,
             config_path,
             repository,
             head_sha,
-            branch,
-            head_file,
-            head_contents,
         })
     }
 
@@ -196,6 +173,58 @@ impl CheckoutReader for GitCheckout {
 }
 
 impl GitCheckout {
+    /// Read the work tree and branch without looking up an exchange identity.
+    pub(crate) fn read_local(&self, config: &Path) -> Result<LocalCheckout, CheckoutError> {
+        let (root, config, _) = self.work_tree(config)?;
+        if !config.starts_with(&root) {
+            return Err(CheckoutError::WorkTree);
+        }
+        self.read_branch(root, config)
+    }
+
+    fn work_tree(&self, config: &Path) -> Result<(PathBuf, PathBuf, String), CheckoutError> {
+        let Ok(config) = config.canonicalize() else {
+            return Err(CheckoutError::ConfigPath);
+        };
+        let directory = config.parent().ok_or(CheckoutError::ConfigPath)?;
+        let root = match self.run(directory, &["rev-parse", "--show-toplevel"]) {
+            Ok(bytes) => raw_path(&bytes),
+            Err(_) => return Err(CheckoutError::WorkTree),
+        };
+        let Ok(root) = root.canonicalize() else {
+            return Err(CheckoutError::WorkTree);
+        };
+        let Ok(head_sha) = self.run(directory, &["rev-parse", "--verify", "HEAD^{commit}"]) else {
+            return Err(CheckoutError::Commit);
+        };
+        let head_sha = text_line(&head_sha)
+            .filter(|line| hexadecimal(line, &[40, 64]))
+            .ok_or(CheckoutError::Commit)?
+            .to_owned();
+        Ok((root, config, head_sha))
+    }
+
+    fn read_branch(&self, root: PathBuf, config: PathBuf) -> Result<LocalCheckout, CheckoutError> {
+        let directory = config.parent().ok_or(CheckoutError::ConfigPath)?;
+        let Ok(git_dir) = self.run(directory, &["rev-parse", "--absolute-git-dir"]) else {
+            return Err(CheckoutError::GitDirectory);
+        };
+        let git_dir = raw_path(&git_dir);
+        if !git_dir.is_absolute() {
+            return Err(CheckoutError::GitDirectory);
+        }
+        let head_file = git_dir.join("HEAD");
+        let head_contents = self.head(&head_file).ok();
+        let branch = self.branch(directory)?;
+        Ok(LocalCheckout {
+            root,
+            config,
+            branch,
+            head_file,
+            head_contents,
+        })
+    }
+
     fn repository(&self, directory: &Path) -> Result<Repository, CheckoutError> {
         let Ok(remotes) = self.run(directory, &["remote"]) else {
             return Err(CheckoutError::Repository);

@@ -5,22 +5,28 @@ use std::process::{Command, ExitStatus, Stdio};
 use std::sync::Arc;
 
 use mokly_platform::processes::{ProcessGroup, ProcessGroups, ProcessTree};
-use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{ChildStderr, ChildStdout};
 use tokio_util::task::AbortOnDropHandle;
 
 use crate::connect::lines::Reporter;
-use crate::connect::own_warnings::ConnectWarning;
 
+use super::diagnostics::read_diagnostics;
 use super::launch::LaunchError;
 
-/// A longer serve stderr line becomes one warning, so no line is cut.
-const STDERR_LINE_BYTES: usize = 64 * 1024;
-
+/// Own the process tree, exit status and diagnostic reader of a child.
 pub(super) struct ChildProcess {
     owner: OwnedTree,
     exit: Option<AbortOnDropHandle<io::Result<ExitStatus>>>,
-    stderr: Option<AbortOnDropHandle<()>>,
+    status: Option<ExitStatus>,
+    stderr: Option<AbortOnDropHandle<Option<String>>>,
+}
+
+/// The child's exit status and the last redacted error from its stderr.
+pub(super) struct ChildExit {
+    /// Operating system status, when the wait succeeded.
+    pub(super) status: Option<ExitStatus>,
+    /// Last error block relayed to stderr, if any.
+    pub(super) error: Option<String>,
 }
 
 struct OwnedTree {
@@ -111,31 +117,36 @@ impl ChildProcess {
             Self {
                 owner,
                 exit: Some(exit),
+                status: None,
                 stderr,
             },
             stdout,
         ))
     }
 
-    pub(super) async fn wait(&mut self) -> Option<ExitStatus> {
-        let status = match &mut self.exit {
-            Some(exit) => exit.await.ok().and_then(Result::ok),
-            None => None,
-        };
-        self.exit = None;
-        self.drain_diagnostics().await;
-        status
-    }
-
-    /// Finish reading after exit or forced termination of the child tree.
-    pub(super) async fn drain_diagnostics(&mut self) {
-        if let Some(stderr) = &mut self.stderr {
-            self.owner.kill();
-            let _ = stderr.await;
-            self.stderr = None;
+    /// Wait for exit and drain stderr. Keep the status if this wait is cancelled.
+    pub(super) async fn wait(&mut self) -> ChildExit {
+        if let Some(exit) = &mut self.exit {
+            self.status = exit.await.ok().and_then(Result::ok);
+            self.exit = None;
+        }
+        let error = self.drain_diagnostics().await;
+        ChildExit {
+            status: self.status,
+            error,
         }
     }
 
+    /// Finish reading after exit or forced termination of the child tree.
+    pub(super) async fn drain_diagnostics(&mut self) -> Option<String> {
+        let stderr = self.stderr.as_mut()?;
+        self.owner.kill();
+        let error = stderr.await.ok().flatten();
+        self.stderr = None;
+        error
+    }
+
+    /// Send the graceful termination signal to the child tree.
     pub(super) fn terminate(&self) {
         if let Err(source) = self.owner.tree.terminate() {
             self.owner.reporter.child_end_failed(&source);
@@ -159,47 +170,5 @@ impl OwnedTree {
 impl Drop for OwnedTree {
     fn drop(&mut self) {
         self.kill();
-    }
-}
-
-async fn read_diagnostics(stderr: ChildStderr, reporter: Arc<Reporter>) {
-    let mut reader = BufReader::new(stderr);
-    let mut line = Vec::new();
-    let mut overflow = false;
-    loop {
-        let input = match reader.fill_buf().await {
-            Ok(input) => input,
-            Err(source) => {
-                reporter.warning(ConnectWarning::ServeOutputReadFailed(&source));
-                return;
-            }
-        };
-        if input.is_empty() {
-            break;
-        }
-        let newline = input.iter().position(|byte| *byte == b'\n');
-        let count = newline.unwrap_or(input.len());
-        let retained = count.min(STDERR_LINE_BYTES - line.len());
-        line.extend_from_slice(&input[..retained]);
-        overflow |= retained < count;
-        reader.consume(count + usize::from(newline.is_some()));
-        if newline.is_some() {
-            write_diagnostic(&line, overflow, reporter.as_ref());
-            line.clear();
-            overflow = false;
-        }
-    }
-    if !line.is_empty() {
-        write_diagnostic(&line, overflow, reporter.as_ref());
-    }
-}
-
-/// Write a whole line through the redactor, or the warning for a longer line.
-fn write_diagnostic(line: &[u8], overflow: bool, reporter: &Reporter) {
-    if overflow {
-        reporter.warning(ConnectWarning::ServeLineTooLong);
-    } else {
-        let bytes = line.strip_suffix(b"\r").unwrap_or(line);
-        reporter.serve_stderr(&String::from_utf8_lossy(bytes));
     }
 }

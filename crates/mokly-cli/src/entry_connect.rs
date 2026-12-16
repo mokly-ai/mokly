@@ -195,7 +195,7 @@ fn prepare(
             state::random_id()
         }
     };
-    let checkout_id = state::checkout_id(&machine_id, &checkout.root, &checkout.config_path);
+    let checkout_id = state::checkout_id(&machine_id, &checkout.local.root, &checkout.config_path);
     let (Ok(executable), Ok(version)) = (env::current_exe(), CliVersion::new(VERSION)) else {
         output.stderr(&style.error(
             Code::ServerFailed,

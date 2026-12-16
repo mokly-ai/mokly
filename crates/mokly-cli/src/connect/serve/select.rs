@@ -107,7 +107,7 @@ impl SystemProbe {
                 .read_to_end(&mut bytes)
                 .await
                 .ok()?;
-            if bytes.len() as u64 > PROBE_OUTPUT_BYTES || !running.wait().await?.success() {
+            if bytes.len() as u64 > PROBE_OUTPUT_BYTES || !running.wait().await.status?.success() {
                 return None;
             }
             String::from_utf8(bytes).ok()

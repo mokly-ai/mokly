@@ -6,7 +6,10 @@ Status: Writer resumes do not emit the required store state record yet. The writ
 
 `--debug-timings` is a common boolean CLI option for `serve` (including the
 default command), `build`, and `publish`. It takes no value. Help and version
-are immediate. Ordinary commands emit no timing output.
+are immediate. Every other command accepts the option too. On those commands,
+it only selects [plain output](./mokly-terminal-output.md#output-mode) and
+writes no timing records. Decision: the option stays accepted, because a
+`cli-invalid` refusal adds a failure to a harmless option.
 
 Enabled commands write JSON lines to stderr prefixed with `[mokly:timing] `.
 Stdout, exit behaviour, output bytes, validation, and the order of work are

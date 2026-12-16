@@ -3,6 +3,7 @@
 pub mod launch;
 pub mod select;
 
+mod diagnostics;
 mod process;
 mod report;
-pub(super) mod supervisor;
+pub(crate) mod supervisor;

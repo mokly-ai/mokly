@@ -98,7 +98,7 @@ pub(super) fn settings(
         connection: Default::default(),
         roots: vec![RootSettings {
             id: RootId::new("checkout")?,
-            path: prepared.checkout.root.clone(),
+            path: prepared.checkout.local.root.clone(),
             base_branch: None,
         }],
         agents: AgentSettings {

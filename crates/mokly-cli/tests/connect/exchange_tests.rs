@@ -105,7 +105,7 @@ fn request(endpoint: &str) -> ExchangeRequest {
         checkout_id: input.checkout_id,
         repository: input.checkout.repository,
         config_path: input.checkout.config_path,
-        branch: input.checkout.branch.wire(),
+        branch: input.checkout.local.branch.wire(),
         head_sha: input.checkout.head_sha,
     }
 }

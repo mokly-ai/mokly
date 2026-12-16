@@ -31,10 +31,8 @@ starts serve. Value options follow the [value rules of publish](./mokly-upload.m
 [configuration discovery](./mokly-configuration.md#configuration-discovery).
 The machine label loses its control characters and is cut to 100 UTF-8 bytes.
 
-On `connect`, the global option `--debug-timings` only selects
-[plain output](./mokly-terminal-output.md#output-mode). The command writes no
-[timing records](./mokly-timings.md#opt-in-timings). Decision: the option stays
-accepted, because a `cli-invalid` refusal adds a failure to a harmless option.
+`connect` treats the global option `--debug-timings` as the
+[rule for the other commands](./mokly-timings.md#opt-in-timings) says.
 
 The endpoint is an absolute `https:` URL with no userinfo and no fragment. An
 `http:` endpoint is allowed only for a loopback host: `localhost`, an address in

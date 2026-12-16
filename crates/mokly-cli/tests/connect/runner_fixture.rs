@@ -61,8 +61,8 @@ impl Fixture {
         let checkout = root.path().join("checkout");
         fs::create_dir(&checkout).unwrap();
         let mut prepared = prepared(endpoint);
-        prepared.checkout.root = checkout.clone();
-        prepared.checkout.config = checkout.join("mokly.config.json");
+        prepared.checkout.local.root = checkout.clone();
+        prepared.checkout.local.config = checkout.join("mokly.config.json");
         prepared.bundled.executable = executable.clone();
         let runner_inputs = prepared.runner.as_mut().unwrap();
         runner_inputs.claude = claude.map(|mode| claude::install(&root.path().join("bin"), mode));

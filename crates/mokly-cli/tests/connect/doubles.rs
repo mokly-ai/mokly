@@ -7,7 +7,9 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use mokly_cli::connect::backoff::{Jitter, Pause};
-use mokly_cli::connect::checkout::{BranchValue, Checkout, CheckoutError, CheckoutReader};
+use mokly_cli::connect::checkout::{
+    BranchValue, Checkout, CheckoutError, CheckoutReader, LocalCheckout,
+};
 use mokly_cli::connect::exchange::HttpExchange;
 use mokly_cli::connect::lines::{Output, Reporter};
 use mokly_cli::connect::origin::{LoopbackOrigin, OriginBinder};
@@ -42,8 +44,13 @@ pub(super) fn prepared(endpoint: &str) -> Prepared {
             label: "build-box".into(),
         },
         checkout: Checkout {
-            root: "/fixture".into(),
-            config: "/fixture/tools/mokly.config.json".into(),
+            local: LocalCheckout {
+                root: "/fixture".into(),
+                config: "/fixture/tools/mokly.config.json".into(),
+                branch: BranchValue::Named(Branch::new("main").unwrap()),
+                head_file: "/fixture/.git/HEAD".into(),
+                head_contents: Some(b"ref: refs/heads/main\n".to_vec()),
+            },
             config_path: "tools/mokly.config.json".into(),
             repository: Repository {
                 host: "git.example".into(),
@@ -51,9 +58,6 @@ pub(super) fn prepared(endpoint: &str) -> Prepared {
                 name: "site".into(),
             },
             head_sha: "0123456789abcdef0123456789abcdef01234567".into(),
-            branch: BranchValue::Named(Branch::new("main").unwrap()),
-            head_file: "/fixture/.git/HEAD".into(),
-            head_contents: Some(b"ref: refs/heads/main\n".to_vec()),
         },
         platform: Platform::Linux,
         bundled: SelectedCli {
@@ -196,8 +200,8 @@ impl Running {
         let waiting = Arc::new(Mutex::new(Vec::new()));
         let link_pause = Immediate(waiting.clone());
         let branch = Arc::new(BranchSource(Mutex::new((
-            prepared.checkout.head_contents.clone().unwrap(),
-            prepared.checkout.branch.clone(),
+            prepared.checkout.local.head_contents.clone().unwrap(),
+            prepared.checkout.local.branch.clone(),
         ))));
         let checkout_reader = branch.clone();
         let output = Arc::new(Recorded::default());

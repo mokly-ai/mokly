@@ -94,6 +94,18 @@ pub enum Failure {
     /// No host name could be read to provide a label.
     #[error("[mokly/cli-invalid] the host name could not be read; pass --name")]
     ConnectHostName,
+    /// No origin was supplied for the host command.
+    #[cfg(unix)]
+    #[error("[mokly/cli-invalid] host requires --host-origin")]
+    HostOriginRequired,
+    /// No state folder was supplied for the host command.
+    #[cfg(unix)]
+    #[error("[mokly/cli-invalid] host requires --state")]
+    HostStateRequired,
+    /// The host state folder is not an absolute path.
+    #[cfg(unix)]
+    #[error("[mokly/cli-invalid] --state must be an absolute path")]
+    HostStateAbsolute,
     /// Another clap grammar or value error.
     #[error("[mokly/cli-invalid] {}", syntax_detail(.source))]
     Syntax {
@@ -216,6 +228,14 @@ impl Failure {
                 None,
                 fixed!(""),
             ),
+            #[cfg(unix)]
+            Self::HostOriginRequired => (fixed!("host requires --host-origin"), None, fixed!("")),
+            #[cfg(unix)]
+            Self::HostStateRequired => (fixed!("host requires --state"), None, fixed!("")),
+            #[cfg(unix)]
+            Self::HostStateAbsolute => {
+                (fixed!("--state must be an absolute path"), None, fixed!(""))
+            }
         }
     }
 }

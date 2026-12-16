@@ -67,9 +67,13 @@ impl Reporter {
     /// whole text is one input part, because the command cannot tell the fixed
     /// words of a library from its values.
     pub(super) fn library_warning(&self, text: &str) {
-        let message = Message::new().input(text);
+        self.write_warning(&Message::new().input(text));
+    }
+
+    /// Write a warning with a mix of fixed words and redacted input.
+    pub(crate) fn write_warning(&self, message: &Message) {
         self.output
-            .stderr(&warning_line(&self.style, &message, &self.redactor, false));
+            .stderr(&warning_line(&self.style, message, &self.redactor, false));
     }
 
     /// Warn that a child process could not be ended. The cause is input.
@@ -77,11 +81,17 @@ impl Reporter {
         self.warning(ConnectWarning::ChildEndFailed(source));
     }
 
-    /// Relay one stderr line of serve. The whole line is input.
-    pub(super) fn serve_stderr(&self, line: &str) {
-        let mut text = self.redactor.redact(&Message::new().input(line));
+    /// Apply the reporter's redaction and control escaping to one reason.
+    pub(super) fn redact_input(&self, reason: impl Display) -> SafeText {
+        self.redactor.redact(&Message::new().input(reason))
+    }
+
+    /// Relay one stderr line of serve and return the same redacted text.
+    pub(super) fn serve_stderr(&self, line: &str) -> SafeText {
+        let mut text = self.redact_input(line);
         text.push_fixed(fixed!("\n"));
         self.output.stderr(&text);
+        text
     }
 }
 

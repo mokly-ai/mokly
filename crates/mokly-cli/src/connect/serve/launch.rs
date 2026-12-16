@@ -18,8 +18,8 @@ use tokio::process::ChildStdout;
 
 use crate::connect::lines::Reporter;
 
-use super::process::{ChildProcess, Diagnostics};
-use super::report::JsonReport;
+use super::process::{ChildExit, ChildProcess, Diagnostics};
+use super::report::{JsonReport, ReportOutcome};
 use super::select::SelectedCli;
 
 const STOP_LIMIT: Duration = Duration::from_secs(10);
@@ -54,12 +54,29 @@ impl LaunchError {
 }
 
 /// Observable events from one serve process.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ServeEvent {
     /// Serve reports its loopback listening address.
     Ready(SocketAddr),
     /// The serve process exited.
-    Exited,
+    Exited {
+        /// Whether the process returned status zero.
+        success: bool,
+        /// The last stderr error block when the report can attribute it to the exit.
+        error: Option<String>,
+    },
+}
+
+impl ServeEvent {
+    fn exited(exit: ChildExit, report: ReportOutcome) -> Self {
+        Self::Exited {
+            success: exit.status.is_some_and(|status| status.success()),
+            error: match report {
+                ReportOutcome::Failed | ReportOutcome::NoState => exit.error,
+                ReportOutcome::KnownState => None,
+            },
+        }
+    }
 }
 
 /// An owned serve process. Dropping it must stop the process tree.
@@ -167,18 +184,18 @@ struct Running {
 #[async_trait]
 impl ServeProcess for Running {
     async fn event(&mut self) -> ServeEvent {
-        tokio::select! {
+        let exit = tokio::select! {
             biased;
-            _ = self.process.wait() => ServeEvent::Exited,
+            exit = self.process.wait() => exit,
             address = self.report.read_ready(&mut self.stdout) => {
                 if let Some(address) = address {
-                    ServeEvent::Ready(address)
-                } else {
-                    self.process.wait().await;
-                    ServeEvent::Exited
+                    return ServeEvent::Ready(address);
                 }
+                self.process.wait().await
             }
-        }
+        };
+        let _ = tokio::time::timeout(STOP_LIMIT, self.report.drain(&mut self.stdout)).await;
+        ServeEvent::exited(exit, self.report.outcome())
     }
 
     async fn stop(mut self: Box<Self>) {
@@ -188,6 +205,10 @@ impl ServeProcess for Running {
             tokio::join!(self.process.wait(), io::copy(&mut self.stdout, &mut sink))
         })
         .await;
-        self.process.drain_diagnostics().await;
+        let _ = self.process.drain_diagnostics().await;
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/launch_tests.rs"]
+mod launch_tests;

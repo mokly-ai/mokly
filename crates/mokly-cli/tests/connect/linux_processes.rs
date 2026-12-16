@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use futures_util::future::join_all;
+use rustix::io;
 use rustix::process::{Pid, PidfdFlags, Signal, pidfd_open, pidfd_send_signal};
 use tokio::io::unix::AsyncFd;
 
@@ -61,6 +62,15 @@ impl Watched {
         assert!(runs(pid), "{name} {pid} must run before connect ends");
     }
 
+    /// Send SIGKILL through the pidfds and return the first error, if any.
+    pub(super) fn kill(&self) -> io::Result<()> {
+        let mut result = Ok(());
+        for (_, descriptor) in &self.0 {
+            result = result.and(pidfd_send_signal(descriptor.get_ref(), Signal::KILL));
+        }
+        result
+    }
+
     /// Wait until each process has ended, and return the processes that still run at the limit.
     pub(super) async fn survivors(&self, limit: Duration) -> Vec<String> {
         let ended: Vec<_> = self.0.iter().map(|_| Cell::new(false)).collect();
@@ -85,9 +95,7 @@ impl Watched {
 
 impl Drop for Watched {
     fn drop(&mut self) {
-        for (_, descriptor) in &self.0 {
-            let _ = pidfd_send_signal(descriptor.get_ref(), Signal::KILL);
-        }
+        let _ = self.kill();
     }
 }
 

@@ -1,5 +1,7 @@
 //! Complete end-state command grammar.
 
+#[cfg(unix)]
+use clap::Command;
 use clap::{ArgAction, Args, Parser, Subcommand};
 use mokly_publish::redaction::Secret;
 use mokly_server::host_origin::HostHeaders;
@@ -8,7 +10,12 @@ use crate::login_options::login_help;
 pub use crate::login_options::{Login, Logout};
 use crate::version::VERSION;
 
+mod hidden;
 mod values;
+
+pub use self::hidden::Connect;
+#[cfg(unix)]
+pub use self::hidden::{Host, Mcp};
 
 pub(crate) use self::values::nonempty;
 use self::values::{host_origin, positive, secret};
@@ -156,28 +163,6 @@ pub struct Publish {
     pub no_changes: bool,
 }
 
-/// Options for the hidden Connect command.
-#[derive(Clone, Debug, Args)]
-pub struct Connect {
-    /// Exchange URL of the host; overrides MOKLY_ENDPOINT.
-    #[arg(long, value_parser = nonempty)]
-    pub endpoint: Option<String>,
-    /// One-use connect code; overrides MOKLY_CONNECT_CODE.
-    #[arg(long, value_parser = secret)]
-    pub code: Option<Secret>,
-    /// Configuration JSON path; otherwise search upward.
-    #[arg(long, value_parser = nonempty)]
-    pub config: Option<String>,
-    /// Machine label; defaults to the host name.
-    #[arg(long, value_parser = nonempty)]
-    pub name: Option<String>,
-}
-
-/// Options for the hidden MCP command, which takes none of its own.
-#[cfg(unix)]
-#[derive(Clone, Debug, Args)]
-pub struct Mcp {}
-
 /// CLI commands.
 #[derive(Debug, Subcommand)]
 pub enum Verb {
@@ -203,6 +188,19 @@ pub enum Verb {
     )]
     /// Serve the Mokly MCP tools on standard input and output.
     Mcp(Mcp),
+    #[cfg(unix)]
+    #[command(
+        hide = true,
+        defer(host_help),
+        about = "Host this checkout for a program on this computer"
+    )]
+    /// Host this checkout for a program on this computer.
+    Host(Host),
+}
+
+#[cfg(unix)]
+fn host_help(command: Command) -> Command {
+    command.mut_arg("debug_timings", |argument| argument.hide(true))
 }
 
 impl Verb {
@@ -217,6 +215,8 @@ impl Verb {
             Self::Connect(_) => "connect",
             #[cfg(unix)]
             Self::Mcp(_) => "mcp",
+            #[cfg(unix)]
+            Self::Host(_) => "host",
         }
     }
 }
@@ -230,7 +230,7 @@ impl Cli {
             Some(Verb::Publish(command)) => &command.common,
             Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => &self.common,
             #[cfg(unix)]
-            Some(Verb::Mcp(_)) => &self.common,
+            Some(Verb::Mcp(_) | Verb::Host(_)) => &self.common,
         }
     }
 
@@ -242,7 +242,7 @@ impl Cli {
             Some(Verb::Publish(command)) => &mut command.common,
             Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => &mut self.common,
             #[cfg(unix)]
-            Some(Verb::Mcp(_)) => &mut self.common,
+            Some(Verb::Mcp(_) | Verb::Host(_)) => &mut self.common,
         }
     }
 }
@@ -271,3 +271,7 @@ mod connect_grammar_tests;
 #[cfg(all(test, unix))]
 #[path = "_tests_/mcp_grammar_tests.rs"]
 mod mcp_grammar_tests;
+
+#[cfg(all(test, unix))]
+#[path = "_tests_/host_grammar_tests.rs"]
+mod host_grammar_tests;

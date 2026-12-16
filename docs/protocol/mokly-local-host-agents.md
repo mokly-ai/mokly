@@ -62,16 +62,24 @@ command ends during a turn, it stops the turn. A turn that has no end when the
 command starts, as after a crash, ends as failed with the error code
 `host-ended`.
 
+## State Folder
+
+When the command cannot create the `--state` folder or write in it, it starts
+no runner and keeps no session record. The `agent` line and the requests of
+this page then give `folder-unavailable`, as [Lines](#lines) and
+[Requests](#requests) say.
+
 ## Lines
 
 The `agent` line gives the state of `claude`:
 
 - `state` is `starting` while the runner starts, `signed-in`, `signed-out`,
-  or `missing` when the runner offers no `claude`.
+  `missing` when the runner offers no `claude`, or `folder-unavailable` when
+  the command cannot use the [state folder](#state-folder).
 - `login` holds what `claude auth status --json` gives of a signed-in login:
   its billing kind, `subscription` or `api-key`, its subscription name and its
   email. A field that the status does not give is null. `login` is null in
-  each other state.
+  each other state, `folder-unavailable` included.
 - `models` lists the models and the efforts that the runner offers.
 
 An `event` line gives one new event of a session, with its number. The events
@@ -93,13 +101,14 @@ are Mokly's own, and they name no host.
 | `{"type":"check-login","id":I}`                                    | null, before the new `agent` line           |
 | `{"type":"diff","id":I,"session":S,"turn":T,"file":N}`             | The [diff](#diffs) of one changed file      |
 
-A `send` with a null `session` starts a new session. A `send` to a session
-whose turn runs steers that turn. A `send` with blank text gets
-`invalid-request`. A `send` while `claude` is not signed in gets `no-login`,
-and one while it is missing gets `agent-missing`. A request that names a
-session that the record does not hold gets `session-not-found`. A program that
-missed `event` lines, or a page that loads again, reads the events after its
-last number with `events`.
+While the command cannot use the [state folder](#state-folder), each request
+of this page gets `folder-unavailable`. A `send` with a null `session` starts a
+new session. A `send` to a session whose turn runs steers that turn. A `send`
+with blank text gets `invalid-request`. A `send` while `claude` is not signed
+in gets `no-login`, and one while it is missing gets `agent-missing`. A request
+that names a session that the record does not hold gets `session-not-found`. A
+program that missed `event` lines, or a page that loads again, reads the events
+after its last number with `events`.
 
 ## Diffs
 

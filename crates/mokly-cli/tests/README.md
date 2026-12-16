@@ -248,7 +248,8 @@ each marked sidecar is a child of serve. It then kills the binary with
 seconds. It fails with the names of the processes that survive.
 [`connect/linux_processes.rs`](./connect/linux_processes.rs) holds
 `is_child_of` and `matching_processes`, which find the processes of a checkout
-in `/proc`. These tests and `process_tests.rs` use them. Its `Watched` holds a
+in `/proc`. These tests, `process_tests.rs`, and the host process tests use
+them. Its `Watched` holds a
 pidfd for each process, registered with the `AsyncFd` of Tokio, so a reused PID
 never takes the place of a process. It waits for the end of each process. When
 it drops, it kills each process that still runs through its pidfd. These tests
@@ -300,6 +301,116 @@ fails when the file name of a listed library starts with `libz.` or
 `libgit2.`, so a library such as `libzstd.so.1` passes. The test needs
 `readelf` or `otool`. The names of these two tests do not contain `connect`,
 so the command above does not select them.
+
+The host tests build one test binary, [`host_tests.rs`](./host_tests.rs), from
+the modules in [`host/`](./host/). The binary runs only on Unix.
+[`host/process_tests.rs`](./host/process_tests.rs) runs the real `mokly host`
+binary through [`host/process_fixture.rs`](./host/process_fixture.rs), with a
+cleared environment, its own temporary home, and only `git` on its `PATH`. The
+environment asks for rich output, which the command must not use. One test
+runs the binary in a temporary Git checkout with a stub viewer until stdin
+closes. It checks the `hello`, `serve` and `branch` lines, the loopback URL of
+the ready line, and the allowed origin header of a response from serve. It
+checks that the state folder exists, and that a `start-serve` request gets its
+answer. It then closes stdin and checks the `goodbye` line, the end of stdout,
+and status 0. On Linux, the test starts the binary with a relative and an
+empty `PATH` entry, a `LD_LIBRARY_PATH` with no absolute entry, and a mixed
+`PYTHONPATH`. It checks that the serve child gets only the absolute entries.
+The checkout has no remote, so the Changes comparison of serve writes a
+`[mokly/git-failed]` line on stderr. On Linux, the test waits for that line
+and kills serve with `SIGKILL` through its pidfd. It checks the exact line
+`{"type":"serve","state":"failed","retryInSeconds":1,"message":null}`. Then
+it checks the `start-serve` answer, the `starting` and `ready` lines of the
+restarted serve, and the environment of the new serve child. At the end, it
+checks that no serve process is left. A second test makes the `--state` path
+an existing file. It checks that the first stderr line is the state folder
+warning, then checks the `hello`, `starting`, `branch`, and `ready` lines, and
+status 0 after stdin closes. The third test runs each failure before `hello`:
+`git-failed` outside a work tree, with a `core.worktree` that points
+outside the checkout, and with no commit, then `config-missing`,
+`config-invalid`, and `cli-invalid` for a relative
+`--state`. Each case checks status 1, an empty stdout, and one plain line on
+stderr. [`process_support/checkout.rs`](./process_support/checkout.rs) holds
+the Git helpers `git`, `init`, and `commit`, and `write_viewer`, which writes
+the stub viewer. The connect tests and the host tests share it.
+
+Unit tests under [`src/host/_tests_/`](../src/host/_tests_/) check the exact
+JSON of each line: `stopped` with no `message`, `failed` with a message or
+null, and the `invalid-request` and `unknown-request` answers. They check which
+request lines get an answer and with which code, and that `Lines` writes no
+repeated state, no line after `goodbye`, and the next line after a failed
+write. Their run tests drive the serve states through a fake serve. They check
+that `start-serve` starts serve only during the wait after a `failed` or a
+`stopped` line, that the answer comes before the new `starting` line, that a
+readable unknown `type` gets `unknown-request`, that `goodbye` comes before
+serve stops, and that a forced stop does not wait for serve.
+[`run_output_tests.rs`](../src/host/_tests_/run_output_tests.rs) blocks the
+stdout writer. `host_ends_while_stdout_writer_is_blocked` checks that the run
+stops serve and returns 0 while the writer is blocked. After the release, it
+checks that the lines arrive in order, that `ready` replaced the waiting
+`starting` line, and that `goodbye` comes last.
+`host_answer_budget_shuts_down_while_stdout_is_blocked` sends 17 answers of
+about 1 MB while the writer is blocked. It checks that the 17th answer
+requests the stop, and that all 17 answers and then `goodbye` arrive after the
+release.
+[`run_launch_tests.rs`](../src/host/_tests_/run_launch_tests.rs) fails the
+launch of serve with a reason that holds a secret, control characters, and
+more than 64 KiB. It checks that the `failed` line holds the redacted and
+escaped reason, cut to 65,535 bytes between UTF-8 characters, and that the
+`could not start` warning keeps the whole redacted reason.
+[`stdout_tests.rs`](../src/host/_tests_/stdout_tests.rs) checks that a new
+`serve` or `branch` line replaces the waiting line of its type and goes after
+the waiting answers. It also checks that 16 MiB of waiting answers, LF
+included, is still in the limit, that one more answer passes it, and that a
+line that the writer has taken no longer counts.
+[`stderr_tests.rs`](../src/host/_tests_/stderr_tests.rs) blocks the stderr
+writer. It checks that text at the 1 MiB limit stays, that the warning counts
+each dropped line, also text with no LF, and that the warning comes before the
+next text. It also checks that the singular warning comes alone when no text
+waits.
+[`input_tests.rs`](../src/host/_tests_/input_tests.rs) checks that a request
+line of exactly 1 MiB stays whole, that a longer line gets one warning and no
+request, that the next request still arrives, and that a final line with no
+LF is no request. It also checks that the reader reads again after an
+interrupted read.
+[`stop_tests.rs`](../src/connect/_tests_/stop_tests.rs) gives a stop a fake
+clock. It checks that a stop request before any signal counts as the first
+signal: a signal 999 ms later is a copy, and a signal 1,000 ms later forces
+the stop.
+[`run_branch_tests.rs`](../src/host/_tests_/run_branch_tests.rs) controls
+each pause of the branch poll. It checks that a changed branch gives a new
+`branch` line. It also checks that a branch name that the wire cannot carry
+gives `null` and no stderr line.
+[`entry_host_tests.rs`](../src/_tests_/entry_host_tests.rs) blocks the
+terminal. It checks that host stderr text returns at once. After the release,
+it checks that the text arrives in order.
+[`host_grammar_tests.rs`](../src/_tests_/host_grammar_tests.rs) checks the
+required options, a relative state, an invalid origin, and the option forms
+of `--state` and `--config`. It also checks the `host --help` snapshot, that
+`host` still accepts `--debug-timings`, and that the top-level help does not
+list `host`.
+[`diagnostics_tests.rs`](../src/connect/serve/_tests_/diagnostics_tests.rs)
+checks the last redacted error block of serve's stderr and its 64 KiB bound.
+In [`report_tests.rs`](../src/connect/serve/_tests_/report_tests.rs),
+`connect_json_report_records_the_outcome_after_draining` reads serve reports
+with `read_ready` and then `drain`. It checks the outcome `Failed` after a
+`failed` line, `KnownState` after `listening` and `ready`, and `NoState` after
+plain text and an unknown state.
+`connect_json_report_retains_a_split_failure_when_read_ready_is_dropped` drops
+a pending `read_ready` in the middle of a `failed` line. It checks that `drain`
+completes that line and records `Failed`.
+[`launch_tests.rs`](../src/connect/serve/_tests_/launch_tests.rs) holds
+`connect_serve_exit_keeps_only_an_attributed_error`. It checks that a failed
+exit keeps its error block for `Failed` and `NoState`, and has no error for
+`KnownState`.
+[`supervisor_fixture.rs`](../src/connect/serve/_tests_/supervisor_fixture.rs)
+holds the fake serve and pauses of the supervisor tests. This command runs
+every test whose name contains `host`, also some connect and Serve tests whose
+names contain the word:
+
+```bash
+cargo nextest run -p mokly-cli -E 'test(host)'
+```
 
 A test that publishes only to reach the upload step uses
 `rejecting_endpoint()` in [`publish_support`](./publish_support/mod.rs). Its
