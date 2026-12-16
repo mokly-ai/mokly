@@ -2,6 +2,8 @@
 
 use serde::Serialize;
 
+use super::stdout::Rule;
+
 /// One object on the command's standard output.
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "kebab-case")]
@@ -38,6 +40,18 @@ pub(super) enum Line<'a> {
     Goodbye,
 }
 
+impl Line<'_> {
+    /// Select the waiting rule for every protocol line kind.
+    pub(super) fn rule(&self) -> Rule {
+        match self {
+            Self::Hello { .. } | Self::Goodbye => Rule::Keep,
+            Self::Serve { .. } => Rule::Serve,
+            Self::Branch { .. } => Rule::Branch,
+            Self::Answer { .. } => Rule::Answer,
+        }
+    }
+}
+
 /// Current state of the checkout's serve process.
 #[derive(Eq, PartialEq, Serialize)]
 #[serde(tag = "state", rename_all = "kebab-case")]
@@ -49,12 +63,18 @@ pub(super) enum ServeState {
         /// The URL reported by serve's listening line.
         url: String,
     },
-    /// Serve ended or failed to start.
+    /// Serve exited successfully.
     Stopped {
         /// Delay in seconds before the next start.
         #[serde(rename = "retryInSeconds")]
         retry_in_seconds: u64,
-        /// Last redacted error after a failed exit, when available.
+    },
+    /// Serve failed to start or exited unsuccessfully.
+    Failed {
+        /// Delay in seconds before the next start.
+        #[serde(rename = "retryInSeconds")]
+        retry_in_seconds: u64,
+        /// Redacted launch reason or exit diagnostic, when available.
         message: Option<String>,
     },
 }
@@ -70,14 +90,23 @@ pub(super) struct RequestError {
 #[serde(rename_all = "kebab-case")]
 enum RequestErrorCode {
     InvalidRequest,
+    UnknownRequest,
 }
 
 impl RequestError {
-    /// Report that the command could not read or handle this request.
+    /// Report that the command could not read this request.
     pub(super) fn invalid() -> Self {
         Self {
             code: RequestErrorCode::InvalidRequest,
             message: "The request could not be read.",
+        }
+    }
+
+    /// Report a readable request whose type is unknown.
+    pub(super) fn unknown() -> Self {
+        Self {
+            code: RequestErrorCode::UnknownRequest,
+            message: "The request type is not known.",
         }
     }
 }

@@ -1,11 +1,13 @@
 //! Start the runtime and input sources before any protocol line can be written.
 
 use std::fs;
-use std::io::{self, Write};
+use std::io;
 use std::path::Path;
 use std::pin::pin;
+use std::sync::Arc;
 use std::time::Duration;
 
+use mokly_sidecar::workers::Clock;
 use thiserror::Error;
 use tokio::runtime::Builder;
 
@@ -17,6 +19,7 @@ use crate::redaction::{Fixed, Message};
 
 use super::input::InputSource;
 use super::run::{HostRun, Prepared};
+use super::stdout::ProtocolOutput;
 
 /// One of the host services could not start.
 #[derive(Debug, Error)]
@@ -57,7 +60,7 @@ pub trait Lifecycle {
     fn run(
         &self,
         prepared: &Prepared,
-        output: Box<dyn Write + Send>,
+        output: Box<dyn ProtocolOutput>,
     ) -> Result<RunExit, StartupError>;
 }
 
@@ -67,6 +70,8 @@ pub struct CommandLifecycle<'a> {
     pub command: &'a dyn HostRun,
     /// Listen for signals before the host writes hello.
     pub signals: &'a dyn SignalSource,
+    /// Stamp outside shutdown requests in the signal source's clock epoch.
+    pub clock: Arc<dyn Clock>,
     /// Read requests and detect when standard input ends.
     pub input: &'a dyn InputSource,
     /// Report a failure to create the state folder.
@@ -77,7 +82,7 @@ impl Lifecycle for CommandLifecycle<'_> {
     fn run(
         &self,
         prepared: &Prepared,
-        output: Box<dyn Write + Send>,
+        output: Box<dyn ProtocolOutput>,
     ) -> Result<RunExit, StartupError> {
         let mut signals = match self.signals.open() {
             Ok(signals) => signals,
@@ -96,7 +101,7 @@ impl Lifecycle for CommandLifecycle<'_> {
             Err(error) => return Err(StartupError::Input(error)),
         };
         create_state(&prepared.settings.state, self.reporter);
-        let stop = Stop::default();
+        let stop = Stop::with_clock(self.clock.clone());
         let status = runtime.block_on(async {
             let mut command = pin!(self.command.run(prepared, input, output, &stop));
             tokio::select! {

@@ -123,7 +123,8 @@ pub(super) fn serve_state(status: ServeStatus<'_>) -> ServeState {
             source: cli.source,
             version: cli.version.clone(),
         },
-        ServeStatus::Stopped {
+        ServeStatus::Stopped { retry_in_seconds }
+        | ServeStatus::Failed {
             retry_in_seconds, ..
         } => ServeState::Stopped { retry_in_seconds },
     }

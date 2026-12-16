@@ -81,9 +81,14 @@ impl Reporter {
         self.warning(ConnectWarning::ChildEndFailed(source));
     }
 
+    /// Apply the reporter's redaction and control escaping to one reason.
+    pub(super) fn redact_input(&self, reason: impl Display) -> SafeText {
+        self.redactor.redact(&Message::new().input(reason))
+    }
+
     /// Relay one stderr line of serve and return the same redacted text.
     pub(super) fn serve_stderr(&self, line: &str) -> SafeText {
-        let mut text = self.redactor.redact(&Message::new().input(line));
+        let mut text = self.redact_input(line);
         text.push_fixed(fixed!("\n"));
         self.output.stderr(&text);
         text

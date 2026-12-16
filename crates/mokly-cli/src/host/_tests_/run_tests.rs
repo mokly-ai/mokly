@@ -17,6 +17,8 @@ use super::HostRun;
 mod run_branch_tests;
 #[path = "run_fixture.rs"]
 mod run_fixture;
+#[path = "run_launch_tests.rs"]
+mod run_launch_tests;
 #[path = "run_output_tests.rs"]
 mod run_output_tests;
 
@@ -62,6 +64,15 @@ async fn host_run_reports_serve_and_restarts_only_during_the_retry_wait() {
             "{\"type\":\"answer\",\"id\":\"bad\",\"result\":null,\"error\":{\"code\":\"invalid-request\",\"message\":\"The request could not be read.\"}}\n"
         ],
     );
+    send.try_send(br#"{"id":"c","type":"sessions"}"#.to_vec())
+        .unwrap();
+    assert_eq!(poll!(&mut run), Poll::Pending);
+    assert_eq!(
+        output.take(),
+        [
+            "{\"type\":\"answer\",\"id\":\"c\",\"result\":null,\"error\":{\"code\":\"unknown-request\",\"message\":\"The request type is not known.\"}}\n"
+        ],
+    );
 
     first.event(ServeEvent::Exited {
         success: false,
@@ -71,7 +82,7 @@ async fn host_run_reports_serve_and_restarts_only_during_the_retry_wait() {
     assert_eq!(
         output.take(),
         [
-            "{\"type\":\"serve\",\"state\":\"stopped\",\"retryInSeconds\":1,\"message\":\"[mokly/build-invalid] crash\\nlast detail\"}\n"
+            "{\"type\":\"serve\",\"state\":\"failed\",\"retryInSeconds\":1,\"message\":\"[mokly/build-invalid] crash\\nlast detail\"}\n"
         ],
     );
     assert!(matches!(
@@ -96,8 +107,19 @@ async fn host_run_reports_serve_and_restarts_only_during_the_retry_wait() {
     assert_eq!(poll!(&mut run), Poll::Pending);
     assert_eq!(
         output.take(),
-        ["{\"type\":\"serve\",\"state\":\"stopped\",\"retryInSeconds\":2,\"message\":null}\n"],
+        ["{\"type\":\"serve\",\"state\":\"stopped\",\"retryInSeconds\":2}\n"],
     );
+    start_request(&send);
+    assert_eq!(poll!(&mut run), Poll::Pending);
+    assert_eq!(
+        output.take(),
+        [
+            "{\"type\":\"answer\",\"id\":\"a\",\"result\":null,\"error\":null}\n",
+            "{\"type\":\"serve\",\"state\":\"starting\"}\n",
+        ],
+    );
+    let third = starts.try_recv().unwrap();
+    third.release.send(()).unwrap();
     drop(send);
     assert_eq!(poll!(&mut run), Poll::Ready(0));
 }

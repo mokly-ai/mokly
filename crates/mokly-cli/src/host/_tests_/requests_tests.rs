@@ -24,7 +24,7 @@ fn host_requests_need_a_string_id_and_a_known_type() {
         ),
         (
             r#"{"id":"a","type":"sessions"}"#,
-            Some(("a", Action::Invalid)),
+            Some(("a", Action::Unknown)),
         ),
     ] {
         let request = Request::parse(line.as_bytes());

@@ -1,6 +1,5 @@
 //! Supervise serve and publish the local checkout's protocol.
 
-use std::io::Write;
 use std::path::Path;
 use std::pin::pin;
 use std::sync::Arc;
@@ -23,6 +22,7 @@ use crate::connect::stop::Stop;
 use super::lines::Lines;
 use super::requests::{Action, Request};
 use super::settings::Settings;
+use super::stdout::{Enqueued, ProtocolOutput};
 use super::wire::{RequestError, ServeState};
 
 /// Checked inputs to the host lifecycle.
@@ -57,7 +57,7 @@ pub trait HostRun: Send + Sync {
         &self,
         prepared: &Prepared,
         input: mpsc::Receiver<Vec<u8>>,
-        output: Box<dyn Write + Send>,
+        output: Box<dyn ProtocolOutput>,
         stop: &Stop,
     ) -> u8;
 }
@@ -84,7 +84,7 @@ impl HostRun for Services<'_> {
         &self,
         prepared: &Prepared,
         mut input: mpsc::Receiver<Vec<u8>>,
-        output: Box<dyn Write + Send>,
+        output: Box<dyn ProtocolOutput>,
         stop: &Stop,
     ) -> u8 {
         let checkout = &prepared.checkout;
@@ -127,12 +127,14 @@ impl HostRun for Services<'_> {
                     lines.goodbye();
                     return 0;
                 }
-                line = input.recv() => match line {
-                    Some(line) => answer(&lines, &restart, &line),
-                    None => {
-                        stop.request();
-                        break;
+                line = input.recv() => {
+                    if let Some(line) = line
+                        && answer(&lines, &restart, &line) == Enqueued::Continue
+                    {
+                        continue;
                     }
+                    stop.request();
+                    break;
                 }
             }
         }
@@ -153,26 +155,31 @@ fn serve_state(status: ServeStatus<'_>) -> ServeState {
         ServeStatus::Ready { address, .. } => ServeState::Ready {
             url: format!("http://{address}"),
         },
-        ServeStatus::Stopped {
+        ServeStatus::Stopped { retry_in_seconds } => ServeState::Stopped { retry_in_seconds },
+        ServeStatus::Failed {
             retry_in_seconds,
             message,
-        } => ServeState::Stopped {
+        } => ServeState::Failed {
             retry_in_seconds,
             message,
         },
     }
 }
 
-fn answer(lines: &Lines, restart: &Notify, input: &[u8]) {
-    if let Some(request) = Request::parse(input) {
-        match request.action {
-            Action::StartServe => {
-                lines.answer(&request.id, None);
-                restart.notify_waiters();
-            }
-            Action::Invalid => lines.answer(&request.id, Some(RequestError::invalid())),
-        }
+fn answer(lines: &Lines, restart: &Notify, input: &[u8]) -> Enqueued {
+    let Some(request) = Request::parse(input) else {
+        return Enqueued::Continue;
+    };
+    let error = match request.action {
+        Action::StartServe => None,
+        Action::Invalid => Some(RequestError::invalid()),
+        Action::Unknown => Some(RequestError::unknown()),
+    };
+    let result = lines.answer(&request.id, error);
+    if result == Enqueued::Continue && request.action == Action::StartServe {
+        restart.notify_waiters();
     }
+    result
 }
 
 #[cfg(test)]

@@ -78,8 +78,8 @@ async fn host_process_serves_a_local_checkout_until_stdin_closes() {
         let text = wait_for_changes_error(&mut stderr).await;
         processes.kill().unwrap();
         assert_eq!(
-            next(&mut lines, "serve stopped after SIGKILL").await,
-            r#"{"type":"serve","state":"stopped","retryInSeconds":1,"message":null}"#
+            next(&mut lines, "serve failed after SIGKILL").await,
+            r#"{"type":"serve","state":"failed","retryInSeconds":1,"message":null}"#
         );
         text
     };
@@ -130,6 +130,54 @@ async fn host_process_serves_a_local_checkout_until_stdin_closes() {
         assert!(survivors.is_empty(), "{survivors:?}\n{stderr}");
         assert!(matching_processes(root).is_empty(), "{stderr}");
     }
+}
+
+#[tokio::test]
+async fn host_process_warns_about_unusable_state_and_serves() {
+    let checkout = TempDir::new().unwrap();
+    let root = checkout.path();
+    write_viewer(root);
+    init(root);
+    commit(root);
+    let home = TempDir::new().unwrap();
+    install_git(home.path());
+    let state = home.path().join("state");
+    fs::write(&state, "existing file").unwrap();
+
+    let mut child = command(root, home.path(), &state).spawn().unwrap();
+    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    let mut stderr = BufReader::new(child.stderr.take().unwrap()).lines();
+    assert_eq!(
+        timeout(HANG_GUARD, stderr.next_line())
+            .await
+            .unwrap()
+            .unwrap()
+            .as_deref(),
+        Some("! The host command could not create its state folder: File exists (os error 17)."),
+    );
+    assert_eq!(
+        next(&mut lines, "hello after the state folder warning").await,
+        format!("{{\"type\":\"hello\",\"hostVersion\":1,\"version\":\"{VERSION}\"}}"),
+    );
+    assert_eq!(
+        next(&mut lines, "serve starting").await,
+        r#"{"type":"serve","state":"starting"}"#,
+    );
+    assert_eq!(
+        next(&mut lines, "branch").await,
+        r#"{"type":"branch","branch":"main"}"#,
+    );
+    next_ready(&mut lines).await;
+    drop(child.stdin.take());
+    assert_eq!(next(&mut lines, "goodbye").await, r#"{"type":"goodbye"}"#);
+    assert_eq!(
+        timeout(HANG_GUARD, child.wait())
+            .await
+            .unwrap()
+            .unwrap()
+            .code(),
+        Some(0)
+    );
 }
 
 #[tokio::test]

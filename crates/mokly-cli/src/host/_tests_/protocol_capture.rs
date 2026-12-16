@@ -3,6 +3,8 @@
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex};
 
+use super::stdout::{Enqueued, ProtocolOutput, Rule};
+
 #[derive(Clone, Default)]
 pub(super) struct Capture(Arc<Mutex<State>>);
 
@@ -46,5 +48,13 @@ impl Write for Capture {
             state.flushed.push(String::from_utf8(bytes).unwrap());
         }
         Ok(())
+    }
+}
+
+impl ProtocolOutput for Capture {
+    fn send(&mut self, _: Rule, line: Vec<u8>) -> Enqueued {
+        let _ = self.write_all(&line);
+        let _ = self.flush();
+        Enqueued::Continue
     }
 }

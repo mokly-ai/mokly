@@ -1,7 +1,7 @@
 //! Compose the platform services for the hidden Host command.
 
 use std::env;
-use std::io::{self, Write};
+use std::io;
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
@@ -25,7 +25,9 @@ use mokly_cli::host::input::StandardInput;
 use mokly_cli::host::lifecycle::{CommandLifecycle, Lifecycle, RunExit};
 use mokly_cli::host::run::{Prepared, Services};
 use mokly_cli::host::settings::Settings;
-use mokly_cli::host::writers::{Drain, Queue, queued_stdout, spawn};
+use mokly_cli::host::stderr::Stderr;
+use mokly_cli::host::stdout::{ProtocolOutput, queued_stdout};
+use mokly_cli::host::writers::Drain;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_cli::version::VERSION;
@@ -97,7 +99,7 @@ fn run_host(
     style: &Style,
     redactor: &Redactor,
     output: Arc<dyn Output>,
-    stdout: Box<dyn Write + Send>,
+    stdout: Box<dyn ProtocolOutput>,
 ) -> Option<RunExit> {
     let reporter = Arc::new(Reporter::new(
         output.clone(),
@@ -124,10 +126,12 @@ fn run_host(
         branch_pause: &TokioPause,
         reporter: &reporter,
     };
+    let clock = Arc::new(SystemClock::new());
     let lifecycle: &dyn Lifecycle = &CommandLifecycle {
         command: &command,
-        signals: &SystemSignals::new(Arc::new(SystemClock::new())),
-        input: &StandardInput,
+        signals: &SystemSignals::new(clock.clone()),
+        clock,
+        input: &StandardInput::new(reporter.clone()),
         reporter: &reporter,
     };
     match lifecycle.run(&prepared, stdout) {
@@ -198,14 +202,11 @@ fn prepare(
 }
 
 /// Route any terminal text from the shared serve code to stderr.
-struct TerminalOutput(Queue<SafeText>);
+struct TerminalOutput(Stderr);
 
 impl TerminalOutput {
-    fn start(terminal: Arc<dyn Terminal>) -> io::Result<(Self, Drain<SafeText>)> {
-        let (queue, drain) = spawn("mokly-host-stderr", move |text: SafeText| {
-            terminal.stderr(&text);
-            Ok(())
-        })?;
+    fn start(terminal: Arc<dyn Terminal>) -> io::Result<(Self, Drain)> {
+        let (queue, drain) = Stderr::start(move |text| terminal.stderr(text))?;
         Ok((Self(queue), drain))
     }
 }
@@ -216,7 +217,7 @@ impl Output for TerminalOutput {
     }
 
     fn stderr(&self, text: &SafeText) {
-        self.0.send(text.clone());
+        self.0.send(text);
     }
 }
 

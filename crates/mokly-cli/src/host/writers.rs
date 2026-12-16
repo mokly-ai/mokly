@@ -1,104 +1,124 @@
-//! Keep host output on dedicated threads that may outlive shutdown.
+//! Drain host output on dedicated threads without holding a queue lock during I/O.
 
-use std::io::{self, Write};
-use std::sync::{Arc, Mutex, PoisonError, mpsc};
+use std::io;
+use std::sync::{Arc, Condvar, Mutex, PoisonError, mpsc};
 use std::thread;
 use std::time::Duration;
 
-/// Enqueue complete output units without waiting for the stream to accept them.
-pub struct Queue<T>(Arc<Mutex<Option<mpsc::Sender<T>>>>);
+/// The waiting data of one output stream.
+pub(super) trait Pending: Default + Send + 'static {
+    /// One unit that the writer takes before writing.
+    type Unit;
 
-impl<T> Queue<T> {
-    /// Hand one unit to the writer. A closed stream ignores the unit.
-    pub fn send(&self, unit: T) {
-        let sender = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(sender) = &*sender {
-            let _ = sender.send(unit);
+    /// Take the next unit and remove it from the waiting budget.
+    fn take(&mut self) -> Option<Self::Unit>;
+}
+
+/// Shared access to one writer's waiting data.
+pub(super) struct Queue<Q> {
+    state: Mutex<State<Q>>,
+    ready: Condvar,
+}
+
+struct State<Q> {
+    pending: Q,
+    closed: bool,
+}
+
+impl<Q: Pending> Queue<Q> {
+    /// Update the waiting data, unless this queue has closed.
+    pub(super) fn enqueue<R>(&self, update: impl FnOnce(&mut Q) -> R) -> Option<R> {
+        let result = {
+            let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            if state.closed {
+                return None;
+            }
+            update(&mut state.pending)
+        };
+        self.ready.notify_one();
+        Some(result)
+    }
+
+    fn next(&self) -> Option<Q::Unit> {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            if let Some(unit) = state.pending.take() {
+                return Some(unit);
+            }
+            if state.closed {
+                return None;
+            }
+            state = self
+                .ready
+                .wait(state)
+                .unwrap_or_else(PoisonError::into_inner);
         }
     }
 
     fn close(&self) {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).take();
+        self.state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .closed = true;
+        self.ready.notify_one();
+    }
+
+    fn discard(&self) {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        state.closed = true;
+        state.pending = Q::default();
     }
 }
 
 /// Close a writer's queue independently of any senders that still exist.
-pub struct Drain<T> {
-    queue: Queue<T>,
+pub struct Drain {
+    close: Box<dyn Fn() + Send + Sync>,
     finished: mpsc::Receiver<()>,
 }
 
-impl<T> Drain<T> {
+impl Drain {
     /// Close the queue and return whether the writer finished within the allowance.
     pub fn finish(self, allowance: Duration) -> bool {
-        self.queue.close();
+        (self.close)();
         self.finished.recv_timeout(allowance).is_ok()
     }
 }
 
-impl<T> Drop for Drain<T> {
+impl Drop for Drain {
     fn drop(&mut self) {
-        self.queue.close();
+        (self.close)();
     }
 }
 
-/// Start a thread that writes the queued units in order until the queue ends or a write fails.
-pub fn spawn<T: Send + 'static>(
+/// Start a named writer that drains its queue until it closes or a write fails.
+pub(super) fn spawn<Q: Pending>(
     name: &str,
-    mut write: impl FnMut(T) -> io::Result<()> + Send + 'static,
-) -> io::Result<(Queue<T>, Drain<T>)> {
-    let (send, receive) = mpsc::channel();
+    mut write: impl FnMut(Q::Unit) -> io::Result<()> + Send + 'static,
+) -> io::Result<(Arc<Queue<Q>>, Drain)> {
+    let queue: Arc<Queue<Q>> = Arc::new(Queue {
+        state: Mutex::new(State {
+            pending: Q::default(),
+            closed: false,
+        }),
+        ready: Condvar::new(),
+    });
+    let writer = queue.clone();
     let (finished, done) = mpsc::channel();
     thread::Builder::new().name(name.into()).spawn(move || {
-        for unit in receive {
+        while let Some(unit) = writer.next() {
             if write(unit).is_err() {
+                writer.discard();
                 break;
             }
         }
         let _ = finished.send(());
     })?;
-    let sender = Arc::new(Mutex::new(Some(send)));
+    let closer = queue.clone();
     Ok((
-        Queue(sender.clone()),
+        queue,
         Drain {
-            queue: Queue(sender),
+            close: Box::new(move || closer.close()),
             finished: done,
         },
     ))
-}
-
-/// Open the protocol writer. Each caller flush hands a complete line to stdout.
-pub fn queued_stdout(
-    mut output: impl Write + Send + 'static,
-) -> io::Result<(impl Write + Send, Drain<Vec<u8>>)> {
-    let (queue, drain) = spawn("mokly-host-stdout", move |line: Vec<u8>| {
-        output.write_all(&line)?;
-        output.flush()
-    })?;
-    Ok((
-        QueuedStdout {
-            queue,
-            line: Vec::new(),
-        },
-        drain,
-    ))
-}
-
-struct QueuedStdout {
-    queue: Queue<Vec<u8>>,
-    line: Vec<u8>,
-}
-
-impl Write for QueuedStdout {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.line.extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        if !self.line.is_empty() {
-            self.queue.send(std::mem::take(&mut self.line));
-        }
-        Ok(())
-    }
 }

@@ -585,7 +585,9 @@ outside the work tree that Git reports, and in a repository with no commit.
 The other failures before `hello` are `config-missing`, `config-invalid`, and
 `server-failed`. Each failure prints one plain error on stderr and exits with
 status 1. Before `hello`, the command creates the `--state` folder. When it
-cannot create the folder, it writes a warning on stderr and continues.
+cannot create the folder, it writes the state folder warning of the
+[standard error rules](../../docs/protocol/mokly-local-host.md#standard-error).
+Then it writes `hello` and starts serve as usual.
 
 Stderr always uses plain mode, also with `MOKLY_OUTPUT=rich` or a terminal.
 Stdout carries only the protocol lines. Each line is one JSON object, ended by
@@ -595,14 +597,29 @@ comes back as the same JSON string. The shared serve code writes all its other
 text to stderr. The `mokly-host-stdout` thread writes stdout, and the
 `mokly-host-stderr` thread writes stderr. The command hands each line to these
 threads and does not wait for the write. Thus a program that stops reading
-cannot block the lifeline, the signals, or the supervision of serve. Each
-thread keeps every line and writes the lines in order. After `hello`, with
-`hostVersion` 1 and the CLI version, the command writes the current `serve`
-and `branch` lines. Then it writes a new line of a type only when its value
-changes. The `serve` states are `starting`,
-`ready` with the loopback `url`, and `stopped` with `retryInSeconds` and
-`message`. `message` is the last plain error block that serve wrote to stderr
-before a failed exit, redacted and cut at 64 KiB on a UTF-8 boundary. An error
+cannot block the lifeline, the signals, or the supervision of serve. While
+the program does not read, the waiting lines follow the
+[unread output rules](../../docs/protocol/mokly-local-host.md#unread-output).
+Each thread writes its lines in order. A new `serve` or `branch` line replaces
+the waiting line of its type and goes to the end, so at most one line of each
+of these types waits. `hello`, `goodbye`, and the answers stay, in order. When
+the waiting answers pass 16 MiB, LF included, the command ends as at the end
+of standard input. Stderr keeps at most 1 MiB of waiting text. It drops each
+text that does not fit in that limit, and later writes the dropped lines
+warning, before the next text or alone. A line that a thread has taken for its
+write does not count against these limits.
+
+After `hello`, with `hostVersion` 1 and the CLI version, the command writes
+the current `serve` and `branch` lines. Then it writes a new line of a type
+only when its value changes. The `serve` states are `starting`, `ready` with
+the loopback `url`, `stopped` with `retryInSeconds` after an exit with status
+0, and `failed` with `retryInSeconds` and `message` after a failed launch or an
+exit with another status. A `stopped` line has no `message` field. After a
+failed launch, `message` is the reason of the `could not start` warning,
+redacted, with its control characters escaped, and cut at 64 KiB on a UTF-8
+boundary. After a failed exit, `message` is the last plain error block that
+serve wrote to stderr before the exit, redacted and cut at 64 KiB on a UTF-8
+boundary. An error
 block starts at a `[mokly/` line that is not a warning, and a warning line or
 the next block ends it. A stderr line longer than 64 KiB becomes one warning
 and ends the block. When that line starts an error, the command keeps no
@@ -611,27 +628,37 @@ reported the failure with its `failed` JSON line, or when serve wrote no known
 state line, as a refusal before start does. The known state lines are
 `listening`, `ready`, and `stopped`. After a known state line and no `failed`
 line, serve crashed or was killed, and `message` is null, also when stderr
-held an earlier error. `message` is also null after a clean exit, after a
-failed launch, and when serve wrote no error block.
+held an earlier error. `message` is also null after a failed exit when serve
+wrote no error block.
 
 The command starts serve with the rules of connect's serve, which the
 paragraphs above give: the CLI of the checkout or the bundled binary, port 0,
 the value of `--host-origin`, the JSON reporter, a lifeline pipe, and the
 restart delays of connect. A `start-serve` request with a string `id` gets
 `{"type":"answer","id":I,"result":null,"error":null}`. When serve waits for its
-next start, serve starts at once after that answer. In another state, the
-request changes nothing. A line with a string `id` and an unknown or missing
-`type` gets an answer with the code `invalid-request`. A line with no string
-`id` gets no answer.
+next start after a `stopped` or a `failed` line, serve starts at once after
+that answer. In another state, the request changes nothing. When that answer
+passes the 16 MiB limit of waiting answers, the command ends and does not start
+serve. A line with a string `id` and a string `type` that the command does not
+know gets an answer with the code `unknown-request` and the message
+`The request type is not known.` A line with a string `id` and a missing
+`type`, or a `type` that is not a string, gets `invalid-request`. A line with
+no string `id` gets no answer. A request line holds at most 1 MiB (1,048,576
+bytes) before its LF. The command skips a longer line with no answer, writes
+the request line warning on stderr, and reads the next line, as the
+[request rules](../../docs/protocol/mokly-local-host.md#requests) give.
 
 Standard input is the lifeline of the command. The command reads it on the
-`mokly-host-stdin` thread. End-of-file or a read error ends the command as
-`SIGTERM` does. On `SIGINT`, `SIGTERM`, `SIGHUP`, or the end of standard
-input, the command hands `goodbye` to its stdout thread, stops serve, and
-exits with status 0. It writes no line after `goodbye`. Before it exits, it
-waits up to one second for each output thread to finish its writes. After a
-forced stop, it does not wait. A second signal within one second is a copy of
-the first, as in `connect`. A later signal ends serve at once. Before the
+`mokly-host-stdin` thread. When a signal interrupts a read, the thread reads
+again. End-of-file or a read error ends the command as `SIGTERM` does. Bytes
+after the last LF are no request. On `SIGINT`, `SIGTERM`, `SIGHUP`, or the end
+of standard input, the command hands `goodbye` to its stdout thread, stops
+serve, and exits with status 0. It writes no line after `goodbye`. Before it
+exits, it waits up to one second for each output thread to finish its writes.
+After a forced stop, it does not wait. A second signal within one second is a
+copy of the first, as in `connect`. The end of standard input and the end at the
+answer limit count as the first signal when no signal came before. A later
+signal ends serve at once. Before the
 command starts, the binary removes `MOKLY_LIFELINE` from its environment, so
 no child inherits it. In the same step, it keeps only the absolute entries of
 each search variable, with the rule of `connect`, so serve and Git get no
@@ -1076,17 +1103,20 @@ changed.
   two seconds, so that a read of standard input that never ends cannot hold
   the exit.
 - [`src/entry_host.rs`](./src/entry_host.rs) runs the hidden `host` command.
-  It first starts the two output threads: `TerminalOutput::start` for stderr
-  and `queued_stdout` for stdout. When a thread cannot start, the command
-  fails with `server-failed`. Then it installs the `WarningLayer` with a
-  `WarningSink`, checks the `Settings`, loads the configuration, reads the
-  checkout, and runs `CommandLifecycle` with `SystemSignals` and
-  `StandardInput`. The lifecycle gets the stdout queue for the protocol lines.
+  It first starts the two output threads: `TerminalOutput::start`, which
+  wraps `Stderr`, for stderr, and `queued_stdout` for stdout. When a thread
+  cannot start, the command fails with `server-failed`. Then it installs the
+  `WarningLayer` with a `WarningSink`, checks the `Settings`, loads the
+  configuration, reads the checkout, and runs `CommandLifecycle` with
+  `SystemSignals` and `StandardInput::new`, which gets the reporter. The
+  signals and the lifecycle share one monotonic `SystemClock`. The lifecycle
+  gets the `ProtocolOutput` of `queued_stdout` for the protocol lines.
   `TerminalOutput` is the `Output` of the shared connect code. It sends each
   text of that code, of the reporter, and of the tracing warnings, and each
   failure before `hello`, to the stderr queue. Before the exit, the entry
   calls `Drain::finish` on both queues, with up to one second each, or no
-  wait after a forced stop.
+  wait after a forced stop. This final drain can still write the dropped
+  lines warning.
   [`src/entry.rs`](./src/entry.rs) selects plain mode when the first argument
   is `host`. It removes `MOKLY_LIFELINE`, calls `filter_child_search_paths`,
   and dispatches `Verb::Host` to `entry_host::run`.
@@ -1095,33 +1125,59 @@ changed.
   required options. [`checkout.rs`](./src/host/checkout.rs) defines
   `checkout_detail`, the fixed text of each checkout failure.
   [`run.rs`](./src/host/run.rs) defines `Prepared`, the checked inputs,
-  `HostRun`, and `Services`, which `HostRun` implements. `Services` runs the
-  shared serve `Supervisor` and the branch watcher, answers each request, and
-  writes `goodbye` before it stops serve.
+  `HostRun`, and `Services`, which `HostRun` implements. `HostRun::run` takes
+  a `ProtocolOutput`. `Services` runs the shared serve `Supervisor` and the
+  branch watcher, answers each request, and writes `goodbye` before it stops
+  serve. When an answer passes the answer limit, `Services` ends the run as at
+  the end of standard input.
   [`lifecycle.rs`](./src/host/lifecycle.rs) defines `Lifecycle`,
   `CommandLifecycle`, `StartupError`, and `RunExit`. `CommandLifecycle::run`
   opens the stop signals, builds the runtime with 2 worker threads, opens the
   input, and creates the state folder before the first line. A failure of the
   signals, the runtime, or the input is a `StartupError`, which the entry
   prints as `server-failed`. When the command cannot create the state folder,
-  it writes a warning on stderr and continues. `run` returns a `RunExit`,
+  it writes a warning on stderr and continues. `run` builds the `Stop` with
+  `Stop::with_clock` and the clock of the signals. `run` returns a `RunExit`,
   which holds the exit status and whether a later signal forced the stop.
   [`input.rs`](./src/host/input.rs) defines `InputSource` and
   `StandardInput`, which reads the lines of standard input on the
-  `mokly-host-stdin` thread. [`requests.rs`](./src/host/requests.rs) defines
-  `Request` and `Action`, which read one request line.
+  `mokly-host-stdin` thread. `StandardInput::new` takes the `Reporter`. Its
+  `forward` sends each complete request, writes the request line warning for
+  a line above 1 MiB, and reads again after an interrupted read. It keeps at
+  most 1 MiB of a line in memory.
+  [`requests.rs`](./src/host/requests.rs) defines `Request` and `Action`,
+  which read one request line. `Action::Unknown` is a string `type` that the
+  command does not know, and `Action::Invalid` is a missing `type` or one that
+  is not a string.
   [`wire.rs`](./src/host/wire.rs) defines `Line`, `ServeState`, and
-  `RequestError`, the JSON of version 1 of the protocol.
-  [`lines.rs`](./src/host/lines.rs) defines `Lines`, which writes and flushes
-  each line, skips a repeated state, and writes no line after `goodbye`.
-  [`writers.rs`](./src/host/writers.rs) defines `Queue`, `Drain`, `spawn`,
-  and `queued_stdout`. `spawn` starts one named thread that writes the queued
-  units in order. `Queue::send` hands a unit to that thread and returns at
-  once. The queue has no bound and keeps every unit. After a write error, the
-  thread discards the later units. `Drain::finish` closes the queue and waits
-  up to an allowance for the thread to finish. `queued_stdout` gives the
-  protocol writer, which hands one unit to the `mokly-host-stdout` thread for
-  each flushed line.
+  `RequestError`, the JSON of version 1 of the protocol. `ServeState::Stopped`
+  has no message, and `ServeState::Failed` has an optional message.
+  `RequestError::invalid` and `RequestError::unknown` give the two request
+  errors. `Line::rule` selects the waiting `Rule` of each line type, so a new
+  line type does not compile without a rule.
+  [`lines.rs`](./src/host/lines.rs) defines `Lines`, which serializes each
+  line with its LF and sends it with its rule to the `ProtocolOutput`. It
+  skips a repeated state and writes no line after `goodbye`. `Lines::answer`
+  returns the `Enqueued` result of the answer.
+  [`writers.rs`](./src/host/writers.rs) defines `Pending`, `Queue`, `Drain`,
+  and `spawn`. `spawn` starts one named writer thread. The thread takes the
+  next unit from its `Pending` data under the queue lock, and writes it after
+  it releases the lock. `Queue::enqueue` changes the waiting data and wakes
+  the thread, and does nothing after the queue closes. After a write error,
+  the thread discards the waiting data and closes the queue. `Drain::finish`
+  closes the queue and waits up to an allowance for the thread to finish.
+  [`stdout.rs`](./src/host/stdout.rs) defines `Rule`, `Enqueued`,
+  `ProtocolOutput`, and `queued_stdout`. `queued_stdout` starts the
+  `mokly-host-stdout` thread, which writes and flushes each line. Its waiting
+  lines keep one `serve` and one `branch` line, each moved to the end when a
+  new one replaces it. They count the bytes of the waiting answers, LF
+  included, and `send` returns `Enqueued::AnswerBudgetExceeded` when these
+  bytes pass 16 MiB.
+  [`stderr.rs`](./src/host/stderr.rs) defines `Stderr`. `Stderr::start`
+  starts the `mokly-host-stderr` thread. `Stderr::send` keeps at most 1 MiB of
+  waiting text, and counts the lines of each text that it drops. The thread
+  writes the singular or plural dropped lines warning before the next text, or
+  alone when no text waits.
 - [`src/connect/lifecycle.rs`](./src/connect/lifecycle.rs) defines `Lifecycle`
   and `CommandLifecycle`. `CommandLifecycle::run` opens the stop signals before
   it builds the runtime with 2 worker threads, and it runs the command in that
@@ -1147,14 +1203,15 @@ changed.
   [`src/connect/session.rs`](./src/connect/session.rs) runs the link, the
   serve and runner supervisors, and the branch watcher together, so that serve
   stops only after the runner. Its `serve_state` turns each `ServeStatus` of
-  the supervisor into the serve state of the link. `Services::run`
-  awaits `EmbeddedRunner::force_stop_agents` before it returns, after a forced
-  stop, a graceful stop, an end from the host, a refused exchange, or a stop
-  before the exchange. A forced stop drops the session first.
-  `force_stop_agents` then kills each agent process that still runs. After a
-  graceful stop or an end from the host, the runner has already closed its
-  agents. So `force_stop_agents` ends only an agent process that is left, such
-  as one of a runner start that a fault ended.
+  the supervisor into the serve state of the link. Both `ServeStatus::Stopped`
+  and `ServeStatus::Failed` become the `stopped` state of the link.
+  `Services::run` awaits `EmbeddedRunner::force_stop_agents` before it returns,
+  after a forced stop, a graceful stop, an end from the host, a refused
+  exchange, or a stop before the exchange. A forced stop drops the session
+  first. `force_stop_agents` then kills each agent process that still runs.
+  After a graceful stop or an end from the host, the runner has already closed
+  its agents. So `force_stop_agents` ends only an agent process that is left,
+  such as one of a runner start that a fault ended.
   [`src/connect/settings.rs`](./src/connect/settings.rs) checks the endpoint,
   the code, and the label.
   [`src/connect/checkout.rs`](./src/connect/checkout.rs) reads the Git checkout
@@ -1300,9 +1357,13 @@ changed.
   defines `Supervisor`, which `connect` and `host` share. It starts serve
   again after each exit and gives each `ServeStatus` to its `publish`
   callback. `connect` puts that state on the `StatusBoard` of `mokly-link`,
-  and `host` writes it as a `serve` line. `Stopped` carries the error block of
-  `ServeEvent::Exited` after a failed exit, so only a block that the report
-  outcome allows. The `launched` callback reports each start of
+  and `host` writes it as a `serve` line. `Stopped` follows an exit with
+  status 0 and carries no message. `Failed` follows a failed exit or a failed
+  launch, and only it carries the optional message. After a failed exit, the
+  message is the error block of `ServeEvent::Exited`, so only a block that the
+  report outcome allows. After a failed launch, the message is the reason of
+  the `LaunchError`, which `Reporter::redact_input` redacts and escapes, cut at
+  64 KiB on a UTF-8 boundary. The `launched` callback reports each start of
   serve, and the optional `restart` `Notify` ends the wait before the next
   start. The supervisor gives the host origin, a `HostOrigin` of
   `mokly-model`, to each start: the serialized `hostOrigin` of the exchange in
@@ -1318,12 +1379,19 @@ changed.
   process write their warnings and serve's stderr through it.
   `Reporter::write_warning` writes a warning of fixed words and input, and
   `Reporter::serve_stderr` returns the redacted line that it writes.
+  `Reporter::redact_input` redacts one input and escapes its control
+  characters. The launch reason of the supervisor and each serve stderr line
+  use it.
   [`src/connect/stop.rs`](./src/connect/stop.rs) defines `Stop`, which
   `connect` and `host` share. Its `follow`
   turns the first stop signal into a stop request. A signal that arrives less
   than `SIGNAL_COPY_WINDOW` (one second) after the first is a copy of it, and
   `follow` ignores it. The first signal at or after that window forces the
-  stop. [`src/connect/platform.rs`](./src/connect/platform.rs) maps the
+  stop. `Stop::with_clock` gives the stop the clock of the signals. Then
+  `Stop::request` records the time of the first request, and `follow` counts
+  a request that comes before any signal as the first signal. `host` builds
+  its stop in this way.
+  [`src/connect/platform.rs`](./src/connect/platform.rs) maps the
   operating system to the exchange platform.
 
 ### Related Docs

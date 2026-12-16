@@ -4,6 +4,8 @@ pub mod input;
 pub mod lifecycle;
 pub mod run;
 pub mod settings;
+pub mod stderr;
+pub mod stdout;
 pub mod writers;
 
 mod checkout;

@@ -319,11 +319,14 @@ empty `PATH` entry, a `LD_LIBRARY_PATH` with no absolute entry, and a mixed
 The checkout has no remote, so the Changes comparison of serve writes a
 `[mokly/git-failed]` line on stderr. On Linux, the test waits for that line
 and kills serve with `SIGKILL` through its pidfd. It checks the exact line
-`{"type":"serve","state":"stopped","retryInSeconds":1,"message":null}`. Then
+`{"type":"serve","state":"failed","retryInSeconds":1,"message":null}`. Then
 it checks the `start-serve` answer, the `starting` and `ready` lines of the
 restarted serve, and the environment of the new serve child. At the end, it
-checks that no serve process is left. The other test runs each failure before
-`hello`: `git-failed` outside a work tree, with a `core.worktree` that points
+checks that no serve process is left. A second test makes the `--state` path
+an existing file. It checks that the first stderr line is the state folder
+warning, then checks the `hello`, `starting`, `branch`, and `ready` lines, and
+status 0 after stdin closes. The third test runs each failure before `hello`:
+`git-failed` outside a work tree, with a `core.worktree` that points
 outside the checkout, and with no commit, then `config-missing`,
 `config-invalid`, and `cli-invalid` for a relative
 `--state`. Each case checks status 1, an empty stdout, and one plain line on
@@ -332,16 +335,48 @@ the Git helpers `git`, `init`, and `commit`, and `write_viewer`, which writes
 the stub viewer. The connect tests and the host tests share it.
 
 Unit tests under [`src/host/_tests_/`](../src/host/_tests_/) check the exact
-JSON of each line, which request lines get an answer, and that `Lines` writes
-no repeated state, no line after `goodbye`, and the next line after a failed
+JSON of each line: `stopped` with no `message`, `failed` with a message or
+null, and the `invalid-request` and `unknown-request` answers. They check which
+request lines get an answer and with which code, and that `Lines` writes no
+repeated state, no line after `goodbye`, and the next line after a failed
 write. Their run tests drive the serve states through a fake serve. They check
-that `start-serve` starts serve only during the wait before the next start,
-that `goodbye` comes before serve stops, and that a forced stop does not wait
-for serve.
+that `start-serve` starts serve only during the wait after a `failed` or a
+`stopped` line, that the answer comes before the new `starting` line, that a
+readable unknown `type` gets `unknown-request`, that `goodbye` comes before
+serve stops, and that a forced stop does not wait for serve.
 [`run_output_tests.rs`](../src/host/_tests_/run_output_tests.rs) blocks the
-stdout writer. It checks that the run stops serve and returns 0 while the
-writer is blocked. After the release, it checks that the lines arrive in
-order, with `goodbye` last.
+stdout writer. `host_ends_while_stdout_writer_is_blocked` checks that the run
+stops serve and returns 0 while the writer is blocked. After the release, it
+checks that the lines arrive in order, that `ready` replaced the waiting
+`starting` line, and that `goodbye` comes last.
+`host_answer_budget_shuts_down_while_stdout_is_blocked` sends 17 answers of
+about 1 MB while the writer is blocked. It checks that the 17th answer
+requests the stop, and that all 17 answers and then `goodbye` arrive after the
+release.
+[`run_launch_tests.rs`](../src/host/_tests_/run_launch_tests.rs) fails the
+launch of serve with a reason that holds a secret, control characters, and
+more than 64 KiB. It checks that the `failed` line holds the redacted and
+escaped reason, cut to 65,535 bytes between UTF-8 characters, and that the
+`could not start` warning keeps the whole redacted reason.
+[`stdout_tests.rs`](../src/host/_tests_/stdout_tests.rs) checks that a new
+`serve` or `branch` line replaces the waiting line of its type and goes after
+the waiting answers. It also checks that 16 MiB of waiting answers, LF
+included, is still in the limit, that one more answer passes it, and that a
+line that the writer has taken no longer counts.
+[`stderr_tests.rs`](../src/host/_tests_/stderr_tests.rs) blocks the stderr
+writer. It checks that text at the 1 MiB limit stays, that the warning counts
+each dropped line, also text with no LF, and that the warning comes before the
+next text. It also checks that the singular warning comes alone when no text
+waits.
+[`input_tests.rs`](../src/host/_tests_/input_tests.rs) checks that a request
+line of exactly 1 MiB stays whole, that a longer line gets one warning and no
+request, that the next request still arrives, and that a final line with no
+LF is no request. It also checks that the reader reads again after an
+interrupted read.
+[`stop_tests.rs`](../src/connect/_tests_/stop_tests.rs) gives a stop a fake
+clock. It checks that a stop request before any signal counts as the first
+signal: a signal 999 ms later is a copy, and a signal 1,000 ms later forces
+the stop.
 [`run_branch_tests.rs`](../src/host/_tests_/run_branch_tests.rs) controls
 each pause of the branch poll. It checks that a changed branch gives a new
 `branch` line. It also checks that a branch name that the wire cannot carry

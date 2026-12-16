@@ -8,8 +8,10 @@ use serde::de::IgnoredAny;
 pub(super) enum Action {
     /// Interrupt the current serve retry delay, if there is one.
     StartServe,
-    /// Answer with invalid-request.
+    /// Answer with invalid-request for a missing or non-string type.
     Invalid,
+    /// Answer with unknown-request for an unsupported type string.
+    Unknown,
 }
 
 /// One request with a readable ID.
@@ -45,7 +47,8 @@ impl Request {
         let envelope: Envelope = serde_json::from_str(line).ok()?;
         let action = match envelope.kind {
             Some(Kind::Text(kind)) if kind == "start-serve" => Action::StartServe,
-            _ => Action::Invalid,
+            Some(Kind::Text(_)) => Action::Unknown,
+            Some(Kind::Other(_)) | None => Action::Invalid,
         };
         Some(Self {
             id: envelope.id,

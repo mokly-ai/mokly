@@ -19,6 +19,7 @@ use super::launch::{LaunchError, ServeEvent, ServeLauncher};
 use super::select::{CliProbe, SelectedCli, select};
 
 const HEALTHY: Duration = Duration::from_secs(60);
+const LAUNCH_REASON_BYTES: usize = 64 * 1024;
 
 #[derive(Clone, Default)]
 /// The current live address, shared with callers that forward requests.
@@ -46,11 +47,16 @@ pub(crate) enum ServeStatus<'a> {
         /// The address of serve's HTTP listener.
         address: SocketAddr,
     },
-    /// Serve ended or failed to start.
+    /// Serve exited with status zero.
     Stopped {
         /// Delay in whole seconds before the next start.
         retry_in_seconds: u64,
-        /// Last redacted serve error after a failed exit, when available.
+    },
+    /// Serve failed to start or exited unsuccessfully.
+    Failed {
+        /// Delay in whole seconds before the next start.
+        retry_in_seconds: u64,
+        /// Redacted launch reason or exit diagnostic, when available.
         message: Option<String>,
     },
 }
@@ -112,22 +118,31 @@ impl Supervisor<'_> {
             }
             let wait = backoff.next();
             let retry_in_seconds = wait.as_secs();
-            let message = match outcome {
-                Ok(exit) => exit.message,
+            let status = match outcome {
+                Ok(exit) => match exit.end {
+                    ServeEnd::Stopped => ServeStatus::Stopped { retry_in_seconds },
+                    ServeEnd::Failed(message) => ServeStatus::Failed {
+                        retry_in_seconds,
+                        message,
+                    },
+                },
                 Err(error) => {
+                    let reason = error.reason();
                     self.reporter.warning(ConnectWarning::ServeStartFailed {
-                        reason: error.reason(),
+                        reason,
                         retry_in_seconds,
                     });
-                    None
+                    let text = self.reporter.redact_input(reason);
+                    let end = text.floor_char_boundary(LAUNCH_REASON_BYTES.min(text.len()));
+                    ServeStatus::Failed {
+                        retry_in_seconds,
+                        message: Some(text[..end].to_owned()),
+                    }
                 }
             };
             let mut start_now = pin!(restart.notified());
             start_now.as_mut().enable();
-            (self.publish)(ServeStatus::Stopped {
-                retry_in_seconds,
-                message,
-            });
+            (self.publish)(status);
             tokio::select! {
                 biased;
                 _ = stop.cancelled() => break,
@@ -169,7 +184,7 @@ impl Supervisor<'_> {
                         self.address.set(None);
                         return Ok(ServeOutcome {
                             ready_for: ready.map(|since: Instant| since.elapsed()),
-                            message: if success { None } else { error },
+                            end: if success { ServeEnd::Stopped } else { ServeEnd::Failed(error) },
                         });
                     }
                 }
@@ -181,7 +196,14 @@ impl Supervisor<'_> {
 #[derive(Default)]
 struct ServeOutcome {
     ready_for: Option<Duration>,
-    message: Option<String>,
+    end: ServeEnd,
+}
+
+#[derive(Default)]
+enum ServeEnd {
+    #[default]
+    Stopped,
+    Failed(Option<String>),
 }
 
 #[cfg(test)]
