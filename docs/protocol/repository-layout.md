@@ -217,8 +217,9 @@ from it. The private CI deploys the production site from that commit, with the
 Worker and the API. Each push to public `main` starts the private pin
 workflow, as the
 [cloud workflows](./ci-workflow-cloud-frontends.md#cloud-workflows) say. It
-opens a pull request that moves the pin, and that pull request merges itself
-when the private CI passes.
+opens a pull request that moves the pin. The pull request merges itself when
+the private CI passes on the commit of the workflow. After a person pushes a fix
+to it, a person merges it.
 
 Decision: the production site deploy is private and runs at the pin, because a
 new site route must reach the Worker and the reserved workspace names before
