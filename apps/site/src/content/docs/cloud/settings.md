@@ -77,5 +77,5 @@ still pending and revokes them. Removing a member is confirmed.
 ## Deleting a project
 
 Administrators find **Delete project** at the end of the project pane. It asks
-for confirmation, states that the project's publications become unavailable,
-and keeps the control disabled until you type the project's name.
+you to type the project's name to confirm, and states that the project's
+publications become unavailable and that this cannot be undone.
