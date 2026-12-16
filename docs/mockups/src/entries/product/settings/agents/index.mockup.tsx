@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Agents",
   description:
-    "Agents — Cal's own login in the You section: Claude on his subscription, with its menu. His sessions use it first. Static controls depict the documented action; no live writes occur.",
+    "Agents — Cal's own logins in the You section: Claude on his subscription and Codex on an API key, each with its menu. His sessions use them first. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/settings-dialog.md",
@@ -43,7 +43,8 @@ export default defineScreen({
     {
       slug: "empty",
       title: "Agents · Empty",
-      description: "Agents — no login of Cal's own yet: Claude offers Connect.",
+      description:
+        "Agents — no login of Cal's own yet: Claude and Codex each offer Connect.",
       tags: ["product", "folio", "settings", "empty"],
       props: { state: "empty" },
     },
@@ -67,7 +68,7 @@ export default defineScreen({
       slug: "refused",
       title: "Agents · Refused",
       description:
-        "Agents — Cal's Claude subscription stopped working, so his turns skip it: Stopped working beside Claude, and Replace, which opens Connect Claude, before the row's menu, or under the kind on a phone.",
+        "Agents — Cal's Claude subscription stopped working, so his Claude turns skip it: Stopped working beside Claude, and Replace, which opens Connect Claude, before the row's menu, or under the kind on a phone. His Codex API key keeps working.",
       relatedDocs: [
         "docs/protocol/cloud/product-mockups.md",
         "docs/protocol/cloud/settings-dialog.md",

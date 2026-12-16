@@ -3,13 +3,15 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import { WriteFailure } from "../../../entries/design/write-failure.mockup";
-import { alexDone, turn } from "../../../fixtures/agent-session";
+import type { LoginAgent } from "../../../fixtures/agent-logins";
+import { agentName, alexDone, turn } from "../../../fixtures/agent-session";
 import { causes, failureReference } from "../../../fixtures/product-states";
 
 import type { OpenDiff } from "./agent-files";
 import { AgentPanel, SessionLog } from "./agent-panel";
 import { RefusedBranchLine } from "./agent-pull-request";
 import type { PullRequestRefusal } from "./agent-pull-request";
+import { SessionAgent } from "./agent-session-agent";
 import { BranchLine, SessionTabs, starterReader } from "./agent-tabs";
 import type { PullRequestOffer, SessionTab, TabReader } from "./agent-tabs";
 import { FinishedTurn } from "./agent-turns";
@@ -87,7 +89,8 @@ function RefusedRow({ children }: { children: ReactNode }) {
  * The Agent tab of an agent branch: the tab row and the branch line, with
  * the refusal of Open pull request around it, then the body, and under it
  * what `under` holds: the reader's composer with its lines, or what takes
- * its place or stands around it.
+ * its place or stands around it. `agent` is the agent of the shown session,
+ * whose name the log, the composer and the notices say.
  */
 export function BranchPanel({
   viewport,
@@ -95,6 +98,7 @@ export function BranchPanel({
   children,
   under = composerAtRest,
   sheet,
+  agent = agentName,
 }: {
   viewport: Viewport;
   head: BranchHead;
@@ -102,6 +106,7 @@ export function BranchPanel({
   under?: UnderLog;
   /** Whether a phone's sheet is open on the tab, as by default, or closed. */
   sheet?: "open" | "closed";
+  agent?: LoginAgent;
 }) {
   const row = (
     <SessionTabs
@@ -113,23 +118,31 @@ export function BranchPanel({
     />
   );
   return (
-    <AgentPanel
-      viewport={viewport}
-      under={under}
-      {...(sheet === undefined ? {} : { sheet })}
-      head={
-        <>
-          {head.rowRefused === true ? <RefusedRow>{row}</RefusedRow> : row}
-          {head.refusal === undefined ? (
-            <BranchLine commits={head.commits} pullRequest={head.pullRequest} />
-          ) : (
-            <RefusedBranchLine refusal={head.refusal} commits={head.commits} />
-          )}
-        </>
-      }
-    >
-      {children}
-    </AgentPanel>
+    <SessionAgent agent={agent}>
+      <AgentPanel
+        viewport={viewport}
+        under={under}
+        {...(sheet === undefined ? {} : { sheet })}
+        head={
+          <>
+            {head.rowRefused === true ? <RefusedRow>{row}</RefusedRow> : row}
+            {head.refusal === undefined ? (
+              <BranchLine
+                commits={head.commits}
+                pullRequest={head.pullRequest}
+              />
+            ) : (
+              <RefusedBranchLine
+                refusal={head.refusal}
+                commits={head.commits}
+              />
+            )}
+          </>
+        }
+      >
+        {children}
+      </AgentPanel>
+    </SessionAgent>
   );
 }
 
@@ -153,7 +166,8 @@ export function pushedHead(screen: string): BranchHead {
  * what it shows, `after` adds what followed the turn in the log,
  * `pullRequest` what the branch line offers, `refusal` the refusal of Open
  * pull request around the branch line, `rowRefused` the refusal of a hide
- * around the tab row, and `under` what stands under the log.
+ * around the tab row, `under` what stands under the log, and `agent` the
+ * agent of the shown session.
  */
 export function FinishedPanel({
   viewport,
@@ -166,6 +180,7 @@ export function FinishedPanel({
   after,
   under,
   sheet,
+  agent,
 }: {
   viewport: Viewport;
   screen: string;
@@ -178,6 +193,7 @@ export function FinishedPanel({
   after?: ReactNode;
   under?: UnderLog;
   sheet?: "open" | "closed";
+  agent?: LoginAgent;
 }) {
   return (
     <BranchPanel
@@ -191,6 +207,7 @@ export function FinishedPanel({
       }}
       {...(under === undefined ? {} : { under })}
       {...(sheet === undefined ? {} : { sheet })}
+      {...(agent === undefined ? {} : { agent })}
     >
       <SessionLog>
         <FinishedTurn

@@ -7,8 +7,7 @@
 import assert from "node:assert/strict";
 
 import { connectedLogins, kindLabels } from "../fixtures/agent-logins";
-import type { LoginScope } from "../fixtures/agent-logins";
-import { agentName } from "../fixtures/agent-session";
+import type { LoginAgent, LoginScope } from "../fixtures/agent-logins";
 
 import {
   attribute,
@@ -26,6 +25,29 @@ export const scopes = [
   "personal",
   "workspace",
 ] as const satisfies readonly LoginScope[];
+
+/** The agents that the panes list, in their order. */
+export const agents = [
+  "Claude",
+  "Codex",
+] as const satisfies readonly LoginAgent[];
+
+/**
+ * The names of the situations of each agent's refused login and of Remove's
+ * question over it: Claude's are the panes' own, and Codex's stand beside
+ * them.
+ */
+export const agentSituations = {
+  Claude: { refused: "refused", remove: "remove", connect: "connect" },
+  Codex: {
+    refused: "refused-codex",
+    remove: "remove-codex",
+    connect: "connect-codex",
+  },
+} as const satisfies Record<
+  LoginAgent,
+  { refused: string; remove: string; connect: string }
+>;
 
 /** The path of a situation of one pane, by its name and its parent. */
 export function situation(pane: string, name: string, parent?: string): string {
@@ -53,12 +75,22 @@ export function rows(page: DrawnPage): [string, string, string[]][] {
   ]);
 }
 
-/** The row that a pane draws for its connected login, with these badges. */
-export function loginRow(
+/**
+ * The rows that a pane draws for its connected logins, in the panes' order,
+ * with the badge of a refused login on the row of the agent that `refused`
+ * names.
+ */
+export function loginRows(
   scope: LoginScope,
-  badges: string[],
-): [string, string, string[]] {
-  const kind = connectedLogins[scope][agentName];
-  assert.ok(kind, scope);
-  return [agentName, kindLabels[kind], badges];
+  refused?: { agent: LoginAgent; badge: string },
+): [string, string, string[]][] {
+  return agents.map((agent) => {
+    const kind = connectedLogins[scope][agent];
+    assert.ok(kind, scope + " " + agent);
+    return [
+      agent,
+      kindLabels[kind],
+      refused?.agent === agent ? [refused.badge] : [],
+    ];
+  });
 }

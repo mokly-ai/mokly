@@ -8,13 +8,14 @@ import type { AgentWorkStep } from "@mokly/ui/agent-work";
 
 import { ErrorDetails } from "../../../components/error-details";
 import { agentCopy } from "../../../fixtures/agent-copy";
-import { agentName } from "../../../fixtures/agent-session";
 import type {
   ReplyPart,
   WorkStep,
   WorkSteps,
 } from "../../../fixtures/agent-session";
 import { AgentGlyph } from "../agent-icons";
+
+import { useSessionAgent } from "./agent-session-agent";
 
 /**
  * The parts of a session's log that the drawings fill from their fixtures,
@@ -41,7 +42,8 @@ export function TurnReply({
     { kind: "paragraph", parts: [text] },
     ...(points.length > 0 ? [{ kind: "list", items: points } as const] : []),
   ];
-  return <AgentReply who={agentName} blocks={blocks} />;
+  const agent = useSessionAgent();
+  return <AgentReply who={agent} blocks={blocks} />;
 }
 
 /** One step of the work with the glyph of its tool, or the message glyph. */
@@ -76,11 +78,12 @@ export function TurnWork({
   open: boolean;
 }) {
   const calls = steps.filter((step) => step.kind !== "message").length;
+  const agent = useSessionAgent();
   return (
     <AgentWork
       summary={agentCopy.work(calls, steps.length - calls)}
       disclosureGlyph={<AgentGlyph name="disclosure" size={14} />}
-      who={agentName}
+      who={agent}
       steps={steps.map(workStep)}
       open={open}
     />

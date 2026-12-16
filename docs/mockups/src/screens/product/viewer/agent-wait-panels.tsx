@@ -2,7 +2,12 @@ import type { Viewport } from "@mokly/mokly";
 import { AgentNote } from "@mokly/ui/agent-log";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
-import { keptMessage, sessions } from "../../../fixtures/agent-session";
+import type { LoginAgent } from "../../../fixtures/agent-logins";
+import {
+  agentName,
+  keptMessage,
+  sessions,
+} from "../../../fixtures/agent-session";
 import { creditCopy } from "../../../fixtures/agent-usage";
 
 import { FinishedPanel } from "./agent-branch-panel";
@@ -60,23 +65,31 @@ export function LostPanel({
 
 /**
  * No login can run the next turn: no login of Cal's own, none of the
- * workspace's, and his trial credit is used. The notice takes the
- * composer's place, with the way to connect one.
+ * workspace's, and in a Claude session his trial credit is used. The notice
+ * takes the composer's place, with the way to connect a login of the
+ * session's agent. Mokly credits serve Claude alone, so a Codex session's
+ * notice says nothing of them.
  */
 export function NoLoginPanel({
   viewport,
   screen,
+  agent = agentName,
 }: {
   viewport: Viewport;
   screen: string;
+  agent?: LoginAgent;
 }) {
   return (
     <FinishedPanel
       viewport={viewport}
       screen={screen}
+      agent={agent}
       under={{
         kind: "notice",
-        notice: { kind: "no-login", detail: agentCopy.noLogin.detail },
+        notice:
+          agent === "Claude"
+            ? { kind: "no-login", detail: agentCopy.noLogin.detail }
+            : { kind: "no-login" },
       }}
     />
   );

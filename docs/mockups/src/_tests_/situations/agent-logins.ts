@@ -5,7 +5,7 @@ import type { ProductSituation } from "../product-situation";
  * refused login in each Agents pane, a Connect modal for Claude over each
  * pane, with the kinds of login that the pane offers as its variants and
  * Connect's write over the member's pane, Remove's question over each pane
- * with its write, each pane on a deployment without the key that seals
+ * with its write, Codex's Connect, Remove and refused login over each pane, each pane on a deployment without the key that seals
  * logins, the workspace's logins read by a member, also refused, the Billing
  * pane of a Team workspace on overage and at its limit, and Save limit's
  * write. Every other Billing drawing draws the pool under its plan.
@@ -91,6 +91,80 @@ export const agentLoginSituations = [
     name: "remove",
     states: ["default", "loading"],
     overlay: true,
+  },
+  // Codex's row where its words or its kinds differ from Claude's: Connect
+  // Codex over each pane, on an API key with an own endpoint as its variant,
+  // Remove's question that names Codex, and the pane with its Codex login
+  // refused. Each pane's page already draws its four variants, so each is a
+  // screen beside the pane. Connect's and Remove's writes are the same for
+  // every agent, so the Claude drawings draw them.
+  {
+    path: "product/settings/agents/connect-codex",
+    family: "settings",
+    screen: "agents",
+    name: "connect-codex",
+    states: ["default"],
+    overlay: true,
+  },
+  {
+    path: "product/settings/agents/connect-codex/endpoint",
+    family: "settings",
+    screen: "agents",
+    name: "endpoint",
+    parent: "product/settings/agents/connect-codex",
+    states: ["default"],
+    overlay: true,
+  },
+  {
+    path: "product/settings/agents/remove-codex",
+    family: "settings",
+    screen: "agents",
+    name: "remove-codex",
+    sibling: true,
+    states: ["default"],
+    overlay: true,
+  },
+  {
+    path: "product/settings/agents/refused-codex",
+    family: "settings",
+    screen: "agents",
+    name: "refused-codex",
+    sibling: true,
+    states: ["default"],
+  },
+  {
+    path: "product/settings/workspace-agents/connect-codex",
+    family: "settings",
+    screen: "workspace-agents",
+    name: "connect-codex",
+    states: ["default"],
+    overlay: true,
+  },
+  {
+    path: "product/settings/workspace-agents/connect-codex/endpoint",
+    family: "settings",
+    screen: "workspace-agents",
+    name: "endpoint",
+    parent: "product/settings/workspace-agents/connect-codex",
+    states: ["default"],
+    overlay: true,
+  },
+  {
+    path: "product/settings/workspace-agents/remove-codex",
+    family: "settings",
+    screen: "workspace-agents",
+    name: "remove-codex",
+    sibling: true,
+    states: ["default"],
+    overlay: true,
+  },
+  {
+    path: "product/settings/workspace-agents/refused-codex",
+    family: "settings",
+    screen: "workspace-agents",
+    name: "refused-codex",
+    sibling: true,
+    states: ["default"],
   },
   // Each pane on a deployment without the key that seals logins. Each pane's
   // page already draws its four variants, so it is a screen beside the pane.

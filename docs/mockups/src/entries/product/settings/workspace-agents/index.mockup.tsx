@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Workspace agents",
   description:
-    "Agents — Mokly Team's login in the Workspace section, which members without a login of their own use: Claude on an API key, with its menu. Static controls depict the documented action; no live writes occur.",
+    "Agents — Mokly Team's logins in the Workspace section, which members without a login of their own use: Claude on an API key and Codex on an own endpoint, each with its menu. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/settings-dialog.md",
@@ -44,7 +44,7 @@ export default defineScreen({
       slug: "empty",
       title: "Workspace agents · Empty",
       description:
-        "Agents — the workspace has no login yet: Claude offers Connect.",
+        "Agents — the workspace has no login yet: Claude and Codex each offer Connect.",
       tags: ["product", "folio", "settings", "empty"],
       props: { state: "empty" },
     },
@@ -68,7 +68,7 @@ export default defineScreen({
       slug: "refused",
       title: "Workspace agents · Refused",
       description:
-        "Agents — Mokly Team's API key stopped working, so turns skip it, read by Cal, an owner: Stopped working beside Claude, and Replace, which opens Connect Claude, before the row's menu, or under the kind on a phone.",
+        "Agents — Mokly Team's Claude API key stopped working, so Claude turns skip it, read by Cal, an owner: Stopped working beside Claude, and Replace, which opens Connect Claude, before the row's menu, or under the kind on a phone. Its Codex endpoint keeps working.",
       relatedDocs: [
         "docs/protocol/cloud/product-mockups.md",
         "docs/protocol/cloud/settings-dialog.md",

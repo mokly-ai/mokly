@@ -1,11 +1,12 @@
 import { loginCopy } from "./agent-logins";
-import type { LoginScope } from "./agent-logins";
+import type { LoginAgent, LoginScope } from "./agent-logins";
 import { agentName } from "./agent-session";
 import { billing } from "./product-states";
 
 /**
  * The words of the agents panel and of the New branch dialog, in Mokly's
- * sentence case. The protocol pages state the same words.
+ * sentence case. The protocol pages state the same words. A word that names
+ * the agent takes the agent of the session, Claude or Codex.
  */
 
 /** A count with its noun, such as `1 commit` or `7 tool calls`. */
@@ -112,8 +113,8 @@ export const agentCopy = {
     retry: "Try again",
   },
   composer: {
-    field: "Message " + agentName,
-    steer: "Steer " + agentName + " while it works",
+    field: (agent: LoginAgent) => "Message " + agent,
+    steer: (agent: LoginAgent) => "Steer " + agent + " while it works",
     send: "Send",
     /** What Send reads after a refusal that the same send can pass. */
     retry: "Try again",
@@ -150,14 +151,20 @@ export const agentCopy = {
   /** In the composer's place, for a reader who is not the starter. */
   runs: (starter: string) => starter + " runs this session.",
   failed: {
-    title: agentName + " couldn’t finish this turn",
+    title: (agent: LoginAgent) => agent + " couldn’t finish this turn",
     action: "Try again",
   },
   lost: "The sandbox was lost. Edits that were not pushed are lost.",
+  /**
+   * The notice when no login can run the next turn. Its line says what is
+   * spent of Mokly credits, which serve Claude alone, so a Codex session's
+   * notice has no line.
+   */
   noLogin: {
-    title: "Keep going with your own " + agentName + " login",
+    title: (agent: LoginAgent) =>
+      "Keep going with your own " + agent + " login",
     detail: "Your trial credit is used.",
-    action: "Connect " + agentName,
+    action: (agent: LoginAgent) => "Connect " + agent,
   },
   /**
    * The line over the composer when the turn skipped a refused login: the
@@ -165,10 +172,10 @@ export const agentCopy = {
    * starter's own login only.
    */
   skipped: {
-    login: {
-      personal: "Your " + agentName + " login stopped working",
-      workspace: "This workspace’s " + agentName + " login stopped working",
-    } satisfies Record<LoginScope, string>,
+    login: (agent: LoginAgent, scope: LoginScope) =>
+      scope === "personal"
+        ? "Your " + agent + " login stopped working"
+        : "This workspace’s " + agent + " login stopped working",
     action: loginCopy.replace,
   },
   /** A member whose GitHub token Mokly cannot use for a turn. */
@@ -211,8 +218,8 @@ export const newBranchCopy = {
   title: "New branch",
   control: (branch: string) => "Start from " + branch,
   to: "new branch",
-  /** The dialog's message field reads as the composer's. */
-  field: agentCopy.composer.field,
+  /** The dialog's message field reads as the composer's of a Claude session. */
+  field: agentCopy.composer.field(agentName),
   create: "Create",
   /**
    * Create's working word while its write runs, and the operation that a

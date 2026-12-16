@@ -22,8 +22,9 @@ import { SettingsModal } from "./settings-modal";
  * The Connect modal over an Agents pane: the kinds of login that the pane
  * offers for the agent, and the form of the chosen kind. A member's pane
  * offers a Claude subscription token, an API key or an own endpoint, and the
- * workspace's an API key or an own endpoint. Every kind sends its form with
- * the same Connect, so Connect's write is drawn once, on the subscription's.
+ * workspace's an API key or an own endpoint. Both panes offer Codex an API
+ * key or an own endpoint. Every kind sends its form with the same Connect,
+ * for every agent, so Connect's write is drawn once, on the subscription's.
  */
 
 /** Connect's write: while it runs, or after Mokly refused it. */

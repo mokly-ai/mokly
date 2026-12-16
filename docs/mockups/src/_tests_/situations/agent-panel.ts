@@ -64,7 +64,9 @@ function screenIn<const Screen extends string, const Name extends string>(
  * closed sheet, a paused sandbox with the refusal at the workspace's limit,
  * a lost sandbox, stopped turns, another member's session, a reviewer's
  * tab, no login, a GitHub sign-in that Mokly cannot use, also in another
- * member's session, and a turn that skipped a refused login. `agent-limits.ts` holds the plan's refusal and the credit notices.
+ * member's session, a turn that skipped a refused login, and a Codex
+ * session's own words. `agent-limits.ts` holds the plan's refusal and the
+ * credit notices.
  */
 const agentSessionSituations = [
   {
@@ -172,6 +174,14 @@ const agentSessionSituations = [
   // the workspace's refused login and ran on Mokly credits.
   besideAgent("refused"),
   variantOf("refused", "workspace"),
+  // A Codex session where the tab's words or actions differ from Claude's:
+  // its composer after a finished turn, a failed turn, the line of each
+  // skipped login, and the no-login notice, which offers Connect Codex alone.
+  besideAgent("codex"),
+  variantOf("codex", "failed"),
+  variantOf("codex", "refused"),
+  variantOf("codex", "workspace"),
+  variantOf("codex", "no-login"),
 ] as const satisfies readonly ProductSituation[];
 
 /**

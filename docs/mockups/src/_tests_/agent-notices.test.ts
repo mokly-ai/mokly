@@ -11,13 +11,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { agentCopy } from "../fixtures/agent-copy";
+import { agentName } from "../fixtures/agent-session";
 import { creditCopy } from "../fixtures/agent-usage";
 import { agentPanes } from "../screens/product/settings/agents-pane";
 
+import { named, skippedLine } from "./agent-notice-pages";
 import { byClass, label } from "./design-site-test-helpers";
-import type { Element } from "./design-site-test-helpers";
-import { actions, buttonsIn, destination, drawnPage, only } from "./drawn-page";
-import type { DrawnPage } from "./drawn-page";
+import { actions, buttonsIn, destination, drawnPage } from "./drawn-page";
 import { agentLimitSituations } from "./situations/agent-limits";
 import { agentLoginSituations } from "./situations/agent-logins";
 import { agentPanelSituations } from "./situations/agent-panel";
@@ -60,26 +60,10 @@ const refusedPane = agentLoginSituations.find(
     situation.screen === agentPanes.personal.id && situation.name === "refused",
 )?.path;
 
-/** The words of a line over the composer, such as those that name a login. */
-function named(line: Element): string {
-  return label(only(line, "mbk-agent-line-text"));
-}
-
-/** The one line over the composer that names a skipped login. */
-function skippedLine(page: DrawnPage): Element {
-  const skipped = Object.values(agentCopy.skipped.login);
-  const [line, ...more] = byClass(page.main, "mbk-agent-line").filter((line) =>
-    skipped.includes(named(line)),
-  );
-  assert.ok(line, "no line of a skipped login");
-  assert.equal(more.length, 0, "more than one line of a skipped login");
-  return line;
-}
-
 test("the line of a turn that skipped the starter's own login names it, with Replace to his refused pane", () => {
   assert.ok(skippedOwn !== undefined && refusedPane !== undefined);
   const line = skippedLine(drawnPage(skippedOwn));
-  assert.equal(named(line), agentCopy.skipped.login.personal);
+  assert.equal(named(line), agentCopy.skipped.login(agentName, "personal"));
   assert.deepEqual(
     buttonsIn(line).map((control) => [label(control), destination(control)]),
     [[agentCopy.skipped.action, refusedPane]],
@@ -90,7 +74,7 @@ test("the line of a turn that skipped the workspace's login names it, with no Re
   assert.ok(skippedWorkspace !== undefined);
   const page = drawnPage(skippedWorkspace);
   const line = skippedLine(page);
-  assert.equal(named(line), agentCopy.skipped.login.workspace);
+  assert.equal(named(line), agentCopy.skipped.login(agentName, "workspace"));
   assert.deepEqual(buttonsIn(line).map(label), []);
   assert.deepEqual(
     byClass(page.main, "mbk-agent-line").map((element) =>

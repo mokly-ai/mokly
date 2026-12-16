@@ -100,6 +100,17 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/sign-in/default-branch": panel,
   "product/viewer/standalone/agent/refused": panel,
   "product/viewer/standalone/agent/refused/workspace": panel,
+  "product/viewer/standalone/agent/codex": panel,
+  "product/viewer/standalone/agent/codex/failed": panel,
+  "product/viewer/standalone/agent/codex/refused": panel,
+  "product/viewer/standalone/agent/codex/workspace": panel,
+  // Connect Codex waits for the application to name the session's agent,
+  // which `viewer/agent/copy.ts` does not yet: the drawing is compared once
+  // the file that writes it arrives.
+  "product/viewer/standalone/agent/codex/no-login": {
+    region: "agent",
+    pending: "viewer/agent/session-agent.ts",
+  },
   // The Team card: the tab's copy gives its title, and the one Upgrade of
   // every plan line writes the owner's way on.
   "product/viewer/standalone/agent/plan": {

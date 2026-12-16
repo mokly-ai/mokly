@@ -1,8 +1,9 @@
 /**
- * The Agents panes' row of a login that the provider refused. An owner or an
- * admin reads the badge that says so beside the agent, the kind of its
- * login, and Replace, which opens the pane's Connect drawing: before the
- * row's menu on desktop, and under the kind on a phone. A member or a
+ * The Agents panes' row of a login that the provider refused, Claude's or
+ * Codex's. An owner or an admin reads the badge that says so beside the
+ * agent, the kind of its login, and Replace, which opens the pane's Connect
+ * drawing of that agent: before the row's menu on desktop, and under the kind
+ * on a phone. The other agent's row keeps its menu alone. A member or a
  * reviewer reads the badge alone, and the panes' default drawings draw
  * neither the badge nor Replace.
  */
@@ -11,20 +12,27 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { loginCopy } from "../fixtures/agent-logins";
-import { agentName } from "../fixtures/agent-session";
 import { agentPanes } from "../screens/product/settings/agents-pane";
 import { paneScreenPath } from "../screens/product/settings/panes";
 
 import {
-  loginRow,
+  agents,
+  agentSituations,
+  loginRows,
   rows,
   scopes,
   situation,
   viewports,
 } from "./agent-login-pages";
-import { attribute, elements, label } from "./design-site-test-helpers";
+import {
+  attribute,
+  byClass,
+  elements,
+  label,
+} from "./design-site-test-helpers";
 import type { Element } from "./design-site-test-helpers";
 import { destination, drawnPage, links, only } from "./drawn-page";
+import type { DrawnPage } from "./drawn-page";
 
 /** Whether an element carries one class. */
 function hasClass(element: Element, name: string): boolean {
@@ -68,34 +76,62 @@ function layout(row: Element): [Part, Place][] {
   });
 }
 
+/** The one row of a page whose title names an agent. */
+function rowOf(page: DrawnPage, agent: string): Element {
+  const [row, ...more] = byClass(page.main, "fo-note").filter(
+    (note) => label(only(note, "fo-note-title")) === agent,
+  );
+  assert.ok(row, "no row of " + agent);
+  assert.equal(more.length, 0, "more than one row of " + agent);
+  return row;
+}
+
 test("a refused login's row says so beside the agent, with Replace before its menu or under its kind", () => {
   for (const scope of scopes)
-    for (const viewport of viewports) {
-      const path = situation(agentPanes[scope].id, "refused");
-      const at = path + " " + viewport;
-      const page = drawnPage(path, viewport);
-      assert.deepEqual(rows(page), [loginRow(scope, [loginCopy.refused])], at);
-      assert.deepEqual(
-        links(page, loginCopy.replace).map(destination),
-        [agentPanes[scope].connect[agentName]],
-        at,
-      );
-      assert.deepEqual(
-        layout(only(page.main, "fo-note")),
-        viewport === "desktop"
-          ? [
+    for (const agent of agents)
+      for (const viewport of viewports) {
+        const path = situation(
+          agentPanes[scope].id,
+          agentSituations[agent].refused,
+        );
+        const at = path + " " + viewport;
+        const page = drawnPage(path, viewport);
+        assert.equal(path, agentPanes[scope].refused[agent], at);
+        assert.deepEqual(
+          rows(page),
+          loginRows(scope, { agent, badge: loginCopy.refused }),
+          at,
+        );
+        assert.deepEqual(
+          links(page, loginCopy.replace).map(destination),
+          [agentPanes[scope].connect[agent]],
+          at,
+        );
+        assert.deepEqual(
+          layout(rowOf(page, agent)),
+          viewport === "desktop"
+            ? [
+                ["kind", "under the agent"],
+                ["replace", "at the row's end"],
+                ["menu", "at the row's end"],
+              ]
+            : [
+                ["kind", "under the agent"],
+                ["replace", "under the agent"],
+                ["menu", "at the row's end"],
+              ],
+          at,
+        );
+        for (const other of agents.filter((name) => name !== agent))
+          assert.deepEqual(
+            layout(rowOf(page, other)),
+            [
               ["kind", "under the agent"],
-              ["replace", "at the row's end"],
-              ["menu", "at the row's end"],
-            ]
-          : [
-              ["kind", "under the agent"],
-              ["replace", "under the agent"],
               ["menu", "at the row's end"],
             ],
-        at,
-      );
-    }
+            at,
+          );
+      }
 });
 
 test("the panes' default drawings draw no badge and no Replace", () => {
@@ -104,7 +140,7 @@ test("the panes' default drawings draw no badge and no Replace", () => {
       const path = paneScreenPath(agentPanes[scope].id);
       const at = path + " " + viewport;
       const page = drawnPage(path, viewport);
-      assert.deepEqual(rows(page), [loginRow(scope, [])], at);
+      assert.deepEqual(rows(page), loginRows(scope), at);
       assert.deepEqual(links(page, loginCopy.replace).map(destination), [], at);
     }
 });
@@ -117,7 +153,7 @@ test("a member or a reviewer reads a refused workspace login with the badge alon
     const page = drawnPage(path, viewport);
     assert.deepEqual(
       rows(page),
-      [loginRow("workspace", [loginCopy.refused])],
+      loginRows("workspace", { agent: "Claude", badge: loginCopy.refused }),
       at,
     );
     assert.deepEqual(links(page, loginCopy.replace).map(destination), [], at);

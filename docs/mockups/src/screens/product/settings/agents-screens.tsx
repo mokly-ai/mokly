@@ -5,9 +5,10 @@ import { AgentsPane } from "./agents-pane";
 /**
  * The four states of each Agents pane, one named component each: Cal's own
  * logins in the You section, and Mokly Team's in the Workspace section. Each
- * pane's fourth variant draws its login after the provider refused it, and
- * a screen beside each pane draws it on a deployment without the key that
- * seals logins.
+ * pane's fourth variant draws its Claude login after the provider refused
+ * it, and a screen beside each pane draws it on a deployment without the key
+ * that seals logins. `agents-codex-screens.tsx` draws each pane's Codex login
+ * refused.
  */
 
 // status: "ahead" (agent sessions, Claude)
@@ -40,8 +41,8 @@ export function SettingsAgentsErrorScreen({
 }
 
 /**
- * Cal's Claude subscription stopped working, so his turns skip it: the row
- * says so beside Claude, with Replace before its menu.
+ * Cal's Claude subscription stopped working, so his Claude turns skip it:
+ * the row says so beside Claude, with Replace before its menu.
  */
 export function SettingsAgentsRefusedScreen({
   viewport,
@@ -53,7 +54,7 @@ export function SettingsAgentsRefusedScreen({
       scope="personal"
       state="default"
       viewport={viewport}
-      refused
+      refused="Claude"
       screen="product/settings/agents/refused"
     />
   );
@@ -113,8 +114,9 @@ export function SettingsWorkspaceAgentsErrorScreen({
 }
 
 /**
- * Mokly Team's API key stopped working, so turns skip it, read by Cal, an
- * owner: the row says so beside Claude, with Replace before its menu.
+ * Mokly Team's Claude API key stopped working, so Claude turns skip it,
+ * read by Cal, an owner: the row says so beside Claude, with Replace before
+ * its menu.
  */
 export function SettingsWorkspaceAgentsRefusedScreen({
   viewport,
@@ -126,7 +128,7 @@ export function SettingsWorkspaceAgentsRefusedScreen({
       scope="workspace"
       state="default"
       viewport={viewport}
-      refused
+      refused="Claude"
       screen="product/settings/workspace-agents/refused"
     />
   );
@@ -175,8 +177,8 @@ export function SettingsWorkspaceAgentsMemberScreen({
 }
 
 /**
- * Mokly Team's refused API key read by a member or a reviewer: the badge
- * beside Claude and the kind, with no Replace and no menu.
+ * Mokly Team's refused Claude API key read by a member or a reviewer: the
+ * badge beside Claude and the kind, with no Replace and no menu.
  */
 export function SettingsWorkspaceAgentsMemberRefusedScreen({
   viewport,
@@ -189,7 +191,7 @@ export function SettingsWorkspaceAgentsMemberRefusedScreen({
       state="default"
       viewport={viewport}
       reader="member"
-      refused
+      refused="Claude"
       screen="product/settings/workspace-agents/member/refused"
     />
   );

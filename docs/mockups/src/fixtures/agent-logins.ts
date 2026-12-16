@@ -1,19 +1,22 @@
 import { sample } from "./product";
 
 /**
- * The model logins that the settings panes show, for Claude, the one agent
- * of v1 sessions. A member's Agents pane offers a Claude subscription token,
- * an API key or an own endpoint, and the workspace's offers an API key or an
- * own endpoint, because a subscription is for one person. `loginKinds` holds
- * which kinds each pane offers, so a change to that choice changes this
- * object alone.
+ * The model logins that the settings panes show, for Claude and Codex, the
+ * agents of sessions. A member's Agents pane offers a Claude subscription
+ * token, an API key or an own endpoint, and the workspace's offers an API key
+ * or an own endpoint, because a subscription is for one person. Codex offers
+ * an API key or an own endpoint in both panes, because Mokly offers no
+ * ChatGPT sign-in yet. `loginKinds` holds which kinds each pane offers, so a
+ * change to that choice changes this object alone.
  */
 export const loginKinds = {
   personal: {
     Claude: ["subscription", "api-key", "endpoint"],
+    Codex: ["api-key", "endpoint"],
   },
   workspace: {
     Claude: ["api-key", "endpoint"],
+    Codex: ["api-key", "endpoint"],
   },
 } as const;
 
@@ -37,8 +40,8 @@ export const kindLabels: Readonly<Record<LoginKind, string>> = {
 export const connectedLogins: Readonly<
   Record<LoginScope, Partial<Record<LoginAgent, LoginKind>>>
 > = {
-  personal: { Claude: "subscription" },
-  workspace: { Claude: "api-key" },
+  personal: { Claude: "subscription", Codex: "api-key" },
+  workspace: { Claude: "api-key", Codex: "endpoint" },
 };
 
 /**
@@ -53,6 +56,11 @@ const providers = {
     account: "Anthropic",
     keys: "https://console.anthropic.com/settings/keys",
     api: "the Anthropic Messages API",
+  },
+  Codex: {
+    account: "OpenAI",
+    keys: "https://platform.openai.com/api-keys",
+    api: "the OpenAI Responses API",
   },
 } as const satisfies Record<LoginAgent, unknown>;
 

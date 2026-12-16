@@ -3,6 +3,7 @@ import { Action } from "../page-parts";
 
 import { ComposerFrame, MessageField } from "./agent-composer";
 import type { ClipState, MenuState } from "./agent-composer";
+import { useSessionAgent } from "./agent-session-agent";
 
 /**
  * The reader's own composer of the Agent tab, in the shared frame and
@@ -48,7 +49,7 @@ function canSend(value: string, retry: boolean): boolean {
 
 /**
  * The composer under the log: the field, "Message Claude", or "Steer Claude
- * while it works" while a turn runs, over the foot with the clip, the model
+ * while it works" while a turn runs, each with the session's agent, over the foot with the clip, the model
  * menu, Stop while a turn runs, and Send, an up arrow, which reads Try again
  * after a refusal that the same send can pass. A message during a turn
  * steers it, so the field stays open while the agent works. Under the log
@@ -65,6 +66,7 @@ export function SessionComposer({
   frame = "panel",
 }: ComposerState & { frame?: "panel" | "box" }) {
   const blocked = sendFollowsText && !canSend(value, retry);
+  const agent = useSessionAgent();
   return (
     <ComposerFrame
       prefix="agent"
@@ -73,7 +75,7 @@ export function SessionComposer({
         <MessageField
           instance="agent-message"
           labelId="mkc-agent-message-label"
-          name={working ? copy.steer : copy.field}
+          name={working ? copy.steer(agent) : copy.field(agent)}
           rows={2}
           value={value}
         />

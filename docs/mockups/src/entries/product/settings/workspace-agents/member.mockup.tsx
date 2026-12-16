@@ -14,7 +14,7 @@ const screens = {
 export default defineScreen({
   title: "Workspace agents · Member",
   description:
-    "Agents — Mokly Team's login read by a member or a reviewer, who can read it but act on none: Claude's kind of login, with no row menu. Static controls depict the documented action; no live writes occur.",
+    "Agents — Mokly Team's logins read by a member or a reviewer, who can read them but act on none: the kind of Claude's login and of Codex's, with no row menu. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/settings-dialog.md",
@@ -37,7 +37,7 @@ export default defineScreen({
       slug: "refused",
       title: "Workspace agents · Member · Refused",
       description:
-        "Agents — Mokly Team's API key stopped working, read by a member or a reviewer: Stopped working beside Claude, with no Replace and no row menu.",
+        "Agents — Mokly Team's Claude API key stopped working, read by a member or a reviewer: Stopped working beside Claude, with no Replace and no row menu.",
       tags: ["product", "folio", "settings", "refused"],
       props: { state: "refused" },
     },

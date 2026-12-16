@@ -12,7 +12,9 @@ import { ownerOnTeam } from "./billing";
  * writes no label of its own. The Connect modal is `agents-connect.tsx`, with
  * the kinds of login named in `api/labels.ts`, and its refused write's way
  * back is the settings writes' own. Remove's question is a modal that both
- * panes open, in its own file, as GitHub's Remove has one. A drawing that
+ * panes open, in its own file, as GitHub's Remove has one. Codex's Connect,
+ * Remove and refused row draw the same labels as Claude's, so they answer to
+ * the same files. A drawing that
  * draws labels names only the files that write them, as the members' write
  * drawings do. The Billing pane on overage and Save limit's write answer to
  * the file that draws the plans and to the limit's form, as every Billing
@@ -68,12 +70,20 @@ export const agentLoginOwners = {
   "product/settings/agents/connect/api-key": connect,
   "product/settings/agents/connect/endpoint": connect,
   "product/settings/agents/remove": remove,
+  "product/settings/agents/connect-codex": connect,
+  "product/settings/agents/connect-codex/endpoint": connect,
+  "product/settings/agents/remove-codex": remove,
+  "product/settings/agents/refused-codex": refused,
   "product/settings/workspace-agents": panes,
   "product/settings/workspace-agents/refused": refused,
   "product/settings/workspace-agents/unavailable": unavailable,
   "product/settings/workspace-agents/connect": connect,
   "product/settings/workspace-agents/connect/endpoint": connect,
   "product/settings/workspace-agents/remove": remove,
+  "product/settings/workspace-agents/connect-codex": connect,
+  "product/settings/workspace-agents/connect-codex/endpoint": connect,
+  "product/settings/workspace-agents/remove-codex": remove,
+  "product/settings/workspace-agents/refused-codex": refused,
   "product/settings/workspace-agents/member": member,
   "product/settings/workspace-agents/member/refused": member,
   "product/settings/billing/overage": ownerOnTeam,

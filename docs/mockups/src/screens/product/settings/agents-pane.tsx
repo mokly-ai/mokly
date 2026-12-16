@@ -18,33 +18,53 @@ import { memberHiddenPanes } from "./panes";
 import { SettingsSurface } from "./surface";
 
 /**
- * The Agents panes: a member's own login for Claude in the You section, and
- * the workspace's login in the Workspace section, which members without a
- * login of their own use. Both list Claude, the one agent of v1 sessions,
- * with the kind of its login and its menu, or Connect. The row of a refused
- * login says that it stopped working, with Replace. Members and reviewers
- * read the workspace's login with no control, because credential actions
- * are an owner's or an admin's. A deployment without the key that seals
- * logins says that they open soon, where they would be. `agents-rows.tsx`
- * draws the rows.
+ * The Agents panes: a member's own logins in the You section, and the
+ * workspace's logins in the Workspace section, which members without a login
+ * of their own use. Both list Claude, then Codex, each with the kind of its
+ * login and its menu, or Connect. The row of a refused login says that it
+ * stopped working, with Replace. Members and reviewers read the workspace's
+ * logins with no control, because credential actions are an owner's or an
+ * admin's. A deployment without the key that seals logins says that they open
+ * soon, where they would be. `agents-rows.tsx` draws the rows.
  */
 
 /** The agents that a login connects, in the order the panes list them. */
-const agents: readonly LoginAgent[] = ["Claude"];
+const agents: readonly LoginAgent[] = ["Claude", "Codex"];
 
-/** Each scope's pane, and the drawings of its Connect modal by agent. */
+/**
+ * Each scope's pane, with the drawings of its Connect modal and of its
+ * refused login by agent.
+ */
 export const agentPanes = {
   personal: {
     id: "agents",
-    connect: { Claude: "product/settings/agents/connect" },
+    connect: {
+      Claude: "product/settings/agents/connect",
+      Codex: "product/settings/agents/connect-codex",
+    },
+    refused: {
+      Claude: "product/settings/agents/refused",
+      Codex: "product/settings/agents/refused-codex",
+    },
   },
   workspace: {
     id: "workspace-agents",
-    connect: { Claude: "product/settings/workspace-agents/connect" },
+    connect: {
+      Claude: "product/settings/workspace-agents/connect",
+      Codex: "product/settings/workspace-agents/connect-codex",
+    },
+    refused: {
+      Claude: "product/settings/workspace-agents/refused",
+      Codex: "product/settings/workspace-agents/refused-codex",
+    },
   },
 } as const satisfies Record<
   LoginScope,
-  { id: string; connect: Record<LoginAgent, string> }
+  {
+    id: string;
+    connect: Record<LoginAgent, string>;
+    refused: Record<LoginAgent, string>;
+  }
 >;
 
 /** The pane's layout: the agents' logins under their section. */
@@ -66,7 +86,7 @@ function Logins({
 
 /**
  * An Agents pane in one of its four states, with the modal it opened, with
- * its login refused, or on a deployment that cannot hold logins.
+ * one agent's login refused, or on a deployment that cannot hold logins.
  */
 export function AgentsPane({
   scope,
@@ -75,7 +95,7 @@ export function AgentsPane({
   screen,
   modal,
   reader = "administrator",
-  refused = false,
+  refused,
   unavailable = false,
 }: {
   scope: LoginScope;
@@ -85,8 +105,8 @@ export function AgentsPane({
   modal?: ReactNode;
   /** Who reads the logins: only the workspace's have a member reader. */
   reader?: LoginReader;
-  /** Whether Mokly marked the pane's connected login as refused. */
-  refused?: boolean;
+  /** The agent whose connected login Mokly marked as refused, if any. */
+  refused?: LoginAgent;
   /** Whether the deployment lacks the key that seals logins. */
   unavailable?: boolean;
 }) {
@@ -143,7 +163,7 @@ export function AgentsPane({
                 agent={agent}
                 scope={scope}
                 reader={reader}
-                refused={refused}
+                refused={refused === agent}
                 viewport={viewport}
                 connect={agentPanes[scope].connect[agent]}
                 {...(kind === undefined ? {} : { kind })}

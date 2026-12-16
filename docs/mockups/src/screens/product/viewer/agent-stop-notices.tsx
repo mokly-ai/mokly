@@ -7,6 +7,8 @@ import { agentCopy } from "../../../fixtures/agent-copy";
 import { creditCopy } from "../../../fixtures/agent-usage";
 import { Action } from "../page-parts";
 
+import { useSessionAgent } from "./agent-session-agent";
+
 /**
  * The notices that stop the next message, in the package's notice frame,
  * with the registered controls in its slot of actions: under the log of the
@@ -48,39 +50,41 @@ export type SpentPlan = "free" | "team";
  * the sign-in notice while Mokly holds no GitHub token of the reader's that
  * a turn can use, the spent notice while the workspace gets no new sandbox
  * time, and the no-login notice while no login can run the next turn, with
- * its line of what is spent. `owner` and `billing` say whether the reader is
- * an owner, who gets the way to Billing.
+ * its line of what is spent of Mokly credits. A Codex session's notice has
+ * no such line, because Mokly credits serve Claude alone. `owner` and
+ * `billing` say whether the reader is an owner, who gets the way to Billing.
  */
 export type StopNotice =
   | { kind: "sign-in" }
   | { kind: "spent"; plan: SpentPlan; owner?: boolean }
-  | { kind: "no-login"; detail: string; billing?: boolean };
+  | { kind: "no-login"; detail?: string; billing?: boolean };
 
 /**
  * The notice that takes the composer's place when no login can run the next
- * turn, with the way to connect one: its line says what is spent. `billing`
- * adds an owner's way to Billing at the pool, where the owner raises the
- * overage limit.
+ * turn, with the way to connect a login of the session's agent: its line, if
+ * any, says what is spent. `billing` adds an owner's way to Billing at the
+ * pool, where the owner raises the overage limit.
  */
 function NoLoginNotice({
   detail,
   billing = false,
   frame,
 }: {
-  detail: string;
+  detail?: string;
   billing?: boolean;
   frame: AgentNoticeFrame;
 }) {
+  const agent = useSessionAgent();
   return (
     <Notice
-      title={agentCopy.noLogin.title}
-      detail={detail}
+      title={agentCopy.noLogin.title(agent)}
       frame={frame}
+      {...(detail === undefined ? {} : { detail })}
       actions={
         <>
           <Action
             instance="agent-connect"
-            label={agentCopy.noLogin.action}
+            label={agentCopy.noLogin.action(agent)}
             to="product/settings/agents"
             tone="primary"
             size="sm"
@@ -208,8 +212,8 @@ export function StopNoticeBlock({
     case "no-login":
       return (
         <NoLoginNotice
-          detail={notice.detail}
           frame={frame}
+          {...(notice.detail === undefined ? {} : { detail: notice.detail })}
           {...(notice.billing === undefined ? {} : { billing: notice.billing })}
         />
       );

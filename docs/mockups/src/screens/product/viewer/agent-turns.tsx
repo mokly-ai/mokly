@@ -26,6 +26,7 @@ import {
   TurnWork,
   TurnWorking,
 } from "./agent-log";
+import { useSessionAgent } from "./agent-session-agent";
 
 /**
  * The turns of a session's log, as the drawings show them. Each starts with
@@ -168,12 +169,13 @@ export function StoppedTurn({ by }: { by: TurnStop }) {
  * runner's message in Details.
  */
 export function FailedTurn() {
+  const agent = useSessionAgent();
   return (
     <>
       <Prompt who="You" />
       <TurnWork steps={readSteps} open={false} />
       <TurnFailure
-        title={agentCopy.failed.title}
+        title={agentCopy.failed.title(agent)}
         error={turnError}
         action={
           <Action

@@ -53,15 +53,20 @@ function RemoveModal({
   );
 }
 
-/** One Remove drawing: the pane with its login, and the question over it. */
-function RemoveDrawing({
+/**
+ * One Remove drawing: the pane with its logins, and the question over the
+ * login of one agent, Claude unless the drawing names another.
+ */
+export function RemoveDrawing({
   viewport,
   scope,
+  agent = "Claude",
   working,
   screen,
 }: {
   viewport: Viewport;
   scope: LoginScope;
+  agent?: LoginAgent;
   working: boolean;
   screen: string;
 }) {
@@ -71,7 +76,7 @@ function RemoveDrawing({
       state="default"
       viewport={viewport}
       screen={screen}
-      modal={<RemoveModal agent="Claude" scope={scope} working={working} />}
+      modal={<RemoveModal agent={agent} scope={scope} working={working} />}
     />
   );
 }

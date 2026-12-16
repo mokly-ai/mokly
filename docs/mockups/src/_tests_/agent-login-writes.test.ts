@@ -1,6 +1,7 @@
 /**
  * The writes of the Agents panes. Remove asks its question in a modal over
- * the pane's login, with Remove and Cancel, and names the turns that stop.
+ * the pane's login of one agent, Claude's or Codex's, with Remove and
+ * Cancel, and names the agent and the turns that stop.
  * While Remove or Connect runs, the modal's other controls wait disabled. A
  * refused Connect gives the modal back with the pasted token in its field,
  * unmarked. A deployment without the key that seals logins says that logins
@@ -11,14 +12,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { loginCopy, pastedToken } from "../fixtures/agent-logins";
-import type { LoginScope } from "../fixtures/agent-logins";
+import type { LoginAgent, LoginScope } from "../fixtures/agent-logins";
 import { sample } from "../fixtures/product";
 import { stateScreenPath } from "../fixtures/product-states";
 import { agentPanes } from "../screens/product/settings/agents-pane";
 import { paneScreenPath } from "../screens/product/settings/panes";
 
 import {
-  loginRow,
+  agents,
+  agentSituations,
+  loginRows,
   rows,
   scopes,
   situation,
@@ -42,11 +45,20 @@ import {
 } from "./drawn-page";
 import type { DrawnPage } from "./drawn-page";
 
-/** What Remove asks over each pane, which names whose login it removes. */
+/**
+ * What Remove asks over each pane, which names whose login it removes and
+ * the agent that it connects.
+ */
 const questions = {
-  personal: "Remove your Claude login?",
-  workspace: "Remove " + sample.workspace + "’s Claude login?",
-} as const satisfies Record<LoginScope, string>;
+  Claude: {
+    personal: "Remove your Claude login?",
+    workspace: "Remove " + sample.workspace + "’s Claude login?",
+  },
+  Codex: {
+    personal: "Remove your Codex login?",
+    workspace: "Remove " + sample.workspace + "’s Codex login?",
+  },
+} as const satisfies Record<LoginAgent, Record<LoginScope, string>>;
 
 /** The modal that a drawing opened over its pane. */
 function modal(page: DrawnPage): Element {
@@ -96,38 +108,39 @@ function paneBody(page: DrawnPage, viewport: Viewport): Element {
   );
 }
 
-test("Remove asks over the pane's login, names the turns that stop, and Cancel returns to the pane", () => {
+test("Remove asks over the pane's login, names the agent and the turns that stop, and Cancel returns to the pane", () => {
   for (const scope of scopes)
-    for (const viewport of viewports) {
-      const pane = agentPanes[scope].id;
-      const path = situation(pane, "remove");
-      const at = path + " " + viewport;
-      const page = drawnPage(path, viewport);
-      // The pane beneath keeps the login that the question is about.
-      assert.deepEqual(rows(page), [loginRow(scope, [])], at);
-      const question = modal(page);
-      assert.deepEqual(
-        [
-          label(only(question, "fo-viewer-panel-title")),
-          label(only(question, "fo-note-detail")),
-        ],
-        [questions[scope], loginCopy.removeLine],
-        at,
-      );
-      assert.deepEqual(
-        controls(question),
-        [
-          ["danger", "Remove", false],
-          ["quiet", "Cancel", false],
-        ],
-        at,
-      );
-      assert.deepEqual(
-        linksIn(question).map(destination),
-        [paneScreenPath(pane)],
-        at,
-      );
-    }
+    for (const agent of agents)
+      for (const viewport of viewports) {
+        const pane = agentPanes[scope].id;
+        const path = situation(pane, agentSituations[agent].remove);
+        const at = path + " " + viewport;
+        const page = drawnPage(path, viewport);
+        // The pane beneath keeps the login that the question is about.
+        assert.deepEqual(rows(page), loginRows(scope), at);
+        const question = modal(page);
+        assert.deepEqual(
+          [
+            label(only(question, "fo-viewer-panel-title")),
+            label(only(question, "fo-note-detail")),
+          ],
+          [questions[agent][scope], loginCopy.removeLine],
+          at,
+        );
+        assert.deepEqual(
+          controls(question),
+          [
+            ["danger", "Remove", false],
+            ["quiet", "Cancel", false],
+          ],
+          at,
+        );
+        assert.deepEqual(
+          linksIn(question).map(destination),
+          [paneScreenPath(pane)],
+          at,
+        );
+      }
 });
 
 test("while Remove or Connect runs, the modal's other controls wait disabled", () => {

@@ -2,6 +2,7 @@ import type { Viewport } from "@mokly/mokly";
 import { AgentTabState } from "@mokly/ui/agent-tab";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
+import type { LoginAgent } from "../../../fixtures/agent-logins";
 import { agentBranch, sessions } from "../../../fixtures/agent-session";
 import { AgentGlyph } from "../agent-icons";
 import { iconSize } from "../icons";
@@ -81,16 +82,25 @@ export function StartingPanel({
   );
 }
 
-/** The first turn failed after its reads, with Try again in the log. */
+/**
+ * The first turn failed after its reads, with Try again in the log, in a
+ * session of `agent`, Claude unless the drawing names another.
+ */
 export function FailedPanel({
   viewport,
   screen,
+  agent,
 }: {
   viewport: Viewport;
   screen: string;
+  agent?: LoginAgent;
 }) {
   return (
-    <BranchPanel viewport={viewport} head={newHead(screen, false)}>
+    <BranchPanel
+      viewport={viewport}
+      head={newHead(screen, false)}
+      {...(agent === undefined ? {} : { agent })}
+    >
       <SessionLog>
         <FailedTurn />
       </SessionLog>

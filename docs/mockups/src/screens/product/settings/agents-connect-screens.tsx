@@ -10,12 +10,13 @@ import { AgentsPane } from "./agents-pane";
  * The Connect drawings of the two Agents panes, one named component each:
  * every kind of login over Cal's own pane, with Connect's write on his
  * subscription token, and an API key or an own endpoint over Mokly Team's.
- * Each modal opens from Connect on the row of an agent with no login yet, so
- * the pane beneath draws that row.
+ * `agents-codex-screens.tsx` draws Connect Codex over each pane. Each modal
+ * opens from Connect on the row of an agent with no login yet, so the pane
+ * beneath draws that row.
  */
 
 /** One Connect drawing: the pane with the modal for an agent and a form. */
-function ConnectDrawing({
+export function ConnectDrawing({
   viewport,
   scope,
   agent,
