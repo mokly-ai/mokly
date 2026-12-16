@@ -2,6 +2,7 @@ import { defineScreen } from "@mokly/mokly";
 
 import {
   LocalAgentApiKeyScreen,
+  LocalAgentMissingScreen,
   LocalAgentScreen,
   LocalAgentSignedOutScreen,
 } from "../../../../../screens/product/viewer/local-agent-screens";
@@ -11,6 +12,7 @@ const screens = {
   default: LocalAgentScreen,
   "claude-signed-out": LocalAgentSignedOutScreen,
   "api-key": LocalAgentApiKeyScreen,
+  "claude-missing": LocalAgentMissingScreen,
 };
 
 const relatedDocs = [
@@ -31,7 +33,9 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "claude-signed-out", "api-key"] },
+      state: {
+        enum: ["default", "claude-signed-out", "api-key", "claude-missing"],
+      },
     },
   } as const,
   props: { state: "default" },
@@ -71,6 +75,22 @@ export default defineScreen({
         "api-key",
       ],
       props: { state: "api-key" },
+    },
+    {
+      slug: "claude-missing",
+      title: "Local · Agent tab · Claude missing",
+      description:
+        "Agent tab — the host finds no claude on Cal's computer, so a notice in the composer's place says to install or update Claude Code, with Try again, which asks the host again.",
+      tags: [
+        "product",
+        "canvas",
+        "viewer",
+        "mac-app",
+        "local",
+        "agent",
+        "claude-missing",
+      ],
+      props: { state: "claude-missing" },
     },
   ],
 });

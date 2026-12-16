@@ -168,6 +168,8 @@ export const localCopy = {
     apiKey: "API key · billed per use",
     signedOut: "Sign in to " + agentName,
     signedOutDetail: "Run claude /login in a terminal, then try again.",
+    missing: "Install Claude Code",
+    missingDetail: "Install or update it, then try again.",
     retry: "Try again",
   },
   start: {
@@ -179,8 +181,22 @@ export const localCopy = {
     localDetail: (branch: string) => branch,
     worktreeDetail: "A new branch in its own folder",
     cloudDetail: "A new agent branch on Mokly Cloud",
-    cloudSignedOut: "Sign in to use Cloud",
-    cloudNoProject: "Create a project to use Cloud",
+    /**
+     * What makes Cloud available, by why it is not, in the order in which
+     * the picker tests them: a sign-in, a matched project, the reader's
+     * right to start agents, the project's repository on Mokly, the reader's
+     * GitHub and its token, the project's plan, and the branch on GitHub.
+     */
+    cloudOff: {
+      "signed-out": "Sign in to use Cloud",
+      "no-project": "Create a project to use Cloud",
+      "no-role": "Ask an owner or admin to make you a member",
+      "no-repository": "Connect this repository to use Cloud",
+      "no-github": "Connect GitHub to use Cloud",
+      "github-again": "Sign in with GitHub again to use Cloud",
+      "no-plan": "Upgrade to Team to use Cloud",
+      "not-on-github": "Push this branch to use Cloud",
+    },
     unpushed: (count: number) =>
       String(count) +
       " commits aren’t pushed. Cloud starts from the pushed commit.",

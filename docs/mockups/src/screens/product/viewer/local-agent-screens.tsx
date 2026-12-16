@@ -27,7 +27,7 @@ import { LocalViewerPage } from "./local-viewer";
 /**
  * The local Agent tab over a checkout's live screens: Cal's session while
  * its turn runs, with the line of his Claude subscription or of an API key,
- * and a draft while `claude` is signed out.
+ * and a draft while `claude` is signed out or missing.
  */
 
 /** The checkout's two sessions, each titled by its first message. */
@@ -115,16 +115,22 @@ export function LocalDraftState({ detail }: { detail: string }) {
 }
 
 /**
- * `claude` is signed out: the notice takes the place of the composer and of
- * the start place picker, with the command that signs it in and Try again,
- * which asks `claude` for its login again.
+ * A notice about `claude` in the place of the composer and of the start
+ * place picker, with the words of its state and Try again, which asks the
+ * host about `claude` again.
  */
-export function LocalAgentSignedOutScreen({
+function ClaudeNoticePage({
   viewport,
+  name,
+  title,
+  detail,
 }: {
   viewport: Viewport;
+  name: string;
+  title: string;
+  detail: string;
 }) {
-  const screen = localAgentPath + "/claude-signed-out";
+  const screen = localAgentPath + "/" + name;
   return (
     <LocalViewerPage
       viewport={viewport}
@@ -137,8 +143,8 @@ export function LocalAgentSignedOutScreen({
             head={<LocalTabs tabs={draftTabs} current={2} screen={screen} />}
             foot={
               <AgentNotice
-                title={localCopy.agent.signedOut}
-                detail={localCopy.agent.signedOutDetail}
+                title={title}
+                detail={detail}
                 actions={
                   <Action
                     instance="local-claude-retry"
@@ -157,6 +163,34 @@ export function LocalAgentSignedOutScreen({
           </LocalAgentPanel>
         ),
       }}
+    />
+  );
+}
+
+/** `claude` is signed out: the command that signs it in. */
+export function LocalAgentSignedOutScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <ClaudeNoticePage
+      viewport={viewport}
+      name="claude-signed-out"
+      title={localCopy.agent.signedOut}
+      detail={localCopy.agent.signedOutDetail}
+    />
+  );
+}
+
+/** The host finds no `claude`: install or update Claude Code. */
+export function LocalAgentMissingScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <ClaudeNoticePage
+      viewport={viewport}
+      name="claude-missing"
+      title={localCopy.agent.missing}
+      detail={localCopy.agent.missingDetail}
     />
   );
 }

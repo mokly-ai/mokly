@@ -76,8 +76,9 @@ sandbox step shows.
 | `product/viewer/standalone/local/switcher`       | The Local group of checkouts above the matched project's branches       | `signed-out`, `offline`, `no-project`                              |
 | `product/viewer/standalone/local/first-run`      | No repository: Choose folder and Sign in                                | `adding`, `configurations`, `no-configuration`, `signed-in`        |
 | `product/viewer/standalone/local/host`           | The host starts: Starting in the pill and the stage's waiting card      | `failed`, `cli-missing`, `cli-old`, `cli-new`                      |
-| `product/viewer/standalone/local/agent`          | A running turn on the reader's Claude subscription                      | `claude-signed-out`, `api-key`                                     |
+| `product/viewer/standalone/local/agent`          | A running turn on the reader's Claude subscription                      | `claude-signed-out`, `api-key`, `claude-missing`                   |
 | `product/viewer/standalone/local/start`          | A draft with the start place picker open on Local checkout              | `new-worktree`, `cloud-signed-out`, `unpushed`, `cloud-no-project` |
+| `product/viewer/standalone/local/start/cloud`    | The picker open with Cloud disabled: GitHub is not connected            | `github-again`, `no-plan`, `not-on-github`                         |
 | `product/viewer/standalone/local/start/worktree` | The new worktree's setup runs, over the start checkout's dimmed screens | `failed`                                                           |
 
 The switcher's Local group lists each checkout with its branch, whether its
@@ -87,5 +88,9 @@ leads to the host's start, because opening a checkout starts its host. The
 place of the published branches, they draw Sign in, the offline line with Try
 again, or Create project, which opens the create-project step.
 
-The start place picker disables Cloud while the app is signed out or the
-checkout matches no project, and the row says what makes Cloud available.
+The start place picker disables Cloud while a start there would fail, and the
+row's one line says what makes Cloud available. The start place's drawing
+holds the sign-in and the matched project. `start/cloud` holds a missing start
+right, a GitHub token to renew, a plan with no agent branches and a branch that
+is not on GitHub. The local Agent tab draws `claude` signed out and `claude`
+missing as a notice in the composer's place, with Try again.

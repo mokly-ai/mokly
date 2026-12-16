@@ -2,8 +2,10 @@ import { defineScreen } from "@mokly/mokly";
 
 import {
   StartNoProjectScreen,
-  StartScreen,
   StartSignedOutScreen,
+} from "../../../../../../screens/product/viewer/local-start-cloud-screens";
+import {
+  StartScreen,
   StartUnpushedScreen,
   StartWorktreeChosenScreen,
 } from "../../../../../../screens/product/viewer/local-start-screens";
@@ -55,7 +57,7 @@ export default defineScreen({
       slug: "new-worktree",
       title: "Local · Start place · New worktree",
       description:
-        "Start place — New worktree is chosen, and its start branch, main, stands beside it.",
+        "Start place — New worktree is chosen, and its start branch, calummoore/sydney-v1, stands beside it. The new branch takes its name from the first message.",
       tags: [
         "product",
         "canvas",

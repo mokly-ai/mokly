@@ -21,9 +21,10 @@ import { Action } from "../page-parts";
  * The start place picker under a draft's composer: where Claude works,
  * Local checkout, New worktree or Cloud, as the app last chose it for this
  * repository, and for New worktree its start branch. The face opens a menu
- * above it. Cloud needs a sign-in and a matched project. While the app is
- * signed out, or the checkout matches no project, its row is disabled and
- * says what makes it available, and the face falls back to Local checkout.
+ * above it. Cloud needs a sign-in, a matched project, the reader's right to
+ * start agents, a connected repository and GitHub, and the branch on GitHub.
+ * While one of them is missing, its row is disabled and says in one line
+ * what makes it available, and the face falls back to Local checkout.
  */
 
 const copy = localCopy.start;
@@ -31,15 +32,16 @@ const copy = localCopy.start;
 /** Where a session's work goes. */
 export type StartPlace = "local" | "worktree" | "cloud";
 
+/** Why Cloud is not available, each with the one line that says what fixes it. */
+export type CloudOff = keyof typeof copy.cloudOff;
+
 /** Whether Cloud is available: signed in to a matched project, or why not. */
-export type CloudAccess = "available" | "signed-out" | "no-project";
+export type CloudAccess = "available" | CloudOff;
 
 /** What the Cloud row says under its name, by its access. */
-const cloudDetail = {
-  available: copy.cloudDetail,
-  "signed-out": copy.cloudSignedOut,
-  "no-project": copy.cloudNoProject,
-} as const satisfies Record<CloudAccess, string>;
+function cloudDetail(cloud: CloudAccess): string {
+  return cloud === "available" ? copy.cloudDetail : copy.cloudOff[cloud];
+}
 
 /** The words and glyph of each place. */
 const places = {
@@ -81,7 +83,7 @@ function entries(chosen: StartPlace, cloud: CloudAccess): DropdownListEntry[] {
   const detail = {
     local: copy.localDetail(shownCheckout.branch),
     worktree: copy.worktreeDetail,
-    cloud: cloudDetail[cloud],
+    cloud: cloudDetail(cloud),
   } as const satisfies Record<StartPlace, string>;
   return (["local", "worktree", "cloud"] as const).map((place) => ({
     id: place,
