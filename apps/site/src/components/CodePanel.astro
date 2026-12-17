@@ -2,12 +2,17 @@
 /**
  * The code panel, the one dark surface of the site in both schemes, drawn
  * at build time: a 44px tab bar that names the code, then the code as lines
- * of syntax tokens. It has no Copy control and runs no script. The sheet
- * draws the line numbers and the `$` prompt, so the code's text holds only
- * the code. A long line wraps with a hanging indent.
+ * of syntax tokens. It runs no script. The sheet draws the line numbers and
+ * the `$` prompt, so the code's text holds only the code. A long line wraps
+ * with a hanging indent.
  *
  * - `language`: the code's language. Without `files`, the one tab names
  *   it, with the terminal icon for a shell and the file icon otherwise.
+ * - `copy`: the bar ends in the slot after which the copy island of
+ *   `src/components/docs/CodeCopy.tsx` places Copy, and each line but the
+ *   last holds the newline after it, so the code's text is its source and
+ *   Copy copies it. The page mounts the island. Without `copy`, the panel
+ *   has no Copy control.
  * - `files`: the tabs, the first one open with its icon; the language then
  *   sits at the bar's end. A file's name may shrink and end in an ellipsis,
  *   and its text keeps the whole name.
@@ -34,6 +39,7 @@ import "../styles/code-tokens.css";
 
 interface Props {
   readonly class?: string;
+  readonly copy?: boolean;
   readonly dimmed?: readonly number[];
   readonly files?: readonly string[];
   readonly icon?: IconName;
@@ -47,6 +53,7 @@ interface Props {
 
 const {
   class: className,
+  copy = false,
   dimmed = [],
   files,
   icon,
@@ -67,7 +74,9 @@ const tabIcon: IconName =
 /**
  * Each line's tokens with its classes, as `dimmed` and `lit` mark it. In the
  * `pre` every character of the template shows, so the code's markup breaks
- * its lines only inside expressions and keeps no text between its tags.
+ * its lines only inside expressions and keeps no text between its tags. With
+ * `copy`, each line but the last ends in its newline, which its block draws
+ * as no more space.
  */
 const rows = lines.map((tokens, index) => ({
   classes: [
@@ -75,7 +84,7 @@ const rows = lines.map((tokens, index) => ({
     dimmed.includes(index + 1) && "site-code-line--dim",
     lit.includes(index + 1) && "site-code-line--lit",
   ],
-  tokens,
+  tokens: copy && index < lines.length - 1 ? [...tokens, "\n"] : tokens,
 }));
 ---
 
@@ -107,6 +116,7 @@ const rows = lines.map((tokens, index) => ({
     {files !== undefined && (
       <span class="site-code-language site-code-language--end">{language}</span>
     )}
+    {copy && <span class="site-code-copy-slot"></span>}
   </div>
   <pre class="site-code-body"><code>{
     rows.map(({ classes, tokens }) => (

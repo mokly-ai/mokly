@@ -2,7 +2,7 @@
 title: "serve"
 description: "Build and serve the catalogue with on-demand previews and comparisons."
 section: "cli"
-order: 1
+order: 2
 ---
 
 ## Usage

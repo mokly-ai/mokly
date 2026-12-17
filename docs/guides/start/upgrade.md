@@ -2,7 +2,7 @@
 title: "Upgrade to the Rust core"
 description: "Change your commands, configuration, authoring, and viewer imports for the Rust core release."
 section: "start"
-order: 6
+order: 7
 ---
 
 ## Before you upgrade

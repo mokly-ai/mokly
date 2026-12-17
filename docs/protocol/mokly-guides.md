@@ -111,6 +111,31 @@ a showpiece for one guide, because one fence serves every guide. The sample
 mark is one info-string word, not an MDX component or embedded HTML, so the
 guide stays plain CommonMark.
 
+## Setup Prompt
+
+The guide `start/set-up-with-an-agent.md` is the first guide of the `start`
+section. It holds the setup prompt: the text that a person gives a coding
+agent to set Mokly up in a repository. The prompt is the one fenced block of
+the guide whose language is `text`. The docs site and the cloud app read the
+prompt from that block when they build, so the package owns the prompt, as
+it owns every install snippet.
+
+The prompt tells the agent, in this order, to:
+
+1. run `npx @mokly/mokly init`;
+2. read the [agent skill](./mokly-agent-skill.md) that `init` installs, and
+   follow it for every step;
+3. install the dependencies;
+4. write mockups of the three most important screens with the project's own
+   components;
+5. run the `mokly:check` script and fix every error until it passes;
+6. give the person the command that serves the catalogue.
+
+Its first line names the Markdown twin of the guide,
+`https://mokly.ai/docs/start/set-up-with-an-agent.md`. It holds
+`npx @mokly/mokly init` once, with no option, so that the cloud app can add
+`--config` and the config path of a project to that command.
+
 ## Guide Links
 
 Guide links use only these forms:

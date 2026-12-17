@@ -2,7 +2,7 @@
 title: "Build"
 description: "Write a complete static catalogue that you can deploy."
 section: "start"
-order: 4
+order: 5
 ---
 
 ## Build the catalogue

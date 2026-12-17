@@ -32,7 +32,10 @@ function AddOneHtmlFile({ view }: { view: SampleView }) {
     <>
       <p>
         Create <code>specs/welcome.screen.html</code>. Its file name gives it
-        the catalogue path <code>welcome</code>.
+        the catalogue path <code>welcome</code>. When <code>init</code> wrote
+        this file, replace its content. When <code>init</code> wrote{" "}
+        <code>specs/welcome.mockup.tsx</code>, delete that file first, because
+        both files take the path <code>welcome</code>.
       </p>
       <DocsSample view={view} />
       <p>
@@ -44,7 +47,7 @@ function AddOneHtmlFile({ view }: { view: SampleView }) {
   );
 }
 
-/** The Your first screen page, the third guide of Getting started. */
+/** The Your first screen page, the fourth guide of Getting started. */
 export const FIRST_SCREEN_PAGE: DocsPage = {
   description: "Author one screen with a mobile view and a desktop view.",
   file: "start/your-first-screen.md",
@@ -161,7 +164,7 @@ export const FIRST_SCREEN_PAGE: DocsPage = {
       title: "Browse and build",
     },
   ],
-  size: { desktop: "856 × 3927", mobile: "370 × 5231" },
+  size: { desktop: "856 × 3985", mobile: "370 × 5365" },
   title: "Your first screen",
 };
 
@@ -176,5 +179,5 @@ export const FIRST_SCREEN_DESKTOP_PAGE: DocsPage = {
       ? { ...section, body: <AddOneHtmlFile view="desktop" /> }
       : section,
   ),
-  size: { desktop: "856 × 3805", mobile: "370 × 4938" },
+  size: { desktop: "856 × 3863", mobile: "370 × 5072" },
 };

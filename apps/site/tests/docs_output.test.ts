@@ -3,12 +3,15 @@ import test from "node:test";
 
 import { DOCS_OVERVIEW, neighbours, pageAt } from "../src/docs/pages.js";
 import { SECTION_TITLES } from "../src/docs/sections.js";
+import { INSTALL_COMMAND } from "../src/docs/version.js";
 import { MOKLY_PACKAGE_VERSION } from "../src/mokly-package.js";
 import { SITE_PATHS } from "../src/navigation.js";
+import { settings } from "../src/settings.js";
 
 import { attribute, byClass, byTag, markupLabel, one } from "./helpers/html.js";
 import {
   anchors,
+  builtFile,
   builtPage,
   labelled,
   namedLinks,
@@ -125,4 +128,37 @@ test("plans and billing publishes the Editor and Collaborator seat rows", () => 
   assert.ok(editor && collaborator, "seat rows");
   assert.match(markupLabel(editor), /Editor/, "first seat row");
   assert.match(markupLabel(collaborator), /Collaborator/, "second seat row");
+});
+
+test("each docs page links its Markdown twin by its absolute URL", () => {
+  for (const [route, twin] of [
+    [SITE_PATHS.docs, "/docs.md"],
+    [SERVE, "/docs/cli/serve.md"],
+  ] as const) {
+    const links = byTag(builtPage(route), "link").filter(
+      (link) =>
+        attribute(link, "rel") === "alternate" &&
+        attribute(link, "type") === "text/markdown",
+    );
+    assert.deepEqual(
+      links.map((link) => attribute(link, "href")),
+      [`${settings.origin}${twin}`],
+      route,
+    );
+  }
+});
+
+test("the landing twin holds the text of the landing", () => {
+  const twin = builtFile("docs.md");
+  const text = twin.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+  const body = one(builtPage(SITE_PATHS.docs), "site-document-body");
+  const blocks = ["h2", "p", "li"].flatMap((tag) => byTag(body, tag));
+  assert.ok(blocks.length > 0, "landing text");
+  for (const block of blocks) {
+    assert.ok(text.includes(markupLabel(block)), markupLabel(block));
+  }
+  for (const link of anchors(body)) {
+    assert.ok(twin.includes(`](${attribute(link, "href")})`), "landing link");
+  }
+  assert.ok(twin.includes(`\n${INSTALL_COMMAND}\n`), "install command");
 });

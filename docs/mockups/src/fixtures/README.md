@@ -107,6 +107,15 @@ disk cannot resolve a root-relative app path. Account entry, onboarding and the
 registered Design header link to the public routes with real `href`s. See
 [Marketing site](../../../protocol/cloud/marketing-site.md).
 
+`setup-prompt.ts` holds a copy of the
+[setup prompt](../../../protocol/mokly-guides.md#setup-prompt), the one `text`
+fence of the package guide `start/set-up-with-an-agent.md`. The site home's
+open foundation and the finished project draw it. `projectSetupPrompt` gives
+the finished project's prompt, whose command names the project's config path
+with `--config` when the path is not `mokly.config.json`, as
+[Product accounts](../../../protocol/cloud/product-accounts-and-roles.md)
+defines. Change the copy with the guide.
+
 `emails.ts` supplies the two email screens under Design: Sam as the
 recipient of both messages, Alex as the inviter, Mokly Team as the
 workspace, the formatted lifetimes the contract fixes (15 minutes, 7 days)
@@ -225,6 +234,6 @@ pages:
   reproduces the revealed value. `exampleCode` is the nonfunctional sign-in
   code that only the code page holds.
 - `copyRefused` holds what a copy the browser refused says beside its control,
-  for a key and for a code. It joins `causes` in `product-states.ts` when the
+  for a key, a code and a setup prompt. It joins `causes` in `product-states.ts` when the
   application first writes it, because every sentence there is the
   application's own.

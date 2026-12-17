@@ -62,15 +62,38 @@ export function rewriteHref(href: string, source: string): string {
   return `${base}${fragment}`;
 }
 
+/**
+ * The destination of each inline Markdown link, with its optional quoted
+ * title. A new expression each time, so no caller shares its `lastIndex`.
+ */
+function inlineLinks(): RegExp {
+  return /]\(([^)\s]+)((?:\s+"[^"]*")?)\)/g;
+}
+
 /** Every relative link one published document writes, in document order. */
 export function relativeLinks(markdown: string): readonly string[] {
-  return [...markdown.matchAll(/]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)]
+  return [...markdown.matchAll(inlineLinks())]
     .map(([, href]) => href ?? "")
     .filter(
       (href) =>
         href.length > 0 &&
         !href.startsWith("#") &&
         !/^[a-z][a-z0-9+.-]*:/i.test(href),
+    );
+}
+
+/**
+ * A published document as its Markdown twin holds it: without the title
+ * heading that opens it, which the twin writes from the allowlist, and with
+ * every link sent where its page sends it.
+ */
+export function referenceMarkdown(markdown: string, source: string): string {
+  return markdown
+    .replace(/^# [^\n]*\n/, "")
+    .replace(
+      inlineLinks(),
+      (_link, href: string, title: string) =>
+        `](${rewriteHref(href, source)}${title})`,
     );
 }
 

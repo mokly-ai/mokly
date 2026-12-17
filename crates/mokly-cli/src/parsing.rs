@@ -25,6 +25,21 @@ const VALUE_OPTIONS: &[&str] = &[
     "--upload-concurrency",
 ];
 
+const BOOLEAN_OPTIONS: &[&str] = &[
+    "--watch",
+    "--no-watch",
+    "--open",
+    "--strict",
+    "--no-changes",
+    "--no-browser",
+    "--status",
+    "--debug-timings",
+    "--base-install-scripts",
+    "--no-base-install-scripts",
+    "--help",
+    "--version",
+];
+
 /// A successful immediate response or typed invalid invocation.
 #[derive(Debug)]
 pub enum ParseError {
@@ -55,6 +70,7 @@ pub fn parse(arguments: &[String]) -> Result<Cli, ParseError> {
 }
 
 fn preflight(arguments: &[String]) -> Result<(), Failure> {
+    let init = arguments.get(1).is_some_and(|verb| verb == "init");
     let mut seen = BTreeSet::new();
     let mut index = 1;
     while let Some(argument) = arguments.get(index) {
@@ -79,50 +95,25 @@ fn preflight(arguments: &[String]) -> Result<(), Failure> {
             "-v" => "--version",
             option => option,
         };
-        if assigned
-            && [
-                "--watch",
-                "--no-watch",
-                "--open",
-                "--strict",
-                "--no-changes",
-                "--no-browser",
-                "--status",
-                "--debug-timings",
-                "--base-install-scripts",
-                "--no-base-install-scripts",
-                "--help",
-                "--version",
-            ]
-            .contains(&canonical)
-        {
+        if init && canonical == "--debug-timings" {
+            return Err(Failure::UnknownOption {
+                option: canonical.into(),
+            });
+        }
+        let takes_value = VALUE_OPTIONS.contains(&canonical) || (init && canonical == "--screen");
+        let boolean =
+            BOOLEAN_OPTIONS.contains(&canonical) || (init && canonical == "--no-agent-files");
+        if assigned && boolean {
             return Err(Failure::BooleanAssignment {
                 option: canonical.to_owned(),
             });
         }
-        if (VALUE_OPTIONS.contains(&canonical)
-            || [
-                "--watch",
-                "--no-watch",
-                "--open",
-                "--strict",
-                "--no-changes",
-                "--no-browser",
-                "--status",
-                "--debug-timings",
-                "--base-install-scripts",
-                "--no-base-install-scripts",
-                "--help",
-                "--version",
-            ]
-            .contains(&canonical))
-            && !seen.insert(canonical)
-        {
+        if (takes_value || boolean) && !seen.insert(canonical) {
             return Err(Failure::RepeatedOption {
                 option: canonical.to_owned(),
             });
         }
-        if VALUE_OPTIONS.contains(&option) && !assigned {
+        if takes_value && !assigned {
             if arguments
                 .get(index + 1)
                 .is_some_and(|value| value.starts_with('-'))

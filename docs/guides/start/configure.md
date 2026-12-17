@@ -2,13 +2,31 @@
 title: "Configure"
 description: "Tell Mokly which authored files belong to the catalogue."
 section: "start"
-order: 2
+order: 3
 ---
+
+## Start from the init configuration
+
+For a single package, `npx @mokly/mokly init` writes `mokly.config.json` in
+the current directory:
+
+```json
+{
+  "$schema": "./node_modules/@mokly/mokly/config.schema.json"
+}
+```
+
+`$schema` lets your editor check the fields. Without `roots`, the
+configuration uses `specs` as its source root. To write the configuration at
+another path, pass `--config` to `init`, as [init](/docs/cli/init/) shows.
+When the configuration lies in a folder below the top level of your Git
+repository, `init` also writes `repoRoot`, so that Mokly reads Git from that
+top level.
 
 ## Point Mokly at your files
 
-Create `mokly.config.json` in the repository root. An empty configuration
-uses `specs` as its source root.
+To configure Mokly by hand, create `mokly.config.json` in the repository
+root. An empty configuration uses `specs` as its source root.
 
 ```json
 {}

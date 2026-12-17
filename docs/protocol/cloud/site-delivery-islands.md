@@ -1,5 +1,7 @@
 # Site Delivery Islands
 
+Status: The home has no setup prompt yet, so the copy island runs on docs pages only. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-6-setup-prompt-on-the-site-and-the-finished-project` in `mokly-ai/mokly-cloud`) adds the prompt.
+
 This is the script sub-contract of [Site delivery](./site-delivery.md). It
 fixes the small same-origin scripts of the site and the rendering of the HTML
 samples. [Site design pages](./site-design-pages.md),
@@ -24,7 +26,7 @@ state.
 | Measurements    | home, docs, changelog, pricing | Shows rendered sizes in size tags, type badges and redlines                         |
 | Home demos      | home                           | Plays each demo in view; runs the Swipe divider; marks the section in view in Specs |
 | Search          | docs                           | The search dialog and its keys                                                      |
-| Copy            | docs                           | The copy control of each code panel                                                 |
+| Copy            | docs, home                     | The copy control of each code panel                                                 |
 | Tree            | docs                           | The tree scroll memory and the tree sheet                                           |
 | Docs scroll spy | docs                           | Marks the section in view and shows the reading progress                            |
 | Sample          | docs                           | Runs the controls, the lit lines and the wire of a sample band                      |

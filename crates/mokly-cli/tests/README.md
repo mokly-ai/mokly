@@ -3,6 +3,32 @@
 The `mokly-cli` tests cover native commands, comparison, and process recovery.
 Run commands from the repository root.
 
+The [`init` tests](./init_tests.rs) run the native command in isolated Git and
+non-Git projects. They check package and screen detection, whole-file writes,
+reruns, conflict diagnostics, and installation from a package fixture.
+Failure checks require exact path spelling from the invocation directory.
+The [error tests](../src/init/_tests_/error_tests.rs) cover all three failure
+codes, overlap paths, and absolute spelling when no relative path exists.
+The [schema tests](./init/schema_tests.rs) read each generated link through a
+fixture schema. They cover workspace hoisting, isolated Bun, the nearest lockfile
+or workspace manifest, excluded packages, and unchanged configuration on rerun.
+The config-search test keeps the pnpm workspace schema beside the package.
+The setup and rerun test checks both `.gitignore` lines and their append order.
+It covers slash-prefixed lines, LF and CRLF, a missing final newline, and
+preservation of existing bytes.
+The Unix permissions regression compares new files with a normally created
+control file. It checks that the replaced manifest keeps its permissions.
+An already open reader checks whole-file replacement. The test does not change
+the process umask.
+The starter build test runs both generated screen kinds through a strict build
+with the workspace dependencies. Run `npm run build` before this test.
+The [setup boundary test](../src/init/_tests_/setup_tests.rs) injects a failed
+write and checks that the next run keeps the starter screen.
+
+```bash
+cargo nextest run -p mokly-cli --test init_tests
+```
+
 The [login prompt tests](./login_prompt_tests.rs) use an isolated loopback
 receiver on Linux. They check empty terminal input, cancellation, and the
 browser opener's process group, detached output and pasted-code fallback.

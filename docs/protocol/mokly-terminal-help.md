@@ -22,6 +22,7 @@ Usage: mokly [OPTIONS]
        mokly <COMMAND>
 
 Commands:
+  init     Set up Mokly in this repository
   serve    Serve the catalogue and comparisons; watch by default
   build    Validate, render every view, and write the static site
   publish  Build into a private directory and upload
@@ -44,6 +45,21 @@ Options:
   -h, --help                     Print help
 
 Configuration: search upward for mokly.config.json, or pass --config PATH.
+```
+
+## mokly init
+
+```text
+Set up Mokly in this repository
+
+Usage: mokly init [OPTIONS]
+
+Options:
+      --config <CONFIG>  Configuration JSON path to write (default mokly.config.json)
+  -v, --version          Show the installed package version
+      --screen <SCREEN>  First screen kind, react or html; otherwise detected
+      --no-agent-files   Skip the agent skill and the AGENTS.md block
+  -h, --help             Print help
 ```
 
 ## mokly serve

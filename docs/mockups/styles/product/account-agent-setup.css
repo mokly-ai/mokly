@@ -1,0 +1,42 @@
+/* Set up with an agent, beneath Open project on the finished project: the
+   section's heading, the setup prompt in a mono frame, and Copy prompt. A rule
+   above the section sets it apart from the panel's one leading control. The
+   prompt wraps inside its frame, so the panel never scrolls sideways, also at
+   320px with 200% text. The frame takes the note's surface, as a revealed key
+   does, so the bars of its waiting form show on it. */
+.fo-agent-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mk-space-3);
+  padding-top: var(--mk-space-5);
+  border-top: 1px solid var(--mk-color-border);
+}
+.fo-agent-setup-title {
+  margin: 0;
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-weight: var(--mk-font-semibold);
+}
+.fo-agent-prompt {
+  margin: 0;
+  padding: var(--mk-space-3) var(--mk-space-4);
+  background: var(--mk-color-surface);
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-medium);
+  color: var(--mk-color-text);
+  font-family: var(--mk-font-mono);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fo-agent-prompt code {
+  font: inherit;
+}
+/* While the project is read, each line of the prompt is a bar, one bar to a
+   line, as wide against the longest line as the line is. */
+div.fo-agent-prompt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  white-space: normal;
+}

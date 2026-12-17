@@ -16,7 +16,7 @@ Its paths match the current source and generated catalogue.
 | `product/account/create-workspace`  | Name, slug, address preview and Create; Back to a remembered project                                          | Empty name, disabled submit                                        | Invalid, reserved or taken slug beside its field                                                |
 | `product/account/install-app`       | Install on GitHub, the one action; the CLI form beneath                                                       | Nothing bound (repeats the canonical drawing)                      | Suspended on GitHub; resume there, then install                                                 |
 | `product/account/choose-repository` | Repository select grouped by account, detected config path, slug/address and visibility; the CLI form beneath | No repositories yet; manage repository access                      | Load failure, retry; taken slug with a suggested recovery                                       |
-| `product/account/project-created`   | Address, repository/config, visibility, publishing; Open project                                              | Nothing publishing; Open project leads                             | This project couldn't load; retry                                                               |
+| `product/account/project-created`   | Address, repository/config, visibility, publishing; Open project; the setup prompt with Copy prompt           | Nothing publishing; Open project leads                             | This project couldn't load; retry                                                               |
 | `product/account/invitation-accept` | Accepting a pending invitation                                                                                | Link unavailable to this account; sign in with the invited address | Temporary failure; retry                                                                        |
 
 Every workspace or project slug control uses the registered input's
@@ -98,14 +98,17 @@ guide — sits beneath the body as the family's one outbound documentation link.
 With nothing publishing, which is a project that publishes with the CLI, the
 panel says nothing beneath its title and Open project leads into the project's
 viewer, so its empty state is a situation of its own rather than a repeat of
-the canonical drawing. In both, Open project is the one control, Publish from
-CI sits beneath the body, and the page shows no terminal command. While the
-project is read, Open project draws itself disabled and the link stays,
-because both answers hold them.
+the canonical drawing. In both, Open project leads, Publish from CI sits
+beneath the body, and the setup prompt follows Open project under **Set up
+with an agent**, with **Copy prompt**. The page shows no other terminal
+command. While the project is read, Open project draws itself disabled and
+the link stays, because both answers hold them. The prompt shows when the
+read gives the config path.
 
 Decision: every new project's page leads with Open project, whatever publishes
-the project. Rejected: the CI setup guide as the leading control, no leading
-control, and terminal commands on the page or on the empty viewer.
+the project, and shows the setup prompt for a coding agent beneath it.
+Rejected: the CI setup guide as the leading control, no leading control, and
+loose terminal commands on the page or on the empty viewer.
 
 In its `private` variant,
 `product/account/project-created/private`, the Visibility fact reads Private.
@@ -113,6 +116,9 @@ In its `private` variant,
 `product/account/project-created/private-cli` beside it draws the private
 project that the CLI form creates, which cannot build: nothing is publishing,
 as in the empty state, and the Visibility fact reads Private.
+The screen `product/account/project-created/copy-refused` beside it draws a
+copy of the setup prompt that the browser refused: the prompt stays, **Copy
+prompt** keeps its label, and no reference is shown.
 
 Every data-backed screen's loading variant keeps the shell and draws the wait
 that its screen reaches. A form whose write runs — sending the link,

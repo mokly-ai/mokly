@@ -2,7 +2,7 @@
 title: "logout"
 description: "Revoke a CLI login and remove it from this computer."
 section: "cli"
-order: 6
+order: 7
 ---
 
 ## Sign out

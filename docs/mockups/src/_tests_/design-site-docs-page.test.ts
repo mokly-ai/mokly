@@ -28,13 +28,14 @@ const pages = [
     entry: "design/site/docs",
     file: "start/install.md",
     ids: [
-      "install-the-package",
+      "set-up-with-one-command",
+      "install-the-package-by-hand",
       "run-the-command",
       "pin-a-version",
       "what-you-need",
       "next",
     ],
-    pager: ["Getting started", "Configure"],
+    pager: ["Set up with an agent", "Configure"],
     title: "Install",
   },
   {

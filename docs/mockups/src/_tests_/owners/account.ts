@@ -227,6 +227,12 @@ export const accountOwners = {
     region: "panelled",
     files: ["screens/account/project-created-screen.tsx"],
   },
+  // The finished project with the copy of its setup prompt refused: another
+  // drawing of the screen, whose module renders Set up with an agent.
+  "product/account/project-created/copy-refused": {
+    region: "panelled",
+    files: ["screens/account/project-created-screen.tsx"],
+  },
   "product/account/invitation-accept": {
     region: "panelled",
     files: ["screens/account/invitation-accept-screen.tsx"],

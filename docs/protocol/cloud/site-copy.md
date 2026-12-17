@@ -1,5 +1,7 @@
 # Site Home Copy
 
+Status: The home does not show the setup prompt yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-6-setup-prompt-on-the-site-and-the-finished-project` in `mokly-ai/mokly-cloud`) adds it.
+
 This is the approved home-copy sub-contract of [Site](./site.md). The
 [source rule](./site.md#boundary) lets the home draw the demo app, and
 [Site design](./site-design.md) owns the look.
@@ -8,10 +10,10 @@ This is the approved home-copy sub-contract of [Site](./site.md). The
 
 Structure, top to bottom: the hero with its copy and the spread under it, the
 features with the Browse, Review and Edit frames, and the open foundation,
-which closes the page with its facts and the three steps. On desktop the Specs
-panel floats beside the frames. A phone stacks the hero copy, the spread, the
-features and the open foundation, with no Specs panel. The home has no Inspect
-panel. The approved copy:
+which closes the page with the setup prompt, its facts and the three steps.
+On desktop the Specs panel floats beside the frames. A phone stacks the hero
+copy, the spread, the features and the open foundation, with no Specs panel.
+The home has no Inspect panel. The approved copy:
 
 **Hero**
 
@@ -68,11 +70,15 @@ motion shows it at once.
 the second line `Your building blocks.`; body `Author locally with the
 open-source Mokly CLI. Keep your screens in Git and host the catalogue
 anywhere. The cloud adds hosting, review and the agent; it never owns the
-source.` Then **Docs →** and **View on GitHub**. The open-foundation
-frame wires a demo screen's mockup source to the screen it renders, with the
-build in a terminal under the source. Four facts follow: `@mokly/mokly`,
-`MIT license`, `The CLI runs locally` and `Host the catalogue anywhere`. The
-three steps close the page:
+source.` Then **Docs →** and **View on GitHub**. The setup prompt follows
+them: a [code panel](./site-design-components.md#code-panel) with the tab
+`Set up with an agent` and **Copy**. It holds the
+[setup prompt](../mokly-guides.md#setup-prompt) of the installed package
+unchanged, which the site reads from that guide when it builds. The
+open-foundation frame wires a demo screen's mockup source to the screen it
+renders, with the build in a terminal under the source. Four facts follow:
+`@mokly/mokly`, `MIT license`, `The CLI runs locally` and
+`Host the catalogue anywhere`. The three steps close the page:
 
 1. `Shape the next screen.` — `Author with React and your shared components.`
 2. `Publish the branch.` — `Open the pull request check to review the screens
@@ -82,4 +88,4 @@ pull request.`
 
 Tone reference: short and plain, one idea per sentence. Section headings take
 two lines, and the second line is muted. Install commands appear only in the
-docs.
+docs and in the setup prompt.

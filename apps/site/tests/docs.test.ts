@@ -87,8 +87,8 @@ test("previous and next walk the whole documentation once, overview first", () =
 });
 
 test("the section tree crosses from one section into the next", () => {
-  const install = page("start/install");
-  assert.equal(neighbours(install?.route ?? "").previous?.route, "/docs/");
+  const first = page("start/set-up-with-an-agent");
+  assert.equal(neighbours(first?.route ?? "").previous?.route, "/docs/");
   const last = DOCS_SECTIONS[0]?.pages.at(-1);
   assert.equal(
     neighbours(last?.route ?? "").next?.route,

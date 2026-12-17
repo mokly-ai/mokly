@@ -29,7 +29,7 @@ use crate::entry_mcp;
 use crate::serve_lifeline::{self, Lifeline};
 use crate::serve_terminal::ServeTerminal;
 use crate::terminal::{SystemTerminal, Terminal};
-use crate::{entry_connect, entry_login, entry_publish, entry_serve};
+use crate::{entry_connect, entry_init, entry_login, entry_publish, entry_serve};
 
 pub(super) fn main() -> ExitCode {
     let terminal: Arc<dyn Terminal> = Arc::new(SystemTerminal::default());
@@ -109,6 +109,9 @@ pub(super) fn main() -> ExitCode {
     }
     if let Some(status) = entry_login::run(cli.command.as_ref(), &style, &redactor, &terminal) {
         return status;
+    }
+    if let Some(Verb::Init(options)) = &cli.command {
+        return entry_init::run(options, &style, &redactor, terminal.as_ref());
     }
     #[cfg(unix)]
     if let Some(Verb::Mcp(_)) = &cli.command {

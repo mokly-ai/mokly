@@ -158,6 +158,12 @@ export const refusals: readonly DrawnRefusal[] = [
     back: "Copy code",
     reference: false,
   },
+  {
+    id: "product/account/project-created/copy-refused",
+    cause: copyRefused.prompt,
+    back: "Copy prompt",
+    reference: false,
+  },
   // A build card's Try again refused for a pull request that closed: the same
   // request would be refused again, so the control keeps its label, and Mokly
   // answered, so the reference is beneath it.

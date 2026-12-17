@@ -7,7 +7,8 @@
  * Below 1024px the sub-bar opens the tree sheet and search over the frame.
  *
  * The frame, labelled with the page's tracked source, holds the location
- * trail, the title, the lead, the ruled document and previous and next.
+ * trail, the title, the lead, the ruled document and previous and next. The
+ * head links the page's Markdown twin.
  * Search indexes only the title, the lead and the document. The search
  * island, mounted once here, owns the search dialog and its keys, and the
  * docs scroll spy marks the heading in view.
@@ -30,6 +31,7 @@ import Trail from "../components/docs/Trail.astro";
 import TreeSheet from "../components/docs/TreeSheet.astro";
 import PageFrame from "../components/PageFrame.astro";
 import { onThisPage, type DocsHeading } from "../docs/headings.js";
+import { twinRoute } from "../docs/twins.js";
 import Site from "./Site.astro";
 
 import "../styles/docs-layout.css";
@@ -70,6 +72,7 @@ const idle = { timeout: 1000 };
   description={description}
   route={route}
   title={`${title} · Mokly`}
+  twin={twinRoute(route)}
   wrapped={false}
 >
   <Subbar section={section} title={title} />

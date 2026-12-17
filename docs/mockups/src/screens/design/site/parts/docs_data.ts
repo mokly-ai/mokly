@@ -16,6 +16,7 @@ export interface DocsSection {
 export const DOCS_SECTIONS: readonly DocsSection[] = [
   {
     pages: [
+      "Set up with an agent",
       "Install",
       "Configure",
       "Your first screen",
@@ -65,6 +66,7 @@ export const DOCS_SECTIONS: readonly DocsSection[] = [
   },
   {
     pages: [
+      "init",
       "serve",
       "build",
       "Validate a catalogue",

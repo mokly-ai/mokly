@@ -49,6 +49,8 @@ interface Props {
   readonly route: string;
   readonly indexed?: boolean;
   readonly main?: string;
+  /** The route of the page's Markdown twin, which the head links. */
+  readonly twin?: string;
   readonly wrapped?: boolean;
 }
 
@@ -58,6 +60,7 @@ const {
   route,
   indexed = true,
   main = "site-main",
+  twin,
   wrapped = true,
 } = Astro.props;
 
@@ -92,6 +95,13 @@ const headScript =
       title="Mokly CLI releases"
       type="application/atom+xml"
     />
+    {twin && (
+      <link
+        href={canonicalUrl(twin, settings.origin)}
+        rel="alternate"
+        type="text/markdown"
+      />
+    )}
     {indexed && <link rel="canonical" href={canonical} />}
     {!indexed && <meta name="robots" content="noindex" />}
     <meta property="og:type" content="website" />

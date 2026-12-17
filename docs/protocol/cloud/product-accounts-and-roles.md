@@ -1,6 +1,6 @@
 # Product Accounts And Roles
 
-Status: The viewer's Projects panel does not list a project that the reader reaches only through a direct grant yet. The granted projects item (`plans/follow-ups/projects-panel-omits-directly-granted-projects.md`) adds it.
+Status: The viewer's Projects panel does not list a project that the reader reaches only through a direct grant yet. The granted projects item (`plans/follow-ups/projects-panel-omits-directly-granted-projects.md`) adds it. The finished project does not show the setup prompt yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-6-setup-prompt-on-the-site-and-the-finished-project` in `mokly-ai/mokly-cloud`) adds it.
 
 Account entry and onboarding, the workspace and project roles, the slug
 rules, and the states every owning screen has. The routes these screens live
@@ -168,10 +168,17 @@ the served `/docs/ci/publish-from-ci/` guide; the upload command and its
 details are defined by Publication upload (`docs/protocol/cloud/publication-upload.md`). When the
 default branch's first [cloud build](./cloud-builds.md) is active,
 project-created says that branch is being published. In both states it leads
-with Open project and keeps the CI setup guide as the link under the panel,
-and it shows no terminal commands. Decision: Open project leads also with
-nothing publishing, because the project is the next place to go. Rejected:
-the CI guide as the main action, and terminal commands on the page.
+with Open project and keeps the CI setup guide as the link under the panel.
+Beneath Open project, **Set up with an agent** shows the setup prompt of the
+[setup guide](../mokly-guides.md#setup-prompt) with **Copy prompt**. The app
+reads the prompt from the workspace `@mokly/mokly` package when it builds.
+When the config path is not `mokly.config.json`, the prompt's command reads
+`npx @mokly/mokly init --config {path}`, with the path quoted for a POSIX
+shell when it needs quotes. The page shows no other terminal command.
+Decision: Open project leads also with nothing publishing, because the
+project is the next place to go. Decision: the setup prompt follows it, so
+that a person with a coding agent can set the repository up from the page.
+Rejected: the CI guide as the main action, and loose terminal commands.
 
 ## Roles And Settings
 

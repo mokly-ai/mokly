@@ -19,17 +19,23 @@ test("previous and next name each neighbour's section, title and description", (
       title: "Configure",
     },
     previous: {
-      description: DOCS_OVERVIEW.description,
-      route: "/docs/",
-      section: "Documentation",
-      title: "Getting started",
+      description: description("start/set-up-with-an-agent"),
+      route: "/docs/start/set-up-with-an-agent/",
+      section: "Getting started",
+      title: "Set up with an agent",
     },
   });
+  assert.deepEqual(pagerEntries("/docs/start/set-up-with-an-agent/").previous, {
+    description: DOCS_OVERVIEW.description,
+    route: "/docs/",
+    section: "Documentation",
+    title: "Getting started",
+  });
   assert.deepEqual(pagerEntries("/docs/").next, {
-    description: description("start/install"),
-    route: "/docs/start/install/",
+    description: description("start/set-up-with-an-agent"),
+    route: "/docs/start/set-up-with-an-agent/",
     section: "Getting started",
-    title: "Install",
+    title: "Set up with an agent",
   });
   assert.equal(pagerEntries("/docs/").previous, undefined);
 });

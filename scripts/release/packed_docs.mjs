@@ -5,7 +5,9 @@ import path from "node:path";
 
 import { list } from "tar";
 
-/** Compare the full public documentation and changelog with their source bytes. */
+const SKILL = "skills/mokly/SKILL.md";
+
+/** Compare the public documentation, changelog, and skill with their source bytes. */
 export async function inspectPublishedDocs(archive, repositoryRoot) {
   const expected = new Map();
   for (const directory of ["docs/guides", "docs/protocol"]) {
@@ -20,6 +22,10 @@ export async function inspectPublishedDocs(archive, repositoryRoot) {
     "CHANGELOG.md",
     hash(await fs.readFile(path.join(repositoryRoot, "CHANGELOG.md"))),
   );
+  expected.set(
+    SKILL,
+    hash(await fs.readFile(path.join(repositoryRoot, SKILL))),
+  );
   const actual = new Map();
   await list({
     file: archive,
@@ -27,7 +33,7 @@ export async function inspectPublishedDocs(archive, repositoryRoot) {
       const name = entry.path.replace(/^package\//, "");
       if (
         entry.type === "Directory" ||
-        !(name.startsWith("docs/") || name === "CHANGELOG.md")
+        !(name.startsWith("docs/") || name === "CHANGELOG.md" || name === SKILL)
       )
         return;
       assert.equal(
@@ -48,7 +54,7 @@ export async function inspectPublishedDocs(archive, repositoryRoot) {
   assert.deepEqual(
     [...actual.keys()].sort(),
     [...expected.keys()].sort(),
-    "published documentation must contain the complete source trees and changelog",
+    "published documentation must contain the complete source trees, changelog, and skill",
   );
   for (const [file, digest] of expected)
     assert.equal(

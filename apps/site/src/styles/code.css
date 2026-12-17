@@ -124,6 +124,13 @@
   flex: none;
 }
 
+/* The copy island places Copy after this empty marker, so the marker draws
+   no box and adds no gap to the bar. */
+
+.site-code-copy-slot {
+  display: none;
+}
+
 .site-code-copy {
   align-items: center;
   background: none;

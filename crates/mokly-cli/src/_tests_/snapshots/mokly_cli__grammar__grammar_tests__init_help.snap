@@ -1,0 +1,14 @@
+---
+source: crates/mokly-cli/src/_tests_/grammar_tests.rs
+expression: help
+---
+Set up Mokly in this repository
+
+Usage: mokly init [OPTIONS]
+
+Options:
+      --config <CONFIG>  Configuration JSON path to write (default mokly.config.json)
+  -v, --version          Show the installed package version
+      --screen <SCREEN>  First screen kind, react or html; otherwise detected
+      --no-agent-files   Skip the agent skill and the AGENTS.md block
+  -h, --help             Print help

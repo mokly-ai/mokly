@@ -2,10 +2,32 @@
 title: "Install"
 description: "Add Mokly to the repository that holds the components your screens are made of."
 section: "start"
-order: 1
+order: 2
 ---
 
-## Install the package
+## Set up with one command
+
+Run `init` in the directory that holds your `package.json`:
+
+```shell
+npx @mokly/mokly init
+```
+
+`init` adds `@mokly/mokly` to your development dependencies and adds the
+scripts `mokly` and `mokly:check`. It writes `mokly.config.json`, a first
+screen and the agent skill. It does not install packages. Install them with
+the command that it prints, such as:
+
+```shell
+npm install
+```
+
+The first screen is a React screen when your package uses React 19,
+otherwise an HTML screen. [init](/docs/cli/init/) lists every file that it
+writes. To let a coding agent run these steps and write your first mockups,
+use the prompt of [Set up with an agent](/docs/start/set-up-with-an-agent/).
+
+## Install the package by hand
 
 Mokly runs from your own repository as a development dependency.
 
@@ -68,4 +90,5 @@ npm install --save-dev @mokly/mokly@0.30.0
 
 ## Next
 
-[Configure](/docs/start/configure/) where Mokly finds your screens.
+[Configure](/docs/start/configure/) where Mokly finds your screens. After
+`init`, the configuration already uses the `specs` folder.

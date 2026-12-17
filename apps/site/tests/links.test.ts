@@ -7,6 +7,7 @@ import test from "node:test";
 import type { TestContext } from "node:test";
 import { promisify } from "node:util";
 
+import { checkAgentDocs } from "../scripts/links/agent-docs.js";
 import { checkLinks } from "../scripts/links/check.js";
 
 const origin = "https://mokly.example";
@@ -213,5 +214,35 @@ test("the CLI returns nonzero and names the failing document", async (t) => {
       assert.match(error.stderr ?? "", /index.html.*missing file/);
       return true;
     },
+  );
+});
+
+test("every docs page needs its Markdown twin and an llms.txt entry", async (t) => {
+  const routes = ["/docs/", "/docs/start/install/"];
+  const install = `- [Install](${origin}/docs/start/install.md): Add Mokly.\n`;
+  const llms = `# Mokly\n\n> Start here.\n\n## Getting started\n\n- [Getting started](${origin}/docs.md): Start here.\n${install}`;
+  const twins = {
+    "docs.md": "# Getting started\n",
+    "docs/start/install.md": "# Install\n",
+  };
+  const complete = await output(t, { ...twins, "llms.txt": llms });
+  assert.equal(await checkAgentDocs(complete, origin, routes), 2);
+  const untwinned = await output(t, { "docs.md": "", "llms.txt": llms });
+  await assert.rejects(
+    checkAgentDocs(untwinned, origin, routes),
+    /\/docs\/start\/install\/: no Markdown twin at \/docs\/start\/install\.md/,
+  );
+  const unlisted = await output(t, {
+    ...twins,
+    "llms.txt": llms.replace(install, ""),
+  });
+  await assert.rejects(
+    checkAgentDocs(unlisted, origin, routes),
+    /\/docs\/start\/install\/: no \/llms\.txt entry for \/docs\/start\/install\.md/,
+  );
+  const unindexed = await output(t, twins);
+  await assert.rejects(
+    checkAgentDocs(unindexed, origin, routes),
+    /\/llms\.txt: missing/,
   );
 });

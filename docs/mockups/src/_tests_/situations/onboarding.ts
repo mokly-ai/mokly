@@ -176,6 +176,17 @@ export const onboardingSituations = [
     sibling: true,
     states: ["default"],
   },
+  // The finished project after the browser refused the copy of the setup
+  // prompt. The finished project's page already draws five, so it is a screen
+  // beside it.
+  {
+    path: "product/account/project-created/copy-refused",
+    family: "account",
+    screen: "project-created",
+    name: "copy-refused",
+    sibling: true,
+    states: ["default"],
+  },
   {
     path: "product/account/install-app/member",
     family: "account",

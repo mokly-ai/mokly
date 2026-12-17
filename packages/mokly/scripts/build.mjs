@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 const root = new URL("../", import.meta.url);
-for (const directory of ["dist/", "docs/"]) {
+for (const directory of ["dist/", "docs/", "skills/"]) {
   await fs.rm(new URL(directory, root), { recursive: true, force: true });
 }
 await fs.mkdir(new URL("dist/", root), { recursive: true });
@@ -46,6 +46,11 @@ for (const directory of ["guides", "protocol"]) {
     },
   );
 }
+await fs.mkdir(new URL("skills/mokly/", root), { recursive: true });
+await fs.copyFile(
+  new URL("../../../skills/mokly/SKILL.md", import.meta.url),
+  new URL("skills/mokly/SKILL.md", root),
+);
 for (const file of [
   "version.mjs",
   "platform.mjs",
