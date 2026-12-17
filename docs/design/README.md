@@ -103,19 +103,25 @@ adapts design artboards, each a different tree. A product screen derives its
 states from real props instead. `specs/components/controls/parts/copy.ts`
 holds the settled copy of the controls in Inspect's Props section.
 
-`specs/canvas/` holds the Canvas viewer family: 60 screens and 110 saved
-variants in sixteen folders, which the
-[Canvas inventory](../protocol/mokly-shell-canvas-inventory.md) lists. A
-screen opens as four frames on a dot-grid canvas, between the floating
-catalogue and the right panel. The tabs of the right panel, Browse, Inspect,
-and Changes, set what a click on a frame does: Browse shows the entry, and
-Inspect shows the Layers tree above the selection's details. The `browse/`
-folder draws what Browse alone shows, and the `layers/` folder draws the
-states of the Layers tree. A use case opens as one row of step frames, and a
-removed entry as the frames of its previous version. Each mobile view draws
-the compact layout: one frame and the dock. Only the startup views of
-`specs/canvas/loading/` draw no chrome, because the shell draws none before
-the catalogue arrives.
+`specs/canvas/` holds the Canvas viewer family: 66 screens, 114 saved
+variants, and five use cases in eighteen folders. The
+[Canvas inventory](../protocol/mokly-shell-canvas-inventory.md) lists every
+folder except `link-click/`. A screen opens as four frames on a dot-grid
+canvas, between the floating catalogue and the right panel. The tabs of the
+right panel, Browse, Inspect, and Changes, set what a click on a frame does:
+Browse shows the entry, and Inspect shows the Layers tree above the
+selection's details. The `browse/` folder draws what Browse alone shows, and
+the `layers/` folder draws the states of the Layers tree. A use case opens as
+one row of step frames, and a removed entry as the frames of its previous
+version. Each mobile view draws the compact layout: one frame and the dock.
+Only the startup views of `specs/canvas/loading/` draw no chrome, because the
+shell draws none before the catalogue arrives.
+
+The `link-click/` folder draws the stage between a click on a link in a frame
+and the arrival of the linked entry's details. It shows the stage of the
+current shell, frames that mount at the click, and three ways to show a
+detail that fails after the frames show. Its `failed/` folder holds those
+three ways. Its use cases put these states in order.
 
 The family's shared scaffolds, instance records, and destinations live in
 `specs/canvas/parts/`, and each folder keeps the parts of its own states in its

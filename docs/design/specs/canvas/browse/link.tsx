@@ -1,6 +1,7 @@
 import { defineScreen } from "@mokly/mokly";
 
 import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
+import { LINK_CLICK_FLOWS } from "../link-click/parts/destinations.js";
 import { WelcomeBrowse } from "../parts/inspect_welcome.js";
 
 import { BROWSE_PAGES as B } from "./parts/destinations.js";
@@ -39,4 +40,5 @@ export const browseLinkScreen = defineScreen({
   }),
   slug: "link",
   title: "Pointer on a link",
+  useCasePaths: Object.values(LINK_CLICK_FLOWS),
 });

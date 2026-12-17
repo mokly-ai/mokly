@@ -1,0 +1,4 @@
+{
+  "title": "A detail fails",
+  "order": ["keep", "replace", "line", "keep-flow", "replace-flow", "line-flow"]
+}

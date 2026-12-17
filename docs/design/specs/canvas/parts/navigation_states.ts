@@ -5,6 +5,7 @@ import { ELEMENT_NAVIGATION_STATES } from "../elements/parts/navigation.js";
 import { EVIDENCE_NAVIGATION_STATES } from "../evidence/parts/navigation.js";
 import { FLOW_NAVIGATION_STATES } from "../flows/parts/navigation.js";
 import { LAYERS_NAVIGATION_STATES } from "../layers/parts/navigation.js";
+import { LINK_CLICK_NAVIGATION_STATES } from "../link-click/parts/navigation.js";
 import { LOADING_NAVIGATION_STATES } from "../loading/parts/navigation.js";
 import { OUTCOME_NAVIGATION_STATES } from "../outcomes/parts/navigation.js";
 import { PRESENCE_NAVIGATION_STATES } from "../presence/parts/navigation.js";
@@ -147,6 +148,7 @@ export const CANVAS_NAVIGATION_STATES = {
   ...LAYERS_NAVIGATION_STATES,
   ...STORY_NAVIGATION_STATES,
   ...PRESENCE_NAVIGATION_STATES,
+  ...LINK_CLICK_NAVIGATION_STATES,
   [C.overview]: {
     changes: C.catalogue,
     tags: { active: null, picker: false, artboards: TAG_FILTERS },

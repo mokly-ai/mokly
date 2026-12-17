@@ -19,3 +19,39 @@
     padding-top: 60px;
   }
 }
+
+/* A failure line with Try again after the entry's title and status: in the
+   section head on the canvas, and on a second row of the compact entry bar,
+   below the title and the frame picker, so it shows while no sheet is
+   open. */
+.cv-stage-failure {
+  align-items: baseline;
+  color: var(--cv-text-secondary);
+  display: inline-flex;
+  font-size: 12.5px;
+  gap: 8px;
+}
+
+.cv-stage-failure > p {
+  margin: 0;
+}
+
+@container cv (width < 56.25rem) {
+  .cv-entry-bar:has(> .cv-stage-failure) {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 10px 8px;
+    row-gap: 4px;
+  }
+
+  .cv-entry-bar > .cv-stage-failure {
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  /* The taller bar keeps the frame and its label clear below it. */
+  .cv-work:has(.cv-entry-bar > .cv-stage-failure) .cv-view {
+    padding-top: 112px;
+  }
+}

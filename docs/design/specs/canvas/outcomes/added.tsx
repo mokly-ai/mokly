@@ -5,6 +5,7 @@ import {
   type ArtboardVariant,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
+import { LINK_CLICK_FLOWS } from "../link-click/parts/destinations.js";
 import { DetailsChanges } from "../parts/changes.js";
 import { DETAILS_VIEW, detailsFrames } from "../parts/changes_sketches.js";
 import { CANVAS_PAGES, type CanvasDestination } from "../parts/destinations.js";
@@ -224,4 +225,5 @@ export const canvasAddedScreen = defineScreen({
   ),
   slug: "added",
   title: "Added entry",
+  useCasePaths: [LINK_CLICK_FLOWS.today, LINK_CLICK_FLOWS.frames],
 });

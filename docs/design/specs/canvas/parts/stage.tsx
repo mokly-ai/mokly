@@ -172,6 +172,8 @@ interface CanvasStageProps {
    * previous version`, in the section head and the compact entry bar.
    */
   previous?: ReactNode;
+  /** A line after the title and status, in the head and the entry bar. */
+  notice?: ReactNode;
 }
 
 /**
@@ -205,6 +207,7 @@ export function CanvasStage({
   compare,
   entry,
   frames,
+  notice,
   overlays = {},
   pan,
   pickable = frames,
@@ -235,6 +238,7 @@ export function CanvasStage({
         <span className="cv-path-chip">{entry.path}</span>
         <EntryStatus entry={entry} name="section-status" />
         {label}
+        {notice}
       </div>
       <div
         className="cv-frames"
@@ -273,6 +277,7 @@ export function CanvasStage({
             picked={picked}
           />
         )}
+        {notice}
       </div>
       <div
         className="cv-view"
