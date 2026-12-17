@@ -6,6 +6,9 @@ Run commands from the repository root.
 The [`init` tests](./init_tests.rs) run the native command in isolated Git and
 non-Git projects. They check package and screen detection, whole-file writes,
 reruns, conflict diagnostics, and installation from a package fixture.
+The setup and rerun test checks both `.gitignore` lines and their append order.
+It covers slash-prefixed lines, LF and CRLF, a missing final newline, and
+preservation of existing bytes.
 The Unix permissions regression compares new files with a normally created
 control file. It checks that the replaced manifest keeps its permissions.
 An already open reader checks whole-file replacement. The test does not change

@@ -97,77 +97,89 @@ fn init_starters_pass_a_strict_build_with_installed_dependencies() {
 
 #[test]
 fn init_writes_the_html_setup_and_keeps_every_file_on_an_identical_rerun() {
-    let fixture = Fixture::new();
-    fixture.write(
-        MANIFEST,
-        b"{\r\n\t\"name\": \"consumer\",\r\n\t\"opaque\": 9007199254740993123456789\r\n}\r\n",
-    );
-    fixture.write(".gitignore", "node_modules/");
-    fixture.write("AGENTS.md", b"Existing instructions.\xff");
-    let first = fixture.init(".", "plain", &[]);
-    assert_eq!(
-        success(&first),
-        "Wrote mokly.config.json\nWrote specs/welcome.screen.html\nWrote .gitignore\nWrote package.json\nWrote .agents/skills/mokly/SKILL.md\nWrote .claude/skills/mokly/SKILL.md\nWrote AGENTS.md\n\nNext steps:\n1. Install dependencies: npm install\n2. Read the Mokly skill: .agents/skills/mokly/SKILL.md\n3. Check the catalogue: npm run mokly:check\n"
-    );
-    assert_eq!(stderr(&first), "");
-    assert_eq!(
-        fixture.read(CONFIG),
-        b"{\n  \"$schema\": \"./node_modules/@mokly/mokly/config.schema.json\"\n}\n"
-    );
-    let welcome = fixture.read(HTML);
-    assert!(welcome.starts_with(b"---\ntitle: "));
-    assert!(welcome.ends_with(b"</main>\n"));
-    fixture.absent(REACT);
-    assert_eq!(
-        fixture.read(".gitignore"),
-        b"node_modules/\nmokly-static/\n"
-    );
-    assert_eq!(fixture.read(MANIFEST), format!(
-        "{{\r\n\t\"name\": \"consumer\",\r\n\t\"opaque\": 9007199254740993123456789,\r\n\t\"devDependencies\": {{\r\n\t\t\"@mokly/mokly\": \"^{VERSION}\"\r\n\t}},\r\n\t\"scripts\": {{\r\n\t\t\"mokly\": \"mokly serve\",\r\n\t\t\"mokly:check\": \"mokly build --strict --no-changes\"\r\n\t}}\r\n}}\r\n"
-    ).as_bytes());
-    assert_eq!(fixture.read(AGENT), SKILL_BYTES);
-    assert_eq!(fixture.read(CLAUDE), SKILL_BYTES);
-    assert_eq!(
-        fixture.read("AGENTS.md"),
-        [b"Existing instructions.\xff\n\n", BLOCK.as_bytes()].concat()
-    );
-    let before: Vec<_> = [
-        CONFIG,
-        HTML,
-        ".gitignore",
-        MANIFEST,
-        AGENT,
-        CLAUDE,
-        "AGENTS.md",
-    ]
-    .map(|file| {
+    for (ignored, expected) in [
         (
-            file,
-            fixture.read(file),
-            fs::metadata(fixture.root.join(file))
-                .unwrap()
-                .modified()
-                .unwrap(),
-        )
-    })
-    .into();
-    let rerun = fixture.init(".", "rich", &["--screen=react"]);
-    assert_eq!(
-        success(&rerun),
-        "Kept mokly.config.json\nKept .gitignore\nKept package.json\nKept .agents/skills/mokly/SKILL.md\nKept .claude/skills/mokly/SKILL.md\nKept AGENTS.md\n\nNext steps:\n1. Install dependencies: npm install\n2. Read the Mokly skill: .agents/skills/mokly/SKILL.md\n3. Check the catalogue: npm run mokly:check\n"
-    );
-    assert_eq!(stderr(&rerun), "");
-    fixture.absent(REACT);
-    for (file, bytes, modified) in before {
-        assert_eq!(fixture.read(file), bytes, "{file}");
-        assert_eq!(
-            fs::metadata(fixture.root.join(file))
-                .unwrap()
-                .modified()
-                .unwrap(),
-            modified,
-            "{file}"
+            b"node_modules/".as_slice(),
+            b"node_modules/\nmokly-static/\n.mokly-export-reservations/\n".as_slice(),
+        ),
+        (
+            b"/mokly-static/\r\nnode_modules/\xff".as_slice(),
+            b"/mokly-static/\r\nnode_modules/\xff\r\n.mokly-export-reservations/\r\n".as_slice(),
+        ),
+        (
+            b".mokly-export-reservations/\r\nnode_modules/".as_slice(),
+            b".mokly-export-reservations/\r\nnode_modules/\r\nmokly-static/\r\n".as_slice(),
+        ),
+    ] {
+        let fixture = Fixture::new();
+        fixture.write(
+            MANIFEST,
+            b"{\r\n\t\"name\": \"consumer\",\r\n\t\"opaque\": 9007199254740993123456789\r\n}\r\n",
         );
+        fixture.write(".gitignore", ignored);
+        fixture.write("AGENTS.md", b"Existing instructions.\xff");
+        let first = fixture.init(".", "plain", &[]);
+        assert_eq!(
+            success(&first),
+            "Wrote mokly.config.json\nWrote specs/welcome.screen.html\nWrote .gitignore\nWrote package.json\nWrote .agents/skills/mokly/SKILL.md\nWrote .claude/skills/mokly/SKILL.md\nWrote AGENTS.md\n\nNext steps:\n1. Install dependencies: npm install\n2. Read the Mokly skill: .agents/skills/mokly/SKILL.md\n3. Check the catalogue: npm run mokly:check\n"
+        );
+        assert_eq!(stderr(&first), "");
+        assert_eq!(
+            fixture.read(CONFIG),
+            b"{\n  \"$schema\": \"./node_modules/@mokly/mokly/config.schema.json\"\n}\n"
+        );
+        let welcome = fixture.read(HTML);
+        assert!(welcome.starts_with(b"---\ntitle: "));
+        assert!(welcome.ends_with(b"</main>\n"));
+        fixture.absent(REACT);
+        assert_eq!(fixture.read(".gitignore"), expected, "{ignored:?}");
+        assert_eq!(fixture.read(MANIFEST), format!(
+            "{{\r\n\t\"name\": \"consumer\",\r\n\t\"opaque\": 9007199254740993123456789,\r\n\t\"devDependencies\": {{\r\n\t\t\"@mokly/mokly\": \"^{VERSION}\"\r\n\t}},\r\n\t\"scripts\": {{\r\n\t\t\"mokly\": \"mokly serve\",\r\n\t\t\"mokly:check\": \"mokly build --strict --no-changes\"\r\n\t}}\r\n}}\r\n"
+        ).as_bytes());
+        assert_eq!(fixture.read(AGENT), SKILL_BYTES);
+        assert_eq!(fixture.read(CLAUDE), SKILL_BYTES);
+        assert_eq!(
+            fixture.read("AGENTS.md"),
+            [b"Existing instructions.\xff\n\n", BLOCK.as_bytes()].concat()
+        );
+        let before: Vec<_> = [
+            CONFIG,
+            HTML,
+            ".gitignore",
+            MANIFEST,
+            AGENT,
+            CLAUDE,
+            "AGENTS.md",
+        ]
+        .map(|file| {
+            (
+                file,
+                fixture.read(file),
+                fs::metadata(fixture.root.join(file))
+                    .unwrap()
+                    .modified()
+                    .unwrap(),
+            )
+        })
+        .into();
+        let rerun = fixture.init(".", "rich", &["--screen=react"]);
+        assert_eq!(
+            success(&rerun),
+            "Kept mokly.config.json\nKept .gitignore\nKept package.json\nKept .agents/skills/mokly/SKILL.md\nKept .claude/skills/mokly/SKILL.md\nKept AGENTS.md\n\nNext steps:\n1. Install dependencies: npm install\n2. Read the Mokly skill: .agents/skills/mokly/SKILL.md\n3. Check the catalogue: npm run mokly:check\n"
+        );
+        assert_eq!(stderr(&rerun), "");
+        fixture.absent(REACT);
+        for (file, bytes, modified) in before {
+            assert_eq!(fixture.read(file), bytes, "{file}");
+            assert_eq!(
+                fs::metadata(fixture.root.join(file))
+                    .unwrap()
+                    .modified()
+                    .unwrap(),
+                modified,
+                "{file}"
+            );
+        }
     }
 }
 
@@ -177,7 +189,10 @@ fn init_refreshes_skills_and_one_block_without_replacing_user_setup() {
     fixture.write(CONFIG, b"user config bytes");
     fixture.write(HTML, b"user screen bytes");
     fixture.write(MANIFEST, b"{\"dependencies\":{\"@mokly/mokly\":\"^77.0.0\"},\"scripts\":{\"mokly\":\"custom serve\",\"mokly:check\":\"custom check\"}}");
-    fixture.write(".gitignore", b"/mokly-static/\r\nnode_modules/\r\n");
+    fixture.write(
+        ".gitignore",
+        b"/mokly-static/\r\n/.mokly-export-reservations/\r\nnode_modules/",
+    );
     fixture.write(AGENT, b"older agent skill");
     fixture.write(CLAUDE, b"older Claude skill");
     fixture.write(
@@ -192,7 +207,7 @@ fn init_refreshes_skills_and_one_block_without_replacing_user_setup() {
     assert_eq!(fixture.read(MANIFEST), b"{\"dependencies\":{\"@mokly/mokly\":\"^77.0.0\"},\"scripts\":{\"mokly\":\"custom serve\",\"mokly:check\":\"custom check\"}}");
     assert_eq!(
         fixture.read(".gitignore"),
-        b"/mokly-static/\r\nnode_modules/\r\n"
+        b"/mokly-static/\r\n/.mokly-export-reservations/\r\nnode_modules/"
     );
     assert_eq!(fixture.read(AGENT), SKILL_BYTES);
     assert_eq!(fixture.read(CLAUDE), SKILL_BYTES);

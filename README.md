@@ -87,10 +87,11 @@ npm install
 ```
 
 `init` writes `mokly.config.json`, a first screen under `specs`, the
-`mokly-static/` line of `.gitignore`, the `@mokly/mokly` development
-dependency, the `mokly` and `mokly:check` scripts, the Mokly agent skill, and
-a Mokly block in `AGENTS.md`. It never prompts, does not install packages,
-and never replaces your configuration, a screen, or a script. The
+`mokly-static/` and `.mokly-export-reservations/` lines of `.gitignore`, the
+`@mokly/mokly` development dependency, the `mokly` and `mokly:check` scripts,
+the Mokly agent skill, and a Mokly block in `AGENTS.md`. It never prompts,
+does not install packages, and never replaces your configuration, a screen,
+or a script. The
 [`init` reference](./docs/guides/cli/init.md) gives every file and option. To
 let a coding agent set Mokly up and write the first mockups, give it the
 prompt of [Set up with an agent](./docs/guides/start/set-up-with-an-agent.md).

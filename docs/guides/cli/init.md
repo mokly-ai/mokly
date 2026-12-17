@@ -36,14 +36,14 @@ commands, `init` does not search upward for a configuration.
 
 ## What init writes
 
-| File           | Place                                                               | Content                                       |
-| -------------- | ------------------------------------------------------------------- | --------------------------------------------- |
-| Configuration  | The `--config` path                                                 | `$schema`, and `repoRoot` for a nested config |
-| First screen   | `specs/welcome.mockup.tsx` or `specs/welcome.screen.html`           | One screen                                    |
-| `.gitignore`   | The configuration folder, or the Git top level for a nested config  | The line `mokly-static/`                      |
-| `package.json` | The nearest package                                                 | The `@mokly/mokly` dependency and two scripts |
-| Skill copies   | `.agents/skills/mokly/SKILL.md` and `.claude/skills/mokly/SKILL.md` | The Mokly agent skill                         |
-| `AGENTS.md`    | The root of your Git repository                                     | The Mokly block                               |
+| File           | Place                                                               | Content                                                     |
+| -------------- | ------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Configuration  | The `--config` path                                                 | `$schema`, and `repoRoot` for a nested config               |
+| First screen   | `specs/welcome.mockup.tsx` or `specs/welcome.screen.html`           | One screen                                                  |
+| `.gitignore`   | The configuration folder, or the Git top level for a nested config  | The lines `mokly-static/` and `.mokly-export-reservations/` |
+| `package.json` | The nearest package                                                 | The `@mokly/mokly` dependency and two scripts               |
+| Skill copies   | `.agents/skills/mokly/SKILL.md` and `.claude/skills/mokly/SKILL.md` | The Mokly agent skill                                       |
+| `AGENTS.md`    | The root of your Git repository                                     | The Mokly block                                             |
 
 The places of the first screen are relative to the configuration. The
 package is the nearest `package.json` from the configuration folder up to the
@@ -67,8 +67,12 @@ your Git repository, or in the configuration folder without Git.
   `mokly build --strict --no-changes`. When the configuration is not
   `mokly.config.json` beside `package.json`, both scripts add `--config` and
   the configuration path.
+- `.gitignore` gets `mokly-static/` for the build output, then
+  `.mokly-export-reservations/` for the reservation folder that the build
+  keeps beside its output. `init` adds each line only when the file has
+  neither that line nor the same line with a leading `/`.
 - When the configuration lies below the top level of your Git repository, it
-  gets `repoRoot`, and the `.gitignore` line goes to that top level.
+  gets `repoRoot`, and the `.gitignore` lines go to that top level.
 
 ## Run it again
 

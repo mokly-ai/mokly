@@ -1,4 +1,4 @@
-//! The configuration, starter screen, ignore rule, and agent block.
+//! The configuration, starter screen, ignore rules, and agent block.
 
 use std::path::Path;
 
@@ -71,22 +71,24 @@ export default defineScreen({
 
 pub(super) fn ignore(bytes: &[u8]) -> Vec<u8> {
     let mut result = bytes.to_vec();
-    if bytes
-        .split_inclusive(|byte| *byte == b'\n')
-        .any(|line| matches!(line_text(line), b"mokly-static/" | b"/mokly-static/"))
-    {
-        return result;
-    }
     let ending = if bytes.windows(2).any(|pair| pair == b"\r\n") {
         b"\r\n".as_slice()
     } else {
         b"\n"
     };
-    if !bytes.is_empty() && !bytes.ends_with(b"\n") {
+    for entry in [b"mokly-static/".as_slice(), b".mokly-export-reservations/"] {
+        if bytes.split_inclusive(|byte| *byte == b'\n').any(|line| {
+            let line = line_text(line);
+            line.strip_prefix(b"/").unwrap_or(line) == entry
+        }) {
+            continue;
+        }
+        if !result.is_empty() && !result.ends_with(b"\n") {
+            result.extend_from_slice(ending);
+        }
+        result.extend_from_slice(entry);
         result.extend_from_slice(ending);
     }
-    result.extend_from_slice(b"mokly-static/");
-    result.extend_from_slice(ending);
     result
 }
 

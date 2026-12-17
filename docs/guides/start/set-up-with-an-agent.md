@@ -29,7 +29,8 @@ The agent needs a terminal in the repository and permission to run commands.
 - `mokly.config.json`, the configuration;
 - one first screen under `specs`: a React screen when the package uses
   React 19, otherwise an HTML screen;
-- the line `mokly-static/` in `.gitignore`, for the build output;
+- the lines `mokly-static/` and `.mokly-export-reservations/` in
+  `.gitignore`, for the build output and the build reservations;
 - `@mokly/mokly` in `devDependencies`, and the scripts `mokly` and
   `mokly:check` in `package.json`;
 - the Mokly agent skill in `.agents/skills/mokly/` and `.claude/skills/mokly/`;

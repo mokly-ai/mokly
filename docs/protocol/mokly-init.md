@@ -1,8 +1,8 @@
 # Mokly Init
 
 `mokly init` sets Mokly up in a JavaScript project. It writes a
-configuration, a first screen, the ignore rule of the build output, a
-dependency and two scripts in `package.json`, and the
+configuration, a first screen, the ignore rules of the build output and its
+reservations, a dependency and two scripts in `package.json`, and the
 [agent skill](./mokly-agent-skill.md) with its `AGENTS.md` block. It never
 prompts, so a coding agent and a person run it the same way. It does not run
 the package manager or a build. It prints what it wrote and the next steps,
@@ -75,14 +75,14 @@ screen also without them, and its build then needs both.
 `init` writes these files. A place in the table is relative to the config
 directory, unless it names another place.
 
-| File           | Place                                                                                   | What `init` writes                            |
-| -------------- | --------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Configuration  | the `--config` path                                                                     | `$schema`, and `repoRoot` for a nested config |
-| First screen   | `specs/welcome.mockup.tsx` or `specs/welcome.screen.html`                               | one screen                                    |
-| `.gitignore`   | the repository root of the configuration                                                | the line `mokly-static/`                      |
-| `package.json` | the package                                                                             | the `@mokly/mokly` dependency and two scripts |
-| Skill copies   | `.agents/skills/mokly/SKILL.md` and `.claude/skills/mokly/SKILL.md` at the project root | the skill of the running package              |
-| `AGENTS.md`    | the project root                                                                        | the Mokly block                               |
+| File           | Place                                                                                   | What `init` writes                                          |
+| -------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Configuration  | the `--config` path                                                                     | `$schema`, and `repoRoot` for a nested config               |
+| First screen   | `specs/welcome.mockup.tsx` or `specs/welcome.screen.html`                               | one screen                                                  |
+| `.gitignore`   | the repository root of the configuration                                                | the lines `mokly-static/` and `.mokly-export-reservations/` |
+| `package.json` | the package                                                                             | the `@mokly/mokly` dependency and two scripts               |
+| Skill copies   | `.agents/skills/mokly/SKILL.md` and `.claude/skills/mokly/SKILL.md` at the project root | the skill of the running package                            |
+| `AGENTS.md`    | the project root                                                                        | the Mokly block                                             |
 
 The configuration is JSON with two-space indentation and a final newline:
 
@@ -112,10 +112,16 @@ installed dependencies, `mokly build --strict --no-changes` passes.
 
 The `.gitignore` lies at the repository root of a configuration that `init`
 writes: the Git top level for a nested configuration, and the config
-directory otherwise. `build` writes its default output `mokly-static/` there.
-`init` creates the file when it is missing. It appends the line
-`mokly-static/` unless a line of the file is `mokly-static/` or
-`/mokly-static/`.
+directory otherwise. `build` writes its default output `mokly-static/` there,
+and the [reservations](./mokly-export-safety.md) of that output in
+`.mokly-export-reservations/` beside it. `init` creates the file when it is
+missing. It appends the line `mokly-static/` unless a line of the file is
+`mokly-static/` or `/mokly-static/`. Then it appends the line
+`.mokly-export-reservations/` unless a line of the file is
+`.mokly-export-reservations/` or `/.mokly-export-reservations/`. Decision:
+`init` ignores both folders, because the `mokly:check` script writes both
+into the repository. Rejected: the output folder alone, which leaves the
+reservations untracked in Git after the first check.
 
 In `package.json`, `init` adds:
 

@@ -7,10 +7,9 @@ metadata:
 
 # Mokly
 
-Mokly keeps mockups of an app as code in its repository. It renders each
-screen at mobile and desktop width, in each colour scheme of the
-configuration, and serves them as a catalogue. This skill describes the
-`@mokly/mokly` version that `metadata.version` names.
+Mokly keeps mockups of an app as code in its repository, and serves them as a
+catalogue at mobile and desktop width, in each colour scheme. This skill
+describes the `@mokly/mokly` version that `metadata.version` names.
 
 ## Guides of this version
 
@@ -42,9 +41,9 @@ and <https://mokly.ai/docs/cli/init.md>.
 
 ## Use the app's own code
 
-A mockup shows the real product. Build it from the app's own components,
-styles and providers. Do not copy a component into the mockup, and do not
-draw the app again in plain HTML. Before the first mockup, find in the app:
+A mockup shows the real product. In a React app, build it from the app's own
+components, styles and providers. Do not copy a component, and do not draw
+the app again in plain HTML. Before the first mockup, find in the app:
 
 - the components of each screen, and how the app imports them;
 - the providers that these components need, such as a theme, an i18n, a
@@ -67,9 +66,20 @@ export default function render(input: RenderInput) {
 ```
 
 Mokly renders each view one time in Node to static HTML. Effects, timers and
-client data fetching do not run. Give each component the data that it shows
-through props, or through a provider that holds sample data. Keep the clock,
-random values, environment variables and file reads out of a render.
+client data fetching do not run. Pass sample data through props or a provider.
+Keep the clock, random values, environment variables and files out of renders.
+
+When the app is plain HTML and CSS, write HTML entries:
+
+- Link its global stylesheet with one `stylesheets` rule, such as
+  `{ "match": "**", "stylesheets": ["styles/app.css"] }`. Do not copy its CSS.
+- Put the shared page frame in one `.component.html` file with a `children`
+  slot. Move the theme class or attribute of `body` to its root element.
+- Copy the other markup of each page into a `.screen.html` file inside that
+  frame. Keep the app's classes, and keep cards and other patterns as markup.
+  Make each app link in that markup a `mock:` link to the linked page's mockup.
+- When the dark palette needs a `body` attribute, such as `data-theme="dark"`,
+  keep `colorSchemes` at `["light"]`. No HTML entry can set it for each scheme.
 
 ## Configure
 
@@ -81,16 +91,15 @@ Paths are relative to the configuration file, or to the `dir` of a part.
 | `roots`            | The source folders, such as `[{ "dir": "specs" }]`. `path` adds a path prefix. The default is `specs`.                    |
 | `renderer`         | The module that wraps React renders with the app's providers.                                                             |
 | `stylesheets`      | Ordered rules `{ match, stylesheets, lightStylesheets, darkStylesheets }`. The first rule that matches the route applies. |
-| `colorSchemes`     | `["light"]` by default. Add `"dark"` when the app has a dark theme. The list includes `light`.                            |
+| `colorSchemes`     | `["light"]` by default. Add `"dark"` when the renderer or CSS can apply the app's dark theme. The list includes `light`.  |
 | `postcss`          | A module that exports the app's PostCSS plugins, such as Tailwind, for the default compiler.                              |
 | `compiler`         | `"vite"` compiles with the app's Vite setup. Use it when imports need Vite aliases or plugins. It needs Vite 8.           |
 | `moduleResolution` | Aliases, conditions and loaders of the default compiler, which also follows the `paths` of `tsconfig.json`.               |
 | `parts`            | One part for each product, such as an app and a component library, each with its own `dir`, roots and renderer.           |
 | `repoRoot`         | The Git top level, when the configuration is in a subfolder.                                                              |
 
-- Import CSS that every entry needs in the renderer, and the CSS of one
-  component in its module. An HTML entry has no module, so give it CSS with a
-  `stylesheets` rule. A page links its own CSS.
+- Import the CSS of one component in its module. An HTML entry has no module,
+  so give it CSS with a `stylesheets` rule. A page links its own CSS.
 - With `dark`, pass `input.colorScheme` to the app's theme provider, or use
   `darkStylesheets`. Mokly sets `color-scheme` on the `html` element.
 
@@ -119,8 +128,7 @@ The default root reads every kind. Pages and documents:
 
 - A path comes from the root, the folders and the file name up to its first
   dot: `specs/billing/invoices.mockup.tsx` is `billing/invoices`, at
-  `/view/billing/invoices/`. An `index` file, `README.md` or `index.md` is
-  the page of its folder.
+  `/view/billing/invoices/`. An `index` file or `README.md` is its folder page.
 - `slug` replaces the last segment, and `path` sets a complete path. When you
   move an entry, set `movedFrom` to its old complete path.
 
@@ -154,17 +162,15 @@ export default defineScreen({
 
 - `title`, `description` and `relatedDocs` are required. `address` is the
   URL that the screen shows.
-- `props` hold plain JSON data. A function, a React element or a class
-  instance is not a prop. Pass a key, such as `icon: "trash"`, and resolve it
-  in the render.
+- `props` hold plain JSON data, not a function, a React element or a class
+  instance. Pass a key, such as `icon: "trash"`, and resolve it in the render.
 - Wrap the header or navigation that repeats on every screen in
   `<ReviewIgnore id="app-shell">`, so that its changes do not mark each screen.
 
 ## Saved states
 
 Show each state of a screen or a component, such as empty, loading, error or
-a long list, as a variant. Do not write a second file for a state that uses
-the same render.
+a long list, as a variant, not as a second file with the same render.
 
 - A variant has `slug`, `title` and `props`. Its path is the parent path and
   its slug, such as `billing/invoices/empty`. Its props replace the top-level
@@ -208,9 +214,8 @@ export const button = defineComponent({
   screen. Give each repeated use a unique kebab-case `moklyInstance`.
 - `slots: ["children"]` declares props that take React content.
   `element: "app-button"` lets HTML entries use the component.
-- To keep registrations beside the components, add a root such as
-  `{ "dir": "src/components", "path": "components" }`. A file can match one
-  root only.
+- A root such as `{ "dir": "src/components", "path": "components" }` keeps
+  registrations beside the components. A file can match one root only.
 
 Guides: <https://mokly.ai/docs/authoring/screens.md>,
 <https://mokly.ai/docs/authoring/components.md> and
@@ -237,16 +242,14 @@ variants:
 - The front matter holds `title`. The body is a fragment: no `html`, `head`,
   `body`, `base` or `script`.
 - `{{name}}` inserts an escaped prop. `mokly-if="$name"` keeps an element
-  when a boolean prop is true. `mokly-viewport="mobile"` keeps it in one
-  viewport.
+  when a boolean prop is true. `mokly-viewport="mobile"` keeps it on mobile.
 - A component element takes kebab-case attributes. `$name` passes a prop
   with its type. A `.component.html` file declares `element`, `propSchema`
   and `slots`, and places `<slot>` elements in its body.
 
 ## Link entries
 
-Link the actions of a screen to the screens that they open, so that a person
-can click through the flow.
+Link each action to the screen that it opens, so a person can click through.
 
 - HTML and Markdown: `<a href="mock:billing/invoice#summary">`. A relative
   path, such as `mock:./invoice`, starts at the parent of the entry. An index
@@ -275,14 +278,11 @@ Guide: <https://mokly.ai/docs/authoring/use-case-flows.md>.
 
 ## Check each change
 
-After each change:
-
-1. Run the `mokly:check` script with the package manager of the project, such
-   as `npm run mokly:check`. When the package has no such script, run
-   `npx mokly build --strict --no-changes`. Git must ignore its output
-   folder, `mokly-static/`.
-2. Read each error and warning. Each one names a code and the place of the
-   problem. Fix the source.
+1. After each change, run the `mokly:check` script with the package manager
+   of the project, such as `npm run mokly:check`. Without that script, run
+   `npx mokly build --strict --no-changes`. Git must ignore `mokly-static/`
+   and `.mokly-export-reservations/`, which the check writes.
+2. Read each error and warning, with its code and place. Fix the source.
 3. Run the check again until it passes with no error and no warning.
 
 Do not delete a mockup, a variant or a link to stop an error. Some codes:

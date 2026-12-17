@@ -120,7 +120,7 @@ plain text and do not render progress in either output mode.
 
 Two commands write into the repository. `build` writes its output directory.
 `init` writes the [setup files](./mokly-init.md#write-set): the
-configuration, a first screen, a `.gitignore` line, a dependency and two
+configuration, a first screen, two `.gitignore` lines, a dependency and two
 scripts in `package.json`, the two copies of the agent skill, and the
 `AGENTS.md` block. No other command writes into the repository. The
 [runtime contract](./mokly-runtime.md#render-graph-and-cache) owns the caches

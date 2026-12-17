@@ -34,7 +34,10 @@ fn init_walks_from_a_new_config_directory_and_names_the_package_in_its_steps() {
     );
     assert_eq!(fixture.read(CONFIG), b"another configuration");
     assert_eq!(fixture.read(MANIFEST), b"{\"name\":\"workspace\"}");
-    assert_eq!(fixture.read(".gitignore"), b"mokly-static/\n");
+    assert_eq!(
+        fixture.read(".gitignore"),
+        b"mokly-static/\n.mokly-export-reservations/\n"
+    );
     fixture.absent("apps/web app/setup/.gitignore");
 }
 
