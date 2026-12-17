@@ -88,10 +88,9 @@ async function mount(project: Project): Promise<void> {
     },
   };
   render(
-    createElement(
-      SharedUiThemeProvider,
-      { theme: paletteUiTheme("light") },
-      createElement(
+    createElement(SharedUiThemeProvider, {
+      theme: paletteUiTheme("light"),
+      children: createElement(
         DirtyProvider,
         null,
         createElement(SettingsProvider, {
@@ -99,7 +98,7 @@ async function mount(project: Project): Promise<void> {
           children: createElement(ProjectBuilds, { project }),
         }),
       ),
-    ),
+    }),
   );
 }
 
