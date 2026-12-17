@@ -49,10 +49,11 @@ function projectRefusesStart(project: Project): boolean {
 export function newBranchShows(input: {
   access: AgentAccess;
   configuration: Resource<Configuration>;
-  session: Session;
+  session: Session | undefined;
   project: Project;
 }): NewBranchShows {
   const { access, configuration, session, project } = input;
+  if (!session) return "hidden";
   if (access.kind === "can-start") return "shown";
   if (projectRefusesStart(project)) return "hidden";
   if (access.kind === "loading") return "waiting";

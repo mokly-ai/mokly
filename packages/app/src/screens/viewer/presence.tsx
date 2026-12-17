@@ -35,7 +35,7 @@ import type { ViewerAddressState } from "./address-state";
 
 /** What the viewer screen gives its presence. */
 export interface ViewerPresenceInput {
-  session: Session;
+  session: Session | undefined;
   project: Project;
   entry: ViewerEntry;
   /** The publication that the stage selected, including on an agent branch. */
@@ -150,7 +150,7 @@ export function useViewerPresence(input: ViewerPresenceInput): {
   const { session, project, catalogue, placement } = input;
   const store = useProjectPresence(
     project.id,
-    session.user.id,
+    session?.user.id,
     memberAccess(session, project),
   );
   const place = useReaderPlace(input);

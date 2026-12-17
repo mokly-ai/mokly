@@ -21,10 +21,10 @@ export type AgentAccess =
     };
 
 /**
- * What the member-only session list of the shown branch says of a reader of
- * a public project whose member access no read proves: `pending` while it
- * reads, `member` once it answers, and `none` when it refuses, or when no
- * probe runs.
+ * What the member-only session list of the shown branch says of a signed-in
+ * reader of a public project whose reads prove no member access: `pending`
+ * while it reads, `member` once it answers, and `none` when it refuses, or
+ * when no probe runs.
  */
 export type MemberProbe = "pending" | "member" | "none";
 
@@ -45,14 +45,21 @@ export function probeAnswer(
     : "pending";
 }
 
-/** Whether only the probe can tell this reader's member access. */
-export function needsProbe(session: Session, project: Project): boolean {
-  return !memberAccess(session, project) && project.visibility === "public";
+/** Whether a signed-in reader of a public project needs the member probe. */
+export function needsProbe(
+  session: Session | undefined,
+  project: Project,
+): boolean {
+  return (
+    session !== undefined &&
+    !memberAccess(session, project) &&
+    project.visibility === "public"
+  );
 }
 
-/** Decide which agent controls the signed-in viewer can show. */
+/** Decide which agent controls the viewer can show. */
 export function agentAccess(input: {
-  session: Session;
+  session: Session | undefined;
   project: Project;
   workspace: Resource<Workspace>;
   configuration: Resource<Configuration>;
@@ -63,7 +70,7 @@ export function agentAccess(input: {
     configuration.status !== "ready" ||
     !configuration.value.agentLogins ||
     !configuration.value.branchSandboxes ||
-    !session.user.githubConnected ||
+    !session?.user.githubConnected ||
     !project.repositoryConnected
   ) {
     return { kind: "hidden" };
@@ -115,13 +122,14 @@ export function agentAccess(input: {
  * `member`.
  */
 export function followsAgentBranch(input: {
-  session: Session;
+  session: Session | undefined;
   project: Project;
   configuration: Resource<Configuration>;
   probe: MemberProbe;
 }): boolean {
   const { session, project, configuration } = input;
   return (
+    session !== undefined &&
     configuration.status === "ready" &&
     configuration.value.branchSandboxes &&
     (memberAccess(session, project) || input.probe !== "none")
