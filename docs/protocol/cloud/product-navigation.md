@@ -1,6 +1,6 @@
 # Product Navigation
 
-Status: The `/local/:checkoutId` route is not built. Milestone 6 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-6-local-source-in-the-app`) builds it.
+Status: A workspace route still serves an encoded `local`, such as `/%6cocal/-/new`, and some addresses whose first segment is another static route, such as `/projects/-/new`, until the reserved first segments item (`plans/follow-ups/app-workspace-routes-serve-reserved-first-segments.md`) checks the workspace name.
 
 The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in
