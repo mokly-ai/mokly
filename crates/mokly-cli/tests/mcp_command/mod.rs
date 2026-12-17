@@ -3,6 +3,8 @@
 //! start in the sandbox of Chromium.
 
 mod answers;
+#[cfg(test)]
+mod nonblocking_streams_tests;
 mod process;
 
 use std::fs;

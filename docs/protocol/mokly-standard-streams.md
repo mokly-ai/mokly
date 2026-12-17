@@ -1,0 +1,59 @@
+# Mokly Standard Streams
+
+This page gives the mode of the standard streams of every `mokly` command:
+standard input, standard output and standard error. The
+[local host](./mokly-local-host-streams.md), the
+[MCP server](./mokly-mcp.md#protocol) and the
+[Serve lifeline](./mokly-serve-lifeline.md) read and write these streams by
+this rule.
+
+## Blocking Mode
+
+On Linux and macOS, every `mokly` command sets descriptors 0, 1 and 2 to
+blocking mode at its start. These descriptors are standard input, standard
+output and standard error. The command clears the `O_NONBLOCK` status flag of
+each one before it reads or writes any standard stream. A closed descriptor
+stays closed, and the command gives no warning for it.
+
+A read in blocking mode waits for data or for the end of the stream. A write
+in blocking mode waits until the stream takes the data. So an empty input pipe
+is not the end of the input, and a full output pipe does not drop a line, also
+when a program gives `mokly` nonblocking pipes. Such a program can be one that
+uses Python `asyncio`. A terminal that a crashed program left in nonblocking
+mode gets the same change.
+
+On Windows, the command does not change its standard streams.
+
+## Warning
+
+When the command cannot set an open descriptor to blocking mode, it writes one
+warning line on standard error for that descriptor, and runs on:
+
+```text
+! Mokly could not make standard input blocking: <reason>.
+! Mokly could not make standard output blocking: <reason>.
+! Mokly could not make standard error blocking: <reason>.
+```
+
+`<reason>` is the error of the operating system. The line has the plain
+warning form of the
+[terminal output contract](./mokly-terminal-output.md#colour-glyphs-and-width)
+in every output mode, because the command writes it before it selects an
+output mode. So this warning can come before each other line of standard
+error.
+
+## Shared Mode
+
+The mode belongs to the open pipe, socket or terminal, not to the descriptor
+of one process. So each other process that holds the same pipe end or the
+same terminal also sees blocking mode after the command starts. This cost is
+accepted. Node makes the same change for each child process that it starts.
+
+Decision 9 E of the desktop local mode plan
+(`plans/desktop-local-mode.md#9-nonblocking-standard-streams-of-mokly-e`), by
+Cal on 2026-12-17: every command sets blocking mode at its start, so that
+`host`, `mcp` and the Serve lifeline keep their tested blocking threads.
+Rejected for that reason: a handling of reads and writes that would block in
+each thread, one shared stream helper that waits with `poll`, and one
+asynchronous loop. Also rejected: the same change for `host` only, because it
+would leave the same fault in `mcp` and Serve.

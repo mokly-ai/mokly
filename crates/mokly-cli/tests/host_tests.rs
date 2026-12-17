@@ -8,6 +8,8 @@ mod checkout_fixture;
 #[cfg(target_os = "linux")]
 #[path = "connect/linux_processes.rs"]
 mod linux_processes;
+#[path = "host/nonblocking_streams_tests.rs"]
+mod nonblocking_streams_tests;
 #[path = "host/process_fixture.rs"]
 mod process_fixture;
 #[path = "host/process_tests.rs"]

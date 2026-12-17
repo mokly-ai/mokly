@@ -31,6 +31,19 @@ its code, because a reader can pick a folder of unknown origin, such as an
 extracted archive. A rule that picking a folder trusts it was rejected for
 that reason.
 
+A read uses the system Git. The guards of its launcher are named lists of Git
+settings and variables. A Git setting or variable that nobody has found yet
+can still start a program of an added folder. Each such case that someone
+finds gets a new guard. Decision 10 A of the desktop local mode plan
+(`plans/desktop-local-mode.md#10-folder-reads-of-the-desktop-a`), by Cal on
+2026-12-17: the app keeps the system Git and its guards, with this risk
+accepted, because the guards cost nothing now. Rejected, each as a large
+change: a Git folder that the app makes, a reader of the `.git` files in
+TypeScript, Git inside the app, and a native Git library in a helper. The
+TypeScript reader also adds a new rejection, and the last two also add a
+native artifact. Also rejected: plain files at the add step and Git at the
+open step.
+
 The app finds the configurations of a repository with `git ls-files`. With one
 configuration, the app uses it. With more than one, the reader picks one in the
 Config path field of the create-project step. With none, the app says "Add a

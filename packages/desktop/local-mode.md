@@ -40,6 +40,11 @@ The read also runs with `core.fsmonitor=false`. So no monitor hook, no lazy
 fetch and no transport runs, and reading a folder starts no program of that
 folder.
 
+A Git setting or variable that these rules do not cover can still start a
+program of the folder, as
+[Desktop local mode](../../docs/protocol/cloud/desktop-local-mode.md#repositories)
+records.
+
 `git worktree list --porcelain -z` gives the main worktree and the checkouts.
 Git before 2.36 rejects `-z`, so the shell then reads the list without `-z`.
 It then reads `git rev-parse --git-common-dir` in the same folder, takes the

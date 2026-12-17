@@ -108,6 +108,8 @@ mod serve_watch;
 mod serve_watch_events;
 mod serve_watch_files;
 mod serve_watch_plan;
+#[cfg(unix)]
+mod standard_streams;
 mod static_runtime;
 mod static_setup;
 mod terminal;
@@ -117,6 +119,9 @@ mod viewer_assets;
 static GLOBAL: MiMalloc = MiMalloc;
 
 fn main() -> std::process::ExitCode {
+    #[cfg(unix)]
+    standard_streams::make_blocking();
+
     #[cfg(target_os = "linux")]
     ProcessHugePages.turn_off_by_default();
 

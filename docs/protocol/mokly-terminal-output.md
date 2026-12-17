@@ -29,7 +29,7 @@ and version, and for a command line that fails to parse, `json` has no effect,
 like an unknown value. Mode selection does not control colour. Help and version use
 the [fixed bytes](./mokly-terminal-help.md) in either mode and render no progress.
 Plain mode is the automation contract. Rich mode is the interactive developer experience.
-Stdin is never claimed in plain mode, unless a host asks for a [lifeline](./mokly-serve-host.md#lifeline).
+Stdin is never claimed in plain mode, unless a host asks for a [lifeline](./mokly-serve-lifeline.md).
 
 ## Colour, Glyphs, And Width
 

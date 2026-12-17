@@ -69,6 +69,14 @@ the tool error of the picture, exit 0, and the warning that the browser runs
 without the sandbox as the only line on standard error. Each exit has a hang
 guard of 10 seconds.
 
+[`mcp_command/nonblocking_streams_tests.rs`](./mcp_command/nonblocking_streams_tests.rs)
+holds one more `mokly mcp` case. It gives the server nonblocking pipes as
+standard input and standard output, and expects the `initialize` and `ping`
+answers. The test keeps a clone of each end that the child gets. The flag
+belongs to the shared pipe end, so the clones show that the child cleared
+`O_NONBLOCK`. The test then closes standard input, and expects exit 0 and an
+empty standard error.
+
 Each process test that starts Serve gives its child a temporary home through
 `Cache` in [`process_support/cache.rs`](./process_support/cache.rs). It sets
 `HOME`, `XDG_CACHE_HOME`, and `LOCALAPPDATA` on the child command only, outside
@@ -334,10 +342,32 @@ stderr. [`process_support/checkout.rs`](./process_support/checkout.rs) holds
 the Git helpers `git`, `init`, and `commit`, and `write_viewer`, which writes
 the stub viewer. The connect tests and the host tests share it.
 
+[`host/nonblocking_streams_tests.rs`](./host/nonblocking_streams_tests.rs)
+gives `mokly host` nonblocking pipes as standard input, output and error. After
+`hello`, it sends a `start-serve` request with an `id` of 300,000 bytes, so the
+request and the answer are both larger than a pipe buffer. It expects the
+whole answer of 300,053 bytes. Kept clones of the three ends that the child
+gets show that the three ends are blocking. The test then closes standard
+input, and checks the `goodbye` line, the end of stdout, and status 0.
+[`process_support/nonblocking_pipe.rs`](./process_support/nonblocking_pipe.rs)
+holds `set_nonblocking` and `assert_blocking`, which the `mcp` and the `host`
+process tests share.
+
+Unit tests in
+[`standard_streams_tests.rs`](../src/_tests_/standard_streams_tests.rs) drive
+the startup step of every command through `StatusFlagsMock`. They check that
+only a nonblocking descriptor gets a set, and that the set clears only
+`O_NONBLOCK` and keeps the other flags. They check that `EBADF` gives no
+warning. They also check that a failed get or set writes the exact warning
+and that the loop goes on, in the order input, output, error.
+
 Unit tests under [`src/host/_tests_/`](../src/host/_tests_/) check the exact
 JSON of each line: `stopped` with no `message`, `failed` with a message or
 null, and the `invalid-request` and `unknown-request` answers. They check which
-request lines get an answer and with which code, and that `Lines` writes no
+request lines get an answer and with which code. A lone surrogate escape in an
+unknown member name keeps the answer, for an unknown `type` and for
+`start-serve`. A raw control character in a member name gives no answer. They
+also check that `Lines` writes no
 repeated state, no line after `goodbye`, and the next line after a failed
 write. Their run tests drive the serve states through a fake serve. They check
 that `start-serve` starts serve only during the wait after a `failed` or a
@@ -350,9 +380,10 @@ stops serve and returns 0 while the writer is blocked. After the release, it
 checks that the lines arrive in order, that `ready` replaced the waiting
 `starting` line, and that `goodbye` comes last.
 `host_answer_budget_shuts_down_while_stdout_is_blocked` sends 17 answers of
-about 1 MB while the writer is blocked. It checks that the 17th answer
-requests the stop, and that all 17 answers and then `goodbye` arrive after the
-release.
+about 1 MB while the writer is blocked. It checks that stderr stays empty
+before the limit, and that the 17th answer requests the stop. It checks that
+all 17 answers and then `goodbye` arrive after the release, and that stderr
+holds the answer limit warning once.
 [`run_launch_tests.rs`](../src/host/_tests_/run_launch_tests.rs) fails the
 launch of serve with a reason that holds a secret, control characters, and
 more than 64 KiB. It checks that the `failed` line holds the redacted and

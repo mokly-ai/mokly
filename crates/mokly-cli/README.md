@@ -73,6 +73,14 @@ mode, counts can update every 3 seconds. The
 [progress contract](../../docs/protocol/mokly-terminal-progress.md) defines the
 line forms and intervals.
 
+On Linux and macOS, every command first makes its standard input, output and
+error blocking, before it reads or writes them and before any thread starts. A
+closed stream gets no warning. Each other failure writes one plain warning line
+on stderr, and the command goes on. On Windows, the binary does not change
+these streams. The
+[standard streams contract](../../docs/protocol/mokly-standard-streams.md)
+gives the rule, the warning, and the shared mode of the open pipe.
+
 The binary uses mimalloc as its global allocator. After Serve publishes its
 first ready Changes, the binary sets mimalloc's default purge delay to 30 ms.
 The purge delay is the time after which a freed memory range becomes due for its
@@ -393,12 +401,13 @@ to stdout and sends the plain text of Serve to stderr. The binary creates
 state line, also when an environment value such as `MOKLY_SIDECARS` causes it.
 
 A host program can give Serve a
-[lifeline](../../docs/protocol/mokly-serve-host.md#lifeline). On the Serve
+[lifeline](../../docs/protocol/mokly-serve-lifeline.md). On the Serve
 path, after option validation, the binary reads `MOKLY_LIFELINE` and removes
 it from its own environment, so no child process of Serve inherits it. It
 removes the value while only the main thread runs. With the value
 `stdin` and a pipe or a socket as stdin, Serve stops when a read of stdin
-returns end-of-file or fails, as on a stop signal. An unset or empty value
+returns end-of-file or fails, as on a stop signal. Stdin is in blocking mode
+from the start, so an empty pipe is not end-of-file. An unset or empty value
 gives no lifeline. Each other request writes one warning to stderr through
 `ServeTerminal` before Serve starts, and Serve runs without a lifeline. The
 warning has the Serve warning form: `[mokly/warning] {message}` in plain mode
@@ -546,7 +555,9 @@ command takes no options of its own. Like `connect`, it builds only on Unix,
 and on another platform `mokly mcp` fails with `cli-invalid` as an unknown
 command. The binary starts it before `options::validate`. It reads
 `MOKLY_SERVE_ORIGIN`, `MOKLY_BROWSER`, and `PATH`, composes the server with the
-system services, and exits 0 when standard input ends. It gives the server its
+system services, and exits 0 when standard input ends. Its standard streams
+are in blocking mode from the start, so an empty input pipe is not the end of
+standard input. It gives the server its
 environment, of which each picture browser gets only the variables that it
 needs, and whether its effective user is root, as whom each picture browser
 starts without Chromium's sandbox. A `tracing` layer writes each warning and
@@ -586,7 +597,7 @@ The other failures before `hello` are `config-missing`, `config-invalid`, and
 `server-failed`. Each failure prints one plain error on stderr and exits with
 status 1. Before `hello`, the command creates the `--state` folder. When it
 cannot create the folder, it writes the state folder warning of the
-[standard error rules](../../docs/protocol/mokly-local-host.md#standard-error).
+[standard error rules](../../docs/protocol/mokly-local-host-streams.md#standard-error).
 Then it writes `hello` and starts serve as usual.
 
 Stderr always uses plain mode, also with `MOKLY_OUTPUT=rich` or a terminal.
@@ -599,12 +610,13 @@ text to stderr. The `mokly-host-stdout` thread writes stdout, and the
 threads and does not wait for the write. Thus a program that stops reading
 cannot block the lifeline, the signals, or the supervision of serve. While
 the program does not read, the waiting lines follow the
-[unread output rules](../../docs/protocol/mokly-local-host.md#unread-output).
+[unread output rules](../../docs/protocol/mokly-local-host-streams.md#unread-output).
 Each thread writes its lines in order. A new `serve` or `branch` line replaces
 the waiting line of its type and goes to the end, so at most one line of each
-of these types waits. `hello`, `goodbye`, and the answers stay, in order. When
-the waiting answers pass 16 MiB, LF included, the command ends as at the end
-of standard input. Stderr keeps at most 1 MiB of waiting text. It drops each
+of these types waits. `hello`, `goodbye`, and the answers stay, in order, up
+to the end of the command. When the waiting answers pass 16 MiB, LF included,
+the command writes the answer limit warning on stderr once, and ends as at the
+end of standard input. Stderr keeps at most 1 MiB of waiting text. It drops each
 text that does not fit in that limit, and later writes the dropped lines
 warning, before the next text or alone. A line that a thread has taken for its
 write does not count against these limits.
@@ -638,10 +650,13 @@ restart delays of connect. A `start-serve` request with a string `id` gets
 `{"type":"answer","id":I,"result":null,"error":null}`. When serve waits for its
 next start after a `stopped` or a `failed` line, serve starts at once after
 that answer. In another state, the request changes nothing. When that answer
-passes the 16 MiB limit of waiting answers, the command ends and does not start
-serve. A line with a string `id` and a string `type` that the command does not
-know gets an answer with the code `unknown-request` and the message
-`The request type is not known.` A line with a readable string `id` gets
+passes the 16 MiB limit of waiting answers, the command writes the answer
+limit warning, ends, and does not start serve. A line with a string `id` and
+a string `type` that the command does not know gets an answer with the code
+`unknown-request` and the message `The request type is not known.` The
+command compares the member names as bytes, so a member name with a lone
+surrogate escape such as `\uDEAD` does not stop the answer. A line with a
+readable string `id` gets
 `invalid-request` when the command cannot read the rest of the line. Examples
 are a missing `type`, a `type` that is not a string, a `type` of `1e400`, and a
 repeated `type` member. A line with no readable string `id` gets no answer. A
@@ -657,8 +672,12 @@ after the last LF are no request. On `SIGINT`, `SIGTERM`, `SIGHUP`, or the end
 of standard input, the command hands `goodbye` to its stdout thread, stops
 serve, and exits with status 0. It writes no line after `goodbye`. Before it
 exits, it waits up to one second for each output thread to finish its writes.
-After a forced stop, it does not wait. A second signal within one second is a
-copy of the first, as in `connect`. The end of standard input and the end at the
+After a forced stop, it does not wait. The lines that still wait after that
+wait are lost, and the last line can stop before its LF. So output without
+`goodbye` lost lines, as the
+[end rules](../../docs/protocol/mokly-local-host-streams.md#lifeline-and-ends)
+give. A second signal within one second is a copy of the first, as in
+`connect`. The end of standard input and the end at the
 answer limit count as the first signal when no signal came before. A later
 signal ends serve at once. Before the
 command starts, the binary removes `MOKLY_LIFELINE` from its environment, so
@@ -707,8 +726,17 @@ changed.
   first call in a process sets the 30 ms default purge delay. On Linux, the
   file also defines the `TransparentHugePages` boundary and its implementation,
   `ProcessHugePages`. `main` in [`src/main.rs`](./src/main.rs) calls its
-  `turn_off_by_default` first, which turns off transparent huge pages through
+  `turn_off_by_default` during single-threaded startup, after the standard
+  streams are blocking. It turns off transparent huge pages through
   `mokly_platform::huge_pages`.
+- [`src/standard_streams.rs`](./src/standard_streams.rs), on Unix only,
+  defines the `StatusFlags` boundary, which reads and writes the file status
+  flags of one `StandardStream`, and `SystemFlags`, its implementation with
+  the `fcntl_getfl` and `fcntl_setfl` calls of `rustix`. `make_blocking` is
+  the first call of `main`. It clears only `O_NONBLOCK` on standard input,
+  output and error, in that order. `Errno::BADF` means a closed descriptor and
+  gives no warning. Each other error writes the warning through
+  `SystemTerminal`, and the loop goes on.
 - [`src/grammar.rs`](./src/grammar.rs) defines `Cli`, `Verb`, and `Common`,
   the clap grammar, and [`src/options.rs`](./src/options.rs) normalizes
   options and environment fallbacks. `Publish.token` and `Environment.token`
@@ -1130,8 +1158,9 @@ changed.
   `HostRun`, and `Services`, which `HostRun` implements. `HostRun::run` takes
   a `ProtocolOutput`. `Services` runs the shared serve `Supervisor` and the
   branch watcher, answers each request, and writes `goodbye` before it stops
-  serve. When an answer passes the answer limit, `Services` ends the run as at
-  the end of standard input.
+  serve. When an answer passes the answer limit, `Services` writes the answer
+  limit warning once through the `Reporter`, and then ends the run as at the
+  end of standard input.
   [`lifecycle.rs`](./src/host/lifecycle.rs) defines `Lifecycle`,
   `CommandLifecycle`, `StartupError`, and `RunExit`. `CommandLifecycle::run`
   opens the stop signals, builds the runtime with 2 worker threads, opens the
@@ -1148,10 +1177,12 @@ changed.
   a line above 1 MiB, and reads again after an interrupted read. It keeps at
   most 1 MiB of a line in memory.
   [`requests.rs`](./src/host/requests.rs) defines `Request` and `Action`,
-  which read one request line. `Request::parse` reads the `id` of the line
-  first. `Action::Unknown` is a string `type` that the command does not know,
-  and `Action::Invalid` is a request whose `id` the command reads but whose
-  `type` it cannot read as one string.
+  which read one request line. `Request::parse` first checks the JSON syntax
+  of the whole line with `serde::de::IgnoredAny`. It then reads the `id` and
+  then the `type` with `read_field`, one map visitor that compares each member
+  name as bytes through `MemberName`. `Action::Unknown` is a string `type`
+  that the command does not know, and `Action::Invalid` is a request whose
+  `id` the command reads but whose `type` it cannot read as one string.
   The command writes the `HostLine`, `ServeState`, and `RequestError` types
   of [`mokly-host-protocol`](../mokly-host-protocol/README.md), the JSON of
   version 1 of the protocol. `ServeState::Stopped` has no message, and

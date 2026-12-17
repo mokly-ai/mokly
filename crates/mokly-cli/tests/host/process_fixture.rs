@@ -17,7 +17,7 @@ use std::time::Duration;
 use rustix::fs::{Access, access};
 #[cfg(target_os = "linux")]
 use tokio::io::AsyncBufReadExt;
-use tokio::io::{BufReader, Lines};
+use tokio::io::{AsyncBufRead, BufReader, Lines};
 #[cfg(target_os = "linux")]
 use tokio::process::ChildStderr;
 use tokio::process::{ChildStdout, Command};
@@ -178,7 +178,7 @@ pub(super) async fn next_ready(lines: &mut Lines<BufReader<ChildStdout>>) -> Soc
 }
 
 /// Read one host protocol line within the hang guard.
-pub(super) async fn next(lines: &mut Lines<BufReader<ChildStdout>>, expected: &str) -> String {
+pub(super) async fn next(lines: &mut Lines<impl AsyncBufRead + Unpin>, expected: &str) -> String {
     timeout(HANG_GUARD, lines.next_line())
         .await
         .unwrap_or_else(|_| panic!("expected {expected} within {HANG_GUARD:?}"))

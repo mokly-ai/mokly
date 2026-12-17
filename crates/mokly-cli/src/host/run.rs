@@ -19,6 +19,7 @@ use crate::connect::serve::launch::ServeLauncher;
 use crate::connect::serve::select::{CliProbe, SelectedCli};
 use crate::connect::serve::supervisor::{ServeAddress, ServeStatus, Supervisor};
 use crate::connect::stop::Stop;
+use crate::fixed;
 
 use super::lines::Lines;
 use super::requests::{Action, Request};
@@ -74,7 +75,7 @@ pub struct Services<'a> {
     pub serve_pause: &'a dyn Pause,
     /// Wait between branch polls.
     pub branch_pause: &'a dyn Pause,
-    /// Write serve warnings and diagnostics to stderr.
+    /// Write host and serve diagnostics to stderr.
     pub reporter: &'a Arc<Reporter>,
 }
 
@@ -128,10 +129,13 @@ impl HostRun for Services<'_> {
                     return 0;
                 }
                 line = input.recv() => {
-                    if let Some(line) = line
-                        && answer(&lines, &restart, &line) == Enqueued::Continue
-                    {
-                        continue;
+                    if let Some(line) = line {
+                        if answer(&lines, &restart, &line) == Enqueued::Continue {
+                            continue;
+                        }
+                        self.reporter.write_warning(&fixed!(
+                            "The host command stops, because standard output was not read and the waiting answers passed 16 MiB."
+                        ).into());
                     }
                     stop.request();
                     break;
