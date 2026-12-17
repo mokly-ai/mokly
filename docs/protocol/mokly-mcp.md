@@ -1,6 +1,6 @@
 # Mokly MCP Server
 
-Status: The server still refuses an index whose prop schema holds an unknown keyword. Unknown prop schema keyword fails MCP index reads (`plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`) fixes it.
+Status: The server still refuses an index whose prop schema holds an unknown keyword. Unknown prop schema keyword fails MCP index reads (`plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`) fixes it. A stop signal, the end of the input and a cancellation still wait for an answer write that the client does not read. A blocked answer write hides the stop (`plans/follow-ups/mcp-blocked-answer-write-hides-stop.md`) fixes it.
 
 `mokly mcp` runs the Mokly MCP server on standard input and output. An agent
 uses it to check its work against a running serve. The server lists the
